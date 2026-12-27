@@ -9,7 +9,7 @@ import java.util.Optional;
 
 /**
  * Things a chief can buy with DNA at the Totem (0.17), so the Tribe stage's DNA has a use and the tribe visibly
- * improves: kin training (three tiers) and role mastery (two ranks per role). Modelled on Palworld's Pal
+ * improves: kin training (three tiers) and job mastery (two ranks per job). Modelled on Palworld's Pal
  * Condensation: spend a surplus for health and attack, and a point of work suitability. Since 0.26 each training tier
  * is 15% and shows on the kin themselves.
  * About 1,300 DNA in all for a typical chief who trains kin fully and masters three roles.
@@ -126,8 +126,9 @@ public final class TribeUpgrades {
         return dna < cost ? Optional.of(Refusal.NO_DNA) : Optional.empty();
     }
 
+    /** Every job can be mastered, as the menus offer (0.39.0 playtest: only the first five could, and the rest were refused unseen). */
     public static Optional<Refusal> masteryRefusal(State s, String role, int dna, boolean town) {
-        if (!RoleSkills.ROLES.contains(role)) return Optional.of(Refusal.NOT_A_ROLE);
+        if (!RoleSkills.JOBS.contains(role)) return Optional.of(Refusal.NOT_A_ROLE);
         int cost = s.nextMasteryDna(role);
         if (cost < 0) return Optional.of(Refusal.TOP);
         if (s.masteryNeedsTown(role) && !town) return Optional.of(Refusal.NEEDS_TOWN);
@@ -160,12 +161,12 @@ public final class TribeUpgrades {
         return skills;
     }
 
-    /** DNA to buy everything, tribe and town tiers together. */
+    /** DNA to train kin fully and master the five first roles, tribe and town tiers together. The other jobs' mastery comes on top. */
     public static int total() {
         return tribeTotal() + townTotal();
     }
 
-    /** DNA to buy everything open in the Tribe stage: three kin tiers and every role's first two ranks. */
+    /** The part of it open in the Tribe stage: three kin tiers and each role's first two ranks. */
     public static int tribeTotal() {
         int t = 0;
         for (int i = 0; i < TRIBE_KIN_TIERS; i++) t += KIN_TRAINING_DNA[i];

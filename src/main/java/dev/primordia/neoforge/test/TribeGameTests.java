@@ -410,6 +410,13 @@ public final class TribeGameTests {
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "hunter"), "Hunter mastery bought");
             helper.assertTrue(Evolution.get(p).dna() == 1000 - 150 - 60, "Both paid in DNA: " + Evolution.get(p).dna());
             helper.assertFalse(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "dancer"), "Not a role");
+            // 0.39.0 playtest: every job the menu offers mastery for can be mastered.
+            int had = Evolution.get(p).dna();
+            for (var r : Tribes.tabs(p, now).roles()) {
+                Evolution.set(p, Evolution.get(p).withDna(1000));
+                if (r.nextMasteryDna() > 0) helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, r.role()), "Mastered from the menu: " + r.role());
+            }
+            Evolution.set(p, Evolution.get(p).withDna(had));
             helper.assertTrue(Tribes.storeFood(p.server, tribe.id(), 1_000) == TribeRules.BASE_FOOD_CAP - 50, "Food fills to the cap");
             var hud = dev.primordia.neoforge.tribe.TribeHud.build(p);
             helper.assertTrue(hud.shown() && hud.population() == 2 && hud.members().size() == 2, "The HUD strip shows the tribe: " + hud);

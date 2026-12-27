@@ -34,6 +34,8 @@ public record TroopBody(double size, double head, double eyes, double front, dou
         HEAD,
         /** By the chest it lies on. */
         CHEST,
+        /** By the hips it stands on. */
+        HIPS,
         /** By the hips its tail grows from. */
         TAIL,
         /** By the snout, as part of the mouth. */

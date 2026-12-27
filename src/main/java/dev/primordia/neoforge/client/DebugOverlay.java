@@ -38,10 +38,14 @@ public final class DebugOverlay {
     static void draw(GuiGraphics g, Font font, List<String> now) {
         int width = 0;
         for (String l : now) width = Math.max(width, font.width(text(l)));
-        int x = g.guiWidth() - width - 6, y = 4, h = now.size() * 10 + 4;
+        // One step smaller than the game's own size where that still reads well, so it covers less of the play.
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        float scale = gui >= 3 ? (float) ((gui - 1) / gui) : 1;
+        int right = (int) (g.guiWidth() / scale), x = right - width - 6, y = 4, h = now.size() * 10 + 4;
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
-        g.fill(x - 4, y - 2, g.guiWidth() - 2, y + h, 0xB0000000);
+        g.pose().scale(scale, scale, 1);
+        g.fill(x - 4, y - 2, right - 2, y + h, 0xB0000000);
         for (String l : now) {
             boolean head = l.startsWith("#");
             g.drawString(font, text(l), x, y, head ? 0xFFFFD24A : 0xFFE0E0E0, false);

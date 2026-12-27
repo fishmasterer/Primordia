@@ -56,11 +56,11 @@ Game tests: `VanillaBridgeGameTests`. Pure rules: `vanillaBridgeTests`.
 
 ## Guard gear and the earth throw (after a Fable review, 24 Dec 2026)
 
-- **Guard gear** (after MineColonies). Sneak and use a helmet, chestplate or sword on a guard at a post of your own
+- **Guard gear** (after MineColonies). Sneak and use a helmet or chestplate on a guard at a post of your own
   town: it puts it on and hands back what it wore. It is drawn on the body, saved, and dropped if the guard dies.
   Numbers (`core/civ/war/GuardGear`): helmet and chestplate points summed and capped at iron's 8, counted against the
-  body's defence as a player's armour is (`CombatRules.bodyBonusWithGear`, half the smaller); swords +1 (wood, stone,
-  gold) or +2 (iron and up), bows nothing; 3 durability per blow taken. Gear counts for nothing against a player or a
+  body's defence as a player's armour is (`CombatRules.bodyBonusWithGear`, half the smaller); 3 durability per blow taken. No weapons: a guard fights with its
+  own parts (Sky, 26 Dec 2026), and a sword given before then goes back to the first of its town to come within 8 blocks. Gear counts for nothing against a player or a
   creature, so town wars and fights with neighbours are unchanged (stricter than the review's "during a town war").
   Rival city guards never get gear; tribe outfits keep their own rules. Vanilla's own item modifiers are cancelled
   by ours (`vanilla/GuardGearing`).

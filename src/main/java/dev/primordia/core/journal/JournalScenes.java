@@ -322,7 +322,7 @@ public final class JournalScenes {
                     step("Use the Charter on the post.", "A city of your own grows there.", item("primordia:charter", Spot.LEFT), item("primordia:claim_post", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("defence", List.of(
                     step("A Barracks gives 4 Guard Posts.", "Place them on town land.", item("primordia:guard_post", Spot.MID), kin(Spot.RIGHT)),
-                    step("Hang a tool on each post.", "Shield: Warden. Bow: Watcher. Bare: Brawler.", item("primordia:guard_post", Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)),
+                    step("Guards fight with their own parts.", "Those that shoot take the high posts.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put an engine on a bare post.", "Its guard works it when raiders come.", item("primordia:ballista", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("siege", List.of(
                     step("Plant a War Banner.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),

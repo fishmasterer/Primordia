@@ -85,6 +85,8 @@ the world closes. A rung that no siege knows takes itself away within 3 seconds 
   player more than 10 before armour. In test sieges of 2 minutes, besiegers who never dodge took about a fifth less damage than
   before, and guards stayed on their feet about a fifth longer.
 - At most three guards go for one of you, and at most two engines aim at one person, as before.
+- They carry no weapons: a guard on the wall shoots with its own parts, and one whose species can't holds its place as a Warden and strikes
+  whoever comes up. Whoever gets close to one that shoots is struck too.
 
 ## The locked ground
 

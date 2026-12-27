@@ -212,6 +212,14 @@ public final class PlanetSampler {
         Files.write(dir.resolve(name + ".plants"), PlanetPlants.all(recipe).orElse(List.of()).stream().map(p -> String.format("#%06x\t#%06x", p.grass(), p.leaves())).toList());
     }
 
+    /** The ground round 0, 0 of any level, for {@link FieldSampler}. */
+    static void save(ServerLevel level, Path dir, String name, int chunks) throws IOException {
+        radius = chunks;
+        middle = new ChunkPos(0, 0);
+        save(level, dir, name);
+        Files.write(dir.resolve(name + ".regions"), new byte[chunks * chunks * 64]);
+    }
+
     /** Every block of the square of chunks round the middle, as numbers into a list of names; y, then z, then x. */
     private static void save(ServerLevel level, Path dir, String name) throws IOException {
         int n = radius * 32;

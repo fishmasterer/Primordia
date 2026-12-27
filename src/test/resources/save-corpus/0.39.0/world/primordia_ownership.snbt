@@ -1,0 +1,229 @@
+{
+    DataVersion: 1,
+    Members: [
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -921773532, -1406056759, -1683510067, 1039334230],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682895.5d,
+            Y: -60.0d,
+            Z: 7758768.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 2021503964, -1235136982, -1446519504, 229539399],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682915.5d,
+            Y: -60.0d,
+            Z: 7758768.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 858777641, 806110450, -1605785035, -548501192],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682915.5d,
+            Y: -60.0d,
+            Z: 7758782.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 1367841476, 690441352, -1092836688, 399624598],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682898.5d,
+            Y: -60.0d,
+            Z: 7758785.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -780316705, -1975040550, -1311355424, 1734254973],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682895.5d,
+            Y: -60.0d,
+            Z: 7758768.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 734885092, 2144423707, -1768637543, -127780823],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682915.5d,
+            Y: -60.0d,
+            Z: 7758768.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 1572378055, -83800469, -1161849682, 1923954369],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682915.5d,
+            Y: -60.0d,
+            Z: 7758782.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -2114166727, 228609056, -1963557780, -1018601897],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682898.5d,
+            Y: -60.0d,
+            Z: 7758785.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 1329897899, 1799179377, -1778983477, 941479721],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682895.5d,
+            Y: -60.0d,
+            Z: 7758768.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 1561414043, -917158674, -1234437550, -2052761074],
+            LastSeen: 1989L,
+            Name: "Starter",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682895.5d,
+            Y: -60.0d,
+            Z: 7758768.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -632558478, -884916126, -1284323733, 1337601832],
+            LastSeen: 2000L,
+            Name: "Chief of Testholm",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682911.5d,
+            Y: -60.0d,
+            Z: 7758763.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 365379500, 409093738, -1912826429, 1063732774],
+            LastSeen: 2000L,
+            Name: "Testholm market keeper",
+            Owner: "settlement:e5806875-8dd0-45da-bb2a-3f4e08965d67",
+            State: "LOADED",
+            X: -7682900.5d,
+            Y: -60.0d,
+            Z: 7758762.5d
+        }
+    ],
+    Settlements: [
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1271446899, -962575933, -1529853974, 1131762724],
+            Leader: [I; -647644815, -1940764838, -2024780595, 961294551],
+            Name: "Slipway",
+            Species: [I; -1271446899, -962575933, -1529853974, 1131762724],
+            X: -7697517,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1678982411, -143571876, -1664940155, -1982125306],
+            Leader: [I; -769375763, 1520583582, -1178582893, -2036727328],
+            Name: "Oakmere",
+            Species: [I; 1678982411, -143571876, -1664940155, -1982125306],
+            X: -7697505,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1581555840, 1060323789, -1364556150, -1079612728],
+            Leader: [I; -1183726224, -1234615265, -1588928101, -1999164521],
+            Name: "Oakmere",
+            Species: [I; -1581555840, 1060323789, -1364556150, -1079612728],
+            X: -7697481,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 891388963, 1962362094, -1229107936, 20674547],
+            Leader: [I; -1998334130, -918994072, -1365188118, -2066715223],
+            Name: "Slipway",
+            Species: [I; 891388963, 1962362094, -1229107936, 20674547],
+            X: -7697505,
+            Y: -59,
+            Z: 7758724
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1024413799, 1984774422, -1307928114, -629705252],
+            Leader: [I; 649871566, 1289046522, -1262153049, -870801097],
+            Name: "Slipway",
+            Species: [I; -1024413799, 1984774422, -1307928114, -629705252],
+            X: -7697433,
+            Y: -59,
+            Z: 7758724
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -378062099, 1261457284, -1687046652, 1308093653],
+            Leader: [I; -586185504, 724126209, -2057298239, -1414453923],
+            Name: "Slipway",
+            Species: [I; -378062099, 1261457284, -1687046652, 1308093653],
+            X: -7697493,
+            Y: -59,
+            Z: 7758737
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 19505588, 744770621, -1673021477, 1268592460],
+            Leader: [I; -1573801138, -1135259659, -1117687165, -240062669],
+            Name: "Goalford",
+            Species: [I; 19505588, 744770621, -1673021477, 1268592460],
+            X: -7697457,
+            Y: -59,
+            Z: 7758763
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1875342377, -225885184, -2012571820, 833629308],
+            Leader: [I; 1069053332, -4502643, -1897415578, 605951346],
+            Name: "Crewford",
+            Species: [I; -1875342377, -225885184, -2012571820, 833629308],
+            X: -7697445,
+            Y: -59,
+            Z: 7758763
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 465861510, 1616594355, -2016403898, -354336923],
+            Leader: [I; -785780144, -1349169678, -1603231058, -1543876266],
+            Name: "Crewford",
+            Species: [I; 465861510, 1616594355, -2016403898, -354336923],
+            X: -7697433,
+            Y: -59,
+            Z: 7758763
+        }
+    ]
+}

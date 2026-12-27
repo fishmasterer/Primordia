@@ -286,6 +286,7 @@ public final class Primordia {
         dev.primordia.neoforge.vanilla.PackRations.registerMod(modBus);
         dev.primordia.neoforge.form.Shaken.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
+        dev.primordia.neoforge.civ.field.FieldGuard.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
         modBus.addListener(Primordia::creativeTab);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
@@ -296,6 +297,7 @@ public final class Primordia {
         dev.primordia.neoforge.clock.WorldClock.register();
         dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
         dev.primordia.neoforge.test.PlanetSampler.registerIfAsked(); // development only: -PplanetSamples
+        dev.primordia.neoforge.test.FieldSampler.registerIfAsked(); // development only: -PfieldSamples
         dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
         dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
         dev.primordia.neoforge.claim.Claims.register();
@@ -316,6 +318,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
         dev.primordia.neoforge.entity.Stuns.register();
+        dev.primordia.neoforge.entity.BattleBodies.register();
         dev.primordia.neoforge.form.AcidPools.register();
         dev.primordia.neoforge.entity.CompanionRecall.register();
         dev.primordia.neoforge.entity.LostCompanions.register();
@@ -350,9 +353,12 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.Sieges.register(modBus);
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
+        dev.primordia.neoforge.civ.war.Armies.register();
+        dev.primordia.neoforge.civ.war.RivalArmies.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.vanilla.VanillaTies.register(modBus);
+        dev.primordia.neoforge.civ.road.CrewWork.register(modBus);
         dev.primordia.neoforge.civ.Anthems.register(modBus);
         dev.primordia.neoforge.civ.SceneStands.register(modBus);
         dev.primordia.neoforge.civ.Charters.register(modBus);
@@ -473,11 +479,17 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("12");
+        var r = e.registrar("13");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.EditingPlayers.status(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.FieldOrderPayload.TYPE, dev.primordia.neoforge.network.FieldOrderPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.FieldOrderPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.FieldMapPayload.TYPE, dev.primordia.neoforge.network.FieldMapPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldMap(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FieldGroupsPayload.TYPE, dev.primordia.neoforge.network.FieldGroupsPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldGroups(msg)));
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.StanceSyncPayload.TYPE, dev.primordia.neoforge.network.StanceSyncPayload.STREAM_CODEC,
@@ -548,6 +560,8 @@ public final class Primordia {
         r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.genomeDef(msg, ctx));
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
+        r.playToClient(dev.primordia.neoforge.network.BattleBodiesPayload.TYPE, dev.primordia.neoforge.network.BattleBodiesPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.battleBodies(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CivTuningPayload.TYPE, dev.primordia.neoforge.network.CivTuningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.civ.CivTuningFile.use(msg.json())));
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,

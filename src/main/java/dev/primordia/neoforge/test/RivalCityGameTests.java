@@ -209,6 +209,63 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** 0.40.0 playtest: a city whose spot was a lake kept trying it, and the Atlas showed it there. It goes to other ground, and until it stands nobody meets it. */
+    @GameTest(template = "floor", batch = "rival_city_refuse")
+    public static void aCityInWaterMovesToLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCity c = city(helper, -11000);
+        BlockPos pond = new BlockPos(c.x(), top(level, c.x(), c.z()) + 1, c.z());
+        level.setBlockAndUpdate(pond, Blocks.WATER.defaultBlockState());
+        var p = TestPlayers.mock(helper);
+        var hall = new dev.primordia.core.civ.Town.Hall(c.dim(), c.x() - 400, pond.getY(), c.z());
+        var town = new dev.primordia.core.civ.Town(UUID.randomUUID(), p.getUUID(), "Pondham", hall, dev.primordia.core.civ.TownStyle.MERCANTILE, 1, 0);
+        dev.primordia.neoforge.civ.TownSavedData.get(server).put(town);
+        RivalCityData data = RivalCityData.get(server);
+        data.addToAtlas(town.id(), c.id());
+        try {
+            net.minecraft.world.phys.Vec3 home = p.position();
+            p.moveTo(c.x() + 0.5, pond.getY() + 1, c.z() + 0.5);
+            dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+            p.moveTo(home);
+            helper.assertTrue(!data.get(c.id()).orElseThrow().met(), "Nobody is met where no city stands");
+            RivalCity stands = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
+            helper.assertTrue(stands.placed() && stands.distanceTo(c.x(), c.z()) >= dev.primordia.core.civ.rival.DryLand.SAME, "It stands on other ground: " + stands.x() + ", " + stands.z());
+            helper.assertTrue(RivalCityRules.bandAt(stands.distanceTo(hall.x(), hall.z())).filter(RivalCityRules.BANDS.get(0)::equals).isPresent(), "as far from the town as it should be");
+            helper.assertTrue(data.atlas(town.id()).contains(c.id()) && data.get(c.id()).orElseThrow().x() == stands.x(), "and the Atlas has it there");
+            RivalCity again = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
+            helper.assertTrue(again.x() == stands.x() && again.z() == stands.z(), "One that stands is never moved");
+        } finally {
+            RivalCityWorld.forget(server, c.id());
+            data.forgetTown(town.id());
+            dev.primordia.neoforge.civ.TownSavedData.get(server).remove(town.id());
+            level.setBlockAndUpdate(pond, Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    /** On the Overworld's own noise: the land read from it tells sea from shore as the whole column does. */
+    @GameTest(template = "floor", batch = "siege_coast", timeoutTicks = 400)
+    public static void dryLandIsToldFromTheNoise(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var settings = access.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS).getHolderOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD);
+        var biomes = net.minecraft.world.level.biome.MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(net.minecraft.core.registries.Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                .getHolderOrThrow(net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists.OVERWORLD));
+        var gen = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(biomes, settings);
+        var shape = settings.value().noiseSettings();
+        var land = dev.primordia.neoforge.civ.rival.RivalCities.land(gen, net.minecraft.world.level.levelgen.RandomState.create(settings.value(), access.lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), 8100L),
+                net.minecraft.world.level.LevelHeightAccessor.create(shape.minY(), shape.height()));
+        int agree = 0, wet = 0, all = 400;
+        for (int i = 0; i < all; i++) {
+            int x = i % 20 * 170, z = i / 20 * 170;
+            boolean dry = land.ground(x, z) >= land.seaLevel();
+            if (!dry) wet++;
+            if (dry == land.dry(x, z)) agree++;
+        }
+        helper.assertTrue(wet > 20 && wet < all - 20 && agree >= all * 97 / 100, agree + " of " + all + " agree, " + wet + " of them wet");
+        helper.succeed();
+    }
+
     /** 0.24 playtest: met cities never appeared in forested hills. Trunks aren't ground, and steep ground is taken in the end. */
     @GameTest(template = "floor", batch = "rival_city_steep")
     public static void aCityInTheTreesOrHillsStillGetsBuilt(GameTestHelper helper) {
@@ -233,6 +290,57 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** 0.39.0 playtest: on somebody's land a blow was turned away, but an arrow or spit was not. */
+    @GameTest(template = "floor", batch = "shots_on_claims")
+    public static void aShotObeysTheLandAsABlowDoes(GameTestHelper helper) {
+        net.minecraft.server.level.ServerPlayer owner = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+        ServerLevel level = helper.getLevel();
+        var cow = helper.spawn(net.minecraft.world.entity.EntityType.COW, new BlockPos(3, 1, 3));
+        var at = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), cow.blockPosition());
+        var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, owner.getUUID());
+        dev.primordia.neoforge.claim.Claims.claim(level.getServer(), at, land, 100, null);
+        try {
+            float full = cow.getHealth();
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, stranger, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            cow.hurt(level.damageSources().arrow(arrow, stranger), 2);
+            helper.assertTrue(cow.getHealth() == full, "A stranger's arrow does nothing there");
+            helper.assertTrue(!dev.primordia.neoforge.form.SpitGlob.mayHitFor(stranger, cow) && dev.primordia.neoforge.form.SpitGlob.mayHitFor(owner, cow), "nor do spit and spears, but the owner's do");
+            cow.setTarget(stranger);
+            helper.assertTrue(dev.primordia.neoforge.form.SpitGlob.mayHitFor(stranger, cow), "One that has turned on them may be shot");
+            cow.setTarget(null);
+            cow.hurt(level.damageSources().arrow(arrow, owner), 2);
+            helper.assertTrue(cow.getHealth() < full, "The owner's arrow lands");
+        } finally {
+            dev.primordia.neoforge.claim.Claims.unclaim(level.getServer(), at, land);
+        }
+        cow.discard();
+        helper.succeed();
+    }
+
+    /** 0.39.0 playtest: "the chief of a town should be way more obvious". */
+    @GameTest(template = "floor", batch = "rival_city_chief_look")
+    public static void aCitysChiefStandsOut(GameTestHelper helper) {
+        UUID folk = UUID.randomUUID();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(folk);
+        dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).player(UUID.randomUUID(), folk, body, body, body.name(), "TRIBAL");
+        RivalCity c = city(helper, 12000, folk);
+        ServerLevel level = helper.getLevel();
+        var chief = RivalCityWorld.spawn(level, c, "chief", helper.absolutePos(new BlockPos(2, 1, 2)));
+        var keeper = RivalCityWorld.spawn(level, c, "keeper", helper.absolutePos(new BlockPos(5, 1, 5)));
+        helper.startSequence().thenIdle(3).thenExecute(() -> { // its size is worked out as it ticks
+            try {
+                helper.assertTrue(chief.getBbHeight() > keeper.getBbHeight() * 1.4, "Taller than its people: " + chief.getBbHeight() + " to " + keeper.getBbHeight());
+                helper.assertTrue(chief.isCustomNameVisible() && chief.isCurrentlyGlowing() && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+                        && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(), "Named, lit and dressed");
+                helper.assertTrue(!keeper.isCurrentlyGlowing(), "Its people are not");
+            } finally {
+                chief.discard();
+                keeper.discard();
+                RivalCityWorld.forget(level.getServer(), c.id());
+            }
+        }).thenSucceed();
+    }
+
     /** 0.24 playtest ("but i can just befriend them"): a city's creatures are won with their city, never one by one. */
     @GameTest(template = "floor", batch = "rival_city_folk")
     public static void aCitysCreaturesCantBeBefriended(GameTestHelper helper) {
@@ -244,6 +352,16 @@ public final class RivalCityGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.CityFolk.is(c), "city folk: " + tag);
             c.befriendBy(p);
             helper.assertFalse(c.isTame(), "won't join the player one by one: " + tag);
+            c.discard();
+        }
+        // Nor whoever is on the road for a city or a town (0.39.0 playtest).
+        for (String tag : List.of("PrimordiaCaravan", "PrimordiaRoadCrew", "PrimordiaOutpostGuard", "PrimordiaWellspringGuard", "PrimordiaTrader")) {
+            var c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            c.addTag(tag);
+            c.getPersistentData().putBoolean(tag, true);
+            c.befriendBy(p);
+            helper.assertFalse(c.isTame(), "Won't leave the road for the player: " + tag);
             c.discard();
         }
         var wild = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(4, 1, 4));

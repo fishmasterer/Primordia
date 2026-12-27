@@ -70,7 +70,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig, look.body()) : null;
         poseStack.pushPose();
         VehicleFeel.sit(entity, poseStack, partialTick);
-        renderBody(entity, genome, rig, species, entity.lodCache(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
+        renderBody(entity, genome, rig, species, entity.lodCache(), entity.liesStill(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
                 entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, entity.paleness(partialTick)));
         poseStack.popPose();
@@ -196,8 +196,15 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                   PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
         double distSq = entity.distanceToSqr(camera);
         MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
-        if (species == null && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        var seated = VehicleFeel.seated(entity, rig, motion, scale);
+        if (seated != null) { // whatever it was doing on its feet, it sits
+            motion = dev.primordia.core.anim.Seated.still(motion);
+            scale *= (float) seated.size();
+            stepOffset = pitch = 0;
+            bodyYaw = VehicleFeel.faces(entity, pt);
+        }
+        if ((species == null || seated != null) && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
         double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
         var look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
         MeshLod.Posed posed = null;
@@ -213,7 +220,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
-            CreatureRig.Pose p = rig.pose(motion, ground);
+            CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground);
             List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
@@ -224,6 +231,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         poseStack.pushPose();
         poseStack.translate(0, stepOffset, 0);
+        if (seated != null) { // a rider's own place may be under the seat, by as much as its feet would be
+            var up = entity.getVehicleAttachmentPoint(entity.getVehicle());
+            double over = scale * dev.primordia.core.anim.Seated.over(boxes, posed.bodyBoxes(), VehicleFeel.edge(entity) / scale);
+            poseStack.translate(up.x, up.y - over, up.z);
+        }
         // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
         poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side
@@ -261,6 +273,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             for (OrientedBox box : dev.primordia.core.anim.SquadMarks.boxes(c.squadMarks(), rig, pose))
                 drawBox(marks, last, box, dev.primordia.core.anim.SquadMarks.colour(c.squadMarks(), box.paint()), packedLight, overlay);
         }
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, rig, pose, scale, last, buffers, packedLight);
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
             if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
@@ -268,6 +281,21 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
         poseStack.popPose();
+    }
+
+    /** The army's flag: its pole on the body, and the cloth turned to whoever looks, so that the number reads from every side. */
+    private static void armyFlag(CreatureEntity c, CreatureRig rig, CreatureRig.Pose pose, float scale, PoseStack.Pose body, MultiBufferSource buffers, int light) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+        int none = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        for (OrientedBox box : dev.primordia.core.anim.ArmyFlag.pole(rig, pose, scale)) drawBox(vc, body, box, dev.primordia.core.anim.ArmyFlag.pole(box.paint()), light, none);
+        Vec3 top = dev.primordia.core.anim.ArmyFlag.top(rig, pose, scale);
+        org.joml.Vector3f at = body.pose().transformPosition(new org.joml.Vector3f((float) top.x(), (float) top.y(), (float) top.z())); // from the camera
+        PoseStack flag = new PoseStack();
+        flag.translate(at.x, at.y, at.z);
+        flag.mulPose(Axis.YP.rotation((float) Mth.atan2(-at.x, -at.z)));
+        int rgb = dev.primordia.core.anim.SquadMarks.rgb(c.squadMarks());
+        for (OrientedBox box : dev.primordia.core.anim.ArmyFlag.cloth(c.armyFlag(), c.tickCount / 20.0))
+            drawBox(vc, flag.last(), box, dev.primordia.core.anim.ArmyFlag.cloth(rgb, box.paint()), light, none);
     }
 
     /** What the face is doing: head turn and tilt relative to the body, a stable seed for blink timers. */

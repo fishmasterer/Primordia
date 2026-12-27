@@ -28,8 +28,23 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
   Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
   beats whom (`SquadRules.edge`).
-- **Land troops.** A town in the Desert raises the Desert's own twenty troops and its five elites instead of the common ones. The
-  other nine lands still have the common ones.
+- **Braces from behind.** Every brace (the horn line of each land) grows its horn again over the hips from tier III: one, then two,
+  then three (`troop_rump_3..5` on the `hips` seat), so that it can be told from behind. The art is the same for every species.
+- **Grown, not stuck on.** A part of a troop's line is settled on the body it is drawn on (`CreatureLook.settle`): the middle of its
+  root is moved into the skin of that species, and if the part hides an eye from ahead, from the side or from between the two, it is
+  moved a little on the body and only then drawn smaller, until the eye shows. It is worked out once for a look and kept. `TroopSeats`
+  (tests) checks every land's troops on every wild species: no piece of a part may hang clear of the body, and no part may hide an
+  eye. `java dev.primordia.core.TroopSeats <land> <worlds>` prints the table by part with the worst cases.
+- **Land troops.** A town raises its land's own twenty troops (Desert, Swamp, Snow, Plains, Forest, Badlands, Savanna, Jungle, Coast, Hills): that land's own twenty troops, five of them elites, instead
+  of the common ones. The Snow has guards, jaw chargers, runners with a white wind crest, tusk rammers with a grey shoulder hump, and
+  elites that are both. The Plains have guards, maulers, grapplers with red pincers and a row of hooked spines down the
+  back, braces, and elites that guard and brace. A forest has guards, maulers, the Swamp's two kinds of spitter, and elites that
+  spit from far off. The Badlands have guards, braces, jaw chargers, runners, and elites with jaws behind a shield. The Swamp has guards, braces, two lines of spitters (fast at 16 blocks, slow at 24) and elites that spit from
+  behind a shield. The Savanna has runners, running
+  quill throwers, braces, standing quill throwers and elites that throw on the run; throwers grow an orange fan of quills over the hips
+  (`troop_quill_3..5`). The Jungle has runners, running maulers, guards, jaw chargers and fast elites with jaws. The Coast has guards,
+  maulers, braces, pincers and elites with pincers behind a shield. The Hills have guards, maulers, rams, quill shooters at 24 blocks
+  and elites that shoot and brace. Every land now has its own troops; the common ones serve only where no land is known.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** Who falls is hurt for 2 days, or 1 with a healer. When the fight is lost, a quarter of the fallen are gone for good.
 - **Filling up.** One joins a day. At most a quarter of a town's citizens serve.
@@ -49,9 +64,9 @@ strengths and what weak foes teach are ours. None is playtested.
   a level 2 Barracks. It can be wounded, never lost.
 - **Dawn** (`Garrisons.dawn`): wages from the town fund, wounds, drill, then one new member. The Hall's "Needs you" list names
   squads that went unpaid and squads that are ready for better parts.
-- **At its post** (`GuardPosts.man`): squads take the Guard Posts before other guards, each post first by a squad of the kind it
-  asks for. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. Guards in no squad, and
-  squads with no troop yet, still fight as the post's token says.
+- **At its post** (`GuardPosts.man`): squads take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop
+  fights as a Brawler. A post only says where a guard stands: it takes siege engines but no weapons, and a shield or bow hung on it before
+  26 Dec 2026 goes back to the first of the town to come within 8 blocks.
 - **Traits** (`SquadMoves`): the shielded take half from shots in front, the shock troops hit shields and spears harder, spears and
   shields stop a charge, a charge's first blow knocks down, and anyone struck from behind takes more.
 - **Falls.** The first fall of a night is a 40 second rest, as before. The next takes the member out of the fight. When the raid is
@@ -72,7 +87,45 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Your own species** is dressed like any other as troops. The player and their citizens keep the design.
 - **Looks.** A cloth in the town's colour and the banner on one member (`core/anim/SquadMarks`). Land troops also grow the parts of
   their line (`core/look/TroopParts`, art only, `parts/troop_<name>`): shield, horn, jaws or tail club, in one of three bone styles
-  by species, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
+  by species, or a spitter's throat sac or trunk and the glands or stack on its shoulders, and the Snow's crest, tusks and hump, which are the same for all, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
   with the tier, 0.8 to 1.35 of its species' size; the hitbox stays the same.
 
-Tests: `GarrisonGameTests`.
+## On the march
+
+`neoforge/civ/war/Armies`, saved in `primordia_armies`; `core/civ/war/Party` and `PartyRules`.
+
+- **An army is a record.** Up to 3 squads set out with a player from within 96 blocks of their Hall (March on the Army page). Whoever
+  is well leaves the world: the whole creature is kept in the army's file. They stay citizens and squad members. `Garrisons` is
+  the one place a squad lives, a `Party` only names it, and being away is looked up (`Armies.away`).
+- **One banner bearer** walks behind the player, made anew from a member's body, never saved and never hurt. Its flag
+  (`core/anim/ArmyFlag`) shows how many march, and the cloth turns to whoever looks, so the number reads from every side.
+- **Pace.** As fast as the slowest troop, a third faster while its leader is ahead. With no player near, the record walks a straight
+  line. It never changes dimension: it waits for its leader. Within 64 blocks it is with them (`Armies.with`).
+- **Orders** on the order wheel off the town's land, for the whole army: Follow me, Hold (camp) and Back to posts (home).
+- **Leader gone.** It waits 5 minutes for a leader who left the game, then goes home.
+- **Meanwhile at home** those who march defend nothing, drill nothing and can't be changed. They are paid and heal. A squad whose
+  Barracks went stands down when it is back.
+- **Coming home.** They stand by the Hall as soon as somebody is there to load it, and stay in the file until their chunk has been
+  saved with them. An old copy of one who marches, from before a crash, is dropped when it loads. Setting out writes the file at once,
+  and each body says itself whether it is out.
+- **For a battle:** `units` (each squad and who can fight), `fighter` (a new creature for the field, for a member or for a squad that
+  knows nobody by name), `fell` and `learnt` as they happen, so a battle that never ends loses nothing but its ending, and
+  `fought` at the end: a beaten army goes home.
+
+## Rival armies
+
+`neoforge/civ/war/RivalArmies`; `core/civ/rival/CityArmy`, kept by its city in `primordia_rival_cities`.
+
+- **Raids walk.** On the day of a raid the city sends 1 to 3 squads of its garrison, about as many as the raid needs. It sets out
+  early enough to be there by dusk. The raid begins at dusk, or in the night, once it stands outside the town, with no more
+  raiders than it has left. From another dimension a raid comes as it did before.
+- **The city misses them.** Those who are out don't count in `RivalCity.guards`. With two squads or more, one stays. A hurt soldier serves
+  again after 2 days, and a dead one's place is filled after 6 (`CityRoster.wounds`).
+- **On its way** it goes as fast as a troop walks, round the land of every town but the one it is after. For 40 seconds at most it goes
+  for someone of that town within 48 blocks who is on nobody's land and leads no bigger army. Then it leaves them alone for 2 minutes, and after a talk or a battle for 5.
+- **It turns back** when it is beaten or gives way (`docs/battlefields.md`), when the raid is barred (a truce, a treaty, a siege of its city), when nobody
+  from the town is on, and when raids are switched off. Beaten, there is no raid. After a draw it goes on.
+- **One banner bearer** in its city's colour carries the number, as with a player's army.
+- **For a meeting or a battle:** `near`, `units`, `bearer`, `hold`, `fell`, `fought`, `giveWay`.
+
+Tests: `GarrisonGameTests`, `CivTests`.

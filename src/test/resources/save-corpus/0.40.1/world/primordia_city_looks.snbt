@@ -1,0 +1,69 @@
+{
+    DataVersion: 1,
+    Cities: {
+        19b6fdce-dd4b-a9d2-e6c3-66a4ebdf8653: {
+            Day: 0L,
+            Pieces: [
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple",
+                "builder:oak:purple"
+            ],
+            Ruins: [],
+            Shown: []
+        },
+        3f1090a2-5f6c-3593-48f6-df3c81067928: {
+            Day: 0L,
+            Pieces: [
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange",
+                "merchant:dark_oak:orange"
+            ],
+            Ruins: [],
+            Shown: []
+        }
+    }
+}

@@ -395,6 +395,11 @@ public final class RivalTests {
         RivalTribe un = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 1, "x", 1, UUID.randomUUID(), Diet.NONE, 0,
                 new Tribe.Totem("d", 5, RivalTribe.UNPLACED, 5), 8);
         check("a camp is unplaced until built", !un.placed() && un.placedAt(70).placed() && un.placedAt(70).camp().y() == 70);
+        var ring = new RivalsConfig(5, java.util.List.of(6), 1, 150, 400);
+        var spots = RivalRules.round(ring, 0, 0, 300, 0);
+        check("a camp looks right round its own ring first, then the rest of it, then further out", spots.stream().limit(35).allMatch(s -> Math.abs(Math.hypot(s.x(), s.z()) - 300) < 2)
+                && spots.stream().limit(35).anyMatch(s -> s.x() < -295) && spots.stream().anyMatch(s -> Math.hypot(s.x(), s.z()) < 160) && Math.hypot(spots.get(spots.size() - 1).x(), spots.get(spots.size() - 1).z()) > 790);
+        check("and at no spot twice", spots.size() == new java.util.HashSet<>(spots).size());
         check("a won rival ignores more blows", w.rival().guardDefeated().rival() == w.rival());
         var order = rival(Diet.CARNIVORE).chiefDefeated(10).rival().totemBroken(20);
         check("chief first, then Totem, also wins", order.won());

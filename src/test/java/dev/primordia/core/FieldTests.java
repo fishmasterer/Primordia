@@ -1,0 +1,143 @@
+package dev.primordia.core;
+
+import dev.primordia.core.battle.Plan;
+import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.FieldLand;
+import dev.primordia.core.field.FieldMap;
+import dev.primordia.core.field.FieldPlace;
+import dev.primordia.core.field.FieldPlan;
+import dev.primordia.core.field.MeetingRules;
+import dev.primordia.core.field.FieldScore;
+import dev.primordia.core.field.FieldSide;
+import dev.primordia.core.field.FieldSize;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Dependency-free checks for the battlefields (docs/battlefields.md). Run with {@code ./gradlew fieldTests}. */
+public final class FieldTests {
+    private static final AtomicInteger passed = new AtomicInteger(), failed = new AtomicInteger();
+
+    public static void main(String[] args) {
+        fit();
+        same();
+        sides();
+        orders();
+        meetings();
+        map();
+        System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
+        if (failed.get() > 0) System.exit(1);
+    }
+
+    /** Every kind of land, flat to hilly, open to wooded, dry and with water, comes out fit to fight on. */
+    private static void fit() {
+        List<FieldPlace> places = new ArrayList<>();
+        for (FieldLand land : FieldLand.values()) for (int i = 0; i < 8; i++) places.add(new FieldPlace(land, i % 4 / 3.0, i % 3 == 0, i % 5 / 4.0, 9001 + i * 7919L));
+        Set<FieldPlan.Form> met = ConcurrentHashMap.newKeySet();
+        places.parallelStream().forEach(place -> {
+            FieldPlan p = FieldPlan.of(place);
+            met.add(p.form());
+            String who = place + " " + p.form();
+            check(FieldScore.of(p).faults().isEmpty(), who + ": " + FieldScore.of(p).faults());
+            check(p.features().size() >= 2, who + " has ground worth holding");
+            check(Math.hypot(p.features().getFirst().x(), p.features().getFirst().z()) < 40 || p.form() == FieldPlan.Form.SHORE, who + " has something in the middle");
+            boolean clear = true;
+            for (int x = -160; x < 160; x += 16) for (int z = -160; z < 160; z += 16) for (FieldPlan.Tree t : p.trees(x, z)) clear &= !zone(p, t.x(), t.z());
+            check(clear, who + ": no tree stands in a zone");
+            for (int x = -140; x <= 140; x += 7) for (int z = -140; z <= 140; z += 7) if (zone(p, x, z)) clear &= p.pieces(x, z).stream().noneMatch(b -> b.up() > 1);
+            check(clear, who + ": nothing is built in a zone");
+            // Neighbouring battlefields share a world, so all end at one height.
+            check(p.ground(511, 40) == p.ground(-512, 40) && p.ground(511, 40) == FieldPlan.WATER + 6, who + " ends level");
+        });
+        check(met.equals(EnumSet.allOf(FieldPlan.Form.class)), "every form is met: " + met);
+    }
+
+    /** The map a leader is sent says what the ground is, and one that isn't whole is known. */
+    private static void map() {
+        FieldPlan plan = FieldPlan.of(new FieldPlace(FieldLand.FOREST, 0.6, true, 0.6, 7));
+        var ground = dev.primordia.core.battle.Ground.of(plan, FieldSize.SMALL);
+        FieldMap m = FieldMap.of(ground, FieldSize.SMALL);
+        check(m.sound() && m.wide() == 96 && m.half() == 96, "a small field has 96 cells a side");
+        boolean same = true;
+        for (int z = 0; z < m.wide(); z++) for (int x = 0; x < m.wide(); x++) {
+            double bx = x * 2 - 95, bz = z * 2 - 95;
+            FieldMap.What w = m.what(x, z);
+            same &= (w == FieldMap.What.SOLID) == ground.solid(bx, bz) && (w == FieldMap.What.WOOD || !ground.wooded(bx, bz) || ground.solid(bx, bz) || ground.wet(bx, bz) || ground.deep(bx, bz)) && (x == 0 || Math.abs(m.height(x, z) - m.height(x - 1, z) - ground.height(bx, bz) + ground.height(bx - 2, bz)) < 1.01);
+        }
+        check(same, "each cell is as the ground is there");
+        check(!new FieldMap(96, new byte[5]).sound() && !new FieldMap(1, new byte[]{-1}).sound() && !new FieldMap(0, new byte[0]).sound(), "nonsense is not a map");
+        check(FieldCommand.PLANS.size() == Plan.values().length - 1 && !FieldCommand.PLANS.contains(Plan.LEAVE_TOGETHER), "every plan but leaving can be picked");
+    }
+
+    /** What two armies that meet may do, and where they fight. */
+    private static void meetings() {
+        check(MeetingRules.battlefield(8, 8) && MeetingRules.battlefield(6, 10), "sixteen in all go to a battlefield");
+        check(!MeetingRules.battlefield(5, 24) && !MeetingRules.battlefield(7, 8), "a handful fights where it stands");
+        check(MeetingRules.yields(9, 3, false) && !MeetingRules.yields(8, 3, false) && !MeetingRules.yields(90, 3, true), "three to one gives way, but for a martial city");
+        check(MeetingRules.wants(10, 10, false) && !MeetingRules.wants(10, 9, false) && MeetingRules.wants(10, 8, true) && !MeetingRules.wants(10, 7, true), "a weaker army doesn't attack, and a martial city is bolder");
+        check(MeetingRules.getsAway(1.2, 1, 1, 9, false) && !MeetingRules.getsAway(1, 1, 1, 9, false) && MeetingRules.getsAway(0.8, 1, 10, 5, false), "the faster gets away, and whoever nobody follows");
+        check(!MeetingRules.beaten(5, 4) && MeetingRules.beaten(5, 5) && !MeetingRules.beaten(9, 7) && MeetingRules.beaten(9, 8) && !MeetingRules.beaten(40, 19) && MeetingRules.beaten(40, 20), "a handful fights to the last, more until half have fallen");
+        check(!Plan.Nature.player().knows().contains(Plan.LEAVE_TOGETHER), "a player's army leaves when the player says so");
+    }
+
+    /** Groups sent to one spot stand side by side on it, within the line that was drawn, those who shoot behind. */
+    private static void orders() {
+        var line = new FieldCommand.Part(8, 1, dev.primordia.core.battle.Shape.LINE, false);
+        var shots = new FieldCommand.Part(4, 1, dev.primordia.core.battle.Shape.LINE, true);
+        var one = FieldCommand.lay(List.of(line), 5, 7, 0, 1, 0);
+        check(one.size() == 1 && Math.abs(one.getFirst().x() - 5) < 1e-9 && Math.abs(one.getFirst().z() - 7) < 1e-9 && one.getFirst().width() == 0, "one group stands on the spot: " + one);
+        var three = FieldCommand.lay(List.of(line, line, shots), 0, 0, 0, 1, 20);
+        check(Math.abs(three.get(0).x() + three.get(1).x()) < 1e-9 && three.get(0).x() > three.get(1).x() && three.get(0).z() == 0, "two share the line, the first on the left: " + three);
+        check(three.get(0).x() + three.get(0).width() / 2 <= 10.01 && three.get(2).z() < -5 && Math.abs(three.get(2).x()) < 1e-9, "within it, and shooters behind: " + three);
+        check(FieldCommand.lay(List.of(shots), 0, 0, 0, 1, 0).getFirst().z() == 0, "alone, shooters stand on the spot too");
+        double[] left = FieldCommand.stand(one.getFirst(), new double[]{2, 1}, 0, 1);
+        check(Math.abs(left[0] - 7) < 1e-9 && Math.abs(left[1] - 8) < 1e-9, "facing south, left is east");
+        check(FieldCommand.turn(dev.primordia.core.battle.Shape.LINE, -1) == dev.primordia.core.battle.Shape.RING, "the wheel goes round");
+    }
+
+    private static boolean zone(FieldPlan p, int x, int z) {
+        for (FieldSide s : FieldSide.values()) for (FieldSize size : FieldSize.values()) {
+            int out = x * s.x + z * s.z - size.between / 2, side = x * s.z + z * s.x;
+            if (p.open(s) && out >= 0 && out < FieldSize.ZONE_DEEP && Math.abs(side) <= FieldSize.ZONE_HALF) return true;
+        }
+        return false;
+    }
+
+    /** One place has one battlefield, however often it is asked for. */
+    private static void same() {
+        FieldPlace place = new FieldPlace(FieldLand.FOREST, 0.6, false, 0.7, 42);
+        FieldPlan a = FieldPlan.of(place), b = FieldPlan.of(place), c = FieldPlan.of(new FieldPlace(FieldLand.FOREST, 0.6, false, 0.7, 43));
+        boolean same = a.features().equals(b.features()), other = false;
+        for (int x = -300; x < 300; x += 13) for (int z = -300; z < 300; z += 13) {
+            same &= a.ground(x, z) == b.ground(x, z) && a.pieces(x, z).equals(b.pieces(x, z));
+            other |= a.ground(x, z) != c.ground(x, z);
+        }
+        check(same && a.trees(-64, 32).equals(b.trees(-64, 32)), "the same place gives the same ground");
+        check(other, "another place gives other ground");
+    }
+
+    private static void sides() {
+        check(FieldSide.from(5, -60) == FieldSide.NORTH && FieldSide.from(-70, 20) == FieldSide.WEST, "a side is where a party came from");
+        check(FieldSide.EAST.across() == FieldSide.WEST && FieldSide.NORTH.across() == FieldSide.SOUTH, "sides face each other");
+        FieldPlan shore = FieldPlan.of(new FieldPlace(FieldLand.COAST, 0.3, true, 0.3, 5));
+        int open = 0;
+        for (FieldSide s : FieldSide.values()) {
+            if (shore.open(s)) open++;
+            check(shore.open(shore.side(s.x * 50, s.z * 50)), "nobody deploys in the sea");
+        }
+        check(open == 2, "a shore is fought along");
+        check(FieldSize.of(39) == FieldSize.SMALL && FieldSize.of(80) == FieldSize.MEDIUM && FieldSize.of(81) == FieldSize.LARGE, "size follows the armies");
+    }
+
+    private static void check(boolean ok, String what) {
+        if (ok) passed.incrementAndGet();
+        else {
+            failed.incrementAndGet();
+            System.out.println("FAILED: " + what);
+        }
+    }
+}

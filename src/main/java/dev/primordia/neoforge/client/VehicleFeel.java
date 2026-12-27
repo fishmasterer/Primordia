@@ -107,6 +107,29 @@ public final class VehicleFeel {
         pose.translate(-seat.x, -seat.y, -seat.z);
     }
 
+    /** How a creature's body sits on the seat it has aboard a vehicle, or null for one that stands: on foot, on a perch, or by one knocked out. */
+    @javax.annotation.Nullable
+    static dev.primordia.core.anim.Seated.Sitting seated(Entity e, dev.primordia.core.anim.CreatureRig rig, dev.primordia.core.anim.CreatureRig.Motion motion, float scale) {
+        if (!(e.getVehicle() instanceof VehicleEntity v) || v.knockedOut()) return null;
+        var at = v.place(e);
+        return at == null || at.stands() ? null : dev.primordia.core.anim.Seated.sit(rig, motion,
+                new dev.primordia.core.anim.Seated.Seat(edge(e), at.floor(), at.room(), at.wide()), scale);
+    }
+
+    /** How far the front edge of a seat is from its middle, in cells. */
+    private static final double EDGE = 0.28;
+
+    /** The same in blocks, for the seat someone has. */
+    static double edge(Entity e) {
+        return EDGE * ((VehicleEntity) e.getVehicle()).size();
+    }
+
+    /** The way the seat faces that someone has, degrees: a body sits square on it, whichever way its head looks. */
+    static float faces(Entity e, float partial) {
+        VehicleEntity v = (VehicleEntity) e.getVehicle();
+        return Mth.rotLerp(partial, v.yRotO, v.getYRot()) + 90 * v.place(e).turn();
+    }
+
     /** Vanilla's mobs and models aboard; a creature, and a player drawn as theirs, do the same in {@link CreatureRenderer} and {@link PlayerFormClient}. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void before(RenderLivingEvent.Pre<?, ?> e) {

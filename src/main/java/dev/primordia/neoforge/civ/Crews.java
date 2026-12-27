@@ -341,6 +341,12 @@ public final class Crews {
         return true;
     }
 
+    /** As if this crew had met so many goals under a leader. */
+    public static void forTestsGoals(MinecraftServer server, UUID town, String job, int goals) {
+        Standing was = of(server, town).standing(job);
+        change(server, town, x -> x.withStanding(job, new Standing(goals, was.specialty(), was.better())));
+    }
+
     // ---- what the player sets (TribeRoles has checked who asks) --------------------------------------------------------
 
     public static void share(MinecraftServer server, UUID town, String job, int n) {

@@ -71,53 +71,63 @@ public final class ShipyardTests {
     private static int passed, failed;
     private static final Set<String> ALL = Set.of(ShipRules.OUTPOST_FIND, "ring2", "ring3", "ring4", "ring5", VoidRules.CORSAIR_FIND, "rank3", "rank4", "rank6", "rank7");
 
+    /** No argument runs every check. The build runs them as three tasks side by side, each naming its part: docks, joins or rest. */
     public static void main(String[] args) throws Exception {
-        moduleFiles();
-        crewStations();
-        starters();
-        oldDesigns();
-        shareCodes();
-        paint();
-        walkMode();
-        flightCheckErrors();
-        flightCheckWarnings();
-        classes();
-        power();
-        numbersMove();
-        costs();
-        dryDock();
-        makers();
-        snapping();
-        copied();
-        models();
-        lines();
-        makes();
-        guns();
-        balance();
-        ranksOpenStronger();
-        walking();
-        moving();
-        shown();
-        records();
-        rooms();
-        livingRooms();
-        insides();
-        fits();
-        ride();
-        land();
-        reasons();
-        fixes();
-        joins();
-        groups();
-        onAController();
-        collars();
-        bigModules();
-        makersRooms();
-        counterparts();
-        equipment();
-        powerIsShort();
-        bigShips();
-        System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
+        String part = args.length == 0 ? "all" : args[0];
+        if (!Set.of("all", "docks", "joins", "rest").contains(part)) throw new IllegalArgumentException("No part of the Shipyard tests is called " + part);
+        boolean all = part.equals("all");
+        if (all || part.equals("rest")) {
+            moduleFiles();
+            crewStations();
+            starters();
+            oldDesigns();
+            shareCodes();
+            paint();
+            walkMode();
+            flightCheckErrors();
+            flightCheckWarnings();
+            classes();
+            power();
+            numbersMove();
+            costs();
+            copied();
+            models();
+            lines();
+            makes();
+            guns();
+            balance();
+            ranksOpenStronger();
+            walking();
+            moving();
+            shown();
+            records();
+            rooms();
+            livingRooms();
+            insides();
+            fits();
+            ride();
+            land();
+            reasons();
+            fixes();
+            groups();
+            onAController();
+            collars();
+            bigModules();
+            makersRooms();
+            equipment();
+            powerIsShort();
+            bigShips();
+        }
+        if (all || part.equals("docks")) {
+            dryDock();
+            makers();
+            snapping();
+        }
+        if (all || part.equals("joins")) {
+            joins();
+            counterparts();
+        }
+        System.out.println("Shipyard tests (" + part + "): " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
@@ -953,6 +963,10 @@ public final class ShipyardTests {
         check("the glass has a painted frame for those inside", !ShipMesh.windows(dart, ShipMesh.oneRoom(dart, helm)).isEmpty());
         List<double[]> hull = List.of(new double[]{-2, 0, -4, 2, 2, 4}, new double[]{-2, 2, 2, 2, 4, 4}, new double[]{-2, 2, -4, 2, 2.4, -2});
         double half = 0.3, high = 1.8, up = 0.6;
+        List<double[]> closed = List.of(new double[]{-3, 0, -3, 3, 4, -2}, new double[]{-3, 0, 2, 3, 4, 3}, new double[]{-3, 0, -3, -2, 4, 3}, new double[]{2, 0, -3, 3, 4, 3}, new double[]{-3, 4, -3, 3, 5, 3});
+        check("walled in, or in a wall, is shut in", HullWalk.shut(closed, new double[]{0, 0, 0}, 1.8) && HullWalk.shut(closed, new double[]{2.5, 1, 0}, 1.8));
+        check("on the roof, beside it, in an open pit or with one side open is not", !HullWalk.shut(closed, new double[]{0, 5, 0}, 1.8) && !HullWalk.shut(closed, new double[]{4, 0, 0}, 1.8)
+                && !HullWalk.shut(closed.subList(0, 4), new double[]{0, 0, 0}, 1.8) && !HullWalk.shut(closed.subList(1, 5), new double[]{0, 0, 0}, 1.8));
         HullWalk.Step fall = HullWalk.walk(hull, new double[]{0, 2.5, 0}, new double[]{0, -1, 0}, half, high, up, false);
         check("you land on a deck", fall.ground() && fall.touch() && Math.abs(fall.at()[1] - 2) < 1e-9);
         HullWalk.Step stand = HullWalk.walk(hull, new double[]{0, 1.98, 0}, new double[]{0.1, -0.08, 0}, half, high, up, true);

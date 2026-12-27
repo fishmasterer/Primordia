@@ -1,13 +1,19 @@
 package dev.primordia.neoforge.debug;
 
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.Badges;
+import dev.primordia.neoforge.civ.CivTests;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.TestMenuPayload;
 import dev.primordia.neoforge.network.TestMenuPayload.Button;
+import dev.primordia.neoforge.network.TestMenuPayload.Guide;
 import dev.primordia.neoforge.network.TestMenuPayload.Kind;
 import dev.primordia.neoforge.network.TestMenuPayload.Section;
+import dev.primordia.neoforge.network.TestMenuPayload.Step;
 import dev.primordia.neoforge.network.TestMenuPayload.Tab;
 import dev.primordia.neoforge.voyage.SpaceTests;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +31,7 @@ final class TestMenu {
     private TestMenu() {}
 
     static String open(ServerPlayer p, boolean refresh) {
-        return Net.send(p, new TestMenuPayload(refresh, tabs(p))) ? "" : SpaceTests.NO + "your game has no Primordia menu. Use /primordia test help";
+        return Net.send(p, payload(p, refresh)) ? "" : SpaceTests.NO + "your game has no Primordia menu. Use /primordia test help";
     }
 
     private static Button go(String label, String command, String tip) { return new Button(label, "primordia " + command, tip, Kind.CLOSE, false); }
@@ -39,11 +45,29 @@ final class TestMenu {
     /** Only types the start of a command, for the player to finish. */
     private static Button type(String label, String command, String tip) { return new Button(label, "primordia " + command + " ", tip, Kind.TYPE, false); }
 
-    static List<Tab> tabs(ServerPlayer p) {
-        return List.of(stage(), nest(), give(), fight(p), travel(p), time(), show(p), reset());
+    static TestMenuPayload payload(ServerPlayer p, boolean refresh) {
+        return new TestMenuPayload(refresh, TestTools.trying(p).map(TestGuides.Guide::id).orElse(""), guides(), tabs(p));
     }
 
-    private static Tab stage() {
+    static List<Tab> tabs(ServerPlayer p) {
+        return List.of(setUp(), town(p), give(), fight(p), travel(p), time(), show(p), reset());
+    }
+
+    /** Shortcuts with nothing to see behind the menu. */
+    private static final Set<String> STAYS = Set.of("test god", "test heal", "test town stock", "finish");
+
+    private static List<Guide> guides() {
+        List<Guide> out = new ArrayList<>();
+        for (TestGuides.Guide g : TestGuides.ALL) {
+            List<Button> buttons = new ArrayList<>(List.of(go("Set it up", "test try " + g.id(), g.setup()),
+                    sure("From scratch", "test try " + g.id() + " fresh", "Starts you over as a new player, then sets it up")));
+            for (TestGuides.Shortcut s : g.shortcuts()) buttons.add(STAYS.contains(s.command()) ? stay(s.label(), s.command(), s.tip()) : go(s.label(), s.command(), s.tip()));
+            out.add(new Guide(g.id(), g.title(), g.group(), List.of(g.what(), g.setup()), g.steps().stream().map(x -> new Step(x.action(), x.expect())).toList(), buttons));
+        }
+        return out;
+    }
+
+    private static Tab setUp() {
         List<Button> jump = new ArrayList<>(), fresh = new ArrayList<>();
         String[][] all = {
                 {"Tide Pool", "tide_pool", "A new Spawnling in the water"},
@@ -58,17 +82,36 @@ final class TestMenu {
         }
         List<Button> level = new ArrayList<>();
         for (int i = 1; i <= 5; i++) level.add(stay("Level " + i, "test level " + i, "Raises your evolution level (it can't go down)"));
-        return new Tab("Stage", List.of(new Section("Jump ahead to a stage", jump), new Section("Start over at a stage", fresh), new Section("Evolution level", level)));
+        List<Button> nests = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) nests.add(go("Level " + i, "test nest " + i, "Your nearest Nest, or a new one, at this level: food, beds and creatures"));
+        return new Tab("Set up", List.of(new Section("Jump ahead to a stage", jump), new Section("Start over at a stage", fresh), new Section("Evolution level", level),
+                new Section("Ready Nest here", nests),
+                new Section("Its food", List.of(stay("Full", "test food 200", "200 food"), stay("Low", "test food 5", "5 food, so the next dawn is short"), stay("Empty", "test food 0", "No food")))));
     }
 
-    private static Tab nest() {
-        List<Button> made = new ArrayList<>();
-        for (int i = 1; i <= 5; i++) made.add(go("Level " + i, "test nest " + i, "Your nearest Nest, or a new one, at this level: food, beds and creatures"));
-        return new Tab("Nest", List.of(
-                new Section("Ready Nest here", made),
-                new Section("Its food", List.of(stay("Full", "test food 200", "200 food"), stay("Low", "test food 5", "5 food, so the next dawn is short"), stay("Empty", "test food 0", "No food"))),
-                new Section("Try it", List.of(stay("Next dawn", "test dawn", "Meals, pay and the dawn message"), go("Raid it", "test raid nest", "A raid comes in a few seconds"),
-                        toggleTip("Show needs", "test show nest")))));
+    private static Tab town(ServerPlayer p) {
+        List<Button> sizes = new ArrayList<>(), favours = new ArrayList<>(), cities = new ArrayList<>(), bars = new ArrayList<>();
+        for (String s : CivTests.SIZES) sizes.add(go(title(s), "test town size " + s, "Your town, or a new one, at this size: level, buildings and citizens"));
+        for (String f : CivTests.favours()) favours.add(stay(title(f), "test town favour " + f, "A settled family asks for this. Needs a House somebody lives in"));
+        List<RivalCity> known = CivTests.cities(p, 4);
+        for (RivalCity c : known) {
+            cities.add(stay(c.name() + " +", "relation 50 " + c.name(), "Relation with " + c.name() + " to 50: friendly"));
+            cities.add(stay(c.name() + " -", "relation -50 " + c.name(), "Relation with " + c.name() + " to -50: hostile"));
+        }
+        for (RivalCity c : known.subList(0, Math.min(1, known.size()))) for (Bar b : Bar.values()) {
+            String id = b.displayName.toLowerCase(java.util.Locale.ROOT);
+            bars.add(stay(b.displayName + " low", "bar " + id + " 10 " + c.name(), b.displayName + " of " + c.name() + " to 10"));
+            bars.add(stay(b.displayName + " high", "bar " + id + " 90 " + c.name(), b.displayName + " of " + c.name() + " to 90"));
+        }
+        return new Tab("Town", List.of(
+                new Section("Go to", List.of(go("My Hall", "test go hall", "Your Town Hall"), go("Nearest city", "test go city", "The nearest rival city. It is built whole if it isn't yet, which takes a while"),
+                        go("My banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"))),
+                new Section("Town size", sizes),
+                new Section("Help it along", List.of(stay("Fill the stores", "test town stock", "Food, materials and money"), stay("Finish buildings", "finish", "Everything being built within 64 blocks"),
+                        stay("Families arrive", "test town arrive", "Those on the road reach your town now"), stay("Camp ready", "test town camp", "Everything at your siege camp is finished"),
+                        go("Visitors", "summon visitor", "Visitors come to your town"), go("Raid it", "test raid town", "Moves on to night"))),
+                new Section("A family asks for", favours), new Section("How cities see you", cities),
+                new Section(known.isEmpty() ? "City bars" : "Bars of " + known.get(0).name(), bars)));
     }
 
     private static Button toggleTip(String label, String command) { return stay(label, command, "Turns this part of the overlay on or off"); }
@@ -155,6 +198,7 @@ final class TestMenu {
                         toggle("Nest needs", "test show nest", "Food, beds, safety, roles and the next level's goals", on.contains(TestOverlay.NEST)),
                         toggle("World", "test show world", "Stage, tribe, town, and what you look at", on.contains(TestOverlay.WORLD)),
                         stay("All off", "test show off", "Hides the overlay"))),
+                new Section("Try it", List.of(toggle("Steps", "test show guide", "The steps of the system you set up last", on.contains(TestOverlay.GUIDE)))),
                 new Section("In chat", List.of(go("Inspect", "inspect", "Everything about what you look at"), go("Bug report", "report", "Writes a file to send with a bug report"), go("Space tests", "space help", "Every space test command"),
                         go("All commands", "help", "Every test command")))));
     }

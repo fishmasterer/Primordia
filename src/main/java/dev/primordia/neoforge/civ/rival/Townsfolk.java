@@ -149,7 +149,7 @@ final class Townsfolk {
         if (mind == null) return;
         boolean works = life == CityLife.Life.WORKER && place.use().does == Activity.WORK;
         e.setActivity(works || place.use().does == Activity.REST && i % 2 == 0 ? place.use().does : Activity.NONE);
-        String tool = life == CityLife.Life.WATCH ? "tribe_spear" : works || life == CityLife.Life.SHOPPER ? place.use().holds : "";
+        String tool = works || life == CityLife.Life.SHOPPER ? place.use().holds : "";
         if (life != CityLife.Life.CHILD) e.setTribeTool(tool);
         // Those who share a place turn to each other, now and then to what is there.
         long turn = level.getGameTime() / 160 + i;

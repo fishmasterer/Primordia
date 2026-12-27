@@ -64,7 +64,7 @@ public record RhythmCallPayload(int mode, String title, Pattern pattern, int ste
     private static Pattern pattern(FriendlyByteBuf b) {
         int known = b.readVarInt() - 1;
         if (known >= 0) return RhythmRules.ALL.get(Math.min(RhythmRules.ALL.size() - 1, known));
-        return new Pattern("", b.readUtf(2 * RhythmRules.BAR_STEPS), b.readVarIntArray(2 * RhythmRules.BAR_STEPS), 3);
+        return new Pattern("", b.readUtf(2 * RhythmRules.BAR_STEPS), b.readVarIntArray(2 * RhythmRules.BAR_STEPS), 3, RhythmRules.Level.EASY);
     }
 
     @Override

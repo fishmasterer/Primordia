@@ -178,7 +178,9 @@ public final class ChiefTalk {
     /** What a chief answers to a dealing ({@link CityDealings}). */
     public enum Reply { GIFT, KIND, HARD, PACT, NO_PACT, BROKEN, HIRED, PAID, REFUSED, STOPPED, RESUMED,
         /** An offer of a pact turned down, and one it won't pay more for; its enemy's trade stopped as it asked, or not. */
-        TURNED_DOWN, NO_MORE, CUT_OFF, KEPT_ON }
+        TURNED_DOWN, NO_MORE, CUT_OFF, KEPT_ON,
+        /** What a town asks by its weight ({@link CityDemands}): tribute paid or not, trade with its enemy stopped, and being named its enemy. */
+        PAYS, WONT_PAY, EMBARGO, NAMED }
 
     /** The chief's answer in its city's voice. {@code other} is the city a pact or a raid is against, or "". */
     public static String reply(Reply r, RivalTrait trait, String city, String town, String other) {
@@ -202,7 +204,11 @@ public final class ChiefTalk {
                     "Then stay behind your walls. We'll march without you.",
                     "I offered a war, not a market. Forget I asked.",
                     "Good. {x} will feel that before it feels my spears.",
-                    "You feed my enemy and look me in the eye? I'll remember."},
+                    "You feed my enemy and look me in the eye? I'll remember.",
+                    "Take it. One day I'll come and count it back.",
+                    "Come and take it, then. My gate is that way.",
+                    "No more carts for {x}. Let them eat their swords.",
+                    "Good. I like an enemy who says it to my face."},
             { // MERCHANT
                     "Oh, that is handsome! Consider it entered on the good side of the ledger.",
                     "Flattery is free, and I'll take all you have.",
@@ -218,7 +224,11 @@ public final class ChiefTalk {
                     "A pity. It was a good offer, and offers go stale.",
                     "More? No, no. The price was the price. Offer withdrawn.",
                     "{x}'s stalls will be very quiet. You're learning, {t}.",
-                    "Business with {x} is bad business with us. Noted."},
+                    "Business with {x} is bad business with us. Noted.",
+                    "Everything has a price, even peace. There. Don't make it a habit.",
+                    "For that sum I can hire soldiers. No.",
+                    "{x} will find our stalls shut. You owe me a good season, {t}.",
+                    "Then our books are closed to {t}, and others will hear why."},
             { // DEVOUT
                     "The temple thanks you. We'll light a lamp for {t}.",
                     "Kind words are half a prayer. Go well.",
@@ -234,7 +244,11 @@ public final class ChiefTalk {
                     "Then we carry it alone. May you never need the same.",
                     "A cause isn't haggled over. We'll say no more of it.",
                     "{x} will have quiet days to think in. You did right.",
-                    "You break bread with {x}. We'll pray, but we won't forget."},
+                    "You break bread with {x}. We'll pray, but we won't forget.",
+                    "Take it from the offering bowl, then. It was meant for the poor.",
+                    "The temple's gold isn't yours to ask for. We won't give it.",
+                    "We'll turn {x}'s carts away, and pray they learn from it.",
+                    "You say it in the temple's own shade. So be it."},
             { // BUILDER
                     "Solid. This will go into the new hall, with {t}'s name on it.",
                     "Good words, well laid. Thank you.",
@@ -250,7 +264,11 @@ public final class ChiefTalk {
                     "Shame. Two hands lift more than one.",
                     "No. That's all the stone in the yard. We'll leave it there.",
                     "Good. {x} can try building without your crates.",
-                    "So your crates go on holding {x} up. I see where you stand."},
+                    "So your crates go on holding {x} up. I see where you stand.",
+                    "There goes the new roof. Take it and leave us our walls.",
+                    "Every stone here was carried by hand. You'll get none of it.",
+                    "Not a plank more goes to {x}. We can use them here.",
+                    "Then we build the wall higher. On your side first."},
             { // HERMIT
                     "Hm. Leave it there. Thank you.",
                     "That was... nice. You can go now.",
@@ -266,5 +284,9 @@ public final class ChiefTalk {
                     "Fine. I didn't want to ask anyway.",
                     "No. This is why I don't ask for things.",
                     "Good. Now {x} knows how quiet feels.",
-                    "Loud friends you keep. Go away."}};
+                    "Loud friends you keep. Go away.",
+                    "Take it. Then forget the way here.",
+                    "No. There's nothing here for you.",
+                    "Fine. {x} was noisy anyway.",
+                    "An enemy. Good. Enemies don't visit."}};
 }

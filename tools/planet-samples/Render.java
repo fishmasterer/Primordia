@@ -108,10 +108,14 @@ public final class Render {
             File land = out.resolve(p[0] + "-land.jpg").toFile(), air = out.resolve(p[0] + "-air.jpg").toFile();
             if (air.lastModified() > samples.resolve(p[0] + ".bin").toFile().lastModified()) continue;
             List<int[]> airs = new ArrayList<>(List.of(new int[]{Integer.decode(p[5]), Integer.decode(p[6])}));
-            if (p.length > 9) for (String region : p[9].split(";")) airs.add(new int[]{Integer.decode(region.split("=")[1]), Integer.decode(region.split("=")[2])});
+            if (p.length > 9 && !p[9].isEmpty()) for (String region : p[9].split(";")) airs.add(new int[]{Integer.decode(region.split("=")[1]), Integer.decode(region.split("=")[2])});
             Render r = new Render(samples, p[0], airs);
-            if (p.length > 10) { // a site: only that
+            if (p.length > 10) { // a site or a battlefield: only that
                 String[] site = p[10].split("=");
+                if (site[0].equals("field")) {
+                    r.field(p, site, out);
+                    continue;
+                }
                 if (site.length > 4) ImageIO.write(r.ofRise(Integer.parseInt(site[1]), Integer.parseInt(site[2]), Integer.parseInt(site[3]), Integer.parseInt(site[4]), Double.parseDouble(site[5])), "jpg", out.resolve(p[0] + "-" + site[0] + ".jpg").toFile());
                 else ImageIO.write(r.ofSite(site[0], Integer.parseInt(site[1]), Integer.parseInt(site[2]), Integer.parseInt(site[3])), "jpg", out.resolve(p[0] + "-" + site[0] + ".jpg").toFile());
                 continue;
@@ -187,6 +191,7 @@ public final class Render {
         String bare = n.replace("smooth_", ""), log = n.replace("_wood", "_log").replace("hyphae", "stem");
         int[] top, side, bottom;
         switch (n) {
+            case "cocoa" -> top = side = bottom = texture("cocoa_stage2");
             case "magma_block" -> top = side = bottom = texture("magma");
             case "snow_block" -> top = side = bottom = texture("snow");
             case "smooth_quartz" -> top = side = bottom = texture("quartz_block_bottom");
@@ -206,7 +211,7 @@ public final class Render {
             kind[i] = LEAVES;
             // As the game draws them there: azalea leaves are an oak's, and only a cherry keeps its own colour (PlanetLeaves).
             if (n.contains("azalea")) side = texture("oak_leaves");
-            if (!n.contains("cherry")) top = side = bottom = tint(side, leaves);
+            if (!n.contains("cherry")) top = side = bottom = tint(side, n.contains("spruce") ? 0x619961 : n.contains("birch") ? 0x80A755 : leaves); // these two are one colour everywhere
         } else if (n.startsWith("moss_")) {
             top = side = bottom = tint(texture("grass_block_top"), dark(grass));
         } else if (side != null && holed(side) && !n.contains("glass") && !n.equals("ice")) {
@@ -442,6 +447,55 @@ public final class Render {
         return picture(bx, by, bz, turn, Math.atan2(foot + aim - by, far), 190);
     }
 
+    // ---- battlefields (FieldSampler) ------------------------------------------------------------------------------
+
+    /** The colour of deep water. */
+    private double[] deep = {32, 71, 136};
+
+    /** A battlefield: from the air behind one army, through a soldier's eyes on both sides, and from straight above as a map with what is worth holding marked. */
+    private void field(String[] p, String[] field, Path out) throws IOException {
+        double[] water = rgb(Integer.decode(field[1]));
+        for (int k = 0; k < 3; k++) deep[k] = water[k] * .58;
+        List<String> list = Arrays.asList(names);
+        int snow = list.indexOf("snow"), white = snow, grass = list.indexOf("grass_block");
+        if (snow > 0) { // a dusting has no height here: it whitens the ground it lies on
+            for (int[][][] f : faces) look(f, snow, "snow_block", 0, 0);
+            for (int i = side * side; i < blocks.length; i++) if (blocks[i] == snow && blocks[i - side * side] != grass) blocks[i] = 0;
+        }
+        if (snow > 0) for (int i = side * side; i < blocks.length; i++) if (blocks[i] == snow && blocks[i - side * side] == grass) {
+            blocks[i - side * side] = (short) white;
+            blocks[i] = 0;
+        }
+        boolean ns = field[2].equals("NS");
+        int m = side / 2;
+        double turn = ns ? -Math.PI / 2 : Math.PI, back = 75 + 9; // the southern or the eastern army, looking over the middle
+        double ax = ns ? 0 : 1, az = ns ? 1 : 0;
+        double eye = 0;
+        for (int sign = 1; sign >= -1; sign -= 2) {
+            double x = m + ax * back * sign + .5, z = m + az * back * sign + .5;
+            eye = top((int) x, (int) z) + 1 + 1.62;
+            ImageIO.write(picture(x, eye, z, turn + (sign < 0 ? Math.PI : 0), Math.toRadians(1), 620), "jpg", out.resolve(p[0] + (sign > 0 ? "-eye.jpg" : "-eye2.jpg")).toFile());
+        }
+        ImageIO.write(picture(m + ax * 215 + az * 70, top(m, m) + 118, m + az * 215 - ax * 70, turn - (ns ? .3 : -.3), Math.toRadians(-28), 900), "jpg", out.resolve(p[0] + "-air.jpg").toFile());
+        ImageIO.write(map(p, field, ns), "png", out.resolve(p[0] + "-map.png").toFile());
+    }
+
+    /** Straight down on the middle 336 blocks, three dots to a block, lit so slopes show. */
+    private BufferedImage map(String[] p, String[] field, boolean ns) {
+        int across = 336, dot = 3, from = side / 2 - across / 2;
+        BufferedImage out = new BufferedImage(across * dot, across * dot, BufferedImage.TYPE_INT_RGB);
+        fog = fogs[0];
+        sky = skies[0];
+        IntStream.range(0, across * dot).parallel().forEach(j -> {
+            Hit hit = new Hit();
+            for (int i = 0; i < across * dot; i++) {
+                double[] c = colour(from + (i + .5) / dot, TALL - 1, from + (j + .5) / dot, new double[]{0, -1, 0}, 5000, hit);
+                out.setRGB(i, j, (int) Math.min(255, c[0]) << 16 | (int) Math.min(255, c[1]) << 8 | (int) Math.min(255, c[2]));
+            }
+        });
+        return out;
+    }
+
     /** From over one corner, looking down across all of it. */
     private BufferedImage fromTheAir() {
         int high = 0;
@@ -487,7 +541,7 @@ public final class Render {
         double base = ny > 0 ? .55 : ny < 0 ? .3 : hit.axis == 0 ? .42 : .47, light = Math.max((base + .75 * Math.max(0, sun)) * (1 - .05 * Math.min(shut, 8)), hit.glow);
         double lost = Math.max(0, Math.min(1, (t - haze * .45) / (haze * .75)));
         lost = lost * lost * (3 - 2 * lost);
-        double[] block = rgb(hit.colour), deep = {32, 71, 136};
+        double[] block = rgb(hit.colour);
         for (int k = 0; k < 3; k++) {
             double v = block[k] * light;
             if (hit.water >= 0) {

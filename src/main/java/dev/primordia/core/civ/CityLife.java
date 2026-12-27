@@ -24,7 +24,7 @@ public final class CityLife {
     public enum Use {
         SQUARE(Activity.NONE, ""), MARKET(Activity.NONE, "tribe_basket"), SHOP(Activity.NONE, "tribe_basket"),
         CRAFT(Activity.WORK, "tribe_mallet"), STORE(Activity.WORK, "tribe_pack"), GARDEN(Activity.WORK, "tribe_basket"),
-        SHRINE(Activity.REST, ""), DRILL(Activity.WORK, "tribe_spear"), HOMES(Activity.NONE, ""), GROVE(Activity.REST, ""),
+        SHRINE(Activity.REST, ""), DRILL(Activity.WORK, ""), HOMES(Activity.NONE, ""), GROVE(Activity.REST, ""),
         HALL(Activity.NONE, ""), STREET(Activity.NONE, ""), GATE(Activity.NONE, "");
 
         public final Activity does;

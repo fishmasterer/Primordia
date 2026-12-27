@@ -150,7 +150,7 @@ public final class TownGameTests {
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
 
-    /** 0.23.0: Job Boards and Guard Posts take the tribe's own role tools; Minecraft's tools still work. */
+    /** 0.23.0: Job Boards take the tribe's own role tools, and old Guard Posts give theirs back; Minecraft's tools still work. */
     @GameTest(template = "floor", batch = "town_found")
     public static void boardsAndPostsTakeTribeTools(GameTestHelper helper) {
         java.util.function.Function<String, net.minecraft.world.item.ItemStack> tool =
@@ -163,8 +163,8 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.tool(tool.apply("tribe_shield")).isEmpty(), "A shield sets no job");
         var shield = dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.TRIBE_SHIELD;
         var bow = dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.TRIBE_BOW;
-        helper.assertTrue(shield.token() == dev.primordia.core.civ.war.GuardRules.Token.SHIELD && bow.token() == dev.primordia.core.civ.war.GuardRules.Token.BOW, "Tribe Shield and Tribe Bow are a Warden's and a Watcher's kit");
-        helper.assertTrue(shield.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_shield")) && bow.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_bow")), "Taking them down gives the tribe tools back");
+        helper.assertTrue(shield.weapon() && bow.weapon() && !dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.BALLISTA.weapon(), "Shields and bows left on posts are weapons to give back, an engine is not");
+        helper.assertTrue(shield.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_shield")) && bow.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_bow")), "Each goes back as the tool it was");
         // Every role tool can be crafted.
         var recipes = helper.getLevel().getServer().getRecipeManager();
         for (String id : java.util.List.of("tribe_basket", "tribe_spear", "tribe_mallet", "tribe_shield", "tribe_bow", "trade_tally", "tribe_pack"))
@@ -1325,7 +1325,9 @@ public final class TownGameTests {
         var near = cities.get(0);
         Vec3 home = p.position();
         p.moveTo(near.x() + 0.5, 80, near.z() + 0.5);
+        data.put(near.at(near.x(), 79, near.z())); // it stands: nobody is met on bare ground
         dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+        data.put(data.get(near.id()).orElseThrow().at(near.x(), dev.primordia.core.civ.rival.RivalCity.UNPLACED, near.z()));
         p.moveTo(home);
         helper.assertTrue(data.get(near.id()).orElseThrow().met() && data.existing(near.id(), town.id()).orElseThrow().met(), "Met");
 
@@ -1386,7 +1388,9 @@ public final class TownGameTests {
         var first = data.get(ring.get(0)).orElseThrow();
         Vec3 home = p.position();
         p.moveTo(first.x() + 0.5, 80, first.z() + 0.5);
+        data.put(first.at(first.x(), 79, first.z())); // it stands: nobody is met on bare ground
         dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+        data.put(data.get(first.id()).orElseThrow().at(first.x(), dev.primordia.core.civ.rival.RivalCity.UNPLACED, first.z()));
         p.moveTo(home);
         var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
         helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
@@ -1647,7 +1651,7 @@ public final class TownGameTests {
             helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(5, 0, 2));
             helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(6, 0, 4));
             helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(3, 0, 3));
-            helper.assertBlockPresent(Blocks.OAK_FENCE, new BlockPos(3, 1, 1));
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(3, 0, 1));
             helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, 1, 3));
             helper.assertTrue(road.finished() && dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town)
                     == dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD, "Paved end to end: the route is a Road");
@@ -1660,6 +1664,164 @@ public final class TownGameTests {
         for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
         cleanUp(helper, tribe);
         helper.succeed();
+    }
+
+    /** 0.39.0 playtest: a road off a hill ended in the air. Its old bridge is taken down and laid again to the ground. */
+    @GameTest(template = "floor", batch = "town_road_bridge", timeoutTicks = 200)
+    public static void aBridgeThatEndedInTheAirIsBroughtDown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Trestleby").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos o = new BlockPos(town.hall().x() + 400, 100, town.hall().z());
+        for (int cx = o.getX() - 8 >> 4; cx <= o.getX() + 68 >> 4; cx++) for (int cz = o.getZ() - 8 >> 4; cz <= o.getZ() + 8 >> 4; cz++) level.getChunk(cx, cz);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> had = new java.util.HashMap<>();
+        for (BlockPos at : BlockPos.betweenClosed(o.offset(-6, -1, -7), o.offset(66, 20, 7))) {
+            had.put(at.immutable(), level.getBlockState(at));
+            int top = at.getX() - o.getX() < 10 ? 112 : 100;
+            level.setBlock(at, (at.getY() > top ? Blocks.AIR : at.getY() == top ? Blocks.GRASS_BLOCK : Blocks.STONE).defaultBlockState(), 2);
+        }
+        try {
+            var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(o.getX(), o.getZ()),
+                    new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 30, o.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 59, o.getZ())));
+            var road = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), UUID.randomUUID(), line);
+            // As it was laid: three planks wide between fences, level to its end, in the air.
+            for (int x = 10; x < 60; x++) for (int z = -2; z <= 2; z++) {
+                level.setBlock(o.offset(x, 11, z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+                if (Math.abs(z) == 2) level.setBlock(o.offset(x, 12, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+                if (z == 0 && x % 8 == 0) for (int y = 1; y < 11; y++) level.setBlock(o.offset(x, y, z), Blocks.SPRUCE_LOG.defaultBlockState(), 2);
+            }
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsFromBefore(road, 10);
+            for (int i = 0; i < 4; i++) dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, road, 100);
+            for (int x = 20; x < 60; x++) for (int z = -2; z <= 2; z++) for (int y = 11; y <= 12; y++)
+                helper.assertTrue(level.getBlockState(o.offset(x, y, z)).isAir(), "The old deck and rails are gone: " + x + " " + y + " " + z + " " + level.getBlockState(o.offset(x, y, z)));
+            int last = 112;
+            for (int x = 1; x < 60; x++) {
+                int y = 0;
+                for (int yy = 114; yy >= 100 && y == 0; yy--) if (level.getBlockState(new BlockPos(o.getX() + x, yy, o.getZ())).isSolidRender(level, o)
+                        || level.getBlockState(new BlockPos(o.getX() + x, yy, o.getZ())).is(Blocks.DIRT_PATH)) y = yy;
+                helper.assertTrue(y > 0 && last - y <= 1 && last - y >= 0, "Down a step at a time: " + last + " to " + y + " at " + x);
+                last = y;
+            }
+            helper.assertTrue(last == 100, "And it ends on the ground: " + last);
+            // Wide enough for any vehicle: nothing stands on its seven columns, and a railing does beside them.
+            for (int x = 12; x < 28; x++) {
+                int y = 0;
+                for (int yy = 112; yy >= 100 && y == 0; yy--) if (level.getBlockState(new BlockPos(o.getX() + x, yy, o.getZ())).isSolidRender(level, o)) y = yy;
+                for (int z = -3; z <= 3; z++) helper.assertTrue(!level.getBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z)).isAir()
+                        && level.getBlockState(new BlockPos(o.getX() + x, y + 2, o.getZ() + z)).isAir(), "Clear across at " + x + " " + z);
+                for (int z : new int[]{-4, 4}) helper.assertTrue(!level.getBlockState(new BlockPos(o.getX() + x, y + 1, o.getZ() + z)).isAir(), "A railing at " + x + " " + z);
+            }
+        } finally {
+            had.forEach((at, s) -> level.setBlock(at, s, 2));
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** 0.39.0 playtest: a bridge's supports went all the way down a ravine. They hold on to its walls now, and the old ones are gone. */
+    @GameTest(template = "floor", batch = "town_ravine", timeoutTicks = 200)
+    public static void aRavineBridgeIsBracedFromItsWalls(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Gorgeby").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos o = new BlockPos(town.hall().x() + 400, 100, town.hall().z());
+        for (int cx = o.getX() - 8 >> 4; cx <= o.getX() + 48 >> 4; cx++) for (int cz = o.getZ() - 8 >> 4; cz <= o.getZ() + 8 >> 4; cz++) level.getChunk(cx, cz);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> had = new java.util.HashMap<>();
+        for (BlockPos at : BlockPos.betweenClosed(o.offset(-6, -1, -7), o.offset(46, 32, 7))) {
+            had.put(at.immutable(), level.getBlockState(at));
+            int x = at.getX() - o.getX(), top = x < 10 || x > 27 ? 125 : 100;
+            level.setBlock(at, (at.getY() > top ? Blocks.AIR : at.getY() == top ? Blocks.GRASS_BLOCK : Blocks.STONE).defaultBlockState(), 2);
+        }
+        try {
+            var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(o.getX(), o.getZ()),
+                    new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 20, o.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 39, o.getZ())));
+            var road = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), UUID.randomUUID(), line);
+            // As it was laid: narrow, with piers to the bottom.
+            for (int x = 10; x < 28; x++) for (int z = -2; z <= 2; z++) {
+                level.setBlock(o.offset(x, 24, z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+                if (Math.abs(z) == 2) level.setBlock(o.offset(x, 25, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+                if (z == 0 && x % 8 == 0) for (int y = 1; y < 24; y++) level.setBlock(o.offset(x, y, z), Blocks.SPRUCE_LOG.defaultBlockState(), 2);
+            }
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsFromBefore(road, 10);
+            for (int i = 0; i < 4; i++) dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, road, 100);
+            for (int x = 10; x < 28; x++) {
+                helper.assertTrue(!level.getBlockState(o.offset(x, 24, 3)).isAir() && !level.getBlockState(o.offset(x, 24, -3)).isAir(), "A wide deck over the ravine at " + x);
+                for (int z = -6; z <= 6; z++) for (int y = 1; y < 15; y++)
+                    helper.assertTrue(level.getBlockState(o.offset(x, y, z)).isAir(), "Nothing goes down to the bottom: " + x + " " + y + " " + z + " " + level.getBlockState(o.offset(x, y, z)));
+            }
+            for (int x : new int[]{10, 27}) for (int z : new int[]{-3, 3})
+                helper.assertTrue(level.getBlockState(o.offset(x, 17, z)).is(net.minecraft.tags.BlockTags.LOGS), "A brace springs from the wall at " + x + " " + z);
+            // Griefing it gives nothing, whatever way it goes, and the crew puts it all back the next day.
+            var item = net.minecraft.world.entity.item.ItemEntity.class;
+            var box = new net.minecraft.world.phys.AABB(o).inflate(60, 40, 20);
+            var silk = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_AXE);
+            silk.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+            java.util.function.Consumer<BlockPos> broken = at -> {
+                var state = level.getBlockState(at);
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                net.minecraft.world.level.block.Block.dropResources(state, level, at, null, p, silk);
+            };
+            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> stood = new java.util.HashMap<>();
+            for (BlockPos at : BlockPos.betweenClosed(o.offset(10, 15, -6), o.offset(27, 28, 6))) if (!level.getBlockState(at).isAir()) stood.put(at.immutable(), level.getBlockState(at));
+            helper.assertTrue(stood.values().stream().anyMatch(s -> s.is(Blocks.LANTERN)), "It has lanterns");
+            for (int x = 10; x < 18; x++) for (int z = -6; z <= 6; z++) for (int y = 15; y <= 28; y++) if (!level.getBlockState(o.offset(x, y, z)).isAir()) broken.accept(o.offset(x, y, z));
+            level.explode(null, o.getX() + 23.5, o.getY() + 26, o.getZ() + 0.5, 6, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+            helper.assertTrue(level.getBlockState(o.offset(23, 24, 0)).isAir(), "Blown up");
+            helper.assertTrue(level.getEntitiesOfClass(item, box).isEmpty(), "A broken bridge gives nothing: " + level.getEntitiesOfClass(item, box).stream().map(i -> i.getItem().toString()).toList());
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsNextDay(road);
+            dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, Optional.empty(), road, 100);
+            stood.forEach((at, s) -> helper.assertTrue(level.getBlockState(at).is(s.getBlock()), "Put back at " + at.subtract(o) + ": " + s + ", not " + level.getBlockState(at)));
+            broken.accept(o.offset(12, 24, 0));
+            helper.assertTrue(level.getEntitiesOfClass(item, box).isEmpty(), "Nor does what was put back");
+            // A plank a player puts in the hole is theirs, and comes back to them.
+            BlockPos hole = o.offset(12, 24, 0);
+            var snap = net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, hole);
+            level.setBlock(hole, Blocks.OAK_PLANKS.defaultBlockState(), 3);
+            net.neoforged.neoforge.event.EventHooks.onBlockPlace(p, snap, net.minecraft.core.Direction.UP);
+            broken.accept(hole);
+            var theirs = level.getEntitiesOfClass(item, box);
+            helper.assertTrue(theirs.size() == 1 && theirs.get(0).getItem().is(net.minecraft.world.item.Items.OAK_PLANKS), "A player's own plank drops: " + theirs);
+            theirs.forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            had.forEach((at, s) -> level.setBlock(at, s, 2));
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Nor is there a way round it: a piston, a post knocked from under a lantern, or gravel that falls. A player's own block beside them drops. */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void aCrewsBlockGivesNothingHoweverItGoes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos piston = new BlockPos(1, 2, 1), post = new BlockPos(5, 2, 1), gravel = new BlockPos(5, 5, 4);
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> crew = (at, s) -> {
+            level.setBlock(helper.absolutePos(at), s, 2);
+            dev.primordia.neoforge.civ.road.CrewWork.forTestsMark(level, helper.absolutePos(at));
+        };
+        // Pushed along by a piston: a crew's plank, with a player's behind it, which ends up where the crew's was.
+        helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, net.minecraft.core.Direction.EAST));
+        helper.setBlock(piston.east(), Blocks.BIRCH_PLANKS);
+        crew.accept(piston.east(2), Blocks.SPRUCE_PLANKS.defaultBlockState());
+        helper.setBlock(piston.west(), Blocks.REDSTONE_BLOCK);
+        crew.accept(post, Blocks.SPRUCE_FENCE.defaultBlockState());
+        crew.accept(post.above(), Blocks.LANTERN.defaultBlockState());
+        crew.accept(gravel, Blocks.GRAVEL.defaultBlockState());
+        level.scheduleTick(helper.absolutePos(gravel), Blocks.GRAVEL, 1);
+        helper.startSequence().thenIdle(30).thenExecute(() -> {
+            helper.assertBlockPresent(Blocks.SPRUCE_PLANKS, piston.east(3));
+            helper.assertBlockPresent(Blocks.GRAVEL, new BlockPos(gravel.getX(), 2, gravel.getZ()));
+            for (BlockPos at : new BlockPos[]{piston.east(3), post, new BlockPos(gravel.getX(), 2, gravel.getZ())}) level.destroyBlock(helper.absolutePos(at), true);
+        }).thenIdle(5).thenExecute(() -> {
+            helper.assertBlockNotPresent(Blocks.LANTERN, post.above());
+            helper.assertEntityNotPresent(net.minecraft.world.entity.EntityType.ITEM);
+            level.destroyBlock(helper.absolutePos(piston.east(2)), true);
+        }).thenIdle(2).thenExecute(() -> helper.assertItemEntityPresent(net.minecraft.world.item.Items.BIRCH_PLANKS, piston.east(2), 3)).thenSucceed();
     }
 
     /**
@@ -1798,8 +1960,8 @@ public final class TownGameTests {
             helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(5, 1, 3));
             for (int y = 2; y <= 4; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, y, 3));
             helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(5, 12, 3));
-            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 1));
-            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 5));
+            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 0));
+            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 6));
             helper.assertBlockPresent(Blocks.SPRUCE_PLANKS, new BlockPos(4, 6, 3));
         } finally {
             for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 16; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
@@ -2726,7 +2888,6 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
-    /** Guard posts need a Barracks; the token on a post sets its guard's kit; a downed guard gets up once. */
     /** A guard wears what its town hands it, by smaller numbers than a player's, and wears it down (vanilla bridges, idea 9). */
     @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
     public static void guardsWearGivenGear(GameTestHelper helper) {
@@ -2758,13 +2919,19 @@ public final class TownGameTests {
         double body = c.getAttribute(A).getBaseValue(), attack = c.getAttributeValue(D);
         dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET), net.minecraft.world.entity.EquipmentSlot.HEAD);
         dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE), net.minecraft.world.entity.EquipmentSlot.CHEST);
-        dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD), net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.GuardGearing.slotFor(new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)) == null, "It takes no sword");
+        p.moveTo(at.getX() + 0.5, at.getY() + 40, at.getZ() + 0.5); // out of reach of the sword, also when the town's own sweep comes first
+        c.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)); // from before
         double want = body + dev.primordia.core.civ.war.GuardGear.armourBonus(body, 8);
         helper.runAfterDelay(2, () -> { // the items' own modifiers land on the guard's next tick
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "Diamond counts as iron, half against the body: " + c.getAttributeValue(A) + " not " + want);
         helper.assertTrue(c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS) < 1e-6, "and no toughness");
-        helper.assertTrue(Math.abs(c.getAttributeValue(D) - attack * (1 + 2 / c.getAttribute(D).getBaseValue())) < 1e-6, "A diamond sword adds 2, as strong as its troop strikes: " + c.getAttributeValue(D) + " from " + attack);
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(c.getMainHandItem().is(net.minecraft.world.item.Items.DIAMOND_SWORD), "With nobody near to take it, an old sword stays in its hand");
+        helper.assertTrue(Math.abs(c.getAttributeValue(D) - attack) < 1e-6, "and adds nothing: " + c.getAttributeValue(D) + " from " + attack);
+        p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(c.getMainHandItem().isEmpty() && p.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND_SWORD) == 1, "Someone of the town comes near and has it back");
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "and a guard sweep keeps it so");
 
         var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -2779,8 +2946,9 @@ public final class TownGameTests {
         });
     }
 
+    /** Guard posts need a Barracks; a guard fights with its body alone and gives back old weapons; a downed guard gets up once. */
     @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
-    public static void guardPostsHoldKittedGuards(GameTestHelper helper) {
+    public static void guardPostsHoldBareGuards(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
@@ -2789,6 +2957,7 @@ public final class TownGameTests {
         var level = helper.getLevel();
         var towns = TownSavedData.get(server);
         var posts = dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsLand(town.id(), ""); // the floor is plains: this is about the common troops
         BlockPos at = helper.absolutePos(new BlockPos(5, 1, 1));
         helper.setBlock(new BlockPos(5, 1, 1), dev.primordia.neoforge.civ.war.GuardPosts.GUARD_POST.get().defaultBlockState());
 
@@ -2800,13 +2969,11 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.GuardPosts.placed(p, at);
         helper.assertTrue(posts.of(town.id()).size() == 1, "With a Barracks the post counts");
 
+        // A shield hung on it before posts stopped taking weapons goes back to someone of the town.
         level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.SHIELD));
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitAt(level, at, town.id()) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "A shield makes a Warden");
-        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.BOW));
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitAt(level, at, town.id()) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER, "A bow at ground level makes a Brawler");
-        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.SHIELD));
+        p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
 
-        // A tribe guard takes the post and its kit.
+        // A tribe guard takes the post.
         dev.primordia.neoforge.entity.CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
         c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
         Tribe now = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
@@ -2815,13 +2982,12 @@ public final class TownGameTests {
         now = new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
                 now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter());
         TribeSavedData.get(server).put(now);
-        var health = c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
-        double before = health.getValue();
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
         helper.assertTrue(c.work.job() == dev.primordia.core.work.Job.GUARD && c.work.post().filter(at::equals).isPresent(), "The guard holds the post");
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitOf(c).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "as a Warden");
-        helper.assertTrue(Math.abs(health.getValue() - before * 1.5) < 1e-6, "with half again its health: " + health.getValue() + " of " + before);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.leash(c) == 3, "A Warden keeps to its doorway");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitOf(c).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "as a Warden, which its species' first troop is: " + dev.primordia.neoforge.civ.war.GuardPosts.kitOf(c));
+        helper.assertTrue(level.getBlockState(at).getValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG) == dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.NONE
+                && p.getInventory().countItem(net.minecraft.world.item.Items.SHIELD) == 1, "The old shield is back in hand");
+        helper.assertTrue(c.tribeTool().isEmpty() && c.getMainHandItem().isEmpty(), "and the guard holds nothing");
 
         // The first fall of the night downs it; it gets up once, at half health.
         c.hurt(level.damageSources().generic(), Float.MAX_VALUE);
@@ -3250,13 +3416,20 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "Not by day");
         p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
         dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, true);
+        var army = dev.primordia.neoforge.civ.war.RivalArmies.of(data.get(cityId).orElseThrow()).orElseThrow();
+        int sent = dev.primordia.neoforge.civ.war.RivalArmies.number(server, army.id());
+        helper.assertTrue(sent >= dev.primordia.core.civ.war.TownRaidRules.MIN_RAIDERS && dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "Its army is on its way, and the raid waits for it: " + sent);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsMove(server, army.id(), h.getX() + 70, h.getZ());
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, true);
         var raiders = dev.primordia.neoforge.civ.war.TownRaids.forTestsRaiders(town.id());
-        helper.assertTrue(raiders.size() >= dev.primordia.core.civ.war.TownRaidRules.MIN_RAIDERS, "Raiders come: " + raiders.size());
+        helper.assertTrue(raiders.size() >= dev.primordia.core.civ.war.TownRaidRules.MIN_RAIDERS && raiders.size() <= sent, "Raiders come: " + raiders.size());
         helper.assertTrue(raiders.stream().allMatch(r -> r.distanceToSqr(h.getX(), r.getY(), h.getZ()) >= 15 * 15), "From well outside the town");
         // Beaten off: every raider killed.
         for (var r : raiders) r.kill();
         dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "The raid is beaten");
+        helper.assertTrue(data.get(cityId).orElseThrow().roster().army().filter(a -> a.home()).isPresent()
+                && dev.primordia.neoforge.civ.war.RivalArmies.number(server, army.id()) == sent - raiders.size(), "What is left of the army goes home without them");
         var plan = raids.of(town.id());
         long online = towns.onlineDays(town.id());
         helper.assertTrue(plan.announced().isEmpty() && plan.next >= online + 3 && plan.next <= online + 5, "The next raid is 3 to 5 days on: " + plan.next);
@@ -4783,6 +4956,61 @@ public final class TownGameTests {
             towns.remove(b.id());
             cleanUp(helper, tribe);
         }
+        helper.succeed();
+    }
+
+    /** A rival city's army walks to the town it is after, shows its number, bleeds, and goes home beaten: its city misses whoever fell. */
+    @GameTest(template = "floor", batch = "rival_armies", timeoutTicks = 200)
+    public static void aRivalArmyWalksAndGoesHomeBeaten(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        BlockPos h = helper.absolutePos(HALL);
+        data.put(withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX() + 900, h.getY(), h.getZ()).mustered());
+        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+        int guards = data.get(cityId).orElseThrow().guards(day);
+        UUID army = dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, cityId, town.id(), h.getX() + 500, h.getZ());
+        int sent = dev.primordia.neoforge.civ.war.RivalArmies.number(server, army);
+        var units = dev.primordia.neoforge.civ.war.RivalArmies.units(server, army);
+        helper.assertTrue(sent > 2 && data.get(cityId).orElseThrow().guards(day) == guards - sent, "The city has " + sent + " fewer to guard it");
+        helper.assertTrue(units.stream().allMatch(u -> u.squad().troop().filter(t -> t.tier() == u.squad().rank().tier()).isPresent()), "Each squad is a troop of its rank: " + units);
+
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        var at = dev.primordia.neoforge.civ.war.RivalArmies.get(server, army).orElseThrow();
+        helper.assertTrue(at.x() < h.getX() + 495 && at.x() > h.getX() + 480, "It walks towards the town: " + (at.x() - h.getX()));
+        dev.primordia.neoforge.civ.war.RivalArmies.hold(server, army, true);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.RivalArmies.get(server, army).orElseThrow().equals(at), "Held, it stays");
+        dev.primordia.neoforge.civ.war.RivalArmies.hold(server, army, false);
+        dev.primordia.neoforge.civ.war.RivalArmies.hold(server, UUID.randomUUID(), true);
+
+        p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsMove(server, army, h.getX() + 3, h.getZ() + 3);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        var bearer = dev.primordia.neoforge.civ.war.RivalArmies.bearer(army).orElse(null);
+        helper.assertTrue(bearer != null && bearer.armyFlag() == sent && !bearer.shouldBeSaved(), "One bearer with the number on its flag");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.RivalArmies.near(level, h.getX(), h.getZ(), 30).stream().anyMatch(a -> a.id().equals(army) && a.city().equals(cityId) && a.town().equals(town.id())), "It is found by those near");
+
+        UUID squad = units.get(0).squad().id();
+        dev.primordia.neoforge.civ.war.RivalArmies.fell(server, army, squad, true);
+        dev.primordia.neoforge.civ.war.RivalArmies.fell(server, army, squad, false);
+        dev.primordia.neoforge.civ.war.RivalArmies.fell(server, army, UUID.randomUUID(), true);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.RivalArmies.number(server, army) == sent - 2, "Two have fallen");
+        var loaded = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(loaded.get(cityId).equals(data.get(cityId)), "It is read as it was written");
+
+        dev.primordia.neoforge.civ.war.RivalArmies.fought(server, army, dev.primordia.neoforge.civ.war.Armies.Outcome.LOST);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsMove(server, army, h.getX() + 890, h.getZ());
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        var home = data.get(cityId).orElseThrow();
+        helper.assertTrue(home.roster().army().isEmpty() && bearer.isRemoved(), "Beaten, it is home again");
+        helper.assertTrue(home.guards(day) == guards - 2 && home.guards(day + 2) == guards - 1 && home.guards(day + 6) == guards, "The hurt one is back in 2 days, the dead one's place filled in 6");
+        cleanUp(helper, tribe);
         helper.succeed();
     }
 

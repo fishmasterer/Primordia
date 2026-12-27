@@ -1,0 +1,640 @@
+package dev.primordia.neoforge.civ.field;
+
+import dev.primordia.core.anim.SquadMarks;
+import dev.primordia.core.anim.BodyFit;
+import dev.primordia.core.battle.Army;
+import dev.primordia.core.battle.Battle;
+import dev.primordia.core.battle.Blows;
+import dev.primordia.core.battle.Fighter;
+import dev.primordia.core.battle.Ground;
+import dev.primordia.core.battle.Group;
+import dev.primordia.core.battle.Order;
+import dev.primordia.core.battle.Shape;
+import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.FieldMap;
+import dev.primordia.core.field.FieldPlan;
+import dev.primordia.core.field.FieldRules;
+import dev.primordia.core.field.FieldSide;
+import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.entity.BattleBodies;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.FieldGroupsPayload;
+import dev.primordia.neoforge.network.FieldMapPayload;
+import dev.primordia.neoforge.network.FieldOrderPayload;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.tribe.ThrownSpear;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The bodies of a battle. {@link Battle} decides what everyone wants; this makes a creature for each fighter, tells the battle where
+ * they really are, walks them where they want to go, and has them strike and shoot. Players fight for themselves: the first on a side is its leader, whose orders its groups follow.
+ * Everything that hurts goes through the game's own damage, and the battle is told of what was really lost.
+ */
+final class FieldBattle {
+    /** Ticks between writing down what squads have learnt. */
+    private static final int WRITTEN = 200;
+    /** Creatures made a tick, so that an army forming up is no jolt. */
+    private static final int PLACED = 4;
+    /** Ticks between shots, and how long a charge or the spikes that stop one keep somebody down. */
+    private static final int SHOT = 60, KNOCKED = 30, STOPPED = 20;
+    /** Ticks before a blow lands on a player at which the head glints, and how long a bite is seen. */
+    private static final int GLINT = 6, BITE = 4;
+    /** The most room a body is given in the ranks, across and along. */
+    private static final double WIDEST = 2, LONGEST = 3.5;
+    /** The most the others press one aside in a tick. */
+    private static final double PRESSED = 0.08;
+    /** What a tick's push has to be for a body on the ground to keep up a speed of 1: the ground takes the rest. */
+    private static final double DRAG = 0.98 / (1 - 0.546);
+    /** Blocks a tick the slowest and fastest species walk at in a battle. */
+    private static final double SLOWEST = 0.09, FASTEST = 0.17;
+    /** Orders one player may give in a second. */
+    private static final int MOST_ORDERS = 10;
+    /** How much higher or lower somebody can stand and still be struck. */
+    private static final double UP = 2.5;
+
+    private final FieldLevel level;
+    private final FieldPlan plan;
+    private final int middle;
+    private final Battle battle;
+    private final Map<FieldSide, Army> armies = new HashMap<>();
+    private final Map<Army, FieldForce> forces = new HashMap<>();
+    private final Map<Army, Owner> owners = new HashMap<>();
+    private final Map<UUID, Fighter> fighters = new HashMap<>();
+    private final Map<Fighter, LivingEntity> bodies = new HashMap<>();
+    /** Everyone who is to have a creature, in the order they are made. */
+    private final List<Fighter> troops = new ArrayList<>();
+    /** What each of them is in their army. */
+    private final Map<Fighter, Soldier> soldiers = new HashMap<>();
+    /** What each squad has learnt that isn't written down yet. */
+    private final Map<UUID, Double> lessons = new HashMap<>();
+    private final Map<Fighter, Integer> ready = new HashMap<>();
+    /** What each is seen doing, and until when its bite is. */
+    private final Map<Fighter, Phase> shown = new HashMap<>();
+    private final Map<Fighter, Integer> bites = new HashMap<>();
+    private final RandomSource luck = RandomSource.create();
+    private int placed;
+    private boolean fighting, settled;
+    /** The sides a player leads. */
+    private final Set<Army> led = new HashSet<>();
+
+    /** @param member who they are in their army, or null for nobody in particular */
+    private record Soldier(FieldForce.Unit unit, @Nullable UUID member) {}
+
+    /** @param leaders the player who leads each side, for the sides that have one */
+    FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, ServerPlayer> leaders) {
+        this.level = level;
+        this.plan = plan;
+        this.middle = middle;
+        battle = new Battle(ground, size, luck.nextLong());
+        boolean first = true;
+        for (FieldSide side : FieldSide.values()) {
+            FieldForce force = sides.get(side);
+            if (force == null) continue;
+            Army army = battle.army(side, first, force.nature());
+            first = false;
+            armies.put(side, army);
+            forces.put(army, force);
+            owners.put(army, Owner.settlement(UUID.randomUUID()));
+            for (FieldForce.Unit u : force.units()) {
+                boolean known = u.members().size() == u.count();
+                CreatureEntity one = create(army, new Soldier(u, known ? u.members().getFirst() : null)); // only to measure
+                Group g = battle.group(army, u.troop(), u.count(), body(one, Armies.madeHere(one) ? u.troop() : null), u.captain());
+                Armies.forget(one);
+                for (int i = 0; i < g.members().size(); i++) {
+                    Fighter f = g.members().get(i);
+                    troops.add(f);
+                    soldiers.put(f, new Soldier(u, known ? u.members().get(i) : null));
+                }
+            }
+            ServerPlayer leader = leaders.get(side);
+            if (leader != null) {
+                led.add(army);
+                Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
+                f.played = true;
+                fighters.put(leader.getUUID(), f);
+                bodies.put(f, leader);
+            }
+        }
+        battle.deploy();
+    }
+
+    // ---- making them ------------------------------------------------------------------------------------------
+
+    private CreatureEntity create(Army army, Soldier s) {
+        FieldForce force = forces.get(army);
+        CreatureEntity known = force.made(level, s.unit(), s.member()).orElse(null);
+        if (known != null) return known;
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        c.setGroupOwner(owners.get(army));
+        c.setGenome(force.body());
+        Armies.ownHealth(c);
+        return c;
+    }
+
+    /**
+     * What a species' body is worth in a battle.
+     *
+     * @param has the troop whose numbers it already has, which a battle puts on by itself; null for none
+     */
+    private static Battle.Body body(CreatureEntity c, @Nullable Troop has) {
+        double[] stands = BodyFit.stands(c.genome().orElseThrow(), c.rig()); // as drawn: its hitbox is slim, to fit through doors
+        double wide = Mth.clamp(stands[0], c.getBbWidth(), WIDEST);
+        double s = c.getAttributeValue(Attributes.MOVEMENT_SPEED) / (has == null ? 1 : has.role().speed());
+        return new Battle.Body(c.getMaxHealth() / (has == null ? 1 : has.health()), c.getAttributeValue(Attributes.ATTACK_DAMAGE) / (has == null ? 1 : has.damage()), Mth.clamp(DRAG * s * s, SLOWEST, FASTEST),
+                Math.max(1.4, wide / 2 + 0.9), wide, Mth.clamp(stands[1], wide, LONGEST));
+    }
+
+    /** Makes the next few. True once everyone stands on the field. */
+    boolean place() {
+        for (int i = 0; i < PLACED && placed < troops.size(); i++) place(troops.get(placed++));
+        return placed == troops.size();
+    }
+
+    private void place(Fighter f) {
+        Soldier s = soldiers.get(f);
+        CreatureEntity c = create(f.army, s);
+        Group g = f.group();
+        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f, s.unit().troop()));
+        var health = c.getAttribute(Attributes.MAX_HEALTH);
+        health.setBaseValue(health.getBaseValue() * f.whole / health.getValue());
+        c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
+        c.setHealth(c.getMaxHealth());
+        c.setPersistenceRequired();
+        c.enterBattle(f.tier, forces.get(f.army).healer(level.getServer()), true);
+        c.setNoAi(false); // whatever stood still at home
+        float turn = turn(f.faceX, f.faceZ);
+        c.moveTo(middle + f.x, top(f.x, f.z), f.z, turn, 0);
+        c.yBodyRot = c.yHeadRot = turn;
+        c.joinCrowd(); // a crowd's light shoving, and none of a creature's own goals
+        c.goals().removeAllGoals(goal -> true);
+        c.goals().addGoal(1, new FloatGoal(c));
+        c.setMoveControl(new Legs(c, f));
+        fighters.put(c.getUUID(), f);
+        bodies.put(f, c);
+        if (!level.place(c)) {
+            fighters.remove(c.getUUID());
+            bodies.remove(f);
+            battle.fell(f, true);
+        }
+    }
+
+    private double top(double x, double z) {
+        return Math.max(plan.ground(Mth.floor(x), Mth.floor(z)), FieldPlan.WATER) + 1;
+    }
+
+    private static float turn(double x, double z) {
+        return (float) Math.toDegrees(Math.atan2(-x, z));
+    }
+
+    // ---- each tick --------------------------------------------------------------------------------------------
+
+    /** The horn has sounded. */
+    void begin() {
+        while (!place());
+        fighting = true;
+    }
+
+    void tick() {
+        for (var e : bodies.entrySet()) see(e.getKey(), e.getValue());
+        battle.tick();
+        for (Fighter f : troops) if (f.away() && bodies.get(f) instanceof CreatureEntity c && !c.isRemoved()) c.discard(); // it got off the field
+        if (battle.now() % WRITTEN == 0) writeDown();
+        if (battle.now() % 10 == 0) for (Group g : List.copyOf(charging)) {
+            if (g.count() == 0 || g.broken()) charging.remove(g);
+            else if (g.order().target() == null || g.order().target().count() == 0 || g.order().target().broken()) send(g, g.order().kind(), null);
+        }
+        if (battle.over()) return;
+        int from = luck.nextInt(troops.size()); // nobody always strikes first
+        for (int i = 0; i < troops.size(); i++) act(troops.get((from + i) % troops.size()));
+    }
+
+    /** Tells the battle how one really stands. */
+    private void see(Fighter f, LivingEntity body) {
+        if (!f.up()) return;
+        if (body.isRemoved() || !body.isAlive() || body.level() != level) {
+            fallen(f, null, true); // gone some other way
+            return;
+        }
+        f.x = body.getX() - middle;
+        f.z = body.getZ();
+        float turn = (body instanceof ServerPlayer ? body.getYRot() : body.yBodyRot) * Mth.DEG_TO_RAD;
+        f.faceX = -Mth.sin(turn);
+        f.faceZ = Mth.cos(turn);
+        f.health = body.getHealth();
+    }
+
+    private void act(Fighter f) {
+        if (!f.up() || !(bodies.get(f) instanceof CreatureEntity by) || !by.isAlive()) return;
+        int now = battle.now();
+        show(f, by, now);
+        if (f.foe == null || !f.foe.up() || now < f.downUntil) return;
+        LivingEntity to = bodies.get(f.foe);
+        if (to == null || !to.isAlive()) return;
+        if (f.shoots) {
+            if (now < ready.getOrDefault(f, 0)) return;
+            ready.put(f, now + SHOT + luck.nextInt(20));
+            by.swing(InteractionHand.MAIN_HAND);
+            ThrownSpear.launchFar(by, to, f.damage);
+            battle.loosed(f);
+        } else if (f.lands) strike(f, by, f.foe, to, now);
+    }
+
+    /** Lets everyone see a blow coming, and who is off their balance, in the way a creature's own bite shows it. */
+    private void show(Fighter f, CreatureEntity c, int now) {
+        if (now < f.downUntil) {
+            shown.remove(f); // it lies there, and shows that itself
+            return;
+        }
+        int in = f.landsIn(now);
+        if (in == GLINT && bodies.get(f.foe) instanceof ServerPlayer) c.glintBite();
+        Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.lands || now < bites.getOrDefault(f, 0) ? Phase.STRIKE : f.open(now) ? Phase.RECOVERY : Phase.NONE;
+        if (f.lands) bites.put(f, now + BITE);
+        if (is == was) return;
+        shown.put(f, is);
+        c.showBite(is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE);
+    }
+
+    private void strike(Fighter f, CreatureEntity by, Fighter foe, LivingEntity to, int now) {
+        by.swing(InteractionHand.MAIN_HAND);
+        if (Math.abs(by.getY() - to.getY()) > UP) {
+            battle.foiled(f);
+            return;
+        }
+        Battle.Blow blow = battle.land(f);
+        switch (blow.met()) {
+            case STOPPED -> { // it runs onto the spikes
+                down(f, by, now + STOPPED);
+                hurt(to, by, foe.damage * blow.times());
+            }
+            case GUARDED -> {
+                to.playSound(SoundEvents.SHIELD_BLOCK, 0.4f, 0.9f + 0.3f * luck.nextFloat());
+                level.sendParticles(ParticleTypes.CRIT, (by.getX() + to.getX()) / 2, to.getY(0.6), (by.getZ() + to.getZ()) / 2, 4, 0.1, 0.1, 0.1, 0.1);
+            }
+            case HIT -> {
+                if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
+                boolean safe = to.invulnerableTime > 10; // a player just hit by somebody else
+                if (!hurt(by, to, f.damage * blow.times()) && !safe) battle.foiled(f); // a shield, a parry, or a step aside
+            }
+        }
+    }
+
+    private void down(Fighter f, CreatureEntity c, int until) {
+        f.downUntil = until;
+        c.knockDown(until - battle.now());
+    }
+
+    private static boolean hurt(LivingEntity by, LivingEntity to, double damage) {
+        if (to instanceof CreatureEntity) to.invulnerableTime = 0; // blows from many sides all count. A player keeps the moment of safety they always have
+        return to.hurt(by.damageSources().mobAttack(by), (float) damage);
+    }
+
+    /** Walks a body the way its fighter wants to go, and turns it, sideways or backwards if need be. */
+    private final class Legs extends MoveControl {
+        private final Fighter f;
+
+        Legs(CreatureEntity c, Fighter f) {
+            super(c);
+            this.f = f;
+        }
+
+        @Override
+        public void tick() {
+            boolean goes = fighting && f.up() && !battle.over() && battle.now() >= f.downUntil;
+            if (goes && (f.lookX != 0 || f.lookZ != 0)) {
+                float turn = Mth.approachDegrees(mob.getYRot(), turn(f.lookX, f.lookZ), 9 + 2 * f.tier);
+                mob.setYRot(turn);
+                mob.yBodyRot = turn;
+                mob.yHeadRot = turn;
+            }
+            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, PRESSED / push) : 0;
+            double wayX = f.goX * walk + f.pushX * pressed, wayZ = f.goZ * walk + f.pushZ * pressed, pace = Math.hypot(wayX, wayZ);
+            mob.setSpeed((float) (pace / DRAG));
+            if (pace < 1e-6) {
+                mob.setZza(0);
+                mob.setXxa(0);
+                return;
+            }
+            float yaw = mob.getYRot() * Mth.DEG_TO_RAD;
+            double x = wayX / pace, z = wayZ / pace;
+            mob.setZza((float) (z * Mth.cos(yaw) - x * Mth.sin(yaw)));
+            mob.setXxa((float) (x * Mth.cos(yaw) + z * Mth.sin(yaw)));
+            if (mob.horizontalCollision && mob.onGround()) mob.getJumpControl().jump();
+        }
+    }
+
+    // ---- a player's orders --------------------------------------------------------------------------------------
+
+    /** How far off a leader can point out an enemy that none of their side has reported yet. */
+    private static final double POINTS = 64;
+    /** How far behind its front a side's reserve waits. */
+    private static final double RESERVE = 22;
+    /** The plan each player picked for their captains, of {@link FieldCommand#PLANS}. */
+    private final Map<Army, Integer> picked = new HashMap<>();
+    /** Who has been sent the map. */
+    private final Set<UUID> mapped = new HashSet<>();
+
+    /** Those told to shoot no more, and those sent at the enemy, who go for the next when theirs is gone. */
+    private final Set<Group> quiet = new HashSet<>(), charging = new HashSet<>();
+
+    /** The groups a player leads: those of the army they came to the field with, whether or not they have fallen since. */
+    private List<Group> led(ServerPlayer p) {
+        Fighter f = fighters.get(p.getUUID());
+        return f == null || f.army.leader() != f ? List.of() : f.army.groups();
+    }
+
+    void order(ServerPlayer p, FieldOrderPayload o) {
+        List<Group> all = led(p);
+        List<Group> to = all.stream().filter(g -> (o.groups() & 1 << g.type.ordinal()) != 0 && g.count() > 0 && !g.broken()).toList();
+        if (to.isEmpty() || battle.over() || !hears(p)) return;
+        double x = o.x() - middle, z = o.z();
+        boolean on = battle.size.holds(x, z); // as far off as they like: the map reaches everywhere
+        switch (o.say()) {
+            case GO -> {
+                double d = Math.hypot(o.faceX(), o.faceZ());
+                if (!on || d < 0.5) return;
+                double fx = o.faceX() / d, fz = o.faceZ() / d;
+                double wide = o.width() <= 0 ? 0 : Mth.clamp(o.width(), FieldCommand.NARROW, FieldCommand.WIDEST);
+                List<FieldCommand.Spot> spots = lay(to, x, z, fx, fz, wide);
+                for (int i = 0; i < to.size(); i++) give(to.get(i), Order.goTo(spots.get(i).x(), spots.get(i).z(), fx, fz, null).withWidth(spots.get(i).width()));
+            }
+            case ATTACK -> {
+                Entity at = level.getEntity(o.target());
+                Fighter foe = by(at);
+                Group g = foe == null || foe.army == to.getFirst().army ? null : foe.group();
+                // A group their side knows of, or one the leader points at with nothing between.
+                if (g != null && (battle.lastSeen(to.getFirst().army, g).isPresent() || p.distanceToSqr(at) < POINTS * POINTS && p.hasLineOfSight(at))) for (Group t : to) charge(t, g);
+            }
+            case ATTACK_GROUP -> {
+                Army own = to.getFirst().army;
+                for (Army a : battle.armies()) if (a != own) for (Group g : a.groups()) if (g.id == o.target() && battle.lastSeen(own, g).isPresent()) for (Group t : to) charge(t, g);
+            }
+            case ADVANCE -> to.forEach(g -> send(g, Order.Kind.ADVANCE, null));
+            case ROUND_LEFT -> to.forEach(g -> send(g, Order.Kind.GO_ROUND_LEFT, null));
+            case ROUND_RIGHT -> to.forEach(g -> send(g, Order.Kind.GO_ROUND_RIGHT, null));
+            case RESERVE -> {
+                FieldSide home = to.getFirst().army.home;
+                double out = battle.size.between / 2.0 + RESERVE;
+                List<FieldCommand.Spot> spots = lay(to, home.x * out, home.z * out, -home.x, -home.z, 0);
+                for (int i = 0; i < to.size(); i++) give(to.get(i), new Order(Order.Kind.RESERVE, spots.get(i).x(), spots.get(i).z(), -home.x, -home.z, 0, null, null, null, true));
+            }
+            case PLAN -> {
+                boolean known = o.target() >= 0 && o.target() < FieldCommand.PLANS.size();
+                picked.put(to.getFirst().army, known ? o.target() : -1);
+                battle.plan(to.getFirst().army, known ? FieldCommand.PLANS.get(o.target()) : null);
+                for (Group g : all) if (!g.broken() && g.count() > 0) give(g, Order.of(Order.Kind.YOUR_CALL, null, null)); // their captains carry it out
+            }
+            case FACE -> {
+                if (on) for (Group g : to) {
+                    double dx = x - g.x(), dz = z - g.z(), d = Math.hypot(dx, dz);
+                    if (d < 1) continue;
+                    Order was = g.told() && g.order().kind() == Order.Kind.GO_TO ? g.order() : Order.of(Order.Kind.HOLD, null, null);
+                    give(g, new Order(was.kind(), was.x(), was.z(), dx / d, dz / d, was.width(), null, null, null, true));
+                }
+            }
+            case SHAPE -> {
+                for (Group g : to) {
+                    if (o.shape() == Shape.RING && charging.contains(g)) give(g, Order.of(Order.Kind.HOLD, null, null).withShape(o.shape())); // a ring stands
+                    else give(g, (g.told() ? g.order() : Order.of(Order.Kind.HOLD, null, null)).withShape(o.shape()), charging.contains(g));
+                }
+            }
+            case FOLLOW -> to.forEach(g -> give(g, Order.follow(g.army.leader())));
+            case CHARGE -> to.forEach(g -> charge(g, null));
+            case HOLD -> to.forEach(g -> give(g, Order.of(Order.Kind.HOLD, null, null)));
+            case FALL_BACK -> to.forEach(g -> give(g, Order.of(Order.Kind.FALL_BACK, null, null)));
+            case RETREAT -> to.forEach(g -> give(g, Order.of(Order.Kind.RETREAT, null, null)));
+            case SHOTS -> {
+                boolean hold = to.stream().noneMatch(quiet::contains);
+                for (Group g : to) {
+                    if (hold) quiet.add(g);
+                    else quiet.remove(g);
+                    give(g, g.told() ? g.order() : Order.of(Order.Kind.HOLD, null, null), charging.contains(g));
+                }
+            }
+            case OWN_CALL -> to.forEach(g -> {
+                quiet.remove(g);
+                give(g, Order.of(Order.Kind.YOUR_CALL, null, null));
+            });
+        }
+        tell();
+    }
+
+    /** Orders heard from each player in the second that began at the first number. */
+    private final Map<UUID, long[]> heard = new HashMap<>();
+
+    /** Whether they have not said more in this second than anyone's fingers could. */
+    private boolean hears(ServerPlayer p) {
+        long[] h = heard.computeIfAbsent(p.getUUID(), id -> new long[]{level.getGameTime(), 0});
+        if (level.getGameTime() - h[0] >= 20) {
+            h[0] = level.getGameTime();
+            h[1] = 0;
+        }
+        return ++h[1] <= MOST_ORDERS;
+    }
+
+    private void give(Group g, Order o) {
+        give(g, o, false);
+    }
+
+    private void give(Group g, Order o, boolean charges) {
+        if (charges) charging.add(g);
+        else charging.remove(g);
+        battle.give(g, o.shooting(!quiet.contains(g)));
+    }
+
+    private static List<FieldCommand.Spot> lay(List<Group> groups, double x, double z, double fx, double fz, double wide) {
+        return FieldCommand.lay(groups.stream().map(g -> new FieldCommand.Part(g.count(), width(g), g.shape(), FieldCommand.behind(g.type))).toList(), x, z, fx, fz, wide);
+    }
+
+    private void charge(Group g, @Nullable Group at) {
+        send(g, Order.Kind.CHARGE, at);
+    }
+
+    /** Sends a group at another, or with none named at the nearest that still stands, or runs if none does. */
+    private void send(Group g, Order.Kind how, @Nullable Group at) {
+        Group foe = at;
+        double least = Double.MAX_VALUE;
+        if (foe == null) for (Army a : battle.armies()) if (a != g.army) for (Group e : a.groups()) {
+            if (e.count() == 0) continue;
+            double d = Math.hypot(e.x() - g.x(), e.z() - g.z()) + (e.broken() ? 1000 : 0);
+            if (d < least) {
+                least = d;
+                foe = e;
+            }
+        }
+        if (foe == null) return;
+        Order o = Order.of(how, null, foe);
+        give(g, g.shape() == Shape.RING ? o.withShape(Shape.LINE) : o, true); // a ring opens to charge
+    }
+
+    private static double width(Group g) {
+        return g.members().getFirst().body;
+    }
+
+    private static double deep(Group g) {
+        return g.members().getFirst().deep;
+    }
+
+    /** Tells whoever leads a side how their groups are. */
+    void tell() {
+        for (Army a : battle.armies()) if (a.leader() != null && bodies.get(a.leader()) instanceof ServerPlayer p && p.level() == level) {
+            if (mapped.add(p.getUUID())) Net.send(p, new FieldMapPayload(middle, FieldMap.of(battle.ground, battle.size)));
+            Net.send(p, report(a));
+        }
+    }
+
+    FieldGroupsPayload report(Army a) {
+        return new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
+                    (float) width(g), (float) deep(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) g.z())).toList(),
+                    battle.over() ? List.of() : seen(a), picked.getOrDefault(a, -1));
+    }
+
+    /** What a player who leads is told of their groups. */
+    Optional<FieldGroupsPayload> report(ServerPlayer p) {
+        return Optional.ofNullable(fighters.get(p.getUUID())).map(f -> report(f.army));
+    }
+
+    /** The enemy's groups as far as an army knows of them. */
+    private List<FieldGroupsPayload.Foe> seen(Army a) {
+        List<FieldGroupsPayload.Foe> out = new ArrayList<>();
+        for (Army b : battle.armies()) if (b != a) for (Group g : b.groups()) if (g.count() > 0) battle.lastSeen(a, g).ifPresent(at ->
+                out.add(new FieldGroupsPayload.Foe(g.id, g.type, at.count(), (float) at.x(), (float) at.z(), g.broken(), battle.sees(a, g))));
+        return out;
+    }
+
+    // ---- being hurt -------------------------------------------------------------------------------------------
+
+    boolean has(Entity e) {
+        return fighters.containsKey(e.getUUID());
+    }
+
+    /** Whether a shot by one may hit the other. Empty when it is no matter of this battle. */
+    Optional<Boolean> foes(Entity a, Entity b) {
+        Fighter x = fighters.get(a.getUUID()), y = fighters.get(b.getUUID());
+        return x == null || y == null ? Optional.empty() : Optional.of(x.army != y.army);
+    }
+
+    /** Before a blow lands: nothing before the horn or after the end, nothing from one's own side, nothing to or from a leader who has fallen, and a shot counts for what it hits. */
+    void struck(LivingIncomingDamageEvent e) {
+        Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
+        if (!fighting || battle.over() || by != null && by.army == to.army && by != to || out(to) || by != null && out(by)) {
+            e.setCanceled(true);
+            return;
+        }
+        if (by != null && !by.leader() && e.getSource().getDirectEntity() instanceof Projectile) e.setAmount(e.getAmount() * (float) Blows.shot(by, to, battle.ground));
+    }
+
+    /** A player who has fallen: they lead on from behind their line, and fight no more. */
+    private static boolean out(Fighter f) {
+        return f.leader() && !f.up();
+    }
+
+    /** After it has: what it really took. */
+    void took(LivingDamageEvent.Post e) {
+        Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
+        to.health = e.getEntity().getHealth();
+        if (by != null && by.army != to.army) teach(by, to, e.getNewDamage() / to.whole, false);
+        if (by != null && by.army != to.army) battle.struck(by, to, e.getNewDamage(), e.getSource().getDirectEntity() instanceof Projectile);
+    }
+
+    /** A troop or a player is down. What fells a troop decides whether it lives (docs/knock-outs.md). */
+    void fell(Entity e, @Nullable Entity to, boolean killed) {
+        Fighter f = fighters.get(e.getUUID());
+        if (f != null && f.up()) fallen(f, by(to), !killed);
+    }
+
+    private void fallen(Fighter f, @Nullable Fighter by, boolean lives) {
+        battle.fell(f, lives);
+        if (by != null && by.army != f.army) teach(by, f, 0, true);
+        Soldier s = soldiers.get(f);
+        if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), s.member(), !lives);
+    }
+
+    /** A squad learns from the blows its own land. */
+    private void teach(Fighter by, Fighter to, double share, boolean felled) {
+        Soldier s = soldiers.get(by);
+        if (s != null && s.unit().squad() != null) lessons.merge(s.unit().squad(), SquadRules.lesson(by.tier, to.tier, share, felled), Double::sum);
+    }
+
+    private void writeDown() {
+        for (var e : forces.entrySet()) for (FieldForce.Unit u : e.getValue().units()) {
+            Double xp = u.squad() == null ? null : lessons.remove(u.squad());
+            if (xp != null) for (var o : forces.entrySet()) if (o.getKey() != e.getKey()) e.getValue().learnt(level.getServer(), u.squad(), xp, o.getValue());
+        }
+    }
+
+    /** Writes down how it ended for the armies that are real, once. One whose players all left it has lost, unless it had already won. */
+    void settle() {
+        if (settled || !fighting) return;
+        settled = true;
+        writeDown();
+        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
+    }
+
+    /** Whoever leaves in the middle of a battle has lost it, and the others hold the field. */
+    private Outcome outcome(Army army) {
+        if (battle.won() != null) return battle.won() == army ? Outcome.WON : Outcome.LOST;
+        if (battle.over()) return Outcome.DRAWN;
+        return led.contains(army) ? Outcome.LOST : Outcome.WON;
+    }
+
+    @Nullable
+    private Fighter by(@Nullable Entity e) {
+        return e == null ? null : fighters.get(e.getUUID());
+    }
+
+    // ---- what it has come to ----------------------------------------------------------------------------------
+
+    boolean over() {
+        return battle.over();
+    }
+
+    /** Whether a side won; empty for a draw. */
+    Optional<FieldSide> won() {
+        return Optional.ofNullable(battle.won()).map(a -> a.home);
+    }
+
+    /** The nerve a side has left, 0 to 1. */
+    float nerve(FieldSide side) {
+        return (float) Mth.clamp(armies.get(side).nerve() / 100, 0, 1);
+    }
+
+    void clear() {
+        for (LivingEntity b : bodies.values()) if (b instanceof CreatureEntity c) {
+            Armies.forget(c);
+            c.discard();
+        }
+        BattleBodies.clear(level, AABB.ofSize(new Vec3(middle, 0, 0), FieldRules.APART / 2.0, 2 * level.getHeight(), FieldRules.APART / 2.0));
+    }
+}

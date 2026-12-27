@@ -120,7 +120,7 @@ final class VehicleShots {
             VehicleStarter.TAP_WAGON, VehicleStarter.RAM_WAGON, VehicleStarter.BANNER_CART);
     private static final Map<VehicleStarter, UUID> PARKED = new ConcurrentHashMap<>();
     private static volatile boolean yard;
-    @Nullable private static Scene vehicles, city;
+    @Nullable private static Scene vehicles, city, seats;
 
     static boolean vehicles(Minecraft mc) {
         if (vehicles == null) vehicles = yardScene(mc);
@@ -243,6 +243,77 @@ final class VehicleShots {
         s.step(5, null, () -> {
             where(mc, "on the steamer", VehicleStarter.BARGE_STARTER);
             server(mc, p -> PARKED.keySet().forEach(k -> parked(p, k).discard()));
+        });
+        return s;
+    }
+
+    // ---- who sits aboard -------------------------------------------------------------------------------------------
+
+    static boolean seats(Minecraft mc) {
+        if (seats == null) seats = seatScene(mc);
+        return seats.tick(mc);
+    }
+
+    /** New vehicles, then a cart and a skiff from before parts, each with as many bodies aboard as it has seats. */
+    private static void crews(ServerPlayer p) {
+        ServerLevel level = p.server.overworld();
+        level.setDayTime(5000);
+        for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-45, -1, -30), YARD.offset(45, -1, 30))) level.setBlock(b, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        var looks = Vehicles.speciesLooks(p);
+        List<VehicleDesign> all = new ArrayList<>();
+        for (VehicleStarter kind : List.of(VehicleStarter.CART_STARTER, VehicleStarter.WAGON_STARTER, VehicleStarter.CREW_WAGON)) all.add(VehicleDesign.framed(kind.layout(looks)));
+        all.add(VehicleDesign.starter(looks).withName("Old cart"));
+        all.add(VehicleDesign.of("Old skiff", dev.primordia.core.civ.vehicle.VehiclePart.SKIFF, List.of(), looks));
+        UUID town = Towns.ledBy(p).orElseThrow().id();
+        var bodies = dev.primordia.neoforge.entity.Presets.ALL.keySet().stream().sorted().toList();
+        int next = 0;
+        for (int i = 0; i < all.size(); i++) {
+            VehicleEntity v = Vehicles.spawn(level, YARD.offset(-22 + i * 11, 0, 0), all.get(i), town, 0);
+            dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(town, v.getUUID(), all.get(i).name());
+            if (i == 0) PARKED.put(VehicleStarter.CART_STARTER, v.getUUID());
+            for (int k = 0; k < v.stats().seats(); k++) {
+                var c = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                String body = bodies.get(next++ % bodies.size());
+                c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get(body).apply(UUID.randomUUID()));
+                c.moveTo(v.position());
+                c.setNoAi(true);
+                level.addFreshEntity(c);
+                LOG.info("Shots: {} aboard the {}: {}", body, all.get(i).name(), c.startRiding(v, true));
+            }
+        }
+        yard = true;
+    }
+
+    private static Scene seatScene(Minecraft mc) {
+        Scene s = new Scene();
+        var keys = mc.options;
+        s.step(100, null, () -> server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "primordia test stage civilization")));
+        s.step(20, null, () -> server(mc, p -> {
+            p.teleportTo(p.server.overworld(), YARD.getX(), YARD.getY() + 6, YARD.getZ() + 14, 180, 20);
+            crews(p);
+        }));
+        s.await(() -> yard && !mc.level.getBlockState(YARD.below()).isAir());
+        s.step(100, "seats-1-row", () -> { mc.setScreen(null); keys.hideGui = true; server(mc, look(0, 6, 16, 0, 1, 0)); });
+        for (int i = 0; i < 5; i++) {
+            int x = -22 + i * 11;
+            s.step(30, "seats-2-side-" + i, () -> server(mc, look(x + 5, 2.2, 1.5, x, 1.2, 0)));
+            s.step(30, "seats-3-front-" + i, () -> server(mc, look(x + 2.5, 2.2, 5.5, x, 1.2, 0)));
+        }
+        s.step(40, "seats-4-player", () -> {
+            keys.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            server(mc, p -> {
+                VehicleEntity v = parked(p, VehicleStarter.CART_STARTER);
+                List.copyOf(v.getPassengers()).forEach(net.minecraft.world.entity.Entity::discard);
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.startRiding(v, true);
+            });
+        });
+        s.held(30, "seats-5-player-drives", () -> keys.setCameraType(CameraType.THIRD_PERSON_BACK), () -> keys.keyUp.setDown(true));
+        s.step(20, "seats-6-drivers-eyes", () -> { keys.keyUp.setDown(false); keys.setCameraType(CameraType.FIRST_PERSON); });
+        s.step(40, "seats-7-your-vehicles", () -> {
+            keys.hideGui = false;
+            server(mc, p -> { p.stopRiding(); PacketDistributor.sendToPlayer(p, Vehicles.view(p, YARD)); });
         });
         return s;
     }

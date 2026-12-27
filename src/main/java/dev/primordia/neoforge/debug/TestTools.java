@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.nest.NestLevels;
@@ -16,6 +17,7 @@ import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.CivTests;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -97,6 +99,15 @@ public final class TestTools {
 
     static final List<String[]> HELP = List.of(
             new String[]{"test", "open the Test menu (the U key does the same)"},
+            new String[]{"test try <system> [fresh]", "set up a system to try and show its steps; fresh starts you over first"},
+            new String[]{"test go <hall|city|sister|banner>", "go to your Town Hall, the nearest rival city, another city under its ruler, or your War Banner"},
+            new String[]{"test town size <village|town|city|great_city>", "bring your town, or a new one, to a size: level, buildings and citizens"},
+            new String[]{"test town stock", "fill your town's stores and its fund"},
+            new String[]{"test town arrive", "families on the road reach your town now"},
+            new String[]{"test town favour <favour>", "a settled family asks you for that favour"},
+            new String[]{"test town atlas", "open your map of cities"},
+            new String[]{"test town war_map", "open the war map"},
+            new String[]{"test town camp", "finish everything at your siege camp"},
             new String[]{"test stage <stage> [fresh]", "jump to tide_pool, creature, nest, tribe, civilization or space, set up to play; fresh starts you over first"},
             new String[]{"test nest <1-5>", "a stocked Nest of that level here, with beds and creatures living in it"},
             new String[]{"test food <0-200>", "set your nearest Nest's food"},
@@ -113,13 +124,16 @@ public final class TestTools {
             new String[]{"test dawn", "move on to the next morning"},
             new String[]{"test god", "take no damage and never get hungry, nor any ship you ride (again to stop)"},
             new String[]{"test heal", "heal, feed and revive you and your companions"},
-            new String[]{"test show <boss|pack|nest|world|off>", "turn a part of the overlay on or off"},
+            new String[]{"test show <guide|boss|pack|nest|world|off>", "turn a part of the overlay on or off"},
             new String[]{"test clear", "remove what these tools spawned and call off every raid and war party"},
             new String[]{"test reset", "start over as a new player; items and buildings stay"},
             new String[]{"test help", "this list"});
 
     /** Players nothing hurts. */
     private static final ServerScoped<Set<UUID>> GODS = ServerScoped.perPlayer(ConcurrentHashMap::newKeySet); // memory-only: god mode ends when they log out
+
+    /** The system each player is trying, by the id of its guide. */
+    private static final ServerScoped<Map<UUID, String>> TRYING = ServerScoped.perPlayer(ConcurrentHashMap::new); // memory-only: the guide on screen
 
     static void register() {
         TestOverlay.register();
@@ -138,6 +152,27 @@ public final class TestTools {
 
     static boolean god(ServerPlayer p) {
         return GODS.get().contains(p.getUUID());
+    }
+
+    // ---- systems to try -----------------------------------------------------------------------------------------
+
+    static Optional<TestGuides.Guide> trying(ServerPlayer p) {
+        return Optional.ofNullable(TRYING.get().get(p.getUUID())).flatMap(TestGuides::byId);
+    }
+
+    /** Sets a system up and puts its steps on screen. */
+    static String tryOut(ServerPlayer p, String id, boolean fresh) {
+        Optional<TestGuides.Guide> g = TestGuides.byId(id);
+        if (g.isEmpty()) return SpaceTests.NO + "use one of " + String.join(", ", TestGuides.ALL.stream().map(TestGuides.Guide::id).toList());
+        if (fresh) reset(p);
+        long from = System.nanoTime();
+        String said = CivTests.setUp(p, id).orElse(SpaceTests.NO + "nothing sets this up yet");
+        com.mojang.logging.LogUtils.getLogger().info("Test setup {} at {}: {} ({} ms)", id, p.blockPosition().toShortString(), said, (System.nanoTime() - from) / 1_000_000);
+        if (said.startsWith(SpaceTests.NO)) return said;
+        TRYING.get().put(p.getUUID(), id);
+        if (!DebugTools.showing(p).contains(TestOverlay.GUIDE)) DebugTools.show(p, TestOverlay.GUIDE);
+        else DebugTools.overlayTick(p);
+        return said + ". The steps are at the top right";
     }
 
     // ---- commands -----------------------------------------------------------------------------------------------
@@ -174,6 +209,11 @@ public final class TestTools {
         var stage = Commands.argument("stage", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(STAGES, b))
                 .executes(act((p, c) -> stage(p, StringArgumentType.getString(c, "stage"), false)))
                 .then(Commands.literal("fresh").executes(act((p, c) -> stage(p, StringArgumentType.getString(c, "stage"), true))));
+        var tryIt = Commands.argument("system", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(TestGuides.ALL.stream().map(TestGuides.Guide::id), b))
+                .executes(act((p, c) -> tryOut(p, StringArgumentType.getString(c, "system"), false)))
+                .then(Commands.literal("fresh").executes(act((p, c) -> tryOut(p, StringArgumentType.getString(c, "system"), true))));
+        var town = Commands.literal("town").then(word("size", s -> CivTests.SIZES, CivTests::size)).then(word("favour", s -> CivTests.favours(), CivTests::favour));
+        for (String a : CivTests.ACTS) town.then(Commands.literal(a).executes(act((p, c) -> CivTests.act(p, a))));
         var badge = Commands.argument("badge", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("all"), Badges.ALL.stream().map(Badges.Badge::id)), b))
                 .executes(act((p, c) -> SpaceTests.badge(p, StringArgumentType.getString(c, "badge"), 1)))
@@ -190,6 +230,9 @@ public final class TestTools {
                     for (String[] h : HELP) c.getSource().sendSuccess(() -> Component.literal("/primordia " + h[0] + "  " + h[1]), false);
                     return "";
                 })))
+                .then(Commands.literal("try").then(tryIt))
+                .then(word("go", s -> CivTests.PLACES, CivTests::go))
+                .then(town)
                 .then(Commands.literal("stage").then(stage))
                 .then(number("nest", 1, NestLevels.MAX, TestTools::nest))
                 .then(number("food", 0, NestBlockEntity.FOOD_CAPACITY, (p, n) -> TestOverlay.nearest(p).map(nest -> {
@@ -201,6 +244,7 @@ public final class TestTools {
                 .then(Commands.literal("badge").then(badge))
                 .then(word("boss", s -> bosses().keySet(), TestTools::boss))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
+                .then(word("dealing", s -> dev.primordia.neoforge.civ.rival.Demands.SITUATIONS, TestTools::dealing))
                 .then(word("war", s -> SpaceTests.empires(s.getServer()).keySet(), SpaceTests::war))
                 .then(Commands.literal("land").then(land))
                 .then(word("star", s -> s.getPlayer() == null ? List.of() : SpaceTests.near(s.getPlayer(), 20).stream().map(x -> x.name()).toList(),
@@ -280,8 +324,17 @@ public final class TestTools {
         return "Nest at " + nest.getBlockPos().toShortString() + ": level " + level + ", full of food, " + beds + " beds added, " + living + " creatures added";
     }
 
+    /** Two of the town's cities as they have to be for a dealing that is offered only now and then. */
+    private static String dealing(ServerPlayer p, String what) {
+        var town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
+        if (town.isEmpty()) return SpaceTests.NO + "you have no town";
+        if (!dev.primordia.neoforge.civ.rival.Demands.SITUATIONS.contains(what)) return SpaceTests.NO + "no such dealing";
+        return dev.primordia.neoforge.civ.rival.Demands.arrange(p.server, town.get(), what).map(at -> "Talk to the chief of " + at)
+                .orElse(SpaceTests.NO + "your town needs to be stronger, or to have more cities near it");
+    }
+
     /** A preset body with grasping arms, so it can do every Nest role. */
-    private static Genome worker(UUID author, String preset) {
+    public static Genome worker(UUID author, String preset) {
         Genome g = Presets.ALL.get(preset).apply(author);
         List<PartPlacement> parts = new ArrayList<>(g.parts());
         parts.add(new PartPlacement("primordia:arm_grasper", 0.8, 90, Vec3.ZERO, 1.0, true));
@@ -343,7 +396,7 @@ public final class TestTools {
                 + (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL ? ". The world is on Peaceful: it may not fight" : "");
     }
 
-    static String raid(ServerPlayer p, String what) {
+    public static String raid(ServerPlayer p, String what) {
         MinecraftServer server = p.server;
         ServerLevel level = p.serverLevel();
         Optional<Tribe> tribe = Tribes.ledBy(p);
@@ -425,6 +478,7 @@ public final class TestTools {
         RivalRaids.stopping(server);
         NightProwlers.dawn(server);
         Towns.ledBy(p).ifPresent(t -> TownRaids.forTestsForget(server, t.id()));
+        CivTests.clear(p);
         int n = SpaceTests.clear(p);
         List<Entity> made = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels())
@@ -441,6 +495,7 @@ public final class TestTools {
     static String reset(ServerPlayer p) {
         MinecraftServer server = p.server;
         clear(p);
+        TRYING.get().remove(p.getUUID());
         SpaceTests.goHome(p);
         Optional<Town> town = Towns.ledBy(p);
         SpaceTests.forget(p, town);

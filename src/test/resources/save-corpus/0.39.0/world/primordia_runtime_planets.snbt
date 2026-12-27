@@ -1,0 +1,235 @@
+{
+    DataVersion: 6,
+    planets: [
+        {
+            archetype: "cratered_moon",
+            fluid: "minecraft:air",
+            fog_color: 1052696,
+            gravity: 0.3d,
+            ground: {
+                height: 76.0d,
+                hills: 5.0d,
+                rough: 0.25d,
+                swell: 22.0d
+            },
+            hazards: [
+                "no_air"
+            ],
+            id: "primordia:galaxy/gametest-kindle17113/0",
+            name: "Test Moon",
+            palette: {
+                rock: "minecraft:andesite",
+                surface: "minecraft:tuff",
+                under: "minecraft:smooth_basalt"
+            },
+            script: {
+                layers: [
+                    {
+                        bias: 1.4d,
+                        cell: 640,
+                        chance: 0.6d,
+                        kind: "crater",
+                        max_radius: 230.0d,
+                        max_relief: 38.0d,
+                        min_radius: 110.0d,
+                        name: "basins",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.9d,
+                                depth: 3,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:diorite",
+                                cover: 0.7d,
+                                depth: 2,
+                                zone: "rim"
+                            }
+                        ],
+                        relief: 0.18d,
+                        wobble: 0.08d
+                    },
+                    {
+                        bias: 2.0d,
+                        cell: 144,
+                        chance: 0.75d,
+                        kind: "crater",
+                        max_radius: 58.0d,
+                        max_relief: 18.0d,
+                        min_radius: 16.0d,
+                        name: "craters",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.8d,
+                                depth: 2,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.85d,
+                                depth: 2,
+                                zone: "rim"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.45d,
+                                zone: "skirt"
+                            }
+                        ],
+                        relief: 0.34d,
+                        wobble: 0.06d
+                    },
+                    {
+                        bias: 1.3d,
+                        cell: 40,
+                        chance: 0.6d,
+                        field: 0.2d,
+                        field_scale: 300,
+                        kind: "spire",
+                        max_radius: 13.0d,
+                        max_relief: 58.0d,
+                        min_radius: 7.0d,
+                        name: "spires",
+                        paints: [
+                            {
+                                block: "minecraft:diorite",
+                                depth: 60,
+                                zone: "top"
+                            }
+                        ],
+                        relief: 4.2d
+                    }
+                ],
+                pads: [
+                    {
+                        ease: 28,
+                        min_y: 40,
+                        radius: 16,
+                        x: 0,
+                        z: 0
+                    }
+                ]
+            },
+            sea_level: -64,
+            seed: 61L,
+            sky_color: 0
+        },
+        {
+            archetype: "cratered_moon",
+            fluid: "minecraft:air",
+            fog_color: 1052696,
+            gravity: 0.3d,
+            ground: {
+                height: 76.0d,
+                hills: 5.0d,
+                rough: 0.25d,
+                swell: 22.0d
+            },
+            hazards: [
+                "no_air"
+            ],
+            id: "primordia:galaxy/gametest-kindle217113/0",
+            name: "Test Moon",
+            palette: {
+                rock: "minecraft:andesite",
+                surface: "minecraft:tuff",
+                under: "minecraft:smooth_basalt"
+            },
+            script: {
+                layers: [
+                    {
+                        bias: 1.4d,
+                        cell: 640,
+                        chance: 0.6d,
+                        kind: "crater",
+                        max_radius: 230.0d,
+                        max_relief: 38.0d,
+                        min_radius: 110.0d,
+                        name: "basins",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.9d,
+                                depth: 3,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:diorite",
+                                cover: 0.7d,
+                                depth: 2,
+                                zone: "rim"
+                            }
+                        ],
+                        relief: 0.18d,
+                        wobble: 0.08d
+                    },
+                    {
+                        bias: 2.0d,
+                        cell: 144,
+                        chance: 0.75d,
+                        kind: "crater",
+                        max_radius: 58.0d,
+                        max_relief: 18.0d,
+                        min_radius: 16.0d,
+                        name: "craters",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.8d,
+                                depth: 2,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.85d,
+                                depth: 2,
+                                zone: "rim"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.45d,
+                                zone: "skirt"
+                            }
+                        ],
+                        relief: 0.34d,
+                        wobble: 0.06d
+                    },
+                    {
+                        bias: 1.3d,
+                        cell: 40,
+                        chance: 0.6d,
+                        field: 0.2d,
+                        field_scale: 300,
+                        kind: "spire",
+                        max_radius: 13.0d,
+                        max_relief: 58.0d,
+                        min_radius: 7.0d,
+                        name: "spires",
+                        paints: [
+                            {
+                                block: "minecraft:diorite",
+                                depth: 60,
+                                zone: "top"
+                            }
+                        ],
+                        relief: 4.2d
+                    }
+                ],
+                pads: [
+                    {
+                        ease: 28,
+                        min_y: 40,
+                        radius: 16,
+                        x: 0,
+                        z: 0
+                    }
+                ]
+            },
+            sea_level: -64,
+            seed: 62L,
+            sky_color: 0
+        }
+    ]
+}

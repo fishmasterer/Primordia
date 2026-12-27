@@ -12,9 +12,10 @@ import java.util.List;
 /**
  * Server → client: the op Test menu ({@code /primordia test}), built in {@code debug.TestMenu}. Every button only runs
  * its command as the player, so the server's permission check on commands is the one gate. {@code refresh} updates a
- * menu that is still open and never opens one.
+ * menu that is still open and never opens one. {@code guides} fill the first page, and {@code current} is the id of the
+ * one set up last, or "".
  */
-public record TestMenuPayload(boolean refresh, List<Tab> tabs) implements CustomPacketPayload {
+public record TestMenuPayload(boolean refresh, String current, List<Guide> guides, List<Tab> tabs) implements CustomPacketPayload {
     /** How a button behaves: it closes the menu, keeps it open, asks twice, or only types its command into the chat box. */
     public enum Kind { CLOSE, STAY, CONFIRM, TYPE }
 
@@ -36,9 +37,24 @@ public record TestMenuPayload(boolean refresh, List<Tab> tabs) implements Custom
                 ByteBufCodecs.STRING_UTF8, Tab::title, Section.CODEC.apply(ByteBufCodecs.list(16)), Tab::sections, Tab::new);
     }
 
+    /** A thing to do and what should happen then. */
+    public record Step(String action, String expect) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Step> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Step::action, ByteBufCodecs.STRING_UTF8, Step::expect, Step::new);
+    }
+
+    /** One system to try, from {@code core.debug.TestGuides}: what it is and what its setup gives, its steps, and its buttons. */
+    public record Guide(String id, String title, String group, List<String> about, List<Step> steps, List<Button> buttons) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Guide> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Guide::id, ByteBufCodecs.STRING_UTF8, Guide::title, ByteBufCodecs.STRING_UTF8, Guide::group,
+                ByteBufCodecs.STRING_UTF8.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list(4)), Guide::about,
+                Step.CODEC.apply(ByteBufCodecs.list(16)), Guide::steps, Button.CODEC.apply(ByteBufCodecs.list(16)), Guide::buttons, Guide::new);
+    }
+
     public static final Type<TestMenuPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "test_menu"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TestMenuPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, TestMenuPayload::refresh, Tab.CODEC.apply(ByteBufCodecs.list(16)), TestMenuPayload::tabs, TestMenuPayload::new);
+            ByteBufCodecs.BOOL, TestMenuPayload::refresh, ByteBufCodecs.STRING_UTF8, TestMenuPayload::current,
+            Guide.CODEC.apply(ByteBufCodecs.list(64)), TestMenuPayload::guides, Tab.CODEC.apply(ByteBufCodecs.list(16)), TestMenuPayload::tabs, TestMenuPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

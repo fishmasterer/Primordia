@@ -216,12 +216,14 @@ public final class VehicleRules {
 
     // ---- refits -----------------------------------------------------------------------------------------------
 
-    /** How near the Workshop a vehicle must be parked to be refitted. */
+    /** How near the Workshop one of the town's vehicles must stand to be changed or sold there: anywhere about the town. */
+    public static final int EDIT_RANGE = 64;
+    /** How near it a knocked out one must lie to be mended. */
     public static final int REFIT_RANGE = 8;
 
     /**
      * Why a built vehicle can't be refitted to a new design, if it can't (vehicle-design-review.md 3.5): the chassis
-     * stays (a new chassis is a new vehicle), or for one from the vehicle editor whether it goes by land or sea; the new design must be buildable, and it must change something.
+     * stays (a new chassis is a new vehicle), or for one from the vehicle editor whether it goes by land or sea; the new design must be buildable, and it must change something, if only the name.
      */
     public static List<String> refitProblems(VehicleDesign from, VehicleDesign to) {
         return refitProblems(from, to, false);
@@ -233,12 +235,12 @@ public final class VehicleRules {
         if (to.frame() != null) {
             VehiclePart.Domain was = FrameStats.domain(from.layout()), now = to.frame().stats().domain();
             if (was != now) out.add(0, "A refit keeps it " + kind(was) + ". Build a new one instead.");
-            else if (from.layout().withName(to.name()).equals(to.frame().layout())) out.add("Nothing to change.");
+            else if (from.layout().equals(to.frame().layout())) out.add("Nothing to change.");
             return out;
         }
         if (from.frame() != null) out.add(0, "A vehicle of parts can't go back to an old design.");
         else if (from.chassis() != to.chassis()) out.add(0, "A refit keeps the chassis. Build a new " + to.chassis().title.toLowerCase() + " instead.");
-        else if (from.fitted().equals(to.fitted()) && from.looks().equals(to.looks())) out.add("Nothing to change.");
+        else if (from.fitted().equals(to.fitted()) && from.looks().equals(to.looks()) && from.name().equals(to.name())) out.add("Nothing to change.");
         return out;
     }
 

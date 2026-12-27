@@ -17,8 +17,6 @@ public final class ErrandRules {
     public static final double WINDING = 1.25;
     /** Seconds without getting on before it finds another way round, out of sight or not. */
     public static final int STUCK = 20;
-    /** Degrees it turns aside from what is in its way, and for how many ticks. */
-    public static final int ASIDE = 70, ASIDE_TICKS = 40;
     /** How far out from a city's edge it parks: within a horn's reach, a catapult's and a bolt thrower's. */
     public static final int GAP = 8;
     /** Blocks between the places several vehicles park at. */

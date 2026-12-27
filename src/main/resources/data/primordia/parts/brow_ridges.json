@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/brow_ridges",
  "slot": "detail",
+ "blunt": true,
  "family": "horn",
  "socket": "surface",
  "complexity": 2,

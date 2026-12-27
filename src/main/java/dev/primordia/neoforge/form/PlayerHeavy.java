@@ -144,7 +144,7 @@ public final class PlayerHeavy {
         p.hurtMarked = true;
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(0.8), e -> foe(p, e))) {
             var shape = MoveRules.shape(Kind.CHARGE);
-            e.hurt(p.damageSources().playerAttack(p), (float) (attack(p) * shape.damage()));
+            e.hurt(dev.primordia.neoforge.entity.Stuns.playerBlow(p, Kind.CHARGE), (float) (attack(p) * shape.damage()));
             e.knockback(shape.knockback(), -fx, -fz);
             e.hurtMarked = true;
             // Like an ally's charge: knocks an ordinary body down, fills a quarter of a big one's stagger bar.

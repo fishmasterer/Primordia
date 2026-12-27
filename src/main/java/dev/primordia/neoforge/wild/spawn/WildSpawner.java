@@ -74,6 +74,7 @@ public final class WildSpawner {
 
     /** One pass for a player: count, look for a column, pick a niche, place the herd. */
     public static Result pass(ServerLevel level, ServerPlayer player, long seed) {
+        if (level instanceof dev.primordia.neoforge.civ.field.FieldLevel) return Result.FULL; // nothing lives on a battlefield
         SpawnerRules.Config usual = config(), cfg = usual;
         if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet && !planet.recipe().life().homes().isEmpty())
             cfg = usual.on(planet.recipe().character().grade(), dev.primordia.core.wild.PlanetNatives.ecology(planet.recipe()));
