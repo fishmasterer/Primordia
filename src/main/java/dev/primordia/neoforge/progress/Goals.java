@@ -152,7 +152,7 @@ public final class Goals {
 
     /** The first fossil dug at level 3 or above holds the lair map, until you have one (no luck roll since 0.17.2). */
     public static void maybeLairMap(ServerPlayer player, ServerLevel level, BlockPos fossil) {
-        if (level.dimension() == net.minecraft.world.level.Level.NETHER) { // the three lairs are Overworld lands
+        if (level.dimension() == net.minecraft.world.level.Level.NETHER) { // the other lairs are Overworld lands
             dev.primordia.neoforge.nether.NetherApex.maybeLairMap(player, level);
             return;
         }
@@ -162,7 +162,7 @@ public final class Goals {
     }
 
     /**
-     * Finds the nearest apex biome (badlands, jungle or snowy peaks), remembers it as this player's lair and hands
+     * Finds the nearest apex biome ({@link ApexDesigns.Lair}), remembers it as this player's lair and hands
      * over a map marked with it.
      */
     public static boolean giveLairMap(ServerPlayer player) {

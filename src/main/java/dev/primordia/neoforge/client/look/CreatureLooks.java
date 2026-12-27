@@ -35,7 +35,10 @@ public final class CreatureLooks {
     private static final CreatureRig.Motion REST = new CreatureRig.Motion(0, 0, 0, 0);
 
     /** @param skin what the atlas is when creatures are drawn richly, or null: then it is the look's own */
-    public record Entry(CreatureLook look, ResourceLocation atlas, ResourceLocation glow, int width, int height, @Nullable LivingSkin skin) {}
+    public record Entry(CreatureLook look, ResourceLocation atlas, ResourceLocation glow, int width, int height, @Nullable LivingSkin skin) {
+        /** How much higher than its bones alone ask for the body stands ({@link CreatureLook#lift}). */
+        public double lift() { return look == null ? 0 : look.lift(); }
+    }
 
     private record Key(Genome genome, TroopBody troop) {}
 
@@ -57,7 +60,7 @@ public final class CreatureLooks {
         if (e != null) return e;
         CreatureLook look = CreatureLook.build(genome, PARTS, rig, PartArtLoader.INSTANCE.lookup(), troop);
         int id = counter++;
-        LivingSkin skin = Grounding.on() ? LivingSkin.of(look, look.mesh(PARTS, rig, rig.pose(REST, CreatureRig.FLAT), REST, 0, FaceInput.NONE)) : null;
+        LivingSkin skin = Grounding.on() ? LivingSkin.of(look, look.mesh(PARTS, rig, rig.pose(REST, CreatureRig.FLAT, look.lift()), REST, 0, FaceInput.NONE)) : null;
         Img img = skin == null ? look.atlas() : skin.atlas(), lit = look.glow();
         if (skin != null && look.glows()) { // both are drawn with the same coordinates, so they have to be the same size
             lit = new Img(img.w(), img.h());

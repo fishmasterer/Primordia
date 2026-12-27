@@ -10,6 +10,9 @@ import java.util.function.BooleanSupplier;
 /** Something to press in the thin style ({@link Fine}): the bone button, once on a screen for what it is all for, or a bare outlined word. */
 public final class FinePress extends Button {
     private final boolean bone;
+    /** The key that does the same, drawn before the word, or "". */
+    private String key = "";
+    private int colour = 0xFFC9B894;
     private BooleanSupplier on = () -> false;
     /** Where it is, in fine pixels, and how wide. */
     private double fx, fy;
@@ -26,12 +29,32 @@ public final class FinePress extends Button {
     /** A word, with a bone line under it while it is {@link #on}. */
     public static FinePress word(String text, Runnable run) { return new FinePress(Component.literal(text), run, false); }
 
+    /** A word after the key that does the same. */
+    public static FinePress key(String key, String text, Runnable run) {
+        FinePress p = word(text, run);
+        p.key = key;
+        p.colour = 0xFFFFFAEA;
+        p.setMessage(p.getMessage());
+        return p;
+    }
+
+    /** The key it shows from now on. */
+    public void setKey(String key) {
+        if (key.equals(this.key)) return;
+        this.key = key;
+        setMessage(getMessage());
+    }
+
     public FinePress on(BooleanSupplier on) { this.on = on; return this; }
 
     @Override
     public void setMessage(Component text) {
         super.setMessage(text);
-        wide = Tidepool.font().width(text) + (bone ? 15 : 0);
+        wide = Tidepool.font().width(text) + (bone ? 15 : before());
+    }
+
+    private int before() {
+        return key == null || key.isEmpty() ? 0 : Fine.keyWide(key) + 3;
     }
 
     /** How wide it is, in fine pixels. */
@@ -64,7 +87,8 @@ public final class FinePress extends Button {
                 g.drawString(Tidepool.font(), getMessage(), 0, 0, active ? 0xFF33200F : 0xFF5A4A38, false);
                 g.pose().popPose();
             } else {
-                f.say(getMessage(), fx, fy, !active ? 0xFF8A7258 : lit ? 0xFFFFFAEA : hot ? 0xFFF0D08C : 0xFFC9B894, 0);
+                if (before() > 0) f.key(key, fx, fy - 1.5, hot);
+                f.say(getMessage(), fx + before(), fy, !active ? 0xFF8A7258 : lit ? 0xFFFFFAEA : hot ? 0xFFF0D08C : colour, 0);
                 if (lit) f.rule(fx, fy + 9, wide);
             }
         }

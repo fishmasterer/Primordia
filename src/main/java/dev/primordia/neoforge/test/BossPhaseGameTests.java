@@ -799,6 +799,124 @@ public final class BossPhaseGameTests {
         signs(helper, ApexDesigns.KILN, 4, Kind.REFORGE, Kind.EMBERS, Kind.STILTS, Kind.HEAVY_STOMP);
     }
 
+    @GameTest(template = "floor", batch = "signTyrant", timeoutTicks = 600)
+    public static void theTyrantDigsASinkholeThenSnapsAndStings(GameTestHelper helper) {
+        signs(helper, ApexDesigns.DESERT, 3, Kind.SINKHOLE, Kind.CLAMP, Kind.STING);
+    }
+
+    /** A floor it can dig in, with a slab of rock laid in it from {@code x0} on. */
+    private static void sandy(BossStuckGameTests.Arena a, int x0) {
+        a.fill(-14, -1, -14, 14, -1, 14, net.minecraft.world.level.block.Blocks.SAND);
+        if (x0 < 14) a.fill(x0, -1, -14, 14, -1, 14, net.minecraft.world.level.block.Blocks.SANDSTONE);
+    }
+
+    @GameTest(template = "floor", batch = "tyrantSting", timeoutTicks = 600)
+    public static void theTyrantsStingSticksWhenItMisses(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.CLAMP, Kind.SAND_SWIM, Kind.GORE_SWEEP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 2);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        boolean[] seen = {false, false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.STING) return;
+            if (boss.combatPhase() == Phase.STRIKE && !seen[0]) {
+                seen[0] = true;
+                foe.moveTo(foe.getX() + 2, foe.getY(), foe.getZ()); // out from under it
+            }
+            seen[1] |= boss.combatPhase() == Phase.STUNNED;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[1], "Not stuck yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (foe.getHealth() < full) helper.fail("It was hit all the same");
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tyrantClamp", timeoutTicks = 600)
+    public static void theTyrantsSecondSnapIsTheRealOne(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.STING, Kind.SAND_SWIM, Kind.GORE_SWEEP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 1.8);
+        BossBrainGameTests.hit(boss, foe, 5);
+        List<Long> at = new ArrayList<>();
+        List<Float> lost = new ArrayList<>();
+        float[] health = {foe.getHealth()};
+        boolean[] over = {false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.CLAMP && boss.combatPhase() != Phase.TELL && !over[0] && foe.getHealth() < health[0]) {
+                at.add(helper.getTick());
+                lost.add(health[0] - foe.getHealth());
+            }
+            over[0] |= boss.combatKind() == Kind.CLAMP && boss.combatPhase() == Phase.RECOVERY;
+            health[0] = foe.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(over[0], "No clamp yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (at.size() != 2 || at.get(1) - at.get(0) != ApexMoves.CLAMP_GAP_TICKS || lost.get(1) < 1.5 * lost.get(0)) helper.fail("Snaps at " + at + " for " + lost);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tyrantSwim", timeoutTicks = 600)
+    public static void theTyrantComesUpUnderWhoeverStandsOnSand(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        sandy(a, 14);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 8);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.SAND_SWIM, foe);
+        boolean[] gone = {false};
+        helper.onEachTick(() -> gone[0] |= boss.isInvisible());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No swim yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || !gone[0] || boss.isInvisible()) helper.fail("Under and up again below it: " + w + ", out of sight " + gone[0] + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tyrantRock", timeoutTicks = 600)
+    public static void rockIsSafeFromTheTyrant(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        sandy(a, 4);
+        CreatureEntity boss = only(a, helper, ApexDesigns.DESERT);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 8, 0);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.SAND_SWIM, foe);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No swim yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] >= 0 || boss.distanceTo(foe) < 3) helper.fail("It came through rock: " + w + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tyrantSink", timeoutTicks = 600)
+    public static void theSinkholeTakesWhoeverStandsOnSand(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        sandy(a, 3);
+        CreatureEntity boss = design(a, ApexDesigns.DESERT);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity sand = stands(a, p, boss, -1, 7), rock = stands(a, p, boss, 5, 5);
+        for (var c : List.of(sand, rock)) {
+            loose(c);
+            c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // its roar comes first, and leaves them where they are
+        }
+        worn(boss, sand, 0.2);
+        double[] from = {0, 0};
+        helper.onEachTick(() -> {
+            if (boss.combatPhase() != Phase.TELL || boss.combatKind() != Kind.SINKHOLE) return;
+            from[0] = sand.distanceTo(boss);
+            from[1] = rock.distanceTo(boss);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(from[0] > 0 && boss.combatPhase() == Phase.TELL && boss.combatKind() == Kind.CLAMP, "Last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (from[0] - sand.distanceTo(boss) < 2.5 || Math.abs(from[1] - rock.distanceTo(boss)) > 0.5)
+                helper.fail("On sand " + (from[0] - sand.distanceTo(boss)) + " nearer and on rock " + (from[1] - rock.distanceTo(boss)));
+            a.done(boss, sand, rock);
+        });
+    }
+
     /** Turned with its head towards {@code at}, or away from it. */
     private static void faces(CreatureEntity c, CreatureEntity at, boolean towards) {
         float yaw = (float) MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()) + (towards ? 0 : 180);

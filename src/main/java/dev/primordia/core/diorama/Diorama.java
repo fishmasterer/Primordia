@@ -56,7 +56,7 @@ public final class Diorama {
             case SWAMP -> m("grass_block", "mud", "dirt", "clay", "water", "mud", 3.0,
                     a("short_grass", "short_grass", "blue_orchid", "brown_mushroom", "fern"), 26, a("tree:mangrove", "pile:moss_block"));
             case SEA -> m("sand", "gravel", "sand", "sandstone", "water", "sand", 3.4, NONE, 0, a("rock:stone", "rock:mossy_cobblestone"));
-            case SEABED -> m("sand", "gravel", "sand", "stone", "", "", 0,
+            case SEABED -> m("sand", "sandstone", "sand", "stone", "", "", 0,
                     a("seagrass", "seagrass", "seagrass", "tube_coral", "brain_coral", "fire_coral", "horn_coral"), 30, a("kelp", "kelp", "pile:brain_coral_block", "kelp", "pile:tube_coral_block"));
             case CAVES -> m("stone", "gravel", "stone", "deepslate", "water", "clay", 1.8, a("brown_mushroom", "red_mushroom"), 5,
                     a("spike:dripstone_block", "rock:cobbled_deepslate", "pile:amethyst_block", "spike:dripstone_block"));
