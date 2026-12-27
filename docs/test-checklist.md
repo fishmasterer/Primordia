@@ -802,7 +802,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Press Trade, then look at what the city asks for one of its own goods and what it pays.
   - **Should happen:** It paid what it said and always asks more than it pays. Point at your own name, on the right, for your trade rank.
 - [ ] Press Next dawn, then open the market again.
-  - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
+  - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the chief, by the bell, then pick News.
