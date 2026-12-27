@@ -57,6 +57,7 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -2161,6 +2162,7 @@ public final class CivTests {
         // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
         // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
         tradeRank();
+        workshops();
         check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
         check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
                 && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
@@ -2842,7 +2844,29 @@ public final class CivTests {
         check("profit is what goods bring over what was paid for them", some.profit() == 100 && some.left().equals(new TradeRank.Lot(2, 150)));
         check("goods from home count for a sixth, once those that were bought are gone", Math.abs(more.profit() - (800 - 300 + 400 / 6.0)) < 1e-9 && more.left().equals(TradeRank.Lot.NONE));
         check("a sale at a loss is one", TradeRank.sell(lot, 4, 200).profit() == -100 && TradeRank.sell(lot, 0, 0).left().equals(lot));
-        check("rank and talent together add an eighth at most", TradeRank.better(2, 0) == 0 && TradeRank.better(3, 0) == 0.03 && TradeRank.better(4, 0.05) == 0.1 && TradeRank.better(4, 0.1) == TradeRank.MOST && TradeRank.better(0, 0.1) == 0.1);
+        check("a hero's talent adds an eighth at most", TradeRank.better(0) == 0 && TradeRank.better(0.1) == 0.1 && TradeRank.better(0.5) == TradeRank.MOST);
+        check("each rank lowers the keeper's cut, from 6% to 3.75%", TradeRank.cut(0.06, 0) == 0.06 && Math.abs(TradeRank.cut(0.06, 2) - 0.0461538) < 1e-6 && Math.abs(TradeRank.cut(0.06, 4) - 0.0375) < 1e-9);
+    }
+
+    static void workshops() {
+        var kind = dev.primordia.core.civ.rival.WorkshopRules.Kind.LEATHER;
+        check("a workshop costs its tools, four times what the city is worth and its capital", WorkshopRules.price(kind, 2) == 200 + 1_600 + 400 && WorkshopRules.price(WorkshopRules.Kind.IRON, 4) == 1_000 + 3_200 + 400);
+        check("and brings back less than it cost", WorkshopRules.sells(kind, 2, 2_000) == 1_200 && WorkshopRules.sells(kind, 2, -5) == 200);
+        check("each trade rank allows one more", WorkshopRules.most(0) == 1 && WorkshopRules.most(4) == 5);
+        java.util.function.BiFunction<String, Double, CityGoods.Good> good = (item, stock) -> new CityGoods.Good(item, stock, stock, 6, 100, 0.06);
+        CityGoods.Good much = good.apply(kind.from, 12.0), little = good.apply(kind.to, 3.0);
+        var day = WorkshopRules.day(much, little, 100, 150, 0, 2_000, 5_000);
+        check("it makes two crates of one on a usual day", day.tries() == 2 && day.left() == 0 && day.stop() == WorkshopRules.Stop.NONE && day.got() > day.paid());
+        check("the second try pays more and brings less", day.got() < 2 * WorkshopRules.day(much, little, 100, 150, 0, 2_000, 5_000).got() && day.paid() > 0);
+        check("a try kept from the day before is made up", WorkshopRules.day(much, little, 100, 150, 1, 2_000, 5_000).tries() == 3 && WorkshopRules.day(much, little, 100, 150, 9, 2_000, 5_000).tries() == 3);
+        var dry = WorkshopRules.day(new CityGoods.Good(kind.from, 0.5, 12, 6, 100, 0.06), little, 100, 150, 0, 2_000, 5_000);
+        check("it stops when the market has nothing left to use", dry.tries() == 1 && dry.left() == 0 && dry.stop() == WorkshopRules.Stop.NOTHING_TO_USE);
+        check("a failed first try leaves the second for the next day", WorkshopRules.day(good.apply(kind.from, 0.0), little, 100, 150, 0, 2_000, 5_000).left() == 1);
+        check("when what it makes is too cheap", WorkshopRules.day(good.apply(kind.from, 1.5), good.apply(kind.to, 60.0), 100, 150, 0, 2_000, 5_000).stop() == WorkshopRules.Stop.TOO_CHEAP);
+        check("when the keeper can't pay", WorkshopRules.day(much, little, 100, 150, 0, 2_000, 10).stop() == WorkshopRules.Stop.EMPTY_PURSE);
+        check("and when it can't pay itself", WorkshopRules.day(much, little, 100, 150, 0, 1, 5_000).stop() == WorkshopRules.Stop.NO_MONEY);
+        check("a fifth of what it has over its capital goes to its owner", WorkshopRules.pays(1_900) == 0 && WorkshopRules.pays(2_100) == 20);
+        for (WorkshopRules.Kind k : WorkshopRules.Kind.values()) check(k + " uses and makes goods that cities trade", RivalCityRules.GOODS.contains(k.from) && RivalCityRules.GOODS.contains(k.to));
     }
 
     static void squads() {

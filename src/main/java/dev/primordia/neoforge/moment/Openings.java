@@ -220,7 +220,7 @@ public final class Openings {
     /** Sends the scene to the player and to everyone near enough to see the ship. */
     private static void tell(ServerPlayer p, Take t) {
         OpeningPayload msg = new OpeningPayload(p.getId(), t.nest, new Vec3(t.bed.getX() + 0.5, t.water, t.bed.getZ() + 0.5), t.bed.getY(), t.shortened, t.open,
-                p.server.getTickCount() - t.start, p.server.getWorldData().getLevelName());
+                p.server.getTickCount() - t.start);
         for (ServerPlayer o : t.level.players()) if (o == p || o.distanceToSqr(Vec3.atCenterOf(t.nest)) < SEEN_FROM * SEEN_FROM) Net.send(o, msg);
     }
 

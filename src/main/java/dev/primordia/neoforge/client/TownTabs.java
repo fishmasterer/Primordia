@@ -38,6 +38,12 @@ public final class TownTabs {
         return hall != null;
     }
 
+    /** The Hall the open screens were reached from, or null when they weren't. */
+    @javax.annotation.Nullable
+    static BlockPos hall() {
+        return hall;
+    }
+
     /** The page last asked for, once. */
     static String takeAsked() {
         String a = asked;

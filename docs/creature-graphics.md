@@ -112,7 +112,7 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
 ## Finer parts
 
 Sky, 27 Dec 2026: "why cant our creatures and parts look as good as the apexes?" The answer is drawn by
-`tools/art/redesign/fine.py` and the `fine_` files beside it: ten mouths, the basic eyes, nine legs, all 24 bodies of the home
+`tools/art/redesign/fine.py` and the `fine_` files beside it: ten mouths, five pairs of eyes, nine legs, all 24 bodies of the home
 planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, tail blade, tail fan and holding paw.
 
 - **Finer**: `"primordia:grain": 1.5` in a part's `geo.json` says its numbers count the sheet's pixels, at one and a half to a pixel of
@@ -125,6 +125,12 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Head pieces** (horns, frills, crests) stand on the skull: `CreatureLook.onHide` passes over hair painted on flat planes.
 - **What Sky turned down** (27 Dec 2026): sticks and bars that run out past a fan, thin fingers, stacked slabs at an ankle, a sail with a
   comb for an edge, and a crest that lies flat and is the same colour as the fur. A frill stands up and is paler than the body.
+- **Small living eyes** (`LivingEye`): Sky turned down painted eyes ("creepy and soulless") and picked these from four designs on 27 Dec
+  2026. A white, a dark pupil in a thin iris that slides over it, and lids of the creature's own hide. All of it follows from the time and the
+  creature's seed: it blinks, glances about and looks at whoever stands close before it, and its lids show its mood. A part has them when its
+  model holds the bones `iris`, `pupil`, `lid`, `lid_line` and `lid_low` (`living_eye` in `fine.py`). The slit, spider, turret and stalk eyes
+  use them too; the fly's eye and the glowing eye have no pupil and keep their painted frames.
+- **Iris colours** are an animal's ambers, browns, greens and greys, never bright blue or cyan.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
 ## Standing on the ground

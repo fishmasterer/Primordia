@@ -43,7 +43,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * {@code -Pshots=people}: a town with six friends and full Houses, then its people's screens: Citizens, Jobs and the
+ * {@code -Pshots=people}: a town with six friends and full Houses, then its people's screens: People, Work and the
  * Nest from the Hall, the order wheel, and the friends' name tags. Development only.
  */
 final class PeopleShots {
@@ -75,14 +75,14 @@ final class PeopleShots {
                 if (p.serverLevel().getBlockEntity(hall) instanceof TownHallBlockEntity be) Towns.openScreen(p, be);
             });
             case 2 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.CITIZENS);
-            case 3 -> click(mc, 30, 85); // the first friend
-            case 4 -> click(mc, 308, 208); // Home
-            case 5 -> click(mc, 364, 208); // back
-            case 6 -> click(mc, 200, 90); // the first House
-            case 7 -> click(mc, 225, 73); // a filter
+            case 3 -> life(mc, t -> t.pressNth(2)); // another friend
+            case 4 -> press(mc, "town_life.move"); // where it could live
+            case 5 -> press(mc, "tribe_camp.cancel");
+            case 6 -> life(mc, TownLifeScreen::visitFirst); // a House's people
+            case 7 -> press(mc, "town_life.swap");
             case 8 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.JOBS);
-            case 9 -> click(mc, 40, 82); // another crew
-            case 10 -> click(mc, 270, 137); // choose its leader
+            case 9 -> { life(mc, t -> t.pressNth(2)); press(mc, "town_life.more"); }
+            case 10 -> { press(mc, "crews.change"); press(mc, "crews.choose"); } // who could lead it
             case 11 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.NEST);
             case 12 -> mc.setScreen(new TownWheelScreen());
             case 13 -> { if (mc.screen instanceof TownWheelScreen w) { w.padAim(0.9f, -0.5f); w.padAim(0, 0); w.padAim(0, -1); } }
@@ -102,19 +102,25 @@ final class PeopleShots {
                 p.teleportTo(p.serverLevel(), hall.getX() + 0.5, hall.getY(), hall.getZ() + 2.5, 180, 8);
                 if (p.serverLevel().getBlockEntity(hall) instanceof TownHallBlockEntity be) Towns.openScreen(p, be);
             });
-            case 17 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.CITIZENS);
-            case 18 -> click(mc, 200, 90); // the first House
-            case 19 -> press(mc, "house.open"); // its own page
-            case 20 -> press(mc, "house.move"); // which others its people can change with
-            case 21, 22 -> press(mc, "jobs.back"); // back, and back to the page
+            case 17 -> { size(mc, 960, 720); TownTabs.go(dev.primordia.neoforge.civ.HallDoors.CITIZENS); } // the same in the smallest window
+            case 18 -> life(mc, TownLifeScreen::visitFirst);
+            case 19 -> press(mc, "town.page.jobs");
+            case 20 -> press(mc, "town_life.more");
+            case 21 -> press(mc, "town.page.tribe");
+            case 22 -> size(mc, 1280, 720);
             default -> { }
         }
         return n >= 24;
     }
 
-    /** A click at a place on the panel, as if it stood at the design's 427 by 240. */
-    private static void click(Minecraft mc, int x, int y) {
-        if (mc.screen != null) mc.screen.mouseClicked(mc.screen.width / 2.0 - 213.5 + x, mc.screen.height / 2.0 - 120 + y, 0);
+    private static void life(Minecraft mc, java.util.function.Consumer<TownLifeScreen> does) {
+        if (mc.screen instanceof TownLifeScreen t) does.accept(t);
+    }
+
+    private static void size(Minecraft mc, int w, int h) {
+        mc.getWindow().setWindowed(w, h);
+        mc.options.guiScale().set(3);
+        mc.resizeDisplay();
     }
 
     /** Presses the button that says {@code primordia.ui.<key>}. */

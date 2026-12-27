@@ -13,7 +13,17 @@ public enum Activity {
     /** Celebrating: hops, head up, happy eyes and a fast tail wag (befriending, founding, feasts at the Totem). */
     CELEBRATE,
     /** Resting: lies down with eyes shut and slow breaths (told to stay, sleeping). */
-    REST;
+    REST,
+    /** Fishing with a spear: leans over the water, waits, and stabs. */
+    FISH,
+    /** A catch: the stab that lands, and the fish held up. */
+    CATCH,
+    /** Bent over a crop or a bush: plucks and puts it over the shoulder. */
+    HARVEST,
+    /** Hammering at a block. */
+    HAMMER,
+    /** Swinging at a tree or a rock face from the side. */
+    HEW;
 
     public static Activity of(int id) {
         Activity[] v = values();

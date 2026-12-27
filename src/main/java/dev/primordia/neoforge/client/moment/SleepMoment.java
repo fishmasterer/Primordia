@@ -103,6 +103,6 @@ final class SleepMoment implements Moment {
                 g.drawCenteredString(mc.font, line, g.guiWidth() / 2, (int) (g.guiHeight() * 0.84), 0xFFFFF3DC);
             }
         }
-        OpeningMoment.title(g, show.world, Sleep.title(t));
+        OpeningMoment.title(g, t - Sleep.TITLE, Sleep.title(t));
     }
 }
