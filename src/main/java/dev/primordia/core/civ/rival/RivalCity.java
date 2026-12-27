@@ -158,6 +158,10 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return withRoster(roster.healed(today).withWound(squad, until)).mustered();
     }
 
+    public RivalCity withCaptured(UUID squad, int n, long until, long today) {
+        return withRoster(roster.withCaptured(squad, n, until, today)).mustered();
+    }
+
     public RivalCity withArmy(CityArmy army) {
         return withRoster(roster.withArmy(java.util.Optional.ofNullable(army))).mustered();
     }

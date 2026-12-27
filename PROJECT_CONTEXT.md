@@ -28,7 +28,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
   To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
 - Each release looks at the real client once: `xvfb-run -a -s "-screen 0 1708x960x24" ./gradlew runClient -Pshots=release` goes
-  through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows. Put last release's `primordia-client.toml`
+  through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, a Workshop's pad (nobody has seen it drawn yet: go through "To look at" in `docs/vehicles.md` before the release after 0.41.0 goes out), the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows. Put last release's `primordia-client.toml`
   in `run/config` first, to see that old settings still start the game.
 - The creature editor's looks: `-Pshots=editor` goes through every mode, setting, hour and window size, then clicks about at random
   and logs what threw. The scene is a slice of real blocks chosen in `core/diorama` (`Setting`, `Diorama`, `Backdrop`, `StageLight`,
@@ -79,6 +79,7 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
+Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
 
 Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.

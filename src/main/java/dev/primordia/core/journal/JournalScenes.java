@@ -316,7 +316,7 @@ public final class JournalScenes {
                     step("Reach town level 5.", "The Hall lists what is missing.", item("primordia:town_hall", Spot.LEFT), item("minecraft:diamond", Spot.ABOVE_LEFT), you(Spot.RIGHT)),
                     step("A new wall goes up.", "20 more wards lie inside it.", item("minecraft:stone_bricks", Spot.LEFT), kin(Spot.MID), item("minecraft:stone_bricks", Spot.RIGHT)))),
             new Scene("own_buildings", List.of(
-                    step("Take a Town Blueprint.", "From the Planner, or use paper on the Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:paper", Spot.ABOVE_LEFT)),
+                    step("Take a Town Blueprint.", "From the town sheet, or use paper on the Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:paper", Spot.ABOVE_LEFT)),
                     step("Use it on a plot.", "Your Builders raise it.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Or build it by hand.", "Its work block makes it count.", you(Spot.LEFT), item("minecraft:oak_door", Spot.MID), item("minecraft:composter", Spot.RIGHT)),
                     step("Raise it to level 2 and 3.", "With iron, then diamonds.", item("primordia:town_blueprint", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:diamond", Spot.RIGHT)))),
@@ -429,6 +429,10 @@ public final class JournalScenes {
                     step("Look for the banner.", "The flag says how many they are.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:red_banner", Spot.ABOVE_RIGHT)),
                     step("Its bearer speaks.", "Fight, scare them off or turn away.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
                     step("Win, and there is no raid.", "Their city is weaker for days.", you(Spot.LEFT), kin(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("captives", List.of(
+                    step("Win a fight.", "Half of the fallen foes are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),
+                    step("Take them in, or sell them.", "Any city pays for them.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)))),
             new Scene("battles", List.of(
                     step("Form up behind the line.", "You have a minute.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),
                     step("The horn sounds.", "Now cross it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),

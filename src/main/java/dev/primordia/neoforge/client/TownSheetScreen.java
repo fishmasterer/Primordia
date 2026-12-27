@@ -334,7 +334,7 @@ public final class TownSheetScreen extends Screen {
         List<Door> all = new ArrayList<>(List.of(Door.to(HallDoors.LOOK),
                 new Door(Tidepool.tr("town.rename"), List.of(Tidepool.tr("sheet.door.rename").split("\\|")), sheet().getBoolean("Leads"), () -> pick(RENAME)),
                 new Door(Tidepool.tr("town.take_blueprint"), List.of(Tidepool.tr("sheet.door.blueprint").split("\\|")), may(), () -> send(TownHallActionPayload.BLUEPRINT, "")),
-                Door.to(HallDoors.TOWNS), Door.to(HallDoors.TRIBE), Door.to(HallDoors.NEST), Door.to(HallDoors.CREATURES), Door.to(HallDoors.NESTS), Door.to(HallDoors.WAR_MAP)));
+                Door.to(HallDoors.VEHICLES), Door.to(HallDoors.TOWNS), Door.to(HallDoors.TRIBE), Door.to(HallDoors.NEST), Door.to(HallDoors.CREATURES), Door.to(HallDoors.NESTS), Door.to(HallDoors.WAR_MAP)));
         doors(all);
     }
 
