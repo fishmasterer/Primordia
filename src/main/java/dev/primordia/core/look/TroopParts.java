@@ -52,6 +52,11 @@ public final class TroopParts {
         return partId != null && partId.startsWith(PREFIX) && (List.of("horn", "jaws", "sac", "tube", "tusk", "pincer").stream().anyMatch(n -> partId.startsWith(n, PREFIX.length())));
     }
 
+    /** Whether it is a crown, which is as wide as the head it is on. */
+    static boolean crown(String partId) {
+        return partId.equals(KIN + "ruler_crown");
+    }
+
     /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */
     static double trim(String partId) {
         return partId.startsWith("jaws_5", PREFIX.length()) ? 0.85 : 1;

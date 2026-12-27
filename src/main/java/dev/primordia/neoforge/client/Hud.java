@@ -16,6 +16,7 @@ import dev.primordia.core.social.SocialRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.Toasts;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.HudStatePayload;
@@ -57,7 +58,7 @@ public final class Hud {
     private static int bossBottom;
 
     /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
-    static int bossBottom() { return bossBottom; }
+    public static int bossBottom() { return bossBottom; }
 
     /** Something else hangs from the top of the screen down to {@code bottom} this frame: the rest goes under it. */
     static void takeTop(int bottom) { bossBottom = Math.max(bossBottom, bottom); }
@@ -66,13 +67,14 @@ public final class Hud {
     private static int goalsBottom;
 
     /** Where a card at the top of the screen starts: under the boss bars. */
-    static int cardTop() { return Math.max(3, bossBottom + 2); }
+    static int cardTop() { return Math.max(3, Math.max(bossBottom, Toasts.dangerBottom()) + 2); }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
             bossBottom = goalsBottom = 0;
+            packShown = false;
         }
 
         /** The creature HUD draws its DNA bar where the XP bar was. */
@@ -83,12 +85,39 @@ public final class Hud {
                     && hidesXpBar(Minecraft.getInstance())) e.setCanceled(true);
             // Seen from the side, the middle of the screen is not where you aim.
             if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR) && BefriendView.on()) e.setCanceled(true);
+            // A Spawnling never runs out of air: its moisture has that place (HazardHud).
+            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.AIR_LEVEL) && Minecraft.getInstance().player != null
+                    && dev.primordia.neoforge.stage.Stages.isSpawnling(Minecraft.getInstance().player)) e.setCanceled(true);
+            // A new level has the place of the action bar's line for its few seconds.
+            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE) && (Toasts.levelShows() || longLine(e.getGuiGraphics(), Minecraft.getInstance(), e.getPartialTick().getGameTimeDeltaPartialTick(false)))) e.setCanceled(true);
         }
 
         @SubscribeEvent
         public static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
             bossBottom = Math.max(bossBottom, e.getY() + e.getIncrement());
         }
+    }
+
+    /** The widest the action bar's line may be before it is told in several. */
+    private static final int LINE_MOST = 300;
+
+    /** Draws the action bar's line in several, growing upwards, when it is too long for the screen. False when it fits: Minecraft draws it. */
+    private static boolean longLine(GuiGraphics g, Minecraft mc, float partial) {
+        var gui = mc.gui;
+        if (gui.overlayMessageString == null || gui.overlayMessageTime <= 0) return false;
+        int most = Math.min(LINE_MOST, g.guiWidth() - 24);
+        if (mc.font.width(gui.overlayMessageString) <= most) return false;
+        float left = gui.overlayMessageTime - partial;
+        int alpha = Math.min(255, (int) (left * 255 / 20));
+        if (alpha <= 8) return true;
+        int ink = gui.animateOverlayMessageColor ? net.minecraft.util.Mth.hsvToArgb(left / 50, 0.7f, 0.6f, alpha) : alpha << 24 | 0xFFFFFF;
+        var lines = mc.font.split(gui.overlayMessageString, most);
+        int y = g.guiHeight() - Math.max(Math.max(gui.leftHeight, gui.rightHeight) + 9, 68) - 4 - (lines.size() - 1) * 10;
+        for (var line : lines) {
+            g.drawString(mc.font, line, (g.guiWidth() - mc.font.width(line)) / 2, y, ink, true);
+            y += 10;
+        }
+        return true;
     }
 
     static void render(GuiGraphics g, Minecraft mc) {
@@ -98,8 +127,7 @@ public final class Hud {
         int w = g.guiWidth(), h = g.guiHeight();
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
             // A Spawnling has no pack, abilities or goals yet: just its growth and DNA, and its diet.
-            TidePoolHud.render(g);
-            diet(g, mc, w, h);
+            TidePoolHud.render(g, promptShown < 0 && !Toasts.levelShows());
             prompt(g, font, mc, w, h);
             return;
         }
@@ -116,6 +144,7 @@ public final class Hud {
         strip(g, mc);
         diet(g, mc, w, h);
         Befriending.render(g, font, mc, w, h, bossBottom);
+        watchInstincts();
         goals(g, w, h);
         prompt(g, font, mc, w, h);
     }
@@ -163,7 +192,7 @@ public final class Hud {
 
     /** The one fixed spot above the hotbar, over the action-bar line, fading in and out. */
     private static void prompt(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
-        if (promptShown < 0 || mc.level == null) return;
+        if (promptShown < 0 || mc.level == null || Toasts.levelShows()) return;
         long age = mc.level.getGameTime() - promptShown;
         int life = dev.primordia.core.journal.InstinctPrompts.SHOW_TICKS;
         if (age < 0 || age >= life) { promptShown = -1; return; }
@@ -214,15 +243,24 @@ public final class Hud {
         if (!list.isEmpty() && !battling() && !covered(mc)) goalsAside(g, null, list.get(0));
     }
 
-    /** The creature HUD replaces the vanilla XP bar with its DNA bar (a Spawnling keeps the vanilla one). */
+    /** The creature HUD replaces the vanilla XP bar with its DNA strand, and a Spawnling's with its growth. */
     static boolean hidesXpBar(Minecraft mc) {
-        return mc.player != null && ClientForms.self().isPresent() && !dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player);
+        return mc.player != null && ClientForms.self().isPresent();
     }
 
     // ---- pack roster ---------------------------------------------------------------------------------------
 
     /** Fine pixels from one member of the pack to the next, and how long their bars are. */
     private static final int PACK_STEP = 24, PACK_BAR = 34;
+    private static boolean packShown;
+
+    /** How far right your companions reach this frame, in {@link Fine} pixels; 0 with none on the screen. */
+    public static double packRight(Fine f) {
+        if (!packShown) return 0;
+        int most = PACK_BAR + 14;
+        for (var m : ClientState.hud.pack()) most = Math.max(most, 5 + Tidepool.font().width(Tidepool.fit(Tidepool.font(), m.name(), 70)));
+        return 6 + 16 + most;
+    }
 
     /**
      * The pack down the left edge in the thin style: a face in its ring, the name, one health line and the order it follows. Far members
@@ -231,6 +269,7 @@ public final class Hud {
     static int roster(GuiGraphics g, Font font, Minecraft mc) {
         var pack = ClientState.hud.pack();
         if (pack.isEmpty()) return ROSTER_Y;
+        packShown = true;
         try (Fine f = Fine.open(g)) {
             // A pack too tall for a small window stands closer, over its own bars but never over each other's faces.
             double step = Math.min(PACK_STEP, Math.max(Fine.MEDAL + 2, (f.h * 0.6 - 8) / pack.size()));
@@ -312,16 +351,20 @@ public final class Hud {
             f.alpha(1);
             for (double x : new double[]{left - 0.5, left + all / 2.0}) f.box(x, y + 1.5, 0.5, 4.5, 0xFF140D0B); // its ends
 
-            boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
-            double x = left - (offhandLeft ? 29 / f.unit : 0) - 8 - Fine.MEDAL;
-            ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
-            String count = Tidepool.number(ClientState.dna()), level = Tidepool.tr("hud.level", lv);
-            if (Tidepool.font().width(level) > x - 6) level = String.valueOf(lv); // no room for the word in half a splitscreen
-            f.say(Component.literal(level), x - 4, f.h - 23, 0xFFFFFAEA, 1);
-            f.say(Component.literal(count), x - 4, f.h - 12, 0xFF9FF5E4, 1);
-            f.icon("dna", x - 4 - Tidepool.font().width(count) - 9, f.h - 11.5);
+            you(f, mc, Tidepool.tr("hud.level", lv), String.valueOf(lv), 0xFFFFFAEA);
         }
         g.pose().popPose();
+    }
+
+    /** Left of the hotbar: your own face, with your level or size over the DNA you can spend. {@code brief} is for where the words don't fit. */
+    static void you(Fine f, Minecraft mc, String words, String brief, int colour) {
+        boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
+        double x = f.w / 2 - 91 / f.unit - (offhandLeft ? 29 / f.unit : 0) - 8 - Fine.MEDAL;
+        ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
+        String count = Tidepool.number(ClientState.dna());
+        f.say(Component.literal(Tidepool.font().width(words) > x - 6 ? brief : words), x - 4, f.h - 23, colour, 1); // half a splitscreen has no room for words
+        f.say(Component.literal(count), x - 4, f.h - 12, 0xFF9FF5E4, 1);
+        f.icon("dna", x - 4 - Tidepool.font().width(count) - 9, f.h - 11.5);
     }
 
     private static int share(int all, double of) {
@@ -329,7 +372,7 @@ public final class Hud {
     }
 
     /** Whether a screen lies over the HUD: any but the chat, which leaves the top free. */
-    static boolean covered(Minecraft mc) {
+    public static boolean covered(Minecraft mc) {
         return mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen);
     }
 
@@ -343,10 +386,12 @@ public final class Hud {
     static void goals(GuiGraphics g, int w, int h) {
         if (battling() || covered(Minecraft.getInstance()) || RhythmClient.active()) return;
         var list = ClientState.hud.goals();
-        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing())
+        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing() && Toasts.dangerBottom() == 0)
             goalsAside(g, ClientState.hud.stage(), list.isEmpty() ? null : list.get(0));
-        instinctDone(g, Math.max(goalsBottom + 6, asideTop()));
     }
+
+    /** Where the pop-ups down the right edge start: under the goals. */
+    public static int popUpTop() { return Math.max(goalsBottom, asideTop()); }
 
     /** Where the right edge is free: under Minecraft's own effect icons and the toasts, which hang in that corner too. */
     private static int asideTop() {
@@ -407,25 +452,14 @@ public final class Hud {
     // ---- a finished instinct -------------------------------------------------------------------------------
 
     private static java.util.Set<String> instinctsDone;
-    private static String doneText;
-    private static long doneUntil;
 
-    /** Watches today's instincts and says "Instinct done" under the goals for a few seconds when one completes. */
-    private static void instinctDone(GuiGraphics g, int y) {
+    /** Watches today's instincts and says so in a pop-up when one completes. */
+    static void watchInstincts() {
         java.util.Set<String> done = new java.util.HashSet<>();
         for (var i : ClientState.hud.today()) if (i.need() > 0 && i.have() >= i.need()) done.add(i.text());
-        if (instinctsDone != null) {
-            for (String t : done) if (!instinctsDone.contains(t)) { doneText = t; doneUntil = System.currentTimeMillis() + 4500; }
-        }
+        if (instinctsDone != null) for (String t : done) if (!instinctsDone.contains(t))
+            Toasts.say("instinct_done", Component.translatable("primordia.ui.hud.instinct_done"), Component.literal(t), net.minecraft.world.item.ItemStack.EMPTY);
         instinctsDone = done;
-        long left = doneUntil - System.currentTimeMillis();
-        if (doneText == null || left <= 0) return;
-        try (Fine f = Fine.open(g)) {
-            f.alpha(Math.min(1, left / 600.0));
-            double at = y / f.unit;
-            f.say(Component.literal(Tidepool.tr("hud.instinct_done")), f.w - 6, at, 0xFFB9EFB6, 1);
-            f.say(Component.literal(Tidepool.fit(Tidepool.font(), doneText, (int) (GOALS_W / f.unit))), f.w - 6, at + 10, 0xFFFFFAEA, 1);
-        }
     }
 
     /** Up to two lines at word breaks; the second ends in "..." if the text is longer still. */
@@ -456,6 +490,7 @@ public final class Hud {
         var t = ClientState.tribe;
         if (!t.shown()) return;
         int x = ROSTER_X, headW = TRIBE_W;
+        if (Toasts.dangerBottom() > y && Toasts.dangerLeft() < x + headW) y = Toasts.dangerBottom() + 2; // a danger reaches this far on a narrow screen
         // A town's strip is timber and iron, a tribe's laced hide; a raid lays the ember rim over the header.
         boolean town = !t.goods().isEmpty(), raid = !t.raid().isEmpty();
         String skin = town ? "town" : "camp", order = t.order().equals("work") ? "" : Tidepool.tr("hud.order." + t.order());
@@ -529,7 +564,7 @@ public final class Hud {
     }
 
     /** What stands right of the hotbar: a picture with its key, how much of its wait is left (0 to 1) and the seconds, and its pips (-1 for none). */
-    private record Power(String glyph, String key, double left, int seconds, boolean usable, boolean lit, int pips, String name) {}
+    record Power(String glyph, String key, double left, int seconds, boolean usable, boolean lit, int pips, String name) {}
 
     /** Fine pixels from one of them to the next, at most and at least, and from one row of them to the one above. */
     private static final double POWER_STEP = 25, POWER_LEAST = 22.5, POWER_ROW = 33;
@@ -542,17 +577,25 @@ public final class Hud {
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
         boolean social = ClientState.socialStance;
-        var all = social ? displays(mc, now) : abilities(now);
+        strip(g, mc, social ? displays(mc, now) : abilities(now), social ? "stance_social" : "stance_combat");
+    }
+
+    /** {@code stance}: the picture in the ring before them, or null for no ring. */
+    static void strip(GuiGraphics g, Minecraft mc, java.util.List<Power> all, @org.jetbrains.annotations.Nullable String stance) {
+        long now = mc.level.getGameTime();
+        int ring = stance == null ? 0 : 1;
         boolean aside = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.LEFT || mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
         try (Fine f = Fine.open(g)) {
             double left = Math.round(f.w / 2 + (91 + 7 + (aside ? 23 : 0)) / f.unit), room = f.w - 3 - left, top = f.h - 29;
-            int n = all.size() + 1, row = Math.max(2, (int) Math.floor((room + 3) / POWER_LEAST));
+            int n = all.size() + ring, row = Math.max(2, (int) Math.floor((room + 3) / POWER_LEAST));
             double step = Math.min(POWER_STEP, Math.max(POWER_LEAST, (room + 3) / Math.min(n, row)));
-            f.sprite("ring_us", left, top + 1, 38, 40);
-            f.box(left + 2.5, top + 3.5, 12, 12, 0x78140D0B);
-            Tidepool.glyph(g, social ? "stance_social" : "stance_combat", (int) left + 1, (int) Math.round(top) + 2);
-            cap(f, key(PlayerFormClient.STANCE), left + 8.5, top + 16);
-            for (int i = 0; i < all.size(); i++) power(f, all.get(i), left + (i + 1) % row * step, top - (i + 1) / row * POWER_ROW, now);
+            if (ring > 0) {
+                f.sprite("ring_us", left, top + 1, 38, 40);
+                f.box(left + 2.5, top + 3.5, 12, 12, 0x78140D0B);
+                Tidepool.glyph(g, stance, (int) left + 1, (int) Math.round(top) + 2);
+                cap(f, key(PlayerFormClient.STANCE), left + 8.5, top + 16);
+            }
+            for (int i = 0; i < all.size(); i++) power(f, all.get(i), left + (i + ring) % row * step, top - (i + ring) / row * POWER_ROW, now);
         }
     }
 

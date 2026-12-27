@@ -164,7 +164,7 @@ public final class Nests {
     public static boolean sendHome(ServerPlayer p, CreatureEntity c) {
         var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
         if (!dev.primordia.neoforge.nest.CreatureStorage.store(p, c, false)) return false;
-        Notify.event(p, "pack", "entity.nests.doesn_t_fit_in", c.getName().getString(), storage.size(p.getUUID()), dev.primordia.neoforge.nest.CreatureStorage.CAPACITY);
+        Notify.event(p, "pack", c.genome(), "entity.nests.doesn_t_fit_in", c.getName().getString(), storage.size(p.getUUID()), dev.primordia.neoforge.nest.CreatureStorage.CAPACITY);
         return true;
     }
 }

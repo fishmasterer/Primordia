@@ -4,6 +4,8 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.client.ui.Toasts;
+import dev.primordia.neoforge.network.NotifyToastPayload;
 import dev.primordia.neoforge.network.HudStatePayload;
 import dev.primordia.neoforge.network.HudStatePayload.Goal;
 import net.minecraft.client.Minecraft;
@@ -16,7 +18,7 @@ import java.util.List;
 
 /**
  * {@code -Pshots=hud}: the Creature stage's displays, on flat land: the label over a wild creature with and without Shift, the social stance,
- * a small creature close by, and a Nest, at the usual size, scale 3, half a splitscreen and the smallest window. Development only.
+ * a small creature close by, a Nest, and the pop-ups, at the usual size, scale 3, half a splitscreen and the smallest window. Development only.
  */
 final class HudShots {
     private HudShots() {}
@@ -78,10 +80,45 @@ final class HudShots {
                 DevShots.shot(mc, "hud-7-small-and-close");
                 mc.player.connection.sendCommand("tp @s 24.5 -60 -1 facing 24.5 -59.8 -3.5");
             }
-            case 250 -> DevShots.shot(mc, "hud-8-nest");
+            case 250 -> {
+                DevShots.shot(mc, "hud-8-nest");
+                mc.player.connection.sendCommand("tp @s 0.5 -60 0.5 180 4");
+                say("parts_found", "Part found", "Tail club, in your editor", NotifyToastPayload.Scene.NONE, "detail_tail_club", false);
+                say("pack", "Your pack", "Bram has grown up.", new NotifyToastPayload.Scene(List.of(body()), "", 0), "", false);
+                say("town", "Your town", "A new house stands by the square.", NotifyToastPayload.Scene.NONE, "", false);
+                say("voyage", "Voyage", "Your ship is ready to leave.", NotifyToastPayload.Scene.NONE, "", false);
+            }
+            case 256 -> DevShots.shot(mc, "hud-9-pop-ups-arrive");
+            case 285 -> {
+                DevShots.shot(mc, "hud-10-pop-ups");
+                Toasts.clear();
+                say("alert.raid", "The Ashra are coming", "To raid your Totem", new NotifyToastPayload.Scene(List.of(body(), body(), body()), "", 40), "", true);
+                say("evolution_level", "Level 4", "New: room for one more in your pack.", NotifyToastPayload.Scene.NONE, "", false);
+            }
+            case 330 -> {
+                DevShots.shot(mc, "hud-11-danger-and-level");
+                Toasts.clear();
+                say("alert", "Danger", "Something huge stirs in the lair...", NotifyToastPayload.Scene.NONE, "", true);
+                size(mc, 1280, 960, 4);
+            }
+            case 370 -> {
+                DevShots.shot(mc, "hud-12-danger-smallest");
+                Toasts.clear();
+                size(mc, 1920, 1080, 4);
+            }
             default -> {}
         }
-        return tick > 265;
+        return tick > 385;
+    }
+
+    private static Genome body() {
+        return ClientForms.self().map(s -> s.genome).orElseThrow();
+    }
+
+    private static void say(String group, String title, String detail, NotifyToastPayload.Scene scene, String part, boolean alert) {
+        var icon = alert && scene.seconds() > 0 ? new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get()) : net.minecraft.world.item.ItemStack.EMPTY;
+        if (!part.isEmpty()) scene = new NotifyToastPayload.Scene(List.of(), "primordia:" + part, 0);
+        Toasts.handle(new NotifyToastPayload(group, net.minecraft.network.chat.Component.literal(title), net.minecraft.network.chat.Component.literal(detail), icon, alert, scene));
     }
 
     private static int stand(ServerLevel level, Genome body, int x, int z, float growth) {

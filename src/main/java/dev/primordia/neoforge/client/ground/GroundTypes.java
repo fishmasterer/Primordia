@@ -143,13 +143,4 @@ final class GroundTypes extends RenderType {
             CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER).setTextureState(new TextureStateShard(t, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setWriteMaskState(COLOR_WRITE).setDepthTestState(EQUAL_DEPTH_TEST)
                     .createCompositeState(false)));
-
-    /** Drawn effects: firm ones hide what is behind them, soft ones only cover it. Both are seen from either side. */
-    static final Function<ResourceLocation, RenderType> FIRM = Util.memoize(t -> effect(t, COLOR_DEPTH_WRITE)), SOFT = Util.memoize(t -> effect(t, COLOR_WRITE));
-
-    private static RenderType effect(ResourceLocation picture, WriteMaskStateShard writes) {
-        return create("primordia_effect", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
-                CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER).setTextureState(new TextureStateShard(picture, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setWriteMaskState(writes).createCompositeState(false));
-    }
 }

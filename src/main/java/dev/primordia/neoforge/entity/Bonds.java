@@ -124,7 +124,7 @@ public final class Bonds {
         c.applyBond();
         Bond.Tier now = c.bond.tier();
         if (now == before || p == null) return;
-        Notify.event(p, "pack", "entity.bonds.now_bond", c.getName().getString(), now.title(), c.bond.value(), perk(now));
+        Notify.event(p, "pack", c.genome(), "entity.bonds.now_bond", c.getName().getString(), now.title(), c.bond.value(), perk(now));
         c.playSound(PrimordiaSounds.MILESTONE.get(), 0.8f, 1.0f);
     }
 

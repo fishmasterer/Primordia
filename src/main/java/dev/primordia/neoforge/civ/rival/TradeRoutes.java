@@ -112,7 +112,7 @@ public final class TradeRoutes {
             if (CityMarket.known(server, c, town)) out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
         }
-        if (Dealings.paused(server, c.id(), town.id())) out.add("Stopped: your leader or a steward can start it again with its chief.");
+        if (Dealings.paused(server, c.id(), town.id())) out.add("Stopped: your leader or a steward can start it again with its governor.");
         TradeRoute.Grade g = grade(server, c.id(), town);
         out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id())) + ".");
         if (g != TradeRoute.Grade.RAIL)

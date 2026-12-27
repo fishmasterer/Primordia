@@ -115,6 +115,13 @@ public final class WeaponBlows {
             return;
         }
         boolean held = held(e.getEntity());
+        if (s.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g) {
+            Weapon made = g.made().orElse(null);
+            if (made == null) return;
+            if (held) e.setAmount((float) (e.getAmount() * made.shooter().playerShare(made.heldShooter())));
+            pierce(e, made.shooter().kind());
+            return;
+        }
         WeaponStats w;
         double by;
         if (biting != null && s.getEntity() == biter && s.getDirectEntity() == biter) { // not what the bitten one gives back

@@ -4,6 +4,7 @@ import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.PartDefinition;
@@ -21,28 +22,32 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Draws a body with weapons on ({@link Design}). Claws take the place of its first pair of arms, a tail that of its first tail weapon and jaws that of its mouth, in the
+ * Draws a body with weapons on ({@link Design}). Claws take the place of its first pair of arms, a tail that of its first tail weapon, jaws that of its mouth and a shooter that of the part it shoots from, in the
  * picture only: the genome drawn has a part id there that stands for the design, which these lookups know and no other does, so it can never be saved, sent or grown.
  * The art of the four pieces (tools/art/redesign/weapons.py) is put together here.
  */
 public final class WeaponLook {
     private WeaponLook() {}
 
-    private static final String PREFIX = "primordia:weapon/", ART = "primordia:weapon_", MOUTH = "primordia:mouth_basic";
+    private static final String PREFIX = "primordia:weapon/", ART = "primordia:weapon_", MOUTH = "primordia:mouth_basic", SPITTER = "primordia:mouth_spitter";
     /** Where every blade begins, in the hand's space. */
     private static final Vec3 BLADE_ROOT = new Vec3(0, -3, 0);
 
+    /** Between the prefix and the design of a shooter on a mouth; it is worn on backs too, which are drawn otherwise. */
+    private static final String ON_MOUTH = "mouth/";
+
     static boolean is(String partId) { return partId.startsWith(PREFIX); }
 
-    static Optional<Design> design(String partId) { return is(partId) ? Design.parse(partId.substring(PREFIX.length())) : Optional.empty(); }
+    static Optional<Design> design(String partId) { return is(partId) ? Design.parse(partId.substring(PREFIX.length() + (partId.startsWith(ON_MOUTH, PREFIX.length()) ? ON_MOUTH.length() : 0))) : Optional.empty(); }
 
-    /** Which of a body's parts a weapon of this family goes on: its first arms, the first part that slams its tail, or the first mouth that doesn't shoot; -1 for a body that has none. */
+    /** Which of a body's parts a weapon of this family goes on: its first arms, the first part that slams its tail, the first mouth that doesn't shoot, or the part it shoots from, unless that is one of the Space stage's; -1 for a body that has none. */
     public static int place(Genome g, Family family, PartLookup parts) {
         for (int i = 0; i < g.parts().size(); i++) if (parts.get(g.parts().get(i).partId()).filter(d -> switch (family) {
             case CLAW -> d.slot().is(PartSlot.ARM);
             case TAIL -> d.moves().contains(MoveRules.Kind.TAIL_SLAM.id());
             case JAW -> d.slot().is(PartSlot.MOUTH) && !d.abilities().contains(Abilities.SPIT_GLAND);
-        }).isPresent()) return i;
+            case SHOOTER -> Shot.isRanged(d.abilities());
+        }).isPresent()) return family == Family.SHOOTER && Shot.of(parts.get(g.parts().get(i).partId()).orElseThrow().abilities()).filter(Shot::fromSpace).isPresent() ? -1 : i;
         return -1;
     }
 
@@ -58,7 +63,7 @@ public final class WeaponLook {
         if (at < 0) return g;
         List<PartPlacement> now = new ArrayList<>(g.parts());
         PartPlacement p = now.get(at);
-        now.set(at, new PartPlacement(PREFIX + d.code(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()));
+        now.set(at, new PartPlacement(PREFIX + (d.family() == Family.SHOOTER && parts.get(p.partId()).filter(x -> x.slot().is(PartSlot.MOUTH)).isPresent() ? ON_MOUTH : "") + d.code(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()));
         return g.withParts(now);
     }
 
@@ -68,6 +73,7 @@ public final class WeaponLook {
             case CLAW -> PartSlot.ARM;
             case TAIL -> PartSlot.DETAIL;
             case JAW -> PartSlot.MOUTH;
+            case SHOOTER -> id.startsWith(ON_MOUTH, PREFIX.length()) ? PartSlot.MOUTH : PartSlot.DETAIL;
         }, 0, 0, Stats.ZERO, Set.of(), reach(d))) : parts.get(id);
     }
 
@@ -84,6 +90,7 @@ public final class WeaponLook {
             case CLAW -> claw(id, d, art);
             case TAIL -> tail(id, d, art);
             case JAW -> jaws(id, d, art);
+            case SHOOTER -> shooter(id, d, art);
         };
     }
 
@@ -108,6 +115,16 @@ public final class WeaponLook {
         Vec3 lip = all.geo().bone("lip").map(GeoModel.Bone::pivot).orElse(Vec3.ZERO);
         all = all.joined(hinge, "").joined(brow, "").joined(placed(teeth, 1, lip), "");
         return Optional.of(new PartArt(id, all.geo(), all.texture(), all.mask(), all.glow(), mouth.anim()));
+    }
+
+    /** A shooter: a barrel as long as its size, with the muzzle and the dart put at its end, which is where its art has the bone {@code end}. It jerks as a spitter's does. */
+    private static Optional<PartArt> shooter(String id, Design d, ArtLookup art) {
+        PartArt barrel = art.get(ART + d.bone().id()).orElse(null), sac = art.get(ART + d.spur().id()).orElse(null), muzzle = art.get(ART + d.knuckle().id()).orElse(null), dart = art.get(ART + d.blade().id()).orElse(null), spitter = art.get(SPITTER).orElse(null);
+        if (barrel == null || sac == null || muzzle == null || dart == null || spitter == null) return Optional.empty();
+        PartArt all = placed(barrel, d.boneSize() / 100.0, Vec3.ZERO);
+        Vec3 end = all.geo().bone("end").map(GeoModel.Bone::pivot).orElse(Vec3.ZERO);
+        all = all.joined(sac, "").joined(placed(muzzle, 1, end), "").joined(placed(dart, 1, end), "");
+        return Optional.of(new PartArt(id, all.geo(), all.texture(), all.mask(), all.glow(), spitter.anim()));
     }
 
     private static PartArt placed(PartArt a, double k, Vec3 by) { return new PartArt(a.partId(), a.geo().placed(k, by), a.texture(), a.mask(), a.glow(), a.anim()); }
@@ -155,6 +172,7 @@ public final class WeaponLook {
                 case CLAW -> new CreatureLook.Shrunk("grip_", by, BLADE_ROOT);
                 case TAIL -> new CreatureLook.Shrunk("tip_", by, root(geo, "tip_0"));
                 case JAW -> new CreatureLook.Shrunk("teeth_", by, root(geo, "teeth_0"));
+                case SHOOTER -> new CreatureLook.Shrunk("dart_", by, root(geo, "dart_0"));
             };
         }).orElse(null);
     }

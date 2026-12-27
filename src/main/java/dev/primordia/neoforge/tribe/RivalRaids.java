@@ -189,10 +189,12 @@ public final class RivalRaids {
         TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
-            Notify.alert(chief, Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
-                    .append(Notify.text("tribe.rival_raids.they_arrive_in", warningTicks / 20).withStyle(ChatFormatting.GRAY))
-                    .append(scouted(server, tribe) ? net.minecraft.network.chat.Component.literal(" ").append(Notify.text(TribeRoles.folds(server, tribe.id()) ? "tribe.rival_raids.post_saw" : "nest.scout.raid", dev.primordia.neoforge.util.Where.compass(
-                            rival.camp().x() - tribe.totem().x(), rival.camp().z() - tribe.totem().z()))).withStyle(ChatFormatting.GRAY) : net.minecraft.network.chat.Component.empty()));
+            var why = Notify.text("tribe.rival_raids.they_arrive_in");
+            if (scouted(server, tribe)) why.append(". ").append(Notify.text(TribeRoles.folds(server, tribe.id()) ? "tribe.rival_raids.post_saw" : "nest.scout.raid",
+                    dev.primordia.neoforge.util.Where.compass(rival.camp().x() - tribe.totem().x(), rival.camp().z() - tribe.totem().z())));
+            Notify.Toast.of("alert.raid").title("tribe.rival_raids.are_coming_raid_totem", rival.name()).detail(why).icon(dev.primordia.neoforge.Primordia.TOTEM_ITEM.get())
+                    .about(SpeciesRegistry.get(server).find(rival.species()).map(x -> java.util.Collections.nCopies(Math.min(3, raid.count), x.body())).orElse(List.of()))
+                    .arrives(warningTicks).alert().send(chief);
             chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.1f);
         }
         return raid;

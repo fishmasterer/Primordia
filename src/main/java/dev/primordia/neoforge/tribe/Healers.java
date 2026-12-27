@@ -195,6 +195,7 @@ public final class Healers {
         @Override
         public void stop() {
             c.getNavigation().stop();
+            c.setActivity(dev.primordia.core.anim.Activity.NONE);
         }
 
         @Override
@@ -208,16 +209,25 @@ public final class Healers {
             Optional<CreatureEntity> p = patient(c, t.get());
             if (p.isPresent()) {
                 Activities.working(c, JobCatalogue.HEALER, Ladder.Rung.JOB, Tasks.HEAL);
-                if (c.distanceTo(p.get()) > CLOSE) c.getNavigation().moveTo(p.get(), 1.1);
-                else c.getLookControl().setLookAt(p.get());
+                if (c.distanceTo(p.get()) > CLOSE) {
+                    c.setActivity(dev.primordia.core.anim.Activity.NONE);
+                    c.getNavigation().moveTo(p.get(), 1.1);
+                } else c.workAt(p.get().getEyePosition(), dev.primordia.core.anim.Activity.HEAL);
                 return;
             }
             // Nobody hurt: tend the fire, lighting it if it is out.
             Activities.working(c, JobCatalogue.HEALER, Ladder.Rung.JOB, Tasks.TEND);
             ServerLevel level = (ServerLevel) c.level();
             BlockPos hearth = TribeLife.hearth(level, t.get());
-            if (TribeGoals.dist(c, hearth) > 3) TribeGoals.walkTo(c, hearth, 0.9);
-            else TribeLife.light(level, hearth);
+            if (TribeGoals.dist(c, hearth) > 3) {
+                c.setActivity(dev.primordia.core.anim.Activity.NONE);
+                TribeGoals.walkTo(c, hearth, 0.9);
+                return;
+            }
+            // It sees to the fire now and then, and sits by it in between.
+            boolean busy = (c.tickCount / 80 + c.getId()) % 3 == 0;
+            c.workAt(net.minecraft.world.phys.Vec3.atCenterOf(hearth), busy ? dev.primordia.core.anim.Activity.KINDLE : dev.primordia.core.anim.Activity.NONE);
+            TribeLife.light(level, hearth);
         }
     }
 }
