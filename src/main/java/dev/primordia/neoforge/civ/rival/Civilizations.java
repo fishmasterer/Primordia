@@ -262,6 +262,23 @@ public final class Civilizations {
         fell.forEach(id -> Dealings.lapse(server, id)); // nobody is left to keep it
     }
 
+    /** Lords took a city: it is one of their civilization's from now on, and the one that lost it has no claim to it. A city that stood alone founds a civilization with it. */
+    static void takenBy(MinecraftServer server, UUID city, UUID by) {
+        Kept k = Data.get(server).get();
+        List<Civilization> all = new ArrayList<>(k.all());
+        int to = in(all, by);
+        if (to < 0) {
+            all.add(CivilizationRules.found(List.of(RivalCityData.get(server).get(by).orElseThrow()), all));
+            to = all.size() - 1;
+        }
+        all.replaceAll(c -> c.without(city, false));
+        all.set(to, all.get(to).with(city));
+        keep(server, new Kept(all, k.apart()));
+        update(server);
+        if (!isSeat(server, city)) Dealings.lapse(server, city); // its new ruler never agreed to what it had
+        RivalCityWorld.titleChief(server, city);
+    }
+
     private static int in(List<Civilization> all, UUID city) {
         for (int i = 0; i < all.size(); i++) if (all.get(i).has(city)) return i;
         return -1;

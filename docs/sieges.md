@@ -197,6 +197,25 @@ On a server the wear is the city's, not one town's: walls that one town breached
 engines, gates) asks nobody. Doors, chests and bells work. Players in Creative are let be. A village has no wall, so a pearl works
 there. A tribute siege of a town's Hall has no banner and no lock: that land is the defender's own.
 
+## Lords who besiege
+
+In a war (`docs/wars.md`) rival lords besiege each other's cities by themselves. Nobody has to be near, and no bodies fight: `LordSiegeRules` has
+the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege there takes about eight days and here one and a half, so what grows with time grows 4 times as fast.
+
+- **Beginning.** A lord needs twice what stands against them: the garrison and half its militia, a third more for a palisade and two thirds for stone, and lords of its side who are near. They stay while they have one and a half times that.
+- **Camp.** It stands after 8 minutes. Then come a ram, a tower and a catapult, or a ram and two catapults, 12 to 16 minutes each. A catapult throws a stone a minute, and broken walls count for little.
+- **The city meanwhile.** Nobody joins its garrison, no caravan goes in or out, and its lord doesn't set out. All of the garrison comes out once it is twice as strong as the camp. A lord of its side can come and fight the besiegers.
+- **The assault.** Every 10 seconds they weigh it: their strength against the garrison's, the walls, their engines and how long it has taken. It is fought out in rounds. Beaten, they may try again.
+- **Hunger.** The besiegers carry 3 days of food, less than any city has, so hunger ends the siege for them first and never for the city.
+- **Taken.** The city joins the lord's civilization; one that stood alone founds one with it. Its garrison is gone, and its own lord with it. Their own kind they spare. Otherwise it is mercy one time in five, pillage three, and devastation one. The lords leave a fair share of their troops and go home.
+- The towns that have met either city hear of the siege, an assault that failed, and the end.
+
+Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice what stands there 82% fall, after 1.7 days, and the besiegers lose three quarters. With three times, nearly all fall, and they lose half.
+
+**What they never take:** a city a player's town holds or besieges, a free city, the last city of a side, or any city once their own side has half of all there are (at least 2). Those keep a world from ending with one ruler while nobody plays.
+
+Not built: tents and engines to see at the camp, lords who gather for one siege on purpose, and a part for players in it.
+
 ## Where the numbers come from
 
 Spore's cities are taken by vehicles alone, and have no gates, ladders or waves. The siege follows Mount & Blade II: Bannerlord, by its source
@@ -226,6 +245,7 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 `SaveFormats.SIEGES` v2 gives each vehicle a camp was assembling a plot. A gate's meter was a share from 0 to 1 and still is, now of its
 health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay`, `Sally` and `Led`. v4 adds `Breach` (its gate, its middle and every block that stood there) and,
 beside the sieges, `Worn`: what a city's walls lacked as its last siege ended, and the day. `SallyDay` is gone.
+`primordia_lord_sieges` (`SaveFormats.LORD_SIEGES` v1) keeps the camps of rival lords: `City`, `By`, `Plan`, `Built`, `Work`, `Began`, `Walls`.
 A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes on as an assault with 15 minutes left.
 
 ## Not built yet
