@@ -100,6 +100,8 @@ public final class DevShots {
     static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots")) || BattleShots.ORDERS;
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=moments}: the staged moments of the Creature stage ({@link MomentShots}). */
+    static final boolean MOMENTS = "moments".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
     static final boolean OPENING = "opening".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=sleep}: the long sleep of a player who begins on land, the same way ({@link SleepShots}). */
@@ -110,9 +112,12 @@ public final class DevShots {
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=air}: the air of the home world by land and hour ({@link AirShots}). */
+    static final boolean AIR = "air".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = CREATURES || ELEMENTS || OPENING || SLEEP || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || TOWN_SHEET || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** Whether the game was started for any of them. Not a list of the names: every new one would have to change the same line. */
+    static final boolean ENABLED = System.getProperty("primordia.shots") != null;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -178,7 +183,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || AIR ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -194,6 +199,10 @@ public final class DevShots {
         if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
+        if (AIR) {
+            AirShots.tick(mc, tick);
+            return;
+        }
         if (ELEMENTS) {
             ElementsShots.tick(mc, tick);
             return;
@@ -232,6 +241,10 @@ public final class DevShots {
         }
         if (HERD) {
             herd(mc, c);
+            return;
+        }
+        if (MOMENTS) {
+            if (MomentShots.run(mc, tick)) mc.stop();
             return;
         }
         if (OPENING || SLEEP) {

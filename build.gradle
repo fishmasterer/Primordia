@@ -32,6 +32,10 @@ neoForge {
             server()
             programArgument '--nogui'
         }
+        // Any name after -Pshots= goes through, listed above or not: a new kind of pictures needs only its constant in DevShots.
+        client {
+            if (project.findProperty('shots')) systemProperty 'primordia.shots', project.property('shots').toString()
+        }
         // Headless server that runs the mod's in-game tests and exits: ./gradlew runGameTestServer
         gameTestServer {
             type = "gameTestServer"
@@ -137,6 +141,14 @@ tasks.register('groundTests', JavaExec) {
     mainClass = 'dev.primordia.core.GroundTests'
 }
 tasks.named('check') { dependsOn 'groundTests' }
+
+tasks.register('homeAirTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the air of the home world, and its birds and fish.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.HomeAirTests'
+}
+tasks.named('check') { dependsOn 'homeAirTests' }
 
 tasks.register('livingSkinTests', JavaExec) {
     group = 'verification'

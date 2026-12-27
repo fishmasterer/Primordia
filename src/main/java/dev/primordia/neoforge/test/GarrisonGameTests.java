@@ -442,7 +442,7 @@ public final class GarrisonGameTests {
             helper.assertTrue(made == 6, "The six themselves stand on the field: " + made);
             helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, army.roster().stacks().getFirst().species(), FOOT.id(), "", 1))), "Nobody is sent away in the middle of a battle");
             Fields.soundHorn(at.p);
-        }).thenWaitUntil(() -> helper.assertTrue(at.p.level() == helper.getLevel(), "It ends")).thenExecute(() -> {
+        }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecute(() -> {
             List<Squad> left = java.util.stream.Stream.concat(at.garrison().roster().stacks().stream(), Armies.all(server).stream().filter(x -> x.id().equals(army.id())).flatMap(x -> x.roster().stacks().stream())).toList();
             int size = left.stream().mapToInt(Squad::size).sum(), fit = SquadRules.fit(left, at.day()), xp = left.stream().mapToInt(Squad::xp).sum();
             helper.assertTrue(fit < 6, "Some fell: " + fit + " of " + size + " can fight");
@@ -561,7 +561,7 @@ public final class GarrisonGameTests {
                     dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "fight!");
                     helper.assertTrue(Fields.phase(at.p).isPresent(), "They go to a battlefield");
                 }).thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> Fields.soundHorn(at.p))
-                .thenWaitUntil(() -> helper.assertTrue(at.p.level() == helper.getLevel(), "It ends")).thenExecuteAfter(20, () -> {
+                .thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecuteAfter(20, () -> {
                     helper.assertTrue(at.p.position().distanceTo(met) < 3, "Back where they met");
                     int now = Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0), left = foesLeft(server, foes);
                     // Outnumbered, their commander may lead them off the field before anybody falls. Then they are on their way home.

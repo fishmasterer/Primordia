@@ -6,8 +6,11 @@ import dev.primordia.core.field.FieldLand;
 import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.civ.field.Fields;
+import dev.primordia.neoforge.client.moment.MomentPlayer;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
@@ -29,7 +32,8 @@ import java.util.UUID;
  * meet, in short films of pictures, every few seconds until one side is gone: from beside the two nearest each other, face to face
  * with an enemy, and from further off. The game runs slowly while a film is taken, so that each step of a blow is seen. With a world in {@code run/saves/primordia-old}
  * whose player leads a town with squads on the march, an enemy army is met there first ({@link MeetShots}). In between, the battle screen
- * itself: on a whole screen, half of one as in splitscreen, and the smallest there is; and last with a hundred a side.
+ * itself: on a whole screen, half of one as in splitscreen, and the smallest there is; then with a hundred a side;
+ * and last the player's own part: a brace, a fall and the view after it.
  */
 final class BattleShots {
     private BattleShots() {}
@@ -38,6 +42,8 @@ final class BattleShots {
     /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window; {@code -Pshots=wheel}: the order wheel. */
     static final boolean WHEEL = "wheel".equals(System.getProperty("primordia.shots")), ORDERS = WHEEL || "orders".equals(System.getProperty("primordia.shots"));
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
+    /** Ticks the look across the field has, with the wait before it. */
+    private static final int ARRIVES = 140;
     /** Ticks after a film's place is looked for that it starts. */
     private static final int STARTS = 30;
     /** Ticks a second while a film is taken. */
@@ -48,7 +54,7 @@ final class BattleShots {
     private static final int CROWD = 100, CROWD_HORN = 160;
     private static final int[] CROWD_AT = {CROWD_HORN + 300, CROWD_HORN + 1260, CROWD_HORN + 1500, CROWD_HORN + 1800};
     private static boolean asked, met, crowd;
-    private static int tick = -1, there, over;
+    private static int tick = -1, there, over, ended, arriving;
 
     /** A size of the window, and the picture's name. The first is the size of the design's own picture, the second of its splitscreen. */
     private record Size(int wide, int high, String name) {}
@@ -97,16 +103,26 @@ final class BattleShots {
         BattleOrdersClient.pictures = true;
         if (tick == 40) server.execute(() -> fight(server.getPlayerList().getPlayer(who), 32));
         if (!FieldLevel.is(mc.level.dimension())) {
+            if (there > 0 && over == 0) key(mc, PlayerFormClient.ORDERS.getKey().getValue(), false);
             if (there > 0 && ++over == 60) DevShots.shot(mc, "battle-99-back-again");
             if (over > 80 && !crowd) {
                 crowd = true;
-                there = over = 0;
+                there = over = arriving = 0;
                 tick = 41; // past the first battle's beginning
                 server.execute(() -> fight(server.getPlayerList().getPlayer(who), CROWD));
             } else if (over > 80 || tick > 3000) mc.stop();
             return;
         }
+        // The look across the field comes first, and holds the controls.
+        if (arriving < ARRIVES) {
+            if (++arriving % 16 == 0 && MomentPlayer.playing()) shot(mc, (crowd ? "battle-crowd" : "battle") + "-00-arrival-" + arriving);
+            ended = 0;
+            return;
+        }
         there++;
+        // A battle is seen from behind the player's own body as they arrive. The films are from their eyes.
+        if (there == 5) shot(mc, (crowd ? "battle-crowd" : "battle") + "-00-from-behind");
+        if (there == 8) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (crowd) {
             crowd(mc, who);
             return;
@@ -148,6 +164,10 @@ final class BattleShots {
             if (into >= 0 && into < film.pictures * film.every && into % film.every == 0)
                 shot(mc, String.format(java.util.Locale.ROOT, "battle-%02d-%s-%02d", 10 + n, film.name().toLowerCase(java.util.Locale.ROOT), into / film.every));
             if (into == film.pictures * film.every) server.execute(() -> server.tickRateManager().setTickRate(20));
+        }
+        if (BattleHud.decided()) {
+            if (++ended == 60 || ended == 400) shot(mc, "battle-98-tally-" + ended);
+            if (ended == 420) key(mc, PlayerFormClient.ORDERS.getKey().getValue(), true); // held, it takes them home
         }
         if (there > LAST) server.execute(() -> Fields.leave(server.getPlayerList().getPlayer(who)));
     }
@@ -241,7 +261,38 @@ final class BattleShots {
             int since = there - CROWD_AT[n];
             if (since >= 0 && since < EACH) screen(mc, who, since, "battle-crowd-" + n);
         }
-        if (there > CROWD_AT[CROWD_AT.length - 1] + EACH) mc.stop();
+        own(mc, who, there - CROWD_AT[CROWD_AT.length - 1] - EACH);
+    }
+
+    /** The player's own part, last: they brace with the use button in front of an enemy, fall, watch one group and the next, and have their own eyes back. */
+    private static void own(Minecraft mc, UUID who, int at) {
+        var server = mc.getSingleplayerServer();
+        if (at == 1) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            server.execute(() -> server.getPlayerList().getPlayer(who).setGameMode(GameType.SURVIVAL));
+        }
+        if (at == 2 || at == 15) server.execute(() -> face(server.getPlayerList().getPlayer(who)));
+        if (at == 10) mc.options.keyUse.setDown(true);
+        if (at == 20) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
+        if (at >= 25 && at < 73 && at % 2 == 1) shot(mc, String.format(java.util.Locale.ROOT, "battle-own-brace-%02d", (at - 25) / 2));
+        if (at == 30) LOG.info("Shots: the use button braces: {}", EvadeClient.state.bracing());
+        if (at == 75) {
+            mc.options.keyUse.setDown(false);
+            server.execute(() -> {
+                server.tickRateManager().setTickRate(20);
+                ServerPlayer p = server.getPlayerList().getPlayer(who);
+                p.hurt(p.damageSources().genericKill(), 1000);
+            });
+        }
+        if (at == 120) shot(mc, "battle-own-fallen-1");
+        if (at == 170) shot(mc, "battle-own-fallen-2-told");
+        if (at == 175) KeyMapping.click(mc.options.keyAttack.getKey());
+        if (at == 215) shot(mc, "battle-own-fallen-3-next");
+        if (at == 220) LOG.info("Shots: the view follows a group: {}", BattleView.watches());
+        if (at == 221) mc.options.keyShift.setDown(true);
+        if (at == 224) mc.options.keyShift.setDown(false);
+        if (at == 240) shot(mc, "battle-own-fallen-4-back");
+        if (at == 245) mc.stop();
     }
 
     /** A key pressed or let go as a hand would. */
