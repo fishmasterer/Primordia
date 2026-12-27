@@ -138,7 +138,10 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A chief is never one | champion (that is a chief), mini-boss, elite |
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
 | War wagon | The one vehicle a walled city sends out of a side gate, once an assault, against a ram or siege tower | tank, sortie |
-| Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved to the blueprint book or refitted | vehicle editor, garage |
+| Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved or refitted | vehicle editor, garage |
+| Garage | A player's own saved vehicle designs, 60 at most. Not a place | blueprint book, hangar |
+| Town's shelf | The vehicle designs a town's members share, 200 at most. The leader can lock one | blueprint book, town garage |
+| Lost vehicle | One that was wrecked, remembered so that it can be built again | wreck (that is what lies where it stood) |
 | Part (of a vehicle) | One piece of a vehicle: a bench, a wheel, a crate, a ram. Not a module, which is a ship's | module, component, chassis |
 | Preach; preacher | To win over a rival city's citizens with a parked vehicle that has a horn, drum, harp or stage; the vehicle that does | convert, missionary work, brainwash |
 | Set; stars (of a set) | Four calls of music played for a rival city's crowd from a vehicle that preaches, and how well that went, up to three | gig, concert, song (a Song is a festival) |

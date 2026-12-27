@@ -21,6 +21,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import calls  # noqa: E402
 import opening  # noqa: E402
+import sleep  # noqa: E402
 import places  # noqa: E402
 import strikes  # noqa: E402
 
@@ -520,6 +521,7 @@ def render():
     S.update(strikes.render())
     S.update(places.render())
     S.update(opening.render())
+    S.update(sleep.render())
     import palette  # the interface, reward and stage-change family (cohesion step 10)
     S.update(palette.render())
     import pool  # what a Spawnling hears, and the pool's music in six layers
@@ -551,7 +553,7 @@ def one(job):
     name, wav_dir = job
     seed, fn = render()[name]
     p = OUT / (name + ".ogg")
-    write_ogg(fn(np.random.default_rng(seed)), p, wav_dir, 8 if name.startswith("opening/") and p.stem in opening.LOOPS else 3)  # low steady loops tick at the join in a rougher file
+    write_ogg(fn(np.random.default_rng(seed)), p, wav_dir, 8 if name.startswith("opening/") and p.stem in opening.LOOPS else 5 if name.startswith("sleep/") and p.stem in sleep.LOOPS else 3)  # low steady loops tick at the join in a rougher file
     return p.stat().st_size
 
 

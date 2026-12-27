@@ -4,6 +4,8 @@ import dev.primordia.core.moment.Cut;
 import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
+import dev.primordia.core.moment.Sleep;
+import dev.primordia.core.moment.SleepShell;
 import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.View;
@@ -29,6 +31,8 @@ public final class MomentTests {
         timeline();
         shapes();
         staged();
+        sleep();
+        sleepShell();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -161,6 +165,72 @@ public final class MomentTests {
             whole &= Math.abs(l - 1) < 1e-3;
         }
         check("the stone's faces look outward", out && whole);
+    }
+
+    /** Looking south-west, on a shore. */
+    private static final Place BED = new Place(0.5, 64, 0.5, -6.5, 64, 7.5, 64);
+
+    private static void sleep() {
+        check("the long sleep is about 50 seconds, the short one ten", Sleep.FULL.length() == 50 && Math.abs(Sleep.SHORT.length() - 10) < 0.7);
+        for (Cut k : new Cut[]{Sleep.FULL, Sleep.SHORT, Sleep.ENCLOSED}) {
+            double swap = k.clock(Sleep.SWAP), breaks = k.clock(Sleep.BREAKS), free = k.clock(Sleep.FREE);
+            check("every cut changes them, breaks open, then frees them", swap < breaks && breaks < free && free <= k.length());
+            check("they change where nobody sees", Sleep.inside(k.film(swap)) && Sleep.inside(k.film(swap + 0.3)));
+        }
+        double[] spot = Sleep.spot(BED, FLAT), eye = {0.5, 65.6, 2.2};
+        check("the outside view has a place, beside the Nest", spot != null && Math.hypot(spot[0] - BED.x(), spot[2] - BED.z()) < 7);
+        boolean fine = true, still = true;
+        View first = Sleep.view(4, BED, spot, eye, 30, 10);
+        for (Cut k : new Cut[]{Sleep.FULL, Sleep.SHORT, Sleep.ENCLOSED}) for (double at = 0; at < k.length(); at += 0.05) {
+            double t = k.film(at);
+            fine &= !bad(Sleep.view(t, BED, spot, eye, 30, 10)) && !bad(Sleep.view(t, BED, null, eye, 30, 10));
+            View v = Sleep.view(t, BED, spot, eye, 30, 10);
+            if (v.body()) still &= v.x() == first.x() && v.y() == first.y() && v.z() == first.z() && v.yaw() == first.yaw() && v.pitch() == first.pitch();
+        }
+        check("every view of the sleep is a real one", fine);
+        check("the view never moves while the land closes and the winter goes by", still && first.body());
+        View end = Sleep.view(Sleep.END, BED, spot, eye, 30, 10), begins = Sleep.view(0, BED, spot, eye, 30, 10);
+        check("it begins and ends in the player's own eyes", begins.x() == eye[0] && Math.abs(begins.yaw() - 30) < 1e-6 && begins.bars() == 0 && end.own() == 1 && end.bars() == 0 && end.white() == 0 && end.black() == 0);
+        // The way the view faces and the place face: the game's degrees, 0 south and 90 west.
+        check("they wake looking ahead", Math.abs(Sleep.view(45, BED, spot, eye, 0, 0).yaw() - 45) < 1.5);
+
+        for (double real : new double[]{0, 6000, 12000, 14000, 18000, 21600, 23500, 24000 * 7 + 3000}) {
+            double was = Sleep.hour(0, real), now = ((real % 24000) + 24000) % 24000;
+            boolean on = Math.abs(was - now) < 1;
+            for (double t = 0.05; t < Sleep.INSIDE; t += 0.05) {
+                double h = Sleep.hour(t, real);
+                on &= h >= was - 1e-6;
+                was = h;
+            }
+            double night = Sleep.hour(10, real) % 24000, noon = Sleep.hour(21, real) % 24000;
+            check("time only goes forward, to night and then a day, from " + real, on && night >= 13500 && night < 22000 && noon > 1000 && noon < 11000);
+        }
+        check("then the hour is the world's own", Double.isNaN(Sleep.hour(Sleep.INSIDE, 6000)) && Sleep.trails(3) == 0 && Sleep.trails(12) == 1 && Sleep.trails(17) == 0);
+        check("the snow comes and is gone before they wake", Sleep.snow(16) == 0 && Sleep.snow(21) > 0.3 && Sleep.snow(Sleep.INSIDE) == 0);
+        Sleep.Giant stops = Sleep.giant(21.8);
+        check("the giant comes from the left, bends to the shell and goes on", Sleep.giant(18).side() < -10 && stops.bows() > 0.9 && stops.walks() < 0.1 && Math.abs(stops.side()) < 10 && Sleep.giant(25.9).side() > 4 && Sleep.giant(10) == null);
+        check("pushes break it", Sleep.broken(37, 0) == 0 && Sleep.broken(37, 1) == 1 && Sleep.broken(38, 2) == 2 && Sleep.broken(Sleep.BREAKS, 0) == Sleep.PUSHES);
+        check("left alone it breaks by itself, a crack at a time", Sleep.broken(41, 0) == 1 && Sleep.broken(43, 0) == 2 && Sleep.BREAKS - Sleep.PUSH == 8);
+        check("in the short one a single push does it", Sleep.broken(Sleep.SHORT.film(Sleep.SHORT.clock(42)), 0) == Sleep.PUSHES - 1);
+        check("both hands change, the right one first", Sleep.changed(true, 30.5) == 1 && Sleep.changed(false, 30.5) == 0 && Sleep.changed(false, 34) == 1);
+        check("the heart quickens in the shell", Sleep.beats(30) - Sleep.beats(27) < Sleep.beats(43) - Sleep.beats(40));
+        check("the sleeper shows until the shell has closed, and again when it opens", Sleep.bodyShown(9) && !Sleep.bodyShown(30) && Sleep.bodyShown(45));
+    }
+
+    private static void sleepShell() {
+        int left = 0, standing = 0;
+        boolean fits = true, nears = true;
+        for (int n = 0; n < SleepShell.CUBES.size(); n++) {
+            SleepShell.Cube c = SleepShell.CUBES.get(n);
+            if (c.leaf() >= 0) left |= 1 << c.leaf();
+            else standing++;
+            fits &= Math.abs(c.x()) <= 1.5 && Math.abs(c.z()) <= 1.5 && c.y() < 2.9 && c.grows() >= 0 && c.grows() <= 1;
+            for (int f = 0; f < 6; f++) if (c.next()[f] >= 0) nears &= SleepShell.CUBES.get(c.next()[f]).next()[f ^ 1] == n;
+        }
+        check("the shell is about three blocks wide and whole when it has grown", fits && SleepShell.CUBES.size() > 1500);
+        check("every cube knows its neighbours", nears);
+        check("it falls open in every leaf, and something stays standing", left == (1 << SleepShell.LEAVES) - 1 && standing > 200);
+        check("nothing has grown before the land closes, and everything before the winter", Sleep.grown(Sleep.CLOSES) == 0 && Sleep.grown(Sleep.WINTER + 0.3) == 1);
     }
 
     private static void check(String name, boolean ok) {

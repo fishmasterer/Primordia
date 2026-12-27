@@ -25,6 +25,8 @@
     "LivingShadowMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
+    "SleepSkyMixin",
+    "SleepTimeMixin",
     "TabButtonMixin",
     "VignetteMixin",
     "WorldListEntryMixin"

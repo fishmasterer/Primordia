@@ -232,8 +232,8 @@ public final class DebugTools {
         }
         List<String> lines = new ArrayList<>();
         try {
+            lines.addAll(TestOverlay.lines(p, on)); // the test's step comes first
             if (on.contains(TestOverlay.WORLD)) lines.addAll(overlay(p));
-            lines.addAll(TestOverlay.lines(p, on));
         } catch (RuntimeException ex) {
             lines = List.of("# Debug overlay", "error: " + ex);
         }
@@ -648,6 +648,13 @@ public final class DebugTools {
                 .map(m -> m.getModInfo().getVersion().toString()).orElse("?") + ", player " + p.getGameProfile().getName()
                 + ", " + server.getPlayerList().getPlayerCount() + " online");
         out.add("");
+        List<String> broken = TestTools.broken(p);
+        TestTools.trying(p).ifPresent(g -> out.add("Testing " + g.title()));
+        if (!broken.isEmpty()) {
+            out.add("== Marked broken in the Test menu");
+            out.addAll(broken);
+            out.add("");
+        }
         out.add("== You");
         out.addAll(self(p));
         out.add("Health " + p.getHealth() + "/" + p.getMaxHealth() + ", food " + p.getFoodData().getFoodLevel()
