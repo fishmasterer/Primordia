@@ -1,0 +1,167 @@
+"""The thin style's sprites (client/ui/Fine): bars, face rings, pennants, the pin and the guard curves, at two dots to a GUI pixel.
+
+Run from the repo root: python3 tools/art/make_ui_fine.py
+The design is "One thin line" (project files, art-design/screen-designs): every piece is drawn here dot by dot, then given a dark edge and a
+soft shadow two dots below it.
+"""
+import math
+from pathlib import Path
+from PIL import Image
+
+OUT = Path("src/main/resources/assets/primordia/textures/gui/sprites/tidepool/fine")
+LINE, GOLD = "140d0b", "ffd86b"
+RAMP = {
+    "us": ["152a4d", "1f4c8c", "3179cd", "5fa9ee", "b5e0ff"], "them": ["4a1218", "8c2427", "cb4034", "ef7550", "ffc9a2"],
+    "bone": ["4a382c", "8d765a", "c8b18a", "ecdfbf", "fffaea"], "you": ["0f3a3a", "1a6b66", "2fa596", "64dcc6", "c9fff0"],
+    "gold": ["5c3c12", "9a6a22", "d79a3a", "f3c968", "fff0b4"], "off": ["1b1411", "241b17", "2c221d", "352a24", "40342d"]}
+ICON = {  # by the names of Troop.Group
+    "line": ["#######", "#.....#", "#.###.#", "#.###.#", "#..#..#", ".#...#.", "..###..", "......."],
+    "shock": [".#.#.#.", "..###..", ".#####.", "..###..", ".#.#.#.", "...#...", "...#...", "...#..."],
+    "skirmishers": ["....###", ".....##", "....#.#", "...#...", "..#....", "##.....", ".#.....", "......."],
+    "shots": ["...#...", "...#...", "..###..", ".#####.", ".#####.", ".#####.", "..###..", "......."],
+    "riders": ["#..#...", "##.##..", ".##.##.", "..##.##", ".##.##.", "##.##..", "#..#...", "......."],
+    "heavy_riders": [".##.##.", "#..#..#", "#.###.#", "##.#.##", "...#...", "..###..", "..###..", "...#..."],
+    "running_shots": ["##.....", ".##....", "..##.##", "...#.##", "..##.##", ".##....", "##.....", "......."]}
+# How long a bar's sprite is: Fine lays its flat middle end to end for a longer one.
+BAR = 64
+
+
+def rnd(v):
+    return math.floor(v + 0.5)
+
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+class Fine:
+    def __init__(self, w, h):
+        self.w, self.h, self.im = w, h, Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+    def dot(self, x, y, c, a=1.0):
+        x, y = rnd(x), rnd(y)
+        if 0 <= x < self.w and 0 <= y < self.h:
+            new = rgb(c)
+            if a < 1:
+                was = self.im.getpixel((x, y))
+                new = tuple(rnd(o + (n - o) * a) for o, n in zip(was, new))
+            self.im.putpixel((x, y), new + (255,))
+
+    def box(self, x, y, w, h, c):
+        for j in range(h):
+            for i in range(w):
+                self.dot(x + i, y + j, c)
+
+    def edge(self, c=LINE):
+        def has(x, y):
+            return 0 <= x < self.w and 0 <= y < self.h and self.im.getpixel((x, y))[3] > 200
+        out = [(x, y) for y in range(self.h) for x in range(self.w) if not has(x, y) and (has(x - 1, y) or has(x + 1, y) or has(x, y - 1) or has(x, y + 1))]
+        for x, y in out:
+            self.dot(x, y, c)
+        return self
+
+    def save(self, name):
+        shade = Image.new("RGBA", (self.w, self.h + 2), (0, 0, 0, 0))
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.im.getpixel((x, y))[3]:
+                    shade.putpixel((x, y + 2), (10, 5, 3, 82))
+        shade.alpha_composite(self.im)
+        OUT.mkdir(parents=True, exist_ok=True)
+        shade.save(OUT / (name + ".png"))
+
+
+def bar(w, h, kind):
+    f, r, p = Fine(w + 2, h + 2), RAMP[kind], kind != "off"
+    for y in range(h):
+        cut = 2 if y in (0, h - 1) else 1 if y in (1, h - 2) else 0
+        for x in range(cut, w - cut):
+            f.dot(x + 1, y + 1, r[3 if p else 0] if y == 0 else r[4] if y == 1 and p else r[3 if p else 1] if y < h * .55 else r[2] if y < h - 1 else r[1])
+    return f.edge()
+
+
+def ring(d, side):
+    up = 5 if side == "them" else 0
+    f, m, R, bone = Fine(d + 4, d + 4 + up), (d + 3) / 2, d / 2, RAMP["bone"]
+    for y in range(d + 4):
+        for x in range(d + 4):
+            q = math.hypot(x - m, y - m)
+            if q > R or q < R - 3.6:
+                continue
+            lit = -((x - m) * .5 + (y - m)) / R
+            f.dot(x, y + up, bone[4 if lit > .55 else 3 if lit > -.1 else 2 if lit > -.75 else 1] if q > R - 2.3 else RAMP[side][1 if lit > 0 else 3])
+    if up:
+        for s in (-1, 1):
+            for k, w, j in ((.50, 3, 0), (.54, 3, 1), (.58, 2, 2), (.62, 2, 3), (.63, 1, 4), (.62, 1, 5)):
+                for i in range(w):
+                    f.dot(m + s * (R * k + i - .5), up + m - R * .86 - j, bone[2 if i else 4])
+    return f.edge()
+
+
+def pin():
+    f = Fine(11, 17)
+    for j in range(15):
+        k = rnd(min(j, 14 - j) * .62)
+        for i in range(-k, k + 1):
+            f.dot(5 + i, 1 + j, RAMP["bone"][4 if i < 0 else 3 if i == 0 else 1])
+    return f.edge()
+
+
+def pennant(side, icon, state):
+    r, bone, f, h, runs = RAMP[side], RAMP["bone"], Fine(19, 29), 18, state == "running"
+    a, b = (("56677d", "7f92a8") if side == "us" else ("7d5a55", "a57e76")) if runs else (r[1], r[2])
+    for x in range(13):
+        m = abs(x - 6)
+        end = [15, 12, 16, 11, 13, 17, 12, 15, 10, 14, 11, 13, 9][x] if runs else h - (6 - m) * .7 + 1 if side == "us" else h - m * .75 + 2
+        y = 0
+        while y < end:
+            f.dot(x + 3 + (rnd(y * y * .014) if runs else 0), y + 5,
+                  r[1 if x else 3] if m == 6 and not runs else a if y > end - 2 or y < 1 or x == 4 and y > 11 or x == 9 and y > 10 else b)
+            y += 1
+    for off, c in ((0, bone[4]),) if runs else ((1, r[0]), (0, bone[4])):
+        for j, row in enumerate(ICON[icon]):
+            for i, q in enumerate(row):
+                if q == "#":
+                    f.dot(6 + i, 7 + j + off, c, .75 if runs else 1)
+    f.box(1, 3, 17, 2, bone[3])
+    f.box(1, 4, 17, 1, bone[1])
+    for x in (1, 16):
+        f.box(x, 2, 2, 4, bone[3])
+        f.box(x, 5, 2, 1, bone[1])
+    return f.edge(GOLD if state == "waver" else LINE)
+
+
+def curve(step, turn):
+    """On the side a blow comes from, {@code turn} eighths clockwise from the left."""
+    f = Fine(80, 80)
+    for y in range(80):
+        for x in range(80):
+            dx, dy = x - 39.5, y - 39.5
+            q, a = math.hypot(dx, dy), math.atan2(dy, dx) - math.pi - turn * math.pi / 4
+            a = (a + math.pi) % (2 * math.pi) - math.pi
+            t = 1 - abs(a) / .72
+            if step and abs(abs(a) - .24) < .055:
+                continue
+            if t > 0 and 31 - .8 - (3.4 if step else 2.6) * math.sqrt(t) < q < 31:
+                f.dot(x, y, RAMP["them"][3 if q > 29.6 else 2] if step else "ffffff" if q > 29.6 else "dfe6ea")
+    return f.edge()
+
+
+def run():
+    for kind in ("us", "them", "you", "gold", "off"):
+        for h in (3, 4, 9):
+            bar(BAR, h, kind).save(f"bar{h}_{kind}")
+    for side in ("us", "them"):
+        ring(34, side).save(f"ring_{side}")
+        for icon in ICON:
+            for state in ("", "waver", "running"):
+                pennant(side, icon, state).save(f"pennant_{side}_{icon}" + ("_" + state if state else ""))
+    pin().save("pin")
+    for turn in range(8):
+        curve(False, turn).save(f"guard_{turn}")
+        curve(True, turn).save(f"step_{turn}")
+
+
+if __name__ == "__main__":
+    run()
+    print("wrote", OUT)

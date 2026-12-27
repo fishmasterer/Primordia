@@ -8,7 +8,8 @@
     "PlanetSeaMixin",
     "PlayerMixin",
     "VehicleSpeedMixin",
-    "HeldGroundFluidMixin"
+    "HeldGroundFluidMixin",
+    "StartTreesMixin"
   ],
   "client": [
     "AbstractButtonMixin",
@@ -17,12 +18,15 @@
     "BiomeMixin",
     "CameraMixin",
     "ClientLevelMixin",
+    "EntityLightMixin",
     "HorizonMixin",
     "InventoryPreviewMixin",
+    "LevelLightMixin",
     "LivingShadowMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
     "TabButtonMixin",
+    "VignetteMixin",
     "WorldListEntryMixin"
   ],
   "injectors": {

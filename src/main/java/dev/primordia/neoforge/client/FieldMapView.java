@@ -73,6 +73,10 @@ final class FieldMapView {
         return new double[]{(ground == null ? 0 : ground.middle()) + r.x(), r.z()};
     }
 
+    static double[] place(FieldGroupsPayload.Foe f) {
+        return new double[]{(ground == null ? 0 : ground.middle()) + f.x(), f.z()};
+    }
+
     private static int at(double fromMiddle, int size) {
         double half = ground.map().half();
         return (int) Math.round(Mth.clamp((fromMiddle / half + 1) / 2, 0, 1) * size);
