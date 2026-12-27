@@ -105,6 +105,8 @@ public final class SpaceJobGameTests {
         };
         try {
             for (int x = 0; x <= 5; x++) for (int z = 0; z <= 5; z++) level.setChunkForced(x, z, true);
+            // Made here and now, with the two rings round it that a chunk needs to run: tests' ticks don't wait for the land.
+            for (int x = -2; x <= 7; x++) for (int z = -2; z <= 7; z++) level.getChunk(x, z);
             r.flyTo(level, over(level, 40, 40, 8));
         } catch (RuntimeException e) {
             clean.run();

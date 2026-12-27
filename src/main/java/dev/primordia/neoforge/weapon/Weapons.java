@@ -232,6 +232,7 @@ public final class Weapons {
             case CLAW -> "arms";
             case TAIL -> "tail";
             case JAW -> "mouth";
+            case SHOOTER -> "shooter";
         };
     }
 

@@ -43,6 +43,9 @@ The arrows go through the held cities; Towns has **Its numbers** on every city's
 (`docs/city-sheet.md`), shows numbers. Any other city that was met shows words: the server sends no number for it. A held
 city's Loyalty is its own, with what the next dawn adds. A rival's is its people's mood.
 
+Over the numbers stands the hero who governs the place (`docs/heroes.md`, "Governors"), of the town beside its marshal. The leader or a steward clicks it to
+pick another of their own heroes. What a held city works for is below, on the right.
+
 ## Saved
 
 `TownSheet` in the town's own file (`primordia_towns`, the optional list `Sheets`): security, the work picked, and yesterday's food by job. A town without one reads
