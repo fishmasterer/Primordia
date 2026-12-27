@@ -1,0 +1,47 @@
+# Creatures in the world
+
+What ties a creature's body to the place it is in. Sky, 27 Dec 2026: "is there a thread working on actually improving the
+creature stage graphics too? Not just the creature editor".
+
+## What a player sees
+
+- **A shadow of its own shape**, in the ground's own pixels: long in the evening, straight under it at noon, soft under trees and
+  in rain. It bends over steps. Players with a creature body have one too.
+- **Footprints** in sand, snow and mud, and in bare earth in the rain. The kind of foot, its size and its heading show. They fade
+  over a minute, sooner in the rain, and go when their block does.
+- **Dust, snow, mud and grit** from each footfall. A small body has to run to raise any; a big one does it at a walk.
+- **Rings and splashes** in shallow water, and silt on the bed under deep water.
+- **Hides that show where they have been**: dark and dripping from water or rain, mud to the knees, dust from sand, snow on the
+  back, and scratches on a body that has lost more than a quarter of its health. Water washes the rest off.
+- **A glow that breathes**, flares when the body is hurt or strikes, and lights the ground round it at night.
+- **Grass and flowers that bend** out of a body's way and swing back.
+- **Giants** (2.2 blocks wide and up) shake the view a little and bring leaves down.
+
+The setting is `creatureGraphics` in the client's settings: RICH (the default) or PLAIN, which has the game's round shadows and none
+of this. It changes at once.
+
+## How it works
+
+Everything is worked out on each client from where a body is now. Nothing is sent, nothing is saved, no block is changed and there
+are no shaders of the mod's own. A body that swims free has no shadow, prints or dust.
+
+`CreatureRenderer` hands each body it has drawn to `client/ground/Grounding.body`. The shadows, prints and light are drawn together
+after all entities. What needs no Minecraft is in `core/ground` and is tested by `./gradlew groundTests`.
+
+| Part | Where | How |
+| --- | --- | --- |
+| Shadow | `ShadowMask`, `SunSlant` | The body's boxes are thrown on a grid of pixels along the light; each block's top takes its piece as a few rectangles |
+| Prints, rings | `FootStamp`, `Prints` | One square each from a sheet made at start: 6 kinds of foot, 5 sizes, 16 headings. The newest 700 are kept |
+| On the hide | `BodyMarks`, `Coat` | The faces that look at the camera are drawn once more over the body, at the same depth |
+| Plants | `PlantLean`, `LivePlants` | Plants near a body are left out of the land's mesh and drawn by themselves until they stand still |
+| Specks | `Motes`, `MoteParticle` | The mod's own particles, 400 at most. `tools/art/make_motes.py` draws them |
+
+## What it may cost
+
+1.5 ms of a frame with 40 creatures in view. `./gradlew runClient -Pshots=ground` logs the cost of each scene and takes each with
+the setting at RICH and at PLAIN (`SHOT_ONLY=mud,crowd` for some of them). It was 1.2 ms for 40 on 27 Dec 2026, drawn without a
+graphics card. What keeps it there:
+
+- Shadows are made anew each frame only within 6 blocks. The others wait a few ticks and at most 6 are made in a frame.
+- From 14 blocks a shadow's pixels are twice as big, and dust and scratches are left out.
+- Plants bend within 16 blocks of the camera, at most 160 at a time.

@@ -47,6 +47,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         this.shadowRadius = 0.5f;
     }
 
+    /** None while bodies cast a shadow of their own shape ({@link dev.primordia.neoforge.client.ground.Grounding}). */
+    @Override
+    protected float getShadowRadius(CreatureEntity entity) {
+        return dev.primordia.neoforge.client.ground.Grounding.on() ? 0 : super.getShadowRadius(entity);
+    }
+
     @Override
     public void render(CreatureEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight) {
@@ -260,8 +266,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.scale(-1, 1, 1);
         PoseStack.Pose last = poseStack.last();
 
-        drawLook(boxes, genome, look, last, buffers, packedLight, overlay,
-                entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF);
+        var wear = dev.primordia.neoforge.client.ground.Grounding.wear(entity, pt);
+        int morph = entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF;
+        drawLook(boxes, genome, look, last, buffers, packedLight, overlay, net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint()), wear.glow());
+        dev.primordia.neoforge.client.ground.Grounding.body(entity, genome, rig, pose, boxes, posed.bodyBoxes(), tier, look, last, buffers, packedLight, overlay,
+                scale, bodyYaw, x, y, z, camera);
         // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
         if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.training() > 0) {
             VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
@@ -320,6 +329,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** As above, with an individual's colour morph ({@link dev.primordia.core.genome.ColourMorph}) tinted over its body (not its eyes or glow). */
     public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
                                 PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, int tint) {
+        drawLook(boxes, genome, look, last, buffers, light, overlay, tint, 0xFFFFFFFF);
+    }
+
+    /** As above. {@code glowing}: how bright the glow is, as a grey (white: full). */
+    public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
+                                PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, int tint, int glowing) {
         VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
         for (OrientedBox box : boxes) if (box.skin() == null) drawBox(plain, last, box,
                 box.paint() == OrientedBox.Paint.WHITE ? colour(genome, box.paint()) : dev.primordia.core.genome.ColourMorph.apply(colour(genome, box.paint()), tint), light, overlay);
@@ -329,7 +344,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             VertexConsumer glow = buffers.getBuffer(RenderType.eyes(look.glow()));
             for (OrientedBox box : boxes) {
                 if (box.skin() != null && box.skin().glow()) {
-                    drawSkinned(glow, last, box, look.width(), look.height(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay);
+                    drawSkinned(glow, last, box, look.width(), look.height(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay, glowing);
                 }
             }
         }
