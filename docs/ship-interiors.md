@@ -168,12 +168,28 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
   hovers within 6 blocks of the ground you step down onto it. Between the stars, with nobody at the helm, you float out. Otherwise the
   door stays shut and says to land first. The door never puts anyone in a seat: the helm and the console do that.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
-- **The doorway** (`core/voyage/ShipDoor`): a bay door is 2 blocks wide and 2.6 high, the same on the hull and in the wall, so
-  that a doorway to walk through can stand in it (not built yet: the door
-  still takes you through as above). `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on
-  the ground and landed, at rest, its ramp all the way down, not docked, not crippled, not in space and not in the dry dock's
-  hands. Otherwise it gives the first reason that holds, and the display reads it. It is worked out from the ship each time
-  and never saved, so rooms that were not loaded when the ship took off can't keep a door open.
+- **The doorway** (`core/voyage/ShipDoor`, `voyage/Doorways`, `client/DoorView`): a bay door is 2 blocks wide and 2.6 high, the
+  same on the hull and in the wall. While it stands open you see through it and walk through it: the land or the dock from
+  inside, the rooms from outside, with no dark screen. Using the door works as before, and so does sneak and use.
+  - `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on the ground and landed, at
+    rest, its ramp all the way down, not docked, not crippled, not in space, not in the dry dock's hands, and with nothing
+    standing in the doorway. Otherwise it gives the first reason that holds; the door is drawn shut, the display reads the reason and
+    the player is told it on walking up. It is worked out from the ship each time and never saved.
+  - **What is sent.** Only to players within 12 blocks of an open doorway who may board (dropped past 16): the chunks round the
+    other doorway (5 by 5 outside, the ship's own rooms inside) as the game's own chunk packets, two a tick and never more than
+    eight unread, then every block and light change in them, and up to 24 living things within 32 blocks as plain bodies. The
+    server keeps the far chunks loaded while anyone watches. Nothing is sent for a shut door.
+  - **What is drawn.** The client keeps the other side in a small world of its own, builds it on one worker thread and draws it
+    only inside the doorway. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
+  - **Stepping through.** The server decides: when a watcher crosses the frame it moves them to the same spot of the other
+    doorway, keeping speed and look, and their companions follow. The client already holds the chunks, so nothing is waited for.
+    Riders and passengers of something are not taken through; they are told to get off first.
+  - **The plain door.** `shipDoors` in the client's config: `AUTO` (see-through, and plain when Iris or Oculus is installed),
+    `SEE_THROUGH`, `SIMPLE`. Plain shows the door shut; walking into it takes you through with the dark screen. If drawing
+    ever fails, the view turns itself off for the session and says so in the log.
+  - **Left out for now.** Your own body is not seen through the doorway in third person; other ships and the ship's own hull
+    are not drawn through it from inside; things beyond 32 blocks are not shown; land past the sent chunks can fill in a
+    moment after you step out.
 
 ## How it feels to be aboard
 

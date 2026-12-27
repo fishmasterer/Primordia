@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.primordia.core.voyage.ShipDoor;
+import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -68,6 +69,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -851,6 +853,20 @@ public final class DoorView {
             Vec3 there = vec(a.through(b, eye.x, eye.y, eye.z));
             Vector3f n = new Vector3f((float) b.ox(), 0, (float) b.oz()).mul(land ? 1 : -1);
             Vector3f through = new Vector3f((float) (b.x() - there.x), (float) (b.y() - there.y), (float) (b.z() - there.z));
+            if (land && f.level.dimension().location().equals(FarLand.over())) {
+                // The land far off, behind the land that was sent: then nothing of it is near either.
+                RenderSystem.setShaderFogStart(Land.HAZE);
+                RenderSystem.setShaderFogEnd(Land.END);
+                FarLand.draw(mc().level, v, RideOutside.reaching(proj), there, e.getPartialTick().getGameTimeDeltaPartialTick(false), sent(f));
+                RenderSystem.colorMask(false, false, false, false);
+                RenderSystem.depthFunc(GL11.GL_ALWAYS);
+                RenderSystem.disableCull();
+                quad(a, view, proj, eye, true, 1);
+                RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                RenderSystem.colorMask(true, true, true, true);
+                RenderSystem.enableCull();
+                RenderSystem.disableBlend();
+            }
             Matrix4f p = in ? proj : cut(proj, v, n, through);
             FrustumIntersection cone = cone(v, proj, there, b, in);
             RenderSystem.setShaderFogStart(200);
@@ -930,6 +946,19 @@ public final class DoorView {
             RenderSystem.applyModelViewMatrix();
             RenderSystem.restoreProjectionMatrix();
         }
+    }
+
+    /** The square of land that is drawn as it really is, which the land far off leaves out: null when no square of it is whole. */
+    @Nullable
+    private static BoundingBox sent(Far f) {
+        int x = SectionPos.blockToSectionCoord(f.view.there().x()), z = SectionPos.blockToSectionCoord(f.view.there().z()), r = 0;
+        Set<Long> have = new HashSet<>();
+        for (SectionPos s : f.built.keySet()) have.add(ChunkPos.asLong(s.x(), s.z()));
+        if (!have.contains(ChunkPos.asLong(x, z))) return null;
+        grow:
+        for (; r < 16; r++) for (int i = -r - 1; i <= r + 1; i++) for (int j = -r - 1; j <= r + 1; j++)
+            if (!have.contains(ChunkPos.asLong(x + i, z + j))) break grow;
+        return new BoundingBox((x - r) * 16, 0, (z - r) * 16, (x + r) * 16 + 15, 0, (z + r) * 16 + 15);
     }
 
     // ---- for what else draws the land outside a ship ------------------------------------------------------------
