@@ -58,3 +58,18 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
 - All coats are drawn in one go after the bodies: changing buffers for each body cost more than the coats.
 - From 14 blocks a shadow's pixels are twice as big, and dust and scratches are left out.
 - Plants bend within 16 blocks of the camera, at most 160 at a time.
+
+## Finer parts
+
+Sky, 27 Dec 2026: "why cant our creatures and parts look as good as the apexes?" The first parts of the answer are drawn by
+`tools/art/redesign/fine.py`: three mouths, the round eyes, two legs, horns, brow ridges, the back ridge, the cowl, the tail blade and
+five home bodies (`kit_home_stalker`, `_newt`, `_glypto`, `_critter`, `_tallneck`).
+
+- **Finer**: `"primordia:grain": 1.5` in a part's `geo.json` says its numbers count the sheet's pixels, at one and a half to a pixel of
+  the body. `GeoModel.Cube.size` is the size in the world and `px` the size on the sheet. A part without it is drawn as ever.
+- **Irises**: white in a mask is the iris, coloured by the creature's seed from those that stand out against its hide
+  (`PartArt.iris`). A pupil must stay `1E1B26` and its highlight `F0F0F0`: `LivingSkin` finds them by colour.
+- **Shadows** of reds, oranges and browns go to a deeper brown, not to wine (`Ramp`).
+- **Wild species** have their muzzle, legs and tail end sized to their body (`WildDesigns.fitted`), which changes no stat. Creatures
+  that are already in a world keep the shape they were made with.
+- After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.

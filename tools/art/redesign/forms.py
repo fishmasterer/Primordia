@@ -120,19 +120,6 @@ def eyes_turret():
 # ------------------------------------------------------------------------------------------------ head forms
 # Socket: on the head's surface. +Y outward, -Z toward the snout.
 
-def head_cowl():
-    """New. A cowl: a flat plate over the skull that is wider than the head and runs back over the neck in two narrowing
-    steps, with a raised rim. It makes a boxy head read as a broad, flat, streamlined one."""
-    p = Part("head_cowl")
-    p.box("socket", [-6, 0, -4], [12, 1, 6], sh(BASE, lambda f, x, y, fw, fh: grey(SHADOW, DETAIL) if f == "up" and x in (0, fw - 1) else None))
-    p.box("socket", [-5, 0, 1], [10, 1, 5], sh(BASE), rotation=[8, 0, 0], pivot=[0, 0, 1])
-    p.box("socket", [-3, 0, 5], [6, 1, 5], dark(BASE), rotation=[16, 0, 0], pivot=[0, 0, 5])
-    for s in (-1, 1):
-        p.box("socket", [s * 6 - 0.5, -3, -3], [1, 3, 4], dark(BASE))  # cheek fairing
-        p.box("socket", [s * 4.5 - 0.5, 1, 1], [1, 1, 6], sh(DETAIL), rotation=[10, s * 12, 0], pivot=[s * 4.5, 1, 1])  # rim
-    finish(p, "DETAIL", 0.3, "forms", 0.93, 0, False, view="head")
-
-
 def head_dome():
     """New. A bone dome: three stacked steps of thick skull with a ring of knobs round the back. A butting head."""
     p = Part("head_dome")
@@ -250,5 +237,5 @@ def torso_belly():
     finish(p, "BODY", 0.3, "forms", 0.45, 180, False, view="side")
 
 
-ALL = [eyes_slit, eyes_cluster, eyes_turret, head_cowl, head_dome, head_jowls, head_casque,
+ALL = [eyes_slit, eyes_cluster, eyes_turret, head_dome, head_jowls, head_casque,
        torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]
