@@ -39,7 +39,7 @@ import java.util.UUID;
  * spit but hits for the shooter's own damage, less the further it has flown, and never hits the shooter's own side.
  * Spit poisons, slows and knocks flyers down; acid leaves a pool where it lands ({@link AcidPools}). Like any
  * projectile it hits mobs in the air (phantoms, ghasts), presses buttons and lights up target blocks, and it
- * splashes out in water. Nothing homes: a sidestep dodges it. A player's fly further and faster
+ * goes on under water, where each block counts as two. Nothing homes: a sidestep dodges it. A player's fly further and faster
  * than a creature's ({@link FireRule}).
  */
 public class SpitGlob extends LlamaSpit implements ItemSupplier {
@@ -207,8 +207,29 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     /** Not the first of a burst: its shooter's part was already warm. */
     public boolean follows() { return follows; }
 
-    /** How far it has flown, blocks. */
-    public double flown() { return from == null ? 0 : from.distanceTo(position()); }
+    /** Blocks it has gone through water. */
+    private double wet;
+
+    /** How far it has flown, blocks: a block of water takes as much out of it as {@link Shot#WATER} of air. */
+    public double flown() { return from == null ? 0 : from.distanceTo(position()) + wet * (Shot.WATER - 1); }
+
+    /** Vanilla's spit is gone at the first drop of water; this one flies on, as {@code LlamaSpit} does in the air. */
+    private void fly() {
+        if (!level().getFluidState(blockPosition()).is(net.minecraft.tags.FluidTags.WATER)) {
+            super.tick();
+            return;
+        }
+        baseTick();
+        Vec3 v = getDeltaMovement();
+        HitResult hit = net.minecraft.world.entity.projectile.ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        hitTargetOrDeflectSelf(hit);
+        if (isRemoved()) return;
+        setPos(position().add(v));
+        wet += v.length();
+        updateRotation();
+        setDeltaMovement(v.scale(0.99));
+        applyGravity();
+    }
 
     @Override
     protected double getDefaultGravity() { return getType() == Primordia.BOLT.get() ? 0 : getType() == Primordia.QUILL.get() ? madeTier() > 0 ? 0 : 0.02 : Shot.GRAVITY; }
@@ -227,14 +248,14 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     @Override
     public void tick() {
         if (level().isClientSide && from == null) from = position(); // for the flash and the streak
-        super.tick();
+        fly();
         if (level().isClientSide || isRemoved()) return;
         if (from == null) from = position();
         if (rule != null) {
             if (tickCount >= FireRule.LIFE_TICKS || shot() != Shot.ACID && flown() > rule.reach()) discard();
         } else if (made != null) {
             if (tickCount >= FireRule.LIFE_TICKS || shot() != Shot.ACID && flown() > made.shooter().rule().reach()) discard();
-        } else if (tickCount >= Shot.LIFE_TICKS || (shot() == Shot.QUILLS || shot().fromSpace()) && from.distanceTo(position()) > shot().range + 2) discard();
+        } else if (tickCount >= Shot.LIFE_TICKS || (shot() == Shot.QUILLS || shot().fromSpace() || wet > 0) && flown() > shot().range + 2) discard();
     }
 
     @Override

@@ -287,7 +287,10 @@ public final class NestGoals {
         }
         if (s.is(net.minecraft.tags.BlockTags.CAVE_VINES)) drops = List.of(new ItemStack(Items.GLOW_BERRIES));
         if (tallPlant(s)) level.destroyBlock(p, false, c);
-        else if (s.is(Blocks.SEA_PICKLE)) {
+        else if (s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get())) {
+            drops = List.of(new ItemStack(dev.primordia.neoforge.wild.SeaMeals.SHELL_MEAT.get()));
+            dev.primordia.neoforge.wild.SeaMeals.ShellBed.open(level, p);
+        } else if (s.is(Blocks.SEA_PICKLE)) {
             drops = List.of(new ItemStack(Items.SEA_PICKLE));
             level.setBlock(p, s.setValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES, s.getValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES) - 1), Block.UPDATE_ALL);
         } else TribeGoals.harvest(level, p, s, c);

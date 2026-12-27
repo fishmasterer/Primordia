@@ -556,8 +556,11 @@ public final class GarrisonGameTests {
         Place at = place(helper, "Spoilwick", 0, 0);
         UUID foes = meet(helper, at, 12, 40, 600);
         var server = at.p.server;
-        dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(Presets.ALL.get("starter").apply(UUID.randomUUID()),
-                dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+        // A body for every kind of weapon: whichever the battle leaves can be put on.
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        for (String part : List.of("arm_claw", "detail_tail_club", "acid_sac")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:" + part).orElseThrow());
+        helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)).size() == dev.primordia.core.weapon.Piece.Family.values().length, "It can wear every kind");
+        dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(body));
         FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
                 theirs = dev.primordia.neoforge.civ.field.Meetings.forTestsFoes(server, foes).orElseThrow();
         List<Captured.Down> down = new ArrayList<>();

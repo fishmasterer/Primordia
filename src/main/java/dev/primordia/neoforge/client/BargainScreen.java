@@ -82,7 +82,7 @@ public final class BargainScreen extends Screen {
     }
 
     private CityGoods.Good good(BargainPayload.Row r) {
-        return new CityGoods.Good(r.item(), r.stock(), r.need(), r.usual(), deal.markUp());
+        return new CityGoods.Good(r.item(), r.stock(), r.supply(), r.need(), r.usual(), deal.markUp());
     }
 
     /** The most of something a side can put down. */

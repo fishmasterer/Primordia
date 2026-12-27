@@ -320,7 +320,7 @@ public final class Storm {
         if (s.phase == SiegeRules.Phase.DECLARED) return new Bar("in camp (sound the assault at the War Banner)", 1);
         int left = AssaultRules.left(s.assault);
         String time = ", " + (left >= SiegeRules.MINUTE ? left / SiegeRules.MINUTE + " min" : left / SiegeRules.SECOND + " s") + " left";
-        if (g.walled() && !Sieges.anyOpen(s.open)) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, time);
+        if (g.walled() && !s.wayIn()) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, time);
         if (g.innerWall(c) && !Sieges.anyOpen(n.innerOpen)) return gate("inner gate", n.inner, true, time);
         if (n.wave == null) return new Bar("go to the square" + time, s.meter);
         StringBuilder b = new StringBuilder("wave " + n.wave.number + " of " + AssaultRules.WAVES + ", " + standing(level, n.wave).size() + " still up");

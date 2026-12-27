@@ -226,6 +226,13 @@ public class InteriorGameTests {
             ShipEntity s = y.ship;
             var server = p.server;
             s.forTestsLanded();
+            // The doorway lies beyond the test's own floor, where an earlier test's building may still stand (see TownGameTests.plotGround).
+            ShipDoor.Frame way = Doorways.forTestsHull(s);
+            BlockPos before = BlockPos.containing(way.at(2, 0, 0)[0], way.y() + 0.01, way.at(2, 0, 0)[2]);
+            for (BlockPos b : BlockPos.betweenClosed(before.offset(-4, 0, -4), before.offset(4, 3, 4))) {
+                var there = y.level.getBlockState(b);
+                if (!there.isAir() && !there.is(Blocks.BARRIER) && !there.is(Primordia.TOWN_HALL.get())) y.level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
             helper.assertTrue(Interiors.doorState(s).open(), "A ship that stands with its ramp down has an open door: " + Interiors.doorState(s));
             helper.assertTrue(Interiors.enter(p, s) && Interiors.leave(p, false), "Its rooms are there");
             int plot = record(p).plot();
