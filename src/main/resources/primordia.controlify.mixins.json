@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.primordia.neoforge.mixin.controlify",
+  "plugin": "dev.primordia.neoforge.mixin.controlify.WithControlify",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ControlifyMixin",
+    "KeyMappingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

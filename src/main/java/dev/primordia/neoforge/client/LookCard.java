@@ -8,7 +8,6 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -117,19 +116,19 @@ public final class LookCard {
                 if (!seasoned.isEmpty()) lines.add(Component.translatable("primordia.look.seasoned", String.join(", ", seasoned.stream().map(dev.primordia.neoforge.client.ui.WorkPips::name).toList()))
                         .withStyle(st -> st.withColor(dev.primordia.neoforge.client.ui.WorkPips.ON & 0xFFFFFF)));
                 // What it does by itself in your pack: always on your own, and on Shift for one you might befriend.
-                if (c.isTame() && c.isOwnedBy(mc.player) && c.order().inPack() || !c.isTame() && Screen.hasShiftDown())
+                if (c.isTame() && c.isOwnedBy(mc.player) && c.order().inPack() || !c.isTame() && PadKeys.details())
                     c.genome().map(b -> dev.primordia.core.companion.FieldSkills.of(dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.client.ui.WorkPips.of(b), seasoned), seasoned))
                             .filter(s -> !s.none()).ifPresent(s -> lines.add(Component.translatable("primordia.look.field",
                                     Component.translatable("primordia.look.field." + s.role())).withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF))));
             }
             StatusBoard.Entry status = c.status();
             if (!status.isNone()) lines.add(statusLine(status));
-            if (Screen.hasShiftDown()) {
+            if (PadKeys.details()) {
                 lines.add(Component.translatable("primordia.look.health", Math.round(c.getHealth()), Math.round(c.getMaxHealth())));
                 lines.add(Component.translatable("primordia.look.growth", Math.round(c.growth() * 100)));
                 if (c.training() > 0) lines.add(Component.translatable("primordia.look.training", c.training()));
             } else {
-                lines.add(Component.translatable("primordia.look.more").withStyle(s -> s.withColor(Tidepool.FAINT & 0xFFFFFF)));
+                lines.add(Component.translatable(EvadeClient.onController.getAsBoolean() ? "primordia.look.more_pad" : "primordia.look.more").withStyle(s -> s.withColor(Tidepool.FAINT & 0xFFFFFF)));
             }
         } else {
             return;
@@ -138,7 +137,7 @@ public final class LookCard {
             narrated = shown;
             StringBuilder said = new StringBuilder(title.getString());
             for (Component line : lines) // everything but the "Shift: more" hint
-                if (!(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("primordia.look.more")))
+                if (!(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().startsWith("primordia.look.more")))
                     said.append(". ").append(line.getString());
             if (!good.isEmpty()) said.append(". ").append(Tidepool.tr("work.good_at")).append(": ").append(dev.primordia.neoforge.client.ui.WorkPips.words(good));
             if (mc.getNarrator().isActive() && narration.shouldSay(said.toString(), now))
@@ -196,7 +195,7 @@ public final class LookCard {
         var body = c.genome().get();
         var word = dev.primordia.core.companion.Might.word(dev.primordia.core.part.StatCalculator.profile(body, parts));
         lines.add(Component.translatable("primordia.look.might", known.might(), Component.translatable("primordia.look.fights." + word.id())).withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF)));
-        if (Screen.hasShiftDown()) {
+        if (PadKeys.details()) {
             var top = dev.primordia.core.companion.Might.topParts(body, parts, 2).stream().map(JournalScreen::partName).toList();
             if (!top.isEmpty()) lines.add(Component.translatable("primordia.look.might_from", String.join(", ", top)));
         }

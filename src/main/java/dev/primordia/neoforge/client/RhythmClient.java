@@ -280,8 +280,7 @@ public final class RhythmClient {
     }
 
     private static String keyName(int i) {
-        String s = PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString();
-        return s.length() <= 2 ? s.toUpperCase(java.util.Locale.ROOT) : s.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        return PadKeys.cap(PlayerFormClient.ABILITY[i]).toUpperCase(java.util.Locale.ROOT);
     }
 
     private static ItemStack icon(int lane) {

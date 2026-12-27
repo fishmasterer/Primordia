@@ -4,20 +4,53 @@ import dev.isxander.controlify.bindings.ControlifyBindings;
 import dev.isxander.controlify.controller.ControllerEntity;
 import dev.isxander.controlify.screenop.ScreenProcessor;
 import dev.isxander.controlify.utils.HoldRepeatHelper;
+import dev.isxander.controlify.virtualmouse.VirtualMouseHandler;
 import dev.primordia.neoforge.client.JournalScreen;
 import org.lwjgl.glfw.GLFW;
 
 /**
  * The journal is driven by keys (Up/Down pick a row, Tab changes tab, Page Up/Down turn the entry's page), so a controller
- * just presses those: left stick or d-pad up/down for rows, bumpers for tabs, right stick to turn the page. A is a no-op
- * and B closes, as on any screen.
+ * just presses those: left stick or d-pad up/down for rows, bumpers for tabs, right stick to turn the page. A opens
+ * the search result or chapter, or presses the page's main button; X types, in the search box or your note. B closes, as on
+ * any screen, and View brings the pointer for the rest.
  */
 final class JournalScreenProcessor extends ScreenProcessor<JournalScreen> {
     private final HoldRepeatHelper rows = new HoldRepeatHelper(10, 3);
     private final HoldRepeatHelper page = new HoldRepeatHelper(6, 2);
+    private boolean typing;
 
     JournalScreenProcessor(JournalScreen screen) {
         super(screen);
+    }
+
+    @Override
+    public void onControllerUpdate(ControllerEntity controller) {
+        if (typing) { // this runs again only once the keys on the screen are gone
+            typing = false;
+            screen.padTyped();
+        }
+        super.onControllerUpdate(controller);
+    }
+
+    private void type(ControllerEntity controller) {
+        if (!PadTyping.allowed(controller)) return;
+        typing = true;
+        PadTyping.open(screen);
+    }
+
+    @Override
+    protected boolean handleComponentButtonOverride(ControllerEntity controller) {
+        if (ControlifyBindings.GUI_ABSTRACT_ACTION_1.on(controller).justPressed() && PadTyping.allowed(controller) && screen.padType()) {
+            type(controller);
+            return true;
+        }
+        return ControlifyBindings.GUI_PRESS.on(controller).justPressed() && screen.padPress() || super.handleComponentButtonOverride(controller);
+    }
+
+    @Override
+    protected void handleScreenVMouse(ControllerEntity controller, VirtualMouseHandler pointer) {
+        super.handleScreenVMouse(controller, pointer);
+        if (PadTyping.clicked(controller) && minecraft.screen == screen && screen.padTypes(PadTyping.mouseX(), PadTyping.mouseY())) type(controller);
     }
 
     @Override
