@@ -47,11 +47,11 @@ final class EditorDragTests {
     /** A body whose shoulders are drawn, worn by the peoples of other planets (the species maker edits them). */
     private static final String WITH_SHOULDERS = "primordia:kit_ape";
 
-    private static PartLookup parts;
+    static PartLookup parts;
     private static ArtLookup art;
 
     /** One creature as the editor draws it. */
-    private record Shown(Genome g, List<Vec3> spine, BodyMesher.Built drawn, int body, Img atlas) {
+    record Shown(Genome g, List<Vec3> spine, BodyMesher.Built drawn, int body, Img atlas) {
         static Shown of(Genome g) {
             CreatureRig rig = new CreatureRig(g, parts);
             CreatureLook look = CreatureLook.build(g, parts, rig, art);

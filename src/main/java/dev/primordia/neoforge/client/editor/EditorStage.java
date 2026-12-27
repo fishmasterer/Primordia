@@ -8,7 +8,9 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.primordia.core.anim.EditorPops;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.PracticeDummy;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.diorama.Backdrop;
 import dev.primordia.core.diorama.Daylight;
@@ -55,7 +57,8 @@ import java.util.Map;
  * game's own lighting is not used at all. What to draw comes from {@code core.diorama}; this turns it into triangles.
  */
 final class EditorStage {
-    private static final ResourceLocation SKY = at("editor_sky"), LAND = at("editor_skyline"), SHADOW = at("editor_shadow"), HALO = at("editor_halo");
+    private static final ResourceLocation SKY = at("editor_sky"), LAND = at("editor_skyline"), SHADOW = at("editor_shadow"), HALO = at("editor_halo"),
+            RING = at("editor_ring"), WASH = at("editor_wash");
     /** No tint. */
     private static final int WHITE = 0xFFFFFF;
 
@@ -82,7 +85,7 @@ final class EditorStage {
     private List<Corner> ground = List.of();
     private List<Baked> props = List.of();
     private GroundShadow shadow;
-    private DynamicTexture shadowTexture, skyTexture, landTexture, haloTexture;
+    private DynamicTexture shadowTexture, skyTexture, landTexture, haloTexture, ringTexture, washTexture;
     private Daylight painted;
     /** Whether the slice was laid for the test pen, and how far that one reaches: past every corner the creature can walk to. */
     private boolean forPen;
@@ -125,7 +128,7 @@ final class EditorStage {
      * @param atX   how far the creature has walked from the middle of the slice, with {@code atZ}, in the test {@code pen}
      */
     void draw(GuiGraphics g, int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, boolean pen, double atX, double atZ, Daylight hour,
-              List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, double time) {
+              List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, double time, PracticeDummy dummy) {
         g.flush();
         double x = pen ? atX : 0, z = pen ? atZ : 0;
         // The skyline stands on the far edge of the slice, however near the creature is.
@@ -153,8 +156,9 @@ final class EditorStage {
                 double k = Diorama.shown(px * near.x() + pz * near.z(), px * right.x() + pz * right.z(), p.prop.tall(), pitch, size / 2);
                 if (pen && p.prop.tall() <= 2) k = 1; // it can be stood on, so it has to be seen
                 if (k <= 0) continue;
-                for (Corner c : p.corners) put(b, view, c, -x, -z, (float) k, light, glows);
-                for (OrientedBox o : p.boxes) cast.add(new OrientedBox(new Vec3(o.center().x() - x, o.center().y() * k, o.center().z() - z), o.ax(), o.ay(), o.az(), o.hx(), o.hy() * k, o.hz(), o.paint()));
+                boolean leans = p.prop == slice.dummy() && dummy != null && dummy.lean() != 0;
+                for (Corner c : p.corners) put(b, view, leans ? leant(c, p.prop, dummy) : c, -x, -z, (float) k, light, glows);
+                if (!leans) for (OrientedBox o : p.boxes) cast.add(new OrientedBox(new Vec3(o.center().x() - x, o.center().y() * k, o.center().z() - z), o.ax(), o.ay(), o.az(), o.hx(), o.hy() * k, o.hz(), o.paint()));
             }
             end(b);
             shade(view, cast, Stage.sun(right, near), light, x, z);
@@ -168,6 +172,16 @@ final class EditorStage {
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
     }
+
+    /** The dummy's corner as it leans, turning about its foot on the side it leans to. */
+    private static Corner leant(Corner c, Diorama.Prop p, PracticeDummy dummy) {
+        double a = dummy.lean(), dx = Math.sin(dummy.away()), dz = Math.cos(dummy.away()), foot = Math.signum(a) * 0.5;
+        double along = (c.x - p.x()) * dx + (c.z - p.z()) * dz, off = along - foot, to = foot + off * Math.cos(a) + c.y * Math.sin(a);
+        return new Corner((float) (c.x + (to - along) * dx), (float) (c.y * Math.cos(a) - off * Math.sin(a)), (float) (c.z + (to - along) * dz), c.u, c.v, c.shade, c.tint);
+    }
+
+    /** Where the dummy's head is, or null when there is none. */
+    Vec3 dummyHead() { return slice == null || slice.dummy() == null ? null : new Vec3(slice.dummy().x(), 2.3, slice.dummy().z()); }
 
     /** How high a body stands at a place in the test pen. */
     double floor(double x, double z) { return slice == null || !forPen ? 0 : slice.floor(x, z); }
@@ -216,7 +230,7 @@ final class EditorStage {
     private void lay(int radius, boolean pen) {
         if (slice != null && forPen == pen && slice.radius() >= radius) return;
         forPen = pen;
-        slice = Diorama.of(setting, cover, radius, seed);
+        slice = Diorama.of(setting, cover, radius, seed, pen);
         ground = bakeSides(slice.ground());
         props = new ArrayList<>();
         for (Diorama.Prop p : slice.props()) {
@@ -453,7 +467,10 @@ final class EditorStage {
     }
 
     /** Round lights facing the viewer: x, y, z, half their width in blocks, red, green, blue and strength. */
-    private void spots(Matrix4f view, float scale, List<float[]> spots, float nearer) {
+    private void spots(Matrix4f view, float scale, List<float[]> spots, float nearer) { spots(view, scale, spots, nearer, true); }
+
+    /** @param add whether they are light, added to what is behind, or colour laid over it */
+    private void spots(Matrix4f view, float scale, List<float[]> spots, float nearer, boolean add) {
         if (haloTexture == null) {
             Img soft = new Img(32, 32);
             for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
@@ -463,7 +480,8 @@ final class EditorStage {
             haloTexture = upload(HALO, null, soft);
         }
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        if (add) RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        else RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, HALO);
@@ -483,6 +501,105 @@ final class EditorStage {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
+    }
+
+    /** Soft specks in the air, each in its own colour: puffs of paint. Only where nothing hides them. */
+    void specks(Matrix4f view, float scale, List<EditorPops.Speck> specks) {
+        if (specks.isEmpty()) return;
+        List<float[]> out = new ArrayList<>();
+        for (var s : specks) out.add(new float[]{(float) s.at().x(), (float) s.at().y(), (float) s.at().z(), (float) s.half(), (s.rgb() >> 16 & 255) / 255f, (s.rgb() >> 8 & 255) / 255f, (s.rgb() & 255) / 255f, (float) s.alpha()});
+        RenderSystem.enableDepthTest();
+        spots(view, scale, out, 0.3f, false);
+        RenderSystem.disableBlend();
+    }
+
+    /** Lights over the whole screen, by its own coordinates. */
+    void lights(List<float[]> spots) {
+        RenderSystem.disableDepthTest();
+        spots(new Matrix4f(), 1, spots, 0, true);
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+    }
+
+    /** Parts that have come off, in the colours of the creature they were on. */
+    void parts(Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, Daylight hour) {
+        Vec3 right = row(view, 0, 1), near = right.cross(Vec3.UP).normalize();
+        if (near.dot(row(view, 2, 1)) < 0) near = near.scale(-1);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableCull();
+        creature(view, boxes, look, genome, StageLight.of(setting, hour), List.of(), right, near);
+        RenderSystem.enableCull();
+    }
+
+    /**
+     * Where a dragged part will sit: a soft ring on the body at each of its places, and its twin seen through the body. Draws over
+     * everything there is, so it comes last.
+     *
+     * @param places where each copy is mounted, which way is out of the body there and how wide the ring is
+     */
+    void places(Matrix4f view, List<Place> places, List<OrientedBox> twin, CreatureLooks.Entry look, Genome genome) {
+        RenderSystem.clear(256, Minecraft.ON_OSX);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableCull();
+        if (!twin.isEmpty()) {
+            // Its nearest sides first, unseen, so that what is behind them doesn't show through.
+            RenderSystem.colorMask(false, false, false, false);
+            flatCreature(view, twin, look, genome, 0xFFFFFFFF);
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            flatCreature(view, twin, look, genome, 0x70D8F4FF);
+        }
+        if (ringTexture == null) {
+            Img ring = new Img(64, 64);
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+                double d = Math.hypot(x - 31.5, y - 31.5) / 32, on = Math.exp(-Math.pow((d - 0.74) / 0.075, 2)) + 0.45 * Math.exp(-Math.pow((d - 0.74) / 0.2, 2));
+                ring.set(x, y, (int) (Math.min(1, on) * (d > 1 ? 0 : 1) * 255) << 24 | WHITE);
+            }
+            ringTexture = upload(RING, null, ring);
+        }
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, RING);
+        BufferBuilder b = begin();
+        for (Place p : places) {
+            Vec3 a = p.out.cross(Math.abs(p.out.y()) > 0.9 ? new Vec3(1, 0, 0) : Vec3.UP).normalize().scale(p.wide), c = p.out.cross(a.normalize()).normalize().scale(p.wide);
+            int colour = p.hidden ? 0x70D8F4FF : 0xF0FFE0A0;
+            Vec3[] q = {p.at.sub(a).sub(c), p.at.sub(a).add(c), p.at.add(a).add(c), p.at.add(a).sub(c)};
+            for (int i = 0; i < 4; i++) b.addVertex(view, (float) q[i].x(), (float) q[i].y(), (float) q[i].z()).setUv(i / 2, i == 1 || i == 2 ? 1 : 0).setColor(colour);
+        }
+        end(b);
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+    }
+
+    /** One place a dragged part sits; {@code hidden} on the far side of the body. */
+    record Place(Vec3 at, Vec3 out, double wide, boolean hidden) {}
+
+    /** Boxes in the creature's own colours with no light on them, all tinted alike. */
+    private static void flatCreature(Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, int tint) {
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        for (int pass = 0; pass < 2; pass++) {
+            BufferBuilder b = begin();
+            for (OrientedBox box : boxes) {
+                if (box.skin() == null != (pass == 0)) continue;
+                int colour = pass == 0 ? times(tint, CreatureRenderer.colour(genome, box.paint()) & WHITE) : tint;
+                for (int f = 0; f < 6; f++) for (int k = 0; k < 4; k++) corner(b, view, box, f, OrientedBox.FACES.get(f)[k], k, look, colour);
+            }
+            RenderSystem.setShaderTexture(0, pass == 0 ? CreatureRenderer.SKIN : look.atlas());
+            end(b);
+        }
+    }
+
+    /** A skin that is on no creature yet, such as paint half way over: the look with it on. */
+    CreatureLooks.Entry wearing(CreatureLooks.Entry look, Img skin) {
+        washTexture = upload(WASH, washTexture, skin);
+        return new CreatureLooks.Entry(look.look(), WASH, look.glow(), look.width(), look.height());
     }
 
     // ---- drawing helpers ---------------------------------------------------------------------------------------
@@ -516,8 +633,8 @@ final class EditorStage {
 
     void close() {
         var textures = Minecraft.getInstance().getTextureManager();
-        for (ResourceLocation r : List.of(SKY, LAND, SHADOW, HALO)) textures.release(r);
-        skyTexture = landTexture = shadowTexture = haloTexture = null;
+        for (ResourceLocation r : List.of(SKY, LAND, SHADOW, HALO, RING, WASH)) textures.release(r);
+        skyTexture = landTexture = shadowTexture = haloTexture = ringTexture = washTexture = null;
         shadow = null;
         painted = null;
     }
