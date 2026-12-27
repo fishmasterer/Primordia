@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "full=true": {
+      "model": "primordia:block/grub_nest"
+    },
+    "full=false": {
+      "model": "primordia:block/grub_nest_open"
+    }
+  }
+}
