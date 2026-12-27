@@ -62,7 +62,9 @@ final class TownSheetShots {
             new Shot("small-town", mc -> TownSheetScreen.show("town")),
             new Shot("small-held", mc -> city(mc, 0)),
             new Shot("large-food", mc -> { size(mc, 1600, 900, 2); open(mc); TownSheetScreen.show(Kind.FOOD.name()); }),
-            new Shot("large-town", mc -> TownSheetScreen.show("town")));
+            new Shot("large-town", mc -> TownSheetScreen.show("town")),
+            new Shot("recap", mc -> mc.setScreen(null)), // the stage's card has waited for the screens to close
+            new Shot("recap-2", mc -> { }));
 
     /** Runs the scene; true once it is over. */
     static boolean run(Minecraft mc, int tick) {

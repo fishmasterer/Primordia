@@ -26,7 +26,7 @@ public final class RecapCard {
     /** On entering Voyage the card shows the philosophy the four earlier stages made instead of a mark. */
     private static Philosophy philosophy;
     private static String detail = "";
-    private static long shownAt;
+    private static long shownAt, drawnAt;
 
     public static void show(String markName, String how) {
         philosophy = null;
@@ -45,20 +45,32 @@ public final class RecapCard {
         shownAt = net.minecraft.Util.getMillis();
     }
 
+    /** Whether the card is up: the goal lines leave it the top of the screen. */
+    static boolean showing() {
+        return (mark != null || philosophy != null) && net.minecraft.Util.getMillis() - shownAt <= SHOW_MS;
+    }
+
     public static void render(GuiGraphics g, Minecraft mc) {
         if (mark == null && philosophy == null) return;
-        long age = net.minecraft.Util.getMillis() - shownAt;
+        long now = net.minecraft.Util.getMillis(), last = Math.max(shownAt, drawnAt);
+        drawnAt = now;
+        if (Hud.covered(mc)) { // it waits for an open screen to close, so it isn't missed
+            shownAt += now - last;
+            return;
+        }
+        long age = now - shownAt;
         if (age > SHOW_MS) {
             mark = null;
             philosophy = null;
             return;
         }
         var font = Tidepool.font();
-        int x = (mc.getWindow().getGuiScaledWidth() - W) / 2, y = 34;
+        int x = (mc.getWindow().getGuiScaledWidth() - W) / 2, y = Math.max(34, Hud.cardTop());
         // Slide in from above, fade by sliding back out.
         if (age < FADE_MS) y -= (int) ((FADE_MS - age) * (H + 34) / FADE_MS);
         else if (age > SHOW_MS - FADE_MS) y -= (int) ((age - (SHOW_MS - FADE_MS)) * (H + 34) / FADE_MS);
         T.card(g, x, y, W, H);
+        Hud.takeTop(y + H);
         String title = philosophy != null ? Tidepool.tr("recap.philosophy")
                 : Tidepool.tr("recap.title", Stage.byId(mark.stage).map(Stage::title).orElse(mark.stage));
         String name = philosophy != null ? Tidepool.tr("philosophy." + philosophy.id()) : mark.displayName;
