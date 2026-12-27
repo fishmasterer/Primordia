@@ -102,6 +102,14 @@ public final class Blueprints {
         if (id != null && id.startsWith(dev.primordia.core.civ.OwnPlan.PREFIX)) return Optional.ofNullable(OWN.get(id));
         if (dev.primordia.core.tribe.HutRoom.isRoom(id)) return dev.primordia.core.tribe.HutRoom.blueprint(id);
         Optional<Blueprint> known = REGISTRY.get(id);
+        Optional<dev.primordia.core.tribe.HutKind> reef = known.isPresent() ? Optional.empty() : dev.primordia.core.tribe.ReefHut.kind(id);
+        if (reef.isPresent()) {
+            Optional<Blueprint> land = REGISTRY.get(reef.get().blueprint());
+            if (land.isEmpty()) return land;
+            Raised r = RAISED.get(id);
+            if (r == null || r.base() != land.get()) RAISED.put(id, r = new Raised(land.get(), dev.primordia.core.tribe.ReefHut.of(reef.get(), land.get())));
+            return Optional.of(r.made());
+        }
         if (known.isPresent() || id == null || !id.startsWith(dev.primordia.core.civ.TownForms.PREFIX)) return known;
         Optional<Blueprint> made = FORMS.get(id);
         if (made == null) {

@@ -108,7 +108,7 @@ on meanwhile, the player stays where they are, and being hit closes the page.
 - Raids come by the way in: through open water to a Reef Nest, only by kinds that swim, with two Drowned at night; along the
   caves to a Den. With no way in, no raid.
 - An owner without a dry spot by a Reef Nest comes back in the water beside it.
-- A tribe can't be founded on the seabed yet (`Founding.Refusal.SEABED`). Water tribes come after sea and cave life.
+- A tribe can be founded at a Reef Nest by a body that breathes there ([low-tribes.md](low-tribes.md)).
 
 ## Needs, goals and looks
 

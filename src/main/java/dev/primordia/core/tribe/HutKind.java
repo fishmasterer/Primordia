@@ -124,8 +124,12 @@ public enum HutKind {
         };
     }
 
+    /** The style every hut of a camp on the sea floor is built in, whichever the chief picked. */
+    public static final int REEF = 9;
+
     /** Style {@code i}, the first one when out of range. */
     public Style style(int i) {
+        if (i == REEF && ReefHut.may(this)) return new Style(ReefHut.id(this), "Reef");
         List<Style> all = styles();
         return i >= 0 && i < all.size() ? all.get(i) : all.get(0);
     }

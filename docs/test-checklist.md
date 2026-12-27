@@ -330,6 +330,19 @@ A free tribe that lives on the sea floor, and one that lives in the caves.
 - [ ] Press Meeting Stones. By day, right-click who stands in the pool.
   - **Should happen:** One of the tribe trades with you, and a message says where its camp lies.
 
+### Your tribe in the sea
+
+A tribe of your own on the sea floor.
+
+**Set it up:** A creature body with no tribe yet. Press Your own tribe first.
+
+- [ ] Press Your own tribe. Look round.
+  - **Should happen:** You stand by a Totem on a Reef Nest. Your body has Gill slits and your first kin hatch and swim.
+- [ ] Look beside the Totem.
+  - **Should happen:** A warm vent stands where a camp on land has its fire.
+- [ ] Use the Totem, open Huts and plan a Den.
+  - **Should happen:** Builders raise it of coral and shell, full of water. There is no Smoke Rack in the list.
+
 ### Wild events
 
 The shows the wild puts on: hunters, falling stars, a ship that takes a creature.

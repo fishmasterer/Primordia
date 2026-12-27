@@ -112,7 +112,7 @@ public final class WorkGoals {
                     for (int i = 0; i < h && room; i++) {
                         BlockPos b = feet.above(i);
                         room = !b.equals(target) && level.getBlockState(b).getCollisionShape(level, b).isEmpty()
-                                && level.getFluidState(b).isEmpty();
+                                && (level.getFluidState(b).isEmpty() || c.livesInWater() && level.getFluidState(b).is(net.minecraft.tags.FluidTags.WATER));
                     }
                     if (!room) continue;
                     double d = feet.distToCenterSqr(c.position());

@@ -71,14 +71,31 @@ public final class CampGround {
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, totem.getX(), totem.getZ()) > top;
     }
 
-    /** Room for a member to stand: feet and head clear and dry, on something solid. A wooden door counts as open. */
-    static boolean standable(Level level, BlockPos p) {
-        return clear(level, p) && clear(level, p.above()) && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty();
+    /**
+     * Whether a camp's post, fire or hut stands in the sea: water over it, or round it at the height of a head. There water
+     * is as good as air to its people. A Totem on a shore with its foot in a pond is on land.
+     */
+    public static boolean wet(Level level, BlockPos p) {
+        if (level.getFluidState(p.above(TOTEM_HEIGHT)).is(FluidTags.WATER)) return true;
+        int n = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getFluidState(p.relative(d).above()).is(FluidTags.WATER)) n++;
+        return n > 1;
     }
 
-    static boolean clear(Level level, BlockPos p) {
+    /** Room for a member to stand: feet and head clear and dry, on something solid. A wooden door counts as open. */
+    static boolean standable(Level level, BlockPos p) { return standable(level, p, false); }
+
+    /** The same for one who breathes water when {@code wet}: it may be all water. Not on a vent, which burns. */
+    static boolean standable(Level level, BlockPos p, boolean wet) {
+        BlockState under = level.getBlockState(p.below());
+        return clear(level, p, wet) && clear(level, p.above(), wet) && !under.getCollisionShape(level, p.below()).isEmpty() && !(wet && under.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK));
+    }
+
+    static boolean clear(Level level, BlockPos p) { return clear(level, p, false); }
+
+    static boolean clear(Level level, BlockPos p, boolean wet) {
         BlockState s = level.getBlockState(p);
-        if (!s.getFluidState().isEmpty() || s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES)) return false;
+        if (!s.getFluidState().isEmpty() && !(wet && s.getFluidState().is(FluidTags.WATER)) || s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES)) return false;
         return s.is(BlockTags.MOB_INTERACTABLE_DOORS) || s.getCollisionShape(level, p).isEmpty();
     }
 
@@ -97,13 +114,14 @@ public final class CampGround {
         Map<BlockPos, List<BlockPos>> into = new HashMap<>(); // from where each spot is stepped onto
         boolean drops = false;
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        boolean wet = wet(level, from);
         // From the post or fire itself: the ground right beside it, a step up or down.
         for (int r = 0; r <= 2 && open.isEmpty(); r++)
             for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                 for (int dy : new int[]{0, -1, 1, -2, -3}) {
                     BlockPos p = from.offset(dx, dy, dz);
-                    if (!level.isLoaded(p) || !standable(level, p)) continue;
+                    if (!level.isLoaded(p) || !standable(level, p, wet)) continue;
                     if (seen.add(p)) open.add(p);
                     break;
                 }
@@ -113,7 +131,7 @@ public final class CampGround {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos side = at.relative(d);
                 if (Math.abs(side.getX() - from.getX()) > radius || Math.abs(side.getZ() - from.getZ()) > radius || !level.isLoaded(side)) continue;
-                BlockPos next = step(level, at, side);
+                BlockPos next = step(level, at, side, wet);
                 if (next == null || !doors && level.getBlockState(next).is(BlockTags.MOB_INTERACTABLE_DOORS)) continue;
                 into.computeIfAbsent(next, k -> new ArrayList<>(4)).add(at);
                 drops |= next.getY() < at.getY() - 1;
@@ -136,13 +154,13 @@ public final class CampGround {
         return out;
     }
 
-    private static BlockPos step(Level level, BlockPos at, BlockPos side) {
-        if (!clear(level, side)) return clear(level, at.above(2)) && standable(level, side.above()) ? side.above() : null;
-        if (!clear(level, side.above())) return null;
+    private static BlockPos step(Level level, BlockPos at, BlockPos side, boolean wet) {
+        if (!clear(level, side, wet)) return clear(level, at.above(2), wet) && standable(level, side.above(), wet) ? side.above() : null;
+        if (!clear(level, side.above(), wet)) return null;
         for (int drop = 0; drop <= MAX_DROP; drop++) {
             BlockPos p = side.below(drop);
-            if (drop > 0 && !clear(level, p)) return null;
-            if (standable(level, p)) return p;
+            if (drop > 0 && !clear(level, p, wet)) return null;
+            if (standable(level, p, wet)) return p;
         }
         return null;
     }
