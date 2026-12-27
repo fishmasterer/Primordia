@@ -24,7 +24,7 @@ code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`),
 
 ## What a player sees
 
-One bar for each city, on the Atlas card, the Towns menu and its list (`client/ui/CityBar`). The way the town is furthest
+One bar for each city, on the Atlas, the Towns menu and its list (`client/ui/CityBar`). The way the town is furthest
 along fills it in its path's colour (Trade blue, Influence green, Force red), and the other two are marks on it. They are
 not stacked, since they never add up. Where a cap holds, the rest of the bar is shaded. Hovering it gives the three
 numbers and why it stops. For a city the town holds the same bar is its loyalty. The relation is a face with its band

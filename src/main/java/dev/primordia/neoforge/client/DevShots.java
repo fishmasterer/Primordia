@@ -89,6 +89,9 @@ public final class DevShots {
     static final boolean SKY = "sky".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=atlas}: the Atlas of a new town in natural land ({@link AtlasShots}). */
     static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=screens}: the town sheet, the Party screen and the Atlas, one after another in one world of natural land. */
+    static final boolean SCREENS = "screens".equals(System.getProperty("primordia.shots"));
+    private static int screen, screenFrom;
     /** {@code -Pshots=planner}: the town planner over a made-up town, from the title screen ({@link PlannerShots}). */
     static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lords}: lords and rulers in their cloaks, and what those cost ({@link LordShots}). */
@@ -214,7 +217,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE || BELOW ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || SCREENS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE || BELOW ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -223,13 +226,25 @@ public final class DevShots {
             return;
         }
         if (ATLAS) {
-            if (mc.player != null && mc.level != null) AtlasShots.tick(mc);
+            if (mc.player != null && mc.level != null && AtlasShots.run(mc, ++tick)) mc.stop();
             return;
         }
         // Once the scenes start, keep counting while our own screens are open.
         if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
+        if (SCREENS) {
+            int t = tick - screenFrom;
+            if (switch (screen) { case 0 -> TownSheetShots.run(mc, t); case 1 -> PartyShots.run(mc, t); default -> AtlasShots.run(mc, t); }) {
+                LOG.info("Shots: part {} of 3 is over", screen + 1);
+                if (++screen == 3) mc.stop();
+                else {
+                    mc.setScreen(null);
+                    screenFrom = tick + 1;
+                }
+            }
+            return;
+        }
         if (AIR) {
             AirShots.tick(mc, tick);
             return;

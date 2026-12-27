@@ -5,7 +5,7 @@ Influence wins rival cities without entering them: they come to you. It follows
 capped like visible citizens). Code: `core/civ/influence/InfluenceRules` (numbers, tested by `./gradlew influenceTests`)
 and `neoforge/civ/influence` (`Influence`, `Visitors`, `Festivals`, `InfluenceData`). Every change goes
 through the shared hook `RivalCities.addLoyalty`, tagged MONUMENT, VISITOR, FEAST, SONG or PUSHBACK, so each city's
-trait likes or resists it as the Atlas card says. At a city you don't hold they fill its Influence bar and no other
+trait likes or resists it as the Atlas says. At a city you don't hold they fill its Influence bar and no other
 ([city-bars.md](city-bars.md)); at one you hold they move its loyalty. Progress shows on the card's Influence line.
 
 ## Renown

@@ -105,6 +105,7 @@ public class AtlasScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof AtlasScreen s) {
             s.take(msg);
+            s.widen();
             if (msg.onWar()) s.show = Show.WAR;
             s.rebuildWidgets();
         } else mc.setScreen(new AtlasScreen(msg));
@@ -298,6 +299,17 @@ public class AtlasScreen extends Screen {
         boolean whole = all <= 2600;
         x = toX = whole ? (x0 + x1) / 2 : atlas.hallX();
         z = toZ = whole ? (z0 + z1) / 2 : atlas.hallZ();
+    }
+
+    /** After news: how far off one can go now, with the view left where it is. */
+    private void widen() {
+        double atX = x, atZ = z, goX = toX, goZ = toZ, goFar = toFar;
+        fit();
+        x = atX;
+        z = atZ;
+        toX = goX;
+        toZ = goZ;
+        toFar = Math.min(widest, goFar);
     }
 
     /** The view never leaves the town's part of the world behind. */
@@ -1016,6 +1028,9 @@ public class AtlasScreen extends Screen {
         }
         return false;
     }
+
+    /** What it shows, for {@code AtlasShots}. */
+    OpenAtlasPayload shown() { return atlas; }
 
     /** For the pictures ({@code CivShots}, {@code AtlasShots}): beside the closest met city, or back over the land. */
     void show(boolean card) {

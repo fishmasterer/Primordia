@@ -1213,8 +1213,8 @@ Rival cities stand in groups of two or three under one ruler.
   - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
 - [ ] Press Its other city, then use the governor there.
   - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
-- [ ] Open the Atlas and click both cities.
-  - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
+- [ ] Open the Atlas and come closer to both cities.
+  - **Should happen:** Their land has the same colour, and the line under each name, pointed at, names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 

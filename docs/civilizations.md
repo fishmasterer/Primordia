@@ -40,15 +40,15 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 
 ## The war map
 
-The town sheet has a War map page under Your town. It is the War tab of the Atlas (`docs/atlas.md`), so any Atlas shows it too.
+The town sheet has a War map page under Your town. It opens the Atlas (`docs/atlas.md`) with War chosen, so any Atlas shows it too.
 
-- **On the map**: each side's borders in its colour, met cities, rumours, roads, other towns, the members who are on, plans, and
-  crossed swords where a siege or raid is due. Tribes, wellsprings and Claim Posts stay on the Map tab.
-- **Beside it**: sieges and raids that are due or under way (yours, on you, on cities you have met, and raids you paid for), the
-  plans, and every civilization you have met a city of, with its ruler's city, its other cities, those it lost and how it stands to you. A city
-  you haven't met is counted but never named. Click a row to see its place.
-- **Plans**: press **!**, click the map and write up to 40 letters. Any member may, 12 to a town. Members who are on hear of it at once,
-  the others when they log in, until they have looked at the map. Whoever pinned a plan takes it down with its cross, and so may the leader, stewards and the Marshal.
+- **On the land**: each side's borders in its colour, met cities, rumours, other towns, the members who are on, plans, the town's
+  parties, and red banners where a siege or raid is due. The rival lords, armies and robbers that the town can see, and the sieges
+  at cities it has met, stand there too (`docs/atlas.md`, "Whom the town sees"). Tribes, wellsprings and Claim Posts stand back.
+- **In words**: what is due, up to three lines at the top right. A city you pick names its civilization: its ruler's city, its other
+  cities, those it lost, whom it is at war with and how it stands to you. A city you haven't met is counted but never named.
+- **Plans**: press Pin a plan, click the land and write up to 40 letters. Any member may, 12 to a town. Members who are on hear of it at once,
+  the others when they log in, until they have looked at the map. Whoever pinned a plan picks it and takes it down, and so may the leader, stewards and the Marshal.
 - It orders nothing. Rules: `core/civ/rival/WarMap`; world side: `neoforge/civ/rival/WarMaps`, saved in `primordia_war_maps`.
 
 ## In code

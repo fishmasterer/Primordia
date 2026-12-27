@@ -1,6 +1,6 @@
 # The city sheet
 
-Every city, yours, held or rival, runs on the same four numbers. For all five of the town sheet, with why they move, see `docs/town-sheet.md`. The Atlas shows them on a met city's card, and on your own
+Every city, yours, held or rival, runs on the same four numbers. For all five of the town sheet, with why they move, see `docs/town-sheet.md`. The Atlas shows them beside a met city, and on your own
 Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game reads the squads or the voices yet.
 
 | Number | A rival or held city | Your town |
