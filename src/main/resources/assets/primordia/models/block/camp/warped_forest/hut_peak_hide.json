@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_peak_hide",
+ "textures": {
+  "bark": "minecraft:block/warped_stem",
+  "log_end": "minecraft:block/warped_stem_top"
+ }
+}

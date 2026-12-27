@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_smoker",
+ "textures": {
+  "particle": "minecraft:block/crimson_stem",
+  "bark": "minecraft:block/crimson_stem",
+  "log_end": "minecraft:block/crimson_stem_top",
+  "wood": "minecraft:block/crimson_planks"
+ }
+}

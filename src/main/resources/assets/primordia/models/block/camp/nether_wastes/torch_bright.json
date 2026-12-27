@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/torch_bright",
+ "textures": {
+  "particle": "minecraft:block/polished_basalt_side",
+  "bark": "minecraft:block/polished_basalt_side"
+ }
+}

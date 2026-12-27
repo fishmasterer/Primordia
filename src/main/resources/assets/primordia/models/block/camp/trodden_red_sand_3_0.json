@@ -1,0 +1,50 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout_mipped",
+ "textures": {
+  "particle": "minecraft:block/red_sand",
+  "side": "minecraft:block/red_sand",
+  "cover": "primordia:block/camp/red_sand_3_0",
+  "top": "minecraft:block/red_sand"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#side",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#side",
+     "cullface": "south"
+    },
+    "east": {
+     "texture": "#side",
+     "cullface": "east"
+    },
+    "west": {
+     "texture": "#side",
+     "cullface": "west"
+    },
+    "down": {
+     "texture": "#side",
+     "cullface": "down"
+    },
+    "up": {
+     "texture": "#cover",
+     "cullface": "up"
+    }
+   }
+  }
+ ]
+}

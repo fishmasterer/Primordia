@@ -1001,9 +1001,9 @@ public final class DevShots {
                     dev.primordia.neoforge.claim.Claims.claim(server, ch, land, 0, sp.getUUID());
                 if (level.getBlockEntity(totem) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be) be.setTribe(hutTribe);
                 // Finished huts in three styles, and a fourth being built.
-                put(level, "primordia:den", -8, -1, 1);
+                put(level, "primordia:den_camp", -8, -1, 1);
                 put(level, "primordia:den_lodge", 8, -1, 3 | dev.primordia.core.work.Blueprint.MIRROR);
-                put(level, "primordia:watch_post_stilts", 8, -10, 0);
+                put(level, "primordia:watch_post_camp", 8, -10, 0);
                 var stake = new dev.primordia.neoforge.tribe.TribeHuts.Stake("larder", hutTribe, 0, 1);
                 dev.primordia.neoforge.tribe.TribeHuts.stake(sp, stake, new net.minecraft.core.BlockPos(-8, -60, -10)).ifPresent(o -> {
                     var bp = dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).orElseThrow();

@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/weapon_wall_none",
+ "textures": {
+  "particle": "minecraft:block/nether_bricks",
+  "wood": "minecraft:block/nether_bricks"
+ }
+}

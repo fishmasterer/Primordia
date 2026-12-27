@@ -68,6 +68,7 @@ public final class MoteParticle extends TextureSheetParticle {
             case SCALE, PLATE -> set(18 + (int) (r * 10), 0.08f + r * 0.05f, 1, 0.7f, 0.97f);
             case INSECT -> set(80 + (int) (r * 60), 0.05f, 1, 0, 0.9f);
             case FIREFLY -> set(120 + (int) (r * 80), 0.07f, 1, 0, 0.9f);
+            case EMBER -> set(30 + (int) (r * 40), 0.05f + r * 0.04f, 1, -0.02f, 0.95f);
             case SEED -> set(160 + (int) (r * 80), 0.08f + r * 0.03f, 0.9f, 0.008f, 0.96f);
             case STREAK -> set(24 + (int) (r * 16), 0.14f + r * 0.08f, 0.45f, 0, 1);
             case BUBBLE -> set(50 + (int) (r * 40), 0.04f + r * 0.05f, 0.7f, -0.05f, 0.9f);
@@ -111,7 +112,7 @@ public final class MoteParticle extends TextureSheetParticle {
         alpha = seen * Math.min(1, (1 - t) * (kind == Motes.DUST || kind == Motes.SILT || kind == Motes.CHARGE || kind == Motes.BREATH ? 1.4f : 4));
         switch (kind) {
             case DRIP, DROOL -> { if (onGround) remove(); }
-            case NOTE, SLEEP, SCENT -> xd += 0.004 * Math.sin(age * 0.35 + lifetime);
+            case NOTE, SLEEP, SCENT, EMBER -> xd += 0.004 * Math.sin(age * 0.35 + lifetime);
             case FUR, FEATHER -> {
                 roll += onGround ? 0 : 0.08f;
                 xd += 0.003 * Math.sin(age * 0.4 + lifetime);
@@ -147,7 +148,7 @@ public final class MoteParticle extends TextureSheetParticle {
     public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
 
     @Override
-    protected int getLightColor(float partial) { return kind == Motes.HIT || kind == Motes.DNA || kind == Motes.BOND || kind == Motes.LEVEL || kind == Motes.FIREFLY || kind == Motes.GLOWDUST ? LightTexture.FULL_BRIGHT : super.getLightColor(partial); }
+    protected int getLightColor(float partial) { return kind == Motes.HIT || kind == Motes.DNA || kind == Motes.BOND || kind == Motes.LEVEL || kind == Motes.FIREFLY || kind == Motes.EMBER || kind == Motes.GLOWDUST ? LightTexture.FULL_BRIGHT : super.getLightColor(partial); }
 
     /** Makes one that is only there for the air of a place. The first to go without when there are many. */
     static void ambient(Motes kind, double x, double y, double z, double vx, double vy, double vz, int rgb) {

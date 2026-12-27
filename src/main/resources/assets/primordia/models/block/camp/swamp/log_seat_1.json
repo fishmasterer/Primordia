@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/log_seat_1",
+ "textures": {
+  "particle": "minecraft:block/mangrove_log",
+  "bark": "minecraft:block/mangrove_log",
+  "log_end": "minecraft:block/mangrove_log_top",
+  "wood": "minecraft:block/mangrove_planks"
+ }
+}

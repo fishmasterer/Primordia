@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_wall_1",
+ "textures": {
+  "wall": "minecraft:block/mangrove_planks",
+  "bark": "minecraft:block/mangrove_log"
+ }
+}

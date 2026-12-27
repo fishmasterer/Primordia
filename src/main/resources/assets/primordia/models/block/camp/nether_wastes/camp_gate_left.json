@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/camp_gate_left",
+ "textures": {
+  "particle": "minecraft:block/polished_basalt_side",
+  "cobblestone": "minecraft:block/blackstone",
+  "bark": "minecraft:block/polished_basalt_side",
+  "log_end": "minecraft:block/polished_basalt_top"
+ }
+}
