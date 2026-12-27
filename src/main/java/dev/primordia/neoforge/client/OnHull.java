@@ -54,8 +54,9 @@ public final class OnHull {
         return p.isAlive() && !p.isPassenger() && !p.isSpectator() && !p.isSleeping() && !p.noPhysics;
     }
 
-    /** Whoever jumps at a vehicle gets up on it, though its deck is a little higher than they jump. */
+    /** Whoever jumps at a vehicle gets up on it, though its deck is a little higher than they jump. Onto a ship's ramp they just walk. */
     private static boolean climbs(LocalPlayer p) {
+        if (ship instanceof ShipEntity) return p.onGround();
         return ship instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity && !p.onGround() && !p.getAbilities().flying;
     }
 
@@ -64,7 +65,7 @@ public final class OnHull {
     }
 
     private static List<double[]> hull(Entity s) {
-        return ((Decked) s).hull();
+        return ((Decked) s).footing();
     }
 
     private static void step(LocalPlayer p, boolean end) {

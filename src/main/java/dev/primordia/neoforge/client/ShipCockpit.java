@@ -56,7 +56,7 @@ final class ShipCockpit {
     static void draw(ShipEntity s, Entity viewer, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
         ShipLayout.Placed room = ShipMesh.room(s.design(), Math.min(s.seatOf(viewer), s.model().seats().length - 1)).orElse(null);
         if (room == null) {
-            ShipClient.ShipRenderer.draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
+            ShipClient.ShipRenderer.draw(s.laid(), s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
             return;
         }
         if (s.design() != of || !room.equals(without)) {
