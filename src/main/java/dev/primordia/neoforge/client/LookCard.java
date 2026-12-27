@@ -362,7 +362,7 @@ public final class LookCard {
         static Style of(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
             if (c.isTame() && c.isOwnedBy(mc.player)) return YOURS;
             if (known != null && (known.rival().equals("hostile") || known.rival().equals("city_hostile"))) return MIGHTY;
-            if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_") || known.rival().equals("crew"))) return TRIBE;
+            if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_") || known.rival().startsWith("troops") || known.rival().equals("crew"))) return TRIBE;
             if (known == null && c.belonging() != dev.primordia.core.tribe.Belonging.NONE) return TRIBE;
             if (c.isTame()) return OWNED;
             return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;
