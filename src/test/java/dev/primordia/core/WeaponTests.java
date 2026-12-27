@@ -10,9 +10,12 @@ import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Kind;
 import dev.primordia.core.weapon.Piece.Slot;
+import dev.primordia.core.weapon.Piece.Way;
 import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.TailStats;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.core.weapon.WeaponBook.Bar;
@@ -31,6 +34,7 @@ public final class WeaponTests {
     private static int passed, failed;
     private static final Design TIDE = new Design(Piece.TWIN_SICKLE, Piece.RIDGE_CUFF, Piece.LONG_BONE, Piece.WEIGHT_SPUR);
     private static final Design IRON = new Design(Piece.LONG_HOOK, Piece.RIDGE_CUFF, Piece.STOUT_BONE, Piece.THORN_SPUR);
+    private static final Design MACE = new Design(Piece.TAIL_MACE, Piece.RIDGE_COLLAR, Piece.STOUT_TAIL, Piece.DISC_ROOT);
     /** More attack than any cap lets through. */
     private static final double STRONG = 100;
 
@@ -39,6 +43,8 @@ public final class WeaponTests {
         codes();
         stats();
         balance();
+        tails();
+        shared();
         quality();
         learning();
         making();
@@ -52,12 +58,14 @@ public final class WeaponTests {
     }
 
     private static void pieces() {
-        for (Slot s : Slot.values()) for (int t = 1; t <= 4; t++) {
-            int tier = t;
-            check(Piece.of(s).stream().filter(p -> p.tier == tier).count() == (s == Slot.BLADE ? 3 : 2), s + " of tier " + t);
+        for (Family f : Family.values()) {
+            for (Slot s : Slot.values()) for (int t = 1; t <= 4; t++) {
+                int tier = t;
+                check(Piece.of(f, s).stream().filter(p -> p.tier == tier).count() == (s == Slot.BLADE ? 3 : 2), f + " " + s + " of tier " + t);
+            }
+            for (Kind k : Kind.values()) check(Piece.blades(f, k).stream().map(p -> p.tier).toList().equals(List.of(1, 2, 3, 4)), f + " " + k + " has a blade of each tier");
+            check(WeaponBook.EMPTY.known().stream().filter(p -> p.family == f).count() == 9 && Design.first(f).family() == f, f + ": nine pieces are known from the start");
         }
-        for (Kind k : Kind.values()) check(Piece.blades(k).stream().map(p -> p.tier).toList().equals(List.of(1, 2, 3, 4)), k + " has a blade of each tier");
-        check(WeaponBook.EMPTY.known().size() == 9, "nine pieces are known from the start");
     }
 
     private static void codes() {
@@ -65,8 +73,9 @@ public final class WeaponTests {
         check(Design.parse(d.code()).equals(Optional.of(d)), "a design reads back: " + d.code());
         check(d.spurSize() == Design.MAX_SIZE, "a size stays in bounds");
         for (String bad : List.of("", "x", "hooked_rake.100/plain_cuff.100/forearm.100", "plain_cuff.100/hooked_rake.100/forearm.100/no_spur.100",
-                "hooked_rake.100/plain_cuff.100/forearm.100/new_spur.100", "hooked_rake.1e9/plain_cuff.100/forearm.100/no_spur.100", "hooked_rake/plain_cuff/forearm/no_spur"))
+                "hooked_rake.100/plain_cuff.100/forearm.100/new_spur.100", "hooked_rake.100/plain_collar.100/forearm.100/no_spur.100", "hooked_rake.1e9/plain_cuff.100/forearm.100/no_spur.100", "hooked_rake/plain_cuff/forearm/no_spur"))
             check(Design.parse(bad).isEmpty(), "not a design: " + bad);
+        check(Design.parseAll(Design.codes(List.of(IRON, MACE))).equals(List.of(IRON, MACE)) && Design.parseAll("").isEmpty() && Design.parseAll("x;" + IRON.code()).equals(List.of(IRON)), "several read back");
         check(IRON.title().equals("Iron long hook"), IRON.title());
     }
 
@@ -85,7 +94,7 @@ public final class WeaponTests {
     private static void heldBetweenPlayers() {
         check(TIDE.heldTo(2).equals(new Design(Piece.LONG_HOOK, Piece.RIDGE_CUFF, Piece.SLIM_BONE, Piece.DISC_SPUR)), "held to tier II: " + TIDE.heldTo(2).code());
         check(IRON.heldTo(2) == IRON, "tier II stays as it is");
-        for (Piece b : Piece.of(Slot.BLADE)) for (Piece k : Piece.of(Slot.KNUCKLE)) for (Piece o : Piece.of(Slot.BONE)) for (Piece s : Piece.of(Slot.SPUR)) {
+        for (Piece b : Piece.of(Family.CLAW, Slot.BLADE)) for (Piece k : Piece.of(Family.CLAW, Slot.KNUCKLE)) for (Piece o : Piece.of(Family.CLAW, Slot.BONE)) for (Piece s : Piece.of(Family.CLAW, Slot.SPUR)) {
             Weapon w = new Weapon(new UUID(0, 1), new Design(b, k, o, s), Quality.LEGENDARY, "", false, Optional.empty());
             WeaponStats is = w.stats(), held = w.heldStats();
             for (double raw : new double[]{0, 3, STRONG}) {
@@ -107,7 +116,7 @@ public final class WeaponTests {
     private static void balance() {
         record One(Design d, WeaponStats s, double dps) {}
         List<One> all = new ArrayList<>();
-        for (Piece b : Piece.of(Slot.BLADE)) for (Piece k : Piece.of(Slot.KNUCKLE)) for (Piece o : Piece.of(Slot.BONE)) for (Piece s : Piece.of(Slot.SPUR)) {
+        for (Piece b : Piece.of(Family.CLAW, Slot.BLADE)) for (Piece k : Piece.of(Family.CLAW, Slot.KNUCKLE)) for (Piece o : Piece.of(Family.CLAW, Slot.BONE)) for (Piece s : Piece.of(Family.CLAW, Slot.SPUR)) {
             Design d = new Design(b, k, o, s);
             WeaponStats w = WeaponStats.of(d, Quality.PLAIN);
             all.add(new One(d, w, w.blow(STRONG) * w.rate()));
@@ -157,7 +166,7 @@ public final class WeaponTests {
         WeaponBook book = WeaponBook.EMPTY;
         double given = 0;
         Weapon plain = new Weapon(UUID.randomUUID(), Design.FIRST, Quality.PLAIN, "Ash tribe", true, Optional.empty());
-        while (book.known().size() < 18 && given < 400) {
+        while (book.known().stream().filter(p -> p.family == Family.CLAW).count() < 18 && given < 400) {
             book = book.rested(24000).with(plain).salvage(plain.id(), 2, random).book();
             given += CarvingRules.pointsFromSalvage(plain);
         }
@@ -172,7 +181,7 @@ public final class WeaponTests {
         Random random = new Random(3);
         check(WeaponBook.EMPTY.canMake(Design.FIRST, 2) == Bar.NONE && WeaponBook.EMPTY.canMake(IRON, 2) == Bar.UNKNOWN_PIECE && WeaponBook.EMPTY.canMake(TIDE, 2) == Bar.TIER_CLOSED, "what can be made");
         check(CarvingRules.cost(Design.FIRST).equals(Map.of(Material.BONE, 7)) && CarvingRules.cost(IRON).equals(Map.of(Material.BONE, 3, Material.IRON, 5)), "materials");
-        for (Piece p : Piece.values()) for (var e : CarvingRules.remains(Design.FIRST.with(p)).entrySet())
+        for (Piece p : claws()) for (var e : CarvingRules.remains(Design.FIRST.with(p)).entrySet())
             check(CarvingRules.cost(Design.FIRST.with(p)).getOrDefault(e.getKey(), 0) >= e.getValue(), "taking apart never gives more than making took: " + p);
         WeaponBook b = WeaponBook.EMPTY;
         int made = 0;
@@ -190,20 +199,24 @@ public final class WeaponTests {
     private static void wearing() {
         UUID me = UUID.randomUUID(), friend = UUID.randomUUID(), other = UUID.randomUUID();
         Weapon a = new Weapon(UUID.randomUUID(), Design.FIRST, Quality.PLAIN, "me", true, Optional.empty()), c = new Weapon(UUID.randomUUID(), IRON, Quality.FINE, "me", true, Optional.empty());
-        WeaponBook b = WeaponBook.EMPTY.with(a).with(c).wear(a.id(), me);
-        check(b.wornBy(me).get().id().equals(a.id()) && b.canSalvage(a.id()) == Bar.WORN, "worn weapons aren't taken apart");
-        b = b.wear(c.id(), me);
-        check(b.wornBy(me).get().id().equals(c.id()) && b.weapon(a.id()).get().wearer().isEmpty(), "one at a time");
-        b = b.wear(c.id(), friend);
-        check(b.wornBy(me).isEmpty() && b.wornBy(friend).isPresent(), "on one body at a time");
+        WeaponBook b = WeaponBook.EMPTY.with(a).with(c).wear(a.id(), me, false);
+        check(b.wornBy(me, Way.BLOW).get().id().equals(a.id()) && b.canSalvage(a.id()) == Bar.WORN, "worn weapons aren't taken apart");
+        b = b.wear(c.id(), me, false);
+        check(b.wornBy(me, Way.BLOW).get().id().equals(c.id()) && b.weapon(a.id()).get().wearer().isEmpty(), "one at a time");
+        b = b.wear(c.id(), friend, true);
+        check(b.wornBy(me).isEmpty() && b.wornBy(friend).size() == 1, "on one body at a time");
         check(b.takeOff(friend).wornBy(friend).isEmpty() && b.takeOff(friend).weapons().size() == 2 && b.takeOff(me) == b, "off, and still there");
+        Weapon tail = new Weapon(UUID.randomUUID(), MACE, Quality.PLAIN, "me", true, Optional.empty());
+        WeaponBook both = b.with(tail).wear(a.id(), me, false).wear(tail.id(), me, false);
+        check(both.wornBy(me).size() == 2 && both.wornBy(me, Way.HEAVY).get().id().equals(tail.id()) && both.wear(c.id(), me, false).wornBy(me).size() == 2, "a claw and a tail together");
+        check(both.wear(tail.id(), friend, true).wornBy(friend).equals(List.of(both.wear(tail.id(), friend, true).weapon(tail.id()).get())), "a companion has only one");
         WeaponBook mine = b;
         Armoury all = Armoury.EMPTY.with(me, x -> mine).handOver(c.id(), me, other);
         check(all.of(me).weapon(c.id()).isEmpty() && all.of(other).weapon(c.id()).filter(w -> !w.won() && w.wearer().isEmpty()).isPresent(), "handed over: gone here, there and not won there");
         check(all.handOver(c.id(), me, other) == all && all.with(me, x -> x) == all, "nothing to hand over changes nothing");
         check(c.title().equals("Fine iron long hook") && a.title().equals("Bone hooked rake"), c.title() + ", " + a.title());
         WeaponBook d = WeaponBook.EMPTY;
-        for (Piece p : Piece.values()) d = d.keep(IRON.with(p));
+        for (Piece p : claws()) d = d.keep(IRON.with(p));
         check(d.designs().size() == WeaponBook.MOST_DESIGNS && d.keep(IRON).designs().getLast().equals(IRON) && !d.keep(IRON).forget(IRON).designs().contains(IRON), "designs");
     }
 
@@ -212,25 +225,86 @@ public final class WeaponTests {
         Set<Piece> known = java.util.EnumSet.copyOf(WeaponBook.EMPTY.known());
         for (Piece p : Piece.values()) if (p.tier == 2 && p != Piece.DISC_SPUR) known.add(p);
         for (int i = 0; i < 200; i++) {
-            check(CarvingRules.prize(1, known, random).topTier() == 1, "a raider's is of bone");
-            Design d = CarvingRules.prize(2, known, random);
+            check(CarvingRules.prize(Family.CLAW, 1, known, random).topTier() == 1, "a raider's is of bone");
+            Design d = CarvingRules.prize(Family.CLAW, 2, known, random);
             check(d.topTier() == 2 && d.spur() == Piece.DISC_SPUR, "a chief's has what is still lacking: " + d.code());
         }
+    }
+
+    private static List<Piece> claws() { return java.util.Arrays.stream(Piece.values()).filter(p -> p.family == Family.CLAW).toList(); }
+
+    /** Every tail: never more over time than a plain slam and its budget, nor more ground covered, and each kind good for something. */
+    private static void tails() {
+        List<TailStats> all = new ArrayList<>();
+        double[] last = {0};
+        for (int t = 1; t <= 4; t++) {
+            List<Double> gains = new ArrayList<>();
+            for (Piece b : Piece.of(Family.TAIL, Slot.BLADE)) for (Piece k : Piece.of(Family.TAIL, Slot.KNUCKLE)) for (Piece o : Piece.of(Family.TAIL, Slot.BONE)) for (Piece s : Piece.of(Family.TAIL, Slot.SPUR)) {
+                if (b.tier != t) continue;
+                Weapon w = new Weapon(new UUID(0, 1), new Design(b, k, o, s), Quality.LEGENDARY, "", false, Optional.empty());
+                TailStats is = w.tail(), held = w.heldTail(), plain = TailStats.of(w.design(), Quality.PLAIN);
+                double gain = is.damage() * 160 / is.recharge(), ground = is.reach() * is.reach() / 2.2 / 2.2 * is.arc() / 180;
+                if (gain > TailStats.MOST + 1e-6 || ground > TailStats.MOST_GROUND + 1e-6 || is.recharge() < TailStats.SOONEST || is.recharge() > TailStats.LATEST) check(false, "in budget: " + w.design().code() + " " + is);
+                var other = is.shapeHeld(held);
+                if (held.tier() > 2 || other.damage() / 1.5 / is.recharge() > held.damage() / held.recharge() + 1e-9 || other.damage() / 1.5 > held.damage() + 1e-9 || other.reach() > held.reach() || other.angle() > held.arc() || other.knockback() > held.push())
+                    check(false, "held between players: " + w.design().code());
+                all.add(is);
+                if (k.tier == t && o.tier == t && s.tier == t) gains.add(plain.damage() * 160 / plain.recharge());
+            }
+            double mean = gains.stream().mapToDouble(d -> d).average().orElse(0);
+            check(mean > last[0], "tails of tier " + t + " beat the last: " + mean + " over " + last[0]);
+            last[0] = mean;
+        }
+        check(all.size() == 6144, "all tails");
+        check(all.stream().mapToInt(TailStats::recharge).min().orElse(0) <= 135 && all.stream().mapToInt(TailStats::recharge).max().orElse(0) >= 175, "light ones come soon and heavy ones late: "
+                + all.stream().mapToInt(TailStats::recharge).summaryStatistics());
+        long edge = all.stream().filter(s -> s.recharge() == TailStats.SOONEST || s.recharge() == TailStats.LATEST).count();
+        check(edge < all.size() / 5, "few are at an end of it: " + edge);
+        TailStats first = TailStats.of(Design.FIRST_TAIL, Quality.PLAIN);
+        check(first.damage() * 160 / first.recharge() > 1 && first.arc() == 220 && first.reach() == 2.2, "a first tail is worth wearing: " + first);
+        TailStats mace = TailStats.of(MACE, Quality.PLAIN), pike = TailStats.of(new Design(Piece.PIKE, Piece.SPIKED_COLLAR, Piece.LONG_TAIL, Piece.HOOK_ROOT), Quality.PLAIN);
+        check(mace.push() > 1.4 && pike.push() < 1.4 && pike.reach() == 2.2 + TailStats.MAX_REACH && pike.arc() == 90, "a mace pushes, a pike reaches: " + mace + pike);
+        try {
+            new Weapon(new UUID(0, 1), MACE, Quality.PLAIN, "", false, Optional.empty()).stats();
+            check(false, "a tail has no claw's numbers");
+        } catch (IllegalArgumentException expected) { check(true, ""); }
+    }
+
+    /** What one kind of weapon teaches of another. */
+    private static void shared() {
+        WeaponBook none = WeaponBook.EMPTY;
+        java.util.function.Function<Map<Piece, Double>, WeaponBook> knowing = m -> new WeaponBook(m, 50, 100, List.of(), List.of());
+        check(none.needed(Piece.LONG_TAIL) == 70 && knowing.apply(Map.of(Piece.LONG_BONE, 70.0)).needed(Piece.LONG_TAIL) == 35, "a bone learned halves the tail bone in its place");
+        check(knowing.apply(Map.of(Piece.TWIN_SICKLE, 70.0)).needed(Piece.FANTAIL) == 70, "but never a tip");
+        WeaponBook halves = knowing.apply(Map.of(Piece.LONG_BONE, 40.0, Piece.LONG_TAIL, 40.0));
+        check(!halves.knows(Piece.LONG_BONE) && !halves.knows(Piece.LONG_TAIL), "two halves make no whole");
+        check(knowing.apply(Map.of(Piece.LONG_BONE, 70.0, Piece.LONG_TAIL, 40.0)).knows(Piece.LONG_TAIL), "and what is half learned already may be enough");
+        Weapon mace = new Weapon(UUID.randomUUID(), MACE, Quality.PLAIN, "Ash tribe", true, Optional.empty());
+        WeaponBook b = none;
+        Random random = new Random(6);
+        for (int i = 0; i < 40; i++) b = b.rested(24000).with(mace).salvage(mace.id(), 2, random).book();
+        check(b.points().keySet().stream().allMatch(p -> p.family == Family.TAIL && p.tier == 2) && b.known().size() == 27, "a tail teaches tails: " + b.points());
+        int own = 0;
+        for (int i = 0; i < 4000; i++) if (CarvingRules.prize(Set.of(Family.CLAW), 2, Set.of(), random).family() == Family.CLAW) own++;
+        check(Math.abs(own / 4000.0 - .75) < .03, "three prizes in four can be worn: " + own);
+        own = 0;
+        for (int i = 0; i < 4000; i++) if (CarvingRules.prize(Set.of(), 2, Set.of(), random).family() == Family.CLAW) own++;
+        check(Math.abs(own / 4000.0 - 1.0 / Family.values().length) < .03, "and any for nobody in particular: " + own);
     }
 
     /** What a battle leaves. */
     private static void spoils() {
         Random random = new Random(5);
         java.util.function.BiFunction<Integer, Integer, List<Integer>> troops = java.util.Collections::nCopies;
-        check(CarvingRules.spoils(List.of(), Set.of(), random).isEmpty(), "nobody beaten, nothing won");
-        for (int n : new int[]{8, 16, 40, 48, 64, 500}) check(CarvingRules.spoils(troops.apply(n, 3), Set.of(), random).size() == Math.min(6, n / 8), "one for each eight of " + n);
+        check(CarvingRules.spoils(List.of(), Set.of(), Set.of(), random).isEmpty(), "nobody beaten, nothing won");
+        for (int n : new int[]{8, 16, 40, 48, 64, 500}) check(CarvingRules.spoils(troops.apply(n, 3), Set.of(), Set.of(), random).size() == Math.min(6, n / 8), "one for each eight of " + n);
         int few = 0;
-        for (int i = 0; i < 8000; i++) few += CarvingRules.spoils(troops.apply(12, 1), Set.of(), random).size();
+        for (int i = 0; i < 8000; i++) few += CarvingRules.spoils(troops.apply(12, 1), Set.of(), Set.of(), random).size();
         check(Math.abs(few / 8000.0 - 1.5) < .03, "the last few have their chance: " + few / 8000.0);
         int[] want = {1, 1, 2, 2, 3, 3};
-        for (int t = 1; t <= 6; t++) for (var p : CarvingRules.spoils(troops.apply(48, t), Set.of(), random)) check(p.design().blade().tier == want[t - 1] && p.design().topTier() == want[t - 1], "a tier " + t + " troop's: " + p);
-        for (var p : CarvingRules.spoils(troops.apply(48, 3), WeaponBook.EMPTY.known(), random)) check(!WeaponBook.EMPTY.known().containsAll(p.design().pieces()), "each teaches something");
-        check(CarvingRules.spoils(troops.apply(20, 5), Set.of(), new java.util.SplittableRandom(9)).equals(CarvingRules.spoils(troops.apply(20, 5), Set.of(), new java.util.SplittableRandom(9))), "the same luck gives the same weapons");
+        for (int t = 1; t <= 6; t++) for (var p : CarvingRules.spoils(troops.apply(48, t), Set.of(), Set.of(), random)) check(p.design().blade().tier == want[t - 1] && p.design().topTier() == want[t - 1], "a tier " + t + " troop's: " + p);
+        for (var p : CarvingRules.spoils(troops.apply(48, 3), Set.of(), WeaponBook.EMPTY.known(), random)) check(!WeaponBook.EMPTY.known().containsAll(p.design().pieces()), "each teaches something");
+        check(CarvingRules.spoils(troops.apply(20, 5), Set.of(), Set.of(), new java.util.SplittableRandom(9)).equals(CarvingRules.spoils(troops.apply(20, 5), Set.of(), Set.of(), new java.util.SplittableRandom(9))), "the same luck gives the same weapons");
         check(CarvingRules.openTier(false, false, WeaponBook.EMPTY.known()) == 2 && CarvingRules.openTier(true, false, Set.of()) == 3 && CarvingRules.openTier(true, true, Set.of()) == 4, "what opens when");
         check(CarvingRules.openTier(true, false, Set.of(Piece.TWIN_SPUR)) == 4 && CarvingRules.openTier(false, true, Set.of()) == 2, "what was learned stays open");
     }
@@ -252,21 +326,23 @@ public final class WeaponTests {
         Genome body = WeaponSheet.body(null);
         CreatureRig rig = new CreatureRig(body, RealParts.PARTS);
         List<Design> all = new java.util.ArrayList<>();
-        for (Piece p : Piece.values()) all.add(Design.FIRST.with(p));
-        for (Piece bone : Piece.of(Slot.BONE)) for (Piece spur : Piece.of(Slot.SPUR)) all.add(IRON.with(bone).with(spur));
+        for (Piece p : Piece.values()) all.add(Design.first(p.family).with(p));
+        for (Piece bone : Piece.of(Family.CLAW, Slot.BONE)) for (Piece spur : Piece.of(Family.CLAW, Slot.SPUR)) all.add(IRON.with(bone).with(spur));
         for (Design d : all) {
             Genome shown = WeaponLook.on(body, d, RealParts.PARTS);
             CreatureLook look = CreatureLook.build(shown, WeaponSheet.PARTS, rig, WeaponSheet.ART);
-            Set<Slot> there = new java.util.HashSet<>(WeaponLook.slots(look, shown, WeaponSheet.mesh(shown, look, rig).boxes(), WeaponSheet.ART));
+            Set<Slot> there = new java.util.HashSet<>(WeaponLook.slots(look, shown, d.family(), WeaponSheet.mesh(shown, look, rig).boxes(), WeaponSheet.ART));
             Set<Slot> want = java.util.EnumSet.allOf(Slot.class);
             if (d.spur() == Piece.NO_SPUR) want.remove(Slot.SPUR);
             there.remove(null);
             check(there.equals(want), d.code() + " is drawn with " + there);
         }
         Genome shown = WeaponLook.on(body, IRON, RealParts.PARTS);
-        String id = shown.parts().get(WeaponLook.arms(body, RealParts.PARTS)).partId();
+        String id = shown.parts().get(WeaponLook.place(body, Family.CLAW, RealParts.PARTS)).partId();
         check(RealParts.PARTS.get(id).isEmpty() && WeaponSheet.PARTS.get(id).isPresent(), "a drawn weapon is no part of a body");
         check(!body.equals(shown) && WeaponLook.on(body.withParts(List.of()), IRON, RealParts.PARTS).parts().isEmpty(), "and needs arms");
+        Genome both = WeaponLook.on(body, List.of(IRON, MACE), RealParts.PARTS);
+        check(both.parts().stream().filter(p -> WeaponSheet.PARTS.get(p.partId()).isPresent() && RealParts.PARTS.get(p.partId()).isEmpty()).count() == 2, "a claw and a tail are drawn together");
     }
 
     private static void check(boolean ok, String what) {

@@ -525,7 +525,7 @@ public final class Hud {
             ActiveAbility a = ActiveAbility.slot(i, has).orElse(null);
             if (a != null && a.availableWith(has) && a.cooldownLeft(PlayerFormClient.lastUsed[i], now) > 0) return true;
         }
-        return now < PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS || ShotClient.on();
+        return now < PlayerFormClient.heavyUsed + PlayerFormClient.heavyTicks || ShotClient.on();
     }
 
     /** What stands right of the hotbar: a picture with its key, how much of its wait is left (0 to 1) and the seconds, and its pips (-1 for none). */
@@ -609,7 +609,7 @@ public final class Hud {
         }
         var self = ClientForms.self().orElse(null);
         if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
-            int wait = dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS, left = (int) Math.max(0, PlayerFormClient.heavyUsed + wait - now);
+            int wait = PlayerFormClient.heavyTicks, left = (int) Math.max(0, PlayerFormClient.heavyUsed + wait - now);
             out.add(new Power("ability_heavy", key(PlayerFormClient.HEAVY), left / (double) wait, (left + 19) / 20, true, false, -1, ""));
         }
         if (ClientState.style() != StageGoals.Style.NONE) out.add(new Power("ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, 0, true, false, -1, ""));

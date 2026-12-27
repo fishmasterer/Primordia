@@ -73,7 +73,7 @@ public final class WeaponBlows {
     /** Runs a companion's plain bite with its weapon on. */
     public static boolean bite(CreatureEntity c, java.util.function.BooleanSupplier blow) {
         biter = c;
-        biting = c.weapon().orElse(null);
+        biting = c.claw().orElse(null);
         try {
             return blow.getAsBoolean();
         } finally {
@@ -104,6 +104,10 @@ public final class WeaponBlows {
     private static void incoming(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || sweeping) return;
         DamageSource s = e.getSource();
+        if (s instanceof dev.primordia.neoforge.entity.Stuns.Slam slam) {
+            pierce(e, slam.tail.tail().kind()); // how hard it hits is in the slam already
+            return;
+        }
         boolean held = held(e.getEntity());
         WeaponStats w;
         double by;
@@ -119,7 +123,11 @@ public final class WeaponBlows {
             READY.get().put(p.getUUID(), p.level().getGameTime() + Math.round((held ? Math.max(w.dodgeAfter(), worn.heldStats().dodgeAfter()) : w.dodgeAfter()) * 20));
         }
         e.setAmount((float) (e.getAmount() * by));
-        double through = w.kind().ignoresArmour;
+        pierce(e, w.kind());
+    }
+
+    private static void pierce(LivingIncomingDamageEvent e, Piece.Kind kind) {
+        double through = kind.ignoresArmour;
         if (through > 0) e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> (float) (less * (1 - through)));
     }
 

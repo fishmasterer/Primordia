@@ -35,7 +35,7 @@ public final class ContestTests {
         if (failed > 0) System.exit(1);
     }
 
-    private static Contest contest(long seed) { return ContestRules.tribe(GUESTS, WeaponBook.EMPTY.known(), seed); }
+    private static Contest contest(long seed) { return ContestRules.tribe(GUESTS, Set.of(), WeaponBook.EMPTY.known(), seed); }
 
     private static void draws() {
         int[] wins = new int[ContestRules.GRADES + 1];

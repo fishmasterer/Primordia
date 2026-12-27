@@ -6,7 +6,12 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Stuns;
+import dev.primordia.neoforge.network.CombatFeedbackPayload;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.weapon.TailBlows;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,10 +42,10 @@ public final class PlayerHeavy {
     /** The ability slot the client sends for the Heavy key. */
     public static final int SLOT = 9;
 
-    private record Windup(Kind kind, float yaw, long strikeAt) {}
+    private record Windup(Kind kind, float yaw, long strikeAt, Weapon tail) {}
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Windup>> windups = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a move being wound up
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lastUsed = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: cooldowns
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> readyAt = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: cooldowns
     /** Players mid-charge: [ticks left] and the yaw they run along. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, float[]>> charging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a charge in progress
 
@@ -67,13 +72,23 @@ public final class PlayerHeavy {
             return false;
         }
         long now = p.level().getGameTime();
-        long left = lastUsed.get().getOrDefault(id, -100000L) + HeavyMoves.COOLDOWN_TICKS - now;
+        long left = readyAt.get().getOrDefault(id, 0L) - now;
         if (left > 0) {
             Notify.bar(p, Notify.Tone.NOTE, "form.player_heavy.heavy_move_ready_in", (left + 19) / 20);
             return false;
         }
-        lastUsed.get().put(id, now);
-        windups.get().put(id, new Windup(k, p.getYRot(), now + HeavyMoves.WINDUP_TICKS));
+        Weapon tail = k == Kind.TAIL_SLAM ? TailBlows.of(p).orElse(null) : null;
+        if (tail != null && PlayerShots.shooting(p)) {
+            if (PlayerShots.strain(p).spent(now)) {
+                Notify.bar(p, Notify.Tone.NOTE, "weapon.no.hot");
+                return false;
+            }
+            PlayerShots.slammed(p);
+        }
+        int recharge = tail == null ? HeavyMoves.COOLDOWN_TICKS : tail.tail().recharge();
+        readyAt.get().put(id, now + recharge);
+        Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
+        windups.get().put(id, new Windup(k, p.getYRot(), now + HeavyMoves.WINDUP_TICKS, tail));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HeavyMoves.WINDUP_TICKS, 3, false, false));
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
@@ -103,22 +118,29 @@ public final class PlayerHeavy {
             p.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.0f, 1.0f);
             return;
         }
-        area(p, w.kind(), w.yaw());
+        area(p, w.kind(), w.yaw(), w.tail());
     }
 
     /** Hits everything hostile inside the move's shape, along the locked aim. */
-    static int area(ServerPlayer p, Kind k, float yaw) {
-        var shape = MoveRules.shape(k);
-        double r = p.getBbWidth() / 2, dmg = attack(p) * (k == Kind.DOUBLE_SWIPE ? 1 : shape.damage()); // a player makes both swipes as one
+    static int area(ServerPlayer p, Kind k, float yaw) { return area(p, k, yaw, null); }
+
+    /** With the crafted {@code tail} it is made with, if it is. */
+    private static int area(ServerPlayer p, Kind k, float yaw, @org.jetbrains.annotations.Nullable Weapon tail) {
+        var plain = tail == null ? MoveRules.shape(k) : tail.tail().shape();
+        double r = p.getBbWidth() / 2;
         int hits = 0;
-        var source = dev.primordia.neoforge.entity.Stuns.playerBlow(p, k);
-        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1),
-                e -> foe(p, e))) {
+        var source = tail == null ? Stuns.playerBlow(p, k) : new Stuns.Slam(p.damageSources().playerAttack(p), tail);
+        var near = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + plain.reach() + 1, 2, r + plain.reach() + 1), e -> foe(p, e));
+        if (tail != null) near.sort(java.util.Comparator.comparingDouble(p::distanceToSqr)); // a blunt one knocks out the nearest
+        for (LivingEntity e : near) {
+            var shape = tail == null ? plain : TailBlows.shape(tail, e);
+            double dmg = attack(p) * (k == Kind.DOUBLE_SWIPE ? 1 : shape.damage()); // a player makes both swipes as one
             double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ();
-            if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            if (!MoveRules.hits(shape, k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
             if (shape.breaksShield() && k == Kind.HAMMER && e instanceof Player o && o.isBlocking()) o.disableShield();
             if (!e.hurt(source, (float) dmg)) continue;
             hits++;
+            if (tail != null) TailBlows.landed(tail, e, PlayerShots.shooting(p));
             Vec3 away = new Vec3(dx, 0, dz);
             if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
             away = away.normalize();
@@ -177,7 +199,7 @@ public final class PlayerHeavy {
 
     private static boolean somethingBehind(ServerPlayer p, MoveRules.Body body) {
         if (!body.has(Kind.TAIL_SLAM)) return false;
-        double reach = MoveRules.shape(Kind.TAIL_SLAM).reach() + p.getBbWidth() / 2;
+        double reach = TailBlows.of(p).map(w -> w.tail().shape()).orElse(MoveRules.shape(Kind.TAIL_SLAM)).reach() + p.getBbWidth() / 2;
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach + 1),
                 e -> e instanceof net.minecraft.world.entity.Mob && foe(p, e)))
             if (MoveRules.zone(p.getYRot(), e.getX() - p.getX(), e.getZ() - p.getZ()) == MoveRules.Zone.REAR) return true;
@@ -186,12 +208,12 @@ public final class PlayerHeavy {
 
     /** Ticks until the Heavy key is ready again (0: ready). */
     public static int cooldownLeft(ServerPlayer p) {
-        return (int) Math.max(0, lastUsed.get().getOrDefault(p.getUUID(), -100000L) + HeavyMoves.COOLDOWN_TICKS - p.level().getGameTime());
+        return (int) Math.max(0, readyAt.get().getOrDefault(p.getUUID(), 0L) - p.level().getGameTime());
     }
 
     private static void forget(UUID id) {
         windups.get().remove(id);
-        lastUsed.get().remove(id);
+        readyAt.get().remove(id);
         charging.get().remove(id);
     }
 
