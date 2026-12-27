@@ -95,10 +95,10 @@ public final class Villages {
         return state(server).in(city).stream().map(v -> tribes.get(v.tribe())).flatMap(Optional::stream).toList();
     }
 
-    /** Free tribes that belong to nobody: only those are taken on as a new tribe's rivals, or lend robbers their name. */
+    /** Free tribes of the land that belong to nobody: only those are taken on as a new tribe's rivals, or lend robbers their name. */
     public static List<RivalTribe> onTheirOwn(MinecraftServer server) {
         VillageRules.State s = state(server);
-        return RivalSavedData.get(server).free().stream().filter(r -> s.of(r.id()).isEmpty()).toList();
+        return RivalSavedData.get(server).free().stream().filter(r -> r.dwelling().buildable() && s.of(r.id()).isEmpty()).toList();
     }
 
     /** Whether a tribe has food, goods and recruits to give. */
