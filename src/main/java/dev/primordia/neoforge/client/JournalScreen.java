@@ -2942,6 +2942,8 @@ public class JournalScreen extends Screen {
     }
 
     /** For {@link DevShots}: the Deeds tab on this row. */
+    void devSpecies(int row) { select(Tab.SPECIES, row); }
+
     void devShow(int row) {
         select(Tab.DEEDS, row);
     }

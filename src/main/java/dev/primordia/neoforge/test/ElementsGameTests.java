@@ -325,6 +325,16 @@ public final class ElementsGameTests {
             c.baseTick();
         }
         helper.assertTrue(c.getAirSupply() >= c.getMaxAirSupply() - 10, "Born to the water, it loses no more");
+        c.setDwelling(Dwelling.LAND);
+        c.tame(wearing(helper));
+        c.setAirSupply(0);
+        c.setHealth(c.getMaxHealth());
+        for (int i = 0; i < 1200; i++) {
+            c.tickCount++;
+            c.invulnerableTime = 0;
+            c.baseTick();
+        }
+        helper.assertTrue(c.isAlive() && !c.isDowned() && c.getHealth() >= c.getMaxHealth() / 4 && c.getHealth() < c.getMaxHealth() / 2, "A companion left under is spent, not drowned: " + c.getHealth() + " of " + c.getMaxHealth());
         helper.succeed();
     }
 

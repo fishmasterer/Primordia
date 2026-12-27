@@ -155,8 +155,8 @@ public final class TestToolsGameTests {
             String said = TestTools.tryOut(p, g.id(), g.id().equals("founding"));
             ok(helper, g.id() + ": " + said, said);
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
-            // The founding step is the player's: the next setup finds a tribe and goes on from there.
-            helper.assertTrue(Towns.ledBy(p).isPresent() != g.id().equals("founding"), g.id() + " leaves the player with a town, but for founding");
+            // The elements come first and need only a Nest. The founding step is the player's: the next setup finds a tribe and goes on from there.
+            helper.assertTrue(Towns.ledBy(p).isEmpty() == Set.of("elements", "founding").contains(g.id()), g.id() + " leaves the player with a town, but for the elements and founding");
             if (g.id().equals("planner")) helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layFor(p.server, Towns.ledBy(p).orElseThrow(), 1) == 0, "The town's wall is finished");
         }).thenIdle(20);
         run.thenExecute(() -> {

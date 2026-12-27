@@ -2774,6 +2774,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!level().isClientSide && elements.spared(source, amount)) return false;
         // Out cold, only a player's own hit that means to kill does anything to it.
         boolean finished = isKnockedOut() && !isBattling() && source.getEntity() instanceof Player && !Stuns.stuns(source);
         if (isDowned() && !finished && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;

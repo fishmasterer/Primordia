@@ -57,7 +57,7 @@ public final class TestGuides {
                     List.of(step("Dive in Survival with no fins or gills, and wait.", "Your bubbles last 30 seconds, then you begin to drown."),
                             step("Use the Nest, add Gill slits and save. Look at the line under the body's numbers, then dive again.", "The line says At home in: Land, Sea. You stay under for as long as you like, and walk about on land as before."),
                             step("Call a companion out of the Nest, swim out over deep water with it and stay there for a minute.", "It turns back, and a message says it waits for you ashore. Whistle it round to follow and it comes in after you."),
-                            step("Press Born to the sea, take off the gills if you have them, and stand on dry land.", "Three bubbles over your hunger bar empty in 30 seconds, then it hurts. Feet in water fill them in 3 seconds."),
+                            step("Press Born to the sea, take off the gills if you have them, and stand on dry land.", "A row of drops over your hunger bar dries up in 30 seconds, then it hurts. Feet in water fill it in 3 seconds."),
                             step("Press Born to land and shut yourself in without a light.", "The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.")),
                     List.of(new Shortcut("Born to the sea", "test born water", "Your species has gills and no lungs"), new Shortcut("Born to land", "test born land", "Your species has lungs and no gills"),
                             new Shortcut("Born to caves", "test born underground", "Your species sees in the dark and is dazzled by day"), new Shortcut("Fill the clocks", "test clocks full", "All your breath and wet, and your pack's"),

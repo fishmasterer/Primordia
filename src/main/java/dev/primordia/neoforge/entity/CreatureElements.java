@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -30,7 +32,7 @@ public final class CreatureElements {
     private static final int GIVES_UP = 4;
     /** How far back it goes to the last place it could stay, and how near to it is there, blocks. */
     private static final double BACK = 48, THERE = 6;
-    /** The dry leaves a companion this share of its health: it is spent, not lost for walking with its owner. */
+    /** The dry and the water leave a companion this share of its health: it is spent, not lost for walking with its owner. */
     private static final float SPARED = 0.25f;
 
     private final CreatureEntity c;
@@ -75,6 +77,11 @@ public final class CreatureElements {
     /** Whether it can stay at a spot it might run to. */
     public boolean canStayAt(BlockPos p) {
         return canStay(c.level().getFluidState(p).is(FluidTags.WATER) ? Dwelling.WATER : Dwelling.LAND);
+    }
+
+    /** Whether a blow is the water's or the dry's, and would take a companion below what they leave it. */
+    boolean spared(DamageSource by, float amount) {
+        return PlayerElements.on() && c.isTame() && (by.is(DamageTypes.DROWN) || by.is(DamageTypes.DRY_OUT)) && c.getHealth() - amount < c.getMaxHealth() * SPARED;
     }
 
     /** Whether water can drown it. */
@@ -129,7 +136,7 @@ public final class CreatureElements {
         clock = Elements.dry(clock, dryBody ? body.wetSeconds(relaxed) : body.breathSeconds(relaxed), footing);
         if (clock == 0) sentIn = false;
         follow();
-        if (dryBody && clock >= 1 && footing == Elements.Footing.DRY && (!c.isTame() || c.getHealth() - Elements.WET_HURT >= c.getMaxHealth() * SPARED))
+        if (dryBody && clock >= 1 && footing == Elements.Footing.DRY)
             c.hurt(c.damageSources().dryOut(), Elements.WET_HURT);
     }
 
