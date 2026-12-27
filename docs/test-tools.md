@@ -39,7 +39,7 @@ All start with `/primordia test`.
 |---|---|
 | (nothing) | Open the menu |
 | `try <system> [fresh]` | Set a system up and show its steps. `fresh` starts you over first |
-| `go <hall, city, sister, market or banner>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, or your War Banner |
+| `go <hall, city, sister, market, banner or valley>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, or the ledge this world began on, before dawn |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
 | `town arrive` | Those the next dawn would bring come now |
@@ -52,6 +52,8 @@ All start with `/primordia test`.
 | `level <1-5>` | Raise your evolution level |
 | `rank <1-10>` | Raise your Voyage rank |
 | `badge <badge or all> [tier]` | Earn a badge, tier 1 to 3 |
+| `born <land, water or underground>` | Your species is born to that element ([elements.md](elements.md)) |
+| `clocks <full or empty>` | You and your pack have all your breath and wet, or none left |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `raid <nest, tribe, prowlers or town>` | That raid comes now |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |

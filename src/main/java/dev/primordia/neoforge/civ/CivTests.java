@@ -108,6 +108,7 @@ public final class CivTests {
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "raid" -> raid(p);
+                case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
         } catch (Refused r) {
@@ -625,10 +626,18 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
+        if (where.equals("valley")) { // no town needed
+            ServerLevel home = p.server.overworld();
+            var f = dev.primordia.neoforge.start.StartWorld.valley(home);
+            if (f.isEmpty()) return NO + "this world has no start valley. A new world has one, if the startValley setting is on";
+            home.setDayTime(home.getDayTime() / 24_000 * 24_000 + dev.primordia.core.start.StartGround.BEGINS);
+            dev.primordia.neoforge.start.StartWorld.stand(p, home, f.get());
+            return "On the ledge this world began on, before dawn";
+        }
         Optional<Town> t = Towns.ledBy(p);
         if (t.isEmpty()) return NO_TOWN;
         ServerLevel level = Towns.levelOf(p.server, t.get());

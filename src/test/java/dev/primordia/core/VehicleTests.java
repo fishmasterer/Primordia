@@ -16,6 +16,7 @@ import dev.primordia.core.civ.vehicle.PreachSets;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.civ.vehicle.VehicleBook;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.Mount;
@@ -56,6 +57,7 @@ public final class VehicleTests {
         engines();
         mesh();
         crew();
+        book();
         fleet();
         preaching();
         sets();
@@ -621,6 +623,31 @@ public final class VehicleTests {
                 && VehicleDesign.decode("v2|x|wagon|wheels@under|0|0|1|bell@sky").isEmpty());
         check("a decoded code with parts on the wrong mounts is not buildable", VehicleDesign.decode("v2|x|cart|wheels@under,ram@rear|0|0|1|")
                 .map(x -> !VehicleRules.valid(x)).orElse(false));
+    }
+
+    /** The blueprint book never loses a design. */
+    static void book() {
+        var one = d(CART, WHEELS).withName("Cart");
+        var two = d(CART, WHEELS, CARGO_CRATE).withName("cart");
+        var kept = VehicleBook.keep(List.of(one), two);
+        check("a design with a taken name gets a number", kept.as().map(b -> b.name().equals("cart 2")).orElse(false)
+                && kept.book().equals(List.of(two.withName("cart 2"), one)));
+        check("the same vehicle again only moves to the front", VehicleBook.keep(kept.book(), one).book().equals(List.of(one, two.withName("cart 2"))));
+        check("so does one that got a number", VehicleBook.keep(List.of(one, two.withName("cart 2")), two).book().equals(kept.book()));
+        check("a free name is kept as it is given", VehicleBook.keep(kept.book(), one.withName("Cart 7")).as().get().name().equals("Cart 7"));
+        check("a numbered name counts on", VehicleBook.keep(kept.book(), d(WAGON, WHEELS).withName("Cart 2")).as().get().name().equals("Cart 3"));
+        String wide = "W".repeat(VehicleDesign.MAX_NAME);
+        var cut = VehicleBook.keep(List.of(one.withName(wide)), two.withName(wide));
+        check("a long name is cut to fit its number", cut.as().get().name().equals("W".repeat(VehicleDesign.MAX_NAME - 2) + " 2")
+                && VehicleBook.keep(cut.book(), two.withName(wide)).book().size() == 2);
+        List<VehicleDesign> full = new java.util.ArrayList<>();
+        for (int i = 0; i < VehicleRules.BOOK_SIZE; i++) full.add(one.withName("No " + i));
+        var no = VehicleBook.keep(full, two);
+        check("a full book takes no more and keeps all it has", no.as().isEmpty() && no.book().equals(full));
+        check("a full book still finds what it has", VehicleBook.keep(full, full.get(99)).as().isPresent());
+        List<VehicleDesign> all = List.of();
+        for (int i = 0; i < 40; i++) all = VehicleBook.keep(all, one.withLooks(new VehicleLooks(i, 0, false, List.of()))).book();
+        check("forty of one name are forty designs", all.size() == 40 && all.stream().map(VehicleDesign::name).distinct().count() == 40);
     }
 
     static void check(String name, boolean ok) {

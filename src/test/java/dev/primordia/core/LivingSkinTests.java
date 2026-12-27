@@ -96,6 +96,7 @@ public final class LivingSkinTests {
             for (OrientedBox b : eyes) for (LivingSkin.Spot s : m.skin.pupil(b)) check(g.name() + ": a pupil is on its eye", Math.abs(s.x()) < 1 && Math.abs(s.y()) < 1);
             check(g.name() + ": a closed eye has none",
                     m.mesh(new FaceInput(0, 0, 0, false, false, Quirks.Eye.CLOSED)).boxes().stream().allMatch(b -> m.skin.pupil(b).isEmpty()));
+            warPaint(g, m);
             if (eyes.isEmpty()) continue;
             var pupil = m.skin.pupil(eyes.get(0));
             LivingSkin.Spot right = LivingSkin.glint(pupil, 1, 0.2), left = LivingSkin.glint(pupil, -1, 0.2);
@@ -103,6 +104,23 @@ public final class LivingSkinTests {
         }
         System.out.println("Living skin tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Trained kin's war paint lies on the sides of a box that is drawn, and inside its edges. */
+    private static void warPaint(Genome g, Made m) {
+        var rig = new dev.primordia.core.anim.CreatureRig(g, LookPreview.PARTS);
+        var motion = new dev.primordia.core.anim.CreatureRig.Motion(0, 0, 0, 0);
+        var pose = rig.pose(motion, dev.primordia.core.anim.CreatureRig.FLAT);
+        List<OrientedBox> drawn = m.look.mesh(LookPreview.PARTS, rig, pose, motion, 0, FaceInput.NONE).boxes();
+        int body = m.look.bodyBoxes();
+        check(g.name() + ": kin of tier 1 wear no war paint", dev.primordia.core.anim.TrainingMarks.warPaint(1, pose, drawn, body).isEmpty());
+        var bands = dev.primordia.core.anim.TrainingMarks.warPaint(2, pose, drawn, body);
+        check(g.name() + ": two bands on each cheek", bands.size() == 4);
+        for (var band : bands) check(g.name() + ": war paint lies flat on the body", drawn.subList(0, body).stream().anyMatch(b -> {
+            Vec3 d = band.box().center().sub(b.center());
+            return band.box().hx() == 0 && Math.abs(Math.abs(d.dot(b.ax())) - b.hx()) < 0.01
+                    && Math.abs(d.dot(b.ay())) + band.box().hy() <= b.hy() + 1e-6 && Math.abs(d.dot(b.az())) + band.box().hz() <= b.hz() + 1e-6;
+        }));
     }
 
     private static void preview(String path) throws IOException {

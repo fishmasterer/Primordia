@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'opening', 'scenes', 'shape', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'market', 'seats', 'battle', 'party', 'ground', 'creatures'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'scenes', 'shape', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'market', 'seats', 'battle', 'party', 'ground', 'opening', 'elements', 'creatures'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -69,6 +69,11 @@ neoForge {
             if (project.hasProperty('fieldSamples')) {
                 systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
                 systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
+            }
+            // ./gradlew runGameTestServer -PvalleySamples=20 finds the start valley of twenty seeds, to build/valley-samples/; -PvalleySamples=made:1000,8919 makes those worlds' land (ValleySampler).
+            if (project.hasProperty('valleySamples')) {
+                systemProperty 'primordia.valleySamples', project.property('valleySamples')
+                systemProperty 'primordia.valleySamples.to', file('build/valley-samples').absolutePath
             }
             // ./gradlew runGameTestServer -PfieldBench=ground,meadow/32/1,forest/32/4 times field battles (FieldBench, docs/field-bench.md).
             if (project.hasProperty('fieldBench')) {
@@ -329,6 +334,13 @@ tasks.register('battleReplay', JavaExec) {
     mainClass = 'dev.primordia.core.battle.BattleReplay'
     args = [project.findProperty('out') ?: "${buildDir}/battle.mp4", project.findProperty('fight') ?: 'all']
 }
+tasks.register('startValleyTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the valley a new world begins in.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.StartValleyTests'
+}
+tasks.named('check') { dependsOn 'startValleyTests' }
 tasks.register('homeFindTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the finds on the home world.'

@@ -36,14 +36,15 @@ final class BattleShots {
 
     private static final Logger LOG = LogUtils.getLogger();
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
-    /** Ticks after a film's place is looked for that it starts, and how many pictures it has. */
-    private static final int STARTS = 30, PICTURES = 12;
+    /** Ticks after a film's place is looked for that it starts. */
+    private static final int STARTS = 30;
     /** Ticks a second while a film is taken. */
     private static final float SLOW = 5;
     /** Which of the films are of the battle screen instead, at one size of the window after another. */
-    private static final java.util.Set<Integer> HUDS = java.util.Set.of(3, 9);
-    /** In the second battle: when the horn sounds, when its pictures begin, and when it is enough. */
-    private static final int CROWD = 100, CROWD_HORN = 160, CROWD_FROM = CROWD_HORN + 300, CROWD_LAST = CROWD_FROM + 900;
+    private static final java.util.Set<Integer> HUDS = java.util.Set.of(6, 11, 14);
+    /** In the second battle: when the horn sounds, and when its pictures begin: on the way, as the lines meet, and later on. */
+    private static final int CROWD = 100, CROWD_HORN = 160;
+    private static final int[] CROWD_AT = {CROWD_HORN + 300, CROWD_HORN + 1260, CROWD_HORN + 1500, CROWD_HORN + 1800};
     private static boolean asked, met, crowd;
     private static int tick = -1, there, over;
 
@@ -138,17 +139,21 @@ final class BattleShots {
             if (since == 0 || since == STARTS - 5) server.execute(() -> film(server.getPlayerList().getPlayer(who), film));
             if (since == STARTS) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
             int into = since - STARTS;
-            if (into >= 0 && into < PICTURES * film.every && into % film.every == 0)
+            if (into >= 0 && into < film.pictures * film.every && into % film.every == 0)
                 shot(mc, String.format(java.util.Locale.ROOT, "battle-%02d-%s-%02d", 10 + n, film.name().toLowerCase(java.util.Locale.ROOT), into / film.every));
-            if (into == PICTURES * film.every) server.execute(() -> server.tickRateManager().setTickRate(20));
+            if (into == film.pictures * film.every) server.execute(() -> server.tickRateManager().setTickRate(20));
         }
         if (there > LAST) server.execute(() -> Fields.leave(server.getPlayerList().getPlayer(who)));
     }
 
     private static void fight(ServerPlayer p, int each) {
         p.setGameMode(GameType.CREATIVE);
-        LOG.info("Shots: {}", Fields.fight(p, FieldLand.MEADOW, FieldForce.sample(Presets.ALL.get("hexapod").apply(UUID.randomUUID()), 0x3F6FD8, Plan.Nature.city(3, 0.8), each, 3),
-                FieldForce.sample(Presets.ALL.get("starter").apply(UUID.randomUUID()), 0xC83A32, Plan.Nature.city(3, 0.8), each, 3)));
+        p.getInventory().clearContent();
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(DevShots.wearing("mouth_beak", "quill_back", "leg_fast")));
+        // The hexapods win easily: the first battle is theirs, and the second is lost to them.
+        String us = each == CROWD ? "starter" : "hexapod", them = each == CROWD ? "hexapod" : "starter";
+        LOG.info("Shots: {}", Fields.fight(p, FieldLand.MEADOW, FieldForce.sample(Presets.ALL.get(us).apply(UUID.randomUUID()), 0x3F6FD8, Plan.Nature.city(3, 0.8), each, 3),
+                FieldForce.sample(Presets.ALL.get(them).apply(UUID.randomUUID()), 0xC83A32, Plan.Nature.city(3, 0.8), each, 3)));
     }
 
     /** The battle screen at each size, from the side and above, in the {@link #EACH} ticks of a film. */
@@ -173,9 +178,11 @@ final class BattleShots {
     private static void crowd(Minecraft mc, UUID who) {
         var server = mc.getSingleplayerServer();
         if (there == CROWD_HORN) server.execute(() -> Fields.soundHorn(server.getPlayerList().getPlayer(who)));
-        int since = there - CROWD_FROM;
-        if (since >= 0 && since % (3 * EACH) < EACH) screen(mc, who, since % (3 * EACH), "battle-crowd-" + since / (3 * EACH));
-        if (there > CROWD_LAST) mc.stop();
+        for (int n = 0; n < CROWD_AT.length; n++) {
+            int since = there - CROWD_AT[n];
+            if (since >= 0 && since < EACH) screen(mc, who, since, "battle-crowd-" + n);
+        }
+        if (there > CROWD_AT[CROWD_AT.length - 1] + EACH) mc.stop();
     }
 
     /** A key pressed or let go as a hand would. */
@@ -188,13 +195,14 @@ final class BattleShots {
         DevShots.shot(mc, name);
     }
 
-    /** What a film is of, and the ticks between its pictures. */
+    /** What a film is of, how many pictures it has and the ticks between them. Close to, every tick, to be played back at the speed of the game. */
     private enum Film {
-        CLOSE(3), FACE(3), NEAR(3), FAR(6);
+        CLOSE(60, 1), FACE(12, 3), NEAR(60, 1), FAR(12, 6);
 
-        final int every;
+        final int pictures, every;
 
-        Film(int every) {
+        Film(int pictures, int every) {
+            this.pictures = pictures;
             this.every = every;
         }
     }
