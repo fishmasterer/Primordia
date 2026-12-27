@@ -363,6 +363,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.civ.war.Armies.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> dev.primordia.neoforge.civ.war.OldSquads.convert(e.getServer()));
         dev.primordia.neoforge.civ.war.RivalArmies.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
@@ -592,8 +593,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownCrewsPayload.TYPE, dev.primordia.neoforge.network.TownCrewsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townCrews(msg, ctx));
-        r.playToClient(dev.primordia.neoforge.network.TownArmyPayload.TYPE, dev.primordia.neoforge.network.TownArmyPayload.STREAM_CODEC,
-                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townArmy(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.PartyPayload.TYPE, dev.primordia.neoforge.network.PartyPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.party(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.PartyActionPayload.TYPE, dev.primordia.neoforge.network.PartyActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PartyActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownPeoplePayload.TYPE, dev.primordia.neoforge.network.TownPeoplePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townPeople(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,

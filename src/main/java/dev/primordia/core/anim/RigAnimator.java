@@ -102,7 +102,7 @@ public final class RigAnimator {
     /** How it fights if it is a troop, and what is told of that before each tick. */
     private final FightMoves fight = new FightMoves();
     private FightStyle.Kit kit;
-    private boolean ready, swung;
+    private boolean ready, swung, fallen;
     private Personality personality = Personality.CURIOUS;
     private Personality.Act act = Personality.Act.NONE, queued = Personality.Act.NONE;
     private int actTick, actCount, idleTicks, nextActAt = 160;
@@ -128,13 +128,24 @@ public final class RigAnimator {
      * @param kit   its troop's way of fighting, or null for no troop
      * @param ready whether there is a fight on
      * @param swung whether its arm began to swing this tick
+     * @param fallen whether it is dead and falls down
      */
-    public RigAnimator fights(FightStyle.Kit kit, boolean ready, boolean swung) {
+    public RigAnimator fights(FightStyle.Kit kit, boolean ready, boolean swung, boolean fallen) {
         this.kit = kit;
         this.ready = ready;
         this.swung = swung;
+        this.fallen = fallen;
         return this;
     }
+
+    /** For previews and tests: which blow a troop makes next, by its name in {@link FightStyle}, and to which side. */
+    public void nextBlow(String id, boolean right) { fight.next(id, right); }
+
+    /** The blow a troop is making, or made last. */
+    public String blow() { return fight.making(); }
+
+    /** The names of the blows, or shots, a troop knows. */
+    public static java.util.List<String> blows(FightStyle.Kit kit, boolean shoots) { return kit.knows(shoots).stream().map(FightBlow::id).toList(); }
 
     /** Older entry point: a creature walking on the ground at rig scale. */
     public void tick(GaitPlanner.GaitPlan plan, double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
@@ -220,10 +231,10 @@ public final class RigAnimator {
         stepOffset *= 0.6;
         if (Math.abs(stepOffset) < 1e-3) stepOffset = 0;
 
-        tickLife(cues == null ? Cues.NONE : cues, m, effective);
+        tickLife(cues == null ? Cues.NONE : cues, m, effective, plan, bodyLength);
     }
 
-    private void tickLife(Cues c, Move m, double effective) {
+    private void tickLife(Cues c, Move m, double effective, GaitPlanner.GaitPlan plan, double bodyLength) {
         npc = c.npc();
         prevHurt = hurt;
         // Snap into the flinch on the hit, ease out as the red flash fades.
@@ -245,7 +256,7 @@ public final class RigAnimator {
         Combat cb = c.combat() == null ? Combat.NONE : c.combat();
         var ph = cb.phase();
         boolean own = FightMoves.owns(kit, cb.kind(), ph); // a troop does it its own way
-        fight.tick(kit, ready, cb, cb.length(), swung, moving * clamp((stride - 1) / 0.5, 0, 1), seed);
+        fight.tick(kit, cb, cb.length(), new FightMoves.Tick(ready, swung, fallen, c.hurtTime(), c.celebrating(), moving * clamp((stride - 1) / 0.5, 0, 1), seed, plan, bodyLength));
         if (ph == dev.primordia.core.companion.MoveRules.Phase.TELL) pose = cb.kind().pose;
         double windTarget = !own && ph == dev.primordia.core.companion.MoveRules.Phase.TELL ? smooth(0.35 + 0.65 * cb.progress()) : 0;
         prevWindup = windup;

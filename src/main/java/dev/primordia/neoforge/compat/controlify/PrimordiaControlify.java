@@ -12,6 +12,8 @@ import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.bindings.ControlifyBindings;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.PartyScreen;
+import dev.primordia.neoforge.client.RecruitsScreen;
 import dev.primordia.neoforge.client.BeltClient;
 import dev.primordia.neoforge.client.EvadeClient;
 import dev.primordia.neoforge.client.GiveUpClient;
@@ -199,6 +201,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(TownsScreen.class);
         pointer(TeamScreen.class);
         pointer(TotemScreen.class);
+        pointer(PartyScreen.class);
+        pointer(RecruitsScreen.class);
         pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
     }

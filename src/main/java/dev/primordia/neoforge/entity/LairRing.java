@@ -39,6 +39,9 @@ public final class LairRing {
         return (boss.isApex() || boss.champion().on()) && !boss.level().isClientSide && !boss.isCalm() && boss.recovery().applies() && ring() > 0;
     }
 
+    /** The first free block over the middle of its floor, or null if it has no ring. */
+    @org.jetbrains.annotations.Nullable BlockPos centre() { return ring() > 0 ? BlockPos.of(boss.getPersistentData().getLong(TAG_MIDDLE)) : null; }
+
     private Vec3 middle() { return Vec3.atBottomCenterOf(BlockPos.of(boss.getPersistentData().getLong(TAG_MIDDLE))); }
 
     private boolean out(double x, double z) {
