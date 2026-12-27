@@ -192,7 +192,7 @@ public final class JournalScenes {
                     step("Builders raise it.", "Paid from the Totem's stores and chests.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), glyph("icon_role_builder", Spot.ABOVE_LEFT)),
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("tribe_tools", List.of(
-                    step("Stake a weapon rack.", "Your hunters and guards arm themselves.", item("minecraft:iron_axe", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Stake an Armoury.", "Your hunters and guards arm themselves.", item("minecraft:iron_axe", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Raise the Chief's Staff.", "Use it on the Totem once.", you(Spot.LEFT), item("primordia:tribe_chief_staff", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)),
                     step("Strike the Alarm Drum.", "Everyone takes up arms.", item("primordia:alarm_drum", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("camp_rooms", List.of(

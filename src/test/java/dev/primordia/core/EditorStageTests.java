@@ -14,6 +14,7 @@ import dev.primordia.core.diorama.NestBed;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.diorama.Stage;
 import dev.primordia.core.diorama.StageLight;
+import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.editor.BodyReading;
 import dev.primordia.core.part.PartCategories;
 import dev.primordia.core.part.PartDefinition;
@@ -190,6 +191,13 @@ final class EditorStageTests {
         BodyReading strong = BodyReading.player(new Stats(20, 0.22, 9, 8, 16, 0.42), fit, 0);
         check("attack and armour show as hits", strong.kills() < r.kills() && strong.survives() > r.survives());
         check("a body too fast is held to the limit the game holds it to", BodyReading.player(new Stats(20, 9, 1, 0, 16, 0.42), fit, 0).runs() < 7);
+        double top = BodyReading.companion(new Stats(10, 0.2, 1, 0, 16, 1.5)).jumps();
+        check("a companion with the best legs still jumps only a couple of blocks: " + top, top > 2 && top < 3);
+        for (double g : new double[]{0.4, 0.6, 1, 1.4}) for (double j : new double[]{0.2, 0.42, 0.5, 0.6}) {
+            double up = CompanionRules.jumpHeight(j, CompanionRules.GRAVITY * g);
+            check("landing its own jump never hurts a creature: jump " + j + ", gravity " + g, up - CompanionRules.fallForgiven(j, CompanionRules.GRAVITY * g) <= 3);
+        }
+        check("an ordinary jumper is forgiven nothing", CompanionRules.fallForgiven(0.42, CompanionRules.GRAVITY) == 0);
         check("a harmless companion never kills", BodyReading.companion(new Stats(10, 0.2, 0, 0, 16, 0.42)).kills() == Integer.MAX_VALUE);
     }
 
