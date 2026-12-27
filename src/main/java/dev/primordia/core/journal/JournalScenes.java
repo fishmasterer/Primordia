@@ -419,6 +419,10 @@ public final class JournalScenes {
                     step("Drive a saw at a tree.", "Logs aboard, a sapling in its place.", you(Spot.LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)),
                     step("Stop by animals and tap jump.", "A pen carries 4 of them.", you(Spot.LEFT), item("minecraft:oak_fence", Spot.MID), wild(Spot.RIGHT)),
                     step("A net fills as you sail.", "The fish go to the hold.", you(Spot.LEFT), item("minecraft:cod", Spot.MID), item("minecraft:chest", Spot.RIGHT)))),
+            new Scene("road_vehicles", List.of(
+                    step("Lay a road as you drive.", "Stone or bricks from the hold.", you(Spot.LEFT), item("minecraft:stone_bricks", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Dig a tunnel through a hill.", "It lays rails and hangs torches.", you(Spot.LEFT), item("minecraft:rail", Spot.MID), item("minecraft:torch", Spot.RIGHT)),
+                    step("Sleep and cook on the way.", "Press the power key aboard.", you(Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:furnace", Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),

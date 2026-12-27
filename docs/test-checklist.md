@@ -67,6 +67,21 @@ Vehicles that reap and sow, fell trees and carry animals.
 - [ ] Board the logging wagon, tap jump and drive at the oak.
   - **Should happen:** It saws, the tree falls and the logs are in its hold.
 
+### Roads and comfort
+
+Vehicles that lay roads, and ones to live in on the way.
+
+**Set it up:** Two wagons of your own at dusk: a caravan, and a road wagon before a ditch 6 blocks wide.
+
+- [ ] Board the caravan, hold the power key (N) and pick Sleep aboard.
+  - **Should happen:** You lie in the bunk, still aboard, and wake there in the morning.
+- [ ] Hold the power key and pick Cook.
+  - **Should happen:** Raw iron cooks over coal, and goes on while you drive.
+- [ ] Hold the power key and pick Craft.
+  - **Should happen:** A crafting table opens.
+- [ ] Board the road wagon, tap jump and drive at the ditch.
+  - **Should happen:** Stone bricks lie 3 wide behind it. Planks lie over the ditch before its wheels.
+
 ## 0.42.0
 
 ### Every time
