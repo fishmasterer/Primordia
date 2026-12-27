@@ -45,6 +45,9 @@ public final class Stuns {
         }
     }
 
+    /** Whether this blow is one of the body's moves, and not a plain blow. */
+    public static boolean isMove(DamageSource s) { return s instanceof Blow; }
+
     /** Damage from a Space weapon part. Otherwise it is the source it was made from. */
     public static final class Weapon extends Blow {
         final boolean stuns;
@@ -99,6 +102,9 @@ public final class Stuns {
         if (stuns(s)) return true;
         if (s.getDirectEntity() != p || !s.is(DamageTypes.PLAYER_ATTACK)) return false;
         if (s instanceof Blow b && b.kind != null) return Forms.fight(p).blunt().contains(b.kind);
+        // A weapon worn takes the place of whatever the arm under it was.
+        var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p);
+        if (worn.isPresent()) return worn.get().stats().kind() == dev.primordia.core.weapon.Piece.Kind.BLUNT;
         return p.getMainHandItem().isEmpty() && Forms.fight(p).blunt().contains(Kind.SNAP);
     }
 

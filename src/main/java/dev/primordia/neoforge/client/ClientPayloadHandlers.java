@@ -93,9 +93,13 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void weaponBook(dev.primordia.neoforge.network.WeaponBookPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientWeapons.set(msg));
+    }
+
     public static void syncForm(dev.primordia.neoforge.network.SyncFormPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            ClientForms.set(msg.entityId(), msg.genome(), msg.downed());
+            ClientForms.set(msg.entityId(), msg.genome(), msg.downed(), msg.weapon());
             var self = Minecraft.getInstance().player;
             if (self != null && self.getId() == msg.entityId()) dev.primordia.neoforge.form.Forms.localDowned = msg.downed();
             // Keep the client's copy of the body too: hitbox, eye height and gliding are simulated here as well.

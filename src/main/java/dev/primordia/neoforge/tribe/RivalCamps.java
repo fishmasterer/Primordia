@@ -499,6 +499,8 @@ public final class RivalCamps {
             return;
         }
         if (isChief(c)) rout(server, rival.get());
+        if (isChief(c)) rec.flatMap(r -> TribeSavedData.get(server).get(r.tribe()).map(Tribe::chief))
+                .ifPresent(ours -> dev.primordia.neoforge.weapon.Weapons.chiefBeaten(server, rival.get(), ours, rec.get().name()));
         if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
         else Rivals.guardDefeated(server, rival.get());
     }
