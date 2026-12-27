@@ -53,13 +53,13 @@ public final class PadPreview {
     private static VehiclePad pad(Minecraft mc) {
         for (InteractionHand hand : InteractionHand.values()) {
             var held = mc.player.getItemInHand(hand);
-            if (!held.is(Vehicles.WORKSHOP_ITEM.get())) continue;
+            if (!held.is(Vehicles.WORKSHOP_ITEM.get()) && !held.is(Vehicles.FIELD_WORKSHOP_ITEM.get())) continue;
             if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
             var ctx = new BlockPlaceContext(mc.player, hand, held, hit);
             return ctx.canPlace() ? Pads.of(ctx.getClickedPos(), ctx.getHorizontalDirection().getOpposite()) : null;
         }
         if (blocked == null) return null;
-        if (!mc.level.dimension().equals(where) || mc.level.getGameTime() > until || !mc.level.getBlockState(blocked).is(Vehicles.WORKSHOP.get())) {
+        if (!mc.level.dimension().equals(where) || mc.level.getGameTime() > until || !(mc.level.getBlockState(blocked).getBlock() instanceof dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock)) {
             blocked = null;
             return null;
         }

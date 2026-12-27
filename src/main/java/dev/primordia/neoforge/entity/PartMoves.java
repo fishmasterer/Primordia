@@ -228,14 +228,14 @@ final class PartMoves {
         var most = shape(k);
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
         playStrikeSound(k);
-        boolean any = false;
+        boolean any = false, wall = k == Kind.TAIL_WAVE && c.isGiant() && c.isInWater(); // whoever is in the box over and under it is in its way
         var source = tail == null ? Stuns.blow(c.damageSources().mobAttack(c), k) : new Stuns.Slam(c.damageSources().mobAttack(c), tail);
-        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, 2, r + most.reach() + 1), this::isFoe)) {
+        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, wall ? dev.primordia.core.progress.GiantRules.WAVE_TALL : 2, r + most.reach() + 1), this::isFoe)) {
             if (spared.test(e)) continue;
             var shape = tail == null ? most : dev.primordia.neoforge.weapon.TailBlows.shape(tail, e);
             double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * harder;
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
-            if (!MoveRules.hits(shape, k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            if (!MoveRules.hits(shape, k, yaw, dx, dz, wall ? 0 : e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
             if ((k == Kind.STOMP || k == Kind.AVALANCHE || k == Kind.SHELL_DROP || k == Kind.HEAVY_STOMP) && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(source, (float) attack)) continue;
@@ -291,7 +291,11 @@ final class PartMoves {
                 int side = ++swipes % 2 == 0 ? 1 : -1;
                 ApexShow.slash(c, ApexFx.CLAWS, Dye.STEEL, reach, 60 * side, -60 * side, 28 * side, 0.45, 1.1);
             }
-            case WHIRL -> ApexShow.slash(c, ApexFx.SLASH, Dye.STEEL, reach, -175, 175, 0, 0.3, 1.2);
+            case REAP -> ApexShow.slash(c, ApexFx.SLASH, Dye.SOUL, reach, 100, -100, 6, 0.4, 2.2);
+            case WHIRL -> {
+                ApexShow.slash(c, ApexFx.SLASH, Dye.STEEL, reach, -175, 175, 0, 0.3, 1.2);
+                ApexShow.once(c, ApexFx.WAVE, ApexShow.ground(c), c.position(), c.getBbWidth() / 2 + 0.6, c.getBbWidth() / 2 + reach, 5, 0, 0, 0.3);
+            }
             case SNARE -> ApexShow.slash(c, ApexFx.SLASH, Dye.GREEN, reach, 175, -175, 0, 0.12, 0.8);
             case TAIL_SLAM -> {
                 double yaw = Math.toRadians(c.combat().lockedYaw() + 180), d = c.getBbWidth() / 2 + reach * 0.6;

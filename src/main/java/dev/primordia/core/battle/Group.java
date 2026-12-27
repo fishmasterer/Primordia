@@ -205,9 +205,9 @@ public final class Group {
         return type == Troop.Group.RIDERS || type == Troop.Group.HEAVY_RIDERS;
     }
 
-    /** What one of them counts for: its wage beside a Levy's, which is what our troops are held to ({@code BattleTests}). */
+    /** What one of them counts for, in Levies. */
     double worth() {
-        return Squad.Rank.at(tier()).wage();
+        return BattleTuning.now().holds(tier());
     }
 
     boolean fast() {

@@ -111,6 +111,9 @@ public final class Befriending {
         }
     }
 
+    /** Whether the two bodies, or the name of the one that came to you, are on the screen. */
+    static boolean shows() { return id >= 0 || trust != null; }
+
     static void clear() {
         id = -1;
         trust = null;

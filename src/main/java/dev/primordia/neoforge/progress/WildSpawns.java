@@ -164,6 +164,8 @@ public final class WildSpawns {
             var wings = PartDataLoader.INSTANCE.get("primordia:wing_membrane");
             if (wings.isPresent()) g = dev.primordia.core.genome.GenomeEdits.addPart(g, wings.get());
         }
+        if (dev.primordia.core.wild.DeepLife.of(niche.id()) == dev.primordia.core.wild.DeepLife.Way.LISTEN)
+            g = g.withParts(g.parts().stream().filter(p -> PartDataLoader.INSTANCE.get(p.partId()).map(d -> !d.slot().is(dev.primordia.core.part.PartSlot.EYES)).orElse(true)).toList());
         for (String id : niche.body().parts()) { // what every one of this niche wears
             var part = PartDataLoader.INSTANCE.get(id);
             if (part.isEmpty() || g.parts().stream().anyMatch(p -> p.partId().equals(id))) continue;

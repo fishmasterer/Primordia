@@ -290,6 +290,9 @@ public final class NestGoals {
         else if (s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get())) {
             drops = List.of(new ItemStack(dev.primordia.neoforge.wild.SeaMeals.SHELL_MEAT.get()));
             dev.primordia.neoforge.wild.SeaMeals.ShellBed.open(level, p);
+        } else if (s.is(dev.primordia.neoforge.wild.CaveMeals.GRUB_NEST.get())) {
+            drops = List.of(new ItemStack(dev.primordia.neoforge.wild.CaveMeals.GRUBS.get()));
+            dev.primordia.neoforge.wild.CaveMeals.GrubNest.open(level, p);
         } else if (s.is(Blocks.SEA_PICKLE)) {
             drops = List.of(new ItemStack(Items.SEA_PICKLE));
             level.setBlock(p, s.setValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES, s.getValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES) - 1), Block.UPDATE_ALL);
@@ -493,6 +496,7 @@ public final class NestGoals {
 
         @Override
         public void tick() {
+            if (c.lifting()) return;
             NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
             if (nest == null) return;
             working(c, Tasks.HAUL);
@@ -514,7 +518,7 @@ public final class NestGoals {
             c.work.carry(st.split(n));
             if (st.isEmpty()) item.discard();
             else item.setItem(st);
-            c.swing(InteractionHand.MAIN_HAND);
+            c.lift();
             item = room() > 0 ? find(nest) : null;
         }
     }
@@ -688,7 +692,7 @@ public final class NestGoals {
                 c.setActivity(Activity.REST);
                 return;
             }
-            c.setActivity(Activity.WORK);
+            c.workAt(Vec3.atCenterOf(at), Activity.HEAL);
             if (dev.primordia.neoforge.form.Shaken.is(c)) {
                 care = 0;
                 return;

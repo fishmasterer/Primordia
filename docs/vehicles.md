@@ -138,6 +138,43 @@ In a siege or a raid of its town everyone counts but a player who isn't at war w
   of its cost, as at the Workshop. Not while they fight there.
 - **In the way.** A vehicle that stands empty on another town's pad or in its gate for 10 minutes is towed home.
 
+## Vehicles of your own
+
+A **Field Workshop** (`Vehicles.FIELD_WORKSHOP`, the Vehicle Workshop's block and block entity over again) builds vehicles that are a
+player's and no town's. It asks for the Civilization stage or a town, stands anywhere the player may build, and needs its pad clear.
+
+`Owners` answers whose a vehicle is. A **keeper** is a town's id or a player's: `VehicleEntity.keeper` is the town, else the
+`owner`, and `VehicleSavedData` keeps fleets, wrecks, lost vehicles and tows by it, with a mark (`own`) on those that are players. So `town()` is
+null for a player's own, and whatever asks for a town's vehicles (upkeep, the town's limit, sieges, preaching, wellsprings, crews sent on errands) passes them by.
+
+| What | Who |
+| --- | --- |
+| Drive it, open its hold | its owner, the members of the town they live in, their team |
+| Change, scrap, tow or rebuild it | its owner |
+| Its wreck | its owner; an enemy at war after 10 minutes, as for a town's |
+| Strike it | its owner off their own land; a player whose town is at war with the owner's town, not on the owner's or their town's land. The rest is as in the table above, by the owner's town |
+
+- **Limit.** 2, those being built counted; the server setting `personalVehicles` (0 turns Field Workshops off, and what stands stays).
+- **No weapons** (`VehicleRules.armed`), by a build or a change. No upkeep, and no held city makes them cheaper.
+- **On somebody else's land** (a player's, a team's or a town's where the owner is neither member nor ally) it is towed home after 10 minutes with nobody
+  aboard and its owner not within 48 blocks. If its home is a stranger's land too, it is moved off to the nearest that isn't. Nobody can break it, so nobody has to live with it.
+- **A siege or raid** of the owner's town counts for it as for the town's own, but it is wrecked there, not knocked out.
+- **Leaving a town** changes nothing: the vehicle goes with its owner.
+- **Paying from chests** by a pad takes only from those the player could open by hand, at either Workshop (`Pads.open`).
+
+## Loading posts
+
+A **Loading Post** (`LoadingPostBlock`, `LoadingPosts`; the numbers are in `PostRules`) moves a stack every half second between the chests that touch it, on the same
+land as it, and the hold of a vehicle that stands within 7 blocks of it.
+
+- **By hand**, for whoever may open chests there: an empty hand turns it from emptying holds to filling them and back, an item joins or leaves the
+  9 it can be told to keep to, and sneaking with empty hands it moves anything again. A line says what it does then; there is no screen. The arrow on it is only looks (`FILLS`).
+- **Whose vehicles.** Those that whoever set it down may use (`Owners.uses`), wherever they are now. A stranger's post by a parked vehicle does nothing.
+- **Two posts at one spot** work together: what one takes out there, the other never puts in. So goods can go both ways.
+- What each does is kept in `VehicleSavedData` (`Posts`), not in the block, so that a crew far off can be offered it. A post named on an anvil is listed by that name.
+
+A crew runs between two of them: `docs/vehicle-orders.md`, "Between two posts".
+
 ## The pad
 
 A Vehicle Workshop has a pad before it, on the side it faces: 9 blocks wide, 11 long and 7 high (`VehiclePad`). It is ground, not
@@ -151,6 +188,7 @@ blocks: nothing is placed for it but by a town's builders. Vehicles are built, c
   server sends the stage; `client/WorkshopRenderer` draws the vehicle so far, the corner posts and the crane arm.
 - **Blocked.** A blocked pad starts no build, and names what is in the way. A build that ends on one waits, paid for, until it is clear.
   A build from before Workshops had pads ends the way it did then.
+- **Breaking a Workshop** that is building gives back what the build cost (a town's, three quarters, which is the least it can have cost).
 - **Paying.** First the player's pockets, then chests that touch the pad or the Workshop, then, for a player with the Build right, logs and planks from the
   town's stockpile at 4 and 1 materials each (`VehiclePay`). All of a cost is there or nothing is taken.
 - **Tow home.** A vehicle that is idle and empty is called to the pad: it takes as long as a walk from where it is, 10 seconds at
@@ -191,7 +229,7 @@ A mast and a rig count only while the vehicle is loaded, not knocked out, and no
 ## What a vehicle is for, and how many
 
 `FleetRules.purpose` says what any design is for, old ones too: a weapon makes it Military, else a mast, horn or stage Missionary,
-else a tap rig Harvester, else a crate Trader.
+else a tap rig, bore head, reaper, drill, saw or net Harvester, else a crate or a pen Trader.
 
 - **Limit.** For each city a town holds, its own counted, it may have 1 vehicle [Spore], 5 more for the hall [Spore, from its
   wiki] and 1 for each finished house [ours; Spore 3], up to 24 in all [ours]. It may have 2 harvesters a city, counted apart [Spore]. What its
@@ -230,6 +268,8 @@ no block physics. The box a vehicle moves as always stays level: how its body li
 - **The helm** (`helm`, `bite`) goes over a little at a time, slower on a heavy vehicle, and a vehicle turns best at speed.
   Standing still it has a quarter to a third of its turn, a balloon more, and one on legs all of it. The pilot's own game
   turns it; the server hears its heading from there.
+- **Roads** (the tag `vehicle_roads`) add 2 to what wheels and tracks do (`VehicleRules.ROAD_BONUS`) and rough ground takes its share of the rest. Crates hold a
+  land vehicle to 10 on a road and 6 off one before that share, boats and what flies to 6. Legs take no notice of a road.
 - **Sails** (`Handling.Sails`) have 4 settings that stay put. Forward and back set one more or one less, and one again every 8
   ticks held; jump furls or raises them all. Furled, forward rows: 75% of its speed with oars or an engine, 35% without. The
   server sets them from the driver's keys (`VehicleEntity.trim`) and tells everyone. A crew sails under full, and with nobody at the
@@ -277,6 +317,31 @@ Each of these stops it before anything is touched, and `aBoringWagonDigsOnlyWher
 | Water, lava, drops | stops beside them |
 | Other mods | every block is asked for with the game's break event first |
 | `tunnelBoring` off | digs nothing |
+
+## Farm and animals
+
+A part's `work` says what it does in the world as the vehicle goes (`Work`; what it may touch is `Works`, and the pen is `Pens`). A vehicle has one
+work part, a bore head counted, but a reaper and a seed drill are one farming set (`ONE_WORK`).
+
+| Part | What it does |
+| --- | --- |
+| Reaper | cuts ripe crops in a strip 3 wide ahead, plants each again from what it cut or the hold, and keeps the rest |
+| Seed drill | tills grass and dirt in a strip 3 wide behind and sows the first seeds in the hold. With no seeds it tills nothing, and it leaves paths alone |
+| Saw | fells the whole tree it is driven against in 1 to 5 seconds, its own leaves with it, and plants up to 4 saplings from the hold, of the same kind if it can |
+| Trawl net | a catch of fish for each 120 blocks sailed over water 2 deep. Never treasure or junk |
+| Pen | 4 animals or villagers |
+
+- **The key.** The driver taps jump to turn a reaper, drill or saw on and off, and to open a pen while it stands. A net is always out, as jump sets a boat's sails.
+- **Who.** Only with a driver, or a crew under orders, at the helm. What a driver turned on stays on for the crew. A crew works as its owner, or as its town's leader.
+- **Where.** Nobody's land or the owner's own (`Owners.free`), where the driver could build, and never the ground of a siege. Each block goes through the game's break and place events.
+- **The hold.** All it uses and all it gathers. When something doesn't fit, nothing is touched and it stops; a crew's town is told.
+- **What is a tree.** Logs that touch, at most 256 and no more than 6 blocks to the side, standing on earth, with 5 leaves of their own that nobody placed, and with no boards, glass, wool, doors or the like against them.
+- **Who may be penned.** The game's own animals and villagers up to 1.5 blocks wide, within 4 blocks; not a creature of this mod, and not one somebody else has tamed or holds on a lead.
+- **Nobody is lost.** Those in a pen are kept in the vehicle's own save as the game saves them, and drawn from what `Pens.show` sends. A wreck, a sale or a
+  refit without the pen lets them out first.
+- **Settings.** `vehicleFarming`, `vehicleSaws`, `vehicleTrawling`, `vehiclePens`.
+
+All but the pen make a vehicle a Harvester, with that limit.
 
 ## In the air
 

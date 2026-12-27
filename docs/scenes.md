@@ -16,8 +16,8 @@ is left out and named in the log and in `/primordia content`.
   (`tribe_mallet`, `tribe_spear`, `tribe_shield`, `tribe_basket`, `protest_sign`, `water_bucket`) and `young` for a young one if there is one.
 - `steps`: `{ "actor": 0, "do": "talk", "for": 60 }`, one after the other, in ticks. No `actor` is everyone. Between 60 and
   1,200 ticks in all. Those not named watch the one who is.
-- `do`: `cheer`, `dance`, `work`, `sit`, `eat`, `bow`, `talk`, `argue`, `sing`, `look_out`, `watch`, `wait`, `put_out` (whoever holds the bucket sprays, the others pump). These use the moves
-  creatures already have; `work` with a mallet is hammering, with a spear a drill.
+- `do`: `cheer`, `dance`, `work`, `sit`, `eat`, `bow`, `talk`, `argue`, `sing`, `look_out`, `watch`, `wait`, `put_out` (whoever holds the bucket sprays, the others pump), `drum`. These use the moves
+  creatures already have; `work` with a mallet is hammering, with a spear a drill, with a basket lifting, with a sign waving it, and with nothing in hand work at a bench.
 - `prop`: a block shown in the middle. It can't be walked into or taken, so a full block is shown 0.6 blocks wide, as something they brought along,
   with the sound of it being set down and taken away. Actors stand beside it: a big body further out than its place says. `circle` false is a row, all facing south. `joy` true: joining it cheers the town.
 - `when`: `mood_least`, `mood_most`, `time` (dawn, day, dusk, night), `speciality` (trade, craft, war, faith, farm), `attitude`

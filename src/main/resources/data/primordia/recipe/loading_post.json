@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C",
+    "S",
+    "P"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:hopper"
+    },
+    "S": {
+      "tag": "minecraft:logs"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "primordia:loading_post",
+    "count": 2
+  }
+}

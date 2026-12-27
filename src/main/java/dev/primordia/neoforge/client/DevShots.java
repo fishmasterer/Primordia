@@ -91,6 +91,8 @@ public final class DevShots {
     static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=planner}: the town planner over a made-up town, from the title screen ({@link PlannerShots}). */
     static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=lords}: lords and rulers in their cloaks, and what those cost ({@link LordShots}). */
+    static final boolean LORDS = "lords".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crowd}: a full rival city and its citizens ({@link CrowdShots}). */
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=try}: the Test menu and every setup on its first page, on natural land ({@link TryShots}). */
@@ -272,6 +274,10 @@ public final class DevShots {
         }
         if (TRY) {
             TryShots.tick(mc, tick);
+            return;
+        }
+        if (LORDS) {
+            LordShots.tick(mc, tick);
             return;
         }
         if (CROWD) {

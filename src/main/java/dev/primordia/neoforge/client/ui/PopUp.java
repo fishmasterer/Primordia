@@ -89,13 +89,18 @@ final class PopUp {
 
     double high() { return high; }
 
+    double wide() { return wide; }
+
     /** Draws it at the right edge of the screen, or in the middle of it, with its upper edge at {@code y}. */
-    void draw(Fine f, PopUps.Item<?> i, double y) {
+    void draw(Fine f, PopUps.Item<?> i, double y) { draw(f, i, middle() ? (f.w - wide) / 2 : f.w - MARGIN - wide, y); }
+
+    /** The same with its left edge at {@code from}. */
+    void draw(Fine f, PopUps.Item<?> i, double from, double y) {
         double show = i.leaving >= 0 ? 1 - i.leaving / (double) PopUps.OUT_MS : Math.min(1, i.age / 220.0);
         show = Math.clamp(show, 0, 1);
         if (show < 0.03) return;
         f.alpha(show);
-        double left = middle() ? Math.round((f.w - wide) / 2) : f.w - MARGIN - wide;
+        double left = Math.round(from);
         if (middle()) f.fade(left - FADE, y, wide + 2 * FADE, high, SHADE, true);
         else f.fade(left - FADE, y, f.w - left + FADE, high, SHADE, false);
         int foot = counts() ? 8 : 0, lines = head.size() * (middle() ? HEADLINE : LINE) + (rest.size() + (counts() ? 1 : 0)) * LINE;

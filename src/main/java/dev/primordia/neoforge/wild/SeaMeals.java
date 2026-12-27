@@ -103,11 +103,16 @@ public final class SeaMeals {
         if (shells) ShellBed.open(level, pos);
         else if (s.is(Blocks.SEA_PICKLE) && s.getValue(SeaPickleBlock.PICKLES) > 1) level.setBlockAndUpdate(pos, s.setValue(SeaPickleBlock.PICKLES, s.getValue(SeaPickleBlock.PICKLES) - 1));
         else level.destroyBlock(top(level, pos, s), false, p);
+        swallow(level, p, pos, food, looks, shells ? SoundEvents.TURTLE_EGG_CRACK : SoundEvents.GENERIC_EAT);
+        return true;
+    }
+
+    /** What every meal off the ground does to whoever eats it. */
+    static void swallow(ServerLevel level, ServerPlayer p, BlockPos pos, int food, ItemStack looks, net.minecraft.sounds.SoundEvent sound) {
         p.getFoodData().eat(food, 0.4f);
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, looks), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.02);
-        level.playSound(null, pos, shells ? SoundEvents.TURTLE_EGG_CRACK : SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.7f, 1f);
+        level.playSound(null, pos, sound, SoundSource.PLAYERS, 0.7f, 1f);
         Forms.ate(p, food);
-        return true;
     }
 
     private static boolean plant(BlockState s) {

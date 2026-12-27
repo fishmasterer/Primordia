@@ -38,7 +38,7 @@ public final class HuntGoal extends Goal {
     public boolean canUse() {
         if (--wait > 0) return false; // a look round about every two seconds (idle goals are asked every other tick)
         wait = 20;
-        if (!free() || !FoodChains.hungry(c)) return false;
+        if (!free() || !FoodChains.hungry(c) || dev.primordia.core.wild.DeepLife.hangs(DeepLives.way(c))) return false;
         if (HerdRhythmGoal.phaseOf(c) != HerdRhythm.Phase.FORAGE) return false;
         prey = FoodChains.pickPrey(c);
         return prey != null;

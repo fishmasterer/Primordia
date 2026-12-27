@@ -1,0 +1,91 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_thorn_dart",
+    "texture_width": 16,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "dart_0",
+     "parent": "spout",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "dart_1",
+     "parent": "dart_0",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1,
+        -1,
+        -1
+       ],
+       "size": [
+        2,
+        2,
+        2
+       ],
+       "uv": [
+        0,
+        5
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        -0.5,
+        -3.6
+       ],
+       "size": [
+        1,
+        1,
+        4.6
+       ],
+       "uv": [
+        0,
+        0
+       ],
+       "pivot": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

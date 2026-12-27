@@ -287,6 +287,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Gliding on purpose (taken off from a ledge): the renderer holds the wings out. */
     private static final EntityDataAccessor<Boolean> GLIDING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Hangs from the roof of a cave, head down. */
+    private static final EntityDataAccessor<Boolean> HANGING = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
     /** Colour variation within the species (see {@link dev.primordia.core.genome.ColourMorph}); -1 for none. */
     private static final EntityDataAccessor<Integer> COLOUR_VARIANT =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
@@ -363,6 +365,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(STATUS, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
+        builder.define(HANGING, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
         builder.define(WEAPON, "");
@@ -465,6 +468,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The weapon it slams with, if what it wears is one. */
     public Optional<dev.primordia.core.weapon.Weapon> tail() { return weapon.filter(w -> w.family() == dev.primordia.core.weapon.Piece.Family.TAIL); }
+
+    /** The shooter it shoots with, if what it wears is one. */
+    public Optional<dev.primordia.core.weapon.Weapon> shooter() { return weapon.filter(w -> w.family() == dev.primordia.core.weapon.Piece.Family.SHOOTER); }
 
     public String weaponDesign() { return entityData.get(WEAPON); }
 
@@ -1009,6 +1015,7 @@ public class CreatureEntity extends TamableAnimal {
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = bandFor(p);
         double range = band.attackRange();
+        if (isGiant() && isAquatic()) return false; // a Drifting Giant hunts nobody
         if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
             return dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
@@ -1016,15 +1023,38 @@ public class CreatureEntity extends TamableAnimal {
             // A planet's apex lets anyone near who has surveyed all its species, so they can show it their light.
             if (dev.primordia.neoforge.voyage.PlanetLife.isApex(this)) range = dev.primordia.neoforge.voyage.PlanetLife.mayCalm(p, this) ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
-        else if (level().dimensionType().hasSkyLight() && level().isNight()) {
+        else if (wildMark != null && wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.CAVE) {
+            var way = dev.primordia.neoforge.wild.DeepLives.way(this);
+            if (way == dev.primordia.core.wild.DeepLife.Way.LISTEN) return wantsAsPrey(p) && dev.primordia.neoforge.wild.DeepLives.hears(this, p);
+            if (way == dev.primordia.core.wild.DeepLife.Way.DIG || dev.primordia.core.wild.DeepLife.hangs(way) && isHanging()) return false; // it runs, or waits for them to come under
+            // It is always night down there.
+            range = nightRange(p, band) * (dev.primordia.neoforge.wild.DeepLives.lit(p) ? dev.primordia.core.wild.DeepLife.LIT_NOTICED : 1);
+        } else if (level().dimensionType().hasSkyLight() && level().isNight()) {
             // Predators are bolder at night: further on wary or hostile players, and close up on neutral ones.
-            range = band == dev.primordia.core.social.Reputation.Band.NEUTRAL
-                    ? (dev.primordia.core.progress.Instincts.feared(dev.primordia.neoforge.progress.LoopGoals.bondedCount(p)) ? 0
-                            : dev.primordia.core.progress.Instincts.NIGHT_NEUTRAL_RANGE)
-                    : range * dev.primordia.core.progress.Instincts.NIGHT_RANGE;
+            range = nightRange(p, band);
         }
         range *= dev.primordia.neoforge.worldgen.PlanetWeathers.sight(level(), getX(), getZ()); // fog: it comes twice as near before it is seen, and sees half as far
         return range > 0 && distanceTo(p) < range;
+    }
+
+    /** How near a meat-eater lets a player come by night. */
+    private static double nightRange(ServerPlayer p, dev.primordia.core.social.Reputation.Band band) {
+        return band == dev.primordia.core.social.Reputation.Band.NEUTRAL
+                ? (dev.primordia.core.progress.Instincts.feared(dev.primordia.neoforge.progress.LoopGoals.bondedCount(p)) ? 0
+                        : dev.primordia.core.progress.Instincts.NIGHT_NEUTRAL_RANGE)
+                : band.attackRange() * dev.primordia.core.progress.Instincts.NIGHT_RANGE;
+    }
+
+    /** Whether a hunter of the caves would go for a player at all: anyone its species has nothing against, unless they are feared. */
+    public boolean wantsAsPrey(Player e) {
+        return diet().eatsMeat() && e instanceof ServerPlayer p && !p.gameMode.isCreative() && !p.isSpectator() && p.isAlive() && !impress.isWith(p) && !isCalm()
+                && !dominatedBy(p) && nightRange(p, bandFor(p)) > 0;
+    }
+
+    /** Whether a shy creature, whatever it eats, runs from a player at this distance. */
+    public boolean shiesFrom(ServerPlayer p) {
+        if (p.gameMode.isCreative() || p.isSpectator() || impress.isWith(p) || offersFood(p)) return false;
+        return distanceTo(p) < bandFor(p).fleeDistance() * dev.primordia.core.social.Approach.factor(p.isCrouching(), p.isSprinting(), false);
     }
 
     @Override
@@ -1035,6 +1065,7 @@ public class CreatureEntity extends TamableAnimal {
         });
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.WaterLifeGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.spawn.GliderGoal(this));
+        goalSelector.addGoal(5, new dev.primordia.neoforge.wild.spawn.RoofGoal(this));
         // Vanilla sits a tame mob whose owner is missing. A group's creature (a tribe member) has no player owner, so
         // it sits only when told to.
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this) {
@@ -1050,7 +1081,7 @@ public class CreatureEntity extends TamableAnimal {
                 this::shouldFlee));
         // Wild creatures run from a roaming giant (pack creatures stand by you).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
-                e -> e instanceof CreatureEntity c && (c.isGiant() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
+                e -> e instanceof CreatureEntity c && (c.isGiant() && !c.isAquatic() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
                         && !isGiant() && !isTame() && !dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(this)));
         // Rain sends a herd under cover and its young into a huddle; a lightning strike or falling stars send it running.
         goalSelector.addGoal(4, new dev.primordia.neoforge.wild.events.HerdWeatherGoal(this));
@@ -1093,6 +1124,7 @@ public class CreatureEntity extends TamableAnimal {
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.DriftGoal(this));
         // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
         // Not while it waits at the edge of its element: a stroll along the bank would have it slip back in.
@@ -1115,7 +1147,7 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && !roams && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)
+                e -> (!isTame() && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
                         && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
@@ -1231,7 +1263,7 @@ public class CreatureEntity extends TamableAnimal {
         } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT && !isTame()) {
             // A giant's fixed numbers are for the wild one only: one that ended up in a pack (older saves) uses its parts.
             // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
-            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.MAX_HEALTH, isAquatic() ? dev.primordia.core.progress.GiantRules.SEA_HEALTH : dev.primordia.core.progress.GiantRules.HEALTH);
             setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
             setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
@@ -1586,8 +1618,27 @@ public class CreatureEntity extends TamableAnimal {
     public dev.primordia.core.anim.Activity activity() { return dev.primordia.core.anim.Activity.of(entityData.get(ACTIVITY)); }
 
     public void setActivity(dev.primordia.core.anim.Activity a) {
+        if (a == dev.primordia.core.anim.Activity.NONE && lifting()) return; // it straightens up first
         if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
     }
+
+    private int liftUntil;
+    private dev.primordia.core.anim.Activity shownOnce = dev.primordia.core.anim.Activity.NONE;
+
+    /** Server: bends down for something and has it up in a moment. A goal that carries things waits while {@link #lifting}. */
+    public void lift() {
+        busy(dev.primordia.core.anim.Activity.LIFT, dev.primordia.core.anim.WorkMoves.PICK_UP);
+    }
+
+    /** Server: stands and shows this move once, for so many ticks. */
+    public void busy(dev.primordia.core.anim.Activity a, int ticks) {
+        setActivity(a);
+        shownOnce = a;
+        liftUntil = tickCount + ticks;
+        getNavigation().stop();
+    }
+
+    public boolean lifting() { return tickCount < liftUntil; }
 
     /** Server: works at a place: looks at it, turns its whole body to it over a few ticks, and does that work's move. Call it every tick. */
     public void workAt(net.minecraft.world.phys.Vec3 at, dev.primordia.core.anim.Activity a) {
@@ -1813,6 +1864,10 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
+        }
+        if (!level().isClientSide && liftUntil > 0 && !lifting()) {
+            liftUntil = 0;
+            if (activity() == shownOnce) setActivity(dev.primordia.core.anim.Activity.NONE);
         }
         if (aboard != null) {
             aboard.tick(this);
@@ -2447,6 +2502,10 @@ public class CreatureEntity extends TamableAnimal {
     public boolean isGliding() { return entityData.get(GLIDING); }
 
     void setGliding(boolean g) { if (isGliding() != g) entityData.set(GLIDING, g); }
+
+    public boolean isHanging() { return entityData.get(HANGING); }
+
+    public void setHanging(boolean h) { if (isHanging() != h) entityData.set(HANGING, h); }
 
     /** Server: whether a dash's dodge is on. */
     public boolean isDodging() { return moves.isDodging(); }
@@ -3330,6 +3389,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Lands {@code k} on everything in its shape now, for tests. */
     public void landForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.area(k); }
+
+    /** Shoots at {@code at} now, for tests. */
+    public void looseForTest(LivingEntity at) { moves.looseForTest(at); }
 
     /** Winds up a charge at {@code at} now, for tests. */
     public void chargeForTest(LivingEntity at) { startCharge(at, dev.primordia.core.progress.StageGoals.CHARGE_TICKS); }
