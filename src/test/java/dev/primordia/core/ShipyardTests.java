@@ -2177,6 +2177,16 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+        // The game doesn't load a model that reaches further than a block out of its own, and shows the missing one.
+        var end = java.util.regex.Pattern.compile("\"(?:from|to)\"\\s*:\\s*\\[([^\\]]*)]");
+        try (var all = java.nio.file.Files.walk(assets.resolve("models"))) {
+            for (var at : all.filter(f -> f.toString().endsWith(".json")).toList()) {
+                var corner = end.matcher(java.nio.file.Files.readString(at));
+                boolean fits = true;
+                while (corner.find()) for (String n : corner.group(1).split(",")) fits &= Double.parseDouble(n.trim()) >= -16 && Double.parseDouble(n.trim()) <= 32;
+                check(at.getFileName() + " is small enough for the game to load", fits);
+            }
+        }
         globes();
         Set<Zone> seen = java.util.EnumSet.noneOf(Zone.class);
         Set<String> used = new java.util.HashSet<>();
