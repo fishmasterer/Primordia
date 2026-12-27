@@ -386,17 +386,7 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
         Nests.respawnAt(sp, pos);
         // Vanilla's bed checks read a bed's facing, which a Nest doesn't have, so the same rules are applied here.
         ServerLevel level = sp.serverLevel();
-        if (sp.isSleeping() || !sp.isAlive()) return;
-        if (!level.dimensionType().natural()) return;
-        if (level.isDay() && !level.isThundering()) {
-            sp.displayClientMessage(Component.translatable("block.minecraft.bed.no_sleep"), true);
-            return;
-        }
-        if (!sp.isCreative() && !level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
-                new net.minecraft.world.phys.AABB(pos).inflate(8, 5, 8), m -> m.isPreventingPlayerRest(sp)).isEmpty()) {
-            sp.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
-            return;
-        }
+        if (!mayRest(sp, pos)) return;
         // At a camp the Nest is the Totem's foot: you sleep on a nest woven beside the pole (tribe playtest, Dec 2026).
         BlockPos bed = pos;
         if (totemAbove(level, pos)) {
@@ -417,6 +407,22 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
         if (bed.equals(sp.getRespawnPosition())) Nests.respawnAt(sp, pos);
         sp.startSleeping(bed);
         level.updateSleepingPlayerList();
+    }
+
+    /** Whether a player may lie down to sleep here by a bed's rules; one who may not is told why. */
+    public static boolean mayRest(ServerPlayer sp, BlockPos pos) {
+        ServerLevel level = sp.serverLevel();
+        if (sp.isSleeping() || !sp.isAlive() || !level.dimensionType().natural()) return false;
+        if (level.isDay() && !level.isThundering()) {
+            sp.displayClientMessage(Component.translatable("block.minecraft.bed.no_sleep"), true);
+            return false;
+        }
+        if (!sp.isCreative() && !level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(8, 5, 8), m -> m.isPreventingPlayerRest(sp)).isEmpty()) {
+            sp.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
+            return false;
+        }
+        return true;
     }
 
     // A Nest works as a bed for sleeping, with no facing or occupied state of its own.

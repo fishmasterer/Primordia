@@ -49,7 +49,7 @@ public final class AssaultRules {
     }
 
     /** Troops who build an engine in the time {@link CampWork} says, and the least pace of a camp: that of one alone would be a third. */
-    static final int HANDS = 9;
+    static final int HANDS = 40;
     static final double SLOWEST = 0.5;
 
     /** How fast a camp works with so many at hand who are fit: four times the hands build twice as fast. */

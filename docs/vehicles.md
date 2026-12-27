@@ -229,7 +229,7 @@ A mast and a rig count only while the vehicle is loaded, not knocked out, and no
 ## What a vehicle is for, and how many
 
 `FleetRules.purpose` says what any design is for, old ones too: a weapon makes it Military, else a mast, horn or stage Missionary,
-else a tap rig Harvester, else a crate Trader.
+else a tap rig, bore head, reaper, drill, saw or net Harvester, else a crate or a pen Trader.
 
 - **Limit.** For each city a town holds, its own counted, it may have 1 vehicle [Spore], 5 more for the hall [Spore, from its
   wiki] and 1 for each finished house [ours; Spore 3], up to 24 in all [ours]. It may have 2 harvesters a city, counted apart [Spore]. What its
@@ -302,21 +302,67 @@ the compass. The shape is `BoreRules`; what it may dig is `Boring`.
 
 - Looking more than 25 degrees up or down slopes it half a block for each block, with slabs so that wheels can climb. It turns or levels out only on a whole block.
 - It burns a coal for 8 blocks, puts ore in the hold (what doesn't fit is dropped) and destroys the rest. With rails in the hold it lays them down the middle. After a turn
-  the few at the corner are left to you.
+  the few at the corner are left to you. With torches in the hold it hangs one on a wall every 8 blocks.
 - It is a harvester: 2 for each city, and it carries a harvester's load. It doesn't raise what a Claim Post pays.
 
 Each of these stops it before anything is touched, and `aBoringWagonDigsOnlyWhereItMay` tests each:
 
 | Limit | |
 | --- | --- |
-| Who | a member of the vehicle's town at the helm; crews never dig |
-| Where | within 96 blocks of a wellspring that town holds |
-| Land | 8 blocks short of anybody else's claim, at any depth, even with `landClaims` off |
-| What | natural ground (`primordia:spice_root_digs`), ore and the walls of the town's own spice caves |
+| Who | whoever may use the vehicle at the helm, a town's or a player's own; crews never dig |
+| Where | anywhere the driver could dig by hand |
+| Land | 8 blocks short of any claim but the vehicle's owner's, at any depth, even with `landClaims` off |
+| What | natural ground (`primordia:spice_root_digs` and `primordia:bore_digs`; terracotta only in the badlands), ore and the walls of the town's own spice caves |
 | Built things | 3 blocks short of any other block |
 | Water, lava, drops | stops beside them |
 | Other mods | every block is asked for with the game's break event first |
 | `tunnelBoring` off | digs nothing |
+
+## Farm and animals
+
+A part's `work` says what it does in the world as the vehicle goes (`Work`; what it may touch is `Works`, and the pen is `Pens`). A vehicle has one
+work part, a bore head counted, but a reaper and a seed drill are one farming set (`ONE_WORK`).
+
+| Part | What it does |
+| --- | --- |
+| Reaper | cuts ripe crops in a strip 3 wide ahead, plants each again from what it cut or the hold, and keeps the rest |
+| Seed drill | tills grass and dirt in a strip 3 wide behind and sows the first seeds in the hold. With no seeds it tills nothing, and it leaves paths alone |
+| Saw | fells the whole tree it is driven against in 1 to 5 seconds, its own leaves with it, and plants up to 4 saplings from the hold, of the same kind if it can |
+| Trawl net | a catch of fish for each 120 blocks sailed over water 2 deep. Never treasure or junk |
+| Pen | 4 animals or villagers |
+| Paver | a road; see "Roads" |
+
+- **The key.** The driver taps jump to turn a reaper, drill or saw on and off, and to open a pen while it stands. A net is always out, as jump sets a boat's sails.
+- **Who.** Only with a driver, or a crew under orders, at the helm. What a driver turned on stays on for the crew. A crew works as its owner, or as its town's leader.
+- **Where.** Nobody's land or the owner's own (`Owners.free`), where the driver could build, and never the ground of a siege. Each block goes through the game's break and place events.
+- **The hold.** All it uses and all it gathers. When something doesn't fit, nothing is touched and it stops; a crew's town is told.
+- **What is a tree.** Logs that touch, at most 256 and no more than 6 blocks to the side, standing on earth, with 5 leaves of their own that nobody placed, and with no boards, glass, wool, doors or the like against them.
+- **Who may be penned.** The game's own animals and villagers up to 1.5 blocks wide, within 4 blocks; not a creature of this mod, and not one somebody else has tamed or holds on a lead.
+- **Nobody is lost.** Those in a pen are kept in the vehicle's own save as the game saves them, and drawn from what `Pens.show` sends. A wreck, a sale or a
+  refit without the pen lets them out first.
+- **Settings.** `vehicleFarming`, `vehicleSaws`, `vehicleTrawling`, `vehiclePens`.
+
+All but the pen make a vehicle a Harvester, with that limit.
+
+## Roads
+
+A **paver** (`work: pave`) lays a road 3 wide ahead of the wheels while its driver or crew has it on, under the same rules as the other work parts.
+
+- It lays whole blocks of `vehicle_roads` from the hold, but no planks, in the place of natural ground, and follows the ground a block up or down. What was dug goes in the hold if it fits.
+- Paths, fields, ore and anything built stay as they are.
+- Where the ground is more than 2 lower, or is water, it lays planks from the hold at the height it stands on, if there is ground again within 8 blocks (`Work.GAP`), counted from the
+  edge. Over a wider gap it lays nothing and says so.
+- Setting: `vehiclePaving`.
+
+## Comfort
+
+A part's `comfort` says what it does for those aboard (`Comfort`; `Aboard` does it). The power key opens a small wheel of what there is, or does the one thing there is; the action wheel has the same.
+
+| Part | What it does |
+| --- | --- |
+| Bunk | 2 riders sleep through the night by a bed's rules (`NestBlock.mayRest`). They stay riders, so the vehicle may go on, and their respawn isn't touched. Setting: `vehicleBunks` |
+| Galley | a crafting table, and a furnace (`Galley`) that cooks under way and is saved with the vehicle. What is in it goes the way of the hold: to the wreck, the seller, or the ground when a refit takes it off |
+| Closed cabin | the iron cabins but the hooded one. What a mob does with its body or throws hits the vehicle and not the rider. Explosions and what goes through armour still get in, and so does everything while the vehicle is knocked out |
 
 ## In the air
 

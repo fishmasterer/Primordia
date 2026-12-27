@@ -34,6 +34,13 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
         };
     }
 
+    /** A simple one with this blade and everything else of its tier. */
+    public static Design of(Piece blade) {
+        Design d = first(blade.family);
+        for (Piece p : d.pieces()) if (p.slot != Slot.BLADE) d = d.with(p.at(blade.tier));
+        return d.with(blade);
+    }
+
     public Design {
         if (blade.slot != Slot.BLADE || knuckle.slot != Slot.KNUCKLE || bone.slot != Slot.BONE || spur.slot != Slot.SPUR)
             throw new IllegalArgumentException("Pieces in the wrong places: " + List.of(blade, knuckle, bone, spur));

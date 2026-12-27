@@ -14,8 +14,10 @@ public final class BoreRules {
     public static final int SLICE_TICKS = 60;
     /** Slices for one coal. */
     public static final int A_COAL = 8;
-    /** It digs no further than this from a wellspring its driver's town holds. */
-    public static final int NEAR_WELL = 96;
+    /** Its driver is told where the nearest spice cave of their town is, this near a wellspring it holds. */
+    public static final int TELLS_OF_WELL = 96;
+    /** Blocks between the torches it hangs. */
+    public static final int TORCHES = 8;
     /** It stops this far short of land that somebody else has claimed. */
     public static final int CLEAR_OF_LAND = 8;
     /** It stops this far short of anything built. */
@@ -134,6 +136,11 @@ public final class BoreRules {
         double a = wide + 0.3;
         if (Math.floorMod(half, 2) != 0 && grade == 0) grade = -1;
         return new Slice((int) Math.floor(x + way.dx * a), (int) Math.floor(z + way.dz * a), way, half + grade, grade);
+    }
+
+    /** Whether a torch belongs in this slice: every eighth along the way it goes, wherever it began. */
+    public static boolean lit(Slice s) {
+        return Math.floorMod(s.way().dx != 0 ? s.x() : s.z(), TORCHES) == 0;
     }
 
     /**

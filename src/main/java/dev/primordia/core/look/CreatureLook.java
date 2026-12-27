@@ -443,8 +443,10 @@ public final class CreatureLook {
         Vec3 eye = Vec3.ZERO;
         int eyes = 0;
         double shin = stands.legs().stream().mapToDouble(l -> l.hip().y()).max().orElse(0);
+        java.util.Set<Integer> hard = new java.util.HashSet<>(); // a leader's crown and horns
         for (int i = 0; i < m.boxes().size(); i++) {
             int own = i < m.owners().size() ? m.owners().get(i) : -1;
+            if (troop.dress().noble() && own >= 0 && (genome.parts().get(own).partId().startsWith(TroopParts.KIN) || genome.parts().get(own).partId().endsWith(":detail_horns"))) hard.add(i);
             if (own >= 0 && parts.get(genome.parts().get(own).partId()).filter(d -> d.slot().is(PartSlot.EYES)).isPresent()) {
                 eye = eye.add(m.boxes().get(i).center());
                 eyes++;
@@ -457,7 +459,7 @@ public final class CreatureLook {
             } else if (m.boxes().get(i).center().y() > 0.6 * shin) regions.add(null); // the thigh is left bare
             else regions.add(own >= 0 && parts.get(genome.parts().get(own).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent() ? DressPainter.Region.LEG : null);
         }
-        dressed = DressPainter.paint(troop.dress(), atlas, glow, m.boxes(), regions, eyes == 0 ? null : eye.scale(1.0 / eyes));
+        dressed = DressPainter.paint(troop.dress(), atlas, glow, m.boxes(), regions, hard, eyes == 0 ? null : eye.scale(1.0 / eyes));
         atlas = dressed.atlas();
         glow = dressed.glow();
         settled.clear();
@@ -1259,7 +1261,7 @@ public final class CreatureLook {
                 case SHIELD -> SHIELD_WIDE * Math.max(chest, hips) / width(art);
                 case HIPS, TAIL -> hips / HIPS;
                 case CHEST -> chest / CHEST;
-                case HEAD, NOSE -> kit == null ? 1 : id.startsWith(TroopParts.KIN) ? clamp(0.8 * across("head") / (12 * PX), 0.45, 1) : kit.headSize();
+                case HEAD, NOSE -> kit == null ? 1 : id.startsWith(TroopParts.KIN) ? TroopParts.crown(id) ? clamp(across("head") / (14.5 * PX), 0.4, 1.7) : clamp(0.8 * across("head") / (12 * PX), 0.45, 1) : kit.headSize();
             };
             // A squat body would vanish under what a tall one carries well: its club is a little smaller, and the horns on its shoulders shorter.
             double most = TroopParts.rise(id) * shoulder / (fit * reach(art, true));

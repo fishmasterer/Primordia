@@ -38,7 +38,8 @@ public final class HerdFleeGoal extends Goal {
     @Override
     public void start() {
         repath = 0;
-        if (c.isAquatic() && sea()) return;
+        hole = null;
+        if (c.isAquatic() && sea() || crack()) return;
         Vec3 to = c.foodChain().fleeTo;
         if (to == null || !c.elements().canStayAt(net.minecraft.core.BlockPos.containing(to)) || !c.getNavigation().moveTo(to.x, to.y, to.z, FoodChain.FLEE_SPEED)) away();
     }
@@ -57,7 +58,7 @@ public final class HerdFleeGoal extends Goal {
         boolean hunting = threat instanceof CreatureEntity h && h.foodChain().prey() != null;
         if (hunting && c.distanceToSqr(threat) < FoodChain.ALARM_RANGE * FoodChain.ALARM_RANGE)
             s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS;
-        if (c.isAquatic() && sea()) return;
+        if (c.isAquatic() && sea() || crack()) return;
         if (--repath <= 0 && c.getNavigation().isDone()) {
             repath = 5;
             away();
@@ -86,6 +87,33 @@ public final class HerdFleeGoal extends Goal {
         repath = 20;
         BlockPos to = cover(c);
         return to != null && c.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, FoodChain.FLEE_SPEED * 1.2);
+    }
+
+    @Nullable private BlockPos hole;
+
+    /** A grub digger makes for a crack in the rock, and what was after it gives up once it is in there. False to run. */
+    private boolean crack() {
+        if (DeepLives.way(c) != dev.primordia.core.wild.DeepLife.Way.DIG || !(c.level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
+        LivingEntity threat = c.foodChain().threat();
+        if (threat == null) return false;
+        if (DeepLives.crack(level, c.blockPosition())) {
+            c.getNavigation().stop();
+            if (threat instanceof CreatureEntity h && h.foodChain().prey() == c) {
+                h.foodChain().giveUp(h);
+                h.setTarget(null);
+            }
+            return true;
+        }
+        if (hole != null && c.getNavigation().isDone() && c.position().distanceToSqr(Vec3.atBottomCenterOf(hole)) < 2.5 * 2.5) { // right in, not up to its mouth
+            c.getMoveControl().setWantedPosition(hole.getX() + 0.5, hole.getY(), hole.getZ() + 0.5, FoodChain.FLEE_SPEED);
+            return true;
+        }
+        if (--repath > 0) return true;
+        repath = 20;
+        BlockPos to = hole = DeepLives.hide(c, threat.position());
+        if (to != null && c.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, FoodChain.FLEE_SPEED * 1.1)) return true;
+        repath = 0;
+        return false;
     }
 
     /** Water beside coral or among weed close by, or null. */

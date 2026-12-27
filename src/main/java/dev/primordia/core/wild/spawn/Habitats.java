@@ -110,8 +110,8 @@ public final class Habitats {
                 problem.accept(where + "min_light is above max_light");
             if (w.nearFluid() != null && !w.nearFluid().equals("water") && !w.nearFluid().equals("lava"))
                 problem.accept(where + "near_fluid must be water or lava");
-            if (w.minDepth() > 0 && n.context() != Niche.Context.WATER)
-                problem.accept(where + "min_depth only applies to the water context");
+            if (w.minDepth() > 0 && n.context() != Niche.Context.WATER && n.context() != Niche.Context.CAVE)
+                problem.accept(where + "min_depth only applies to the water and cave contexts");
         }
     }
 }

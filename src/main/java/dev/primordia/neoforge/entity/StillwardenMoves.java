@@ -4,17 +4,15 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,8 +24,6 @@ import java.util.Set;
  * itself, a weightless step, and the dark. Everything it is about to do can be seen, since Hush carries no sound. Not saved.
  */
 final class StillwardenMoves {
-    private static final BlockParticleOption DUST = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.LIGHT_GRAY_CONCRETE_POWDER.defaultBlockState());
-    private static final BlockParticleOption LEG = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
     /** Blocks over its feet the light shines: over a single step, and stopped by anything taller. */
     private static final double LIGHT_HEIGHT = 1.4;
 
@@ -70,6 +66,7 @@ final class StillwardenMoves {
             }
             case BLACKOUT -> {
                 dark = ApexMoves.DARK_TICKS;
+                ApexShow.once(boss, ApexFx.CLOUD, Dye.ASH, boss.position(), 3, 40);
                 if (boss.level() instanceof ServerLevel level) for (ServerPlayer p : level.players())
                     if (p.distanceTo(boss) <= ApexMoves.DARK_RANGE && !p.isSpectator()) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, ApexMoves.DARK_TICKS, 0, false, false));
                 boss.combat().strikeDone();
@@ -93,17 +90,17 @@ final class StillwardenMoves {
             }
         }
         if (lit && !(tells && combat.kind() == Kind.STILTS) && now != Kind.STILTS) lit = false; // knocked down meanwhile
-        if (lit && dark == 0) ring(level, ParticleTypes.END_ROD, spot, ApexMoves.STILT_RADIUS, 8);
+        if (lit && dark == 0 && boss.tickCount % 2 == 0) ApexShow.lasts(boss, 0, ApexFx.SPOT, Dye.GOLD, spot, ApexMoves.STILT_RADIUS, boss.getBbHeight() + 1.5);
         if (beam >= 0) {
             if (now == Kind.LANTERN) sweep(level);
             else beam = -1;
         }
-        if (tells && combat.kind() == Kind.LANTERN && boss.tickCount % 2 == 0) shine(level, -ApexMoves.BEAM_SWEEP / 2, ParticleTypes.END_ROD, 1.6);
+        if (tells && combat.kind() == Kind.LANTERN && boss.tickCount % 3 == 0) shine(-ApexMoves.BEAM_SWEEP / 2, 0.2);
         if (step >= 0) {
             if (now == Kind.DUST_STEP) floats(level);
             else step = -1;
         }
-        if (tells && combat.kind() == Kind.DUST_STEP && boss.tickCount % 3 == 0) level.sendParticles(DUST, boss.getX(), boss.getY() + 0.1, boss.getZ(), 6, 0.8, 0.05, 0.8, 0.02);
+        if (tells && combat.kind() == Kind.DUST_STEP && boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, Dye.DUST, boss.position(), 1.1);
     }
 
     // ---- the legs -------------------------------------------------------------------------------------------
@@ -116,20 +113,17 @@ final class StillwardenMoves {
         if (way.length() > most) at = boss.position().add(way.normalize().scale(most)).add(0, 0.5, 0);
         spot = StalkerMoves.ground(boss.level(), at);
         lit = true;
-        if (dark > 0 && boss.level() instanceof ServerLevel level) { // one flash, and no more
-            level.sendParticles(ParticleTypes.FLASH, spot.x, spot.y + 0.4, spot.z, 1, 0, 0, 0, 0);
-            ring(level, ParticleTypes.END_ROD, spot, ApexMoves.STILT_RADIUS, 24);
-        }
+        if (dark > 0) ApexShow.once(boss, ApexFx.FLASH, Dye.GOLD, spot, ApexMoves.STILT_RADIUS); // one flash, and no more
     }
 
     private void stab() {
         lit = false;
         ApexHits.spot(boss, Kind.STILTS, spot, ApexMoves.STILT_RADIUS);
         if (boss.level() instanceof ServerLevel level) {
-            level.sendParticles(DUST, spot.x, spot.y + 0.1, spot.z, 25, 0.5, 0.1, 0.5, 0.15);
+            ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(level, spot), spot, 0.7, 2.2);
             // The leg itself, from its shoulder down to the spot, further than its body shows.
-            Vec3 shoulder = boss.position().add(0, boss.getBbHeight() * 0.7, 0), leg = spot.subtract(shoulder);
-            for (double u = 0.25; u <= 1; u += 0.06) level.sendParticles(LEG, shoulder.x + leg.x * u, shoulder.y + leg.y * u, shoulder.z + leg.z * u, 4, 0.08, 0.08, 0.08, 0);
+            Vec3 up = boss.position().add(0, boss.getBbHeight() * 0.7, 0).subtract(spot);
+            ApexShow.once(boss, ApexFx.DASH, Dye.STEEL, spot, up.x, up.y, up.z);
             level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 1.2f);
         }
         if (--stabs > 0 && !boss.combat().parried()) {
@@ -138,13 +132,6 @@ final class StillwardenMoves {
         }
         stabs = 0;
         boss.combat().strikeDone();
-    }
-
-    private static void ring(ServerLevel level, ParticleOptions p, Vec3 at, double r, int n) {
-        for (int i = 0; i < n; i++) {
-            double a = i * Math.PI * 2 / n + level.getGameTime() * 0.2;
-            level.sendParticles(p, at.x + Math.cos(a) * r, at.y + 0.1, at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
     }
 
     // ---- the light ------------------------------------------------------------------------------------------
@@ -157,17 +144,14 @@ final class StillwardenMoves {
         return way.scale(hit.getType() == HitResult.Type.MISS ? far : hit.getLocation().distanceTo(eye));
     }
 
-    private void shine(ServerLevel level, double off, ParticleOptions p, double every) {
-        Vec3 line = line(off);
-        double long_ = line.length();
-        for (double s = boss.getBbWidth() / 2; s < long_; s += every)
-            level.sendParticles(p, boss.getX() + line.x * s / long_, boss.getY() + LIGHT_HEIGHT * 0.6, boss.getZ() + line.z * s / long_, 1, 0.02, 0.05, 0.02, 0);
+    private void shine(double off, double strong) {
+        ApexShow.lasts(boss, 1, ApexFx.BEAM, Dye.GOLD, boss.position(), boss.combat().lockedYaw() + off, boss.getBbWidth() / 2, line(off).length(), LIGHT_HEIGHT, strong);
     }
 
     private void sweep(ServerLevel level) {
         beam++;
         double off = ApexMoves.BEAM_SWEEP * ((double) beam / ApexMoves.BEAM_TICKS - 0.5);
-        shine(level, off, ParticleTypes.END_ROD, 0.7);
+        shine(off, 1);
         Vec3 line = line(off), way = line.normalize();
         for (LivingEntity e : ApexHits.land(boss, Kind.LANTERN, boss.getBoundingBox().inflate(line.length()), boss.position(), e -> {
             Vec3 d = e.position().subtract(boss.position());
@@ -194,15 +178,13 @@ final class StillwardenMoves {
         boss.hasImpulse = true;
         boss.hurtMarked = true;
         double r = boss.getBbWidth() / 2 + MoveRules.shape(Kind.DUST_STEP).reach();
-        if (step % 2 == 0) ring(level, ParticleTypes.END_ROD, to, r, 14);
+        if (step % 3 == 1) ApexShow.lasts(boss, 2, ApexFx.TARGET, Dye.DUST, to, r, ApexMoves.STEP_TICKS);
         if (step <= ApexMoves.STEP_TICKS / 2 || !boss.onGround() && !boss.isInWater()) return;
         step = -1;
         boss.partMoves().area(Kind.DUST_STEP);
         boss.playSound(PrimordiaSounds.STOMP.get(), 1.2f, 0.8f);
-        for (int i = 0; i < 36; i++) {
-            double a = i * Math.PI / 18;
-            for (double q : new double[] {0.5, 1}) level.sendParticles(DUST, boss.getX() + Math.cos(a) * r * q, boss.getY() + 0.15, boss.getZ() + Math.sin(a) * r * q, 2, 0.15, 0.1, 0.15, 0.05);
-        }
+        ApexShow.once(boss, ApexFx.SPLASH, Dye.DUST, boss.position(), r * 0.6, r + 0.5);
+        ApexShow.once(boss, ApexFx.WAVE, Dye.DUST, boss.position(), boss.getBbWidth() / 2, r, 7, 0, 0, 0.8);
         boss.combat().strikeDone();
     }
 }

@@ -217,12 +217,12 @@ public final class SiegeRules {
 
     // ---- the traits' defences (4.5) ----------------------------------------------------------------------------------
 
-    /** A Merchant city hires this many more guards if it has the wealth, at this much each. */
+    /** A Merchant city hires this many more guards if it has the wealth, or a fifth of a large garrison, at this much each. */
     public static final int MERCHANT_HIRES = 2, HIRE_COST = 10;
 
     /** Guards a Merchant city can hire from its wealth. */
-    public static int hires(long wealth) {
-        return (int) Math.min(MERCHANT_HIRES, Math.max(0, wealth) / HIRE_COST);
+    public static int hires(long wealth, int garrison) {
+        return (int) Math.min(Math.max(MERCHANT_HIRES, garrison / 5), Math.max(0, wealth) / HIRE_COST);
     }
 
     /** At half meter a Merchant city offers to pay you to leave: the same fifth of its wealth that winning would take. */

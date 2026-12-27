@@ -107,7 +107,7 @@ public final class CivTests {
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
-                case "city_prices" -> cityPrices(p);
+                case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
                 case "workshops" -> {
                     String at = cityPrices(p);
@@ -137,6 +137,8 @@ public final class CivTests {
                 case "vehicle_wrecks" -> vehicleWrecks(p);
                 case "own_vehicles" -> ownVehicles(p);
                 case "hauling" -> hauling(p);
+                case "farm_vehicles" -> farmVehicles(p);
+                case "road_vehicles" -> roadVehicles(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
@@ -583,7 +585,62 @@ public final class CivTests {
         return ready(p, t) + ". You carry a Vehicle Workshop";
     }
 
-    /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
+    /** A farm wagon before a ripe field, a stock wagon by two cows and a logging wagon before an oak, all the player's own. */
+    private static String farmVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos at = outside(p, level, t, -20);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-14, -1, -8), at.offset(14, 9, 18)))
+            level.setBlock(b, b.getY() < at.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-13, 0, 2), at.offset(-7, 0, 16))) {
+            level.setBlock(b.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 2);
+            level.setBlock(b, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7), 2);
+        }
+        own(p, level, at.offset(-10, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.FARM_WAGON).hold().setItem(0, new ItemStack(Items.WHEAT_SEEDS, 32));
+        own(p, level, at.offset(0, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.STOCK_WAGON);
+        own(p, level, at.offset(9, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.LOGGING_WAGON);
+        for (int x : new int[]{-3, 3}) net.minecraft.world.entity.EntityType.COW.spawn(level, at.offset(x, 0, 1), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE).getHolderOrThrow(net.minecraft.data.worldgen.features.TreeFeatures.OAK).value()
+                .place(level, level.getChunkSource().getGenerator(), level.random, at.offset(9, 0, 9));
+        to(p, level, at.offset(0, 0, -7));
+        p.setYRot(0);
+        return ready(p, t) + ". Three wagons of your own stand before you";
+    }
+
+    /** A caravan, and a loaded road wagon before a ditch, both the player's own, as night falls. */
+    private static String roadVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos at = outside(p, level, t, 25);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-8, -4, -8), at.offset(12, 9, 30))) {
+            boolean ditch = b.getZ() >= at.getZ() + 10 && b.getZ() < at.getZ() + 16 && b.getY() >= at.getY() - 3;
+            level.setBlock(b, b.getY() < at.getY() && !ditch ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        var pans = own(p, level, at.offset(-3, 0, -2), dev.primordia.core.civ.vehicle.VehicleStarter.CARAVAN).galley().slots();
+        pans.setItem(0, new ItemStack(Items.RAW_IRON, 64));
+        pans.setItem(1, new ItemStack(Items.COAL, 8));
+        var road = own(p, level, at.offset(6, 0, -2), dev.primordia.core.civ.vehicle.VehicleStarter.ROAD_WAGON);
+        road.hold().setItem(0, new ItemStack(Items.STONE_BRICKS, 64));
+        road.hold().setItem(1, new ItemStack(Items.STONE_BRICKS, 64));
+        road.hold().setItem(2, new ItemStack(Items.OAK_PLANKS, 64));
+        level.setDayTime(level.getDayTime() / 24_000 * 24_000 + 12_600);
+        to(p, level, at.offset(0, 0, -7));
+        p.setYRot(0);
+        return ready(p, t) + ". A caravan and a road wagon of your own stand before you";
+    }
+
+    private static dev.primordia.neoforge.civ.vehicle.VehicleEntity own(ServerPlayer p, ServerLevel level, BlockPos at, dev.primordia.core.civ.vehicle.VehicleStarter of) {
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(of.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName(of.title);
+        var v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, at, design, null, 0);
+        if (v == null) throw new Refused("there is no room for a wagon by your Hall");
+        v.setOwner(p.getUUID());
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.keepsOwn(p.getUUID());
+        data.addVehicle(p.getUUID(), v.getUUID(), of.title);
+        return v;
+    }
+
+    /** A crewed cart by a loading post with a full chest, and another post 40 blocks off. */
     private static String hauling(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(p.server, t);
@@ -603,6 +660,11 @@ public final class CivTests {
         give(p, dev.primordia.neoforge.Primordia.BONE_WHISTLE.get(), 1);
         give(p, Items.WHEAT, 1);
         return ready(p, t) + ". A cart stands here by a loading post, and another post is 45 blocks east";
+    }
+
+    /** Level enough land east of the town's last street, where it builds nothing. */
+    private static BlockPos outside(ServerPlayer p, ServerLevel level, Town t, int south) {
+        return onGround(level, Towns.hallOf(t).offset(CityPlan.edge(Towns.size(p.server, t).rings) + 30, 0, south));
     }
 
     private static BlockPos onGround(ServerLevel level, BlockPos at) {
@@ -630,6 +692,7 @@ public final class CivTests {
         return ready(p, t) + ". A rover of your own stands here";
     }
 
+    /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
     private static String vehicleWrecks(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(p.server, t);
@@ -764,8 +827,10 @@ public final class CivTests {
         toCity(p, t, c);
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.wants().get(0)));
         give(p, want, 4 * TradeRoute.CRATE);
+        var orders = dev.primordia.neoforge.civ.rival.Markets.orders(server, c);
+        if (!orders.isEmpty()) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), orders.get(0).likely(), dev.primordia.core.weapon.Quality.FINE, "Redcrag");
         for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), tier, "Redcrag");
-        return "You are in " + c.name() + " with 2 won weapons and 4 crates of " + new ItemStack(want).getHoverName().getString();
+        return "You are in " + c.name() + " with " + (orders.isEmpty() ? "2 won weapons" : "3 won weapons, one of which the city ordered,") + " and 4 crates of " + new ItemStack(want).getHoverName().getString();
     }
 
     private static String bargain(ServerPlayer p) {
@@ -1031,7 +1096,7 @@ public final class CivTests {
         relation(server, t, c, 50);
         Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
         toCity(p, t, c);
-        return "You are in " + c.name() + ". Its chief stands by its Hall";
+        return "You are in " + c.name() + ". Its governor stands by its Hall";
     }
 
     private static String raid(ServerPlayer p) {
