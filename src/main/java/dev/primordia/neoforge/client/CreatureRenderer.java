@@ -488,7 +488,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     }
 
     public static void drawSkinned(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int texW, int texH, int light, int overlay, int tint) {
-        float[] c = corners(box, CORNERS), n = normals(box, NORMALS), uv = CORNER_UV;
+        float[] c = corners(box, pose, CORNERS), n = normals(box, pose, NORMALS), uv = CORNER_UV;
         dev.primordia.core.look.Skin skin = box.skin();
         for (int f = 0; f < 6; f++) {
             if (skin.bare(f)) continue;
@@ -496,12 +496,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             for (int k = 0; k < 4; k++) {
                 int ci = idx[k];
                 skin.corner(f, (ci & 1) != 0 ? 1 : -1, (ci & 2) != 0 ? 1 : -1, (ci & 4) != 0 ? 1 : -1, uv);
-                vc.addVertex(pose, c[ci * 3], c[ci * 3 + 1], c[ci * 3 + 2])
-                        .setColor(tint)
-                        .setUv(uv[0] / texW, uv[1] / texH)
-                        .setOverlay(overlay)
-                        .setLight(light)
-                        .setNormal(pose, n[f * 3], n[f * 3 + 1], n[f * 3 + 2]);
+                vc.addVertex(c[ci * 3], c[ci * 3 + 1], c[ci * 3 + 2], tint, uv[0] / texW, uv[1] / texH, overlay, light, n[f * 3], n[f * 3 + 1], n[f * 3 + 2]);
             }
         }
     }
@@ -688,17 +683,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
     /** @param uv texture region {u0, v0, u1, v1} stretched over every face */
     public static void drawBox(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int argb, int light, int overlay, float[] uv) {
-        float[] c = corners(box, CORNERS), n = normals(box, NORMALS);
+        float[] c = corners(box, pose, CORNERS), n = normals(box, pose, NORMALS);
         for (int f = 0; f < 6; f++) {
             int[] idx = OrientedBox.FACES.get(f);
             for (int k = 0; k < 4; k++) {
                 int ci = idx[k] * 3;
-                vc.addVertex(pose, c[ci], c[ci + 1], c[ci + 2])
-                        .setColor(argb)
-                        .setUv(uv[0] + (uv[2] - uv[0]) * UV[k][0], uv[1] + (uv[3] - uv[1]) * UV[k][1])
-                        .setOverlay(overlay)
-                        .setLight(light)
-                        .setNormal(pose, n[f * 3], n[f * 3 + 1], n[f * 3 + 2]);
+                vc.addVertex(c[ci], c[ci + 1], c[ci + 2], argb, uv[0] + (uv[2] - uv[0]) * UV[k][0], uv[1] + (uv[3] - uv[1]) * UV[k][1], overlay, light, n[f * 3], n[f * 3 + 1], n[f * 3 + 2]);
             }
         }
     }
@@ -709,34 +699,44 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      */
     private static final float[] CORNERS = new float[24], NORMALS = new float[18], CORNER_UV = new float[2];
 
-    /** A box's 8 corners as x, y, z, the same numbers as {@link OrientedBox#corner} gives. */
-    private static float[] corners(OrientedBox b, float[] out) {
+    private static final org.joml.Vector3f TURNED = new org.joml.Vector3f();
+
+    /**
+     * A box's 8 corners as x, y, z, where {@code pose} puts them: what {@link OrientedBox#corner} gives, turned as the game turns a vertex.
+     * Each is turned once here and not once for each of the three sides that meet at it, and a whole vertex then goes to the game in
+     * one call, which it writes straight into its buffer.
+     */
+    private static float[] corners(OrientedBox b, PoseStack.Pose pose, float[] out) {
         Vec3 o = b.center(), ax = b.ax(), ay = b.ay(), az = b.az();
+        org.joml.Matrix4f m = pose.pose();
         for (int i = 0; i < 8; i++) {
             double sx = (i & 1) != 0 ? b.hx() : -b.hx(), sy = (i & 2) != 0 ? b.hy() : -b.hy(), sz = (i & 4) != 0 ? b.hz() : -b.hz();
-            out[i * 3] = (float) (o.x() + ax.x() * sx + ay.x() * sy + az.x() * sz);
-            out[i * 3 + 1] = (float) (o.y() + ax.y() * sx + ay.y() * sy + az.y() * sz);
-            out[i * 3 + 2] = (float) (o.z() + ax.z() * sx + ay.z() * sy + az.z() * sz);
+            m.transformPosition((float) (o.x() + ax.x() * sx + ay.x() * sy + az.x() * sz), (float) (o.y() + ax.y() * sx + ay.y() * sy + az.y() * sz),
+                    (float) (o.z() + ax.z() * sx + ay.z() * sy + az.z() * sz), TURNED);
+            out[i * 3] = TURNED.x;
+            out[i * 3 + 1] = TURNED.y;
+            out[i * 3 + 2] = TURNED.z;
         }
         return out;
     }
 
-    /** The way each of a box's six sides faces, in the order of {@link OrientedBox#FACES}, as {@link OrientedBox#faceNormal} gives it. */
-    private static float[] normals(OrientedBox b, float[] out) {
+    /** The way each of a box's six sides faces where {@code pose} puts it, in the order of {@link OrientedBox#FACES}, from what {@link OrientedBox#faceNormal} gives. */
+    private static float[] normals(OrientedBox b, PoseStack.Pose pose, float[] out) {
         Vec3 ax = b.ax(), ay = b.ay(), az = b.az();
-        side(out, 0, ax, -1);
-        side(out, 1, ax, 1);
-        side(out, 2, ay, -1);
-        side(out, 3, ay, 1);
-        side(out, 4, az, -1);
-        side(out, 5, az, 1);
+        side(out, 0, pose, ax, -1);
+        side(out, 1, pose, ax, 1);
+        side(out, 2, pose, ay, -1);
+        side(out, 3, pose, ay, 1);
+        side(out, 4, pose, az, -1);
+        side(out, 5, pose, az, 1);
         return out;
     }
 
-    private static void side(float[] out, int face, Vec3 axis, double k) {
-        out[face * 3] = (float) (axis.x() * k);
-        out[face * 3 + 1] = (float) (axis.y() * k);
-        out[face * 3 + 2] = (float) (axis.z() * k);
+    private static void side(float[] out, int face, PoseStack.Pose pose, Vec3 axis, double k) {
+        pose.transformNormal((float) (axis.x() * k), (float) (axis.y() * k), (float) (axis.z() * k), TURNED);
+        out[face * 3] = TURNED.x;
+        out[face * 3 + 1] = TURNED.y;
+        out[face * 3 + 2] = TURNED.z;
     }
 
     /** One side of a box in one flat colour, from the middle of the plain skin so that no grain is stretched over it. */
