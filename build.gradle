@@ -70,7 +70,7 @@ neoForge {
                 systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
                 systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
             }
-            // ./gradlew runGameTestServer -PvalleySamples=20 finds the start valley of twenty seeds, to build/valley-samples/ (ValleySampler).
+            // ./gradlew runGameTestServer -PvalleySamples=20 finds the start valley of twenty seeds, to build/valley-samples/; -PvalleySamples=made:1000,8919 makes those worlds' land (ValleySampler).
             if (project.hasProperty('valleySamples')) {
                 systemProperty 'primordia.valleySamples', project.property('valleySamples')
                 systemProperty 'primordia.valleySamples.to', file('build/valley-samples').absolutePath
@@ -304,6 +304,13 @@ tasks.register('battleReplay', JavaExec) {
     mainClass = 'dev.primordia.core.battle.BattleReplay'
     args = [project.findProperty('out') ?: "${buildDir}/battle.mp4", project.findProperty('fight') ?: 'all']
 }
+tasks.register('startValleyTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the valley a new world begins in.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.StartValleyTests'
+}
+tasks.named('check') { dependsOn 'startValleyTests' }
 tasks.register('homeFindTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the finds on the home world.'

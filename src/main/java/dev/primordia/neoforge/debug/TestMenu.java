@@ -105,7 +105,8 @@ final class TestMenu {
         }
         return new Tab("Town", List.of(
                 new Section("Go to", List.of(go("My Hall", "test go hall", "Your Town Hall"), go("Nearest city", "test go city", "The nearest rival city. It is built whole if it isn't yet, which takes a while"),
-                        go("My banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"))),
+                        go("My banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"),
+                        go("Start valley", "test go valley", "The ledge this world began on, before dawn. Only in a world made since start valleys"))),
                 new Section("Town size", sizes),
                 new Section("Help it along", List.of(stay("Fill the stores", "test town stock", "Food, materials and money"), stay("Finish buildings", "finish", "Everything being built within 64 blocks"),
                         stay("Families arrive", "test town arrive", "Those on the road reach your town now"), stay("Camp ready", "test town camp", "Everything at your siege camp is finished"),

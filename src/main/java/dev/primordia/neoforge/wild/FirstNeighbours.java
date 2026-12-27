@@ -89,26 +89,37 @@ public final class FirstNeighbours {
             if (!level.hasChunk(x >> 4, z >> 4)) continue;
             BlockPos at = ground(level, x, z);
             if (at == null) continue;
-            List<CreatureEntity> herd = new ArrayList<>();
-            for (int i = 0; i < HERD_SIZE; i++) {
-                BlockPos spot = i == 0 ? at : ground(level, at.getX() + rng.nextInt(5) - 2, at.getZ() + rng.nextInt(5) - 2);
-                if (spot == null) continue;
-                CreatureEntity c = Primordia.CREATURE.get().create(level);
-                if (c == null) continue;
-                c.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, rng.nextFloat() * 360, 0);
-                c.setGenome(design.get());
-                c.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.EVENT, null);
-                c.setHealth(c.getMaxHealth());
-                c.setPersistenceRequired();
-                level.addFreshEntity(c);
-                herd.add(c);
-            }
+            List<CreatureEntity> herd = herd(level, design.get(), at, HERD_SIZE, 2);
             if (herd.isEmpty()) continue;
             CreatureEntity first = herd.get(0);
             curious.get().put(first.getUUID(), new Curious(p.getUUID(), WorldClock.now(p.server) + CURIOUS_TICKS));
             return Optional.of(first);
         }
         return Optional.empty();
+    }
+
+    /** A herd round a place, for good, of plant-eaters that belong to the land at {@code home}. Empty if it has none or no ground there is open. */
+    public static List<CreatureEntity> herdAt(ServerLevel level, BlockPos home, BlockPos at, int size, int spread) {
+        return plantEater(level, home).map(g -> herd(level, g, at, size, spread)).orElse(List.of());
+    }
+
+    private static List<CreatureEntity> herd(ServerLevel level, Genome design, BlockPos at, int size, int spread) {
+        var rng = level.getRandom();
+        List<CreatureEntity> herd = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            BlockPos spot = i == 0 ? ground(level, at.getX(), at.getZ()) : ground(level, at.getX() + rng.nextInt(spread * 2 + 1) - spread, at.getZ() + rng.nextInt(spread * 2 + 1) - spread);
+            if (spot == null) continue;
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (c == null) continue;
+            c.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, rng.nextFloat() * 360, 0);
+            c.setGenome(design);
+            c.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.EVENT, null);
+            c.setHealth(c.getMaxHealth());
+            c.setPersistenceRequired();
+            level.addFreshEntity(c);
+            herd.add(c);
+        }
+        return herd;
     }
 
     /** One of the biome's species that eats plants, if it has one. */

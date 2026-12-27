@@ -1,10 +1,14 @@
 package dev.primordia.neoforge.start;
 
 import dev.primordia.core.start.StartValley;
+import dev.primordia.neoforge.Primordia;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -13,9 +17,17 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 
 /** The land {@link StartValley} searches, as a world's noise makes it: no chunk is loaded, and several threads may ask at once. */
-public record StartLand(ChunkGenerator gen, RandomState random, LevelHeightAccessor heights) implements StartValley.Land {
+public record StartLand(ChunkGenerator gen, RandomState random, LevelHeightAccessor heights, Taken taken) implements StartValley.Land {
+    /** Whether something else is due to stand near a place. */
+    public interface Taken {
+        boolean at(int x, int z);
+    }
+
     /** Blocks the ground falls or rises for each whole step of the world's depth function: its slope runs 1.5 to -1.5 over 384. */
     private static final int PER_DEPTH = 128;
+
+    /** Biomes a new world likes to begin in. */
+    public static final TagKey<Biome> START_BIOMES = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "start_valley"));
 
     /** The bare lie of the land, without the noise laid over it: one reading a column. */
     @Override
@@ -52,6 +64,19 @@ public record StartLand(ChunkGenerator gen, RandomState random, LevelHeightAcces
     public boolean land(int x, int z) {
         Holder<Biome> b = biome(x, ground(x, z), z);
         return b.is(BiomeTags.IS_OVERWORLD) && !b.is(BiomeTags.IS_OCEAN) && !b.is(BiomeTags.IS_DEEP_OCEAN) && !b.is(BiomeTags.IS_RIVER) && !b.is(BiomeTags.IS_BEACH);
+    }
+
+    /** Grass underfoot and room between the trees: no snow, sand or bare rock, and no jungle, swamp or dark forest. */
+    @Override
+    public boolean green(int x, int z) {
+        int y = ground(x, z);
+        Holder<Biome> b = biome(x, y, z);
+        return b.is(START_BIOMES) && b.value().warmEnoughToRain(new BlockPos(x, y, z));
+    }
+
+    @Override
+    public boolean free(int x, int z) {
+        return !taken.at(x, z);
     }
 
     @Override
