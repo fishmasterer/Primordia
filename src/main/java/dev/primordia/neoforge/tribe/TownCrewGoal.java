@@ -9,7 +9,6 @@ import dev.primordia.core.tribe.TribeWorkRules;
 import dev.primordia.neoforge.civ.TownGroundLayer;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.job.Activities;
-import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -50,7 +49,8 @@ final class TownCrewGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!Ticks.every(c, 20) || (rest -= 20) > 0) return false;
+        // Goals are only asked on every other of a creature's ticks: by its id as the game counts them, or half of them would never look.
+        if ((c.tickCount + c.getId()) % 20 != 0 || (rest -= 20) > 0) return false;
         return free().filter(this::find).isPresent();
     }
 

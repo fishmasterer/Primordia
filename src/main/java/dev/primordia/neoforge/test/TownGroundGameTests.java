@@ -263,6 +263,7 @@ public final class TownGroundGameTests {
         Tribe t = tribes.get(at.tribe().id()).orElseThrow();
         dev.primordia.neoforge.entity.CreatureEntity kin = Primordia.CREATURE.get().create(level);
         kin.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(at.leader().getUUID()));
+        kin.setId(2000000000); // one of the half of all ids that once never came to dig: their goals are asked on the other ticks
         kin.moveTo(hall.getX() + 2.5, hall.getY() + 1, hall.getZ() + 2.5, 0, 0);
         level.addFreshEntity(kin);
         dev.primordia.neoforge.ownership.Ownership.assign(kin, Owner.settlement(t.id()));
