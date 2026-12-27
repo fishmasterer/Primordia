@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.moment.Opening;
+import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.moment.LeftThings;
@@ -35,15 +36,19 @@ public final class OpeningGameTests {
         return p;
     }
 
-    private static ServerPlayer taken(GameTestHelper helper, Opening.Length length) {
-        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        for (int x = 1; x <= 5; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
-        helper.setBlock(NEST, Primordia.NEST.get());
+    private static ServerPlayer taken(GameTestHelper helper, Opening.Length length) { return taken(helper, length, 0); }
+
+    /** A pool with a Nest at its corner, {@code up} blocks over the arena's floor, and a player the ship has just come for. */
+    private static ServerPlayer taken(GameTestHelper helper, Opening.Length length, int up) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y + up, z), Blocks.AIR);
+        for (int x = 1; x <= 5; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(x, y + up, z), Blocks.WATER);
+        helper.setBlock(NEST.above(up), Primordia.NEST.get());
         ServerPlayer p = player(helper, 0.5, 0.5);
+        p.moveTo(p.position().add(0, up, 0));
         p.getInventory().clearContent();
         p.getInventory().add(new ItemStack(Items.OAK_LOG, 7));
         p.getInventory().add(new ItemStack(Primordia.JOURNAL_ITEM.get()));
-        helper.assertTrue(Openings.bring(p, helper.absolutePos(NEST), length), "The ship comes");
+        helper.assertTrue(Openings.bring(p, helper.absolutePos(NEST.above(up)), length), "The ship comes");
         return p;
     }
 
@@ -106,8 +111,10 @@ public final class OpeningGameTests {
 
     @GameTest(template = "floor", batch = "opening_dry", timeoutTicks = 100)
     public static void ifTheWaterGoesTheyHatchOnLand(GameTestHelper helper) {
-        ServerPlayer p = taken(helper, Opening.Length.FULL);
-        for (int x = 1; x <= 5; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        // High up: at floor level the pool search finds the pools other tests built.
+        int up = TidePoolRules.SEA_START_RANGE;
+        ServerPlayer p = taken(helper, Opening.Length.FULL, up);
+        for (int x = 1; x <= 5; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(x, y + up, z), Blocks.AIR);
         Openings.skip(p);
         helper.assertTrue(Forms.isEvolved(p) && !Stages.isSpawnling(p) && !Openings.taken(p), "On land instead");
         helper.assertTrue(p.getInventory().countItem(Items.OAK_LOG) == 7, "With their things");
