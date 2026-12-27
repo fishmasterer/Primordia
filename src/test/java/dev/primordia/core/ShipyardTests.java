@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.core.voyage.ship.FlightRules;
 import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
@@ -2164,6 +2165,7 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+        globes();
         Set<Zone> seen = java.util.EnumSet.noneOf(Zone.class);
         Set<String> used = new java.util.HashSet<>();
         for (Hull h : Hull.values()) {
@@ -2193,7 +2195,13 @@ public final class ShipyardTests {
                 public boolean shows(int x, int y, int z, Side side) {
                     return shell.looks().get(new Rooms.Spot(x, y, z)) instanceof Inside.Look k && k.facing() == side && k.detail().live();
                 }
+
+                @Override
+                public boolean taken(int x, int y, int z, Side side) {
+                    return shows(x, y, z, side);
+                }
             };
+            shelf(h, shell, v);
             for (var e : shell.pieces().entrySet()) {
                 Rooms.Spot s = e.getKey();
                 int up = Math.floorMod(s.y(), Rooms.UP);
@@ -2222,6 +2230,38 @@ public final class ShipyardTests {
         }
         check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
         check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
+    }
+
+    /** The shelf of finds: in the Quarters' wall with nothing before it, larger with more worlds and never elsewhere. */
+    private static void shelf(Hull h, Rooms.Shell shell, RoomTrim.View v) {
+        boolean quarters = shell.looks().values().stream().anyMatch(k -> k.zone() == Zone.QUARTERS);
+        List<FindShelf.Niche> one = FindShelf.niches(v, shell.all(Rooms.Piece.WALL), 1), all = FindShelf.niches(v, shell.all(Rooms.Piece.WALL), 99);
+        check(h + " has a shelf if it has Quarters", one.size() == (quarters ? 1 : 0) && all.size() >= one.size() && all.size() <= FindShelf.NICHES);
+        check(h + "'s shelf grows from the same end", all.subList(0, one.size()).equals(one));
+        for (int i = 0; i < all.size(); i++) {
+            Rooms.Spot s = all.get(i).at();
+            Side side = all.get(i).side();
+            int up = Math.floorMod(s.y(), Rooms.UP);
+            check(h + "'s shelf is in reach and seen", (up == RoomTrim.LOW || up == RoomTrim.MID) && shell.at(s.x() + side.x, s.y(), s.z() + side.z) == Rooms.Piece.FREE && v.zone(s.x() + side.x, s.y() - up, s.z() + side.z) == Zone.QUARTERS);
+            if (up == RoomTrim.LOW) check(h + "'s low shelf is under another", all.subList(0, i).contains(new FindShelf.Niche(new Rooms.Spot(s.x(), s.y() + 1, s.z()), side)));
+            check(h + "'s shelf holds each niche once", all.indexOf(all.get(i)) == i);
+        }
+    }
+
+    /** The globes: each spot of a niche's face is one's, and home is blue and green in front. */
+    private static void globes() {
+        for (int slot = 0; slot < FindShelf.EACH; slot++) {
+            double[] m = FindShelf.middle(slot);
+            check("the globe at " + slot + " is the one looked at there", FindShelf.slot(1 - m[0] / 16, m[1] / 16) == slot);
+            double r = FindShelf.ACROSS * FindShelf.SPECK / 2;
+            check("and it is inside its niche", m[0] - r >= 1 && m[0] + r <= 15 && m[2] - r >= 0 && m[2] + r <= 7.5);
+        }
+        List<Integer> home = FindShelf.paint(new dev.primordia.core.galaxy.deep.BallGround(dev.primordia.core.galaxy.deep.BallLook.HOME, 7));
+        check("a globe has a colour for each speck", home.size() == FindShelf.SPECKS.size());
+        long sea = home.stream().filter(c -> (c & 255) > (c >> 16 & 255) + 40).count();
+        check("home is part sea, part land: " + sea, sea > home.size() / 5 && sea < home.size() * 9 / 10);
+        int faces = FindShelf.SPECKS.stream().mapToInt(s -> (s.north() ? 1 : 0) + (s.east() ? 1 : 0) + (s.west() ? 1 : 0) + (s.up() ? 1 : 0) + (s.down() ? 1 : 0)).sum();
+        check("a globe is cheap to draw: " + faces, faces < 420);
     }
 
     /** A ship's wall screens: each once, two blocks side by side on a wall of the room it is about, with nothing before them; the door's always. */
