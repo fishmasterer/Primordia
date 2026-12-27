@@ -162,10 +162,12 @@ under the crosshair (Attack only when an enemy is looked at), a small map top ri
 how many stand and what it is doing. In a narrow window with many sorts only the one picked says what it is doing. `./gradlew runClient -Pshots=orders`
 takes pictures of it and of the map at three sizes, also with all seven sorts.
 
-Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, the outer one what. It has the
-orders without a key: advance, go round left or right, wait in reserve (22 blocks behind the front of their zone), and under Plans what all the captains
-are to do (`FieldCommand.PLANS`, the three simple ones first), which hands every group back to them. Let go to give the order. On a controller the orders
-button opens it, with the orders that need a place added, given where you look.
+Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`); on a controller the orders button does. It asks one thing: what
+to do, in at most eight outlined slices with a picture each. The commonest eight come first, and the right mouse button or Y turns to the rest: advance, hold
+shots, next shape, wait in reserve (22 blocks behind the front of their zone), leave the field, own call. Who it is for is the row along the bottom, moved along by
+the scroll wheel, the numbers, a click or the bumpers: everyone, one sort of troop, or Plans, what all the captains are to do (`FieldCommand.PLANS`, the three simple
+ones first), which hands every group back to them. The middle says who is picked and what they are doing. Let go to give the order; one with a place goes where you
+look. `-Pshots=wheel` takes pictures of it.
 
 `FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only on the field, and only at groups their side knows of.
 `core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are

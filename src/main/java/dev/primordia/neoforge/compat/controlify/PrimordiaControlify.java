@@ -217,6 +217,9 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         PadKeys.names = PadNames::of;
         PadKeys.shift = () -> PadNames.of(ControlifyBindings.VMOUSE_SHIFT);
         PadKeys.type = () -> PadNames.of(ControlifyBindings.GUI_ABSTRACT_ACTION_1);
+        PadKeys.before = () -> PadNames.of(ControlifyBindings.GUI_PREV_TAB);
+        PadKeys.next = () -> PadNames.of(ControlifyBindings.GUI_NEXT_TAB);
+        PadKeys.more = () -> PadNames.of(ControlifyBindings.GUI_ABSTRACT_ACTION_2);
         PadKeys.press = () -> PadNames.of(ControlifyBindings.GUI_PRESS);
         EvadeClient.onController = () -> ControlifyApi.get().currentInputMode().isController();
         // As Controlify's own bumper does: it moves the hotbar, and the belt follows that.
