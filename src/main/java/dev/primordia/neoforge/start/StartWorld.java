@@ -33,6 +33,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -197,12 +198,17 @@ public final class StartWorld {
             int x = f.start().x() + (int) Math.round(Math.cos(yaw) * side), z = f.start().z() + (int) Math.round(Math.sin(yaw) * side);
             level.getChunk(x >> 4, z >> 4);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (side != 0 && Math.abs(y - f.start().y()) > 3) continue;
-            boolean taken = level.players().stream().anyMatch(o -> o != p && o.distanceToSqr(x + 0.5, y, z + 0.5) < 1);
-            if (taken && side != -3) continue;
-            p.teleportTo(level, x + 0.5, y, z + 0.5, f.yaw(), 4);
+            if (Math.abs(y - f.start().y()) > 3) { // the slope beside the ledge, or something built over it
+                if (side != 0) continue;
+                y = f.start().y();
+            }
+            Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
+            boolean taken = level.players().stream().anyMatch(o -> o != p && o.distanceToSqr(at) < 1);
+            if (taken) continue;
+            p.teleportTo(level, at.x, at.y, at.z, f.yaw(), 4);
             return;
         }
+        p.teleportTo(level, f.start().x() + 0.5, f.start().y(), f.start().z() + 0.5, f.yaw(), 4); // no room beside: together
     }
 
     // ---- the first herd -----------------------------------------------------------------------------------------------

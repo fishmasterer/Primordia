@@ -98,9 +98,13 @@ public final class FirstNeighbours {
         return Optional.empty();
     }
 
-    /** A herd round a place, for good, of plant-eaters that belong to the land at {@code home}. Empty if it has none or no ground there is open. */
+    /**
+     * A herd round a place, for good, of plant-eaters from the land at {@code home}, or from a neighbouring kind of
+     * land if nothing there eats only plants. Empty if no ground there is open.
+     */
     public static List<CreatureEntity> herdAt(ServerLevel level, BlockPos home, BlockPos at, int size, int spread) {
-        return plantEater(level, home).map(g -> herd(level, g, at, size, spread)).orElse(List.of());
+        return plantEater(level, level.getBiome(home)).or(() -> level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getTag(dev.primordia.neoforge.start.StartLand.START_BIOMES).stream().flatMap(t -> t.stream()).flatMap(b -> plantEater(level, b).stream()).findFirst()).map(g -> herd(level, g, at, size, spread)).orElse(List.of());
     }
 
     private static List<CreatureEntity> herd(ServerLevel level, Genome design, BlockPos at, int size, int spread) {
@@ -124,7 +128,10 @@ public final class FirstNeighbours {
 
     /** One of the biome's species that eats plants, if it has one. */
     static Optional<Genome> plantEater(ServerLevel level, BlockPos pos) {
-        var biome = level.getBiome(pos);
+        return plantEater(level, level.getBiome(pos));
+    }
+
+    private static Optional<Genome> plantEater(ServerLevel level, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
         for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
             Genome g = WildSpawns.designFor(level, biomeId, biome, i);

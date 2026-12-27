@@ -30,7 +30,11 @@ public final class StartValleyGameTests {
     private StartValleyGameTests() {}
 
     private static Found valley(GameTestHelper helper) {
-        BlockPos o = helper.absolutePos(new BlockPos(3, 1, 3));
+        return valley(helper, 3, 1, 3);
+    }
+
+    private static Found valley(GameTestHelper helper, int x, int y, int z) {
+        BlockPos o = helper.absolutePos(new BlockPos(x, y, z));
         Spot start = new Spot(o.getX(), o.getY(), o.getZ());
         return new Found(start, 90, new Spot(o.getX() - 70, o.getY() - 20, o.getZ()), new Spot(o.getX() - 40, o.getY() - 10, o.getZ()),
                 new Spot(o.getX() - 60, o.getY() - 10, o.getZ()), new Spot(o.getX() - 100, o.getY() - 5, o.getZ() + 20),
@@ -41,7 +45,7 @@ public final class StartValleyGameTests {
     @GameTest(template = "floor", batch = "start_valley_stand")
     public static void newcomersFaceTheValley(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Found f = valley(helper);
+        Found f = valley(helper, 0, 0, 40); // out from under the test floor's roof
         ServerPlayer one = TestPlayers.mock(helper), two = TestPlayers.mock(helper);
         StartWorld.stand(one, level, f);
         StartWorld.stand(two, level, f);
@@ -81,7 +85,7 @@ public final class StartValleyGameTests {
     /** The first herd is one species of plant-eaters, there for good. */
     @GameTest(template = "floor", batch = "start_valley_herd")
     public static void theFirstHerdEatsPlants(GameTestHelper helper) {
-        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
+        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4)).offset(0, 0, 40); // out from under the test floor's roof
         List<CreatureEntity> herd = FirstNeighbours.herdAt(helper.getLevel(), at, at, 6, 2);
         helper.assertTrue(herd.size() >= 3, "A herd of " + herd.size());
         for (CreatureEntity c : herd) {
