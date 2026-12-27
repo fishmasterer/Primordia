@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.tribe.KinStory;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -15,6 +16,7 @@ import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.tribe.KinStories;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
@@ -109,6 +111,7 @@ final class Governance {
             if (!CreatureStorage.store(p, c, true)) return false;
         }
         Heroes.duty(server, hero, Duty.of(Duty.Kind.GOVERN, place));
+        KinStories.tell(server, hero, KinStory.Kind.GOVERNED, name(server, t, place));
         Notify.event(p, "town", "civ.heroes.governor.set", h.name(), name(server, t, place));
         return true;
     }
