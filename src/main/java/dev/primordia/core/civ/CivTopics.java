@@ -23,14 +23,12 @@ public enum CivTopics {
     CIVILIZATIONS("civilizations", f -> f.citiesMet() > 1),
     /** A trade route is open: what a city pays follows what it has. */
     CITY_PRICES("city_prices", Facts::routeOpen),
-    /** A House stands empty and there is a chief to ask. */
-    FAMILIES("families", f -> f.emptyHouse() && f.citiesMet() > 0),
+    /** A House stands empty: who comes, and what keeps them away. */
+    TOWNSFOLK("townsfolk", Facts::emptyHouse),
     /** A few buildings stand, so where the next one goes matters. */
     PLANNER("town_planner", f -> f.standing() >= 3),
     /** A leader is set, or the town has grown enough to want one. */
     CREW_GOALS("crew_goals", f -> f.crewLeader() || f.standing() >= 1 && f.level() >= 2),
-    /** A family asks for something. */
-    FAMILY_FAVOURS("family_favours", Facts::favourAsked),
     /** A Barracks stands: its squad. */
     SQUADS("squads", Facts::barracks),
     /** The next step after the first squad: taking it out into the world. */
@@ -62,13 +60,12 @@ public enum CivTopics {
      * @param routeOpen   a trade route to some city is open
      * @param warDue      a raid on the town is on its way, or it has declared a siege
      * @param crewLeader  some crew has a leader
-     * @param favourAsked a family waits for a favour
      * @param barracks    a Barracks is finished
      * @param squadReady  a squad is ready for better parts
      * @param canDemand   the town could demand tribute of a city it has met
      * @param players     how many players live in the town
      */
-    public record Facts(int level, int standing, boolean emptyHouse, int citiesMet, boolean routeOpen, boolean warDue, boolean crewLeader, boolean favourAsked, boolean barracks, boolean squadReady, boolean canDemand,
+    public record Facts(int level, int standing, boolean emptyHouse, int citiesMet, boolean routeOpen, boolean warDue, boolean crewLeader, boolean barracks, boolean squadReady, boolean canDemand,
                         int players, CitySize size) {}
 
     /** Its Journal page, and the id of its hint ({@code primordia.msg.civ.hints.<page>}). */

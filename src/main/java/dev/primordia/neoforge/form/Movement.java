@@ -3,7 +3,10 @@ package dev.primordia.neoforge.form;
 import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.CompanionRules;
+import net.minecraft.world.entity.EntityAttachment;
+import net.minecraft.world.entity.EntityAttachments;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -28,9 +31,9 @@ public final class Movement {
     }
 
     /**
-     * Hitbox and eye height from the body. Heights match the scale attribute (so vanilla's "can I stand up here"
-     * checks agree), widths follow the body within {@link BodyFit#MIN_WIDTH} and {@link BodyFit#MAX_WIDTH}, and
-     * the camera sits at the head end instead of at a human's eyes.
+     * Hitbox and eye height from the body. Heights follow the scale attribute up to a human's (see {@link #hitbox}),
+     * widths follow the body within {@link BodyFit#MIN_WIDTH} and {@link BodyFit#MAX_WIDTH}, and the camera sits at
+     * the head end instead of at a human's eyes. The name stays over the head as drawn.
      */
     private static void size(EntityEvent.Size e) {
         if (!(e.getEntity() instanceof Player p)) return;
@@ -48,9 +51,24 @@ public final class Movement {
             return;
         }
         BodyFit fit = Forms.fit(genome.get());
-        double height = old.height();
+        double height = hitbox(p, old).height();
         double eye = Math.min(height * 0.95, fit.eyeHeight() * height / fit.height());
-        e.setNewSize(EntityDimensions.scalable((float) fit.width(), old.height()).withEyeHeight((float) eye));
+        e.setNewSize(EntityDimensions.scalable((float) fit.width(), (float) height).withEyeHeight((float) eye)
+                .withAttachments(EntityAttachments.builder().attach(EntityAttachment.NAME_TAG, 0, old.height(), 0)));
+    }
+
+    /**
+     * Vanilla's size for a pose, cut down to a human's when the body is drawn bigger, so big bodies get through doors and
+     * up ladders. Vanilla's "can I stand up here" check asks this too ({@code PlayerMixin}): it doesn't fire the size
+     * event, and would make a tall body crawl in a doorway.
+     */
+    public static EntityDimensions hitbox(Player p, EntityDimensions vanilla) {
+        return vanilla.scale((float) BodyFit.hitboxShare(Forms.bodyScale(p)));
+    }
+
+    /** How tall someone is as drawn, in their pose. Rules about big bodies ask this: a player's hitbox stops at a human's. */
+    public static double drawnHeight(LivingEntity e) {
+        return e instanceof Player ? e.getDimensions(e.getPose()).height() : e.getBbHeight();
     }
 
     /**
