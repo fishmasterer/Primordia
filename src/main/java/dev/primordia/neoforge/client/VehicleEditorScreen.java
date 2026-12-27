@@ -4,6 +4,7 @@ import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.PartSection;
+import dev.primordia.core.civ.vehicle.VehicleBook;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
@@ -348,9 +349,10 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     private void save() {
         VehicleDesign d = made();
         send(WorkshopPayloads.Action.SAVE);
-        book.removeIf(b -> b.name().equalsIgnoreCase(d.name()));
-        book.add(0, d);
-        say(Tidepool.tr("vehicle.editor.saved", d.name()));
+        VehicleBook.Kept kept = VehicleBook.keep(book, d);
+        book.clear();
+        book.addAll(kept.book());
+        say(kept.as().map(b -> Tidepool.tr("vehicle.editor.saved", b.name())).orElseGet(() -> Tidepool.tr("vehicle.editor.book_full", VehicleRules.BOOK_SIZE)));
         rebuildWidgets();
     }
 
