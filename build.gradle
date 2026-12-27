@@ -133,6 +133,14 @@ tasks.register('groundTests', JavaExec) {
 }
 tasks.named('check') { dependsOn 'groundTests' }
 
+tasks.register('homeAirTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the air of the home world, and its birds and fish.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.HomeAirTests'
+}
+tasks.named('check') { dependsOn 'homeAirTests' }
+
 tasks.register('livingSkinTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shading where body parts meet and the light in eyes.'

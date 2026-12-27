@@ -475,6 +475,7 @@ public final class Grounding {
             SHADOWS.clear();
         }
         BodyEffects.marks(mc.level, buffers, cam, partial);
+        Flocks.draw(mc.level, buffers, cam, partial);
         if (!LIGHTS.isEmpty()) {
             LIGHTS.sort(java.util.Comparator.comparingDouble(l -> l[6]));
             RenderType type = GroundTypes.LIGHT.apply(GroundTypes.pool());
@@ -519,6 +520,7 @@ public final class Grounding {
         if (mc.level == null || mc.player == null) return;
         if (!on()) {
             LivePlants.letGo(mc);
+            Flocks.clear();
             return;
         }
         if (mc.isPaused()) return;
@@ -547,6 +549,9 @@ public final class Grounding {
         }
         LivePlants.tick(mc, level, eye);
         BodyEffects.dna(mc.player);
+        Air.tick(level, eye, now);
+        SmallLife.tick(level, eye);
+        if (Air.home(level)) Flocks.tick(level, eye, now);
         if (now % 100 == 0) TOUCHES.values().removeIf(t -> now - t.seen > 200);
     }
 
@@ -592,5 +597,7 @@ public final class Grounding {
         Prints.clear();
         LivePlants.clear();
         BodyEffects.forget();
+        Air.forget();
+        Flocks.clear();
     }
 }
