@@ -243,13 +243,19 @@ page depends on it, and nothing of it is saved.
   the pilot turns. In the Deep that is the Deep's own sky from there, with a warp's streaks; over a planet it is the game's sky in
   that planet's colours, for its time and weather, with its clouds. Away from the
   lamps the rooms are darker when it is night outside, and in the Deep.
-- **The land below** (`Land`, pure, for the numbers; `Outlook` on the server; `RideOutside` on the client): a model of the land,
-  not its blocks: small floating islands and overhangs can be missing from it. Heights and map colours are taken every 4 blocks round the ship, every 16 farther out and every 64 out to
-  the haze, in tiles, each sent once and again when it has changed. Trees and buildings are bumps in it. It lies where the
+- **The land below** (`Land` and `LandShape`, pure; `Outlook` on the server; `FarLand` on the client): a model of the land, not
+  its blocks, made to look like them. Small floating islands and overhangs can be missing from it. The server takes the height of the ground, the
+  water over it, the blocks it is made of and the tree on it every 4 blocks round the ship, every 16 farther out and every 64 out to
+  the haze, in tiles, each sent once and again when it has changed. The client makes steps of that: columns 1, 4 and 32 blocks wide in the
+  three rings, 1, 2 and 4 blocks high, with the blocks' own pictures and their biome's colours (a planet's own where it has some), level water, and trees where there are any. It
+  is lit as open ground out there is, and the haze thickens bit by bit. Soil on the steps gets greener with distance, as the tufts on real grass make it. It lies where the
   real land does, seen from the place on the hull that the window has, so a ship that stands has the ground at its feet.
-  Where chunks are loaded their surface is read; elsewhere the planet's terrain function is asked, on another thread, with the
-  colour that biome's ground had where it was seen (`shipFarLand` in the server's settings turns that off, for world generation
+  Where chunks are loaded their surface is read; elsewhere the planet's terrain function is asked, on another thread, and the land gets the
+  blocks and trees that its biome mostly had where it was seen, or likely ones (`shipFarLand` in the server's settings turns that off, for world generation
   that can't be asked from another thread; then there is haze past the loaded land). No chunk is ever loaded for it. It fills in from the ship outwards in a few seconds.
+- **What the land costs to draw**: tiles are laid out on other threads and only those in view are drawn, without the sides that look away. On a machine with
+  no graphics card a frame took about as long as one standing outside with 10 chunks in view, and about twice as long as with the flat land it replaced, at full and at half width.
+- **Real blocks before it**: `FarLand.draw` takes a square to leave out. Draw it from the eye the real blocks are drawn from, clear depth, then draw them.
 - **The player's own ship**, in its paint: whatever of it sticks out past the window, and round the glass a painted frame, with
   a nose ahead of the helm (`ShipMesh.windows`). The frame is drawn only for those inside; nobody sees it from outside.
 

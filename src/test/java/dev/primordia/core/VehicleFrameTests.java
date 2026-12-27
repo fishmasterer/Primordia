@@ -50,6 +50,7 @@ public final class VehicleFrameTests {
         parts();
         starters();
         editorStarters();
+        stages();
         everyOldDesign();
         air();
         rules();
@@ -71,6 +72,21 @@ public final class VehicleFrameTests {
         else {
             failed++;
             System.out.println("FAIL: " + name);
+        }
+    }
+
+    /** On the pad every starter grows by each stage and ends whole. */
+    static void stages() {
+        for (var s : dev.primordia.core.civ.vehicle.VehicleStarter.values()) {
+            var whole = s.layout(VehicleLooks.DEFAULT);
+            int had = 0, parts = 0;
+            for (int stage = 1; stage <= 4; stage++) {
+                var shown = dev.primordia.core.civ.vehicle.VehicleStages.shown(whole, stage);
+                parts += dev.primordia.core.civ.vehicle.VehicleStages.parts(whole, stage).size();
+                check(s + " grows at stage " + stage, shown.modules().size() >= had && shown.modules().size() == parts && (stage > 1 || !shown.modules().isEmpty()));
+                had = shown.modules().size();
+            }
+            check(s + " ends whole and painted", dev.primordia.core.civ.vehicle.VehicleStages.shown(whole, 4).equals(whole));
         }
     }
 
