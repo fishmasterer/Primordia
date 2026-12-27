@@ -95,6 +95,28 @@ public final class ArenaRules {
         return d <= DEEP * DEEP ? DEEPEST : d <= STEP * STEP ? 2 : 1;
     }
 
+    // ---- the home world's reef ---------------------------------------------------------------------------------
+
+    /** How deep the water is inside the ring of coral, blocks: over the head of anyone who stands on its floor. */
+    public static final int REEF_DEEP = 4;
+    /** The middle of the first quarter's sandbar in the reef: further apart than in Selke's pool, so there is room to swim round one. */
+    private static final int REEF_BAR_X = 8, REEF_BAR_Z = 4;
+    /** Outside the ring the reef's side falls away by this much for each block out, and no further out than this. */
+    public static final int REEF_FALL = 3, REEF_SIDE = 9;
+    /** Water this shallow or this deep is no place for one, from the surface to the seabed. */
+    public static final int REEF_LEAST = 4, REEF_MOST = 34;
+
+    /** Whether a sandbar of the reef stands here: three blocks square and level with the water, one in each quarter. */
+    public static boolean reefBar(int x, int z) {
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(x - REEF_BAR_X) <= 1 && Math.abs(z - REEF_BAR_Z) <= 1) return true;
+            int turned = -x;
+            x = z;
+            z = turned;
+        }
+        return false;
+    }
+
     // ---- Loft's sky shelf -----------------------------------------------------------------------------------
 
     /** An arch's legs stand this high, with one block of lintel on them: too high for a stomp or to see through. */

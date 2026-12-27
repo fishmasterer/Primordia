@@ -134,7 +134,7 @@ public final class Stuns {
      */
     private static boolean knocksOut(DamageSource s) {
         if (!(s.getEntity() instanceof ServerPlayer p)) return false;
-        if (stuns(s)) return true;
+        if (stuns(s) || lump(s)) return true;
         if (s.getDirectEntity() != p || !s.is(DamageTypes.PLAYER_ATTACK)) return false;
         if (s instanceof Slam m) return m.blunt();
         if (s instanceof Blow b && b.kind != null) return Forms.fight(p).blunt().contains(b.kind);
@@ -143,6 +143,9 @@ public final class Stuns {
         if (worn.isPresent()) return worn.get().stats().kind() == dev.primordia.core.weapon.Piece.Kind.BLUNT;
         return p.getMainHandItem().isEmpty() && Forms.fight(p).blunt().contains(Kind.SNAP);
     }
+
+    /** A crafted shooter's lump, near enough to knock out. */
+    private static boolean lump(DamageSource s) { return s.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && g.knocksOut(); }
 
     /** A blow that would kill a battle's troop: a player's blunt one knocks it out, and after any other it may live. */
     private static void fells(LivingDamageEvent.Pre e, CreatureEntity c) {
@@ -155,6 +158,7 @@ public final class Stuns {
             if (m.spent) return; // it stays up, on its last legs
             m.spent = true;
         }
+        if (lump(s) && !((dev.primordia.neoforge.form.SpitGlob) s.getDirectEntity()).spend()) return;
         c.knockOut(null);
         NeoForge.EVENT_BUS.post(new BattleFallEvent(c, false, s));
         mark(s, ShotFeedbackPayload.KNOCKED_OUT);

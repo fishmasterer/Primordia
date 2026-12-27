@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Great wheel",
-  "description": "Carries 35 weight at up to 6 speed on roads, and 70% of that on rough ground.",
+  "description": "Carries 35 weight. Up to 8 speed on roads and 4.2 on rough ground.",
   "mass": 4,
   "cost": {"#minecraft:planks": 4, "minecraft:stick": 4},
   "join": ["left"],

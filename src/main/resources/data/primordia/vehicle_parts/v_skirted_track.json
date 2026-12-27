@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Skirted track",
-  "description": "Carries 60 weight at up to 4 speed, and 80% of that on rough ground.",
+  "description": "Carries 60 weight. Up to 6 speed on roads and 3.2 on rough ground.",
   "mass": 10,
   "cost": {"minecraft:iron_ingot": 10},
   "join": ["left"],

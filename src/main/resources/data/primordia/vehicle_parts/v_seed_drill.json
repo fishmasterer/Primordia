@@ -1,0 +1,33 @@
+{
+  "kind": "structure",
+  "name": "Seed drill",
+  "description": "Tap the jump key to start it. It tills the ground behind it and sows seeds from the hold, in a strip 3 wide.",
+  "mass": 6,
+  "cost": {"#minecraft:planks": 8, "minecraft:stick": 8, "minecraft:flint": 3},
+  "join": ["front"],
+  "limit": 1,
+  "size": [3, 1, 1],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "harvest", "kin": "seed_drill", "work": "sow", "power": 3, "hull": 3, "ways": "ahead", "soft": true, "on": ["land"]},
+  "boxes": [
+    [2, 7, 13, 46, 10, 16, "wood"],
+    [3, 8, 3, 45, 15, 12, "hull"],
+    [2.4, 14.5, 2.4, 45.6, 16, 12.6, "trim"],
+    [1, 3, 6, 47, 4.5, 7.5, "engine"],
+    [5, 2, 7, 7, 8, 9, "engine"],
+    [5.5, -3, 3.5, 6.5, 4, 10.5, "trim", {"do": "spin", "on": "spool", "axis": "x", "at": [6, 0.5, 7], "from": 0, "to": 12}],
+    [5.5, -3, 3.5, 6.5, 4, 10.5, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 0.5, 7], "from": 45, "to": 45}, {"do": "spin", "on": "spool", "axis": "x", "at": [6, 0.5, 7], "from": 0, "to": 12}],
+    [14, 2, 7, 16, 8, 9, "engine"],
+    [14.5, -3, 3.5, 15.5, 4, 10.5, "trim", {"do": "spin", "on": "spool", "axis": "x", "at": [15, 0.5, 7], "from": 0, "to": 12}],
+    [14.5, -3, 3.5, 15.5, 4, 10.5, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [15, 0.5, 7], "from": 45, "to": 45}, {"do": "spin", "on": "spool", "axis": "x", "at": [15, 0.5, 7], "from": 0, "to": 12}],
+    [23, 2, 7, 25, 8, 9, "engine"],
+    [23.5, -3, 3.5, 24.5, 4, 10.5, "trim", {"do": "spin", "on": "spool", "axis": "x", "at": [24, 0.5, 7], "from": 0, "to": 12}],
+    [23.5, -3, 3.5, 24.5, 4, 10.5, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [24, 0.5, 7], "from": 45, "to": 45}, {"do": "spin", "on": "spool", "axis": "x", "at": [24, 0.5, 7], "from": 0, "to": 12}],
+    [32, 2, 7, 34, 8, 9, "engine"],
+    [32.5, -3, 3.5, 33.5, 4, 10.5, "trim", {"do": "spin", "on": "spool", "axis": "x", "at": [33, 0.5, 7], "from": 0, "to": 12}],
+    [32.5, -3, 3.5, 33.5, 4, 10.5, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [33, 0.5, 7], "from": 45, "to": 45}, {"do": "spin", "on": "spool", "axis": "x", "at": [33, 0.5, 7], "from": 0, "to": 12}],
+    [41, 2, 7, 43, 8, 9, "engine"],
+    [41.5, -3, 3.5, 42.5, 4, 10.5, "trim", {"do": "spin", "on": "spool", "axis": "x", "at": [42, 0.5, 7], "from": 0, "to": 12}],
+    [41.5, -3, 3.5, 42.5, 4, 10.5, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [42, 0.5, 7], "from": 45, "to": 45}, {"do": "spin", "on": "spool", "axis": "x", "at": [42, 0.5, 7], "from": 0, "to": 12}]
+  ]
+}

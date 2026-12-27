@@ -17,7 +17,7 @@ public record Weapon(UUID id, Design design, Quality quality, String from, boole
 
     public Piece.Family family() { return design.family(); }
 
-    /** For claws and jaws; a tail has {@link #tail}. */
+    /** For claws and jaws; a tail has {@link #tail} and a shooter {@link #shooter}. */
     public WeaponStats stats() { return WeaponStats.of(design, quality); }
 
     /** What it counts as against another player, unless the server is at war. */
@@ -26,6 +26,10 @@ public record Weapon(UUID id, Design design, Quality quality, String from, boole
     public TailStats tail() { return TailStats.of(design, quality); }
 
     public TailStats heldTail() { return TailStats.of(design.heldTo(WeaponStats.PLAYER_TIER), quality); }
+
+    public ShooterStats shooter() { return ShooterStats.of(design, quality); }
+
+    public ShooterStats heldShooter() { return ShooterStats.of(design.heldTo(WeaponStats.PLAYER_TIER), quality); }
 
     public String title() { return (quality == Quality.PLAIN ? "" : quality.title + " ") + (quality == Quality.PLAIN ? design.title() : design.title().toLowerCase(java.util.Locale.ROOT)); }
 

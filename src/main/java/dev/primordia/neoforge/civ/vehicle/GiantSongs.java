@@ -179,7 +179,7 @@ public final class GiantSongs {
 
     /** Whom it fights for a town: whoever the town's bolt throwers may shoot in a siege or a raid, and rival vehicles the town has struck. Never a player's. */
     private static boolean foe(ServerLevel level, UUID town, CreatureEntity g, LivingEntity e) {
-        if (!e.isAlive() || e instanceof ServerPlayer || e instanceof VehicleEntity v && v.town() != null) return false;
+        if (!e.isAlive() || e instanceof ServerPlayer || e instanceof VehicleEntity v && v.keeper() != null) return false;
         if (e instanceof VehicleEntity v && RivalRoads.struckBy(v, town)) return !v.knockedOut();
         return Sieges.boltFoe(level, town, g, e);
     }

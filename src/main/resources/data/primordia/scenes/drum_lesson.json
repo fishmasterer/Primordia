@@ -28,17 +28,17 @@
   ],
   "steps": [
     {
-      "do": "work",
+      "do": "drum",
       "for": 60,
       "actor": 0
     },
     {
-      "do": "work",
+      "do": "drum",
       "for": 40,
       "actor": 1
     },
     {
-      "do": "work",
+      "do": "drum",
       "for": 40,
       "actor": 2
     },

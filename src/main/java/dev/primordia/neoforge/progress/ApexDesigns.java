@@ -27,6 +27,8 @@ public final class ApexDesigns {
     public static final ResourceLocation FOREST = ResourceLocation.fromNamespaceAndPath("primordia", "apex/forest.json");
     public static final ResourceLocation SWAMP = ResourceLocation.fromNamespaceAndPath("primordia", "apex/swamp.json");
     public static final ResourceLocation PLAINS = ResourceLocation.fromNamespaceAndPath("primordia", "apex/plains.json");
+    public static final ResourceLocation SAVANNA = ResourceLocation.fromNamespaceAndPath("primordia", "apex/savanna.json");
+    public static final ResourceLocation REEF = ResourceLocation.fromNamespaceAndPath("primordia", "apex/reef.json");
     /** The optional Nether apex, in a soul sand valley (Nether integration step 2). Not one of the {@link Lair}s. */
     public static final ResourceLocation SOUL_SAND = ResourceLocation.fromNamespaceAndPath("primordia", "apex/soul_sand.json");
 
@@ -45,7 +47,7 @@ public final class ApexDesigns {
         return UUID.nameUUIDFromBytes(file.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    /** The biomes with an apex lair, nearest first when a fossil hands out a map. Deep dark and deep ocean come later. */
+    /** The biomes with an apex lair, nearest first when a fossil hands out a map. The open sea's is for whoever can stay under water. */
     public enum Lair {
         BADLANDS("the badlands", ApexDesigns.BADLANDS),
         JUNGLE("the jungle", ApexDesigns.JUNGLE),
@@ -53,7 +55,9 @@ public final class ApexDesigns {
         DESERT("the desert", ApexDesigns.DESERT),
         FOREST("the forest", ApexDesigns.FOREST),
         SWAMP("the swamp", ApexDesigns.SWAMP),
-        PLAINS("the plains", ApexDesigns.PLAINS);
+        PLAINS("the plains", ApexDesigns.PLAINS),
+        SAVANNA("the savanna", ApexDesigns.SAVANNA),
+        REEF("the open sea", ApexDesigns.REEF);
 
         public final String where;
         public final ResourceLocation design;
@@ -61,6 +65,11 @@ public final class ApexDesigns {
         Lair(String where, ResourceLocation design) {
             this.where = where;
             this.design = design;
+        }
+
+        /** Whether somebody with this body could fight there. */
+        public boolean open(dev.primordia.core.dwell.Elements.Body body) {
+            return body.canStay(this == REEF ? dev.primordia.core.dwell.Dwelling.WATER : dev.primordia.core.dwell.Dwelling.LAND);
         }
 
         /** The land with this name, or null: a save may know one this version doesn't. */
@@ -88,6 +97,9 @@ public final class ApexDesigns {
             if (biome.is(net.minecraft.tags.BiomeTags.IS_FOREST)) return FOREST;
             if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP)) return SWAMP;
             if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_PLAINS)) return PLAINS;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_SAVANNA)) return SAVANNA;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_OCEAN) && !biome.is(net.minecraft.world.level.biome.Biomes.FROZEN_OCEAN)
+                    && !biome.is(net.minecraft.world.level.biome.Biomes.DEEP_FROZEN_OCEAN)) return REEF; // no icebergs over it
             return null;
         }
     }

@@ -22,6 +22,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.IntValue BOARDINGS;
+    public static final ModConfigSpec.IntValue PERSONAL_VEHICLES;
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, START_VALLEY;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
@@ -35,7 +36,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
-    public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
+    public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_PENS, VEHICLE_FARMING, VEHICLE_SAWS, VEHICLE_TRAWLING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
     public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
@@ -178,8 +179,14 @@ public final class PrimordiaConfig {
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
         TUNNEL_BORING = b.comment("A vehicle with a bore head digs tunnels near the wellsprings its driver's town holds: only natural ground, never near anybody else's land or anything built.",
                 "Off: bore heads dig nothing. Tunnels already dug stay.").define("tunnelBoring", true);
+        VEHICLE_PENS = b.comment("A vehicle with a pen takes up to 4 animals or villagers aboard. Off: none get in. Those aboard can still be let out.").define("vehiclePens", true);
+        VEHICLE_FARMING = b.comment("Reapers cut ripe crops and plant them again, and seed drills till and sow, on nobody's land and their owner's. Off: they do nothing.").define("vehicleFarming", true);
+        VEHICLE_SAWS = b.comment("A vehicle with a saw fells the tree it drives into, on nobody's land and its owner's. Off: it does nothing.").define("vehicleSaws", true);
+        VEHICLE_TRAWLING = b.comment("A boat with a trawl net catches fish as it goes. Off: its net stays empty.").define("vehicleTrawling", true);
         VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
+        PERSONAL_VEHICLES = b.comment("How many vehicles of their own a player may have, built at a Field Workshop with no town needed. They cost no upkeep, carry no weapons",
+                "and don't count for the town's limit. 0: Field Workshops build nothing, and vehicles there are stay.").defineInRange("personalVehicles", 2, 0, 64);
         VEHICLE_MENDING = b.comment("A town's damaged vehicles mend by themselves on its own land and in cities it holds, for nothing, while nobody fights there.",
                 "Off: only a refit makes one whole. A knocked-out vehicle always has to be mended at a Workshop.").define("vehicleMending", true);
         VEHICLE_ORDERS = b.comment("Guards crewing a vehicle can be sent places on their own: to a city to preach, trade, attack or defend, or wherever they are shown.",

@@ -24,6 +24,8 @@ public enum Errand {
     SWAY_WELL("sway_well", false, Purpose.MISSIONARY),
     BUY_WELL("buy_well", false, Purpose.TRADER),
     BRIBE_WELL("bribe_well", false, Purpose.TRADER),
+    /** Back and forth between a loading post that fills its hold and one that empties it. */
+    LOOP("loop", false),
     HOME("home", false);
 
     public final String id;
@@ -49,7 +51,7 @@ public enum Errand {
 
     /** Whether its work goes on with nobody near, so the place is kept loaded while a member of the town is on. */
     public boolean worksAlone() {
-        return this == SWAY || this == WELL || atCityWell();
+        return this == SWAY || this == WELL || this == LOOP || atCityWell();
     }
 
     /** Whether it is about a wellspring that a city holds. */
