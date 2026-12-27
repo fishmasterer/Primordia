@@ -45,26 +45,26 @@ import java.util.UUID;
 public final class HeroGameTests {
     private HeroGameTests() {}
 
-    private static Town town(GameTestHelper helper, ServerPlayer p, String name) {
+    static Town town(GameTestHelper helper, ServerPlayer p, String name) {
         Stages.completeCurrent(p);
         return Towns.found(p, TownGameTests.hall(helper, p), name).orElseThrow();
     }
 
-    private static CreatureEntity creature(GameTestHelper helper, ServerPlayer p) {
+    static CreatureEntity creature(GameTestHelper helper, ServerPlayer p) {
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
         c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
         c.setHealth(c.getMaxHealth());
         return c;
     }
 
-    private static CreatureEntity companion(GameTestHelper helper, ServerPlayer p) {
+    static CreatureEntity companion(GameTestHelper helper, ServerPlayer p) {
         CreatureEntity c = creature(helper, p);
         c.tame(p);
         return c;
     }
 
     /** One who lives in the player's town. */
-    private static CreatureEntity member(GameTestHelper helper, ServerPlayer p, TribeMember.Kind kind, boolean newcomer) {
+    static CreatureEntity member(GameTestHelper helper, ServerPlayer p, TribeMember.Kind kind, boolean newcomer) {
         CreatureEntity c = creature(helper, p);
         Tribe t = tribe(p);
         Ownership.assign(c, Owner.settlement(t.id()));
@@ -75,11 +75,11 @@ public final class HeroGameTests {
         return c;
     }
 
-    private static Tribe tribe(ServerPlayer p) {
+    static Tribe tribe(ServerPlayer p) {
         return TribeSavedData.get(p.server).ledBy(p.getUUID()).orElseThrow();
     }
 
-    private static void done(GameTestHelper helper, ServerPlayer p, CreatureEntity... bodies) {
+    static void done(GameTestHelper helper, ServerPlayer p, CreatureEntity... bodies) {
         for (CreatureEntity c : bodies) c.discard();
         for (Hero h : Heroes.owned(p.server, p.getUUID())) Heroes.dismiss(p.server, h.id());
         TownGameTests.cleanUp(helper, tribe(p));
@@ -236,6 +236,7 @@ public final class HeroGameTests {
         var got = dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.decode(buf);
         helper.assertTrue(got.points().equals(view.points()) && got.task().equals("with") && got.pay() == view.pay() && got.body().equals(view.body()) && !buf.isReadable(), "The page gets all of it");
         Heroes.payDawn(p.server, at.town());
+        helper.assertTrue(view.pay() == fund - Money.fund(p.server, at.town().id()) && view.pay() == Math.round(HeroRules.PAY * dev.primordia.core.civ.war.SquadTuning.now().armyCost() * dev.primordia.core.civ.CivTuning.now().moneyScale()), "What the page says is what is paid: " + view.pay());
         helper.assertTrue(Money.fund(p.server, at.town().id()) < fund && Heroes.of(h).orElseThrow().unpaid() == 0, "Paid at dawn");
         Money.forget(p.server, p.getUUID(), at.town().id());
         Heroes.payDawn(p.server, at.town());
@@ -274,9 +275,16 @@ public final class HeroGameTests {
     public static void olderBooksLoadAndFormerHeroesAreOrdinary(GameTestHelper helper) throws Exception {
         var tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
         tag.remove("Hired");
-        for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
+        for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today", "Duty")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
         var book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
-        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
+        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
+        // A duty that can't be read is none: the hero is never lost for it.
+        tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
+        var list = tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        list.getCompound(0).getCompound("Duty").putString("Kind", "JUGGLE");
+        list.getCompound(1).putString("Duty", "torn");
+        book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
+        helper.assertTrue(book.heroes().size() == 2 && book.heroes().values().stream().allMatch(h -> h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "Both are still heroes, with no duty: " + book);
 
         ServerPlayer p = TestPlayers.mock(helper);
         TownGameTests.chief(helper, p);

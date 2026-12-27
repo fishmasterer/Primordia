@@ -283,7 +283,7 @@ public final class RivalLife {
                     if (plant != null) return workAt(plant, Vec3.atBottomCenterOf(plant));
                 }
                 case BUILDER -> {
-                    BlockPos wall = sample(level, totem, role.range, rng, (p, s) -> built(s) && level.getBlockState(p.below()).isSolid() || s.is(Blocks.CAMPFIRE));
+                    BlockPos wall = sample(level, totem, role.range, rng, (p, s) -> built(s) && level.getBlockState(p.below()).isSolid() || s.is(BlockTags.CAMPFIRES));
                     return workAt(wall != null ? wall : totem, Vec3.atBottomCenterOf(wall != null ? wall : totem)); // nothing to mend: it carves the Totem
                 }
                 default -> { }
@@ -397,7 +397,7 @@ public final class RivalLife {
 
     /** What a camp is built of, for a builder to mend: hut walls and posts in any of the land kits. */
     static boolean built(BlockState s) {
-        return s.is(BlockTags.LOGS) || s.is(BlockTags.PLANKS) || s.is(BlockTags.WOOL) || s.is(BlockTags.FENCES)
+        return s.getBlock() instanceof HutBlocks.Piece || s.is(BlockTags.LOGS) || s.is(BlockTags.PLANKS) || s.is(BlockTags.WOOL) || s.is(BlockTags.FENCES)
                 || s.is(Blocks.MUD_BRICKS) || s.is(Blocks.PACKED_MUD) || s.is(Blocks.BAMBOO_BLOCK) || s.is(Blocks.SNOW_BLOCK)
                 || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BARREL) || s.is(Blocks.NETHER_BRICKS) || s.is(Blocks.RED_NETHER_BRICKS)
                 || s.is(Blocks.BLACKSTONE) || s.is(Blocks.POLISHED_BLACKSTONE_BRICKS);

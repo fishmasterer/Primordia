@@ -12,9 +12,9 @@ import java.util.UUID;
  * wins by raid, trade or the chief's trials (Tribe stage spec, "The goal: rival tribes"). Immutable; every change
  * returns an {@link Outcome} with the new record, the relation meter change for the ledger and any DNA earned.
  *
- * <p>The three routes progress side by side and the first to finish wins the rival. Its stance (friendly, wary,
- * hostile) is not stored here: it is the relations-ledger meter between the two tribes, read through
- * {@link RivalRules#mood}.
+ * <p>By peace there is one way: its meter, which everything done for it moves, until it offers to join
+ * ({@link RivalWants}). The meter is not stored here: it is the relations ledger's between the two tribes, and so is
+ * its mood, read through {@link RivalRules#mood}. A raid that beats its chief and breaks its Totem wins at once.
  *
  * @param tribe       the player's tribe this rival faces, or {@link #NOBODY} for a free tribe (see {@link #isFree})
  * @param index       0, 1 or 2: which wave it came in
@@ -26,10 +26,11 @@ import java.util.UUID;
  * @param chiefDownUntil game time the defeated chief returns (0 while the chief stands)
  * @param goodwill    banked gift goodwill, fades daily
  * @param dwelling    where its people live and its camp stands
+ * @param meeting     what has passed between it and the tribe on the way to joining
  */
 public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed, UUID species, Diet diet, int colour,
                          Tribe.Totem camp, int members, int size, int food, boolean totemStanding, long chiefDownUntil,
-                         int goodwill, Raid raid, Trade trade, Trials trials, Optional<Route> wonBy, Dwelling dwelling) {
+                         int goodwill, Raid raid, Trade trade, Trials trials, Optional<Route> wonBy, Dwelling dwelling, Meeting meeting) {
     public enum Route { RAID, TRADE, TRIALS }
 
     /** Raid progress: guards defeated this raid and the chief's defeats. */
@@ -38,9 +39,9 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /**
-     * Trade route progress. {@code deliveries} is route points (saved as "Deliveries": before the Dec 2026 deals it
-     * counted deliveries, six to a win), out of {@link RivalRules#TRADE_GOAL}. Then the last day a point came, deals
-     * lapsed in a row, whether the route has started, and the game tick of the last counted Trader run
+     * What it was brought. {@code deliveries} is points (saved as "Deliveries": a Trader's run is one, a filled deal its
+     * {@link TradeDeals.Kind#worth}); from {@link RivalRules#PACT_POINTS} its chief talks of a pact. Then the last day a
+     * point came, deals lapsed in a row, whether any trade has started, and the game tick of the last counted Trader run
      * ({@link Long#MIN_VALUE} for none), for the 5-minute gap. {@code deal} is the number of the rival's current deal
      * and {@code dealDay} the day it was posted, -1 while none is posted yet ({@link TradeDeals}).
      */
@@ -61,19 +62,45 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         public long waitTicks(long now) {
             return ready(now) ? 0 : lastTick + RivalRules.DELIVERY_GAP_TICKS - now;
         }
-
-        /** Whether Traders' standing runs still move it: under {@link RivalRules#TRADER_CAP}. */
-        public boolean tradersHelp() { return deliveries < RivalRules.TRADER_CAP; }
     }
 
     /**
-     * The chief's trials: passed so far, and the game tick before which no new one may start after a failure
-     * ({@link RivalRules#TRIAL_RETRY_TICKS}); -1 before any has been tried.
+     * The performances: good ones so far, and the game tick before which it won't hear another (the next day, after the
+     * day's last try failed); -1 before any has been tried.
      */
     public record Trials(int passed, long retryAt) {
         public static final Trials NONE = new Trials(0, -1);
 
         public boolean tried() { return passed > 0 || retryAt >= 0; }
+    }
+
+    /**
+     * What has passed on the way to joining: whether its want was ever met and the last day it was; hand loads brought
+     * toward a Hungry one's want and the day they came; the last day its champion won; whether the pact is paid; the
+     * last day it enjoyed a song; the chief's visits; and {@code owed}, meter a rival from an older save still gets for
+     * its songs and loads ({@link RivalWants#cameTo}). Days are -1 for never.
+     */
+    public record Meeting(boolean met, long metDay, int loads, long loadDay, long lostDay, boolean pact, long songDay, int visits, int owed) {
+        public static final Meeting NONE = new Meeting(false, -1, 0, -1, -1, false, -1, 0, 0);
+
+        /** Whether its want can be met on {@code day}: once a day. */
+        public boolean wants(long day) { return !met || metDay < day; }
+
+        public int loadsOn(long day) { return loadDay == day ? loads : 0; }
+
+        Meeting metOn(long day) { return new Meeting(true, day, 0, -1, lostDay, pact, songDay, visits, owed); }
+
+        Meeting withLoad(long day) { return new Meeting(met, metDay, loadsOn(day) + 1, day, lostDay, pact, songDay, visits, owed); }
+
+        Meeting lostOn(long day) { return new Meeting(met, metDay, loads, loadDay, day, pact, songDay, visits, owed); }
+
+        Meeting sealed() { return new Meeting(met, metDay, loads, loadDay, lostDay, true, songDay, visits, owed); }
+
+        Meeting heardOn(long day) { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, day, visits, owed); }
+
+        Meeting visited() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits + 1, owed); }
+
+        public Meeting paid() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits, 0); }
     }
 
     /** The rival after a change, the ledger meter change it causes, and the DNA it pays (only on a win). */
@@ -92,6 +119,15 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         if (trials == null) trials = Trials.NONE;
         if (wonBy == null) wonBy = Optional.empty();
         if (dwelling == null) dwelling = Dwelling.LAND;
+        if (meeting == null) meeting = Meeting.NONE;
+    }
+
+    /** A tribe the player's has yet to deal with. */
+    public RivalTribe(UUID id, UUID tribe, int index, String name, long seed, UUID species, Diet diet, int colour,
+                      Tribe.Totem camp, int members, int size, int food, boolean totemStanding, long chiefDownUntil,
+                      int goodwill, Raid raid, Trade trade, Trials trials, Optional<Route> wonBy, Dwelling dwelling) {
+        this(id, tribe, index, name, seed, species, diet, colour, camp, members, size, food, totemStanding, chiefDownUntil,
+                goodwill, raid, trade, trials, wonBy, dwelling, Meeting.NONE);
     }
 
     /** A tribe of the land. */
@@ -105,7 +141,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     /** The same tribe at home somewhere else. Only before its camp is built. */
     public RivalTribe living(Dwelling where) {
         return placed() ? this : new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, members, size, food,
-                totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy, where);
+                totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy, where, meeting);
     }
 
     /** A new rival at full size with a little food, its Totem up and its chief home. */
@@ -171,14 +207,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     public RivalTribe placedAt(int y) {
         return new RivalTribe(id, tribe, index, name, seed, species, diet, colour,
                 new Tribe.Totem(camp.dim(), camp.x(), y, camp.z()), members, size, food, totemStanding, chiefDownUntil,
-                goodwill, raid, trade, trials, wonBy, dwelling);
+                goodwill, raid, trade, trials, wonBy, dwelling, meeting);
     }
 
     /** The unbuilt camp moved to a better site (the first one was sea or someone's build). */
     public RivalTribe movedTo(int x, int z) {
         return new RivalTribe(id, tribe, index, name, seed, species, diet, colour,
                 new Tribe.Totem(camp.dim(), x, UNPLACED, z), members, size, food, totemStanding, chiefDownUntil,
-                goodwill, raid, trade, trials, wonBy, dwelling);
+                goodwill, raid, trade, trials, wonBy, dwelling, meeting);
     }
 
     public boolean chiefHome(long now) { return chiefDownUntil == 0 || (totemStanding && now >= chiefDownUntil); }
@@ -193,19 +229,9 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return nether() ? personality().startMeter(seed) : personality().startMeter(index, tribe, seed);
     }
 
-    /**
-     * The meter it starts at with a tribe whose Show makes this first impression ({@link TribeRules#firstImpression}):
-     * warmer, but a hostile rival stays hostile, so every tribe keeps its two enemies however big a pack it settles with.
-     */
-    public int startMeter(int firstImpression) {
-        int start = startMeter();
-        int met = start + Math.max(0, firstImpression);
-        return RivalRules.raids(start) ? Math.min(RivalRules.HOSTILE_METER, met) : met;
-    }
-
     /** Whether the player has dealt with it enough to have learnt its hidden trait. */
     public boolean hiddenKnown() {
-        return won() || goodwill > 0 || raid.guardsDefeated() + raid.chiefDefeats() > 0 || trade.deliveries() > 0
+        return won() || meeting.met() || goodwill > 0 || raid.guardsDefeated() + raid.chiefDefeats() > 0 || trade.deliveries() > 0
                 || trials.tried() || !totemStanding;
     }
 
@@ -275,9 +301,9 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /**
-     * A Trader's standing run arrived (food from the store): a point, at most one every
-     * {@link RivalRules#DELIVERY_GAP_TICKS} and only while {@link Trade#tradersHelp}; extras are thanks, not progress.
-     * {@code day} is the world day; {@code now} the game tick.
+     * A Trader's standing run arrived (food from the store): at most one every {@link RivalRules#DELIVERY_GAP_TICKS};
+     * extras are thanks, not progress. {@code day} is the world day; {@code now} the game tick. The caller keeps the
+     * meter a run adds under what Traders alone can reach ({@link RivalRules#giftMeter}).
      */
     public Outcome deliver(long day, long now) {
         return deliver(day, now, false);
@@ -285,20 +311,25 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /**
      * As {@link #deliver(long, long)}; {@code byHand} is the current deal filled (by the chief at the Totem, or by a
-     * Trader the chief handed the goods): its worth counts at once with no gap and the next deal is posted. Neither
-     * wins the rival: a full route opens the pact ({@link #pactReady}).
+     * Trader the chief handed the goods): it counts at once with no gap, warms the rival by the deal's worth, and the
+     * next deal is posted. While the chief waits on a pact ({@link #pactReady}) no other deal is open.
      */
     public Outcome deliver(long day, long now, boolean byHand) {
-        if (won() || pactReady()) return new Outcome(this, 0, 0);
+        if (won()) return new Outcome(this, 0, 0);
         if (!byHand) {
-            if (!trade.ready(now) || !trade.tradersHelp()) return new Outcome(this, 0, 0);
+            if (!trade.ready(now)) return new Outcome(this, 0, 0);
             Trade t = new Trade(trade.deliveries() + 1, day, trade.missedInARow(), true, now, trade.deal(), trade.dealDay());
             return new Outcome(withTrade(t), personality().deliveryMeter(), 0);
         }
+        if (pactReady()) return new Outcome(this, 0, 0);
         TradeDeals.Deal d = dealOn(day);
-        int points = Math.min(RivalRules.TRADE_GOAL, trade.deliveries() + d.worth());
-        Trade t = new Trade(points, day, 0, true, trade.lastTick(), trade.deal() + 1, day);
-        return new Outcome(withTrade(t), personality().deliveryMeter(), 0);
+        Trade t = new Trade(trade.deliveries() + d.worth(), day, 0, true, trade.lastTick(), trade.deal() + 1, day);
+        return new Outcome(withTrade(t), dealMeter(d), 0);
+    }
+
+    /** The meter a deal is worth: a Trader's run for a plain load, and more for a big order or a rush. */
+    public int dealMeter(TradeDeals.Deal d) {
+        return personality().deliveryMeter() * d.worth() / TradeDeals.Kind.LOAD.worth;
     }
 
     /** The deal open on {@code day}: the one posted, or the next one posted today if none is yet. */
@@ -307,23 +338,15 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return TradeDeals.deal(diet, nether(), seed, trade.deal(), posted);
     }
 
-    /**
-     * Dusk for the trade route: a deal not yet posted is posted, and one on its last day lapses. A lapsed deal on a
-     * started route costs a point (banked goodwill forgives it) and the next one is posted for tomorrow. Points already
-     * made are otherwise kept, and nothing lapses while the pact waits.
-     */
+    /** Dusk for its deals: one not yet posted is posted, and one on its last day lapses and the next is posted for tomorrow. */
     public Outcome tradeDayEnd(long day) {
         if (won() || pactReady()) return new Outcome(this, 0, 0);
         if (trade.dealDay() < 0)
             return new Outcome(withTrade(new Trade(trade.deliveries(), trade.lastDay(), trade.missedInARow(), trade.started(),
                     trade.lastTick(), trade.deal(), day)), 0, 0);
         if (dealOn(day).open(day + 1)) return new Outcome(this, 0, 0);
-        boolean forgiven = !trade.started() || goodwill >= RivalRules.GOODWILL_HELP;
-        int points = forgiven ? trade.deliveries() : Math.max(0, trade.deliveries() - 1);
-        Trade next = new Trade(points, trade.lastDay(), trade.started() ? trade.missedInARow() + 1 : 0, trade.started(),
-                trade.lastTick(), trade.deal() + 1, day + 1);
-        int gw = trade.started() && forgiven ? goodwill - RivalRules.GOODWILL_HELP : goodwill;
-        return new Outcome(with(members, food, totemStanding, chiefDownUntil, gw, raid, next, trials, wonBy), 0, 0);
+        return new Outcome(withTrade(new Trade(trade.deliveries(), trade.lastDay(), trade.started() ? trade.missedInARow() + 1 : 0,
+                trade.started(), trade.lastTick(), trade.deal() + 1, day + 1)), 0, 0);
     }
 
     /** What the rival trades for on {@code day}: its open deal's goods. */
@@ -331,15 +354,82 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return dealOn(day).ask();
     }
 
-    /** The trade route is full and the rival waits on the pact with its chief. */
+    /** Enough has been traded for its chief to talk of a pact, and none is made yet. */
     public boolean pactReady() {
-        return !won() && trade.deliveries() >= RivalRules.TRADE_GOAL;
+        return !won() && !meeting.pact() && trade.deliveries() >= RivalRules.PACT_POINTS;
     }
 
-    /** The pact paid: the rival joins by trade. */
+    /** The pact paid: a large, single warmth. */
     public Outcome sealPact() {
         if (!pactReady()) return new Outcome(this, 0, 0);
-        return win(Route.TRADE, personality().deliveryMeter());
+        return new Outcome(with(meeting.sealed()), RivalWants.PACT, 0);
+    }
+
+    // ---- its want, and joining --------------------------------------------------------------------------------
+
+    /** What kind of neighbour it is. One in the Nether never comes to raid, so none there wants to be stood up to. */
+    public RivalKind kind() {
+        RivalKind k = RivalKind.ofIndex(index);
+        return k == RivalKind.WARLIKE && nether() ? RivalKind.HUNGRY : k;
+    }
+
+    /** What a Hungry one asks for: always the same food, picked by its seed; its first goods if it trades no food. */
+    public RivalRules.Ask wantAsk() {
+        List<RivalRules.Ask> asks = nether() ? NetherCampRules.asksFor(diet) : RivalRules.asksFor(diet);
+        List<RivalRules.Ask> food = asks.stream().filter(RivalRules::isFood).toList();
+        List<RivalRules.Ask> from = food.isEmpty() ? asks : food;
+        return from.get((int) Math.floorMod(seed, (long) from.size()));
+    }
+
+    /** Hand loads a Hungry one wants in one day: fewer once its want was met before. */
+    public int wantLoads() { return meeting.met() ? RivalWants.LOADS_AGAIN : RivalWants.LOADS; }
+
+    /** Its want was met on {@code day}: much the first time, less on a later day, nothing twice in one. */
+    public Outcome wantMet(long day) {
+        if (won() || !meeting.wants(day)) return new Outcome(this, 0, 0);
+        return new Outcome(with(meeting.metOn(day)), meeting.met() ? RivalWants.AGAIN : RivalWants.MET, 0);
+    }
+
+    /** A hand load of its want arrived: the last of them meets it. */
+    public Outcome wantLoad(long day) {
+        if (won() || kind() != RivalKind.HUNGRY || !meeting.wants(day)) return new Outcome(this, 0, 0);
+        if (meeting.loadsOn(day) + 1 >= wantLoads()) return wantMet(day);
+        return new Outcome(with(meeting.withLoad(day)), 0, 0);
+    }
+
+    /** A Proud one's champion won: it liked the fight, once a day, and will fight again tomorrow. */
+    public Outcome championWon(long day) {
+        if (won() || !fights(day)) return new Outcome(this, 0, 0);
+        return new Outcome(with(meeting.lostOn(day)), RivalWants.GOOD_FIGHT, 0);
+    }
+
+    /** Whether a Proud one's champion would fight on {@code day}: one bout a day. */
+    public boolean fights(long day) { return !won() && kind() == RivalKind.PROUD && meeting.wants(day) && meeting.lostDay() < day; }
+
+    /** The chief came to its camp. */
+    public RivalTribe visited() { return won() && meeting.visits() >= RivalWants.TRAIL_VISITS ? this : with(meeting.visited()); }
+
+    public boolean hasTrail() { return meeting.visits() >= RivalWants.TRAIL_VISITS; }
+
+    /** The same rival with what it was owed from an older save paid. */
+    public RivalTribe paidUp() { return with(meeting.paid()); }
+
+    /** Whether it offers to join at this meter. */
+    public boolean offers(int meter) { return !won() && RivalWants.offers(meter); }
+
+    /** The chief accepts its offer: it joins by the way they mostly came to it. */
+    public Outcome join(int meter) {
+        return offers(meter) ? win(peaceRoute(), 0) : new Outcome(this, 0, 0);
+    }
+
+    /** How it would join by peace: by trade after a pact, or with loads and no songs; else by music. */
+    public Route peaceRoute() {
+        return meeting.pact() || trials.passed() == 0 && trade.deliveries() > 0 ? Route.TRADE : Route.TRIALS;
+    }
+
+    private RivalTribe with(Meeting m) {
+        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, members, size, food, totemStanding, chiefDownUntil,
+                goodwill, raid, trade, trials, wonBy, dwelling, m);
     }
 
     private RivalTribe withTrade(Trade t) {
@@ -363,32 +453,24 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return MusicRules.calls(wantedInstruments(), seed, trials.passed(), personality().favourite());
     }
 
-    /** Whether the chief can try a trial now: not yet won, chief home, and not catching breath after a failure. */
+    /** Whether it will hear a performance now: not yet won, chief home, and not done with music for the day. */
     public boolean trialOpen(long now) {
         return !won() && chiefHome(now) && now >= trials.retryAt();
     }
 
-    /** Game ticks until a trial can start again after a failure (0 when it can now). */
-    public long trialWaitTicks(long now) {
-        return Math.max(0, trials.retryAt() - now);
-    }
-
     /**
-     * The chief played well. It is befriended once it has heard {@link RivalRules#TRIALS_TO_WIN} good performances and is
-     * friendly: {@code meterAfter} is its meter with this performance's warmth added. Passes keep counting, and warming
-     * it, until then.
+     * The chief played well with {@code band} kin: worth {@link RivalWants#song}, in full once a day and then a third.
+     * A Proud temper takes a little more from it.
      */
-    public Outcome trialPassed(long now, int meterAfter) {
+    public Outcome trialPassed(long now, long day, int band) {
         if (!trialOpen(now)) return new Outcome(this, 0, 0);
-        Trials t = new Trials(trials.passed() + 1, now);
-        RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, t, wonBy);
-        if (r.heardEnough() && meterAfter >= RivalRules.FRIEND_METER) return r.win(Route.TRIALS, personality().trialMeter());
-        return new Outcome(r, personality().trialMeter(), 0);
+        RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed() + 1, now), wonBy).with(meeting.heardOn(day));
+        return new Outcome(r, personality().songMeter(RivalWants.song(band, meeting.songDay() == day)), 0);
     }
 
     /**
-     * The same rival, not listening to music again before game tick {@code tick} (the next day, after a performance
-     * it enjoyed or its last try that day failed: {@link RhythmRules}). Never shortens a wait already set.
+     * The same rival, not listening to music again before game tick {@code tick} (the next day, after the last try
+     * of a day failed: {@link RhythmRules}). Never shortens a wait already set.
      */
     public RivalTribe restingUntil(long tick) {
         return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), Math.max(trials.retryAt(), tick)), wonBy);
@@ -399,34 +481,10 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), Math.min(trials.retryAt(), now)), wonBy);
     }
 
-    /** Whether it has heard all the music it needs, so only its mood keeps it from joining. */
-    public boolean heardEnough() {
-        return !won() && trials.passed() >= RivalRules.TRIALS_TO_WIN;
-    }
-
-    /** It joins if it had only its mood left to win over and {@code meter} is now friendly (a gift, a delivery, a friend's word). */
-    public Outcome befriendIfReady(int meter) {
-        return heardEnough() && meter >= RivalRules.FRIEND_METER ? win(Route.TRIALS, 0) : new Outcome(this, 0, 0);
-    }
-
-    /** A failed trial: a short wait before the next try, unless banked goodwill buys a retry at once. */
+    /** A performance failed. It can be tried again at once, as often as the day allows ({@link RhythmRules#triesLeftToday}). */
     public Outcome trialFailed(long now) {
-        return trialFailed(now, false);
-    }
-
-    /**
-     * {@link #trialFailed(long)}; with {@code drums} (the player tribe has a Drum Circle) there is no wait and no
-     * goodwill is spent, so the chief can try again at once.
-     */
-    public Outcome trialFailed(long now, boolean drums) {
         if (!trialOpen(now)) return new Outcome(this, 0, 0);
-        Trials tried = new Trials(trials.passed(), now);
-        if (drums) return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, tried, wonBy), 0, 0);
-        if (goodwill >= RivalRules.GOODWILL_HELP)
-            return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill - RivalRules.GOODWILL_HELP,
-                    raid, trade, tried, wonBy), 0, 0);
-        return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade,
-                new Trials(trials.passed(), now + RivalRules.TRIAL_RETRY_TICKS), wonBy), 0, 0);
+        return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), now), wonBy), 0, 0);
     }
 
     // ---- gifts and the day ------------------------------------------------------------------------------------
@@ -483,34 +541,10 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return wonBy.orElse(null) == Route.TRIALS ? RivalRules.FRIEND_GIFT_FOOD : 0;
     }
 
-    /** Progress on one route and its target, for screens. */
-    public int progress(Route r) {
-        return switch (r) {
-            case RAID -> (totemStanding ? 0 : 1) + (chiefDownUntil != 0 ? 1 : 0); // a chief that came back must fall again
-            case TRADE -> trade.deliveries();
-            case TRIALS -> Math.min(RivalRules.TRIALS_TO_WIN, trials.passed());
-        };
-    }
+    /** How far a raid has come, out of {@link #RAID_STEPS}: its Totem broken, its chief down (one that came back must fall again). */
+    public int raidSteps() { return (totemStanding ? 0 : 1) + (chiefDownUntil != 0 ? 1 : 0); }
 
-    public static int target(Route r) {
-        return switch (r) {
-            case RAID -> 2;
-            case TRADE -> RivalRules.TRADE_GOAL;
-            case TRIALS -> RivalRules.TRIALS_TO_WIN;
-        };
-    }
-
-    /** The route furthest along (by share of its target), or empty if none has started. */
-    public Optional<Route> leading() {
-        if (won()) return wonBy;
-        Route best = null;
-        double share = 0;
-        for (Route r : Route.values()) {
-            double s = progress(r) / (double) target(r);
-            if (s > share) { share = s; best = r; }
-        }
-        return Optional.ofNullable(best);
-    }
+    public static final int RAID_STEPS = 2;
 
     private Outcome win(Route route, int delta) {
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, trials, Optional.of(route));
@@ -518,6 +552,6 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     private RivalTribe with(int m, int f, boolean totem, long chiefDown, int gw, Raid ra, Trade tr, Trials tri, Optional<Route> won) {
-        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, m, size, f, totem, chiefDown, gw, ra, tr, tri, won, dwelling);
+        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, m, size, f, totem, chiefDown, gw, ra, tr, tri, won, dwelling, meeting);
     }
 }

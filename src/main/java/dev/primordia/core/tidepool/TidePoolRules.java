@@ -48,6 +48,9 @@ public final class TidePoolRules {
     /** DNA from one morsel: none since 0.16 (growth steps and kills pay instead), so plentiful food is no DNA farm. */
     public static final int PLANT_DNA = 0, MEAT_DNA = 0;
 
+    /** Growth for a swimmer killed by a Spawnling's spikes, quills, zap, ink or a Pebbleshell it knocked, besides the hunt DNA: a plant bit's worth. */
+    public static final int PART_KILL_GROWTH = 6;
+
     /** Ticks a Spawnling can stay out of water before it starts drying out, and the damage each second after. */
     public static final int DRY_TICKS = 200;
     public static final float DRY_DAMAGE = 1.0f;
