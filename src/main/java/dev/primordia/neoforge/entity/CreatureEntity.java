@@ -826,6 +826,7 @@ public class CreatureEntity extends TamableAnimal {
     /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
     @Override
     public void travel(net.minecraft.world.phys.Vec3 input) {
+        if (!level().isClientSide) dev.primordia.neoforge.wild.SeaCurrents.carry(this);
         if (isAmphibious() && isControlledByLocalInstance() && isInWater()) {
             moveRelative(getSpeed(), input);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());

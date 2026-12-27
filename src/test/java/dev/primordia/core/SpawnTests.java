@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.companion.PackTactics;
 import dev.primordia.core.social.Approach;
 import dev.primordia.core.social.Memory;
+import dev.primordia.core.wild.Currents;
 import dev.primordia.core.wild.FoodChain;
 import dev.primordia.core.wild.SeaLife;
 import dev.primordia.core.wild.spawn.SpawnerRules;
@@ -48,6 +49,8 @@ public final class SpawnTests {
         packTactics();
         seaLife();
         layers();
+        currents();
+        shoals();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -80,6 +83,35 @@ public final class SpawnTests {
         check("a ball is tight and nobody is on anybody", tight && apart);
         double[] then = SeaLife.ball(0, 6, 0), half = SeaLife.ball(0, 6, SeaLife.TURN / 2);
         check("and it turns", Math.abs(then[0] + half[0]) < 1e-9);
+    }
+
+    /** A current runs along a coast with the land on its left, a little way out and nowhere else. */
+    static void currents() {
+        Currents.Land north = (x, z) -> z < 0;
+        double[] by = Currents.in(3, 3, north); // 28 blocks out
+        check("along a north coast it runs east or west", by != null && Math.abs(by[1]) < 1e-9 && Math.abs(Math.abs(by[0]) - 1) < 1e-9);
+        double[] south = Currents.in(3, -4, (x, z) -> z >= 0);
+        check("and the other way along the far shore", south != null && south[0] * by[0] < 0);
+        check("none at the beach, out at sea or on land", Currents.in(3, 1, north) == null && Currents.in(3, 9, north) == null && Currents.in(3, -5, north) == null);
+        check("a strait lies still", Currents.in(0, 3, (x, z) -> z < 0 || z > 56) == null);
+        check("schools travel at dawn and dusk", Currents.travels(0) && Currents.travels(23500) && Currents.travels(12500) && !Currents.travels(6000) && !Currents.travels(18000) && Currents.travels(24000 * 9L + 12000));
+        check("a side line feels a big body, not a small one", dev.primordia.core.dwell.Elements.felt(1.5, 1.2) && !dev.primordia.core.dwell.Elements.felt(0.6, 0.6));
+    }
+
+    /** A far shoal shows its backs, and leaps now and then. */
+    static void shoals() {
+        var spot = new dev.primordia.core.wild.FarHerds.Spot(0, 0, dev.primordia.core.wild.FarHerds.SHOAL, 8, 4242);
+        double low = 9, high = -9;
+        int up = 0, all = 0;
+        for (int i = 0; i < 8; i++) for (int t = 0; t < 2400; t += 3) {
+            double y = dev.primordia.core.wild.FarHerds.overWater(spot, i, t);
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+            all++;
+            if (y > 0) up++;
+        }
+        check("a shoal's backs stay at the surface", low > -1 && high > 1 && high < 1.5);
+        check("and few are in the air at once", up > 0 && up < all / 8);
     }
 
     /** The layer the player is in gets the room for herds, and the total stays. */

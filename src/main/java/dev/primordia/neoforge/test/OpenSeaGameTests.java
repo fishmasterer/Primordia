@@ -50,8 +50,9 @@ public final class OpenSeaGameTests {
     }
 
     /** A basin high over the arena with nothing else alive near it. Returns the middle of its floor, in the water. */
-    private static BlockPos sea(GameTestHelper helper) {
-        BlockPos bed = helper.absolutePos(new BlockPos(3, 60, 3));
+    private static BlockPos sea(GameTestHelper helper) { return sea(helper, helper.absolutePos(new BlockPos(3, 60, 3))); }
+
+    private static BlockPos sea(GameTestHelper helper, BlockPos bed) {
         for (Mob m : helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(bed).inflate(64))) m.discard();
         fill(helper, bed.offset(-R - 1, 0, -R - 1), bed.offset(R + 1, DEEP, R + 1), Blocks.STONE.defaultBlockState());
         fill(helper, bed.offset(-R, 1, -R), bed.offset(R, DEEP, R), Blocks.WATER.defaultBlockState());
@@ -212,6 +213,73 @@ public final class OpenSeaGameTests {
         helper.assertTrue(SeaMeals.ShellBed.full(level.getBlockState(bed)), "And does");
         drain(helper, floor);
         helper.succeed();
+    }
+
+    /** Makes the land between two columns another biome, all the way up. */
+    private static void biome(GameTestHelper helper, BlockPos from, BlockPos to, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> key) {
+        var level = helper.getLevel();
+        var biome = level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(key);
+        for (int x = from.getX() >> 4; x <= to.getX() >> 4; x++) for (int z = from.getZ() >> 4; z <= to.getZ() >> 4; z++)
+            level.getChunk(x, z).fillBiomesFromNoise((a, b, c, s) -> biome, level.getChunkSource().randomState().sampler());
+    }
+
+    /** Off a coast the water runs along it. It carries a swimmer, a school rides it at dusk, and going along counts as a migration. */
+    @GameTest(template = "floor", batch = "open_sea_current")
+    public static void aSchoolRidesTheCurrentAtDusk(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos here = helper.absolutePos(new BlockPos(3, 0, 3));
+        // Sea to the east from a chunk's edge, and the basin 28 blocks off that coast.
+        int coast = (here.getX() >> 4) * 16;
+        var was = level.getBiome(here).unwrapKey().orElseThrow();
+        BlockPos near = new BlockPos(coast, 0, here.getZ() - 80), far = new BlockPos(coast + 111, 0, here.getZ() + 80);
+        biome(helper, near, far, Biomes.OCEAN);
+        long time = level.getDayTime();
+        BlockPos floor = sea(helper, new BlockPos(coast + 28, level.getSeaLevel() - DEEP - 1, here.getZ()));
+        BlockPos mid = floor.above(4);
+        try {
+            Vec3 way = dev.primordia.neoforge.wild.SeaCurrents.at(level, mid);
+            helper.assertTrue(way != null && Math.abs(way.z) > 0.9, "It runs along the coast: " + way);
+            helper.assertTrue(dev.primordia.neoforge.wild.SeaCurrents.at(level, mid.above(30)) == null, "Not in the air");
+            List<CreatureEntity> school = new ArrayList<>();
+            for (int i = 0; i < 3; i++) school.add(one(helper, "starter", 8401, "kelp_grazers", mid.offset(i - 1, 0, 0)));
+            ServerPlayer p = player(helper, mid, "mouth_grazer");
+            level.setDayTime(6000);
+            helper.assertTrue(dev.primordia.neoforge.wild.SeaCurrents.next(school.getFirst()) == null, "At noon it goes nowhere");
+            level.setDayTime(12500);
+            Vec3 next = dev.primordia.neoforge.wild.SeaCurrents.next(school.getFirst());
+            helper.assertTrue(next != null && next.subtract(school.getFirst().position()).normalize().dot(way) > 0.99, "At dusk it swims along it: " + next);
+            Vec3 before = school.getFirst().getDeltaMovement();
+            dev.primordia.neoforge.wild.SeaCurrents.carry(school.getFirst());
+            helper.assertTrue(school.getFirst().getDeltaMovement().subtract(before).dot(way) > 0.01, "And is carried");
+            int counted = 0;
+            for (int i = 0; i < 3 * dev.primordia.core.wild.Currents.CHECKS; i++) if (dev.primordia.neoforge.wild.SeaCurrents.with(p)) counted++;
+            helper.assertTrue(counted == 1, "A swimmer that goes along has migrated, once: " + counted);
+        } finally {
+            level.setDayTime(time);
+            drain(helper, floor);
+            biome(helper, near, far, was);
+        }
+        helper.succeed();
+    }
+
+    /** Quills fly on under water, but only half as far. */
+    @GameTest(template = "floor", batch = "open_sea_shot", timeoutTicks = 200)
+    public static void aShotGoesHalfAsFarInWater(GameTestHelper helper) {
+        BlockPos floor = sea(helper);
+        CreatureEntity by = one(helper, "starter", 8501, "reef_hunter", floor.offset(-8, 4, 0));
+        by.setNoAi(true);
+        var shot = dev.primordia.core.companion.Shot.QUILLS;
+        Vec3 from = by.getEyePosition();
+        dev.primordia.neoforge.form.SpitGlob.launch(by, shot, from.add(20, 0, 0), 4);
+        double[] far = new double[1];
+        helper.onEachTick(() -> {
+            for (var g : helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class, new AABB(floor).inflate(R + 8))) far[0] = Math.max(far[0], g.position().distanceTo(from));
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(far[0] > shot.range / 2.0 - 3 && far[0] < shot.range / 2.0 + 4, "Half of " + shot.range + ": " + far[0]);
+            drain(helper, floor);
+            helper.succeed();
+        });
     }
 
     private static ServerPlayer player(GameTestHelper helper, BlockPos at, String mouth) {

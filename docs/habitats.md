@@ -118,6 +118,18 @@ empty hand: a plant-eater bites off kelp, seagrass and sea pickles, and a mouth 
 seabed, which fill again after a day. A Reef Nest's Gatherers open them too. Beds are laid in ocean that is new; land that
 was made before keeps its bare floor.
 
+## Currents
+
+A band of water runs along every coast, from about 20 to 36 blocks out and down to 14 below the surface, always with the
+land on its left (`core/wild/Currents`, `neoforge/wild/SeaCurrents`). Where it runs follows from the biomes, so server and
+client find the same one and nothing is saved or sent. It adds about half to a swimmer's speed that way. Crouch to hold
+your place. Pale streaks show it. Boats and mounts go by themselves, and a companion that follows you is carried as you are.
+
+At dawn and dusk kelp grazers and plain schools near one ride it. Whoever goes along within 16 blocks of a school for 20
+seconds has made a migration, for the Nest's goals too; once each dawn and each dusk.
+
+Far out, shoals break the surface where far herds would graze on land (`core/wild/FarHerds`, slot `SHOAL`).
+
 ## Caves
 
 A niche with `"context": "cave"` spawns on a floor at least 8 blocks under the ground where no daylight comes. Its herds

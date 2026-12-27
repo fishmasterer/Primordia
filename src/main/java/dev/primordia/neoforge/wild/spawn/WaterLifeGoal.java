@@ -79,11 +79,15 @@ public final class WaterLifeGoal extends Goal {
     BlockPos swimSpot(ServerLevel level) {
         CreatureEntity lead = leader();
         BlockPos base = (lead != null ? lead : c).blockPosition();
+        // At dawn and dusk a school goes along a current, if one runs near.
+        Vec3 on = c.wildMark() == null ? null : dev.primordia.neoforge.wild.SeaCurrents.next(lead != null ? lead : c);
+        int stray = on == null ? SCHOOL_RANGE : 3;
+        if (on != null) base = BlockPos.containing(on.x, base.getY(), on.z);
         boolean surface = c.wildMark() != null && c.wildMark().context == Niche.Context.SURFACE;
         boolean night = !level.dimensionType().hasFixedTime() && level.isNight();
         for (int tries = 0; tries < 8; tries++) {
-            int x = base.getX() + c.getRandom().nextInt(2 * SCHOOL_RANGE + 1) - SCHOOL_RANGE;
-            int z = base.getZ() + c.getRandom().nextInt(2 * SCHOOL_RANGE + 1) - SCHOOL_RANGE;
+            int x = base.getX() + c.getRandom().nextInt(2 * stray + 1) - stray;
+            int z = base.getZ() + c.getRandom().nextInt(2 * stray + 1) - stray;
             if (!level.isLoaded(new BlockPos(x, base.getY(), z))) continue;
             // The water column here: top and bottom around our height.
             int top = Integer.MIN_VALUE, bottom = Integer.MAX_VALUE;
