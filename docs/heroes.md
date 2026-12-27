@@ -16,12 +16,15 @@ they chose. None of the numbers is playtested.
 - **Kin** hatched at the player's Totem can be raised for nothing. They stay in the town, as a companion does (`TribeMember.Kind`).
   Those who came to the town by themselves can't.
 - One who is given away or set free is a hero no more.
-- A player who leaves a team keeps their heroes: one who lived in the team's town goes with them.
+- For now a hero can live only in the town its own player leads. One who is a member of any other, a teammate's too, leaves it at the
+  next look (every 5 seconds) and goes with their player again. Visiting is no membership, so it moves nobody.
+- So a player who leaves a team keeps their heroes: one who lived in the team's town goes with them.
 
 ## Skills
 
 Six, 0 to 100, and each grows only by doing it. Level = the root of points / 5. A steady day teaches 1,000 points, and no day more than
-1,500 in one skill, so 50 takes about 13 days and 100 about 50.
+1,500 in one skill, so 50 takes about 13 days and 100 about 50. The day's count is kept in memory for now, so a restart
+begins it anew; it is saved with the hero once pay is.
 
 | Skill | Grows by | At 100 it gives |
 | --- | --- | --- |

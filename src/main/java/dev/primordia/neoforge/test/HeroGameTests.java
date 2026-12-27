@@ -101,6 +101,9 @@ public final class HeroGameTests {
         Heroes.forTestsStep(p);
         helper.assertTrue(Heroes.owned(p.server, p.getUUID()).size() == 2, "A place left free is not filled by itself");
         helper.assertTrue(Heroes.name(p, left) && Heroes.owned(p.server, p.getUUID()).size() == 3, "but can be given");
+        var book = Heroes.book(p.server);
+        Heroes.forTestsStep(p);
+        helper.assertTrue(Heroes.book(p.server) == book, "Nothing is written again while nothing changes");
         left.setOwnerUUID(UUID.randomUUID());
         Heroes.forTestsStep(p);
         helper.assertTrue(Heroes.of(left).isEmpty(), "One who was given away is a hero no more");
