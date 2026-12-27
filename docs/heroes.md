@@ -88,7 +88,7 @@ party then walks home by itself and joins the garrison, more than it has room fo
   is off a captain stays put, starts no fight, joins none and drives off no robbers. The troops still eat and are paid at the town's dawns. They walk at their slowest troop's pace, and hurry only after a player.
 - **What they fight.** Armies of cities that are hostile to the town, within 128 blocks of what they keep, or 40 when they go with somebody, and only when they are a
   tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to 60% of its troops fall, far fewer the
-  weaker the other side was, and the loser 60%. As in any fight, most of those are only hurt. The rule is
+  weaker the other side was, and the loser 60%. Who of them dies goes by tier (`docs/knock-outs.md`), a tenth less often than in a fight that is seen, and a healer in their town counts a quarter. The rule is
   `core/civ/war/UnseenFight`, for any two parties that no player sees.
 - **What they make of others** is `core/civ/war/PartyWits`, after `DefaultMobilePartyAIModel` in Bannerlord. A captain weighs their own strength and
   that of captains near them against a foe and nine tenths of what is near the foe. Others count in full within 24 blocks and not at all from 72.

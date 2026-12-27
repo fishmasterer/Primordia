@@ -237,8 +237,7 @@ public final class Fetch {
                 return;
             }
             c.getNavigation().stop();
-            c.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
-            c.setActivity(Activity.WORK);
+            c.workAt(net.minecraft.world.phys.Vec3.atCenterOf(at), Activity.HEW);
             int need = dev.primordia.neoforge.civ.Moods.pace(c, DayRoutine.faster(TribeWorkRules.ticksFor(Fetching.WORK_TICKS, skill())));
             if (++work < need) return;
             work = 0;

@@ -63,6 +63,12 @@ public final class CityMarket {
                 town == null ? Optional.empty() : RivalCityData.get(server).existing(c.id(), town).flatMap(CityStanding::held).map(CityStanding.Held::kind)));
     }
 
+    /** The same for one of a town's players, whose trade rank lowers the keeper's cut. */
+    public static CityMarket of(net.minecraft.server.level.ServerPlayer p, RivalCity c, UUID town) {
+        CityMarket m = of(p.server, c, town);
+        return new CityMarket(p.server, c, m.events, dev.primordia.core.civ.rival.TradeRank.cut(m.markUp, Markets.rank(p.server, p.getUUID())));
+    }
+
     public Set<CityPrices.Event> events() {
         return Set.copyOf(events);
     }

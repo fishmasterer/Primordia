@@ -97,6 +97,15 @@ public final class Money {
         return settle(p.server, bank(p.server).pay(p.getUUID(), price), reason, p.getUUID(), null);
     }
 
+    /** The same for a player who may be away. */
+    public static void earn(MinecraftServer server, UUID player, int n, String reason) {
+        if (n > 0) settle(server, bank(server).earn(player, n), reason, player, null);
+    }
+
+    public static boolean pay(MinecraftServer server, UUID player, int price, String reason) {
+        return settle(server, bank(server).pay(player, price), reason, player, null);
+    }
+
     // ---- a town's fund -----------------------------------------------------------------------------------------
 
     public static int fund(MinecraftServer server, UUID town) {

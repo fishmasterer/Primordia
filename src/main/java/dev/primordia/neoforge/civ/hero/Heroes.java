@@ -425,15 +425,14 @@ public final class Heroes {
 
     private static final ServerScoped<Map<List<UUID>, Bought>> BOUGHT = ServerScoped.of(HashMap::new); // memory-only: a restart forgets a day's shopping
 
-    /** What a player's trade rank and a hero's talent pay them on top for goods they sold in a city. {@code gets} and {@code costs} are one deal's. */
+    /** What a hero's talent pays a player on top for goods they sold in a city. {@code gets} and {@code costs} are one deal's. */
     public static int sold(ServerPlayer p, UUID city, long gets, long costs) {
         List<UUID> key = List.of(p.getUUID(), city);
         long day = WorldClock.day(p.server);
         Bought was = BOUGHT.get().get(key);
         long spent = (was == null || was.day() != day ? 0 : was.credits()) + costs;
         BOUGHT.get().put(key, new Bought(day, Math.max(0, spent - gets)));
-        int rank = Markets.rank(p.server, p.getUUID());
-        return HeroRules.bonus(gets, spent, TradeRank.better(rank, HeroRules.best(with(p), HeroGift.SELL)));
+        return HeroRules.bonus(gets, spent, TradeRank.better(HeroRules.best(with(p), HeroGift.SELL)));
     }
 
     /** A player speaks to a hero of theirs who leads a party: what they could do now. */

@@ -8,7 +8,7 @@ import java.util.Map;
  * catapult jobs from civilization-win-routes.md 4.3). Parts set every stat; looks ({@link VehicleLooks}) set none.
  *
  * <p>Speeds are blocks a second against vanilla: sprinting 5.6, a boat 8, a horse about 9.5. Cargo vehicles stay at
- * {@link VehicleRules#CARGO_SPEED_CAP} or under, so vanilla stays the best way to travel alone.
+ * {@link VehicleRules#CARGO_SPEED_CAP} or under off a road, so vanilla stays the best way to travel alone.
  *
  * <p>Costs are vanilla items, by id or {@code #tag}, carried to the Vehicle Workshop in person.
  */
@@ -24,7 +24,7 @@ public enum VehiclePart {
             "Heavy boat. Needs a large body or a Spring engine to move it.", cost("#minecraft:planks", 24, "minecraft:copper_ingot", 12)),
     // ---- motion ----
     WHEELS("wheels", "Wheels", Kind.MOTION, Domain.LAND, Tier.WOOD, 0, 0, 0,
-            "Full speed on paths and roads, half on rough ground.", cost("#minecraft:planks", 4, "minecraft:stick", 4)),
+            "2 faster on paths and roads, half speed on rough ground.", cost("#minecraft:planks", 4, "minecraft:stick", 4)),
     LEGS("legs", "Legs", Kind.MOTION, Domain.LAND, Tier.IRON, 0, 0, 0,
             "Steps up a block and ignores the ground, at three-quarter speed.", cost("minecraft:iron_ingot", 6)),
     SAIL("sail", "Sail", Kind.MOTION, Domain.SEA, Tier.WOOD, 0, 0, 0,
@@ -33,7 +33,7 @@ public enum VehiclePart {
             "Steady speed anywhere on water. Takes a crew seat.", cost("minecraft:copper_ingot", 6, "minecraft:stick", 4)),
     // ---- jobs ----
     CARGO_CRATE("cargo_crate", "Cargo crate", Kind.JOB, Domain.ANY, Tier.WOOD, 0, 8, 0,
-            "+8 cargo. A vehicle with crates tops out at 6 speed.", cost("minecraft:chest", 2)),
+            "+8 cargo. A vehicle with crates tops out at 6 speed, or 10 on a road.", cost("minecraft:chest", 2)),
     BANNER_MAST("banner_mast", "Banner mast", Kind.JOB, Domain.ANY, Tier.COPPER, 0, 0, 0,
             "Parked within 64 blocks of a city, +3 loyalty a day there. Carries your crest.", cost("minecraft:copper_ingot", 4, "#minecraft:banners", 1)),
     RAM("ram", "Ram", Kind.JOB, Domain.ANY, Tier.IRON, 0, 0, 10,

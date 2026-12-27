@@ -59,7 +59,7 @@ public final class MarketDesk {
     }
 
     static MarketPayload look(ServerPlayer p, RivalCity c, Town t, int keeper) {
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         List<Slot> slots = slots(p, t);
         int free = 0;
         for (Slot s : slots) if (s.get().isEmpty()) free += Item.DEFAULT_MAX_STACK_SIZE / TradeRoute.CRATE;
@@ -81,7 +81,7 @@ public final class MarketDesk {
 
     /** The player has now seen what this city pays. */
     static void saw(ServerPlayer p, RivalCity c, Town t) {
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         Map<String, Integer> pays = new HashMap<>();
         for (String id : RivalCityRules.GOODS) pays.put(id, m.pays(id));
         Markets.saw(p, c, pays);
@@ -110,7 +110,7 @@ public final class MarketDesk {
             p.displayClientMessage(net.minecraft.network.chat.Component.literal(shut.get()), true);
             return false;
         }
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         List<Slot> slots = slots(p, t);
         long gets = 0, costs = 0;
         Map<String, Long> each = new HashMap<>();
@@ -201,11 +201,11 @@ public final class MarketDesk {
         }
     }
 
-    /** The player's pockets, then the holds of their town's vehicles near by. */
+    /** The player's pockets, then the holds of their town's vehicles and their own near by. */
     static List<Slot> slots(ServerPlayer p, Town t) {
         List<Slot> out = new ArrayList<>();
         for (int i = 0; i < p.getInventory().items.size(); i++) out.add(new Slot(p.getInventory(), i));
-        for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> t.id().equals(v.town()) && !v.knockedOut()))
+        for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> (t.id().equals(v.town()) || p.getUUID().equals(v.owner())) && !v.knockedOut()))
             for (int i = 0; i < Math.min(v.holdSlots(), v.hold().getContainerSize()); i++) out.add(new Slot(v.hold(), i));
         return out;
     }
@@ -256,7 +256,7 @@ public final class MarketDesk {
 
     /** The trade a player's screen would send for these crates, priced as the market stands. */
     public static MarketTradePayload forTestsOffer(ServerPlayer p, RivalCity c, Town t, int keeper, Map<String, Integer> crates) {
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         int gets = 0, costs = 0;
         for (var x : crates.entrySet())
             if (x.getValue() > 0) costs += m.good(x.getKey()).asksFor(x.getValue());

@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.BossHide;
 import dev.primordia.core.companion.BossHide.Body;
+import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.companion.BossMoves;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.BossPhases.Plan;
@@ -278,6 +279,17 @@ public final class FoundationSystemsTests {
                 && BossMoves.next(fight(cinder, -1, 1, false, false, 10, null), k -> true).move() == Kind.EMBERS && BossMoves.next(fight(rime, -1, 1, false, false, 9, null), k -> true).move() == Kind.PLOUGH);
         check("each clears a crowd in its own way", BossMoves.next(fight(cinder, -1, 3, true, false, 2, null), k -> true).move() == Kind.SHELL_DROP && BossMoves.next(fight(rime, -1, 3, true, false, 2, null), k -> true).move() == Kind.HEAVY_STOMP
                 && BossMoves.next(fight(undertow, -1, 3, true, false, 2, null), k -> true).move() == Kind.TAIL_WAVE);
+        var elder = ApexMoves.moves(Signature.OLD_TIDE, List.of(Kind.SNAP, Kind.CHARGE, Kind.CRUNCH));
+        check("the Tidecrown Elder sweeps, blows bubbles and surges", elder.equals(List.of(Kind.TAIL_WAVE, Kind.BUBBLES, Kind.SNAP, Kind.CHARGE, Kind.CRUNCH)) && ApexMoves.charges(Signature.OLD_TIDE)
+                && BossMoves.next(fight(elder, -1, 3, true, false, 2, null), k -> true).move() == Kind.TAIL_WAVE);
+        check("it ends as the Old One does: a pull, a sweep and a surge", Signature.OLD_TIDE.moves(elder).equals(List.of(Kind.PULL, Kind.TAIL_WAVE, Kind.CHARGE)));
+        int bars = 0, shut = 0;
+        for (int x = -ArenaRules.RADIUS; x <= ArenaRules.RADIUS; x++) for (int z = -ArenaRules.RADIUS; z <= ArenaRules.RADIUS; z++) {
+            if (!ArenaRules.reefBar(x, z)) continue;
+            bars++;
+            if (Math.hypot(x, z) > ArenaRules.RADIUS - 3 || Math.hypot(x, z) < 6 || !ArenaRules.reefBar(z, -x)) shut++;
+        }
+        check("its reef has four sandbars, alike, clear of the middle and of the ring", bars == 4 * 9 && shut == 0);
         double walk = 0.215;
         check("a walk clears a lit spot, a rock and the step", ApexMoves.STILT_LIT_TICKS * walk > ApexMoves.STILT_RADIUS + 0.3 && ApexMoves.EMBER_FALLS_TICKS * walk > ApexMoves.EMBER_RADIUS + 0.3
                 && ApexMoves.STEP_TICKS * walk > MoveRules.shape(Kind.DUST_STEP).reach() + 1);
