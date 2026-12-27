@@ -61,6 +61,11 @@ public final class LivingSkinTests {
             Genome g = dev.primordia.core.part.HomeBodies.wear(LookPreview.starter(Paint.DEFAULT), kit, PARTS);
             Made m = Made.of(g);
             var mesh = m.mesh(FaceInput.NONE);
+            for (OrientedBox b : mesh.boxes()) if (b.skin() != null) for (int f = 0; f < 6; f++) {
+                int[] c = OrientedBox.FACES.get(f);
+                double thin = Math.min(b.corner(c[0]).distanceTo(b.corner(c[1])), b.corner(c[1]).distanceTo(b.corner(c[2])));
+                if (b.skin().bare(f)) check(kit + ": only a fin's rim has no picture", thin < 1 / 16.0);
+            }
             check(kit + " is worn", mesh.drawnPlacements().contains(g.parts().size() - 1) || g.parts().get(0).partId().equals(kit));
             List<OrientedBox> eyes = mesh.boxes().stream().filter(b -> !m.skin.pupil(b).isEmpty()).toList();
             check(kit + ": two eyes: " + eyes.size(), eyes.size() == 2);

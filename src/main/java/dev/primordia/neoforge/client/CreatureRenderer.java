@@ -422,6 +422,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     public static void drawSkinned(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int texW, int texH, int light, int overlay, int tint) {
         Vec3[] corners = corners(box);
         for (int f = 0; f < OrientedBox.FACES.size(); f++) {
+            if (box.skin().bare(f)) continue;
             int[] idx = OrientedBox.FACES.get(f);
             Vec3 n = box.faceNormal(f);
             for (int k = 0; k < 4; k++) {

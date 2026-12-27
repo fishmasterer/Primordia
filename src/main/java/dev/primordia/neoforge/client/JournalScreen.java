@@ -1106,7 +1106,7 @@ public class JournalScreen extends Screen {
         h.dark = met.isEmpty();
         if (met.isEmpty()) {
             h.name = Tidepool.tr(e.known() == JournalPages.Known.UNKNOWN ? "journal.species.unknown" : "journal.species.seen_title");
-            h.sub = e.biome().isEmpty() ? "" : livesIn(e);
+            h.sub = e.biome().isEmpty() ? "" : Tidepool.tr("journal.species.home", e.biome());
             h.fact("senses", Tidepool.tr("journal.species.go_closer"));
             return;
         }
