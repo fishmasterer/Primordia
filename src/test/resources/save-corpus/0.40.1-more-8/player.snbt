@@ -1,0 +1,115 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 145,
+        lifetime_dna: 45,
+        stages: {
+            creature: {
+                goals: {
+                    alpha_species: [
+                        "18ae6f20-d5df-34b2-99ea-4ebaa5128c99"
+                    ]
+                }
+            }
+        },
+        unlocked: [
+            "primordia:leg_stout",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic",
+            "primordia:ears_round",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:acid_sac"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "95e3dea4-9706-4f42-bc8a-0706431e8dd3",
+                    format: 1,
+                    id: "10822c3d-e13d-4391-9253-fbab893e1e92",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "sample",
+                kind: "part",
+                subject: "primordia:spikes_back"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:spikes_back_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:spikes_back_3"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            samples: 4
+        },
+        extras: {
+            unread: [
+                "part:primordia:spikes_back_3",
+                "part:primordia:spikes_back_2",
+                "part:primordia:spikes_back",
+                "chronicle"
+            ]
+        },
+        parts: {
+            "primordia:spikes_back": "sample",
+            "primordia:spikes_back_2": "refined",
+            "primordia:spikes_back_3": "refined"
+        }
+    }
+}

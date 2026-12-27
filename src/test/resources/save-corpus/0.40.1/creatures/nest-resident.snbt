@@ -41,29 +41,29 @@
     Motion: [
         0.0d,
         -0.0784000015258789d,
-        -0.03342837539428717d
+        -0.053427027338016624d
     ],
     NeoForgeData: {},
     OnGround: 1b,
-    Owner: [I; 1428945162, -1552987974, -1681541496, 388140418],
+    Owner: [I; -901983896, 441599942, -2112234137, -1569418175],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697504.5d,
+        -7697480.5d,
         -60.0d,
-        7760142.892668308d
+        7758998.917066242d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:porkchop",
-            times: [L; 0L, -4611686018427387904L, 60L, 0L, 95132L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:apple",
+            times: [L; 0L, -4611686018427387904L, 40L, 0L, 102466L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "552bf90a-a36f-48ba-9bc5-b68817228d82",
+            author: "ca3cd168-1a52-47c6-8219-dd67a2749441",
             format: 1,
-            id: "4530c94e-5bc4-48d2-b44d-25ba5d43f173",
+            id: "d8a5f17f-e7aa-495a-b25f-921dab2d8bde",
             name: "Starter",
             parts: [
                 {
@@ -115,7 +115,7 @@
                 ]
             }
         },
-        kept_at: -2115874306183348283L,
+        kept_at: -2115867709118267451L,
         nest: {
             pin: "hunter",
             role: "hunter"
@@ -140,15 +140,39 @@
         }
     },
     Rotation: [
-        0.0f,
-        0.0f
+        360.0f,
+        -30.0f
     ],
     Sitting: 0b,
-    UUID: [I; -196607971, 514934395, -1932006308, -1056952612],
+    UUID: [I; -75669979, -1269218187, -1643197001, -195553509],
     attributes: [
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
         },
         {
             base: 12.0d,
@@ -156,39 +180,15 @@
         },
         {
             base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 39.6d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 0.49999999999999994d,
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
         }
     ],
     id: "primordia:creature"

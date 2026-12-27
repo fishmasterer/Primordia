@@ -1,0 +1,282 @@
+{
+    "primordia:captain_gear": {
+        data_version: 1,
+        given: {
+            striders: 1
+        }
+    },
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 310,
+        lifetime_dna: 210,
+        stages: {
+            completed: [
+                "tide_pool"
+            ],
+            lineage: [
+                {
+                    body: {
+                        author: "cfc7cf1f-781d-4352-a38d-a9d67790e730",
+                        evolution: {
+                            generation: 2
+                        },
+                        format: 1,
+                        id: "d8ee42bf-96f4-4c71-b57b-e4a58eca2be2",
+                        name: "test-mock-player",
+                        paint: {
+                            accent: "#F9B7D4",
+                            base: "#AC44C8",
+                            detail: "#2E1E32",
+                            pattern: "gradient"
+                        },
+                        parts: [
+                            {
+                                part: "primordia:fin_tail",
+                                scale: 1.1924782352224252d,
+                                seg: 0.0d
+                            },
+                            {
+                                part: "primordia:mouth_fangs",
+                                scale: 0.9726998141696132d,
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 48.29958628964684d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                scale: 1.024794627448423d,
+                                seg: 0.8908412391844317d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                scale: 0.8d,
+                                seg: 0.3d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                scale: 0.8d,
+                                seg: 0.7d
+                            }
+                        ],
+                        spine: {
+                            length: 1.1117844922088693d,
+                            segments: [
+                                {
+                                    radius: 0.095d,
+                                    t: 0.0d
+                                },
+                                {
+                                    radius: 0.164d,
+                                    t: 0.3333333333333333d
+                                },
+                                {
+                                    radius: 0.186d,
+                                    t: 0.6666666666666666d
+                                },
+                                {
+                                    radius: 0.149d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    detail: "0 plants, 188 meat",
+                    generation: 2,
+                    mark: "STALKER",
+                    stage: "tide_pool"
+                }
+            ]
+        },
+        unlocked: [
+            "primordia:leg_stout",
+            "primordia:fin_tail",
+            "primordia:mouth_basic",
+            "primordia:fin_dorsal",
+            "primordia:eyes_compound",
+            "primordia:ears_round",
+            "primordia:fin_side",
+            "primordia:eyes_basic",
+            "primordia:mouth_fangs",
+            "primordia:mouth_filter",
+            "primordia:ears_long",
+            "primordia:eyes_stalk",
+            "primordia:ears_pointed"
+        ]
+    },
+    "primordia:form": {
+        data_version: 1,
+        founder: {
+            author: "088964f4-0407-4540-b126-cc9ec1cbc1c5",
+            format: 1,
+            id: "66f1a9ca-7ca6-47a1-b8fc-5f813ab6b9fd",
+            name: "test-mock-player",
+            paint: {
+                accent: "#F96D6E",
+                base: "#6F5EAD",
+                detail: "#181523",
+                pattern: "spots"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.1024429740779573d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.086882366469087d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 58.959271273649705d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.2062009068637116d,
+                    seg: 0.9283968611100227d
+                }
+            ],
+            spine: {
+                length: 0.8004321949956688d,
+                segments: [
+                    {
+                        radius: 0.151d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.232d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.219d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        genome: {
+            author: "088964f4-0407-4540-b126-cc9ec1cbc1c5",
+            evolution: {
+                dnaSpent: 90,
+                generation: 2
+            },
+            format: 1,
+            id: "66f1a9ca-7ca6-47a1-b8fc-5f813ab6b9fd",
+            name: "test-mock-player",
+            paint: {
+                accent: "#F96D6E",
+                base: "#6F5EAD",
+                detail: "#181523",
+                pattern: "spots"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.1024429740779573d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.086882366469087d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 58.959271273649705d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.2062009068637116d,
+                    seg: 0.9283968611100227d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:fin_side",
+                    seg: 0.6d
+                }
+            ],
+            spine: {
+                length: 0.8004321949956688d,
+                segments: [
+                    {
+                        radius: 0.151d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.232d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.219d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        species: "66f1a9ca-7ca6-47a1-b8fc-5f813ab6b9fd",
+        stage: "tide_pool"
+    },
+    "primordia:journal": {
+        chronicle: [
+            {
+                day: 2L,
+                detail: "grazer",
+                kind: "met",
+                subject: "Grazer"
+            },
+            {
+                kind: "fell",
+                subject: "Wolfish"
+            },
+            {
+                kind: "fell",
+                subject: "cause:other"
+            },
+            {
+                detail: "Grazer",
+                kind: "lost",
+                subject: "Pip"
+            }
+        ],
+        data_version: 3,
+        extras: {
+            notes: {
+                "species:grazer": "Herd by the river"
+            },
+            tallies: {
+                companions_lost: 1,
+                deaths: 2
+            },
+            unread: [
+                "chronicle"
+            ]
+        },
+        species: {
+            grazer: {
+                first_met_day: 2L,
+                last_seen: {
+                    day: 4L,
+                    days: 1,
+                    dimension: "minecraft:overworld",
+                    x: 120,
+                    z: -40
+                },
+                name: "Grazer",
+                study: 0
+            }
+        }
+    },
+    "primordia:tide_pool": {
+        data_version: 1,
+        food: {
+            plant: 10
+        },
+        growth: 60,
+        pool: {
+            dimension: "minecraft:overworld",
+            pos: [I; -7697519, -59, 7758734]
+        }
+    }
+}

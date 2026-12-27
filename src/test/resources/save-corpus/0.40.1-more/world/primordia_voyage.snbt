@@ -1,0 +1,198 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Breaker: {
+        Watched: [
+            "primordia:galaxy/140/1"
+        ]
+    },
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 50, 65, 33, 31, 31, 33],
+            Granted: 0,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/140/1",
+            Pushes: [],
+            Resting: 0,
+            Rooted: 2,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        },
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 30, 30, 50, 6, 32, 18],
+            Granted: 0,
+            Lands: [],
+            Level: 0,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        0.0d,
+                        0.0d,
+                        0.0d
+                    ],
+                    Team: [I; 788097547, 1106268129, -1415059790, -901780123]
+                }
+            ],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/gametest-push11395/0",
+            Pushes: [
+                {
+                    Day: 0L,
+                    Gauge: "air",
+                    Team: [I; 788097547, 1106268129, -1415059790, -901780123]
+                },
+                {
+                    Day: 0L,
+                    Gauge: "heat",
+                    Team: [I; 788097547, 1106268129, -1415059790, -901780123]
+                }
+            ],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        625adae6-e060-4b53-b500-4524e9ae3641: [
+            "corsair",
+            "ring2",
+            "outpost"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-push11395/0",
+            Player: [I; 1339032653, -1362541851, -1959962093, -115777536]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-species-tools8030/0",
+            Player: [I; 726171712, -1357299432, -1693290919, 773215742]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-rough/0",
+            Player: [I; -116002046, -415022399, -1601076493, -1657207455]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Outposts: [],
+    Pads: {
+        2ef96a0b-41f0-4fe1-aba7-e6b2ca3fed65: {
+            Dim: "minecraft:overworld",
+            Pos: -2115876780090003515L
+        }
+    },
+    Plates: {},
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 6561728, 1309953658, -1947890562, 1609151809],
+            Plot: 1,
+            Pos: -2115857813514784826L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [
+                {
+                    Block: "minecraft:stone",
+                    Name: "test-mock-player",
+                    Placed: 0b,
+                    When: 543L,
+                    Who: [I; 6561728, 1309953658, -1947890562, 1609151809]
+                }
+            ],
+            Plot: 1
+        }
+    ],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; 1617541263, 1110855409, -1444243371, 828475672],
+                    Charge: 40,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|cloud_seeder,vaporiser,ember_strike,frost_comet|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 1,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 1339032653, -1362541851, -1959962093, -115777536]
+        },
+        {
+            Hangar: [
+                {
+                    Body: [I; -622642728, -1483455913, -1992480124, -904530298],
+                    Crippled: 0b,
+                    Design: "m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;docking_collar=0144;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231",
+                    Energy: 3,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 2091527739, -1519104456, -1599257653, -1268299077]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

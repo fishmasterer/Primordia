@@ -1,0 +1,91 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 0b,
+            Ex: 4,
+            Ez: 4,
+            Kind: "house",
+            Level: 1,
+            Order: [I; 464651263, 660688452, -1263944241, -243859849],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 209191213, 1620395067, -2041223780, -247387066]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -1650415136, -801028109, -1124726645, -565133044],
+            Wealth: 0L
+        },
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 22L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; 715280937, -862108301, -1714024291, -413184534],
+            Wealth: 0L
+        },
+        {
+            Cap: 1000L,
+            Day: 0L,
+            Materials: 30L,
+            MaterialsOver: 0,
+            MaterialsToday: 60,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; 209191213, 1620395067, -2041223780, -247387066],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7684894, -58, 7758723],
+            Id: [I; -1650415136, -801028109, -1124726645, -565133044],
+            Leader: [I; -1844699022, -755284353, -2049241548, 765289566],
+            Level: 0,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758865],
+            Id: [I; 715280937, -862108301, -1714024291, -413184534],
+            Leader: [I; 1877246279, -385989549, -1391779108, 862554769],
+            Level: 0,
+            Name: "Sellhold",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Great: 1b,
+            Hall: [I; -7678834, -58, 7758866],
+            Id: [I; 209191213, 1620395067, -2041223780, -247387066],
+            Leader: [I; -60964800, 1680557969, -2132545666, -313828015],
+            Level: 0,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

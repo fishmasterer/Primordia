@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Lajeeg"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -44,29 +44,29 @@
         0.0d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 2024L,
+        PrimordiaPracticeAt: 728L,
         PrimordiaServedDay: 0L
     },
     OnGround: 1b,
-    Owner: [I; 1799702967, -337558188, -1698035247, -1950064637],
+    Owner: [I; -854512018, 255477197, -2007854564, 1994857098],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697446.5d,
+        -7697482.5d,
         -60.0d,
-        7758760.5d
+        7758721.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:glow_berries",
-            times: [L; 0L, -4611686018427387904L, 20L, 0L, 25791L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:sweet_berries",
+            times: [L; 0L, -4611686018427387904L, 40L, 0L, 23070L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "6b4549b7-ebe1-4554-9aca-09d18bc46003",
+            author: "cd112e6e-0f3a-45cd-8852-921c76e71a8a",
             format: 1,
-            id: "7b7770da-1c2f-4070-b0d9-81dd63c1eddb",
+            id: "3cd30384-5e73-409c-98cd-bedc59d45b1b",
             name: "Starter",
             parts: [
                 {
@@ -112,28 +112,52 @@
                 ]
             }
         },
-        group_owner: "settlement:fdabaaa9-ed4d-4124-b11e-ba11980365de",
-        moult_day: 0L,
+        group_owner: "settlement:d5fa2cc8-16d9-4ee2-96f9-689f92da1b37",
         order: "follow",
         work: {
             job: "guard",
-            post: [I; -7697445, -59, 7758763]
+            post: [I; -7697481, -59, 7758724]
         }
     },
+    PrimordiaGivenName: "Lajeeg",
     Rotation: [
-        0.41581234f,
-        0.0f
+        1.6652318f,
+        -40.0f
     ],
     Sitting: 0b,
-    UUID: [I; 428351718, -1317649813, -1479133119, -1258216466],
+    UUID: [I; -2119052026, -675459854, -2048837339, -1168598938],
     attributes: [
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:charisma"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 0.0d,
+            id: "primordia:hardiness"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:gathering"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
             base: 0.0d,
@@ -151,18 +175,6 @@
             ]
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
             base: 2.0d,
             id: "minecraft:generic.attack_damage",
             modifiers: [
@@ -174,28 +186,16 @@
             ]
         },
         {
-            base: 0.0d,
-            id: "primordia:hardiness"
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:gathering"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:charisma"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         }
     ],
     id: "primordia:creature"

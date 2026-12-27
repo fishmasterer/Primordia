@@ -71,7 +71,7 @@
                 },
                 united: -1
             },
-            day: 0L,
+            day: 3L,
             planet: "primordia:galaxy/gametest-city-built/0",
             seed: 79L,
             uplift: {
@@ -189,34 +189,34 @@
                         garrison: 12,
                         index: 0,
                         memories: {
-                            "player:cc804d2a-b4ef-44d4-a30d-01f85622b7e3": [
+                            "player:111134b2-972b-4911-951f-21468fe5bca7": [
                                 {
                                     by: "",
-                                    day: 0L,
-                                    kind: "destroyed",
-                                    times: 1,
-                                    value: -15.0d
-                                },
-                                {
-                                    by: "",
-                                    day: 0L,
+                                    day: 3L,
                                     kind: "panicked",
                                     times: 1,
                                     value: -10.0d
                                 },
                                 {
                                     by: "",
-                                    day: 0L,
-                                    kind: "from_sky",
+                                    day: 3L,
+                                    kind: "destroyed",
                                     times: 1,
-                                    value: 10.0d
+                                    value: -15.0d
                                 },
                                 {
                                     by: "",
-                                    day: 0L,
+                                    day: 3L,
                                     kind: "harmed",
                                     times: 1,
                                     value: -20.0d
+                                },
+                                {
+                                    by: "",
+                                    day: 3L,
+                                    kind: "from_sky",
+                                    times: 1,
+                                    value: 10.0d
                                 }
                             ]
                         },
@@ -224,7 +224,7 @@
                         nation: 0,
                         rows: -1,
                         seen: [
-                            "player:cc804d2a-b4ef-44d4-a30d-01f85622b7e3"
+                            "player:111134b2-972b-4911-951f-21468fe5bca7"
                         ],
                         size: "CITY",
                         wall: 100,
@@ -278,7 +278,7 @@
                 },
                 united: -1
             },
-            day: 0L,
+            day: 3L,
             planet: "primordia:galaxy/gametest-city-lives/0",
             seed: 79L,
             uplift: {

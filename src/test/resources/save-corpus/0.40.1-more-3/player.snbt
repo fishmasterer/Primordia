@@ -1,0 +1,94 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 300,
+        lifetime_dna: 200,
+        stages: {
+            creature: {
+                goals: {
+                    nether_lair: {
+                        dealt: 1b
+                    }
+                }
+            }
+        },
+        unlocked: [
+            "primordia:ears_round",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:soul_howl",
+            "primordia:leg_stout",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "088964f4-0407-4540-b126-cc9ec1cbc1c5",
+                    evolution: {
+                        dnaSpent: 90,
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "66f1a9ca-7ca6-47a1-b8fc-5f813ab6b9fd",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#F96D6E",
+                        base: "#6F5EAD",
+                        detail: "#181523",
+                        pattern: "spots"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 1.1024429740779573d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 1.086882366469087d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 58.959271273649705d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 1.2062009068637116d,
+                            seg: 0.9283968611100227d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:fin_side",
+                            seg: 0.6d
+                        }
+                    ],
+                    spine: {
+                        length: 0.8004321949956688d,
+                        segments: [
+                            {
+                                radius: 0.151d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.232d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.219d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            other: 20
+        }
+    }
+}

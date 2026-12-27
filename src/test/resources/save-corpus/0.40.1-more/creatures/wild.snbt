@@ -1,0 +1,217 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Ebbrax"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 46.2f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.07960028497968988d,
+        0.0d
+    ],
+    NeoForgeData: {},
+    OnGround: 1b,
+    PersistenceRequired: 0b,
+    PortalCooldown: 0,
+    Pos: [
+        8.5d,
+        71.0d,
+        8.5d
+    ],
+    PrimordiaCreature: {
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8d,
+                head_wide: 1.1d
+            },
+            format: 1,
+            id: "b662baef-d6a5-8f47-fdb1-a0a4f0ecdcb9",
+            name: "Ebbrax",
+            paint: {
+                accent: "#A9A4E0",
+                base: "#4B4FA0",
+                detail: "#F08A3C",
+                pattern: "calm_glow_spots"
+            },
+            parts: [
+                {
+                    part: "primordia:kit_brute",
+                    scale: 0.6868900907605813d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 0.9782108095606579d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_ape",
+                    scale: 0.6868900907605813d,
+                    seg: 0.12d,
+                    shape: {
+                        length: 0.965981534676208d,
+                        width: 1.206430089805983d
+                    }
+                },
+                {
+                    angle: 95.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_ape",
+                    scale: 0.6868900907605813d,
+                    seg: 0.66d,
+                    shape: {
+                        bend: -1.0d,
+                        length: 1.6737265035133126d
+                    }
+                },
+                {
+                    part: "primordia:mouth_grin",
+                    scale: 0.6182010816845231d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 50.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_lantern",
+                    scale: 0.8929571179887557d,
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 0.9959906316028428d,
+                segments: [
+                    {
+                        pitch: 120.0d,
+                        radius: 0.01d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 120.0d,
+                        radius: 0.18813852729338856d,
+                        t: 0.1d
+                    },
+                    {
+                        pitch: 120.0d,
+                        radius: 0.2015769935286306d,
+                        t: 0.35d
+                    },
+                    {
+                        pitch: 120.0d,
+                        radius: 0.2956462571753249d,
+                        t: 0.62d
+                    },
+                    {
+                        pitch: 100.0d,
+                        radius: 0.14782312858766244d,
+                        t: 0.8d
+                    },
+                    {
+                        pitch: 20.0d,
+                        radius: 0.17859142359775113d,
+                        t: 0.9d
+                    },
+                    {
+                        radius: 0.17859142359775113d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow",
+        wild: {
+            mark: {
+                Context: "land",
+                Herd: 70003L,
+                Niche: "native_7_scavenger",
+                Rhythm: "restless",
+                SpawnedAt: 7851L
+            }
+        }
+    },
+    Rotation: [
+        0.0f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -634802569, -489009328, -1095111075, 1895242707],
+    attributes: [
+        {
+            base: 1.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 14.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 46.2d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.22d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.39d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 11.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        }
+    ],
+    id: "primordia:creature"
+}

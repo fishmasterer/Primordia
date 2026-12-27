@@ -1,0 +1,1688 @@
+{
+    DataVersion: 1,
+    Species: [
+        {
+            body: {
+                author: "e3c962e6-7ddc-4d48-a57a-f45187f0f0dc",
+                format: 1,
+                id: "e8a547c1-12d9-4aab-b7b3-6438899d1929",
+                name: "test-mock-player",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder: "e3c962e6-7ddc-4d48-a57a-f45187f0f0dc",
+            founder_body: {
+                author: "e3c962e6-7ddc-4d48-a57a-f45187f0f0dc",
+                format: 1,
+                id: "e8a547c1-12d9-4aab-b7b3-6438899d1929",
+                name: "test-mock-player",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "e8a547c1-12d9-4aab-b7b3-6438899d1929",
+            name: "test-mock-player",
+            owners: [
+                "e3c962e6-7ddc-4d48-a57a-f45187f0f0dc"
+            ],
+            stage: "civilization"
+        },
+        {
+            body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 1.191044636816692d,
+                    head_tall: 1.0264975529179934d,
+                    head_wide: 1.0187501851515957d
+                },
+                format: 1,
+                id: "470e18a6-94ef-8399-8639-4259412b6859",
+                name: "Mokvin",
+                paint: {
+                    accent: "#F6F0E0",
+                    base: "#D8C9A8",
+                    detail: "#7A5A3A",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.037683696266732d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0002520422469192d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.1132090956785956d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.0391395252522722d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.9287354335133879d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 337.92652251846425d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 0.9094075258928112d,
+                        seg: 0.92d,
+                        shape: {
+                            width: 0.7d
+                        }
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 0.9147890121398297d,
+                        seg: 0.75d
+                    },
+                    {
+                        angle: 38.0d,
+                        mirror: 1b,
+                        part: "primordia:detail_horns",
+                        scale: 0.9929154477114044d,
+                        seg: 0.9d
+                    },
+                    {
+                        part: "primordia:detail_tail_club",
+                        scale: 0.9644480927057897d,
+                        seg: 0.0d
+                    },
+                    {
+                        part: "primordia:kit_home_woolly",
+                        scale: 1.001685187746852d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.7964319111229089d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.45d
+                    }
+                ],
+                spine: {
+                    length: 1.8531175973316765d,
+                    segments: [
+                        {
+                            pitch: 0.3739786294005647d,
+                            radius: 0.15630417515130376d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -7.6471352026363055d,
+                            radius: 0.3988870242103676d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: -0.4121191053090483d,
+                            radius: 0.3955680606763087d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 4.713776362048334d,
+                            radius: 0.3737516450436738d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 18.254674621394702d,
+                            radius: 0.3037618643383083d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 18.254674621394702d,
+                            radius: 0.3158836316008201d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 1.191044636816692d,
+                    head_tall: 1.0264975529179934d,
+                    head_wide: 1.0187501851515957d
+                },
+                format: 1,
+                id: "470e18a6-94ef-8399-8639-4259412b6859",
+                name: "Mokvin",
+                paint: {
+                    accent: "#F6F0E0",
+                    base: "#D8C9A8",
+                    detail: "#7A5A3A",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.037683696266732d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0002520422469192d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.1132090956785956d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.0391395252522722d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.9287354335133879d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 337.92652251846425d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 0.9094075258928112d,
+                        seg: 0.92d,
+                        shape: {
+                            width: 0.7d
+                        }
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 0.9147890121398297d,
+                        seg: 0.75d
+                    },
+                    {
+                        angle: 38.0d,
+                        mirror: 1b,
+                        part: "primordia:detail_horns",
+                        scale: 0.9929154477114044d,
+                        seg: 0.9d
+                    },
+                    {
+                        part: "primordia:detail_tail_club",
+                        scale: 0.9644480927057897d,
+                        seg: 0.0d
+                    },
+                    {
+                        part: "primordia:kit_home_woolly",
+                        scale: 1.001685187746852d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.7964319111229089d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.45d
+                    }
+                ],
+                spine: {
+                    length: 1.8531175973316765d,
+                    segments: [
+                        {
+                            pitch: 0.3739786294005647d,
+                            radius: 0.15630417515130376d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -7.6471352026363055d,
+                            radius: 0.3988870242103676d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: -0.4121191053090483d,
+                            radius: 0.3955680606763087d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 4.713776362048334d,
+                            radius: 0.3737516450436738d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 18.254674621394702d,
+                            radius: 0.3037618643383083d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 18.254674621394702d,
+                            radius: 0.3158836316008201d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "470e18a6-94ef-8399-8639-4259412b6859",
+            name: "Mokvin"
+        },
+        {
+            body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.9727398464683308d,
+                    head_tall: 1.0389357948355369d,
+                    head_wide: 0.892530307574464d
+                },
+                format: 1,
+                id: "62ea4b9c-821f-e5b5-0c83-cbf4a26828c8",
+                name: "Nimwen",
+                paint: {
+                    accent: "#F6F0E0",
+                    base: "#D8C9A8",
+                    detail: "#7A5A3A",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.294381145349539d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.1079338737384383d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 1.0890716847017192d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 24.413479215768234d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 1.0788131677747157d,
+                        seg: 0.92d,
+                        shape: {
+                            width: 1.3d
+                        }
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        scale: 1.0612974683976129d,
+                        seg: 0.92d
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 1.2312278472405065d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:kit_home_strider",
+                        scale: 0.9833124302641622d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.8933586268293501d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    }
+                ],
+                spine: {
+                    length: 1.2783061593434109d,
+                    segments: [
+                        {
+                            pitch: -8.271541804590948d,
+                            radius: 0.0670158261669274d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.091486830437693d,
+                            radius: 0.18346487927257024d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: 1.066467032046381d,
+                            radius: 0.24596617988460645d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 29.921670600792222d,
+                            radius: 0.2358713512134082d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 46.68051642241933d,
+                            radius: 0.1761484076462246d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 46.68051642241933d,
+                            radius: 0.15333076761073408d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.9727398464683308d,
+                    head_tall: 1.0389357948355369d,
+                    head_wide: 0.892530307574464d
+                },
+                format: 1,
+                id: "62ea4b9c-821f-e5b5-0c83-cbf4a26828c8",
+                name: "Nimwen",
+                paint: {
+                    accent: "#F6F0E0",
+                    base: "#D8C9A8",
+                    detail: "#7A5A3A",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.294381145349539d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.1079338737384383d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 1.0890716847017192d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 24.413479215768234d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 1.0788131677747157d,
+                        seg: 0.92d,
+                        shape: {
+                            width: 1.3d
+                        }
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        scale: 1.0612974683976129d,
+                        seg: 0.92d
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 1.2312278472405065d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:kit_home_strider",
+                        scale: 0.9833124302641622d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.8933586268293501d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    }
+                ],
+                spine: {
+                    length: 1.2783061593434109d,
+                    segments: [
+                        {
+                            pitch: -8.271541804590948d,
+                            radius: 0.0670158261669274d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.091486830437693d,
+                            radius: 0.18346487927257024d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: 1.066467032046381d,
+                            radius: 0.24596617988460645d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 29.921670600792222d,
+                            radius: 0.2358713512134082d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 46.68051642241933d,
+                            radius: 0.1761484076462246d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 46.68051642241933d,
+                            radius: 0.15333076761073408d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "62ea4b9c-821f-e5b5-0c83-cbf4a26828c8",
+            name: "Nimwen"
+        },
+        {
+            body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 1.260140349611383d,
+                    head_tall: 1.0546261230604035d,
+                    head_wide: 1.0923056729444824d
+                },
+                format: 1,
+                id: "7ecce075-53c9-2977-9ddf-5808f613c095",
+                name: "Beldax",
+                paint: {
+                    accent: "#F3E7C8",
+                    base: "#B98A52",
+                    detail: "#5E3A1E",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.9136830900940364d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0897180843445327d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.9597730033475131d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.0146057347800066d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.8901161717950238d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 346.2008649529562d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 0.8953746137304729d,
+                        seg: 0.92d,
+                        shape: {
+                            length: 0.7d
+                        }
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 0.811994021200124d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:brow_ridges",
+                        scale: 0.8207024041172978d,
+                        seg: 0.97d
+                    },
+                    {
+                        part: "primordia:kit_home_glypto",
+                        scale: 0.9857745739480895d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.850067096648945d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.45d
+                    }
+                ],
+                spine: {
+                    length: 1.8236829618039658d,
+                    segments: [
+                        {
+                            pitch: -2.8364105464058245d,
+                            radius: 0.19316255478439123d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: 2.1771239017741664d,
+                            radius: 0.4300086673914489d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: -2.975228557574766d,
+                            radius: 0.5027847180158419d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 2.0056206012258757d,
+                            radius: 0.42148057485218676d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 3.924227768721309d,
+                            radius: 0.2547684301117253d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 3.924227768721309d,
+                            radius: 0.3222318080485208d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 1.260140349611383d,
+                    head_tall: 1.0546261230604035d,
+                    head_wide: 1.0923056729444824d
+                },
+                format: 1,
+                id: "7ecce075-53c9-2977-9ddf-5808f613c095",
+                name: "Beldax",
+                paint: {
+                    accent: "#F3E7C8",
+                    base: "#B98A52",
+                    detail: "#5E3A1E",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.9136830900940364d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0897180843445327d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.9597730033475131d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.0146057347800066d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.8901161717950238d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 346.2008649529562d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 0.8953746137304729d,
+                        seg: 0.92d,
+                        shape: {
+                            length: 0.7d
+                        }
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 0.811994021200124d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:brow_ridges",
+                        scale: 0.8207024041172978d,
+                        seg: 0.97d
+                    },
+                    {
+                        part: "primordia:kit_home_glypto",
+                        scale: 0.9857745739480895d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.850067096648945d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.45d
+                    }
+                ],
+                spine: {
+                    length: 1.8236829618039658d,
+                    segments: [
+                        {
+                            pitch: -2.8364105464058245d,
+                            radius: 0.19316255478439123d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: 2.1771239017741664d,
+                            radius: 0.4300086673914489d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: -2.975228557574766d,
+                            radius: 0.5027847180158419d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 2.0056206012258757d,
+                            radius: 0.42148057485218676d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 3.924227768721309d,
+                            radius: 0.2547684301117253d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 3.924227768721309d,
+                            radius: 0.3222318080485208d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "7ecce075-53c9-2977-9ddf-5808f613c095",
+            name: "Beldax"
+        },
+        {
+            body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.6583983223295844d,
+                    head_tall: 0.8034768379664211d,
+                    head_wide: 1.2193543490231054d
+                },
+                format: 1,
+                id: "eb2218b2-c604-407d-57f3-c2e49865aa3d",
+                name: "Drumox",
+                paint: {
+                    accent: "#E8D6B0",
+                    base: "#7A5234",
+                    detail: "#3A2416",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.9483280338355402d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0105935928590979d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.0531039022872393d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.0731130615184088d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.9687546236152518d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 9.643750247216246d,
+                        mirror: 1b,
+                        part: "primordia:eyes_slit",
+                        scale: 0.7547411832113888d,
+                        seg: 0.95d,
+                        shape: {
+                            length: 0.7d
+                        }
+                    },
+                    {
+                        part: "primordia:kit_home_sabrecat",
+                        scale: 0.9909156052583962d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.9133432982754828d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.3d
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.62d
+                    }
+                ],
+                spine: {
+                    length: 2.031376990779712d,
+                    segments: [
+                        {
+                            pitch: 6.8415987643109375d,
+                            radius: 0.04510698401684895d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: 5.774038066215683d,
+                            radius: 0.0862132602601171d,
+                            t: 0.2d
+                        },
+                        {
+                            pitch: 0.7530904284221069d,
+                            radius: 0.17423275525931387d,
+                            t: 0.4d
+                        },
+                        {
+                            pitch: -0.5473634396322149d,
+                            radius: 0.23291495990183125d,
+                            t: 0.6d
+                        },
+                        {
+                            pitch: 3.176710470104619d,
+                            radius: 0.27151383816580493d,
+                            t: 0.8d
+                        },
+                        {
+                            pitch: 1.8372654426124004d,
+                            radius: 0.17308717200863527d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 1.8372654426124004d,
+                            radius: 0.16213962885790456d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.6583983223295844d,
+                    head_tall: 0.8034768379664211d,
+                    head_wide: 1.2193543490231054d
+                },
+                format: 1,
+                id: "eb2218b2-c604-407d-57f3-c2e49865aa3d",
+                name: "Drumox",
+                paint: {
+                    accent: "#E8D6B0",
+                    base: "#7A5234",
+                    detail: "#3A2416",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.9483280338355402d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0105935928590979d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.0531039022872393d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.0731130615184088d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.9687546236152518d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 9.643750247216246d,
+                        mirror: 1b,
+                        part: "primordia:eyes_slit",
+                        scale: 0.7547411832113888d,
+                        seg: 0.95d,
+                        shape: {
+                            length: 0.7d
+                        }
+                    },
+                    {
+                        part: "primordia:kit_home_sabrecat",
+                        scale: 0.9909156052583962d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.9133432982754828d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.3d
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.62d
+                    }
+                ],
+                spine: {
+                    length: 2.031376990779712d,
+                    segments: [
+                        {
+                            pitch: 6.8415987643109375d,
+                            radius: 0.04510698401684895d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: 5.774038066215683d,
+                            radius: 0.0862132602601171d,
+                            t: 0.2d
+                        },
+                        {
+                            pitch: 0.7530904284221069d,
+                            radius: 0.17423275525931387d,
+                            t: 0.4d
+                        },
+                        {
+                            pitch: -0.5473634396322149d,
+                            radius: 0.23291495990183125d,
+                            t: 0.6d
+                        },
+                        {
+                            pitch: 3.176710470104619d,
+                            radius: 0.27151383816580493d,
+                            t: 0.8d
+                        },
+                        {
+                            pitch: 1.8372654426124004d,
+                            radius: 0.17308717200863527d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 1.8372654426124004d,
+                            radius: 0.16213962885790456d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "eb2218b2-c604-407d-57f3-c2e49865aa3d",
+            name: "Drumox"
+        },
+        {
+            body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.832296372234206d,
+                    head_tall: 0.871455853342791d,
+                    head_wide: 1.2091334232765691d
+                },
+                format: 1,
+                id: "5de0b32b-39ee-4454-58ff-25218bd781c9",
+                name: "Ashnok",
+                paint: {
+                    accent: "#F3E7C8",
+                    base: "#B98A52",
+                    detail: "#5E3A1E",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8576035353551426d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.102621052209637d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.0971462544826858d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.1028160407181478d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 1.0540639343848917d,
+                        seg: 1.0d
+                    },
+                    {
+                        part: "primordia:eyes_slit",
+                        scale: 1.2163441812432298d,
+                        seg: 0.95d,
+                        shape: {
+                            width: 0.7d
+                        }
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        scale: 0.9224891708797004d,
+                        seg: 0.92d
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 1.041709099975666d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:kit_home_otter",
+                        scale: 0.964760325903828d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 1.0169867803903097d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    }
+                ],
+                spine: {
+                    length: 1.9777586681028472d,
+                    segments: [
+                        {
+                            pitch: 0.6328878632759976d,
+                            radius: 0.08014695364686632d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: 0.8247031755920933d,
+                            radius: 0.16585544822378234d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: 2.6485082180112896d,
+                            radius: 0.2244018505538972d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: -2.311886895295573d,
+                            radius: 0.23547563944541758d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 2.4125686043579107d,
+                            radius: 0.1881821301816831d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 2.4125686043579107d,
+                            radius: 0.20083631930274073d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.832296372234206d,
+                    head_tall: 0.871455853342791d,
+                    head_wide: 1.2091334232765691d
+                },
+                format: 1,
+                id: "5de0b32b-39ee-4454-58ff-25218bd781c9",
+                name: "Ashnok",
+                paint: {
+                    accent: "#F3E7C8",
+                    base: "#B98A52",
+                    detail: "#5E3A1E",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8576035353551426d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.102621052209637d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.0971462544826858d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.1028160407181478d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 1.0540639343848917d,
+                        seg: 1.0d
+                    },
+                    {
+                        part: "primordia:eyes_slit",
+                        scale: 1.2163441812432298d,
+                        seg: 0.95d,
+                        shape: {
+                            width: 0.7d
+                        }
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        scale: 0.9224891708797004d,
+                        seg: 0.92d
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 1.041709099975666d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:kit_home_otter",
+                        scale: 0.964760325903828d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 1.0169867803903097d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    }
+                ],
+                spine: {
+                    length: 1.9777586681028472d,
+                    segments: [
+                        {
+                            pitch: 0.6328878632759976d,
+                            radius: 0.08014695364686632d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: 0.8247031755920933d,
+                            radius: 0.16585544822378234d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: 2.6485082180112896d,
+                            radius: 0.2244018505538972d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: -2.311886895295573d,
+                            radius: 0.23547563944541758d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 2.4125686043579107d,
+                            radius: 0.1881821301816831d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 2.4125686043579107d,
+                            radius: 0.20083631930274073d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "5de0b32b-39ee-4454-58ff-25218bd781c9",
+            name: "Ashnok"
+        },
+        {
+            body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.9758732098031784d,
+                    head_tall: 0.9573689012071662d,
+                    head_wide: 0.8587757710801257d
+                },
+                format: 1,
+                id: "90d14e7b-694d-c7da-7052-c27944dd6b9d",
+                name: "Brawen",
+                paint: {
+                    accent: "#B89F84",
+                    base: "#3B302A",
+                    detail: "#17120F",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.1090211325964339d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0861127669929276d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 1.1451761730481196d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.71120363273667d,
+                        mirror: 1b,
+                        part: "primordia:eyes_slit",
+                        scale: 0.83478160323274d,
+                        seg: 0.95d,
+                        shape: {
+                            width: 1.3d
+                        }
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 1.1294684023023054d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:brow_ridges",
+                        scale: 1.0655071502413773d,
+                        seg: 0.97d
+                    },
+                    {
+                        part: "primordia:kit_home_walker",
+                        scale: 0.7860193851906676d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 1.065903255697966d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.45d
+                    }
+                ],
+                spine: {
+                    length: 0.943223262228801d,
+                    segments: [
+                        {
+                            pitch: -11.17052743222581d,
+                            radius: 0.07758391111965844d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -20.299199502189193d,
+                            radius: 0.22527786869224906d,
+                            t: 0.3333333333333333d
+                        },
+                        {
+                            pitch: 33.02848697044998d,
+                            radius: 0.2848590113835917d,
+                            t: 0.6666666666666666d
+                        },
+                        {
+                            pitch: 54.67996189851188d,
+                            radius: 0.17352805448596492d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 54.67996189851188d,
+                            radius: 0.12042065709264191d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 0.9758732098031784d,
+                    head_tall: 0.9573689012071662d,
+                    head_wide: 0.8587757710801257d
+                },
+                format: 1,
+                id: "90d14e7b-694d-c7da-7052-c27944dd6b9d",
+                name: "Brawen",
+                paint: {
+                    accent: "#B89F84",
+                    base: "#3B302A",
+                    detail: "#17120F",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 1.1090211325964339d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0861127669929276d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 1.1451761730481196d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.71120363273667d,
+                        mirror: 1b,
+                        part: "primordia:eyes_slit",
+                        scale: 0.83478160323274d,
+                        seg: 0.95d,
+                        shape: {
+                            width: 1.3d
+                        }
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 1.1294684023023054d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:brow_ridges",
+                        scale: 1.0655071502413773d,
+                        seg: 0.97d
+                    },
+                    {
+                        part: "primordia:kit_home_walker",
+                        scale: 0.7860193851906676d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 1.065903255697966d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        seg: 0.9d
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.45d
+                    }
+                ],
+                spine: {
+                    length: 0.943223262228801d,
+                    segments: [
+                        {
+                            pitch: -11.17052743222581d,
+                            radius: 0.07758391111965844d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -20.299199502189193d,
+                            radius: 0.22527786869224906d,
+                            t: 0.3333333333333333d
+                        },
+                        {
+                            pitch: 33.02848697044998d,
+                            radius: 0.2848590113835917d,
+                            t: 0.6666666666666666d
+                        },
+                        {
+                            pitch: 54.67996189851188d,
+                            radius: 0.17352805448596492d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 54.67996189851188d,
+                            radius: 0.12042065709264191d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "90d14e7b-694d-c7da-7052-c27944dd6b9d",
+            name: "Brawen"
+        },
+        {
+            body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 1.1134177642645198d,
+                    head_tall: 1.132866931332789d,
+                    head_wide: 1.0702241077291887d
+                },
+                format: 1,
+                id: "04d0b336-4aaf-0138-eef5-a5af589dc3ae",
+                name: "Calgar",
+                paint: {
+                    accent: "#F6F0E0",
+                    base: "#D8C9A8",
+                    detail: "#7A5A3A",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8774553945573568d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0351030011467233d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.857956917649372d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.055725773986288d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.8885285518061997d,
+                        seg: 1.0d
+                    },
+                    {
+                        part: "primordia:eyes_basic",
+                        scale: 0.8772886401763353d,
+                        seg: 0.92d,
+                        shape: {
+                            width: 1.3d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        scale: 0.8023091543880861d,
+                        seg: 0.92d
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 0.8061784266924658d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:kit_home_glypto",
+                        scale: 0.7876919272994811d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.9514460496640372d
+                        }
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.9d
+                    }
+                ],
+                spine: {
+                    length: 1.4572300655040402d,
+                    segments: [
+                        {
+                            pitch: -1.380236548759524d,
+                            radius: 0.1886295279898114d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -0.19188243724677478d,
+                            radius: 0.36946966124129493d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: -0.9917985032586627d,
+                            radius: 0.44966782354880597d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 1.202676656856702d,
+                            radius: 0.3809189020758832d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 1.6114793856770886d,
+                            radius: 0.3262920093892853d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 1.6114793856770886d,
+                            radius: 0.2158428860257151d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder_body: {
+                author: "00000000-0000-0000-0000-000000000000",
+                build: {
+                    depth: 1.1134177642645198d,
+                    head_tall: 1.132866931332789d,
+                    head_wide: 1.0702241077291887d
+                },
+                format: 1,
+                id: "04d0b336-4aaf-0138-eef5-a5af589dc3ae",
+                name: "Calgar",
+                paint: {
+                    accent: "#F6F0E0",
+                    base: "#D8C9A8",
+                    detail: "#7A5A3A",
+                    pattern: "calm"
+                },
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8774553945573568d,
+                        seg: 0.75d,
+                        shape: {
+                            length: 1.0351030011467233d
+                        }
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.857956917649372d,
+                        seg: 0.25d,
+                        shape: {
+                            length: 1.055725773986288d
+                        }
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.8885285518061997d,
+                        seg: 1.0d
+                    },
+                    {
+                        part: "primordia:eyes_basic",
+                        scale: 0.8772886401763353d,
+                        seg: 0.92d,
+                        shape: {
+                            width: 1.3d
+                        }
+                    },
+                    {
+                        part: "primordia:detail_crest",
+                        scale: 0.8023091543880861d,
+                        seg: 0.92d
+                    },
+                    {
+                        angle: 100.0d,
+                        mirror: 1b,
+                        part: "primordia:arm_grasper",
+                        scale: 0.8061784266924658d,
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:kit_home_glypto",
+                        scale: 0.7876919272994811d,
+                        seg: 0.5d,
+                        shape: {
+                            width: 0.9514460496640372d
+                        }
+                    },
+                    {
+                        part: "primordia:head_dome",
+                        seg: 0.9d
+                    }
+                ],
+                spine: {
+                    length: 1.4572300655040402d,
+                    segments: [
+                        {
+                            pitch: -1.380236548759524d,
+                            radius: 0.1886295279898114d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -0.19188243724677478d,
+                            radius: 0.36946966124129493d,
+                            t: 0.25d
+                        },
+                        {
+                            pitch: -0.9917985032586627d,
+                            radius: 0.44966782354880597d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 1.202676656856702d,
+                            radius: 0.3809189020758832d,
+                            t: 0.75d
+                        },
+                        {
+                            pitch: 1.6114793856770886d,
+                            radius: 0.3262920093892853d,
+                            t: 0.9d
+                        },
+                        {
+                            pitch: 1.6114793856770886d,
+                            radius: 0.2158428860257151d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "04d0b336-4aaf-0138-eef5-a5af589dc3ae",
+            name: "Calgar"
+        }
+    ]
+}

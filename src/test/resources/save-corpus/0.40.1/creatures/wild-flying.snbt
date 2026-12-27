@@ -39,9 +39,9 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.1549911013842093d,
-        0.17525916690249868d,
-        0.1549911013842093d
+        0.15499110138095729d,
+        0.1752591669091694d,
+        0.15499110138095729d
     ],
     NeoForgeData: {},
     NoGravity: 1b,
@@ -49,17 +49,17 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697434.137440905d,
-        -56.56931295124229d,
-        7759645.862559095d
+        -7697493.967121018d,
+        -56.39047707012173d,
+        7759178.032878982d
     ],
     PrimordiaCreature: {
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "681ff9dc-e6d0-48be-8417-82e61793dc3c",
+            author: "c5f1716b-54aa-4ebe-8ef6-21cb103ab241",
             format: 1,
-            id: "64bd604a-84ca-4a36-8bf1-957d3f3e5e31",
+            id: "a345f6db-8ac7-48f5-839c-6a6f6f836d82",
             name: "Starter",
             parts: [
                 {
@@ -119,7 +119,7 @@
                 Herd: 9494L,
                 Niche: "test_gliders",
                 Rhythm: "diurnal",
-                SpawnedAt: 41980L
+                SpawnedAt: 14818L
             }
         }
     },
@@ -128,7 +128,7 @@
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -1289180868, -1809692762, -2070796634, 1371235106],
+    UUID: [I; 1641446245, 1957777142, -1758725500, -1223261703],
     attributes: [
         {
             base: 4.0d,

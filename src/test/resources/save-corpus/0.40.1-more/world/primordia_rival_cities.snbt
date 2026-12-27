@@ -1,0 +1,107 @@
+{
+    DataVersion: 6,
+    Atlas: {},
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Army: {
+                Home: 0b,
+                Id: [I; 197021506, 691748995, -1375768393, -1986815130],
+                Squads: [
+                    [I; -1433834274, -2087568583, -1974564599, -2118924195]
+                ],
+                Town: [I; 1087857650, 1449478493, -1413555591, 404095063],
+                X: -7697420.5d,
+                Z: 7758892.5d
+            },
+            Buildings: [
+                "house"
+            ],
+            Citizens: 4,
+            Colour: 13122098,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/b64dc813-6015-4ca5-b68e-89178c1677b9",
+                    Hurt: [L; 6L, 6L, 2L],
+                    Id: [I; -1433834274, -2087568583, -1974564599, -2118924195],
+                    Rank: "LEVY",
+                    Size: 3,
+                    Species: [I; -1461748733, -1334623566, -1915880262, -256837582],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -1236416493, 1612008613, -1232172777, -1944684615],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Foeholm",
+            Pos: [I; -7693435, -59, 7758852],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1461748733, -1334623566, -1915880262, -256837582],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "sly",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "sly",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L,
+            Wounds: {
+                aa896cde-8392-3b39-8a4e-890981b3c85d: [L; 6L, 6L, 2L]
+            }
+        }
+    ],
+    MetTowns: {
+        66eb2098-4717-4858-90f1-7cfebdaf235e: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1
+}

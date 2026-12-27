@@ -1,0 +1,91 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 0,
+            Kind: "barracks",
+            Level: 1,
+            Order: [I; 1508530010, -366198525, -1758782142, -449628538],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 1103362633, 2102084037, -1243176574, 1490599307],
+            Ward: 1b
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 0,
+            Kind: "playhouse",
+            Level: 1,
+            Order: [I; -1300862828, 175262477, -1124274599, 833511245],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 1103362633, 2102084037, -1243176574, 1490599307],
+            Ward: 1b
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: 0L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 30,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; 374146869, 688867267, -1513814256, 189529264],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758787],
+            Id: [I; -2077857337, 173229532, -1206365111, 1505786189],
+            Leader: [I; 846993667, 1031556105, -1555097074, 188971939],
+            Level: 0,
+            Name: "Bedwick",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697435, -59, 7758956],
+            Id: [I; 374146869, 688867267, -1513814256, 189529264],
+            Leader: [I; 1521428126, -951956541, -1952752421, -1718425852],
+            Level: 0,
+            Name: "Farhand",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7758969],
+            Id: [I; -1429797073, 1492274514, -1371063362, -1067256699],
+            Leader: [I; 1828056501, 1448363096, -1405576176, 1757273682],
+            Level: 0,
+            Name: "Homebound",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7681434, -58, 7759035],
+            Id: [I; 1103362633, 2102084037, -1243176574, 1490599307],
+            Leader: [I; 1182043283, 2005485211, -1604036086, -321899901],
+            Level: 2,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

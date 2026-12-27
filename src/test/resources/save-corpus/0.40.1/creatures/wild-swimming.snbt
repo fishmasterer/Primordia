@@ -37,9 +37,9 @@
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
-    LeftHanded: 0b,
+    LeftHanded: 1b,
     Motion: [
-        -0.02680860482728253d,
+        0.0d,
         0.0d,
         0.0d
     ],
@@ -48,14 +48,14 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697446.585494257d,
+        -7697482.5d,
         -58.0d,
-        7760320.420282006d
+        7759137.5d
     ],
     PrimordiaCreature: {
-        colour_variant: 1384,
+        colour_variant: 1349,
         combat: {
-            alpha_part: "primordia:arm_grasper",
+            alpha_part: "primordia:head_dome",
             rank: 1
         },
         data_version: 2,
@@ -115,10 +115,8 @@
                     seg: 0.0d
                 },
                 {
-                    angle: 100.0d,
-                    mirror: 1b,
-                    part: "primordia:arm_grasper",
-                    seg: 0.75d
+                    part: "primordia:head_dome",
+                    seg: 0.92d
                 }
             ],
             spine: {
@@ -165,19 +163,19 @@
                 Herd: 9191L,
                 Niche: "test_school",
                 Rhythm: "diurnal",
-                SpawnedAt: 72181L
+                SpawnedAt: 14138L
             }
         }
     },
     Rotation: [
-        113.78926f,
+        203.78926f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 132674178, 350306797, -1495767228, 1432157911],
+    UUID: [I; -2023699971, 864700282, -1405110212, 1984500424],
     attributes: [
         {
-            base: 2.0d,
+            base: 4.0d,
             id: "minecraft:generic.armor"
         },
         {
@@ -185,7 +183,7 @@
             id: "minecraft:generic.follow_range",
             modifiers: [
                 {
-                    amount: -0.015531017071859509d,
+                    amount: 0.045409321292264195d,
                     id: "minecraft:random_spawn_bonus",
                     operation: "add_multiplied_base"
                 }
@@ -212,7 +210,7 @@
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 4.0d,
+            base: 2.0d,
             id: "minecraft:generic.attack_damage"
         },
         {

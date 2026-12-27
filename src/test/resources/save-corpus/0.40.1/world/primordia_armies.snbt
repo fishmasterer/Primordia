@@ -53,17 +53,17 @@
                 PersistenceRequired: 1b,
                 PortalCooldown: 0,
                 Pos: [
-                    -7697459.5d,
+                    -7697444.5d,
                     -59.0d,
-                    7759450.5d
+                    7758851.5d
                 ],
                 PrimordiaCreature: {
                     colour_variant: -1,
                     data_version: 2,
                     genome: {
-                        author: "8b9de8be-1a8b-4ec5-ac86-0887785eb0be",
+                        author: "e0861213-4005-45c9-b09c-644ed3b057b2",
                         format: 1,
-                        id: "91275162-6eb5-48c6-b901-f1bd315e279a",
+                        id: "98599222-ef8c-4a12-b650-67d5bfcda2e5",
                         name: "Starter",
                         parts: [
                             {
@@ -109,16 +109,32 @@
                             ]
                         }
                     },
-                    group_owner: "settlement:7e476dee-bd76-4ca1-8198-7c2b27e9c9b3",
+                    group_owner: "settlement:67ff3336-ef62-4e6d-aecd-ca237873c221",
                     order: "follow"
                 },
                 Rotation: [
-                    0.24151163f,
+                    1.6767653f,
                     0.0f
                 ],
                 Sitting: 0b,
-                UUID: [I; 906838898, 1721387580, -2106780238, 1982304974],
+                UUID: [I; 141090008, -910471782, -1795470044, -1591368635],
                 attributes: [
+                    {
+                        base: 0.49999999999999994d,
+                        id: "minecraft:generic.jump_strength"
+                    },
+                    {
+                        base: 1.0d,
+                        id: "minecraft:generic.fall_damage_multiplier"
+                    },
+                    {
+                        base: 1.0d,
+                        id: "minecraft:generic.scale"
+                    },
+                    {
+                        base: 2.0d,
+                        id: "minecraft:generic.attack_damage"
+                    },
                     {
                         base: 4.0d,
                         id: "minecraft:generic.armor"
@@ -128,53 +144,37 @@
                         id: "minecraft:generic.follow_range"
                     },
                     {
-                        base: 39.6d,
-                        id: "minecraft:generic.max_health"
+                        base: 0.24d,
+                        id: "minecraft:generic.movement_speed"
                     },
                     {
                         base: 0.08d,
                         id: "minecraft:generic.gravity"
                     },
                     {
-                        base: 0.24d,
-                        id: "minecraft:generic.movement_speed"
-                    },
-                    {
-                        base: 0.49999999999999994d,
-                        id: "minecraft:generic.jump_strength"
-                    },
-                    {
-                        base: 2.0d,
-                        id: "minecraft:generic.attack_damage"
-                    },
-                    {
-                        base: 1.0d,
-                        id: "minecraft:generic.scale"
-                    },
-                    {
-                        base: 1.0d,
-                        id: "minecraft:generic.fall_damage_multiplier"
+                        base: 39.6d,
+                        id: "minecraft:generic.max_health"
                     }
                 ]
             },
-            Id: [I; 906838898, 1721387580, -2106780238, 1982304974],
+            Id: [I; 141090008, -910471782, -1795470044, -1591368635],
             Out: 1b,
-            Town: [I; 2118610414, -1116320607, -2120713173, 669632947]
+            Town: [I; 1744778038, -278770067, -1362245085, 2020852257]
         }
     ],
     Parties: [
         {
             Dim: "minecraft:overworld",
-            Id: [I; 1483449516, 1972194959, -1319088224, -215740878],
-            Leader: [I; -1952585538, 445337285, -1400502137, 2019471550],
+            Id: [I; -899415414, -569553777, -1976115136, 1667367479],
+            Leader: [I; -528084461, 1074087369, -1331927986, -743417934],
             LedBy: "PLAYER",
             Squads: [
-                [I; -996818734, -1339735693, -1201588778, -419297124]
+                [I; 1306613370, 697713279, -1674829455, 673262641]
             ],
             State: "MARCH",
-            Town: [I; 2118610414, -1116320607, -2120713173, 669632947],
-            X: -7697456.5d,
-            Z: 7759453.5d
+            Town: [I; 1744778038, -278770067, -1362245085, 2020852257],
+            X: -7697443.5d,
+            Z: 7758856.5d
         }
     ]
 }

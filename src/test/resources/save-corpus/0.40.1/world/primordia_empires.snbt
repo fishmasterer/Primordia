@@ -5,8 +5,10 @@
     CordonDay: {},
     CordonFirsts: [],
     FirstSales: {},
-    Glut: {},
-    LastDawn: 1L,
+    Glut: {
+        "#264|emberpepper": [L; 1L, 0L]
+    },
+    LastDawn: 0L,
     News: [
         {
             A: "primordia:korrund",
@@ -205,32 +207,25 @@
             Planet: "#98"
         },
         {
+            A: "primordia:vashti",
+            B: "town:f1e473a8-2cd5-4843-ab63-952ad1e02405",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#17"
+        },
+        {
             A: "primordia:realm_1",
-            B: "town:1eb43c2c-a107-4eae-8dcf-e85edcf8eb5a",
+            B: "town:a14a629c-03ba-4855-b181-d4da270cc30b",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#264"
         },
         {
-            A: "primordia:realm_1",
-            B: "primordia:lumen",
-            Day: 0L,
-            Kind: "WAR",
-            Planet: ""
-        },
-        {
-            A: "primordia:realm_1",
-            B: "primordia:lumen",
-            Day: 0L,
-            Kind: "RAID",
-            Planet: "#50"
-        },
-        {
-            A: "primordia:realm_1",
-            B: "town:46a2a559-ee81-4e06-a46d-f6b06ee7d807",
+            A: "primordia:realm_2",
+            B: "town:e5300558-8172-44b4-8347-ec453cce275d",
             Day: 0L,
             Kind: "STAR_GIVEN",
-            Planet: "#264"
+            Planet: "#35"
         }
     ],
     Owners: {
@@ -245,9 +240,7 @@
     Sites: {},
     Stock: {},
     Stores: {
-        "18c91665-df25-4505-83f8-e64b6f4260ec|primordia:fallow": [L; 0L, 0L],
-        "d893b873-78a0-4de1-9e6e-a9f10badb8f1|primordia:galaxy/gametest-sanctuary3592/0": [L; 0L, 0L],
-        "e7e35f41-5364-4fdf-b34a-3b2475447a35|primordia:fallow": [L; 0L, 0L],
-        "f2bb70a8-a183-47d2-bbcc-5916d13a46c0|primordia:galaxy/gametest-uber/0": [L; 0L, -100L]
+        "5ad62c65-e36f-4941-8f75-dd5c14728754|primordia:fallow": [L; 0L, 0L],
+        "eab8e2fe-5b23-4822-b16c-10de58142460|primordia:fallow": [L; 0L, 0L]
     }
 }

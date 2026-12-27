@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '{"text":"Velelvin Tribe fighter","color":"aqua"}',
+    CustomName: '"Velelvin"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 39.6f,
+    Health: 44.0f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -43,24 +43,21 @@
         -0.0784000015258789d,
         0.0d
     ],
-    NeoForgeData: {
-        PrimordiaAllyHelper: 1b
-    },
+    NeoForgeData: {},
     OnGround: 1b,
-    Owner: [I; -2125932867, 743918010, -1881200516, -1730923617],
+    Owner: [I; -1788099897, -739095731, -1791052849, -1877976113],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697430.5d,
+        -7697468.5d,
         -54.0d,
-        7759608.5d
+        7758944.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:melon_slice",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 62488L, 0L, 0L, -9223372036854775808L, 0L]
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
         },
-        colour_variant: 801,
+        colour_variant: 4,
         data_version: 2,
         genome: {
             author: "00000000-0000-0000-0000-000000000000",
@@ -190,26 +187,30 @@
         order: "follow"
     },
     Rotation: [
-        148.08894f,
+        164.63127f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 798803472, 462113915, -1371367001, 550167695],
+    UUID: [I; -334936860, 132926331, -1901547139, -1525334385],
     attributes: [
         {
-            base: 8.0d,
-            id: "minecraft:generic.armor"
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
             base: 18.0d,
             id: "minecraft:generic.follow_range",
             modifiers: [
                 {
-                    amount: 0.013421797169594796d,
+                    amount: -0.048378469681434756d,
                     id: "minecraft:random_spawn_bonus",
                     operation: "add_multiplied_base"
                 }
             ]
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.attack_damage"
         },
         {
             base: 44.0d,
@@ -224,26 +225,22 @@
             id: "minecraft:generic.movement_speed"
         },
         {
-            base: 0.5399999999999999d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 6.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.5399999999999999d,
+            id: "minecraft:generic.jump_strength"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.scale"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 8.0d,
+            id: "minecraft:generic.armor"
         }
     ],
     id: "primordia:creature",
-    "neoforge:spawn_type": "EVENT"
+    "neoforge:spawn_type": "STRUCTURE"
 }

@@ -1,0 +1,218 @@
+{
+    DataVersion: 6,
+    Atlas: {
+        fe3e0342-8d30-48a2-9b67-6c71f045db7c: [
+            "08ebcbc9-a195-4248-9c34-79d379b5ed03",
+            "8a133111-04a2-4756-bbe1-2914a7dce123"
+        ]
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 12,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/08ebcbc9-a195-4248-9c34-79d379b5ed03",
+                    Hurt: [L;],
+                    Id: [I; -1115141381, 2019308054, -1931511155, 1658007208],
+                    Rank: "VETERAN",
+                    Size: 4,
+                    Species: [I; -81004256, -120696949, -1838486417, 901034430],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 149670857, -1584053688, -1674282541, 2041965827],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Ironwatch",
+            Pos: [I; -7697757, -59, 7759037],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -81004256, -120696949, -1838486417, 901034430],
+            StockFOOD: 100L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MARTIAL",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "loyal",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "generous",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 12,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/8a133111-04a2-4756-bbe1-2914a7dce123",
+                    Hurt: [L;],
+                    Id: [I; 1742376214, 78659211, -1926991400, 1428432640],
+                    Rank: "GUARD",
+                    Size: 4,
+                    Species: [I; -81004256, -120696949, -1838486417, 901034430],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -1978453743, 77743958, -1142871788, -1478696669],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Fernhaven",
+            Pos: [I; -7697257, -59, 7759037],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -81004256, -120696949, -1838486417, 901034430],
+            StockFOOD: 100L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "gentle",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "gentle",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "generous",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "grasping"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        2ea5fcc1-9341-449e-8bfe-b6034da47332: [
+            "9cfe82e2-a1bb-4742-95d7-96ecf23f6968",
+            "60afd88e-fd00-4441-a091-68534ba2b486"
+        ],
+        60afd88e-fd00-4441-a091-68534ba2b486: [
+            "9cfe82e2-a1bb-4742-95d7-96ecf23f6968",
+            "2ea5fcc1-9341-449e-8bfe-b6034da47332"
+        ],
+        88f9e782-c581-4ffe-bcfc-de06a8bbea01: [],
+        9cfe82e2-a1bb-4742-95d7-96ecf23f6968: [
+            "2ea5fcc1-9341-449e-8bfe-b6034da47332",
+            "60afd88e-fd00-4441-a091-68534ba2b486"
+        ],
+        9e2e4813-f027-4e1d-a243-173a72cd1090: [],
+        afaad439-199d-4067-a247-cf3fad4f304a: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 149670857, -1584053688, -1674282541, 2041965827],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -40,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "you stopped its raiders"
+                }
+            ],
+            ForceBar: 0,
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                dealings: {
+                    fought: 5
+                }
+            },
+            SwayBar: 0,
+            Town: [I; -29490366, -1926215518, -1687720847, -263857284],
+            TradeBar: 0,
+            Treaty: 0b
+        }
+    ],
+    Version: 1
+}

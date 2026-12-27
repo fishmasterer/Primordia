@@ -3,9 +3,9 @@
     Sieges: [
         {
             Assault: 80,
-            Banner: [I; -7690506, -59, 7759799],
+            Banner: [I; -7690434, -59, 7758772],
             Builds: [],
-            City: [I; -1358399981, -1947793211, 1904905849, 2144994370],
+            City: [I; -247827271, 867666707, -685331807, -1617003352],
             Declared: 0L,
             Dim: "minecraft:overworld",
             Engines: [
@@ -13,7 +13,7 @@
                     At: "ballista/0/-38",
                     Hits: 3,
                     Mended: 0,
-                    SilentUntil: 62237L
+                    SilentUntil: 10433L
                 }
             ],
             GateEAST: 0.0d,
@@ -30,7 +30,7 @@
             OpenWEST: 0b,
             Phase: "OPEN",
             Seen: -1L,
-            Town: [I; -1429292676, -2141042021, -1960971164, 1102549454]
+            Town: [I; -1947657078, 443631245, -1973504140, -1073051178]
         }
     ]
 }

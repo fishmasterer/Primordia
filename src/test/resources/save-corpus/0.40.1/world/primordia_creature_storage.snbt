@@ -1,4 +1,175 @@
 {
     DataVersion: 1,
-    Players: []
+    Players: [],
+    Recovering: [
+        {
+            Creature: {
+                AbsorptionAmount: 0.0f,
+                Age: 0,
+                Air: 300s,
+                ArmorDropChances: [
+                    0.085f,
+                    0.085f,
+                    0.085f,
+                    0.085f
+                ],
+                ArmorItems: [
+                    {},
+                    {},
+                    {},
+                    {}
+                ],
+                Brain: {
+                    memories: {}
+                },
+                CanPickUpLoot: 0b,
+                CustomName: '"Jeedram"',
+                DeathTime: 0s,
+                FallDistance: 0.0f,
+                FallFlying: 0b,
+                Fire: 0s,
+                ForcedAge: 0,
+                HandDropChances: [
+                    0.085f,
+                    0.085f
+                ],
+                HandItems: [
+                    {},
+                    {}
+                ],
+                Health: 19.8f,
+                HurtByTimestamp: 0,
+                HurtTime: 0s,
+                InLove: 0,
+                Invulnerable: 0b,
+                LeftHanded: 0b,
+                Motion: [
+                    0.0d,
+                    -0.005d,
+                    0.046604761392325195d
+                ],
+                NeoForgeData: {},
+                OnGround: 1b,
+                Owner: [I; 1451373501, -1611575938, -1159819814, -2072612364],
+                PersistenceRequired: 1b,
+                PortalCooldown: 0,
+                Pos: [
+                    -7697433.5d,
+                    -60.0d,
+                    7758747.450385342d
+                ],
+                PrimordiaCreature: {
+                    bond: {
+                        times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
+                    },
+                    colour_variant: -1,
+                    data_version: 2,
+                    genome: {
+                        author: "568233bd-9ff1-4d7e-bade-8dda847671f4",
+                        format: 1,
+                        id: "24b7e0eb-70d5-4706-b889-8389c08f1332",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    order: "follow"
+                },
+                PrimordiaGivenName: "Jeedram",
+                Rotation: [
+                    0.109970815f,
+                    0.0f
+                ],
+                Sitting: 0b,
+                UUID: [I; 1749762368, -351646831, -1898112194, -1242072836],
+                attributes: [
+                    {
+                        base: 12.0d,
+                        id: "minecraft:generic.follow_range"
+                    },
+                    {
+                        base: 0.08d,
+                        id: "minecraft:generic.gravity"
+                    },
+                    {
+                        base: 1.0d,
+                        id: "minecraft:generic.scale"
+                    },
+                    {
+                        base: 2.0d,
+                        id: "minecraft:generic.attack_damage"
+                    },
+                    {
+                        base: 0.24d,
+                        id: "minecraft:generic.movement_speed"
+                    },
+                    {
+                        base: 0.0d,
+                        id: "minecraft:generic.oxygen_bonus"
+                    },
+                    {
+                        base: 0.49999999999999994d,
+                        id: "minecraft:generic.jump_strength"
+                    },
+                    {
+                        base: 4.0d,
+                        id: "minecraft:generic.armor"
+                    },
+                    {
+                        base: 39.6d,
+                        id: "minecraft:generic.max_health"
+                    },
+                    {
+                        base: 1.0d,
+                        id: "minecraft:generic.fall_damage_multiplier"
+                    }
+                ]
+            },
+            Eaten: 0,
+            Left: 48000,
+            Owner: [I; 1451373501, -1611575938, -1159819814, -2072612364],
+            Resident: 0b,
+            Well: 0b
+        }
+    ]
 }
