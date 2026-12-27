@@ -66,7 +66,7 @@ public final class DryLand {
     }
 
     /** Whether water stands over a place's ground; in a marsh the lowest ground is under water too, which the noise doesn't show. */
-    private static boolean wet(CoastRules.Land land, int x, int z) {
+    static boolean wet(CoastRules.Land land, int x, int z) {
         return !land.dry(x, z) || land.marsh(x, z) && land.ground(x, z) == land.seaLevel();
     }
 }
