@@ -379,7 +379,7 @@ public final class PartyScreen extends Screen {
 
     /** What the city beside them pays for each of some captives. */
     private static int price(Squad s) {
-        return CivTuning.money(CaptiveRules.ransom(s, view.buyerId()));
+        return CivTuning.money(CaptiveRules.ransom(s));
     }
 
     /** Whether the city can't pay for one more of some captives today. */

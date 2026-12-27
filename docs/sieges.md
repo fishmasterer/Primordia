@@ -133,8 +133,7 @@ It is for whoever led the siege to say, and for nobody else in the town: whoever
 another player's town. A Hermit city's stores can't be found, so only its purse can. The money goes to the town's fund, the rest to its stockpile.
 
 Then the Party screen, opened in the city, shows its garrison on the left. That day the city's own troops can be made captives (as many as the party can guard) or let
-go. The assault itself takes no captives: those of the beaten who live are still in the roster, so all of them can be chosen here. The half of `docs/captives.md`
-is for foes who can run away; these gave up with their city. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
+go. The assault itself takes no captives: those of the beaten who live are still in the roster, so all of them can be chosen here. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
 city's garrison is paid and grows: `docs/city-sheet.md`, "The garrison of a city you hold".
 
 ## The locked ground

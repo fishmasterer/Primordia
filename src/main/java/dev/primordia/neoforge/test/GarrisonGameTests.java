@@ -627,14 +627,14 @@ public final class GarrisonGameTests {
         int fund0 = Money.fund(server, at.town.id()), food0 = army.food();
         AfterBattle.forTestsWon(server, ours, down);
         var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
-        helper.assertTrue(field.caught().stream().mapToInt(Squad::size).sum() == Math.round(fell / 2f) && field.numbers().carried() == 12 && field.spoils().food() == 2 * fell && field.spoils().goods() > 0, "All there is to choose from is known: " + field);
+        helper.assertTrue(field.caught().stream().mapToInt(Squad::size).sum() == fell && field.numbers().carried() == 12 && field.spoils().food() == 2 * fell && field.spoils().goods() > 0, "All there is to choose from is known: " + field);
         AfterBattle.forTestsLeft(at.p);
         helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "Whoever goes without choosing");
         Party now = Armies.of(at.p).orElseThrow();
         int found = Money.fund(server, at.town.id()) - fund0;
         helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(field.spoils().best(12).food()), "has the best that can be carried: " + found);
-        int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
-        helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
+        int want = Math.min(6, fell), got = now.captives().size();
+        helper.assertTrue(got == want && now.roster().size() == 12, "As many as twelve can guard: " + got + " of " + fell);
         helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         var after = rivals.get(city.id()).orElseThrow();
@@ -675,7 +675,7 @@ public final class GarrisonGameTests {
         helper.getLevel().addFreshEntity(chief);
         int fund = Money.fund(server, at.town.id());
         dev.primordia.neoforge.civ.war.Ransoms.open(at.p, rivals.get(city.id()).orElseThrow(), chief);
-        int each = dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.CaptiveRules.ransom(one, city.id()));
+        int each = dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.CaptiveRules.ransom(one));
         var buyer = rivals.get(city.id()).orElseThrow();
         dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, buyer, 2 * each - 1);
         helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "The city can't pay for two today");
@@ -683,7 +683,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "Two are sold");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.purse(server, buyer) == 0, "and its purse is empty");
         helper.assertTrue(rivals.get(city.id()).orElseThrow().roster().size() == buyer.roster().size() + 2, "They serve their own city again");
-        helper.assertTrue(each > 0 && Money.fund(server, at.town.id()) == fund + 2 * each && Armies.of(at.p).orElseThrow().captives().size() == 1 && at.garrison().jail().size() <= 1, "and their own city pays the whole price for each: " + each);
+        helper.assertTrue(each > 0 && Money.fund(server, at.town.id()) == fund + 2 * each && Armies.of(at.p).orElseThrow().captives().size() == 1 && at.garrison().jail().size() <= 1, "and the city pays for each: " + each);
         chief.discard();
 
         // Beaten, a party's captives are free.
@@ -704,7 +704,7 @@ public final class GarrisonGameTests {
         data.buildings(at.town.id()).forEach(b -> data.putBuilding(at.town.id(), b.finished(2)));
         int there = foesLeft(server, foes);
         fate(0, () -> dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town));
-        helper.assertTrue(at.garrison().jail().size() == Math.min(16, Math.round(there / 2f)), "Half of the " + there + " are in the Jail: " + at.garrison().jail().size());
+        helper.assertTrue(at.garrison().jail().size() == Math.min(16, there), "The " + there + " are in the Jail: " + at.garrison().jail().size());
         unmeet(helper, at);
         helper.succeed();
     }

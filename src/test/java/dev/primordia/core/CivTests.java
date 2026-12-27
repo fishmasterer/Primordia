@@ -2543,13 +2543,12 @@ public final class CivTests {
     private static void captives() {
         var city = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, new java.util.UUID(0, 7));
         java.util.function.BiFunction<Integer, Integer, Squad> of = (tier, n) -> new Squad(new java.util.UUID(tier, n), Squad.Rank.at(tier), java.util.Optional.empty(), n, List.of(5L), new java.util.UUID(0, 2), city, 900, 2);
-        var three = dev.primordia.core.civ.war.CaptiveRules.taken(List.of(10, 4, 0), List.of(1, 3, 6), 99, new java.util.Random(4));
-        check("half of the knocked out are taken: " + three, three.stream().mapToInt(i -> i).sum() == 7 && three.get(0) <= 10 && three.get(1) <= 4 && three.get(2) == 0);
-        check("the best first where not all can be guarded", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(100, 100), List.of(1, 3), 20, new java.util.Random(4)).equals(List.of(0, 20)));
-        check("nobody without room, or with nobody down", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(9), List.of(1), 0, new java.util.Random(1)).equals(List.of(0)) && dev.primordia.core.civ.war.CaptiveRules.taken(List.of(), List.of(), 5, new java.util.Random(1)).isEmpty());
+        check("all of the knocked out are taken where there is room", dev.primordia.core.civ.war.CaptiveRules.best(List.of(10, 4, 0), List.of(1, 3, 6), 99).equals(List.of(10, 4, 0)));
+        check("the best first where not all can be guarded", dev.primordia.core.civ.war.CaptiveRules.best(List.of(100, 100), List.of(1, 3), 20).equals(List.of(0, 20)));
+        check("nobody without room, or with nobody down", dev.primordia.core.civ.war.CaptiveRules.best(List.of(9), List.of(1), 0).equals(List.of(0)) && dev.primordia.core.civ.war.CaptiveRules.best(List.of(), List.of(), 5).isEmpty());
         check("sixteen troops guard eight", dev.primordia.core.civ.war.CaptiveRules.party(16) == 8 && dev.primordia.core.civ.war.CaptiveRules.party(1) == 0);
         check("only a raised Barracks has a Jail", dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1)) == 0 && dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1, 2, 3)) == 32);
-        check("their own city pays the whole recruit price and any other half", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), city.id()) == dev.primordia.core.civ.war.SquadTuning.now().price(2) && dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), new java.util.UUID(0, 8)) == dev.primordia.core.civ.war.SquadTuning.now().price(2) * 0.5);
+        check("a city pays a quarter of the recruit price", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1)) == dev.primordia.core.civ.war.SquadTuning.now().price(2) / 4);
         dev.primordia.core.civ.war.Captives some = dev.primordia.core.civ.war.Captives.NONE.with(of.apply(1, 6)).with(of.apply(3, 4));
         check("they are well, and have nothing learnt and nothing owed", some.size() == 10 && some.held().stacks().stream().allMatch(s -> s.hurt().isEmpty() && s.xp() == 0 && s.unpaid() == 0));
         dev.primordia.core.civ.war.Captives later = some;

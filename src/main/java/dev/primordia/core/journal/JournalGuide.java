@@ -593,11 +593,11 @@ public final class JournalGuide {
                     "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
                     "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
             new Page("captives", "Captives", List.of(
-                    "Win a fight with your party, and half of the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
+                    "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
                     "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
-                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
+                    "Any city or village buys captives. Speak to its chief with them beside you. It pays a quarter of what recruiting them costs. The money goes to your town's fund. A city can only spend so much a day.")),
             new Page("won_field", "A won field", List.of(
                     "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",

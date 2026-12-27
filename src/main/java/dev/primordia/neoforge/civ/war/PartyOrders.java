@@ -137,7 +137,7 @@ public final class PartyOrders {
         if (draft.party().isEmpty() && !draft.held().isEmpty()) return no(p, "unguarded");
         if (buyer.isEmpty() && post == null && draft.jail().size() > Math.max(jail.size(), Garrisons.jail(server, t.id()))) return no(p, "jail_full");
         if (draft.held().size() > Math.max(held.size(), CaptiveRules.party(draft.party().size()))) return no(p, "too_few_guards");
-        if (buyer.isPresent() && Ransoms.price(draft.jail(), buyer.get().id()) > Markets.purse(server, buyer.get())) return no(p, "city_poor");
+        if (buyer.isPresent() && Ransoms.price(draft.jail()) > Markets.purse(server, buyer.get())) return no(p, "city_poor");
         if (cost > 0 && !dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.FUND)) return false;
         if (cost > 0 && !Money.charge(server, t.id(), cost, MoneyRules.WAGES)) return no(p, "poor");
         Roster party = draft.party(), garrison = draft.other();
@@ -218,7 +218,7 @@ public final class PartyOrders {
                 Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) Heroes.gift(server, x, HeroGift.MORALE)).orElse(0), post != null ? 0 : Garrisons.jail(server, t.id()), buyer.map(c -> Markets.purse(server, c)).orElse(0));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
-                ups, List.copyOf(bodies.values()), heroes, leaders, held, jail, buyer.map(RivalCity::name).orElse(""), buyer.map(RivalCity::id).orElse(new UUID(0, 0)),
+                ups, List.copyOf(bodies.values()), heroes, leaders, held, jail, buyer.map(RivalCity::name).orElse(""),
                 post == null ? PartyPayload.Post.NONE : new PartyPayload.Post(post.name(), HeldCities.beaten(server, post.id(), t.id()), HeldCities.limit(server, post, t.id()), HeldRules.needs(post.citizens())));
     }
 

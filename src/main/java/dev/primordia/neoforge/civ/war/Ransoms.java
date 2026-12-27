@@ -62,15 +62,15 @@ public final class Ransoms {
     }
 
     /** What a city pays for some captives, on the money scale. */
-    static int price(Captives sold, UUID city) {
+    static int price(Captives sold) {
         int all = 0;
-        for (Squad s : sold.all().stacks()) all += s.size() * CivTuning.money(CaptiveRules.ransom(s, city));
+        for (Squad s : sold.all().stacks()) all += s.size() * CivTuning.money(CaptiveRules.ransom(s));
         return all;
     }
 
     static void pay(ServerPlayer p, Town t, RivalCity c, Captives sold) {
         if (sold.isEmpty()) return;
-        int n = price(sold, c.id());
+        int n = price(sold);
         CityTroops.back(p.server, c.id(), sold.all().stacks());
         Markets.pay(p.server, c, -n);
         Money.earnFund(p.server, t.id(), n, MoneyRules.RANSOM);
