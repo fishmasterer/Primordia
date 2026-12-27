@@ -1,33 +1,56 @@
 # Championships
 
 A contest for one weapon that is on show from the start, so a player can fight for a certain prize where raids and chiefs give a chance one.
-Part of the weapons' design: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 2, in Tribe. City championships are step 4.
+Cities hold them in their colosseums. It follows how the tournaments of Mount & Blade II: Bannerlord work. Part of the weapons' design:
+https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 
-## How one goes
+## The colosseum
 
-- The first is announced a day after a tribe is founded, and the next three days after the last one ended. Each chief has their own.
-- It waits for its chief. The prize, the fighters and the draw are settled at the announcement and saved, so nothing that anyone does can change them.
-- The prize is of tier II and at least plain, or one time in four of tier I and at least fine. If it can, it has a piece the chief doesn't know.
-- Seven fighters come from the rival tribes near. The chief meets one of grade 1, then one of grade 2, then whoever comes through the other half of the draw.
-- The chief enters from the Totem, within 12 blocks of it, and fights in their own body with their own weapon and armour. Their health is full at the start of each bout.
-- Whoever would be left with 30% of their health yields. After 90 seconds the chief wins with the greater share of health, if the rival has lost half of theirs.
-- A rival who can't reach the chief for 10 seconds is put beside them, on a pillar too. The weapon a rival carries is only for show.
-- Nobody else can hurt a fighter, and a fighter hurts nobody but the chief. Other players can't hurt the chief meanwhile. Hitting a fighter costs no standing.
-- Nobody enters in creative mode, or without room for the prize.
-- There is one try. Yielding, going 24 blocks away, being knocked out by something else and logging out all lose it. After a crash it is still open.
+- An oval of sand, 41 by 29, with ten rows of seats inside two storeys of arches, on ground of 72 by 60. The front gate is open, the others are barred.
+- Only cities have one, not villages or towns. A square city builds it outside a gate, beside the road, once it stands as a city: on the evenest of eight spots that is dry,
+  unclaimed and has nothing built on it. If none will do it has no colosseum, and looks again after a restart. It is on the city's land and saved.
+- Its keeper stands by the front gate while a player is within 72 blocks. While a championship is open or a fight goes on, up to 36 of the city's people watch.
+
+## How a championship goes
+
+- Each day each city with a colosseum, and without a siege, may open one: 15% with only its own lord in it, 10% more for each other lord there, 60% at most.
+  It stays open for 15 days. Players hear of it whose town has met the city, within 3,000 blocks. A siege ends it, and whoever is fighting in it gets their bets back.
+- Sixteen enter: the player, up to 6 lords, then soldiers of the garrison. Up to 3 of the player's heroes who are beside them take the last soldiers' places.
+- The prize is a won weapon of tier III, or of tier IV with 3 lords or more. It suits the nearest player who heard of it. All of it is settled and saved when it opens.
+- Four rounds. Each round draws everybody who is left into matches of two or four sides, with up to four on each. Half the sides go on, whole, and the last round is one against one.
+  Only the player's own match is fought. The stronger side wins the others more often.
+- Fighters have their species' body and speed, but their grade's health, attack and armour. Lords are of grade 5, and with 3 or more one of them of grade 6.
+- Whoever would be left with 30% of their health yields and is out of the match. If the player's side still wins, they go on with it. After two minutes the sides with the most health left go on.
+- Before each round the player may bet up to 150 on themselves. A bet pays 4, 3, 2.2 and 1.6 times in the four rounds, less 0.3 for each championship won before, and never less than 1.1.
+  It is paid only to the champion.
+- The champion gets the prize, their bets, and 12 Influence with the city.
+- There is one try. Being beaten, leaving the colosseum, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash it is still open, and the bets are given back.
+- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Whoever climbs into the seats is put back on the sand. Nobody enters in creative mode or without room for the prize. One player fights in a colosseum at a time.
+
+## Practice
+
+While no championship is open there, thirty of the garrison come in, six at most at a time and slowly at first. It is everybody for themselves. Whoever beats 3, 6, 10 or 20
+is paid 5, 10, 25 or 60, and the last one standing 250. It is paid once a day,
+lasts ten minutes at most, and leaves the player with the health they came with.
+
+## The Totem's championship
+
+Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. None is announced any more. One that was open in a save can still be fought.
 
 ## Where it is
 
 | Place | Holds |
 | --- | --- |
-| `core/contest/ContestRules` | Days, distances, the four grades' strength, the draw, the prize |
-| `core/contest/Contest` | One championship: who is left in each round, who the player meets, who wins without them |
-| `core/contest/Contests` | Every chief's: the open one or the day of the next. Saved as `primordia_contests` by `ContestsData` |
-| `neoforge/contest/Championships` | Announcing, the ring, the bouts. A bout being fought is only in memory |
-| `neoforge/contest/SparGoal` | How a rival fights, here and at the Games |
-| `client/ContestScreen` | The prize, the draw and the next rival, opened from the Totem's Tribe tab |
+| `core/civ/Colosseum` | The building, its seats and where fighters begin |
+| `core/civ/rival/ColosseumSite` | The spots outside a city and how their ground is judged |
+| `neoforge/civ/rival/Colosseums` | Choosing the ground and building. Saved as `primordia_colosseums` |
+| `core/contest/Championship` | One championship: who enters, how each round is drawn, who wins what nobody watches |
+| `core/contest/ColosseumRules` | When one opens, the fighters, the prize, bets and practice |
+| `neoforge/contest/ColosseumFights` | The keeper, the crowd and the fights. A fight is only in memory |
+| `neoforge/contest/ChampionshipsData` | What is open, who has won how many, who was paid for practice. Saved as `primordia_championships` |
+| `client/ColosseumScreen` | The prize, the sides, everybody who entered and the bet |
+| `core/contest/Contest`, `neoforge/contest/Championships` | The Totem's |
 
-A fighter has its species' body and speed, but its grade's health, attack and armour, so a tribe among giants meets no harder contest.
-`ContestTests` plays them out with guesses at how people fight. Championships won: about 15% with bare hands, 28% with a first bone weapon and 90% in iron.
+`ContestTests` plays them out with guesses at how people fight. With one lord there, iron wins 7% of city championships, diamond 80% and netherite nearly all. With four lords it is none, 31% and 90%.
 
-Pictures: the last ones of `-Pshots=shape`. Tests: `./gradlew contestTests`, `ChampionshipGameTests`.
+Tests: `./gradlew colosseumTests contestTests`, `ColosseumGameTests`, `ChampionshipGameTests`. Pictures: the last ones of `-Pshots=shape`.

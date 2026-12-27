@@ -355,7 +355,7 @@ final class LocomotionLook {
             }
             Vec3 centre = heel.add(outward.scale(mc.x() * PX * s)).add(top.scale((mc.y() - bottom) * PX * s)).add(toes.scale(-mc.z() * PX * s));
             out.add(OrientedBox.skinned(centre, map(ex, outward, top, toes), map(ey, outward, top, toes), map(en, outward, top, toes),
-                    half(c.size().x(), s), half(c.size().y(), s), half(c.size().z(), s),
+                    half(c.size().x(), s) + c.inflate() * PX * s, half(c.size().y(), s) + c.inflate() * PX * s, half(c.size().z(), s) + c.inflate() * PX * s,
                     Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         }
     }
@@ -374,7 +374,7 @@ final class LocomotionLook {
         az = az.length() < 1e-6 ? new Vec3(0, 0, 1) : az.normalize();
         Vec3 ax = ay.cross(az).normalize().scale(side);
         GeoModel.Cube main = bone.cubes().get(0);
-        double w = main.size().x() * PX * s, dep = main.size().z() * PX * s;
+        double w = (main.size().x() + 2 * main.inflate()) * PX * s, dep = (main.size().z() + 2 * main.inflate()) * PX * s;
         out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, w / 2, len / 2 + 0.5 * PX, dep / 2,
                 Skin.box(at[0] + main.u(), at[1] + main.v(), main.px().x(), main.px().y(), main.px().z(), false)));
         double topY = main.origin().y() + main.size().y(), nominal = Math.max(1, main.size().y());
@@ -392,7 +392,7 @@ final class LocomotionLook {
             double f = (topY - mc.y()) / nominal; // 0 at the joint above, 1 at the joint below
             Vec3 centre = top.add(bottom.sub(top).scale(f)).add(ax.scale(mc.x() * PX * s)).add(az.scale(-mc.z() * PX * s));
             out.add(OrientedBox.skinned(centre, bmap(ex, ax, ay, az), bmap(ey, ax, ay, az), bmap(en, ax, ay, az),
-                    half(c.size().x(), s), half(c.size().y(), s), half(c.size().z(), s),
+                    half(c.size().x(), s) + c.inflate() * PX * s, half(c.size().y(), s) + c.inflate() * PX * s, half(c.size().z(), s) + c.inflate() * PX * s,
                     Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         }
     }

@@ -25,7 +25,7 @@ public final class HeroRules {
     /** The most a hero's own blows gain against another player's side, unless the two are at war. */
     public static final double PLAYER_DAMAGE = 0.20;
     /** The most troops a party ever has, whatever adds to it. */
-    public static final int MOST_TROOPS = 64;
+    public static final int MOST_TROOPS = 170;
     /** With death turned on, a hero who is knocked out dies this often. */
     public static final double DIES = 0.1;
 

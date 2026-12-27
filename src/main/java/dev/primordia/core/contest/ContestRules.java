@@ -12,12 +12,10 @@ import java.util.SplittableRandom;
 import java.util.Set;
 import java.util.UUID;
 
-/** The championships (docs/championships.md): when one is held, who comes, how strong they are and what the prize is. */
+/** What every championship shares (docs/championships.md): how strong the fighters are and when one yields. And the old ones at a tribe's Totem, which nobody announces any more. */
 public final class ContestRules {
     private ContestRules() {}
 
-    /** Days from a tribe's founding to its first championship, and from the end of one to the next. */
-    public static final int FIRST_DAYS = 1, GAP_DAYS = 3;
     /** Blocks from the Totem a chief may be to enter, and from the ring's middle before they have left it. */
     public static final int RING = 12, LEFT = 24;
     /** Ticks before the first bout and between two, and what a bout lasts before it is settled on points. */
@@ -29,15 +27,16 @@ public final class ContestRules {
 
     // ---- the fighters -------------------------------------------------------------------------------------------
 
-    public static final int GRADES = 4;
+    public static final int GRADES = 6;
 
     /**
      * What a fighter of a grade has whatever their body, so that a tribe among giants meets no harder contest than one among mice. For a body
      * with 24 health: the first falls to bare hands, the third is an even fight for them, and the fourth takes iron or a good dodge.
+     * The two best are lords, who only fight in cities.
      */
     public record Strength(double health, double attack, double armour) {}
 
-    private static final Strength[] STRENGTH = {new Strength(50, 2.5, 0), new Strength(70, 3, 2), new Strength(95, 3.5, 4), new Strength(120, 4, 6)};
+    private static final Strength[] STRENGTH = {new Strength(50, 2.5, 0), new Strength(70, 3, 2), new Strength(95, 3.5, 4), new Strength(120, 4, 6), new Strength(150, 5, 8), new Strength(185, 6, 10)};
     /** Seven who come to a tribe: the first place is a beginner's, and the two best stand on the other side of the draw. */
     private static final int[] NEAR = {1, 2, 2}, FAR = {1, 3, 3, 4};
 

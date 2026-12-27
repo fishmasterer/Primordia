@@ -116,6 +116,24 @@ public final class CreaturePortrait {
         return boxes.isEmpty() ? new Reach(0, 0, 1, 1, 0) : new Reach((left + right) / 2, (top + bottom) / 2, Math.max(0.1f, right - left), Math.max(0.1f, bottom - top), face);
     }
 
+    /** Pictures no bigger than this many pixels keep a pose for {@link #SMALL_EVERY} seconds: breathing moves less than a pixel of them in that time. */
+    private static final int SMALL = 24;
+    private static final double SMALL_EVERY = 0.1;
+
+    private record Small(CreatureRig rig, TroopBody body, FaceInput face) {
+        @Override public boolean equals(Object o) { return o instanceof Small s && s.rig == rig && s.body.equals(body) && s.face.equals(face); }
+        @Override public int hashCode() { return System.identityHashCode(rig) * 31 + face.hashCode(); }
+    }
+
+    private record Posed(List<OrientedBox> boxes, CreatureLooks.Entry look, double at) {}
+
+    private static final Map<Small, Posed> SMALLS = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Small, Posed> e) {
+            return size() > 64;
+        }
+    };
+
     private static void turn(PoseStack ps, float scale, float yaw, float pitch) {
         ps.scale(scale, scale, -scale);
         ps.mulPose(Axis.ZP.rotationDegrees(180));
@@ -129,8 +147,20 @@ public final class CreaturePortrait {
         double time = Util.getNanos() / 1e9;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         var look = CreatureLooks.get(genome, rig, body);
-        CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT, look.lift());
-        List<OrientedBox> boxes = BodyMesher.build(genome, PARTS, rig, pose, motion, 0, look.look(), face);
+        // A small picture is posed ten times a second and not every frame: the party's faces on the HUD cost an eighth of a frame in a town.
+        boolean small = Math.min(x1 - x0, y1 - y0) <= SMALL;
+        Small key = small ? new Small(rig, body, face) : null;
+        Posed kept = small ? SMALLS.get(key) : null;
+        if (kept == null || time < kept.at() || time - kept.at() >= SMALL_EVERY) {
+            CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT, look.lift());
+            kept = new Posed(BodyMesher.build(genome, PARTS, rig, pose, motion, 0, look.look(), face), look, time);
+            if (small) SMALLS.put(key, kept);
+        } else if (kept.look() != look) { // its skin was painted anew
+            SMALLS.remove(key);
+            draw(g, genome, rig, body, x0, y0, x1, y1, yaw, pitch, floor, face, fill, cut);
+            return;
+        }
+        List<OrientedBox> boxes = kept.boxes();
 
         double size = rig.viewSize();
         float scale = (float) (Math.min(x1 - x0, y1 - y0) * 0.85 / size);

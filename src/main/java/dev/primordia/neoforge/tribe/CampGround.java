@@ -94,6 +94,8 @@ public final class CampGround {
 
     private static Reach look(Level level, BlockPos from, int radius, boolean doors) {
         Set<BlockPos> seen = new LinkedHashSet<>();
+        Map<BlockPos, List<BlockPos>> into = new HashMap<>(); // from where each spot is stepped onto
+        boolean drops = false;
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
         // From the post or fire itself: the ground right beside it, a step up or down.
         for (int r = 0; r <= 2 && open.isEmpty(); r++)
@@ -113,10 +115,25 @@ public final class CampGround {
                 if (Math.abs(side.getX() - from.getX()) > radius || Math.abs(side.getZ() - from.getZ()) > radius || !level.isLoaded(side)) continue;
                 BlockPos next = step(level, at, side);
                 if (next == null || !doors && level.getBlockState(next).is(BlockTags.MOB_INTERACTABLE_DOORS)) continue;
+                into.computeIfAbsent(next, k -> new ArrayList<>(4)).add(at);
+                drops |= next.getY() < at.getY() - 1;
                 if (seen.add(next)) open.add(next);
             }
         }
-        return new Reach(seen);
+        return new Reach(drops ? wayBack(from, seen, into) : seen);
+    }
+
+    /** Those of {@code seen} with a way back: a hole somebody can drop into and not climb out of is no part of a camp. */
+    private static Set<BlockPos> wayBack(BlockPos from, Set<BlockPos> seen, Map<BlockPos, List<BlockPos>> into) {
+        // Back to the ground beside the post or fire: the top of a fire that is out can be stood on, and is a step too high to climb.
+        Set<BlockPos> back = new HashSet<>();
+        for (int down : new int[]{1, MAX_DROP}) for (int r = 1; r <= 2 && back.isEmpty(); r++)
+            for (BlockPos p : seen) if (p.getY() >= from.getY() - down && Math.max(Math.abs(p.getX() - from.getX()), Math.abs(p.getZ() - from.getZ())) == r) back.add(p);
+        ArrayDeque<BlockPos> open = new ArrayDeque<>(back);
+        while (!open.isEmpty()) for (BlockPos p : into.getOrDefault(open.poll(), List.of())) if (back.add(p)) open.add(p);
+        Set<BlockPos> out = new LinkedHashSet<>(seen); // nearest first, as they were
+        out.retainAll(back);
+        return out;
     }
 
     private static BlockPos step(Level level, BlockPos at, BlockPos side) {

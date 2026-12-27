@@ -19,9 +19,10 @@ import java.util.Optional;
  * @param foes the enemy's groups that theirs see, or saw a moment ago
  * @param plan which of {@code FieldCommand.PLANS} the player picked, or -1 while the captains choose
  * @param ours how many of their side's troops still stand, and {@code theirs} of the enemy's
+ * @param waits how many of {@code ours} wait off the field for a place on it
  * @param horn seconds until the horn, or 0 once it has sounded
  */
-public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan, int ours, int theirs, int horn) implements CustomPacketPayload {
+public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan, int ours, int theirs, int waits, int horn) implements CustomPacketPayload {
     public static final Type<FieldGroupsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "field_groups"));
 
     /**
@@ -64,11 +65,11 @@ public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan, int
             o.writeVarInt(f.count).writeVarInt(f.came).writeFloat(f.x).writeFloat(f.y).writeFloat(f.z).writeBoolean(f.broken).writeBoolean(f.now);
             o.writeEnum(f.mood);
         });
-        b.writeVarInt(p.plan + 1).writeVarInt(p.ours).writeVarInt(p.theirs).writeVarInt(p.horn);
+        b.writeVarInt(p.plan + 1).writeVarInt(p.ours).writeVarInt(p.theirs).writeVarInt(p.waits).writeVarInt(p.horn);
     }, b -> new FieldGroupsPayload(b.readList(i -> new Row(i.readEnum(Troop.Group.class), i.readVarInt(), i.readVarInt(), i.readVarInt(), i.readFloat(), i.readFloat(), i.readEnum(Shape.class),
             i.readBoolean(), i.readBoolean(), i.readOptional(o -> o.readEnum(Order.Kind.class)), i.readFloat(), i.readFloat(), i.readFloat(), i.readEnum(GroupMood.class))),
             b.readList(i -> new Foe(i.readVarInt(), i.readEnum(Troop.Group.class), i.readVarInt(), i.readVarInt(), i.readFloat(), i.readFloat(), i.readFloat(), i.readBoolean(), i.readBoolean(), i.readEnum(GroupMood.class))),
-            b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -20,7 +20,7 @@ rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can
 
 - At most **10** parties in a world besides caravans: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
   of robbers. At most one sets out every 10 seconds.
-- A lord has 8 + 4 for each level of their city troops, 8 more for a ruler, between 12 and 40, mostly of the lowest tier. They are the
+- A lord has 15 + 15 for each level of their city troops, 30 more for a ruler, so 30 to 120, mostly of the lowest tier. They are the
   lord's own, not taken from the city's garrison (that waits for the garrison work of release 3).
 - Only cities whose people walk on dry land send a lord: water, underground and air cities have none yet.
 - Parties keep to a road where one leads their way, walk straight where none does, and go round every town's land.

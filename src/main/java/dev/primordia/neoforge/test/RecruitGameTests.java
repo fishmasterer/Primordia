@@ -140,27 +140,27 @@ public class RecruitGameTests {
         at.act(false, pick(o, "chief", 0));
         Party party = Armies.of(at.p).orElseThrow();
         var hired = party.roster().stacks().getFirst();
-        helper.assertTrue(party.roster().size() == 1 && at.fund() == fund - price && price > 0, "One is hired, and the fund pays " + price);
+        helper.assertTrue(party.roster().size() == Offers.BAND && at.fund() == fund - price && price > 0, "Three are hired, and the fund pays " + price);
         helper.assertTrue(hired.species().equals(at.species) && hired.home().equals(new Claimant(Claimant.CITY, c.id())) && hired.troop().orElseThrow().id().equals(o.of("chief").getFirst().troop()), "of the city's own people: " + hired);
-        helper.assertTrue(party.food() == 3, "It brings food for three days: " + party.food());
+        helper.assertTrue(party.food() == 3, "They bring food for three days: " + party.food());
         at.act(false, pick(o, "chief", 0));
-        helper.assertTrue(at.troops() == 1, "It can't be hired twice");
+        helper.assertTrue(at.troops() == Offers.BAND, "They can't be hired twice");
         helper.assertTrue(Recruits.forTestsOffers(at.p, c.id(), false).of("chief").getFirst().troop().isEmpty() && Recruits.forTestsReads(at.p.server), "Its place is empty until dawn, and all of it is saved");
 
         at.stand(c, 35);
         Offers now = Recruits.forTestsOffers(at.p, c.id(), false);
         helper.assertTrue(Recruits.view(at.p, c.id(), false).voices().getFirst().slots().stream().allMatch(s -> s.needs() == 0), "A friend is offered all of them");
         RecruitsActionPayload.Pick[] all = now.by().entrySet().stream().flatMap(e -> IntStream.range(0, Offers.SLOTS).filter(i -> !e.getValue().get(i).troop().isEmpty()).mapToObj(i -> pick(now, e.getKey(), i)))
-                .toArray(RecruitsActionPayload.Pick[]::new);
+                .limit(9).toArray(RecruitsActionPayload.Pick[]::new); // a party of 30 has room for nine more threes
         at.act(false, all);
-        helper.assertTrue(at.troops() == 1 + all.length && all.length > 1, "Take all takes " + all.length + ": " + at.troops());
+        helper.assertTrue(at.troops() == Offers.BAND * (1 + all.length) && all.length > 1, "Take all takes " + all.length + ": " + at.troops());
 
         at.stand(c, -60);
         helper.assertTrue(Recruits.view(at.p, c.id(), false).stop().equals("hostile"), "Nobody serves an enemy");
         at.speaker.moveTo(at.p.getX() + 30, at.p.getY(), at.p.getZ());
         at.stand(c, 35);
         at.act(false, pick(now, "chief", 1));
-        helper.assertTrue(at.troops() == 1 + all.length, "Nobody is hired from afar");
+        helper.assertTrue(at.troops() == Offers.BAND * (1 + all.length), "Nobody is hired from afar");
         done(helper, at, c.id());
     }
 
@@ -172,16 +172,17 @@ public class RecruitGameTests {
         RivalCity c = at.city(45, 5);
         int voices = Recruits.forTestsOffers(at.p, c.id(), false).by().size(), full = c.roster().size();
         long wait = waiting(at, c);
-        helper.assertTrue(voices == 4 && full == c.guardsAtMost() && full > 6, "A city of " + full);
+        helper.assertTrue(voices == 4 && full == c.resting() && full > 6, "A city of " + full);
         RivalCity whole = CityTroops.dawn(server, c, 1);
         helper.assertTrue(whole.roster().size() == full && waiting(at, c) == wait, "One that lacks nobody takes nobody");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         RivalCity robbed = whole;
         for (int i = 0; i < 6; i++) robbed = robbed.withRoster(robbed.roster().fell(robbed.roster().garrison().getFirst().id(), true, today, today));
         RivalCity one = CityTroops.dawn(server, robbed, 1);
-        helper.assertTrue(robbed.roster().size() == full - 6 && one.roster().size() == full - 2 && waiting(at, c) == wait - 4, "One from each voice: " + one.roster().size() + " of " + full);
+        helper.assertTrue(robbed.roster().size() == full - 6 && one.roster().size() == full - 5 && waiting(at, c) == wait - 1, "One a dawn: " + one.roster().size() + " of " + full);
         helper.assertTrue(one.roster().garrison().stream().allMatch(s -> s.species().equals(at.species) && s.troop().filter(t -> t.tier() == s.rank().tier()).isPresent()), "All of them are troops of its people: " + one.roster().garrison());
-        RivalCity later = CityTroops.dawn(server, one, 3);
+        RivalCity later = one;
+        for (int i = 0; i < 3; i++) later = CityTroops.dawn(server, later, 2);
         helper.assertTrue(later.roster().size() == full && later.guards(today) == full, "It is whole again and takes no more: " + later.roster().size());
         helper.assertTrue(CityTroops.dawn(server, one, 0).equals(one), "Nothing happens before a dawn");
         RivalCity shaken = robbed.beaten(robbed.lastDay());
@@ -223,7 +224,7 @@ public class RecruitGameTests {
         Recruits.openCity(at.p, beaten, at.speaker);
         int relation = RivalCities.relation(at.p.server, beaten, at.town), fund = at.fund();
         at.act(true);
-        helper.assertTrue(at.troops() == there && there > 2 && at.fund() == fund, "All " + there + " come for nothing: " + at.troops());
+        helper.assertTrue(at.troops() == Offers.BAND * there && there > 2 && at.fund() == fund, "All of " + there + " places come for nothing: " + at.troops());
         helper.assertTrue(RivalCities.relation(at.p.server, beaten, at.town) == relation - Offers.FORCE, "and it thinks less of the town");
         helper.assertTrue(!Recruits.view(at.p, beaten.id(), false).force(), "Once a day");
         RivalCity big = at.city(45, 40);
@@ -245,7 +246,7 @@ public class RecruitGameTests {
         helper.assertTrue(view.voices().size() == 1 && view.voices().getFirst().role().equals("chief") && view.stop().isEmpty() && !view.force(), "Its chief offers them: " + view.stop());
         Offers o = Recruits.forTestsOffers(at.p, r.id(), true);
         at.act(false, pick(o, "chief", 0));
-        helper.assertTrue(at.troops() == 1 && Troop.byId(o.of("chief").getFirst().troop()).isPresent(), "and one comes along");
+        helper.assertTrue(at.troops() == Offers.BAND && Troop.byId(o.of("chief").getFirst().troop()).isPresent(), "and three come along");
         Recruits.beaten(at.p.server, r.id(), at.town.id());
         helper.assertTrue(Recruits.view(at.p, r.id(), true).force() && Recruits.forTestsReads(at.p.server), "Beaten in a raid, it can be made to give them");
         done(helper, at);

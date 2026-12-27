@@ -37,6 +37,7 @@ public final class HallNeeds {
                 out.add(line(w[0], "town.needs.welcome." + w[1], ""));
         TownDressLayer.blocked(town.id()).ifPresent(b -> out.add(line(HallDoors.OVERVIEW, "town.needs.hall_" + b.why().id,
                 (b.what().isEmpty() ? "" : b.what() + " ") + b.at().getX() + " " + b.at().getY() + " " + b.at().getZ())));
+        TownDressLayer.rising(town.id()).ifPresent(up -> out.add(line(HallDoors.OVERVIEW, "town.needs.hall_rising", up + "%")));
         if (!bell.isEmpty() && bell.stream().allMatch(OpenTownHallPayload.Check::met)) out.add(line(HallDoors.OVERVIEW, "town.needs.bell", ""));
         if (mood.unrest().equals("protest") || mood.unrest().equals("riot")) out.add(line(HallDoors.MOOD, "town.needs." + mood.unrest(), ""));
         int unpaid = Garrisons.unpaid(p.server, town.id()), ready = Garrisons.ready(p.server, town.id());

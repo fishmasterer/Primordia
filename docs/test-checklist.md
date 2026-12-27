@@ -35,6 +35,23 @@ Weapons for your arms, made of four pieces and put on in the creature editor.
 - [ ] Beat a raid on your tribe, or a rival chief for the first time.
   - **Should happen:** A message says you won a weapon. It is under Yours.
 
+### A championship in the colosseum
+
+Cities have a colosseum outside a gate. Fight four rounds there for a weapon that is on show, or practise for money.
+
+**Set it up:** You by the keeper of a friendly city's colosseum, with a championship open, a hero beside you, claws and money. The ground is made first, which takes a moment.
+
+- [ ] Use the keeper, bet on yourself with + and press Enter.
+  - **Should happen:** The prize, the sides and your hero in gold are shown first. Then you stand on the sand, before a crowd.
+- [ ] Win the round, with God mode if you like.
+  - **Should happen:** Beaten fighters yield and are gone. The sides of the next round are shown.
+- [ ] Win the other three.
+  - **Should happen:** The prize is under Yours in the Shape view, and your bet is paid.
+- [ ] Use the keeper again and press Practise.
+  - **Should happen:** Six come at a time and fight one another too.
+- [ ] Walk out of the gate.
+  - **Should happen:** The practice ends. A message says how many you beat.
+
 ### Rival lords besiege a city
 
 A strong lord besieges an enemy city, takes it, and it belongs to their side.
@@ -910,21 +927,6 @@ Water, dry land, the dark and the sun are hard on a body that isn't made for the
 - [ ] Press Born to land and shut yourself in without a light.
   - **Should happen:** The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.
 
-### A championship
-
-Fight three bouts at your Totem for a weapon that is on show.
-
-**Set it up:** A tribe with a championship open, a body with arms, and a weapon to put on. You stand at your Totem.
-
-- [ ] Use the Totem and press Championship.
-  - **Should happen:** You see the prize, what it teaches, all eight fighters, and whom you meet first.
-- [ ] Press Enter and win the first bout.
-  - **Should happen:** The rival yields and isn't killed. Your health is full again for the next bout.
-- [ ] Win the last bout.
-  - **Should happen:** The prize you saw is under Yours in the Shape view.
-- [ ] Press Start this test again, press Enter and walk out of the ring of fire.
-  - **Should happen:** You have lost, and a message says who won and when the next is.
-
 ### Town sheet
 
 Five numbers for your town, why each moves, and work for idle builders.
@@ -1055,10 +1057,10 @@ The ground is checked before a Town Hall goes down.
 
 Your town from above, for placing, moving and changing buildings.
 
-**Set it up:** A town with full stores. You stand at its Hall.
+**Set it up:** A town with full stores and a finished Town Hall. You stand on its square.
 
-- [ ] Use the Hall, then open Plan.
-  - **Should happen:** The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
+- [ ] Use the little bell house, then open Plan.
+  - **Should happen:** The Town Hall is whole, north of it. The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
 - [ ] Pick a House, then point at free plots.
   - **Should happen:** Plots turn green where it is worth more and red where less. A see-through House shows on the plot.
 - [ ] Click a green plot.

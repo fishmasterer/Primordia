@@ -278,4 +278,38 @@ public final class BossBrainGameTests {
             a.done(apex);
         });
     }
+
+    /** An apex roars once as a fight starts and gives its own warning before each blow; nothing of it sounds like some other animal. */
+    @GameTest(template = "floor", batch = "boss_voice", timeoutTicks = 600)
+    public static void anApexFightsInItsOwnVoice(GameTestHelper helper) {
+        BossStuckGameTests.Arena a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = boss(a, Rank.APEX);
+        boss.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(a.level(), dev.primordia.neoforge.progress.ApexDesigns.JUNGLE));
+        ServerPlayer p = fighter(a, 0, 4);
+        List<String> heard = new ArrayList<>();
+        java.util.function.Consumer<net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition> ear = e -> {
+            if (e.getSound() == null || e.getLevel() != boss.level() || e.getPosition().distanceToSqr(boss.position()) > 1) return;
+            String id = e.getSound().unwrapKey().map(k -> k.location().toString()).orElse("");
+            if (id.startsWith("primordia:apex.") || id.startsWith("primordia:creature.")) heard.add(id);
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition.class, ear);
+        hit(boss, p, 5);
+        int[] tells = {0};
+        boolean[] winding = {false};
+        helper.onEachTick(() -> {
+            if (boss.isWindingUp() && !winding[0]) tells[0]++;
+            winding[0] = boss.isWindingUp();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(tells[0] >= 3, "It has wound up " + tells[0] + " times");
+            String all = String.join(", ", heard);
+            helper.assertTrue(heard.stream().filter("primordia:apex.stalker.roar"::equals).count() == 1, "One roar as it starts: " + all);
+            int roar = heard.indexOf("primordia:apex.stalker.roar");
+            List<String> warnings = heard.stream().filter(s -> s.endsWith(".light") || s.endsWith(".heavy")).toList();
+            helper.assertTrue(warnings.size() == tells[0] && heard.indexOf(warnings.get(0)) > roar, "A warning for each of " + tells[0] + ": " + all);
+            helper.assertTrue(heard.stream().allMatch(s -> s.startsWith("primordia:apex.stalker.") || s.startsWith("primordia:creature.bite")), "Its own voice: " + all);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(ear);
+            a.done(boss);
+        });
+    }
 }
