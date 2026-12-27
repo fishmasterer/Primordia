@@ -282,7 +282,12 @@ public final class DeepGameTests {
             }
         }
         helper.startSequence()
-                .thenWaitUntil(() -> check(helper, maps.values().stream().allMatch(java.util.concurrent.CompletableFuture::isDone), "Waiting for the worlds to be looked over"))
+                .thenWaitUntil(() -> {
+                    // The tests' ticks run as fast as they can, thousands a second, so on a busy machine they'd be used up before the workers are done.
+                    boolean done = maps.values().stream().allMatch(java.util.concurrent.CompletableFuture::isDone);
+                    if (!done) java.util.concurrent.locks.LockSupport.parkNanos(2_000_000);
+                    check(helper, done, "Waiting for the worlds to be looked over");
+                })
                 .thenExecute(() -> {
                     maps.forEach((id, f) -> com.mojang.logging.LogUtils.getLogger().info("Globes: {} is {}% sea", id, Math.round(f.join().seaShare() * 100)));
                     for (String dry : List.of("hush", "fallow")) check(helper, maps.get(dry).join().seaShare() == 0, dry + " has no sea");

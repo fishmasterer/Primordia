@@ -1744,6 +1744,7 @@ public class CreatureEntity extends TamableAnimal {
                 return;
             }
             combat.stun(dev.primordia.core.companion.MoveRules.WALL_STUN_TICKS);
+            brain.kit().crashed(fx, fz);
             playSound(PrimordiaSounds.CHARGE_CRASH.get(), 1.4f, 0.5f);
             playSound(PrimordiaSounds.CLANG.get(), 0.6f, 0.6f);
             if (level() instanceof ServerLevel sl) {
@@ -2026,6 +2027,9 @@ public class CreatureEntity extends TamableAnimal {
     public void roarForTest() { moves.roar(); }
 
     PartMoves partMoves() { return partMoves; }
+
+    /** Sets these moves recharging as if it had just made them, so that a test can watch another. */
+    public void spendMoves(dev.primordia.core.companion.MoveRules.Kind... kinds) { for (var k : kinds) partMoves.spend(k); }
 
     AllyMoves allyMoves() { return allyMoves; }
 
@@ -3040,7 +3044,21 @@ public class CreatureEntity extends TamableAnimal {
     private int fightsAs;
     @Nullable
     private dev.primordia.core.anim.FightStyle.Kit fightKit;
-    private boolean wasSwinging;
+    private boolean wasSwinging, wasDowned;
+    /** Client only: the game time at which it was seen to go down, or 0. */
+    private long fellAt;
+
+    /** Client: this is the body of a creature that is in the level still, and goes over as it does. */
+    public void fallsAs(CreatureEntity was) {
+        fellAt = was.fellAt != 0 ? was.fellAt : level().getGameTime();
+    }
+
+    /** Client: how a troop that is down lies or falls ({@link dev.primordia.core.anim.FightGestures#tumble}), or null for any other creature. */
+    @Nullable
+    public double[] tumble(float pt) {
+        if (squadMarks() == 0) return null;
+        return dev.primordia.core.anim.FightGestures.tumble(getId(), fellAt == 0 ? 1000 : level().getGameTime() - fellAt + pt);
+    }
 
     private void clientAnimationTick() {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
@@ -3064,7 +3082,9 @@ public class CreatureEntity extends TamableAnimal {
             fightsAs = squadMarks();
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
-        animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging);
+        animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
+        if (isDowned() && !wasDowned && tickCount > 2) fellAt = level().getGameTime();
+        wasDowned = isDowned();
         wasSwinging = swinging;
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),

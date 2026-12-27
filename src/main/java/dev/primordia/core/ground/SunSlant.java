@@ -12,7 +12,7 @@ public record SunSlant(double dx, double dz, double alpha) {
     /** The longest a shadow gets: this many blocks for each block of height. */
     public static final double LONGEST = 1.6;
     /** The sun's path leans this much to the south, so that a body seen at noon still has a shape on the ground. */
-    static final double TILT = 0.28;
+    public static final double TILT = 0.28;
     /** How dark: under the sun, under the moon, and with no light from one side. */
     static final double SUN = 0.46, MOON = 0.30, SHADE = 0.24;
     /** The sun or moon gives a shadow a direction once it is this high (the sine of its height), and fully at {@link #HIGH}. */

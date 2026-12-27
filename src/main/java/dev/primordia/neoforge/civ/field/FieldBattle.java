@@ -620,6 +620,7 @@ final class FieldBattle {
         if (settled || !fighting) return;
         settled = true;
         writeDown();
+        for (Fighter f : battle.won() == null ? List.<Fighter>of() : battle.won().fighters()) if (f.up() && bodies.get(f) instanceof CreatureEntity c && c.isAlive()) c.celebrate();
         for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
     }
 

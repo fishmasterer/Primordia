@@ -567,7 +567,7 @@ final class EditorStage {
     /** A skin that is on no creature yet, such as paint half way over: the look with it on. */
     CreatureLooks.Entry wearing(CreatureLooks.Entry look, Img skin) {
         washTexture = upload(WASH, washTexture, skin);
-        return new CreatureLooks.Entry(look.look(), WASH, look.glow(), look.width(), look.height());
+        return new CreatureLooks.Entry(look.look(), WASH, look.glow(), look.width(), look.height(), look.skin());
     }
 
     // ---- drawing helpers ---------------------------------------------------------------------------------------
