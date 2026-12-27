@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.tribe.CampShots;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
@@ -125,19 +126,9 @@ final class TribeShots {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
     }
 
-    private static void tab(Minecraft mc, int tab) {
-        if (!(mc.screen instanceof TotemScreen ts)) {
-            LOG.warn("Tribe shots: the Totem's screen is not open for tab {}", tab);
-            return;
-        }
-        try {
-            var f = TotemScreen.class.getDeclaredField("tab");
-            f.setAccessible(true);
-            f.setInt(ts, tab);
-            ts.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
-        } catch (ReflectiveOperationException e) {
-            LOG.warn("Tribe shots: no tab {}", tab, e);
-        }
+    private static void page(Minecraft mc, CampShots.Page page) {
+        if (mc.screen instanceof CampScreen camp) camp.show(page);
+        else LOG.warn("Tribe shots: the Totem's screen is not open for {}", page);
     }
 
     private static void openTotem(Minecraft mc) {
@@ -242,7 +233,7 @@ final class TribeShots {
         });
         step(100, () -> shot(mc, "04-first-kin-and-a-bare-totem"));
         // ---- a camp: the huts a chief has by the middle of the stage, each on the first spot the game suggests -----
-        for (String kind : List.of("den", "larder", "watch_post", "drum_circle", "rack_spear", "mender", "stand_drum")) {
+        for (String kind : List.of("den", "larder", "watch_post", "drum_circle", "armoury", "mender")) {
             step(20, () -> hut(mc, kind));
             step(140, () -> { });
         }
@@ -286,12 +277,37 @@ final class TribeShots {
             look(mc, totem, 0, 0, 3);
         });
         step(30, () -> openTotem(mc));
-        String[] tabs = {"tribe", "members", "jobs", "huts", "rivals"};
-        for (int i = 0; i < tabs.length; i++) {
-            int t = i;
-            step(30, () -> tab(mc, t));
-            step(30, () -> shot(mc, "1" + t + "-totem-" + tabs[t]));
+        step(10, () -> {
+            mc.getWindow().setWindowed(1708, 960);
+            mc.options.guiScale().set(2);
+            mc.resizeDisplay();
+        });
+        for (CampShots.Page page : CampShots.Page.values()) {
+            String is = page.name().toLowerCase(java.util.Locale.ROOT);
+            step(30, () -> page(mc, page));
+            step(50, () -> shot(mc, "1" + page.ordinal() + "-totem-" + is));
         }
+        // The same at the smallest window, and at dusk.
+        step(10, () -> {
+            mc.getWindow().setWindowed(640, 480);
+            mc.options.guiScale().set(2);
+            mc.resizeDisplay();
+        });
+        for (CampShots.Page page : CampShots.Page.values()) {
+            step(20, () -> page(mc, page));
+            step(40, () -> shot(mc, "1" + page.ordinal() + "-totem-small-" + page.name().toLowerCase(java.util.Locale.ROOT)));
+        }
+        step(10, () -> {
+            mc.getWindow().setWindowed(1708, 960);
+            mc.options.guiScale().set(2);
+            mc.resizeDisplay();
+            cmd(mc, "time set 12700");
+        });
+        for (CampShots.Page page : List.of(CampShots.Page.KIN, CampShots.Page.RIVALS)) {
+            step(40, () -> page(mc, page));
+            step(50, () -> shot(mc, "1" + page.ordinal() + "-totem-dusk-" + page.name().toLowerCase(java.util.Locale.ROOT)));
+        }
+        step(10, () -> cmd(mc, "time set 6000"));
         step(10, () -> mc.setScreen(new ActionWheelScreen()));
         step(40, () -> shot(mc, "15-order-wheel"));
         step(10, () -> {

@@ -178,8 +178,8 @@ final class BattleShots {
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(DevShots.wearing("mouth_beak", "quill_back", "leg_fast")));
         // The hexapods win easily: the first battle is theirs, and the second is lost to them.
         String us = each == CROWD ? "starter" : "hexapod", them = each == CROWD ? "hexapod" : "starter";
-        LOG.info("Shots: {}", Fields.fight(p, FieldLand.MEADOW, FieldForce.sample(Presets.ALL.get(us).apply(UUID.randomUUID()), 0x3F6FD8, Plan.Nature.city(3, 0.8), each, 3),
-                FieldForce.sample(Presets.ALL.get(them).apply(UUID.randomUUID()), 0xC83A32, Plan.Nature.city(3, 0.8), each, 3)));
+        LOG.info("Shots: {}", Fields.fight(p, FieldLand.MEADOW, FieldForce.sample(Presets.ALL.get(us).apply(UUID.randomUUID()), 0x3F6FD8, Plan.Nature.city(3), each, 3),
+                FieldForce.sample(Presets.ALL.get(them).apply(UUID.randomUUID()), 0xC83A32, Plan.Nature.city(3), each, 3)));
     }
 
     /** The battle screen at each size, from the side and above, in the {@link #EACH} ticks of a film. */

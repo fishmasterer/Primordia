@@ -92,9 +92,14 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** Player attachment {@code primordia:tide_pool}: a Spawnling's growth, food, pool and parent. */
+    /**
+     * Player attachment {@code primordia:tide_pool}: a Spawnling's growth, food, pool and parent.
+     * v2 (the size ladder): growing takes 600 in all, not 750, so growth becomes the same step and share of the new steps.
+     */
     public static final Migrations<Dynamic<?>> TIDE_POOL = Versioned.dynamic("tide_pool")
             .step(0, Versioned.introduced())
+            .step(1, d -> d.get("growth").result().isEmpty() ? d // left out at 0
+                    : d.set("growth", d.createInt(dev.primordia.core.tidepool.TidePoolRules.fromOldGrowth(d.get("growth").asInt(0)))))
             .build();
 
     /** World data {@code primordia_work}: building work orders (0.12.0). */
@@ -977,6 +982,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_seas} (Seas): how high the sea stands in each chunk of a planet with one. */
     public static final Migrations<CompoundTag> SEAS = Versioned.nbt("seas")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_kin_stories} (KinStories): the deeds told of each creature, by its id. */
+    public static final Migrations<CompoundTag> KIN_STORIES = Versioned.nbt("kin_stories")
             .step(0, Versioned.introduced())
             .build();
 

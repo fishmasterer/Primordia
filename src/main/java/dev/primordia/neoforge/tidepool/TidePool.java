@@ -425,6 +425,7 @@ public final class TidePool {
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isSpawnling(p) || p.isSpectator() || p.getAbilities().invulnerable) return;
         Mates.tick(p);
+        MouthFirst.tick(p);
         if (p.tickCount % 10 == 0) reviveByTouch(p, 10);
         SpawnlingData d = data(p);
         boolean wet = p.isInWaterOrBubble();

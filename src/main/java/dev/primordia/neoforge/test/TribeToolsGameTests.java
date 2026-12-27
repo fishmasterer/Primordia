@@ -364,6 +364,23 @@ public final class TribeToolsGameTests {
         helper.succeed();
     }
 
+    /** Deeds are told of the kin who did them, come back from the save, and go when they die. */
+    @GameTest(template = "floor", batch = "tribe_tools")
+    public static void kinHaveStories(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new java.util.ArrayList<>();
+        Tribe t = tribe(helper, kin);
+        CreatureEntity c = kin.get(0);
+        for (int i = 0; i < dev.primordia.core.tribe.NamedWeapons.HUNTS; i++) dev.primordia.neoforge.tribe.TribeGoals.forTestsHunted(server, t, c);
+        var story = dev.primordia.neoforge.tribe.KinStories.of(server, c.getUUID());
+        helper.assertTrue(story.deeds().stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.NAMED_WEAPON && !d.about().isEmpty()), "ten hunts are told: " + story);
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinStories.forTestsAgain(server).of(c.getUUID()).equals(story), "the story comes back from the save");
+        c.kill();
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinStories.of(server, c.getUUID()).deeds().isEmpty(), "and is not kept for the dead");
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
     /** Under the alarm a member out of a fighting job takes a weapon too; standing down puts it back. */
     @GameTest(template = "floor", batch = "tribe_tools")
     public static void alarmArmsEveryone(GameTestHelper helper) {

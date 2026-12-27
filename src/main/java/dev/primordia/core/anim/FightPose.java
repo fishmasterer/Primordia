@@ -95,6 +95,12 @@ public record FightPose(double[] of, int key) {
         return new FightPose(out, t < 0.5 ? key : o.key);
     }
 
+    /** Whether so little is left of it that nobody would see it go. */
+    boolean faint() {
+        for (double v : of) if (Math.abs(v) > 0.004) return false;
+        return true;
+    }
+
     /** The same pose by {@code k}, all but how far the body turns and its parts work, which go as far as they must. */
     FightPose bolder(double k) {
         double[] out = of.clone();

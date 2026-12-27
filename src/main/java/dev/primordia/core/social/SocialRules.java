@@ -34,6 +34,21 @@ public final class SocialRules {
     public static final int WISH_TICKS = 120, DISPLAY_COOLDOWN_TICKS = 40;
     /** After a wish is copied, the next comes this much later: time for a teammate to copy it too, and add to it. */
     public static final int TEAM_PAUSE_TICKS = 30;
+    /** It looks you over this long before it shows a mood, and each time you move about meanwhile it takes a little longer, up to the second of these. */
+    public static final int WATCH_TICKS = 30, WATCH_MOST = 70;
+    /** The right answer at the wrong moment (into its song, or as its light sinks) is worth this share. */
+    public static final double OUT_OF_TIME = 0.6;
+    /** How often it is shy when it might wish for something, what it is worth to keep low and still for it, and for how many seconds. A wrong answer always makes it shy. */
+    public static final double SHY_CHANCE = 0.15;
+    public static final int SETTLED = 20, SHY_SECONDS = 2;
+    /** Once answered wrongly it draws back, and this much later shows how it feels about that. */
+    public static final int HURT_PAUSE_TICKS = 40;
+    /** Moving less than this in half a second is keeping still. */
+    public static final double STILL = 0.25;
+
+    /** How far from you it stands, from edge to edge, by its rapport from 0 to 1: far off at first, and within reach at the end. */
+    public static double stands(double share) { return 5 - 4 * Math.max(0, Math.min(1, share)); }
+
     public static final double FOOD_WISH_CHANCE = 0.1, LIKED_WISH_CHANCE = 0.7;
     /** Players in social stance this close start an encounter. */
     public static final double RANGE = 8;

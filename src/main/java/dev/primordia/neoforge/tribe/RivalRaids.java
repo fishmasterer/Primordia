@@ -309,6 +309,7 @@ public final class RivalRaids {
         ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
         switch (outcome) {
             case DEFENDED -> {
+                t.ifPresent(tr -> KinStories.held(server, tr, r.name));
                 t.ifPresent(tr -> dev.primordia.neoforge.weapon.Weapons.win(server, tr.chief(), 1, r.name));
                 // Every raider fell before the Totem, so no hut burned: just what a Warlike one wants to see.
                 if (RivalSavedData.get(server).get(r.rival).filter(x -> x.kind() == dev.primordia.core.tribe.RivalKind.WARLIKE).isPresent()) RivalMeetings.met(server, r.rival);
