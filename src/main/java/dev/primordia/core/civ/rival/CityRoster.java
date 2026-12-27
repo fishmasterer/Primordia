@@ -71,6 +71,11 @@ public record CityRoster(List<Squad> garrison, List<Voice> voices, Optional<City
         return now;
     }
 
+    /** Nobody is hurt for longer than until {@code day}: there is food again. */
+    CityRoster fed(long day) {
+        return withGarrison(garrison.stream().map(s -> s.hurt().stream().anyMatch(d -> d > day) ? s.withHurt(s.hurt().stream().map(d -> Math.min(d, day)).toList()) : s).toList());
+    }
+
     /** Whoever is well again by {@code today} is no longer listed as hurt. */
     CityRoster healed(long today) {
         return withGarrison(garrison.stream().map(s -> SquadRules.healed(s, today)).toList());

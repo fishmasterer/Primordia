@@ -362,7 +362,7 @@
     "ladders_made": 2,
     "ladders_seconds": 60,
     "ram_seconds": 180,
-    "tower_seconds": 300,
+    "tower_seconds": 240,
     "catapult_seconds": 240,
     "camp_range": 32,
     "hit_loses": 0.25,
@@ -378,7 +378,7 @@
     "wall_stone": 800,
     "bombard_seconds": 60,
     "dead": 0.25,
-    "sally": 1.5
+    "sally": 2
   },
   "wounds": {
     "first_level": 6,

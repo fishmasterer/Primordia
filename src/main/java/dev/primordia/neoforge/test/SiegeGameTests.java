@@ -419,7 +419,7 @@ public final class SiegeGameTests {
             Sieges.forTestsStep(f.server, f.city, false);
             helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 1, "It takes as long as at a Workshop");
             int left = SiegeCamp.forTestsLeft(f.p, f.banner, 0);
-            helper.assertTrue(left > VehicleRules.LIGHT_CAMP_TICKS - 100 && left <= VehicleRules.LIGHT_CAMP_TICKS, "Two minutes: " + left);
+            helper.assertTrue(left == VehicleRules.LIGHT_CAMP_TICKS + 20, "Two minutes for nine, and none of it done before the camp stands: " + left);
 
             // Four plots, those being assembled on included.
             for (int i = 0; i < 3; i++) {
@@ -1121,7 +1121,7 @@ public final class SiegeGameTests {
         });
     }
 
-    /** A camp's catapult takes the gate and the walls down while somebody keeps it, and a city that has eaten its last food opens its gates. */
+    /** A camp's catapult takes the gate and the walls down while somebody keeps it, and a city that has eaten its last food grows weaker but opens no gate. */
     @GameTest(template = "floor", batch = "siege_blockade", timeoutTicks = 200)
     public static void aCampWearsACityDown(GameTestHelper helper) {
         Field f = Field.of(helper, 26600);
@@ -1151,9 +1151,76 @@ public final class SiegeGameTests {
             int guards = guards(f);
             Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
             helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - 1, "The weakest fall out first: " + guards(f) + " of " + guards);
-            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
-            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())) && guards(f) == guards - 2, "At the second dawn it opens its gates");
+            for (int i = 0; i < 3; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            long later = WorldClock.day(f.server) + RivalArmies.HEALED;
+            helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - 4 && data.get(f.city).orElseThrow().guards(later) == guards - 4, "It holds out, but nobody gets up without food: " + guards(f) + " of " + guards);
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), false);
+            helper.assertTrue(data.get(f.city).orElseThrow().guards(later) == guards, "Once there is food they do");
             catapult.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** Walls that are worn away break open beside the gate, by night and day alike, and stand again block by block once the siege is over. */
+    @GameTest(template = "floor", batch = "siege_breach", timeoutTicks = 200)
+    public static void wornWallsBreakOpenAndStandAgain(GameTestHelper helper) {
+        Field f = Field.of(helper, 38600);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.banner.offset(2, 0, 2));
+            // A stretch of wall east of the north gate, two thick, with a torch on it and a ditch before it.
+            List<BlockPos> land = BlockPos.betweenClosedStream(f.centre.offset(4, -6, -RING - 12), f.centre.offset(20, 18, -RING + 2)).map(BlockPos::immutable).toList();
+            for (BlockPos b : land) {
+                int up = b.getY() - f.centre.getY(), out = f.centre.getZ() - RING - b.getZ();
+                f.level.setBlockAndUpdate(b, (up <= 0 && !(up == 0 && (out == 3 || out == 4)) ? net.minecraft.world.level.block.Blocks.STONE : up >= 1 && up <= 6 && out >= 0 && out <= 1 ? net.minecraft.world.level.block.Blocks.STONE_BRICKS
+                        : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+            }
+            f.level.setBlockAndUpdate(f.centre.offset(12, 7, -RING), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState());
+            List<BlockState> whole = land.stream().map(f.level::getBlockState).toList();
+            Sieges.forTestsWear(f.server, f.city, 0.99);
+            Sieges.forTestsCamp(f.level, f.city, 1);
+            helper.assertTrue(Sieges.forTestsBreach(f.server, f.city).isEmpty() && land.stream().map(f.level::getBlockState).toList().equals(whole), "Not while anything of them stands");
+            Sieges.forTestsWear(f.server, f.city, 1);
+            Sieges.forTestsCamp(f.level, f.city, 1);
+            BlockPos middle = Sieges.forTestsBreach(f.server, f.city).orElseThrow();
+            helper.assertTrue(middle.equals(f.centre.offset(12, 0, -RING)) || middle.equals(f.centre.offset(-12, 0, -RING)), "Beside the gate before the camp: " + middle);
+            helper.assertTrue(middle.getX() > f.centre.getX(), "On the camp's side, or the east if it is straight before the gate");
+            for (int out = -1; out <= 6; out++) for (int up = 1; up <= 2; up++) helper.assertTrue(f.level.getBlockState(middle.offset(0, up, -out)).isAir(), "A way through, " + out + " out and " + up + " up");
+            helper.assertTrue(!f.level.getBlockState(middle.offset(0, 0, 3 * -1)).isAir(), "Over the ditch");
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsBreach(f.server, f.city).filter(middle::equals).isPresent(), "It is saved");
+            f.night();
+            helper.assertTrue(f.siege().wayIn(), "A way in as an open gate is");
+            f.timeUp();
+            helper.assertTrue(Sieges.forTestsBreach(f.server, f.city).isPresent(), "It stays for the next assault");
+            f.p.teleportTo(middle.getX() + 0.5, middle.getY() + 1, middle.getZ() + 0.5);
+            Sieges.forTestsForget(f.server, f.city);
+            helper.assertTrue(land.stream().map(f.level::getBlockState).toList().equals(whole), "The siege over, every block is as it was");
+            helper.assertTrue(f.level.noCollision(f.p), "Nobody is left in the wall: " + f.p.position());
+            long today = WorldClock.day(f.server);
+            helper.assertTrue(Sieges.forTestsWorn(f.server, f.city, today) == 1 && Math.abs(Sieges.forTestsWorn(f.server, f.city, today + 10) - 0.6) < 1e-9 && Sieges.forTestsWorn(f.server, f.city, today + 25) < 1e-9, "But it is weak for 25 days");
+            for (BlockPos b : land) f.level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** The camp is set up first, then one thing is built after another, and faster with a party there. */
+    @GameTest(template = "floor", batch = "siege_pace", timeoutTicks = 200)
+    public static void moreTroopsBuildFasterOneThingAfterAnother(GameTestHelper helper) {
+        Field f = Field.of(helper, 40600);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.banner);
+            stock(f, 20);
+            helper.assertTrue(SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS) && SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Two orders");
+            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).pace() == 50, "One alone is slow");
+            party(f, 35);
+            Storm.forTestsCamped(f.server, f.city, 0);
+            var view = SiegeCamp.forTestsView(f.p, f.banner);
+            helper.assertTrue(view.pace() == 200 && view.plots().get(0).left() == 2400 + 600 && view.plots().get(1).left() == 2400 + 1200, "36 are twice as fast as 9: " + view.pace() + ", " + view.plots());
+            Storm.forTestsCamped(f.server, f.city, 2400);
+            int first = SiegeCamp.forTestsView(f.p, f.banner).plots().get(0).left();
+            helper.assertTrue(first == 600, "The camp stands: " + first);
             f.done();
             helper.succeed();
         });
@@ -1289,8 +1356,8 @@ public final class SiegeGameTests {
             f.level.setBlockAndUpdate(f.banner, Sieges.WAR_BANNER.get().defaultBlockState());
             at(f, f.banner.offset(2, 0, 2));
             var state = SiegeCamp.forTestsView(f.p, f.banner).state();
-            helper.assertTrue(state.day() == 1 && state.walled() && state.walls() == 100 && state.gate() == 100 && state.food() == Sieges.forTestsFood(f.server, f.city) && state.starve() == state.food() + 2
-                    && state.inside() == guards(f) && state.sally() == 0 && state.most() == 0, "The screen says how it stands: " + state);
+            helper.assertTrue(state.day() == 1 && state.walled() && state.walls() == 100 && state.gate() == 100 && state.food() == Sieges.forTestsFood(f.server, f.city)
+                    && state.inside() == guards(f) && !state.sally() && state.most() == 0, "The screen says how it stands: " + state);
             helper.assertTrue(SiegeCamp.forTestsLift(f.p, f.banner), "Its leader lifts it");
             helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && f.level.getBlockState(f.banner).isAir(), "No siege and no banner");
             var back = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(3), e -> e.getItem().is(Sieges.WAR_BANNER_ITEM.get()));
@@ -1335,16 +1402,16 @@ public final class SiegeGameTests {
         helper.runAfterDelay(5, () -> {
             var data = RivalCityData.get(f.server);
             at(f, f.banner.offset(2, 0, 2));
-            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against somebody without troops");
+            helper.assertTrue(!Sieges.forTestsWouldSally(f.level, f.city), "Not against somebody without troops");
             party(f, 60);
-            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against a strong camp");
+            helper.assertTrue(!Sieges.forTestsWouldSally(f.level, f.city), "Not against a strong camp");
             var few = Armies.of(f.p).orElseThrow();
             Armies.forTestsPut(f.server, few.with(new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.RosterRules.fewer(few.roster().stacks().getFirst(), 59)))));
-            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 1, "But for certain once the troops are gone");
+            helper.assertTrue(Sieges.forTestsWouldSally(f.level, f.city), "But for certain once the troops are gone");
             int home = guards(f);
             UUID army = Sieges.forTestsSally(f.level, f.city).orElseThrow();
             int out = RivalArmies.number(f.server, army);
-            helper.assertTrue(out >= home / 2 && guards(f) == home - out, "All but a few: " + out + " of " + home);
+            helper.assertTrue(out == home && guards(f) == 0, "All of them: " + out + " of " + home);
             RivalArmies.fought(f.server, army, Armies.Outcome.LOST);
             helper.assertTrue(data.get(f.city).orElseThrow().roster().army().orElseThrow().home() && Sieges.on(f.server, f.city).isPresent(), "Beaten, it goes home and the siege goes on");
             RivalArmies.forTestsMove(f.server, army, f.centre.getX(), f.centre.getZ());

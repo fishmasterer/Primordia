@@ -209,6 +209,11 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return withRoster(roster.hurtAtHome(n, until, today));
     }
 
+    /** With whoever hunger laid low on their feet again by {@code day}. */
+    public RivalCity fed(long day) {
+        return withRoster(roster.fed(day));
+    }
+
     public RivalCity withWants(List<String> w, String spec, long day) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
                 guardBonus, lastDefeatDay, w, spec, day, lastDay, met, founded, roster, dwelling);

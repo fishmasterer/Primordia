@@ -1,0 +1,45 @@
+{
+    DataVersion: 3,
+    Sieges: [
+        {
+            Banner: [I; -7690458, -59, 7759656],
+            Bombard: 4800,
+            Builds: [
+                {
+                    By: [I; 1512023491, -1129954188, -1789116601, 115091850],
+                    Design: "v2|Ram|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    Done: 31200L,
+                    Paid: 1b,
+                    Plot: 1,
+                    Work: "ram"
+                }
+            ],
+            Camp: 2400,
+            City: [I; -1407403259, -668841460, 409124120, -1948597483],
+            Declared: 3L,
+            Dim: "minecraft:overworld",
+            Empty: 1,
+            Engines: [],
+            Food: [I; 0, 5],
+            GateEAST: 0.0d,
+            GateNORTH: 0.4d,
+            GateSOUTH: 0.0d,
+            GateWEST: 0.0d,
+            Harbour: [I;],
+            Ladders: [],
+            Led: [I; 1512023491, -1129954188, -1789116601, 115091850],
+            Meter: 0.0d,
+            Nights: 0,
+            OpenEAST: 0b,
+            OpenNORTH: 0b,
+            OpenSOUTH: 0b,
+            OpenWEST: 0b,
+            Phase: "DECLARED",
+            SallyDay: 6L,
+            Seen: -1L,
+            Stood: [I; 4000, 3000],
+            Town: [I; -1292326095, -1129954188, -1789116601, 115091850],
+            Walls: 0.55d
+        }
+    ]
+}
