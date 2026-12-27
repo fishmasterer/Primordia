@@ -53,7 +53,7 @@ final class EditorShots {
         switch (n) {
             case 0 -> { if (at == 1) stage(mc, s, Setting.FOREST, Daylight.DAY); name = "1-shelf"; }
             case 1 -> { if (at == 0) s.forTestsList(Category.WEAPONS); if (at == 1) tile(mc, s, 1); name = "2-weapon-pointed-at"; }
-            case 2 -> { if (at == 0) { s.mouseClicked(8 + 49 + 20, s.height - 22, 0); s.mouseReleased(8 + 49 + 20, s.height - 22, 0); away(mc, s); } name = "3-part-moving"; }
+            case 2 -> { if (at == 0) { s.mouseClicked(tileX(s, 1), s.height - 30, 0); s.mouseReleased(tileX(s, 1), s.height - 30, 0); away(mc, s); } name = "3-part-moving"; }
             case 3 -> { if (at == 0) s.devShow(0, true, -1); name = "4-leg-shape"; }
             case 4 -> { if (at == 0) s.devShow(-1, true, 1); name = "5-vertebra"; }
             case 5 -> { if (at == 0) { s.forTestsBodies(); tile(mc, s, 3); } name = "6-bodies"; }
@@ -111,7 +111,9 @@ final class EditorShots {
     }
 
     /** Points at a tile of the shelf. */
-    private static void tile(Minecraft mc, EditorScreen s, int i) { DevShots.mouse(mc, 8 + i * 49 + 20, s.height - 22); }
+    private static void tile(Minecraft mc, EditorScreen s, int i) { DevShots.mouse(mc, tileX(s, i), s.height - 30); }
+
+    private static int tileX(EditorScreen s, int i) { return 8 + i * (s.height >= 280 ? 61 : 49) + 24; }
 
     private static void away(Minecraft mc, EditorScreen s) { DevShots.mouse(mc, s.width / 2.0, s.height * 0.3); }
 

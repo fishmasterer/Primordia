@@ -1,4 +1,4 @@
-package dev.primordia.neoforge.client.editor;
+package dev.primordia.neoforge.client.ui;
 
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.network.chat.Component;

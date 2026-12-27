@@ -1,5 +1,6 @@
 package dev.primordia.core.genome;
 
+import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.look.Img;
@@ -83,7 +84,7 @@ public final class EditorGeometry {
 
     private static double part(double at, double half) { return half < 1e-9 ? 0 : clamp(at / half, -1, 1); }
 
-    /** Slab test in the box's own axes; the entry distance, or -1 if the ray misses. */
+    /** Hide test in the box's own axes; the entry distance, or -1 if the ray misses. */
     static double intersect(Vec3 origin, Vec3 dir, OrientedBox b) {
         Vec3 d = origin.sub(b.center());
         Vec3[] axes = {b.ax(), b.ay(), b.az()};

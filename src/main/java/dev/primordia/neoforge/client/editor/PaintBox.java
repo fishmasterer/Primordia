@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client.editor;
 
+import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.core.genome.PaintColours;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.gui.GuiGraphics;
@@ -60,7 +61,7 @@ final class PaintBox extends AbstractWidget {
         List<Integer> late = recent.get();
         for (int i = 0; i < palette.length + Math.min(COLS, late.size()); i++) {
             int rgb = i < palette.length ? palette[i] : late.get(i - palette.length), sx = swatchX(i), sy = swatchY(i);
-            g.fill(sx - 1, sy - 1, sx + SW, sy + SW, (rgb & 0xFFFFFF) == colour ? 0xFFFFFFFF : i == over ? Slab.GOLD : 0xFF000000);
+            g.fill(sx - 1, sy - 1, sx + SW, sy + SW, (rgb & 0xFFFFFF) == colour ? 0xFFFFFFFF : i == over ? Hide.GOLD : 0xFF000000);
             g.fill(sx, sy, sx + SW - 1, sy + SW - 1, 0xFF000000 | rgb);
         }
     }

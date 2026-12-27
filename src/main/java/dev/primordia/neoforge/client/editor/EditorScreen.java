@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.client.editor;
 
+import dev.primordia.neoforge.client.ui.Hide;
+import dev.primordia.neoforge.client.ui.ValueSlider;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -148,7 +150,7 @@ public class EditorScreen extends Screen {
     private int cardX, cardY, cardW, cardH;
     /** Where the bar for the light and the view begins. */
     private int viewX;
-    private Slab.Press saveButton;
+    private Hide.Press saveButton;
     /** The name is being typed. */
     private boolean naming;
 
@@ -188,9 +190,9 @@ public class EditorScreen extends Screen {
 
     private static final int EDGE = 8;
 
-    private static Slab.Press word(String key, Runnable run) { return Slab.word(Tidepool.tr(key), run); }
+    private static Hide.Press word(String key, Runnable run) { return Hide.word(Tidepool.tr(key), run); }
 
-    private static Slab.Press button(String key, Runnable run) { return Slab.button(Tidepool.tr(key), run); }
+    private static Hide.Press button(String key, Runnable run) { return Hide.button(Tidepool.tr(key), run); }
 
     @Override
     protected void init() {
@@ -232,7 +234,7 @@ public class EditorScreen extends Screen {
     /** The name, the modes, DNA and Save, and under the name Undo, Redo, Leave and "?". */
     private void buildTop() {
         if (naming) {
-            EditBox name = new Slab.Field(EDGE, 5, 120, Tidepool.tr("editor.name"));
+            EditBox name = new Hide.Field(EDGE, 5, 120, Tidepool.tr("editor.name"));
             name.setMaxLength(GenomeEdits.MAX_NAME);
             name.setValue(nameValue);
             name.setResponder(v -> { nameValue = v; draft = GenomeEdits.withName(draft, v); });
@@ -241,20 +243,20 @@ public class EditorScreen extends Screen {
         } else addRenderableWidget(new NamePlate());
 
         // Build, Paint and Test: in the middle, or at the right when the name needs that room.
-        List<Slab.Press> modes = new ArrayList<>();
+        List<Hide.Press> modes = new ArrayList<>();
         int w = 0;
         for (Mode m : Mode.values()) {
             String key = "editor.mode." + m.name().toLowerCase(Locale.ROOT);
-            var b = word(key, () -> switchMode(m)).on(() -> mode() == m).underlined().tip(Tidepool.tr(key + ".tip"));
+            var b = Hide.tab(Tidepool.tr(key), () -> switchMode(m)).on(() -> mode() == m).tip(Tidepool.tr(key + ".tip"));
             modes.add(b);
-            w += b.getWidth() + 4;
+            w += b.getWidth() + 2;
         }
-        modesW = w + 4;
+        modesW = w - 2;
         modesX = wide ? (width - modesW) / 2 : width - EDGE - modesW;
-        int x = modesX + 4;
+        int x = modesX;
         for (var b : modes) {
-            addRenderableWidget(b.at(x, 5));
-            x += b.getWidth() + 4;
+            addRenderableWidget(b.at(x, -4).tall(mode() == Mode.values()[modes.indexOf(b)] ? 23 : 21)); // hung from the top edge
+            x += b.getWidth() + 2;
         }
 
         int y = 24;
@@ -272,11 +274,11 @@ public class EditorScreen extends Screen {
         var leave = button("editor.leave", this::onClose).at(x, y);
         addRenderableWidget(leave);
         x += leave.getWidth() + 2;
-        if (!pen && paintSlot < 0) addRenderableWidget(Slab.button("?", () -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
+        if (!pen && paintSlot < 0) addRenderableWidget(Hide.button("?", () -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
                 .on(() -> hintsShown() || !hintsSeen).at(x, y).wide(14).tip(Tidepool.tr("editor.hints.tip")));
 
-        saveButton = Slab.gold(saveLabel(), this::save).wide(88);
-        saveButton.at(width - EDGE - 88, wide ? 5 : 24);
+        saveButton = Hide.plaque(saveLabel(), this::save).wide(84).tall(20);
+        saveButton.at(width - EDGE - 84, wide ? 8 : 24);
         saveButton.active = canSave();
         addRenderableWidget(saveButton);
     }
@@ -292,11 +294,11 @@ public class EditorScreen extends Screen {
 
     /** The creature's name, big; a click opens it for typing. */
     private final class NamePlate extends net.minecraft.client.gui.components.AbstractWidget {
-        private final String shown = Tidepool.fit(font, draft.name().isBlank() ? Tidepool.tr("editor.name") : draft.name(), (wide ? Math.min(140, modesRoom()) : EditorScreen.this.width - 150) / 2);
+        private final String shown = fitTitle(draft.name().isBlank() ? Tidepool.tr("editor.name") : draft.name(), (wide ? Math.min(140, modesRoom()) : EditorScreen.this.width - 150) / 2);
 
         NamePlate() {
             super(EDGE, 3, 0, 18, Component.literal(Tidepool.tr("editor.name")));
-            width = font.width(shown) * 2 + 2;
+            width = font.width(Tidepool.title(shown)) * 2 + 2;
             setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.name.tip"))));
         }
 
@@ -310,9 +312,9 @@ public class EditorScreen extends Screen {
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             var ps = g.pose();
             ps.pushPose();
-            ps.translate(getX(), getY() + 1, 0);
+            ps.translate(getX(), getY() + 4, 0); // the title face stands two pixels over its line
             ps.scale(2, 2, 1);
-            g.drawString(font, shown, 0, 0, isHoveredOrFocused() ? 0xFFFFE7A3 : Slab.GOLD, true);
+            g.drawString(font, Tidepool.title(shown), 0, 0, isHoveredOrFocused() ? Hide.GOLD : Hide.CREAM, true);
             ps.popPose();
         }
 
@@ -320,12 +322,19 @@ public class EditorScreen extends Screen {
         protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
 
+    /** As much of a name as fits in the title face. */
+    private String fitTitle(String s, int w) {
+        if (font.width(Tidepool.title(s)) <= w) return s;
+        while (!s.isEmpty() && font.width(Tidepool.title(s + "...")) > w) s = s.substring(0, s.length() - 1);
+        return s + "...";
+    }
+
     /** The room left of the modes when they are in the middle. */
     private int modesRoom() { return width / 2 - 80; }
 
     /** Day, Dusk and Night, the outline, and walking on the spot, at the right just above the shelf. */
     private void buildViewBar() {
-        List<Slab.Press> bar = new ArrayList<>();
+        List<Hide.Press> bar = new ArrayList<>();
         if (paintSlot < 0 && !pen) {
             bar.add(word("editor.walk", () -> walking = !walking).on(() -> walking).tip(Tidepool.tr("editor.walk.tip")));
             bar.add(word("editor.silhouette", this::toggleSilhouette).on(() -> silhouette).tip(Tidepool.tr("editor.silhouette.tip")));
@@ -336,7 +345,7 @@ public class EditorScreen extends Screen {
         viewX = width - EDGE - w;
         int x = viewX;
         for (var b : bar) {
-            addRenderableWidget(b.at(x, shelfY - 19));
+            addRenderableWidget(b.at(x, shelfY - 33));
             x += b.getWidth();
         }
     }
@@ -406,7 +415,7 @@ public class EditorScreen extends Screen {
     private void buildConfirmLeave() {
         int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
         int half = (CONFIRM_W - 16 - 4) / 2, by = y + CONFIRM_H - 26;
-        var keep = Slab.gold(Tidepool.tr("editor.leave.keep"), this::stayEditing).at(x + 8, by).wide(half).tall(18);
+        var keep = Hide.plaque(Tidepool.tr("editor.leave.keep"), this::stayEditing).at(x + 8, by).wide(half).tall(18);
         addRenderableWidget(keep);
         addRenderableWidget(button("editor.leave.discard", this::leave).at(x + 8 + half + 4, by).wide(half).tall(18));
         setInitialFocus(keep);
@@ -417,9 +426,9 @@ public class EditorScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         g.fill(0, 0, width, height, 0x99000000);
         int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
-        Slab.draw(g, x, y, CONFIRM_W, CONFIRM_H, 0xF80F171D);
-        Tidepool.centred(g, font, Tidepool.tr("editor.leave.title"), width / 2, y + 9, Slab.GOLD, false);
-        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.leave.body", draft.name()), CONFIRM_W - 16), width / 2, y + 21, Slab.CREAM, false);
+        Hide.patch(g, x, y, CONFIRM_W, CONFIRM_H);
+        Tidepool.centred(g, font, Tidepool.tr("editor.leave.title"), width / 2, y + 9, Hide.GOLD, false);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.leave.body", draft.name()), CONFIRM_W - 16), width / 2, y + 21, Hide.CREAM, false);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
     }
 
@@ -503,16 +512,16 @@ public class EditorScreen extends Screen {
         int x = EDGE, y = shelfY + 4;
         for (int i = 0; i < 3; i++) {
             final int slot = i;
-            var b = Slab.word(Tidepool.tr(PAINT_KEYS[i]), () -> { if (slot != paintSlot) openPaint(slot); }).on(() -> slot == paintSlot).underlined().at(x + 8, y);
+            var b = Hide.word(Tidepool.tr(PAINT_KEYS[i]), () -> { if (slot != paintSlot) openPaint(slot); }).on(() -> slot == paintSlot).at(x + 8, y);
             addRenderableWidget(b);
             paintX[i] = x;
             x += b.getWidth() + 10;
         }
         String pattern = draft.paint().pattern() == null ? "solid" : draft.paint().pattern();
         x += 4;
-        addRenderableWidget(Slab.button("<", () -> cyclePattern(-1)).at(x, y).wide(12));
-        addRenderableWidget(Slab.button(Tidepool.tr("editor.pattern." + pattern), () -> cyclePattern(1)).at(x + 13, y).wide(64).tip(Tidepool.tr("editor.pattern.tip")));
-        addRenderableWidget(Slab.button(">", () -> cyclePattern(1)).at(x + 78, y).wide(12));
+        addRenderableWidget(Hide.button("<", () -> cyclePattern(-1)).at(x, y).wide(12));
+        addRenderableWidget(Hide.button(Tidepool.tr("editor.pattern." + pattern), () -> cyclePattern(1)).at(x + 13, y).wide(64).tip(Tidepool.tr("editor.pattern.tip")));
+        addRenderableWidget(Hide.button(">", () -> cyclePattern(1)).at(x + 78, y).wide(12));
         x += 94;
         var revert = button("editor.paint.revert", this::revertPaint);
         if (x + revert.getWidth() > width - EDGE) revert.wide(width - EDGE - x);
@@ -529,7 +538,7 @@ public class EditorScreen extends Screen {
         int colour = slotColour(draft.paint(), paintSlot);
         picker = new PaintBox(EDGE, y, PALETTE, () -> recentColours, colour, this::setColour);
         addRenderableWidget(picker);
-        EditBox hex = new Slab.Field(EDGE + PaintBox.SW_X, y + 43, 58, Tidepool.tr("editor.paint.hex"));
+        EditBox hex = new Hide.Field(EDGE + PaintBox.SW_X, y + 43, 58, Tidepool.tr("editor.paint.hex"));
         hex.setMaxLength(7);
         hex.setValue(hexOf(colour));
         hex.setResponder(v -> {
@@ -888,11 +897,12 @@ public class EditorScreen extends Screen {
             if (query.isEmpty() ? group == dev.primordia.core.part.PartCategories.Group.BODY : b.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) tiles.add(Shelf.Tile.of(b));
         for (var line : dev.primordia.core.part.PartTiers.lines(parts)) tiles.add(Shelf.Tile.of(line));
         var place = PLACES.computeIfAbsent(query.isEmpty() ? groups ? group.name() : "swim" : "", k -> new Shelf.Place());
-        int y = shelfY + 24;
+        int y = shelfY + 7;
         noMatch = tiles.isEmpty();
         shelf = new Shelf(EDGE, y, width - 2 * EDGE, height - (padHints ? 13 : 0) - 5 - y, tiles, this::usable, dev.primordia.core.part.HomeBodies.body(draft), () -> draft, thumbs, place,
                 padHints && !padTools, new Shelf.Host() {
                     @Override public void add(PartDefinition def) { addFromList(def); }
+                    @Override public String name(PartDefinition def) { return shortName(def.id()); }
                     @Override public void wear(Shelf.Body body) { wearBody(body.id()); }
                     @Override public void carry(PartDefinition def, double mx, double my) { carryFromList(def, mx, my); }
                     @Override public void dropCarry() { carried = null; }
@@ -903,23 +913,31 @@ public class EditorScreen extends Screen {
     /** The parts found when the shelf was last filled: finding one more fills it again. */
     private java.util.Set<String> unlockedShown = java.util.Set.of();
 
+    /** A part's name on its tile, where the tab says what kind of part it is and the notches which tier: "Fangs", not "Mouth fangs II". */
+    private static String shortName(String id) {
+        String base = dev.primordia.core.part.PartTiers.baseOf(id), key = base.substring(base.indexOf(':') + 1);
+        for (String kind : new String[]{"mouth_", "eyes_", "leg_", "arm_", "detail_", "ears_", "head_", "body_", "torso_"})
+            if (key.startsWith(kind)) return capitalised(key.substring(kind.length()).replace('_', ' '));
+        return prettyName(base);
+    }
+
     /** Nothing on the shelf is called what was searched for. */
     private boolean noMatch;
 
     private void buildTabs(java.util.Map<dev.primordia.core.part.PartCategories.Group, List<PartDefinition>> in, int parts, boolean open) {
         int names = 0, box = wide ? 104 : 84, x = EDGE, room = width - 2 * EDGE - box - 6;
-        for (var g : in.keySet()) names += font.width(Tidepool.tr(g.key())) + 24;
+        for (var g : in.keySet()) names += font.width(Tidepool.tr(g.key())) + 18;
         boolean named = names <= room;
         for (var e : in.entrySet()) {
             var g = e.getKey();
             String name = Tidepool.tr(g.key());
-            int w = named ? font.width(name) + 24 : Math.min(30, room / in.size());
+            int w = named ? font.width(name) + 16 : Math.min(30, room / in.size() - 2);
             PartDefinition sample = e.getValue().stream().filter(this::usable).findFirst().orElse(e.getValue().isEmpty() ? null : e.getValue().get(0));
             if (g == dev.primordia.core.part.PartCategories.Group.BODY) sample = null; // the classic body itself
-            addRenderableWidget(new Shelf.Tab(x, shelfY + 3, w, name, sample, named, open && g == group, () -> draft, thumbs, () -> openGroup(g)));
-            x += w;
+            addRenderableWidget(new Shelf.Tab(x, shelfY - Hide.TAB, w, name, sample, named, open && g == group, () -> draft, thumbs, () -> openGroup(g)));
+            x += w + 2;
         }
-        searchBox = new Slab.Field(width - EDGE - box, shelfY + 4, box, Tidepool.tr("editor.search")).hint(Tidepool.tr("editor.search_all", parts));
+        searchBox = new Hide.Field(width - EDGE - box, shelfY - Hide.TAB, box, Tidepool.tr("editor.search")).hint(Tidepool.tr("editor.search_all", parts));
         searchBox.setMaxLength(32);
         searchBox.setValue(search);
         searchBox.setResponder(v -> {
@@ -993,23 +1011,23 @@ public class EditorScreen extends Screen {
     private void buildTools() {
         if (selected >= draft.parts().size()) selected = draft.parts().size() - 1;
         if (selected >= 0 && isBody(selected)) selected = -1; // a sculpted body is the body, not a part on it
-        cardW = width >= 640 ? 232 : 150;
+        cardW = width >= 640 ? 232 : 158;
         cardX = width - EDGE - cardW;
-        cardY = wide ? 25 : 42;
-        rowX = cardX + 4;
-        rowY = cardY + 15;
+        cardY = wide ? 34 : 47;
+        rowX = cardX + 7;
+        rowY = cardY + 18;
         int first = children().size();
         if (vertebra >= 0) vertebraTools();
         else if (selected >= 0) partTools();
         else bodyTools();
-        cardH = rowY - cardY + (rowX > cardX + 4 ? 18 : 3);
+        cardH = rowY - cardY + (rowX > cardX + 7 ? 21 : 7);
         toolsFrom = first;
         if (children().stream().skip(first).anyMatch(c -> c instanceof ValueSlider)) return;
         // Nothing but words: the card is only as wide as they are.
-        int right = cardX + font.width(cardTitle()) + (selected >= 0 || vertebra >= 0 ? 50 : 12);
-        for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 15) right = Math.max(right, b.getX() + b.getWidth() + 4);
+        int right = cardX + font.width(Tidepool.title(cardTitle())) + (selected >= 0 || vertebra >= 0 ? 54 : 16);
+        for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 18) right = Math.max(right, b.getX() + b.getWidth() + 7);
         int spare = Math.max(0, cardX + cardW - right);
-        for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 15) b.setX(b.getX() + spare);
+        for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 18) b.setX(b.getX() + spare);
         cardX += spare;
         cardW -= spare;
     }
@@ -1019,13 +1037,13 @@ public class EditorScreen extends Screen {
 
     /** The row under the last one. */
     private void nextRow() {
-        if (rowX == cardX + 4) return;
-        rowX = cardX + 4;
+        if (rowX == cardX + 7) return;
+        rowX = cardX + 7;
         rowY += 16;
     }
 
-    private void onCard(Slab.Press b) {
-        if (rowX + b.getWidth() > cardX + cardW - 2) nextRow();
+    private void onCard(Hide.Press b) {
+        if (rowX + b.getWidth() > cardX + cardW - 6) nextRow();
         addRenderableWidget(b.at(rowX, rowY));
         rowX += b.getWidth();
     }
@@ -1041,15 +1059,15 @@ public class EditorScreen extends Screen {
     }
 
     private void cardButton(String label, String tip, Runnable run) {
-        var b = Slab.button(label, run).tip(tip);
+        var b = Hide.button(label, run).tip(tip);
         if (b.getWidth() > cardW - 8) b.wide(cardW - 8);
         onCard(b);
         rowX += 2;
     }
 
-    private Slab.Slide slide(String key, double min, double max, double now, java.util.function.DoubleFunction<String> format, java.util.function.DoubleConsumer onChange) {
+    private Hide.Slide slide(String key, double min, double max, double now, java.util.function.DoubleFunction<String> format, java.util.function.DoubleConsumer onChange) {
         nextRow();
-        var s = new Slab.Slide(cardX + EDGE, rowY + 1, cardW - 2 * EDGE, Tidepool.tr(key), min, max, now, format, onChange);
+        var s = new Hide.Slide(cardX + EDGE, rowY + 1, cardW - 2 * EDGE, Tidepool.tr(key), min, max, now, format, onChange);
         addRenderableWidget(s);
         rowY += 18;
         return s;
@@ -1057,10 +1075,10 @@ public class EditorScreen extends Screen {
 
     /** Arrows either side of the card's title, to step through the parts or vertebrae, and one to go back to the body. */
     private void titleArrows(Runnable prev, Runnable next) {
-        int x = cardX + cardW - 4;
-        addRenderableWidget(Slab.word("x", () -> { selectBody(); rebuildWidgets(); }).tip(Tidepool.tr("editor.tool.body.tip")).at(x -= 12, cardY + 1).wide(12));
-        addRenderableWidget(Slab.word(">", next).at(x -= 12, cardY + 1).wide(12));
-        addRenderableWidget(Slab.word("<", prev).at(x - 12, cardY + 1).wide(12));
+        int x = cardX + cardW - 6;
+        addRenderableWidget(Hide.word("x", () -> { selectBody(); rebuildWidgets(); }).tip(Tidepool.tr("editor.tool.body.tip")).at(x -= 12, cardY + 5).wide(12));
+        addRenderableWidget(Hide.word(">", next).at(x -= 12, cardY + 5).wide(12));
+        addRenderableWidget(Hide.word("<", prev).at(x - 12, cardY + 5).wide(12));
     }
 
     /** What the card is about: the part, the vertebra, or the body. */
@@ -1507,18 +1525,17 @@ public class EditorScreen extends Screen {
 
     // ---- drawing -----------------------------------------------------------------------------------------
 
-    /** The creature in its country, its handles, and the slabs the controls sit on. */
+    /** The creature in its country, its handles, and the hide the controls sit on. */
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderPreview(g);
         if (confirmLeave) return;
         if (!pen && paintSlot < 0) renderHandles(g, mouseX, mouseY);
-        // The shelf runs off the screen's edges; everything else sits on a slab of its own.
-        g.fill(0, shelfY, width, height, 0xD80F171D);
-        g.fill(0, shelfY, width, shelfY + 1, 0x40FFFFFF);
-        Slab.draw(g, modesX, 3, modesW, 19, Slab.DARK);
-        Slab.draw(g, viewX - 2, shelfY - 20, width - EDGE + 2 - viewX + 2, 16, Slab.DARK);
-        if (cardH > 0) Slab.draw(g, cardX, cardY, cardW, cardH, Slab.DARK);
+        // The shelf runs off the screen's edges; everything else has a piece of hide of its own.
+        Hide.band(g, shelfY, width, height);
+        Hide.strip(g, viewX - 2, shelfY - 34, width - EDGE + 4 - viewX, 16);
+        if (cardH > 0) Hide.patch(g, cardX, cardY, cardW, cardH);
+        Hide.cords(g, saveButton.getX(), wide ? 0 : 17, saveButton.getY(), saveButton.getWidth());
     }
 
     @Override
@@ -1535,7 +1552,7 @@ public class EditorScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         pendingTip = null;
         renderDna(g, mouseX, mouseY);
-        if (cardH > 0) g.drawString(font, Tidepool.fit(font, cardTitle(), cardW - (vertebra >= 0 || selected >= 0 ? 50 : 10)), cardX + EDGE, cardY + 4, Slab.GOLD, true);
+        if (cardH > 0) g.drawString(font, Tidepool.title(fitTitle(cardTitle(), cardW - (vertebra >= 0 || selected >= 0 ? 54 : 14))), cardX + EDGE, cardY + 8, Hide.CREAM, true);
         if (paintSlot >= 0) {
             int[] now = {draft.paint().base(), draft.paint().accent(), draft.paint().detail()};
             for (int i = 0; i < 3; i++) {
@@ -1543,14 +1560,14 @@ public class EditorScreen extends Screen {
                 g.fill(paintX[i] + 1, shelfY + 7, paintX[i] + 8, shelfY + 14, 0xFF000000 | now[i]);
             }
         } else if (pen) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.pen.hint") + "   " + Tidepool.tr("editor.pen.hint_moves"), width - 2 * EDGE), EDGE, shelfY + 26, Slab.DIM, false);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.pen.hint") + "   " + Tidepool.tr("editor.pen.hint_moves"), width - 2 * EDGE), EDGE, shelfY + 26, Hide.DIM, false);
         } else {
-            if (noMatch) g.drawString(font, Tidepool.tr("editor.no_match"), EDGE, shelfY + 30, Slab.DIM, false);
+            if (noMatch) g.drawString(font, Tidepool.tr("editor.no_match"), EDGE, shelfY + 24, Hide.DIM, false);
             renderPlays(g, mouseX, mouseY);
         }
         String line = restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS ? Tidepool.tr("editor.restored")
                 : draft.parts().isEmpty() ? Tidepool.tr("editor.add_hint") : null;
-        if (line != null) Tidepool.centred(g, font, Tidepool.fit(font, line, width - 2 * EDGE), width / 2, shelfY - 34, Slab.TEAL, true);
+        if (line != null) Tidepool.centred(g, font, Tidepool.fit(font, line, width - 2 * EDGE), width / 2, shelfY - 46, Hide.TEAL, true);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         if (paintSlot < 0 && !pen) {
@@ -1571,20 +1588,20 @@ public class EditorScreen extends Screen {
         int w = hintsWidth(), lh = 10;
         List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
         for (String k : HINTS) lines.addAll(font.split(Component.literal("- " + Tidepool.tr(k)), w - 12));
-        int h = lines.size() * lh + 10, x = EDGE, y = Math.max(42, shelfY - 6 - h);
-        Slab.draw(g, x, y, w, h, 0xF40F171D);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 6, y + 6 + i * lh, Slab.CREAM, false);
+        int h = lines.size() * lh + 10, x = EDGE, y = Math.max(42, shelfY - 18 - h);
+        Hide.patch(g, x, y, w, h);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 6, y + 6 + i * lh, Hide.CREAM, false);
     }
 
     /** The DNA you have, left of Save. */
     private void renderDna(GuiGraphics g, int mouseX, int mouseY) {
         String text = making() ? Tidepool.tr("editor.dna_free") : Tidepool.tr("editor.dna", ClientState.dna());
-        int y = saveButton.getY(), right = saveButton.getX() - 6;
+        int y = saveButton.getY() + 3, right = saveButton.getX() - 6;
         if (!wide && making()) return; // no room, and nothing to pay
         int w = font.width(text) + 12, x = right - w;
-        Slab.draw(g, x - 3, y, w + 5, 14, Slab.DARK);
+        Hide.strip(g, x - 3, y, w + 5, 14);
         Tidepool.icon(g, "dna", x, y + 2);
-        g.drawString(font, text, x + 12, y + 3, cachedCost > ClientState.dna() ? Slab.BAD : Slab.TEAL, true);
+        g.drawString(font, text, x + 12, y + 3, cachedCost > ClientState.dna() ? Hide.BAD : Hide.TEAL, true);
         if (!making() && mouseX >= x && mouseX < right && mouseY >= y && mouseY < y + 14)
             pendingTip = Tidepool.tr("editor.dna.tip", ClientState.dna(), Math.max(0, cachedCost), Math.max(0, -cachedCost));
         else if (saveButton.isHovered() && making()) pendingTip = Tidepool.tr("editor.species_free", dev.primordia.core.voyage.SpeciesMaking.MADE);
@@ -1636,35 +1653,41 @@ public class EditorScreen extends Screen {
         List<Plays.Row> rows = Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody());
         int cap = ClientState.context().complexityCap(), used = is.profile().complexity();
         List<Chip> chips = wide ? chips(was, is) : List.of();
-        int x = EDGE, y = 42, w = wide ? 164 : 52, rh = 11;
+        int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 13 : 11;
         int lines = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).row() + 1;
-        int full = 5 + rows.size() * rh + rh + lines * 13;
-        while (lines > 0 && y + full > shelfY - (hintsShown() ? 0 : 6)) { lines--; full -= 13; }
-        Slab.draw(g, x, y, w, full, Slab.DARK);
-        int ry = y + 4;
+        int full = (wide ? 11 : 8) + rows.size() * rh + rh + lines * 13;
+        while (lines > 0 && y + full > shelfY - 18) { lines--; full -= 13; }
+        Hide.patch(g, x, y, w, full);
+        int ry = y + (wide ? 8 : 6);
         int[] stats = {0, 2, 1, 4, 5};
         for (int i = 0; i < rows.size(); i++, ry += rh) {
             var r = rows.get(i);
-            if (r.change() != 0) g.fill(x + 1, ry - 2, x + w - 1, ry + 9, r.change() > 0 ? 0x304FA060 : 0x30B04040);
-            if (wide) r.draw(g, font, x + 4, ry, x + w - 3);
+            if (r.change() != 0) g.fill(x + 6, ry - 2, x + w - 6, ry + rh - 2, r.change() > 0 ? 0x304FA060 : 0x30B04040);
+            if (wide) r.drawBig(g, font, x + 6, ry, w - 13, 24);
             else {
-                Tidepool.icon(g, r.icon(), x + 3, ry - 1);
-                if (i < 5) g.drawString(font, r.number().isEmpty() ? "-" : r.number(), x + 15, ry, r.colour(), false);
+                Tidepool.icon(g, r.icon(), x + 6, ry - 1);
+                if (i < 5) g.drawString(font, r.number().isEmpty() ? "-" : r.number(), x + 18, ry, r.colour(), false);
             }
             if (over(mouseX, mouseY, x, ry - 2, w, rh))
                 pendingTip = r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
                         + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "") : "");
         }
         // How much body this level can hold.
-        Tidepool.icon(g, "complexity", x + (wide ? 4 : 3), ry - 1);
-        g.drawString(font, wide ? Tidepool.tr("editor.plays.complexity", used, cap) : used + "/" + cap, x + (wide ? 16 : 13), ry, used > cap ? Slab.BAD : wide ? Slab.DIM : Slab.CREAM, false);
+        if (wide) {
+            var big = Tidepool.title(String.valueOf(used));
+            g.drawString(font, big, x + 30 - font.width(big), ry, used > cap ? Hide.BAD : Hide.CREAM, true);
+            g.drawString(font, Tidepool.tr("editor.plays.label.complexity", cap), x + 35, ry, used > cap ? Hide.BAD : Hide.CREAM, true);
+        } else {
+            Tidepool.icon(g, "complexity", x + 6, ry - 1);
+            g.drawString(font, Tidepool.fit(font, used + "/" + cap, w - 22), x + 18, ry, used > cap ? Hide.BAD : Hide.CREAM, false);
+        }
         if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", used, cap) + "\n" + work(is.of());
         ry += rh;
         for (Chip c : chips) {
             if (c.row() >= lines) continue;
-            int cx = x + 4 + c.x(), cy = ry + c.row() * 13;
-            Slab.fill(g, cx, cy, c.w(), 12, c.change() > 0 ? 0xE0275038 : c.change() < 0 ? 0xE0502A2A : Slab.BUTTON);
-            g.drawString(font, c.text(), cx + 4, cy + 2, c.change() > 0 ? Slab.GOOD : c.change() < 0 ? Slab.BAD : Slab.CREAM, false);
+            int cx = x + 7 + c.x(), cy = ry + c.row() * 13;
+            Hide.strip(g, cx, cy, c.w(), 12);
+            g.drawString(font, c.text(), cx + 4, cy + 2, c.change() > 0 ? Hide.GOOD : c.change() < 0 ? Hide.BAD : Hide.CREAM, false);
             if (!c.tip().isEmpty() && over(mouseX, mouseY, cx, cy, c.w(), 12)) pendingTip = c.tip();
         }
         playsH = full;
@@ -1693,7 +1716,7 @@ public class EditorScreen extends Screen {
             int change = Integer.parseInt(c[2]);
             String text = (change > 0 ? "+ " : change < 0 ? "\u2212 " : "") + c[0];
             int w = font.width(text) + 8;
-            if (x > 0 && x + w > 156) { x = 0; row++; }
+            if (x > 0 && x + w > 150) { x = 0; row++; }
             out.add(new Chip(text, c[1], change, x, row, w));
             x += w + 2;
         }
@@ -1735,17 +1758,17 @@ public class EditorScreen extends Screen {
             lines.add(Tidepool.tr("editor.plays.adds_complexity", part.complexity()));
         }
         // Beside the panel, or under it where there is room for that.
-        boolean beside = wide && 42 + playsH > shelfY - 60 && viewX - 6 - (EDGE + playsW + 4) >= 120;
+        boolean beside = wide && 42 + playsH > shelfY - 72 && viewX - 6 - (EDGE + playsW + 4) >= 120;
         int x = beside ? EDGE + playsW + 4 : EDGE, w = beside ? Math.min(210, viewX - 6 - x) : wide ? 210 : width - 2 * EDGE;
         List<net.minecraft.util.FormattedCharSequence> text = new ArrayList<>();
-        for (String l : lines) text.addAll(font.split(Component.literal(l), w - 12));
-        int h = 16 + (rows.size() + text.size()) * 10, y = shelfY - 5 - h;
-        Slab.draw(g, x, y, w, h, 0xF00F171D);
-        g.drawString(font, Tidepool.fit(font, title, w - 16 - font.width(cost)), x + 6, y + 4, Slab.GOLD, true);
-        g.drawString(font, cost, x + w - 6 - font.width(cost), y + 4, Slab.TEAL, true);
-        y += 15;
-        for (var r : rows) { r.draw(g, font, x + 6, y, x + w - 6); y += 10; }
-        for (var l : text) { g.drawString(font, l, x + 6, y, Slab.CREAM, false); y += 10; }
+        for (String l : lines) text.addAll(font.split(Component.literal(l), w - 18));
+        int h = 26 + (rows.size() + text.size()) * 10, y = shelfY - 18 - h;
+        Hide.patch(g, x, y, w, h);
+        g.drawString(font, Tidepool.fit(font, title, w - 24 - font.width(cost)), x + 9, y + 8, Hide.GOLD, true);
+        g.drawString(font, cost, x + w - 9 - font.width(cost), y + 8, Hide.TEAL, true);
+        y += 20;
+        for (var r : rows) { r.draw(g, font, x + 9, y, x + w - 9); y += 10; }
+        for (var l : text) { g.drawString(font, l, x + 9, y, Hide.CREAM, false); y += 10; }
     }
 
     private static final String[] STAT_NAMES = {"health", "speed", "attack", "armour", "senses", "jump"};
@@ -1789,16 +1812,16 @@ public class EditorScreen extends Screen {
         }
         String label = list.size() == 1 ? Tidepool.tr("editor.problem") : Tidepool.tr("editor.problems", list.size());
         int w = Math.min(width - 2 * EDGE, 300);
-        problemsButton = Slab.button(label, () -> { showProblems = !showProblems; rebuildWidgets(); });
+        problemsButton = Hide.button(label, () -> { showProblems = !showProblems; rebuildWidgets(); });
         // Left of the light and the view, in the middle if they leave room for it there.
         problemsButton.setX(Math.max(EDGE, Math.min((width - problemsButton.getWidth()) / 2, viewX - 6 - problemsButton.getWidth())));
-        problemsButton.setY(shelfY - 19);
+        problemsButton.setY(shelfY - 33);
         addRenderableWidget(problemsButton);
         if (!showProblems) return;
-        int rows = Math.min(list.size(), 5), y = shelfY - 23 - rows * 15;
+        int rows = Math.min(list.size(), 5), y = shelfY - 37 - rows * 15;
         for (int i = 0; i < rows; i++) {
             var v = list.get(i);
-            addRenderableWidget(Slab.button(readable(v.message()), () -> {
+            addRenderableWidget(Hide.button(readable(v.message()), () -> {
                         showProblems = false;
                         if (v.part() >= 0 && v.part() < draft.parts().size()) { selected = v.part(); vertebra = -1; tool = ""; }
                         rebuildWidgets();
@@ -1898,7 +1921,7 @@ public class EditorScreen extends Screen {
 
         // Between the panels, where they leave little else.
         boolean tight = width < 640 && !pen && paintSlot < 0 && !confirmLeave && cardH > 0;
-        int cx = tight ? (EDGE + (wide ? 164 : 52) + width - EDGE - 150) / 2 : (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
+        int cx = tight ? (EDGE + (wide ? 164 : 60) + width - EDGE - 150) / 2 : (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, Math.max(rig.bodyHeight() + draft.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
         if (pen) size *= 2.2;
         float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.74 / size) * zoom;
@@ -2291,7 +2314,7 @@ public class EditorScreen extends Screen {
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
         if (note != null && Util.getMillis() < noteUntil) {
             int alpha = (int) Math.max(16, Math.min(255, (noteUntil - Util.getMillis()) * 255 / 600));
-            g.drawCenteredString(font, note, width / 2, shelfY - 46, alpha << 24 | 0xFFE0A0);
+            g.drawCenteredString(font, note, width / 2, shelfY - 58, alpha << 24 | 0xFFE0A0);
         }
         if (view == null || trying) return;
         double mx = mouseNow()[0], my = mouseNow()[1];
@@ -2826,7 +2849,7 @@ public class EditorScreen extends Screen {
         int x = EDGE;
         for (Component c : padKeys) {
             if (x + font.width(c) > width - EDGE) break;
-            g.drawString(font, c, x, height - 11, Slab.CREAM, false);
+            g.drawString(font, c, x, height - 11, Hide.CREAM, false);
             x += font.width(c) + 10;
         }
     }

@@ -1,8 +1,8 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.neoforge.client.ui.ValueSlider;
 import dev.primordia.core.civ.Anthem;
 import dev.primordia.neoforge.PrimordiaClientConfig;
-import dev.primordia.neoforge.client.editor.ValueSlider;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;

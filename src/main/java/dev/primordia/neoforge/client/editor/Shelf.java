@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client.editor;
 
+import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartTiers;
@@ -41,6 +42,7 @@ final class Shelf extends AbstractWidget {
     /** What the editor hears from the shelf. */
     interface Host {
         void add(PartDefinition def);
+        String name(PartDefinition def);
         void wear(Body body);
         /** The mouse is carrying {@code def} at (mx, my); the editor takes it once it's over the creature. */
         void carry(PartDefinition def, double mx, double my);
@@ -54,7 +56,7 @@ final class Shelf extends AbstractWidget {
         int cursor;
     }
 
-    private static final int GAP = 3, TIER_W = 9;
+    private static final int GAP = 3, TIER_W = 11;
     /** The tier picked for a part with several, by its tier I id, kept while the game runs. */
     private static final Map<String, Integer> PICKED = new HashMap<>();
 
@@ -84,9 +86,12 @@ final class Shelf extends AbstractWidget {
         this.place = place;
         this.pad = pad;
         this.host = host;
-        tileW = Math.min(46, h);
+        tileW = h >= NAMED ? 58 : 46;
         clamp();
     }
+
+    /** Tiles at least this tall also have the part's name. */
+    static final int NAMED = 60;
 
     private int stride() { return tileW + GAP; }
 
@@ -180,38 +185,46 @@ final class Shelf extends AbstractWidget {
             PartDefinition d = t.line() == null ? null : chosen(t);
             boolean ok = d == null ? !t.body().locked() : usable.test(d), on = d == null && java.util.Objects.equals(t.body().id(), worn);
             boolean up = i == hot || d != null && d == pressed;
-            if (up) y -= 3;
-            Slab.draw(g, x, y, tileW, height, up ? Slab.RAISED : Slab.TILE);
-            if (up || on) Slab.edge(g, x, y, tileW, height, up ? Slab.GOLD : Slab.TEAL);
-            int foot = 11, room = height - foot, cx = x + tileW / 2, cy = y + 1 + room / 2;
+            Hide.hollow(g, x, y, tileW, height, false, up || on);
+            int foot = height >= NAMED ? 21 : 11, room = height - foot, cx = x + tileW / 2, cy = y + 1 + room / 2;
             if (d != null) thumbs.draw(g, d, body, cx, cy, Math.min(tileW, room) - 4);
             else thumbs.drawBody(g, t.body().id(), body, cx, cy, Math.min(tileW, room) + 4); // measured corner to corner, so it fills the tile
-            if (!ok) Slab.fill(g, x, y, tileW, height, 0xA0121A20);
-            int ty = y + height - 11;
-            if (!ok) Tidepool.icon(g, "lock", cx - 4, ty);
-            else if (d != null) {
+            if (!ok) {
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200); // the picture has depth of its own
+                g.fill(x + 2, y + 2, x + tileW - 2, y + height - 2, 0xA8241510);
+            }
+            int ty = y + height - 12;
+            if (foot > 11 && d != null) {
+                String name = Tidepool.fit(font, host.name(d), tileW - 6);
+                g.drawString(font, name, cx - font.width(name) / 2, ty - 9, ok ? Hide.CREAM : Hide.DIM, true);
+            }
+            if (!ok) {
+                Tidepool.icon(g, "lock", cx - 4, ty);
+                g.pose().popPose();
+            } else if (d != null) {
                 String c = String.valueOf(d.cost());
                 int w = font.width(c) + 11;
                 Tidepool.icon(g, "dna", cx - w / 2, ty);
-                g.drawString(font, c, cx - w / 2 + 11, ty + 1, Slab.TEAL, true);
+                g.drawString(font, c, cx - w / 2 + 11, ty + 1, Hide.TEAL, true);
             } else {
                 String name = Tidepool.fit(font, t.body().name(), tileW - 2);
-                g.drawString(font, name, cx - font.width(name) / 2, ty + 1, on ? Slab.TEAL : Slab.DIM, true);
+                g.drawString(font, name, cx - font.width(name) / 2, ty + 1, on ? Hide.GOLD : Hide.DIM, true);
             }
             if (d != null && t.line().size() > 1) for (int k = 0; k < t.line().size(); k++) {
                 PartDefinition tier = t.line().get(k);
                 int tx = x + 3 + k * TIER_W;
                 boolean picked = tier == d, over = !carrying && !pad && tierAt(mouseX, mouseY) == tier;
                 if (picked || over) g.fill(tx, y + 2, tx + TIER_W - 1, y + 11, picked ? 0xC0000000 : 0x60000000);
-                String s = String.valueOf(PartTiers.tierOf(tier.id()));
-                g.drawString(font, s, tx + (TIER_W - font.width(s)) / 2, y + 3, picked ? Slab.GOLD : usable.test(tier) ? Slab.CREAM : Slab.FAINT, true);
+                int n = PartTiers.tierOf(tier.id());
+                Hide.notches(g, tx + (TIER_W - 1 - n * 3 + 2) / 2, y + 3, n, picked ? Hide.GOLD : usable.test(tier) ? Hide.CREAM : Hide.FAINT);
             }
         }
         g.disableScissor();
         if (maxScroll() > 0) {
             int full = tiles.size() * stride(), knob = Math.max(16, width * width / full), x = getX() + (int) ((width - knob) * place.scroll / maxScroll());
-            g.fill(getX(), getY() + height + 2, getX() + width, getY() + height + 3, 0x40FFFFFF);
-            g.fill(x, getY() + height + 2, x + knob, getY() + height + 3, Slab.DIM);
+            g.fill(getX(), getY() + height + 2, getX() + width, getY() + height + 3, 0x80000000);
+            g.fill(x, getY() + height + 2, x + knob, getY() + height + 3, Hide.DIM);
         }
     }
 
@@ -279,16 +292,18 @@ final class Shelf extends AbstractWidget {
         out.add(NarratedElementType.TITLE, getMessage());
     }
 
-    /** A group's tab over the shelf: a picture of something in it, and its name when there is room for all of them. */
+    /** A group's tab over the shelf: its name, or a picture of something in it when there is no room for all the names. */
     static final class Tab extends AbstractWidget {
         private final PartDefinition sample;
         private final boolean named, on;
         private final Supplier<Genome> creature;
         private final PartThumbs thumbs;
         private final Runnable open;
+        private final Hide.Press face;
 
         Tab(int x, int y, int w, String name, PartDefinition sample, boolean named, boolean on, Supplier<Genome> creature, PartThumbs thumbs, Runnable open) {
-            super(x, y, w, 15, Component.literal(name));
+            super(x, on ? y - 2 : y, w, on ? 17 : 15, Component.literal(name)); // the open one is pinned a little higher
+            face = Hide.tab(named ? name : "", () -> {}).on(() -> on);
             this.sample = sample;
             this.named = named;
             this.on = on;
@@ -306,11 +321,12 @@ final class Shelf extends AbstractWidget {
 
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            int cx = named ? getX() + 9 : getX() + width / 2;
-            if (sample == null) thumbs.drawBody(g, null, creature.get(), cx, getY() + 7, 20);
-            else thumbs.draw(g, sample, creature.get(), cx, getY() + 7, 15);
-            if (named) g.drawString(Tidepool.font(), getMessage(), getX() + 19, getY() + 4, on ? Slab.GOLD : isHoveredOrFocused() ? 0xFFFFFFFF : Slab.CREAM, true);
-            if (on) g.fill(getX() + 2, getY() + 14, getX() + width - 2, getY() + 16, Slab.GOLD);
+            face.setFocused(isFocused());
+            face.at(getX(), getY()).wide(width).tall(height).render(g, mouseX, mouseY, partialTick);
+            if (named) return;
+            int cx = getX() + width / 2, cy = getY() + height / 2;
+            if (sample == null) thumbs.drawBody(g, null, creature.get(), cx, cy, 20);
+            else thumbs.draw(g, sample, creature.get(), cx, cy, 15);
         }
 
         @Override
