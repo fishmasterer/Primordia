@@ -446,6 +446,12 @@ public final class JournalGuide {
                     "A ruler says yes to a land about as rich as its own, with cities near by. It helps if it likes you. If it says no, the button tells you what is missing.",
                     "A land has two agreements at most. Rulers make them with each other too, and may offer you one. Saying no to that costs nothing.",
                     "Only war ends one early. If you attack a partner's city, or set another city against it, its ruler thinks 50 less of you. Rival rulers are slower to go to war with a partner.")),
+            new Page("buy_city", "Buying a city from its ruler", List.of(
+                    "A ruler may sell you a whole city of theirs. It takes trade rank 4, which you earn by buying and selling in cities' markets, and somebody who may deal for the town: the leader, a steward or an Envoy.",
+                    "Press Bargain at the ruler's governor, by the bell of the capital, then Ask for, then A city. The price stands beside each. Make it fair lays down what is missing from your town's fund.",
+                    "A whole city costs hundreds of thousands. Larger ones cost more, and so do those with tribes and those close to the ruler's other cities. How much the ruler likes you makes no difference to the price.",
+                    "The leader can also lay down a city that your town holds: press Add, then A city. The ruler counts it by the same sum, so swapping cities is the cheap way to get one you want.",
+                    "A city you buy keeps its garrison, its tribes and its stores. A ruler doesn't sell during a war with you, nor a city that a town is besieging.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -1093,7 +1099,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
-                    new Group("chiefs", "dealings", "trade_agreements", "asks", "demands", "favours"),
+                    new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),

@@ -33,6 +33,21 @@ A strong lord besieges an enemy city, takes it, and it belongs to their side.
 - [ ] Once it is taken, press Open the war map.
   - **Should happen:** The city is listed with the other side now.
 
+### Rival lords gather an army
+
+A lord at war calls the other lords of their side, waits for them, and they march as one.
+
+**Set it up:** The same land as in Civilizations at war: you stand outside the capital by day, its lord beside you. The cities take a while to build the first time.
+
+- [ ] Press Gather an army.
+  - **Should happen:** A red line in chat says who gathers an army, at which city, and against whom.
+- [ ] Right-click the bearer before you.
+  - **Should happen:** The line says they are gathering an army at that city.
+- [ ] Press All have come, and wait ten seconds.
+  - **Should happen:** Chat says the army marches. The called lord's column now walks right behind the leader's.
+- [ ] Follow them for a while.
+  - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
+
 ### Weapons for your troops
 
 Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.
@@ -500,6 +515,21 @@ Agree to trade with a ruler's land. Caravans on both sides then prefer each othe
 - [ ] Press Open the war map and find that land.
   - **Should happen:** Its line says that it has a trade agreement with your town.
 
+### Buying a city from its ruler
+
+At trade rank 4 a ruler's cities can be bought at the bargaining table, or swapped for one of yours.
+
+**Set it up:** You by the bell of a capital, with trade rank 4 and enough in your town's fund for its cheapest city.
+
+- [ ] Use the governor, by the bell, and press Bargain. Press Ask for, then A city.
+  - **Should happen:** Its cities are listed, each with a price. All of them are far over 100,000.
+- [ ] Pick the cheapest, then press Make it fair.
+  - **Should happen:** The price lies on your side, and the scales are level.
+- [ ] Press Offer.
+  - **Should happen:** The governor says that the city is yours. A message says that it joined your town, and the fund went down by the price.
+- [ ] Open the war map and find that city.
+  - **Should happen:** It has your town's colour.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.
@@ -543,7 +573,7 @@ Rival sides go to war and make peace by themselves, and their lords fight it on 
 - [ ] Press Open the war map.
   - **Should happen:** The civilization's line begins with who it is at war with.
 - [ ] Close the map and press Why that?
-  - **Should happen:** The lord's list now has raiding the enemy's city in it, with what it is worth.
+  - **Should happen:** The lord's list now has raiding the enemy in it, with what it is worth.
 - [ ] Press Enemy lord.
   - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight chat says who beat whom.
 - [ ] Press Make peace.
@@ -1189,6 +1219,21 @@ The Hall's map of who holds what, where fights are due and what your town plans.
   - **Should happen:** It is gone from the map and the list.
 - [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
+
+### Lords raid tribes
+
+In a war a lord raids the tribes of the enemy's cities, and another comes to help if one is near.
+
+**Set it up:** The same land as in Civilizations at war: you stand outside the capital by day. The cities take a while to build the first time.
+
+- [ ] Press Raid a tribe.
+  - **Should happen:** A tribe settles 40 blocks ahead, and chat names the enemy lord who comes for it.
+- [ ] Use the lord's bearer as they come.
+  - **Should happen:** They say that they are going to raid that tribe.
+- [ ] Watch the camp once they stand in it.
+  - **Should happen:** Some of its people are gone, and the lord stays.
+- [ ] Wait for 6 minutes.
+  - **Should happen:** Chat says who raided the tribe. The camp smokes, and the lord leaves.
 
 ### Laying siege
 
