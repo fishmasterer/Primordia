@@ -95,8 +95,9 @@ public final class RigAnimator {
     private double descend, prevDescend, touchdown, prevTouchdown;
     /** Touchdown flare length, ticks. */
     static final int TOUCHDOWN_TICKS = 10;
-    private int ticks, airTicks, strokeLeft;
-    private double stroke, prevStroke, tuck, prevTuck;
+    private int ticks, airTicks;
+    private final Soar.Moves soar = new Soar.Moves();
+    private boolean landing;
     private double lastAirDy;
     private double hurt, prevHurt, eat, prevEat, work, prevWork, celebrate, prevCelebrate, rest, prevRest, health = 1, prevHealth = 1,
             happy, prevHappy, windup, prevWindup, spent, prevSpent, stunned, prevStunned;
@@ -250,11 +251,7 @@ public final class RigAnimator {
         prevCrouch = crouch;
         crouch += ((m.sneaking() && m.onGround() ? 1 : 0) - crouch) * 0.3;
         prevGlide = glide;
-        glide += ((m.gliding() && air ? 1 : 0) - glide) * (strokeLeft > 0 ? 0.5 : 0.2);
-        if (strokeLeft > 0) strokeLeft = air ? strokeLeft - 1 : 0;
-        prevStroke = stroke;
-        stroke = strokeLeft > 0 ? 1 - strokeLeft / (double) STROKE_TICKS : 0;
-        if (stroke < prevStroke) prevStroke = 0;
+        glide += ((m.gliding() && air ? 1 : 0) - glide) * (soar.flapping() ? 0.5 : 0.25);
 
         // Landing: the harder the fall, the deeper the squash; it springs back over a few ticks.
         prevLand = land;
@@ -262,7 +259,7 @@ public final class RigAnimator {
         if (m.onGround() && lastAirDy < -0.25 && airTicks == 0 && prevAirborne > 0.5) land = Math.max(land, landSquash(lastAirDy));
         // Coming down out of the air: feet reach for the ground, then a flare (wings up, nose up) as they touch.
         prevDescend = descend;
-        descend += ((air && m.dy() < -0.2 ? 1 : 0) - descend) * 0.25;
+        descend += ((air && (m.gliding() ? landing : m.dy() < -0.2) ? 1 : 0) - descend) * 0.25;
         prevTouchdown = touchdown;
         touchdown = Math.max(0, touchdown - 1.0 / TOUCHDOWN_TICKS);
         if (m.onGround() && prevAirborne > 0.5) touchdown = 1;
@@ -273,10 +270,10 @@ public final class RigAnimator {
         double horizontal = Math.sqrt(m.dx() * m.dx() + m.dz() * m.dz());
         double steepest = MAX_PITCH + (GLIDE_PITCH - MAX_PITCH) * glide * (1 - swim);
         double pitchTarget = Math.max(swim, glide) * clamp(Math.atan2(m.dy(), Math.max(horizontal, 0.05)), -steepest, steepest);
+        // Wings carry a body with its nose a little above its path, except in a dive; and a wingbeat lifts it without standing it on its tail.
+        pitchTarget = Math.min(pitchTarget + CARRIED * glide * (1 - swim) * (1 - smooth((-pitchTarget - 0.3) / 0.5)), MAX_PITCH);
         pitch += (pitchTarget - pitch) * 0.2;
-        // Wings sweep back as a glide steepens into a dive.
-        prevTuck = tuck;
-        tuck += (glide * smooth((-pitchTarget - 0.3) / 0.5) - tuck) * 0.25;
+        soar.tick(air, glide * (1 - swim), Math.atan2(m.dy(), Math.max(horizontal, 0.05)), turnRate, m.dy());
 
         // Turn rate drives the spine bend (degrees per tick -> radians per second).
         prevBend = bend;
@@ -414,14 +411,17 @@ public final class RigAnimator {
     public static final double MAX_PITCH = 0.6;
     /** The same on spread wings, which dive steeper. */
     public static final double GLIDE_PITCH = 1.0;
-    /** Ticks one big wingbeat takes. */
-    public static final int STROKE_TICKS = 11;
+    /** How far above its path a gliding body holds its nose, radians. */
+    static final double CARRIED = 0.17;
 
     /** One big wingbeat out of a glide, from now. */
-    public void flap() { strokeLeft = STROKE_TICKS; }
+    public void flap() { soar.flap(); }
 
     /** Whether a big wingbeat is still going. */
-    public boolean flapping() { return strokeLeft > 0; }
+    public boolean flapping() { return soar.flapping(); }
+
+    /** Told before each tick of a glide: whether the ground is near, so that the feet reach for it. */
+    public void landing(boolean near) { landing = near; }
 
     /**
      * How much longer than its resting stride a body steps at a speed (rig blocks per second). Each body has a
@@ -447,7 +447,7 @@ public final class RigAnimator {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
                 lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
-                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), lerp(pt, prevStroke, stroke), lerp(pt, prevTuck, tuck));
+                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt));
     }
 
     public double cyclePhase(float partialTick) {

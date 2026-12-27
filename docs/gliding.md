@@ -17,8 +17,11 @@ Any part with the Glide ability gives it. The rules are `core/companion/WingRule
   sends them home.
 - **Multiplayer:** your own game moves you, as with walking, so lag never pulls you back. The server is told when wings open, beat and fold, and
   tells whoever sees you. It counts the wingbeats too.
-- **The view** leans into turns, widens with speed, and from outside stands further off to fit the wings in.
-- **Settings:** `glideLeans` in `primordia-client.toml` stops the view from leaning. FOV Effects scales the widening. Everything works on
+- **The view** leans into turns, widens with speed, and from outside stands further off and higher to fit the wings in, and to the outside of
+  a turn. Wingtips draw thin white lines in a dive, a tight turn and a wingbeat (`client/WingTrails`).
+- **The body** (`core/anim/Soar`): it points the way it flies with its legs behind it, leans into turns, bends its wingtips under a load, sweeps its
+  wings back in a dive and puts its feet out when the ground is near. `./gradlew glidePreview -Pout=/tmp/glide.png` draws a glide without the game.
+- **Settings:** `glideLeans` in `primordia-client.toml` stops the view from leaning and moving aside. FOV Effects scales the widening. Everything works on
   Controlify's own Jump, look, move and sneak bindings.
 
 Where the ideas come from: Spore's creature stage (flaps in the air), the public flight guide of Book of Dragons (dive, brake, a leaning camera),

@@ -3,6 +3,7 @@ package dev.primordia.core.look;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Soar;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.PartTiers;
@@ -94,7 +95,7 @@ final class LocomotionLook {
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? 0 : motion.stroke(), motion == null ? 0 : motion.tuck()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                     CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
                     mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
@@ -151,16 +152,15 @@ final class LocomotionLook {
      * back), beating in the air with the hand a beat behind the arm, and held level with a slow rock in a glide.
      */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side) {
-        return wingPose(span, t, moving, air, glide, cycle, side, 0, 0, 0, 0);
+        return wingPose(span, t, moving, air, glide, cycle, side, 0, 0, Soar.NONE);
     }
 
     /**
      * As above, with landing: coming down the strokes deepen and slow into a backpedal, and on touchdown the
-     * wings flare up and out, then fold. In a glide, {@code stroke} (0 to 1) is one big wingbeat: up, hard down and level
-     * again; {@code tuck} sweeps the wings back for a dive.
+     * wings flare up and out, then fold. In a glide the wings do as {@code soar} says.
      */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side,
-                                      double touchdown, double descend, double stroke, double tuck) {
+                                      double touchdown, double descend, Soar soar) {
         boolean stub = span < STUB_SPAN;
         double spread = smooth(Math.min(1, air * 1.5));
         double beat = spread * (1 - glide), hold = spread * glide;
@@ -173,10 +173,14 @@ final class LocomotionLook {
         // Coming down, the strokes sweep forward (a backpedal that brakes).
         Vec3 armBeat = new Vec3(0, -6 + 8 * Math.cos(ph) + 18 * descend, (stub ? 5 : 10) + (stub ? 35 : 42) * Math.sin(ph));
         Vec3 handBeat = new Vec3(0, 0, (stub ? 10 : 28) * Math.sin(ph - 0.9));
-        Vec3 armGlide = new Vec3(0, -10, 6 + 3 * Math.sin(2 * Math.PI * 0.6 * t + side * Math.PI));
-        Vec3 handGlide = new Vec3(0, 0, -4 + 2 * Math.sin(2 * Math.PI * 0.6 * t - 0.6 + side * Math.PI));
-        armGlide = armGlide.add(new Vec3(0, -38 * tuck, -8 * tuck + 1.0 * beatOf(stroke)));
-        handGlide = handGlide.add(new Vec3(0, -28 * tuck, 0.55 * beatOf(stroke - 0.1)));
+        // Spread: a shallow V, the tips a little up and back, bent further up by what they bear. A wingbeat goes down with its front
+        // edge first and comes up open; in a dive the wings sweep back and only the tips tremble.
+        double tuck = soar.tuck(), sway = 2 * Math.PI * 0.45 * t;
+        double shiver = 1.6 * tuck * Math.sin(2 * Math.PI * 6 * t + side);
+        Vec3 armGlide = new Vec3(5 + 0.35 * soar.hand() * -1, -6 - 40 * tuck + 0.12 * soar.arm(), 9 + 1.5 * Math.sin(sway) + 7 * soar.load() - 9 * tuck + soar.arm());
+        Vec3 handGlide = new Vec3(0, -8 - 30 * tuck, 5 + 2 * Math.sin(sway - 0.9) + 14 * soar.load() - 4 * tuck + shiver + soar.hand());
+        // Coming in to land they stand up against the air.
+        armGlide = armGlide.add(new Vec3(16, 8, 12).scale(descend));
         Vec3 arm = armFold.scale(1 - spread).add(armBeat.scale(beat)).add(armGlide.scale(hold));
         Vec3 hand = handFold.scale(1 - spread).add(handBeat.scale(beat)).add(handGlide.scale(hold));
         double flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
@@ -189,14 +193,6 @@ final class LocomotionLook {
         pose.put("wing_arm", arm);
         pose.put("wing_hand", hand);
         return pose;
-    }
-
-    /** How high one big wingbeat holds the wing, degrees, {@code k} of the way through it. */
-    static double beatOf(double k) {
-        if (k <= 0 || k >= 1) return 0;
-        if (k < 0.25) return 48 * smooth(k / 0.25);
-        if (k < 0.6) return 48 - 90 * smooth((k - 0.25) / 0.35);
-        return -42 * (1 - smooth((k - 0.6) / 0.4));
     }
 
     // ------------------------------------------------------------------------------------- bone posing
@@ -300,6 +296,10 @@ final class LocomotionLook {
         // The foot: model space with the sole's bottom on the ground under the ankle.
         Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
         double bottom = sole.origin().y();
+        // In a glide the foot swings back about its ankle, toes last.
+        double swing = Math.toRadians(140) * leg.trail(), cs = Math.cos(swing), sn = Math.sin(swing);
+        Vec3 toes = flat.scale(cs).sub(Vec3.UP.scale(sn)), top = Vec3.UP.scale(cs).add(flat.scale(sn));
+        Vec3 heel = ankle.sub(top.scale(ankle.y() - leg.foot().y()));
         for (GeoModel.Cube c : foot.cubes()) {
             Vec3 ex = new Vec3(1, 0, 0), ey = new Vec3(0, 1, 0), en = new Vec3(0, 0, -1);
             Vec3 mc = c.centre();
@@ -310,15 +310,15 @@ final class LocomotionLook {
                 ey = r.dir(ey);
                 en = r.dir(en);
             }
-            Vec3 centre = leg.foot().add(outward.scale(mc.x() * PX * s)).add(Vec3.UP.scale((mc.y() - bottom) * PX * s)).add(flat.scale(-mc.z() * PX * s));
-            out.add(OrientedBox.skinned(centre, map(ex, outward, flat), map(ey, outward, flat), map(en, outward, flat),
+            Vec3 centre = heel.add(outward.scale(mc.x() * PX * s)).add(top.scale((mc.y() - bottom) * PX * s)).add(toes.scale(-mc.z() * PX * s));
+            out.add(OrientedBox.skinned(centre, map(ex, outward, top, toes), map(ey, outward, top, toes), map(en, outward, top, toes),
                     half(c.size().x(), s), half(c.size().y(), s), half(c.size().z(), s),
                     Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         }
     }
 
-    private static Vec3 map(Vec3 v, Vec3 outward, Vec3 flat) {
-        return outward.scale(v.x()).add(Vec3.UP.scale(v.y())).add(flat.scale(-v.z()));
+    private static Vec3 map(Vec3 v, Vec3 outward, Vec3 top, Vec3 toes) {
+        return outward.scale(v.x()).add(top.scale(v.y())).add(toes.scale(-v.z()));
     }
 
     /** One IK bone: its first cube stretched from top to bottom, the rest placed along it. */

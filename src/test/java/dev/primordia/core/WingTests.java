@@ -31,6 +31,40 @@ public final class WingTests {
         return new Run(f, far, high, top, climb);
     }
 
+    /** What the wings and legs of a gliding body do: nothing jumps, even when a wingbeat begins in the middle of another. */
+    private static void body() {
+        var g = FlightPreview.flier();
+        var rig = new dev.primordia.core.anim.CreatureRig(g, LookPreview.PARTS);
+        var a = new dev.primordia.core.anim.RigAnimator();
+        double arm = 0, most = 0, top = 0, low = 0, bank = 0, rolled = 0;
+        for (int t = 0; t < 120; t++) {
+            if (t == 40 || t == 47 || t == 54) a.flap();
+            a.tick(rig.plan(), g.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, 0.5, -0.1, false, t >= 80 && t < 100 ? 5 : 0, 1, false, false, true));
+            var s = a.motion(1).soar();
+            most = Math.max(most, Math.abs(s.arm() - arm));
+            rolled = Math.max(rolled, Math.abs(s.bank() - bank));
+            arm = s.arm();
+            bank = s.bank();
+            top = Math.max(top, arm);
+            low = Math.min(low, arm);
+            if (t == 38 || t == 78) {
+                var pose = rig.pose(a.motion(1), dev.primordia.core.anim.CreatureRig.FLAT);
+                for (var leg : pose.legs())
+                    check("legs stream out behind in a glide", leg.foot().z() < leg.hip().z() - 0.5 * leg.leg().reach() && leg.foot().y() > leg.hip().y() - 0.35 * leg.leg().reach());
+                check("spread wings are level again", Math.abs(arm) < 3);
+            }
+            if (t == 99) check("a turn leans the body (" + bank + ")", bank > 0.5 && bank < 1);
+        }
+        check("a wingbeat goes high and low (" + top + ", " + low + ")", top > 45 && low < -35);
+        check("wings never jump (" + most + " degrees in a tick)", most < 50);
+        check("the body rolls smoothly (" + rolled + ")", rolled < 0.12);
+        check("it comes level after the turn (" + bank + ")", Math.abs(bank) < 0.1);
+        a.landing(true);
+        for (int t = 0; t < 12; t++) a.tick(rig.plan(), g.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, 0.4, -0.1, false, 0, 1, false, false, true));
+        for (var leg : rig.pose(a.motion(1), dev.primordia.core.anim.CreatureRig.FLAT).legs())
+            check("near the ground the feet come out", leg.foot().y() < leg.hip().y() - 0.6 * leg.leg().reach());
+    }
+
     public static void main(String[] args) {
         Flight still = new Flight(0, 0.1, 0, 0);
         double lastRatio = 0;
@@ -84,6 +118,8 @@ public final class WingTests {
         check("a blow turns it aside", Math.abs(new Flight(0, 0.5, 0, 0).pushed(0.5, 0, 0).yaw() + 45) < 1e-6);
         double[] right = WingRules.beside(0, 0), left = WingRules.beside(0, 1);
         check("two companions fly either side and behind", right[0] * left[0] < 0 && right[2] < 0 && left[2] < 0);
+
+        body();
 
         if (failures > 0) throw new AssertionError(failures + " failed");
         System.out.println("Wing tests passed.");

@@ -9,12 +9,15 @@ import dev.primordia.core.genome.SpineSegment;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.form.Forms;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -23,8 +26,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * {@code -Pshots=glide}: a glide off a high place in natural land, flown with the game's own keys, with a winged companion: a picture of every
- * tick ({@code glide-0001} on, 20 to a second) for a film, and the flight's numbers in the log. The game runs slowly, so that each tick is drawn.
+ * {@code -Pshots=glide}: a glide off a high place in natural land, flown with the game's own keys, with a winged companion: {@link #SHARE} pictures of every
+ * tick ({@code glide-0001} on, 60 to a second) for a film, and the flight's numbers in the log. The game waits for each picture.
  */
 final class GlideShots {
     private GlideShots() {}
@@ -34,6 +37,23 @@ final class GlideShots {
     private static float heading;
     private static boolean placed;
     private static int landed;
+    /** Pictures of a tick; the tick being filmed, and which picture of it comes next. */
+    private static final int SHARE = 3;
+    private static int filmed = -1, share;
+
+    /** Draws a tick at its beginning, a third and two thirds, whatever the time each picture takes, and only then lets the next tick come. */
+    private static void film() {
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> {
+            if (filmed >= 0 && share < SHARE) timer().deltaTickResidual = share / (float) SHARE;
+        });
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> {
+            if (filmed < 0 || share >= SHARE) return;
+            DevShots.shot(Minecraft.getInstance(), String.format(Locale.ROOT, "glide-%04d", filmed * SHARE + share + 1));
+            timer().deltaTickResidual = ++share < SHARE ? 0 : 1;
+        });
+    }
+
+    private static DeltaTracker.Timer timer() { return (DeltaTracker.Timer) Minecraft.getInstance().getTimer(); }
 
     private static Genome flier(UUID by) {
         return new Genome(Genome.CURRENT_FORMAT, new UUID(7, 8), "Flier", by,
@@ -108,6 +128,7 @@ final class GlideShots {
         if (!placed) return false;
         mc.getToasts().clear();
         mc.gui.getChat().clearMessages(false);
+        if (tick == BEGIN - 10) film();
         if (tick == BEGIN - 10) mc.player.connection.sendCommand("tick rate 5");
         int t = tick - BEGIN;
         if (t == 300 || t == 370) mc.options.setCameraType(t == 300 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
@@ -127,7 +148,8 @@ final class GlideShots {
         mc.options.keyUp.setDown(t < 20);
         mc.options.keyJump.setDown(t >= 8 && t < 10 || t >= 14 && t < 16 || t >= 228 && t < 230 || t >= 246 && t < 248);
         mc.options.keyDown.setDown(t > 260 && high < 5 && !p.onGround());
-        DevShots.shot(mc, String.format(Locale.ROOT, "glide-%04d", t + 1));
+        filmed = t;
+        share = 0;
         if (t % 10 == 0) LOG.info("Shots: glide {}: {}, {} over the ground, companion {}", t, WingsClient.devState(), String.format("%.1f", high),
                 mc.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(60)).stream().map(c -> String.format("%.1f off, gliding %s", c.distanceTo(p), c.isGliding())).toList());
         landed = t > 60 && p.onGround() ? landed + 1 : 0;

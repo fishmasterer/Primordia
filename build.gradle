@@ -887,6 +887,15 @@ tasks.register('flightPreview', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/flight"]
 }
 
+// ./gradlew glidePreview -Pout=/tmp/glide.png [-Pfirst=0] [-Pevery=6]   (a player's glide as a sheet; -Pout=/tmp/glide for a film's pictures, 60 a second)
+tasks.register('glidePreview', JavaExec) {
+    group = 'verification'
+    description = "Renders a player's glide to a contact sheet or a film's pictures (software rasteriser, no game needed)."
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.GlidePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6']
+}
+
 // ./gradlew idlePreview -Pout=/tmp/idle   (frames of sleep and the idle acts: curl, wake-up stretch and yawn, look around, scratch, sit, hop, shake)
 tasks.register('idlePreview', JavaExec) {
     group = 'verification'

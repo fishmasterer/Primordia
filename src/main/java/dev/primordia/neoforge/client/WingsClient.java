@@ -25,6 +25,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -50,6 +52,8 @@ public final class WingsClient {
     private static final double LEAN = 7, WIDER = 9;
     /** How much further off the view from outside stands while you glide: room for the wings. */
     private static final double FURTHER = 0.6;
+    /** And higher, to look down on their backs; to the outside of a turn, so that you see into it. Blocks. */
+    private static final double HIGHER = 1.1, OUTSIDE = 0.9;
 
     private static WingRules.Flight flight;
     /** What the game had left of the flight after the last tick: any difference is a push from something else. */
@@ -126,6 +130,8 @@ public final class WingsClient {
     private static void fold(LocalPlayer p) {
         Movement.updraft = false;
         if (flight == null) return;
+        if (p.onGround()) for (int i = 0; i < 8; i++) // the air they came down on blows the dust away
+            p.level().addParticle(ParticleTypes.POOF, p.getX(), p.getY() + 0.1, p.getZ(), 0.12 * Math.cos(i * Math.PI / 4), 0.01, 0.12 * Math.sin(i * Math.PI / 4));
         flight = null;
         Wings.SEEN.remove(p.getId());
         PacketDistributor.sendToServer(new Wings.Act(Wings.FOLD));
@@ -204,6 +210,15 @@ public final class WingsClient {
     public static void distance(CalculateDetachedCameraDistanceEvent e) {
         if (out + outWas < 1e-2 || e.getCamera().getEntity() != Minecraft.getInstance().player) return;
         double k = Mth.lerp(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false), outWas, out);
+        // The event comes with the camera still at the eyes: it moves up and aside first, then back from there as the game does it.
+        var camera = e.getCamera();
+        if (!e.isCameraFlipped()) {
+            double aside = !PrimordiaConfig.get(PrimordiaClientConfig.GLIDE_LEANS) ? 0 : Mth.lerp(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false), leanWas, lean);
+            Vec3 at = camera.getPosition(), to = at.add(new Vec3(camera.getUpVector()).scale(HIGHER * k)).add(new Vec3(camera.getLeftVector()).scale(OUTSIDE * aside * k));
+            Player p = Minecraft.getInstance().player;
+            var hit = p.level().clip(new ClipContext(at, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+            camera.setPosition(hit.getType() == HitResult.Type.MISS ? to : at.lerp(hit.getLocation(), 0.8));
+        }
         e.setDistance((float) (e.getDistance() * (1 + FURTHER * k)));
     }
 
