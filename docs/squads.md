@@ -100,7 +100,7 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
   each day hungry 15. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.
-- **Pace.** As fast as the slowest troop, a third faster while its leader is ahead. With no player near, the record walks a straight
+- **Pace.** As fast as the slowest troop, and slower the more there are (100 troops: 15% slower; `PartyRules.crowd`), a third faster while its leader is ahead. With no player near, the record walks a straight
   line. It never changes dimension: it waits for its leader. Within 64 blocks it is with them (`Armies.with`).
 - **Orders** on the Party screen, or the order wheel off the town's land: follow, camp, go home.
 - **Leader gone.** It waits 5 minutes for a leader who left the game, then goes home.
@@ -151,7 +151,7 @@ Citizens who served in none stay as they are.
 
 `neoforge/civ/war/RivalArmies`; `core/civ/rival/CityArmy`, kept by its city in `primordia_rival_cities`.
 
-- **Raids walk.** On the day of a raid the city sends some of its garrison, up to 24, about as many as the raid needs. It sets out
+- **Raids walk.** On the day of a raid the city sends some of its garrison, about as many as the raid needs. It sets out
   early enough to be there by dusk. The raid begins at dusk, or in the night, once it stands outside the town, with no more
   raiders than it has left. From another dimension a raid comes as it did before.
 - **The city misses them.** Those who are out don't count in `RivalCity.guards`. With two squads or more, one stays. A hurt soldier serves

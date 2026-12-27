@@ -1096,6 +1096,7 @@
   "primordia.ui.party.pace.steady": "Steady",
   "primordia.ui.party.pace.fast": "Fast",
   "primordia.ui.party.pace.slowest": "As fast as the slowest: %s",
+  "primordia.ui.party.pace.crowd": "%s%% slower with %s troops in one column",
   "primordia.ui.party.morale": "Morale %s of 100",
   "primordia.ui.party.morale.base": "to begin with",
   "primordia.ui.party.morale.spirit": "from recent fights",

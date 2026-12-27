@@ -2570,7 +2570,7 @@ public final class CivTests {
         check("what is healed is forgotten", back.withLastDay(7).roster().garrison().get(0).hurt().isEmpty() && back.withLastDay(6).roster().garrison().get(0).hurt().equals(List.of(7L)));
         java.util.function.BiFunction<Integer, Integer, Squad> of = (id, n) -> Squad.levies(new java.util.UUID(1, id), n, c.species(), first.home());
         var many = List.of(of.apply(1, 8), of.apply(2, 8), of.apply(3, 8), of.apply(4, 8), of.apply(5, 3));
-        check("a city sends as few squads as will do, three at most, and keeps one if it has two", dev.primordia.core.civ.war.PartyRules.sent(many, 9, 0).size() == 2 && dev.primordia.core.civ.war.PartyRules.sent(many, 99, 0).size() == 3
+        check("a city sends as few squads as will do, and keeps one if it has two", dev.primordia.core.civ.war.PartyRules.sent(many, 9, 0).size() == 2 && dev.primordia.core.civ.war.PartyRules.sent(many, 99, 0).size() == 4
                 && dev.primordia.core.civ.war.PartyRules.sent(many.subList(0, 2), 16, 0).size() == 1 && dev.primordia.core.civ.war.PartyRules.sent(many.subList(0, 1), 4, 0).size() == 1);
         // A town's land lies across its way, 60 blocks wide.
         java.util.function.BiPredicate<Double, Double> shut = (x, z) -> x > 50 && x < 110 && Math.abs(z) < 30;
@@ -2649,7 +2649,9 @@ public final class CivTests {
         java.util.function.Function<String, Squad> of = role -> Squad.levies(new java.util.UUID(0, role.hashCode()), 8, new java.util.UUID(0, 2), home)
                 .withTroop(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.role().id().equals(role)).findFirst().orElseThrow());
         double quick = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"))), slow = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"), of.apply("warden")));
-        check("Runners alone march at 1.4, and with Wardens at 0.85", Math.abs(quick - 1.4) < 1e-9 && Math.abs(slow - 0.85) < 1e-9);
+        double eight = dev.primordia.core.civ.war.PartyRules.crowd(8), sixteen = dev.primordia.core.civ.war.PartyRules.crowd(16);
+        check("Runners alone march at 1.4, and with Wardens at 0.85", Math.abs(quick - 1.4 * eight) < 1e-9 && Math.abs(slow - 0.85 * sixteen) < 1e-9);
+        check("a hundred are 15 in a hundred slower than a few, and eight hardly at all", Math.round(100 * dev.primordia.core.civ.war.PartyRules.crowd(100)) == 85 && eight > 0.98 && dev.primordia.core.civ.war.PartyRules.crowd(0) == 1);
         var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), new dev.primordia.core.civ.war.Roster(List.of(of.apply("runner"))), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0, 0, 0, 0, dev.primordia.core.civ.war.Captives.NONE);
         var one = dev.primordia.core.civ.war.PartyRules.step(p, 1, 30, 40, 5);
         check("one step of two seconds goes 11 blocks towards a leader far ahead", Math.abs(one.from(0, 0) - 4.3 * 1.3 * 2) < 1e-9 && Math.abs(one.x() / one.z() - 0.75) < 1e-9);
