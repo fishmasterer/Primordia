@@ -2168,7 +2168,7 @@
   "primordia.ui.journal.guide.town_sheet.0": "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
   "primordia.ui.journal.guide.town_sheet.1": "The arrows by its name go to the cities you hold. For any other city press Its numbers in Towns: you see as much as you have learned.",
   "primordia.ui.journal.guide.town_sheet.2": "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
-  "primordia.ui.journal.guide.town_sheet.3": "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 10 [money]. Up to 5 builders count. The leader or a steward picks.",
+  "primordia.ui.journal.guide.town_sheet.3": "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
   "primordia.ui.journal.guide.town_sheet.4": "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
   "primordia.ui.journal.guide.town_sheet.5": "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.",
   "primordia.ui.journal.scene.town_sheet.0.caption": "Use the Hall.",

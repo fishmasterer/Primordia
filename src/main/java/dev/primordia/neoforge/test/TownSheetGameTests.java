@@ -73,7 +73,7 @@ public final class TownSheetGameTests {
         helper.assertTrue(TownSheets.pick(p, t, StandingWork.COIN), "The leader picks");
         store = food(p, t);
         TownSheets.dawn(server, t);
-        helper.assertTrue(food(p, t) == store && Money.fund(server, t.id()) == fund + 30, "Coin brings 10 each, and no food: " + fund + " to " + Money.fund(server, t.id()));
+        helper.assertTrue(food(p, t) == store && Money.fund(server, t.id()) == fund + 60, "Coin brings 20 each, and no food: " + fund + " to " + Money.fund(server, t.id()));
 
         int militia = (int) row(p, t, SheetRow.Kind.MILITIA).row().value();
         double before = Moods.tomorrow(server, t);

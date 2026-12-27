@@ -58,7 +58,7 @@ public final class SheetTests {
 
     private static void work() {
         check("five builders at most", StandingWork.FIELDS.gives(3) == 12 && StandingWork.FIELDS.gives(9) == 20 && StandingWork.FIELDS.gives(-1) == 0);
-        check("coin is 50 a day at most", StandingWork.COIN.gives(100) == 50);
+        check("coin is 100 a day at most", StandingWork.COIN.gives(100) == 100);
         check("an unknown one is the fields", StandingWork.byId("dance") == StandingWork.FIELDS && StandingWork.byId("coin") == StandingWork.COIN);
     }
 

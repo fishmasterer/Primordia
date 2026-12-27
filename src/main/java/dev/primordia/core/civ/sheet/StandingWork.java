@@ -14,7 +14,7 @@ public enum StandingWork {
     /** Food into the store at dawn. */
     FIELDS(4),
     /** Credits into the fund at dawn. */
-    COIN(10);
+    COIN(20);
 
     /** The most builders who count. */
     public static final int HANDS = 5;

@@ -33,7 +33,7 @@ On a day that dawns with nothing to build, every idle builder, 5 at most, does t
 | Feast | loyalty heads 1 higher |
 | Drill | 1 more militia |
 | Fields (what a town starts with) | 4 food at dawn |
-| Coin | 10 credits at dawn, so 50 a day at most |
+| Coin | 20 credits at dawn, so 100 a day at most |
 
 Any open work order or unfinished building of the town means its builders aren't idle. Feast and Drill are worked out live; nothing is saved for them.
 
