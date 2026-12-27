@@ -9,6 +9,7 @@ import dev.isxander.controlify.api.entrypoint.InitContext;
 import dev.isxander.controlify.api.entrypoint.PreInitContext;
 import dev.isxander.controlify.api.event.ControlifyEvents;
 import dev.isxander.controlify.bindings.BindContext;
+import dev.isxander.controlify.bindings.ControlifyBindings;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.PartyScreen;
@@ -32,6 +33,7 @@ import dev.primordia.neoforge.client.PlannerScreen;
 import dev.primordia.neoforge.client.SiegeCampScreen;
 import dev.primordia.neoforge.client.TestMenuScreen;
 import dev.primordia.neoforge.client.TownHallScreen;
+import dev.primordia.neoforge.client.WalkClient;
 import dev.primordia.neoforge.client.WalkListScreen;
 import dev.primordia.neoforge.client.AtlasScreen;
 import dev.primordia.neoforge.client.HailScreen;
@@ -78,16 +80,19 @@ import java.util.Optional;
  */
 public final class PrimordiaControlify implements ControlifyEntrypoint {
     static InputBindingSupplier editorZoomIn, editorZoomOut, deckUp, deckDown, orders, actions;
-    private static InputBindingSupplier swapBelt, beltBack, giveUp;
+    static InputBindingSupplier walkTurn, walkFlip, walkNext, walkMirror, walkPick;
+    private static InputBindingSupplier swapBelt, back, giveUp;
 
-    /** In a crew seat with a tool belt, lying downed, and anywhere else in the game: one button can do a different job in each. */
-    private static final BindContext CREW = context("crew", () -> !GiveUpClient.downed() && BeltClient.crewing()),
-            AFOOT = context("afoot", () -> !GiveUpClient.downed() && !BeltClient.crewing()), DOWNED = context("downed", GiveUpClient::downed);
+    /** Where the left bumper goes back a slot (a crew seat with a tool belt, and Walk mode), lying downed, and anywhere else in the game: one button can do a different job in each. */
+    private static final BindContext CREW = context("crew", () -> !GiveUpClient.downed() && (BeltClient.crewing() && !ShipPowerClient.pilot() || WalkClient.on())),
+            AFOOT = context("afoot", () -> !GiveUpClient.downed() && !BeltClient.crewing() && !ShipPowerClient.pilot() && !WalkClient.on()), DOWNED = context("downed", GiveUpClient::downed);
     /** At a ship's helm; sharing out its power, as the pilot and the engineer do; and each one's opposite, for what the same buttons do elsewhere. */
     private static final BindContext HELM = context("helm", ShipPowerClient::pilot), POWER = context("ship_power", ShipPowerClient::engineer),
             BELT = context("belt", () -> !GiveUpClient.downed() && BeltClient.crewing() && !ShipPowerClient.engineer()),
-            NOT_ABOARD = context("not_aboard", () -> !GiveUpClient.downed() && !ShipPowerClient.aboard()),
-            NO_POWER = context("no_ship_power", () -> !ShipPowerClient.engineer());
+            NOT_ABOARD = context("not_aboard", () -> !GiveUpClient.downed() && !ShipPowerClient.aboard() && !WalkClient.on()),
+            NO_POWER = context("no_ship_power", () -> !ShipPowerClient.engineer() && !WalkClient.on());
+    /** Building a ship on foot. */
+    private static final BindContext WALK = context("walk", WalkClient::on);
 
     private static BindContext context(String id, java.util.function.BooleanSupplier here) {
         return new BindContext(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, id),
@@ -107,6 +112,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         api.registerBindContext(BELT);
         api.registerBindContext(NOT_ABOARD);
         api.registerBindContext(NO_POWER);
+        api.registerBindContext(WALK);
 
         icon(api, "ability_lunge");
         icon(api, "ability_roar");
@@ -147,7 +153,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);
         giveUp = bind(api, category, "give_up", GiveUpClient.GIVE_UP, iconId("ability_dash"), DOWNED);
         // Evade takes the left bumper from Controlify's "previous slot" on foot; in a crew seat the bumper keeps that job.
-        beltBack = api.registerBinding(b -> b.id(Primordia.MODID, "belt_back")
+        back = api.registerBinding(b -> b.id(Primordia.MODID, "belt_back")
                 .name(Component.translatable("primordia.ui.voyage.belt.back_one"))
                 .category(category)
                 .allowedContexts(CREW));
@@ -157,6 +163,13 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
                 .category(category)
                 .allowedContexts(BELT)
                 .keyEmulation(Minecraft.getInstance().options.keySwapOffhand));
+
+        // Walk mode borrows keys that do other things elsewhere, so these press none: see the tick below.
+        walkTurn = walk(api, category, "walk_turn");
+        walkFlip = walk(api, category, "walk_flip");
+        walkNext = walk(api, category, "walk_next");
+        walkMirror = walk(api, category, "walk_mirror");
+        walkPick = walk(api, category, "walk_pick");
 
         editorZoomIn = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_in").category(category)
                 .allowedContexts(BindContext.REGULAR_SCREEN));
@@ -198,17 +211,33 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
     public void onControlifyInit(InitContext context) {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ClientTickEvent.Pre.class, e -> SplitPads.tick());
         PadKeys.names = PadNames::of;
+        PadKeys.shift = () -> PadNames.of(ControlifyBindings.VMOUSE_SHIFT);
+        PadKeys.type = () -> PadNames.of(ControlifyBindings.GUI_ABSTRACT_ACTION_1);
+        PadKeys.press = () -> PadNames.of(ControlifyBindings.GUI_PRESS);
         EvadeClient.onController = () -> ControlifyApi.get().currentInputMode().isController();
         // As Controlify's own bumper does: it moves the hotbar, and the belt follows that.
         ControlifyEvents.ACTIVE_CONTROLLER_TICKED.register(e -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.screen != null || !beltBack.on(e.controller()).justPressed()) return;
+            if (mc.player == null || mc.screen != null || !back.on(e.controller()).justPressed()) return;
             var inventory = mc.player.getInventory();
             inventory.selected = Math.floorMod(inventory.selected - 1, 9);
+        });
+        ControlifyEvents.ACTIVE_CONTROLLER_TICKED.register(e -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.screen != null || !WalkClient.on()) return;
+            if (walkTurn.on(e.controller()).justPressed()) WalkClient.turnHeld();
+            if (walkFlip.on(e.controller()).justPressed()) WalkClient.flipHeld();
+            if (walkNext.on(e.controller()).justPressed()) WalkClient.nextHeld();
+            if (walkMirror.on(e.controller()).justPressed()) WalkClient.mirrorBoth();
+            if (walkPick.on(e.controller()).justPressed()) WalkClient.pick();
         });
         // The pilot and the engineer have their power on the d-pad, so theirs is on the action wheel.
         BeltClient.padSwap = () -> glyph(ShipPowerClient.engineer() ? actions : swapBelt);
         GiveUpClient.padButton = () -> glyph(giveUp);
+    }
+
+    private static InputBindingSupplier walk(ControlifyBindApi api, Component category, String id) {
+        return api.registerBinding(b -> b.id(Primordia.MODID, id).name(Component.translatable("primordia.ui.pad." + id)).category(category).allowedContexts(WALK));
     }
 
     /** The picture of the button a binding is on, while a controller is in use. */

@@ -224,7 +224,7 @@ public final class Rivals {
         boolean looked = false;
         for (RivalTribe r : data.all()) {
             RivalTribe next = r.tick(now);
-            if (!next.placed() && !looked && !next.nether() && vetted.get().add(next.id())) {
+            if (!next.placed() && next.dwelling().buildable() && !looked && !next.nether() && vetted.get().add(next.id())) {
                 looked = true; // one a check: reading ground from noise is slow
                 ServerLevel level = levelOf(server, next.camp().dim());
                 if (level != null && !dry(level, next.camp().x(), next.camp().z())) next = moved(server, level, next);
@@ -435,6 +435,7 @@ public final class Rivals {
     private static final int RING_SPOTS = 24;
 
     static RivalTribe buildCamp(MinecraftServer server, RivalTribe r) {
+        if (!r.dwelling().buildable()) return r; // no land camp that strayed: it waits for a builder of its own
         ServerLevel level = levelOf(server, r.camp().dim());
         if (level == null || !level.hasChunkAt(new BlockPos(r.camp().x(), 0, r.camp().z()))) return r;
         if (r.nether()) return NetherCamps.build(server, level, r);

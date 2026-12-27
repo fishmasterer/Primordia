@@ -1,12 +1,15 @@
 package dev.primordia.neoforge.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Ground navigation that suits big bodies. Vanilla counts a path node as reached only within about half the body's
@@ -17,7 +20,10 @@ import net.minecraft.world.phys.Vec3;
  *   <li>skips ahead along the path, up to {@link #LOOK_AHEAD} nodes, when the whole body can walk there in a straight
  *       line on level ground: nothing in the way, solid ground under every step, nothing it avoids ({@link #clear}).</li>
  * </ul>
- * Small bodies (one block wide or less) behave exactly as vanilla. Pattern from Alex's Mobs' wide ground navigator
+ * One that its creature swapped for another (it lives in the water now) hands on whatever it is asked: many goals, vanilla's
+ * among them, keep the navigation they were made with, and would steer by one that no longer moves anybody.
+ *
+ * <p>Small bodies (one block wide or less) behave exactly as vanilla. Pattern from Alex's Mobs' wide ground navigator
  * (written fresh here).
  */
 public class WideGroundNavigation extends GroundPathNavigation {
@@ -30,6 +36,50 @@ public class WideGroundNavigation extends GroundPathNavigation {
 
     public WideGroundNavigation(Mob mob, Level level) {
         super(mob, level);
+    }
+
+    /** The navigation that moves the creature now, if it isn't this one; else null. */
+    private PathNavigation successor() {
+        PathNavigation now = mob instanceof CreatureEntity c ? c.ownNavigation() : null;
+        return now == this ? null : now;
+    }
+
+    @Override
+    public Path createPath(BlockPos pos, int accuracy) {
+        PathNavigation now = successor();
+        return now == null ? super.createPath(pos, accuracy) : now.createPath(pos, accuracy);
+    }
+
+    @Override
+    public Path createPath(Entity entity, int accuracy) {
+        PathNavigation now = successor();
+        return now == null ? super.createPath(entity, accuracy) : now.createPath(entity, accuracy);
+    }
+
+    @Override
+    public boolean moveTo(@Nullable Path path, double speed) {
+        PathNavigation now = successor();
+        return now == null ? super.moveTo(path, speed) : now.moveTo(path, speed);
+    }
+
+    @Override
+    public void setSpeedModifier(double speed) {
+        PathNavigation now = successor();
+        if (now == null) super.setSpeedModifier(speed);
+        else now.setSpeedModifier(speed);
+    }
+
+    @Override
+    public boolean isDone() {
+        PathNavigation now = successor();
+        return now == null ? super.isDone() : now.isDone();
+    }
+
+    @Override
+    public void stop() {
+        PathNavigation now = successor();
+        if (now == null) super.stop();
+        else now.stop();
     }
 
     /** How close counts as at a node for a body {@code width} wide: vanilla's, widened to three quarters of the body. */

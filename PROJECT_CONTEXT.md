@@ -74,6 +74,9 @@ Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, grou
 A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
 
+Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; no water or cave tribe or city
+is made yet, but anything that puts or moves a people by dry land asks `dwelling().buildable()` first, and every copy of their records keeps it.
+
 Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
 crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 

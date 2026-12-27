@@ -38,11 +38,14 @@ import java.util.stream.LongStream;
  * <p>The record is plain data: the entity builds one when it saves ({@code CreatureEntity.toRecord}) and applies one
  * when it loads. It lives in {@code neoforge} rather than {@code core} because those three payloads are Minecraft
  * types.
+ *
+ * <p>{@code dwelling} (a {@link dev.primordia.core.dwell.Dwelling} id, "" for land) needs no step in the chain: a
+ * creature saved without it lives on land, or where its wild mark says.
  */
 public record CreatureRecord(Optional<CompoundTag> genome, String order, Optional<Long> keptAt, long moultDay,
                              boolean fedSinceMoult, Optional<Integer> growTicks, boolean heatproof, String groupOwner,
                              String tribeTool, Optional<Integer> colourVariant, Combat combat, Wild wild,
-                             Optional<Bond> bond, Optional<Work> work, NestLife nest) {
+                             Optional<Bond> bond, Optional<Work> work, NestLife nest, String dwelling) {
 
     private static final Logger LOG = LogUtils.getLogger();
 
@@ -135,7 +138,8 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             WILD_CODEC.lenientOptionalFieldOf("wild", Wild.NONE).forGetter(CreatureRecord::wild),
             BOND_CODEC.lenientOptionalFieldOf("bond").forGetter(CreatureRecord::bond),
             WORK_CODEC.lenientOptionalFieldOf("work").forGetter(CreatureRecord::work),
-            NEST_CODEC.lenientOptionalFieldOf("nest", NestLife.NONE).forGetter(CreatureRecord::nest)
+            NEST_CODEC.lenientOptionalFieldOf("nest", NestLife.NONE).forGetter(CreatureRecord::nest),
+            Codec.STRING.lenientOptionalFieldOf("dwelling", "").forGetter(CreatureRecord::dwelling)
     ).apply(i, CreatureRecord::new));
 
     /** The record's codec: writes {@code data_version} and upgrades older records before reading. */
@@ -182,7 +186,7 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
     /** What a creature with nothing saved reads as (the defaults every field falls back to). */
     public static CreatureRecord empty() {
         return new CreatureRecord(Optional.empty(), "", Optional.empty(), -1, false, Optional.empty(), false, "", "",
-                Optional.empty(), Combat.NONE, Wild.NONE, Optional.empty(), Optional.empty(), NestLife.NONE);
+                Optional.empty(), Combat.NONE, Wild.NONE, Optional.empty(), Optional.empty(), NestLife.NONE, "");
     }
 
     /**
