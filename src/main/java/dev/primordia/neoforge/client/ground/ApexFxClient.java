@@ -153,6 +153,39 @@ public final class ApexFxClient {
         /** In the order the sheets are drawn. */
         final Map<Sheet, List<Piece>> ground = new java.util.TreeMap<>(ORDER), air = new java.util.TreeMap<>(ORDER);
         int light, shade;
+        /** Solid pieces, by the block they are cut from. */
+        final Map<String, List<Piece>> blocks = new java.util.TreeMap<>();
+        private final ClientLevel level;
+        private final Vec3 cam;
+        private final Map<Long, Ground> known = new HashMap<>();
+
+        Pen(ClientLevel level, Vec3 cam) {
+            this.level = level;
+            this.cam = cam;
+            wx = cam.x;
+            wz = cam.z;
+        }
+
+        @Override
+        protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
+            blocks.computeIfAbsent(block, k -> new ArrayList<>()).add(new Piece(p, u0, v0, u1, v1, argb, bright ? LightTexture.FULL_BRIGHT : light));
+        }
+
+        /** The block one would stand on there, up to so many blocks over or under it; none where something stands in the way. */
+        @Override
+        protected Ground ground(int column, int row, double y) {
+            int from = Mth.floor(y + cam.y + 0.1);
+            return known.computeIfAbsent(BlockPos.asLong(column, from, row), k -> {
+                BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+                for (int up = GROUND_NEAR; up >= -GROUND_NEAR; up--) {
+                    var state = level.getBlockState(at.set(column, from + up, row));
+                    if (!state.isCollisionShapeFullBlock(level, at)) continue;
+                    if (up == GROUND_NEAR) return null;
+                    return new Ground(at.getY() + 1 - cam.y - y, Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state).contents().name().toString());
+                }
+                return null;
+            });
+        }
 
         @Override
         protected void quad(FxSheet sheet, Dye dye, float[] p, float u0, float v0, float u1, float v1, int argb, boolean onGround) {
@@ -184,6 +217,7 @@ public final class ApexFxClient {
         if (pen == null) return;
         // What lies on the ground first; the rest once the water is there, or it would be drawn over them.
         var buffers = mc.renderBuffers().bufferSource();
+        if (ground) pen.blocks.forEach((block, all) -> put(buffers, RenderType.entityCutout(texture(block)), all));
         (ground ? pen.ground : pen.air).forEach((sheet, all) -> put(buffers, ground ? RenderType.entityShadow(sheet.file)
                 : (sheet.sheet.soft ? GroundTypes.SOFT : GroundTypes.FIRM).apply(sheet.file), all));
         if (!ground) pen = null;
@@ -197,8 +231,14 @@ public final class ApexFxClient {
         buffers.endBatch(type);
     }
 
+    /** How far over and under an effect the ground may be that it moves, blocks. */
+    private static final int GROUND_NEAR = 2;
+
+    /** The file of a block's texture, which may be another mod's. */
+    private static ResourceLocation texture(String block) { return ResourceLocation.parse(block).withPath(p -> "textures/" + p + ".png"); }
+
     private static Pen laidOut(ClientLevel level, Camera camera, float partial) {
-        Pen pen = new Pen();
+        Pen pen = new Pen(level, camera.getPosition());
         var left = camera.getLeftVector();
         var up = camera.getUpVector();
         pen.view(-left.x(), -left.y(), -left.z(), up.x(), up.y(), up.z());

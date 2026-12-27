@@ -7,21 +7,21 @@ package dev.primordia.core.fx;
 public enum ApexFx {
     // The ground: any of Dye.GROUND.
     /** Where a blow will reach. v: r, yaw, angle (0 all round), inner r. */
-    REACH(-1, (p, x, y, z, v, t, s) -> EarthFx.reach(p, x, y, z, v[0], v[1], v[2], v[3], t)),
+    REACH(-1, (p, x, y, z, v, t, s) -> BlockFx.reach(p, x, y, z, v[0], v[1], v[2], v[3], t)),
     /** Something will come down here. v: r, ticks. */
     TARGET(-1, (p, x, y, z, v, t, s) -> EarthFx.target(p, x, y, z, v[0], Math.min(1, t / v[1]), t)),
     /** v: r of the body that lands or leaves, how far it flies. */
-    SPLASH(EarthFx.LAND_TICKS, (p, x, y, z, v, t, s) -> EarthFx.splash(p, x, y, z, v[0], v[1], t, s)),
+    SPLASH(BlockFx.SPLASH_TICKS, (p, x, y, z, v, t, s) -> BlockFx.splash(p, x, y, z, v[0], v[1], t, s)),
     /** v: size. */
-    BURST(EarthFx.BURST_TICKS, (p, x, y, z, v, t, s) -> EarthFx.burst(p, x, y, z, v[0], t, s)),
+    BURST(BlockFx.BURST_TICKS, (p, x, y, z, v, t, s) -> BlockFx.burst(p, x, y, z, v[0], t, s)),
     /** v: from r, to r, ticks, yaw, angle (0 all round), high. A stone stops it. */
-    WAVE(v -> v[2] + EarthFx.WAVE_ENDS, (p, x, y, z, v, t, s) -> EarthFx.wave(p, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], t, s)),
+    WAVE(v -> v[2] + 24, (p, x, y, z, v, t, s) -> BlockFx.wave(p, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], t, s)),
     /** v: r, ticks. */
-    CLOUD(v -> v[1], (p, x, y, z, v, t, s) -> EarthFx.cloud(p, x, y, z, v[0], v[1], t, s)),
+    CLOUD(v -> v[1], (p, x, y, z, v, t, s) -> BlockFx.cloud(p, x, y, z, v[0], v[1], t, s)),
     /** v: yaw, near, far, wide. */
-    CRACK(-1, (p, x, y, z, v, t, s) -> EarthFx.crack(p, x, y, z, v[0], v[1], v[2], v[3], t / 9, Math.min(1, t / 3))),
+    CRACK(-1, (p, x, y, z, v, t, s) -> BlockFx.crack(p, x, y, z, v[0], v[1], v[2], v[3], t)),
     /** v: yaw, near, far, blocks a tick. */
-    FURROW(v -> (v[2] - v[1]) / v[3] + EarthFx.FURROW_ENDS, (p, x, y, z, v, t, s) -> EarthFx.furrow(p, x, y, z, v[0], v[1], v[2], v[3], t, s)),
+    FURROW(v -> (v[2] - v[1]) / v[3] + BlockFx.FURROW_ENDS, (p, x, y, z, v, t, s) -> BlockFx.furrow(p, x, y, z, v[0], v[1], v[2], v[3], t, s)),
     /** v: r. */
     MOUND(-1, (p, x, y, z, v, t, s) -> EarthFx.mound(p, x, y, z, v[0], t)),
     /** v: r. */
@@ -29,9 +29,9 @@ public enum ApexFx {
 
     // Blades: any of Dye.LIGHT.
     /** v: yaw, r, from, to, tilt, high, wide. */
-    SLASH(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.slash(p, false, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
+    SLASH(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BlockFx.slash(p, false, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
     /** The same. */
-    CLAWS(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.slash(p, true, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
+    CLAWS(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BlockFx.slash(p, true, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
     /** v: to where it came from. */
     DASH(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.dash(p, x, y, z, v[0], v[1], v[2], t)),
     EYES(-1, (p, x, y, z, v, t, s) -> BladeFx.eyes(p, x, y, z, t)),

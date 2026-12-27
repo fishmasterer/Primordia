@@ -288,8 +288,8 @@ public final class ApexMoves {
     public static final double PRIDE_MIN = 4, PRIDE_MAX = 15, PRIDE_HEIGHT = 3, PRIDE_RADIUS = 2.4, PRIDE_ALONE = 4;
     public static final int PRIDE_TICKS = 16;
     /** Its run through the grass: blocks a tick, for how long, how far off whom it runs round, and how long, how wide and how hard what it lit burns. */
-    public static final double FIRE_SPEED = 0.55, FIRE_MIN = 4, FIRE_MAX = 6, FIRE_HALF_WIDTH = 0.8, FIRE_BURNS = 0.25;
-    public static final int FIRE_TICKS = 40, FIRE_LASTS = 120;
+    public static final double FIRE_SPEED = 0.62, FIRE_MIN = 4, FIRE_MAX = 6, FIRE_HALF_WIDTH = 0.8, FIRE_BURNS = 0.25;
+    public static final int FIRE_TICKS = 34, FIRE_LASTS = 120;
     /** Its blaze: how far it dazzles, how much of the way towards it counts as looking (a cosine), and for how long. */
     public static final double NOON_REACH = 24, NOON_LOOKS = 0.4;
     public static final int DAZZLE_TICKS = 70;

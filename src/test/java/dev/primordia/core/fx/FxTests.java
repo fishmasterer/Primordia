@@ -26,6 +26,14 @@ public final class FxTests {
             for (int i = 0; i < 4; i++) up += p[i * 3 + 2] * p[(i + 1) % 4 * 3] - p[i * 3] * p[(i + 1) % 4 * 3 + 2];
             if (ground) faceUp &= up >= -1e-4;
         }
+
+        @Override
+        protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
+            most = Math.max(most, ++now);
+            for (float f : p) sound &= Float.isFinite(f) && Math.abs(f) < 40;
+            for (float f : new float[]{u0, v0, u1, v1}) sound &= f >= 0 && f <= 1;
+            sound &= argb >>> 24 == 255;
+        }
     }
 
     /** Numbers each is told, as its moves tell it. */
@@ -86,7 +94,7 @@ public final class FxTests {
             used.addAll(look.used);
             check.accept(e + " can be drawn at any age", look.sound && look.most > 0 && lasts > 0);
             check.accept(e + " lies on the ground with its face up", look.faceUp);
-            check.accept(e + " is no great load: " + look.most, look.most < 2500);
+            check.accept(e + " is no great load: " + look.most, look.most < 4500);
         }
         check.accept("every sheet is used, all but " + EnumSet.complementOf(EnumSet.copyOf(used)), used.size() == FxSheet.values().length);
         String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper", "sun"};
