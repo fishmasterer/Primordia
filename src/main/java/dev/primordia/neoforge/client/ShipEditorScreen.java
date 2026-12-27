@@ -1186,6 +1186,11 @@ public class ShipEditorScreen extends Screen {
         }
     }
 
+    /** How many of an item there are to pay with. */
+    int have(net.minecraft.world.entity.player.Player p, String item) {
+        return Vehicles.count(p, item);
+    }
+
     /** What else can be done with the ship while no panel is open: into it, or onto it to build in first person. */
     void doors(List<Button> row) {
         Button board = hint("", Tidepool.tr("voyage.editor.board"), b -> {
@@ -2643,7 +2648,7 @@ public class ShipEditorScreen extends Screen {
             if (x + font.width(lead) < right) g.drawString(font, lead, x, y, T.muted(), false);
             x += font.width(lead) + 4;
             for (var e : some.entrySet()) {
-                int have = p == null ? 0 : Vehicles.count(p, e.getKey());
+                int have = p == null ? 0 : have(p, e.getKey());
                 String word = String.valueOf(e.getValue());
                 if (x + font.width(word) + 14 > right) {
                     if (x + 6 < right) g.drawString(font, "\u2026", x, y, T.muted(), false);

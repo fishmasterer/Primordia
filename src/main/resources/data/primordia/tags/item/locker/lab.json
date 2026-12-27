@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "primordia:genetic_sample",
+    "primordia:species_card",
+    "primordia:creature_egg",
+    "primordia:survey_lens",
+    "primordia:relic",
+    "primordia:waymark_rubbing",
+    "#primordia:minerals"
+  ]
+}

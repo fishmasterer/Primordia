@@ -79,10 +79,12 @@ public final class SheetTests {
         Map<String, Integer> in = new LinkedHashMap<>();
         in.put("gatherer", 30);
         in.put("hunter", 0);
-        SheetRow r = SheetRules.food(100, 200, in, 12, 4);
+        SheetRow r = SheetRules.food(100, 200, in, 12, 4, 0);
         check("nothing is said of who brings nothing", r.causes().stream().noneMatch(c -> c.key().equals("food.hunter")));
         check("its causes add up", near(sum(r.causes()), r.change()));
-        SheetRow full = SheetRules.food(195, 200, Map.of("gatherer", 90), 2, 0), empty = SheetRules.food(1, 200, Map.of(), 40, 9), over = SheetRules.food(260, 200, Map.of("gatherer", 90), 2, 0);
+        SheetRow jail = SheetRules.food(100, 200, in, 12, 4, 10);
+        check("captives eat with the troops", near(sum(jail.causes()), jail.change()) && jail.change() < r.change() && jail.causes().stream().anyMatch(c -> c.key().equals("food.captives")));
+        SheetRow full = SheetRules.food(195, 200, Map.of("gatherer", 90), 2, 0, 0), empty = SheetRules.food(1, 200, Map.of(), 40, 9, 0), over = SheetRules.food(260, 200, Map.of("gatherer", 90), 2, 0, 0);
         check("a store holds only so much", full.value() + full.change() == 200 && near(sum(full.causes()), full.change()));
         check("and never less than nothing", empty.value() + empty.change() == 0);
         check("what is past its cap isn't thrown away", over.change() == 0);

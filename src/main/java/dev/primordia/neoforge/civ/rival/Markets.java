@@ -351,7 +351,7 @@ public final class Markets {
         return shelves(server, c).purse;
     }
 
-    static void pay(MinecraftServer server, RivalCity c, int by) {
+    public static void pay(MinecraftServer server, RivalCity c, int by) {
         Shelves s = shelves(server, c);
         s.purse = (int) Math.max(0, Math.min(Integer.MAX_VALUE, (long) s.purse + by));
         Data.get(server).setDirty();

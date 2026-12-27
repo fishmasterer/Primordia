@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class HorizonMixin {
     @Inject(method = "getHorizonHeight", at = @At("HEAD"), cancellable = true)
     private void primordia$staged(LevelHeightAccessor level, CallbackInfoReturnable<Double> cir) {
-        if (MomentPlayer.away()) cir.setReturnValue(-1e6);
+        if (MomentPlayer.away() || dev.primordia.neoforge.client.PlannerView.on()) cir.setReturnValue(-1e6);
     }
 }

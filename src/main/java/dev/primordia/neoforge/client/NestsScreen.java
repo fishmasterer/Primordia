@@ -61,7 +61,7 @@ public class NestsScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         NestFrame.camp = view.shell().camp();
-        for (var b : NestFrame.townButtons(font, NestFrame.frame(width, height), NestFrame.TAB_NESTS)) addRenderableWidget(b);
+        for (var b : NestFrame.buttons(font, NestFrame.frame(width, height), NestFrame.TAB_NESTS, view.pos())) addRenderableWidget(b);
         for (int i = 0; i < ROWS; i++) {
             final int row = i;
             Tidepool.Rect c = card(i);

@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -60,7 +61,7 @@ public final class WorkshopPayloads {
      * a screen that is open already, or "". {@code air} is whether
      * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}.
      */
-    public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air)
+    public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air, Pad pad)
             implements CustomPacketPayload {
         public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
@@ -80,15 +81,26 @@ public final class WorkshopPayloads {
             Mine.LIST.encode(buf, m.mine());
             Fleet.STREAM_CODEC.encode(buf, m.fleet());
             ByteBufCodecs.VAR_INT.encode(buf, m.air());
+            Pad.STREAM_CODEC.encode(buf, m.pad());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), GARAGE.decode(buf), SHELF.decode(buf), buf.readBoolean(), Lost.LIST.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), LINE.decode(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
+                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), Pad.STREAM_CODEC.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * The pad: which vehicle of the town's stands on it, what is in its way in words ("" for nothing), what the chests that touch it hold, and
+     * the materials in the town's stockpile that this player may spend.
+     */
+    public record Pad(Optional<UUID> on, String blocked, Map<String, Integer> chests, long stock) {
+        public static final Pad NONE = new Pad(Optional.empty(), "", Map.of(), 0);
+        private static final StreamCodec<ByteBuf, Pad> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.optional(net.minecraft.core.UUIDUtil.STREAM_CODEC), Pad::on, ByteBufCodecs.STRING_UTF8, Pad::blocked,
+                ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), Pad::chests, ByteBufCodecs.VAR_LONG, Pad::stock, Pad::new);
+    }
+
     /** Whether a vehicle the town has can be changed at the Workshop now, or what keeps it from that. */
-    public enum Can { CHANGE, ABOARD, IN_WORK, KNOCKED_OUT, FLYING, AWAY }
+    public enum Can { CHANGE, ABOARD, IN_WORK, KNOCKED_OUT, FLYING, /** Not on the pad. */ AWAY, /** On its way home. */ TOWED }
 
     /** One of the town's vehicles: its design as a line, or "" for one too far off to look at. */
     public record Mine(UUID id, String name, String design, Can can) {
@@ -131,12 +143,12 @@ public final class WorkshopPayloads {
     /**
      * Client → server: build this design ({@code which} is then the lost vehicle it is to be again, if it is one), save it to
      * the garage, share it on the town's shelf, or put it in place of the saved design {@code which} (REPLACE) or let that one
-     * go to make room for it (SWAP); refit the town's vehicle {@code which} to it, or sell that one; delete the saved design
-     * {@code which}, or lock or unlock it.
+     * go to make room for it (SWAP); refit the town's vehicle {@code which} to it, or take that one apart (SELL); delete the saved design
+     * {@code which}, or lock or unlock it; have the town's vehicle {@code which} towed home (TOW), or drive a copy of the design for a minute (TRY).
      * The server checks everything again.
      */
     public record Action(BlockPos pos, int action, String design, Optional<UUID> which) implements CustomPacketPayload {
-        public static final int BUILD = 0, SAVE = 1, REFIT = 2, SELL = 3, SHARE = 4, REPLACE = 5, SWAP = 6, DELETE = 7, LOCK = 8;
+        public static final int BUILD = 0, SAVE = 1, REFIT = 2, SELL = 3, SHARE = 4, REPLACE = 5, SWAP = 6, DELETE = 7, LOCK = 8, TOW = 9, TRY = 10;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "vehicle_workshop_action"));
         public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Action::pos,
