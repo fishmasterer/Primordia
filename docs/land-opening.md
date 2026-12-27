@@ -32,7 +32,7 @@ The light that runs in the roots is the amber of the ship and of the stone that 
 | 26 | Inside. Its shadow crosses the wall; the right hand changes at 28.4, the left at 31.4. **The server gives them their body at 26.5** |
 | 36 | "Press Space to push": three pushes. A young one of the herd looks in after the second |
 | 44 | The shell falls open; the young one jumps back and runs to its herd |
-| 46.5 | The player has the controls; the world's name shows until 49.6 |
+| 46.5 | The player has the controls; the PRIMORDIA logo has been putting itself together since 45 and shows until 49.6 |
 
 The short cut (10 s) shows the roots closing, the left hand, one push and the morning. Under a roof the scene stays in the
 player's own eyes and leaves out seconds 6 to 26.

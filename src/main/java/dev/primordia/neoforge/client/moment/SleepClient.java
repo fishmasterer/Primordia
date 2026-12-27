@@ -45,7 +45,6 @@ public final class SleepClient {
         final Place place;
         final Cut cut;
         final boolean open;
-        final String world;
         /** What passes in the winter, and its bones; null for nothing. */
         final Genome giant;
         final CreatureRig bones;
@@ -65,7 +64,6 @@ public final class SleepClient {
             place = new Place(x, nest.getY(), z, x - Math.sin(a) * 10, nest.getY(), z + Math.cos(a) * 10, nest.getY());
             cut = Sleep.cut(m.shortened(), m.open());
             open = m.open();
-            world = m.world();
             ticks = m.elapsed();
             pushes = m.pushes();
             giant = m.giant().orElse(null);

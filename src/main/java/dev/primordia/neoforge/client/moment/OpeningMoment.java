@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.client.moment;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
 import dev.primordia.core.moment.Spots;
@@ -9,6 +11,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.client.moment.OpeningClient.Show;
+import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.SkipOpeningPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,10 +31,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The ship's opening as the player it takes sees it. Where everything is comes from {@link Opening}. */
 final class OpeningMoment implements Moment {
-    private static final ResourceLocation STONE = art("fallen_stone_view"), CRACKS = art("fallen_stone_cracks");
-    /** The hole in the stone's picture, from its middle, of the picture's height; and how much wider it breaks open. */
-    private static final double HOLE = 0.46, OPENS = 1.1;
-
     static ResourceLocation art(String name) { return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/moment/" + name + ".png"); }
 
     private static OpeningMoment playing;
@@ -112,39 +111,50 @@ final class OpeningMoment implements Moment {
     @Override
     public void overlay(GuiGraphics g, double seconds) {
         double t = show.cut.film(seconds);
-        int w = g.guiWidth(), h = g.guiHeight();
-        Opening.Shell shell = Opening.shell(t);
-        if (shell != null && shell.k() > 0.01) {
-            float wide = (float) (Math.max(w, h * 16 / 9.0) * (HOLE + OPENS * shell.open()) / HOLE), high = wide * 9 / 16;
-            double[] c = Opening.ship(t, show.place, 250).rgb();
-            RenderSystem.enableBlend();
-            draw(g, STONE, w, h, wide, high, 1, 1, 1, (float) shell.k());
-            draw(g, CRACKS, w, h, wide, high, (float) c[0], (float) c[1], (float) c[2], (float) Math.min(1, shell.cracks() * shell.k()));
-            g.setColor(1, 1, 1, 1);
-        }
-        title(g, show.world, Opening.title(t));
+        title(g, t - Opening.TITLE, Opening.title(t));
     }
 
-    /** The world's name, large and in the middle. */
-    static void title(GuiGraphics g, String world, double shown) {
-        if (shown < 0.02 || world.isBlank()) return;
-        int w = g.guiWidth(), h = g.guiHeight();
-        var font = Minecraft.getInstance().font;
-        int wide = font.width(world);
-        float k = Math.min(2.5f, (w - 40f) / Math.max(1, wide));
+    private static final ResourceLocation LOGO = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/gui/title/logo.png");
+
+    /** The logo {@code x} seconds into putting itself together, with the main menu's line under it. */
+    static void title(GuiGraphics g, double x, double shown) {
+        if (shown < 0.02 || x <= 0) return;
+        int w = g.guiWidth(), h = g.guiHeight(), k = Math.max(1, Math.min(Math.min((int) (w * 0.6), 440) / Logo.WIDE, h / 3 / Logo.HIGH));
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         g.pose().pushPose();
-        g.pose().translate(w / 2f, h * 0.42f, 0);
+        g.pose().translate((w - Logo.WIDE * k) / 2f, h * 0.36f - Logo.STAR_Y * k, 0);
+        g.pose().pushPose();
         g.pose().scale(k, k, 1);
-        g.drawString(font, world, -wide / 2, -4, Math.max(5, (int) (255 * shown)) << 24 | 0xFFFFFF, true);
+        for (Logo.Piece p : Logo.PIECES) {
+            Logo.Pose at = Logo.pose(p, x);
+            if (at.shown() <= 0 || at.size() <= 0) continue;
+            boolean star = p.kind() == Logo.Kind.STAR;
+            double mx = star ? Logo.STAR_X : p.u() + p.w() / 2.0, my = star ? Logo.STAR_Y : p.v() + p.h() / 2.0;
+            g.setColor(1, 1, 1, (float) (shown * at.shown()));
+            g.pose().pushPose();
+            g.pose().translate(mx + at.dx(), my + at.dy(), 0);
+            g.pose().scale((float) at.size(), (float) at.size(), 1);
+            g.pose().translate(-mx, -my, 0);
+            g.blit(LOGO, p.u(), p.v(), p.u(), p.v(), p.w(), p.h(), Logo.WIDE, Logo.HIGH);
+            g.pose().popPose();
+        }
+        // The shine: the picture's own dots once more, a column at a time, added on.
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        for (int c = 0; c < Logo.WIDE; c++) {
+            float s = (float) (Logo.shine(c, x) * shown);
+            if (s <= 0) continue;
+            g.setColor(1, 1, 1, s * 0.7f);
+            g.blit(LOGO, c, 0, c, 0, 1, Logo.HIGH, Logo.WIDE, Logo.HIGH);
+        }
+        RenderSystem.defaultBlendFunc();
+        g.setColor(1, 1, 1, 1);
         g.pose().popPose();
-    }
-
-    private static void draw(GuiGraphics g, ResourceLocation tex, int w, int h, float wide, float high, float r, float gr, float b, float a) {
-        g.setColor(r, gr, b, a);
-        g.pose().pushPose();
-        g.pose().translate((w - wide) / 2, (h - high) / 2, 0);
-        g.pose().scale(wide / 320, high / 180, 1);
-        g.blit(tex, 0, 0, 0, 0, 320, 180, 320, 180);
         g.pose().popPose();
+        int a = (int) (255 * shown * Logo.line(x));
+        if (a < 5) return;
+        var font = Minecraft.getInstance().font;
+        String line = Tidepool.tr("title.tagline");
+        g.drawString(font, line, (w - font.width(line)) / 2, (int) (h * 0.36f + (22 - Logo.STAR_Y) * k) + 5, a << 24 | 0xF4EAD0, true);
     }
 }

@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.moment.FallenStone;
+import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
 import dev.primordia.core.moment.Sleep;
@@ -130,7 +131,15 @@ public final class MomentTests {
         check("the stone falls from the ship into the water", before > HERE.water() + 10 && Opening.stone(Opening.hit() - 0.02, HERE) > HERE.water() - 1 && Double.isNaN(Opening.stone(Opening.hit() + 0.2, HERE)));
         check("the heart quickens", Opening.beats(34) - Opening.beats(31) < Opening.beats(53) - Opening.beats(50));
         check("others see the player leave and come back", Opening.bodyShown(10) && !Opening.bodyShown(40) && Opening.bodyShown(65));
-        check("the world's name comes last, and goes", Opening.title(60) == 0 && Opening.title(68.5) == 1 && Opening.title(Opening.END) < 0.01);
+        check("the logo comes last, and goes", Opening.title(60) == 0 && Opening.title(68.5) == 1 && Opening.title(Opening.END) < 0.01 && Opening.TITLE >= Opening.FREE);
+        boolean stands = true, comes = true;
+        for (Logo.Piece p : Logo.PIECES) {
+            Logo.Pose then = Logo.pose(p, Logo.WHOLE);
+            stands &= Math.abs(then.dx()) < 1e-6 && Math.abs(then.dy()) < 1e-6 && then.size() == 1 && then.shown() > 0;
+            comes &= Logo.pose(p, 0).shown() == 0 && p.u() >= 0 && p.v() >= 0 && p.u() + p.w() <= Logo.WIDE && p.v() + p.h() <= Logo.HIGH;
+        }
+        check("the logo starts from nothing, and all of it stands before it is time to go", comes && stands && Logo.line(Logo.SHONE) == 1 && Opening.TITLE + Logo.SHONE < 69.4 && Sleep.TITLE + Logo.SHONE < 48.7);
+        check("the shine crosses the logo once", Logo.shine(50, Logo.WHOLE) == 0 && Logo.shine(50, (Logo.WHOLE + Logo.SHONE) / 2) > 0.9 && Logo.shine(50, Logo.SHONE) == 0);
         Place alone = new Place(0.5, 64, 0.5, 0.5, 63, 0.5, 60);
         check("a pool right under the Nest still has a way to face", !Double.isNaN(alone.at(1, 0, 1)[0]) && !bad(Opening.view(30, alone, Spots.find(alone, FLAT), STAND, true)));
     }
@@ -154,17 +163,24 @@ public final class MomentTests {
     }
 
     private static void shapes() {
-        boolean out = true, whole = true;
-        for (int f = 0; f < FallenStone.FACES; f++) {
-            double d = 0, l = 0;
-            for (int x = 0; x < 3; x++) {
-                d += FallenStone.NORMAL[f * 3 + x] * (FallenStone.AT[f * 12 + x] + FallenStone.AT[f * 12 + 6 + x]);
-                l += FallenStone.NORMAL[f * 3 + x] * FallenStone.NORMAL[f * 3 + x];
-            }
-            out &= d > 0;
-            whole &= Math.abs(l - 1) < 1e-3;
+        double low = 9, high = -9, wide = 0;
+        boolean lit = false;
+        for (FallenStone.Block b : FallenStone.CLUMP) {
+            low = Math.min(low, b.y());
+            high = Math.max(high, b.y() + 1);
+            wide = Math.max(wide, Math.max(Math.abs(b.x() + 0.5), Math.abs(b.z() + 0.5)) + 0.5);
+            for (boolean covered : b.next()) lit |= !covered && b.stuff() == FallenStone.Stuff.LANTERN;
         }
-        check("the stone's faces look outward", out && whole);
+        check("the stone is whole blocks round its middle, with a light showing", low == -2 && high == 2 && wide == 1.5 && lit);
+        boolean see = true, before = true, cracks = true, goes = true;
+        for (FallenStone.Block b : FallenStone.ROUND) {
+            see &= !(b.x() < 0 && b.x() + 1 > 0 && b.y() < 0 && b.y() + 1 > 0);
+            before &= b.z() + 1 <= -FallenStone.AWAY + 1 + 1e-9;
+            cracks &= FallenStone.cracked(b, Opening.SPLASH - 0.1) < 0 && FallenStone.cracked(b, Opening.CRACK) == 9;
+            goes &= FallenStone.gone(b, 0) == 0 && FallenStone.gone(b, 1) == 1;
+        }
+        check("from inside there is a hole to see out by, and no block touches the eye", see && before);
+        check("every block is whole till the splash, cracked through by the break, then gone", cracks && goes);
     }
 
     /** Looking south-west, on a shore. */

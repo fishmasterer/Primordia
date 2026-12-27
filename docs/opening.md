@@ -1,7 +1,7 @@
 # The ship's opening
 
 What a player sees between picking **Begin in the Sea** at their Nest and their first swim: a ship comes out of the night,
-takes them up, is shaken three times as it makes them over, and drops them into the pool in a glowing stone. **Begin on Land** has a scene of its own: `docs/land-opening.md`.
+takes them up, is shaken three times as it makes them over, and drops them into the pool in a clump of blocks with sea lanterns in it. **Begin on Land** has a scene of its own: `docs/land-opening.md`.
 
 The ship is the Gloam's raider, three times as large and unarmed. In the story the Gloam didn't build these ships: they
 took them with the Kiln, and this one is the Kiln's, older than that. The scene names nobody.
@@ -15,6 +15,7 @@ took them with the Kiln, and this one is the Kiln's, older than that. The scene 
 | Where the outside views stand, so no hill or tree is in the way | `core/moment/Spots` |
 | The result, the clock, and keeping the player and Nest safe | `neoforge/moment/Openings` |
 | What they carried | `neoforge/moment/LeftThings` (player attachment `primordia:left_things`) |
+| The stone, as whole blocks: from outside, and round the player's view | `core/moment/FallenStone`, drawn by `OpeningArt` with the game's own block pictures |
 | Playing any staged moment: view, bars, fades, held controls, skipping | `neoforge/client/moment/MomentPlayer` |
 | Drawing and sounds | `OpeningArt`, `OpeningClient`, `OpeningMoment`, `ShipVoice` beside it |
 | Pictures | `tools/art/make_opening.py` |
@@ -31,9 +32,9 @@ took them with the Kiln, and this one is the Kiln's, older than that. The scene 
 | 31.6, 34.9, 38.4 | It shudders, harder each time, and its lights go from amber to sea green |
 | 42 | Inside: their hands go, the walls rush off, a port opens below. **The server makes them a Spawnling here** |
 | 52 | The stone drops |
-| 54.6 | The fall, from inside the stone |
-| 60 | The splash; at 64 the stone cracks, and at 66.4 they swim |
-| 67 | The world's name |
+| 54.6 | The fall, from inside the stone, through a hole in its blocks |
+| 60 | The splash; the blocks crack as mined ones do, at 64 they fly apart, and at 66.4 they swim |
+| 66.5 | The PRIMORDIA logo puts itself together (`core/moment/Logo`), and goes at 70 |
 
 ## Rules
 

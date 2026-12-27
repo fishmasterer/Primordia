@@ -28,6 +28,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -50,8 +52,7 @@ import static dev.primordia.neoforge.client.moment.OpeningMoment.art;
 public final class OpeningArt {
     private OpeningArt() {}
 
-    private static final RenderType MOUTH = RenderType.eyes(art("ship_door")),
-            STONE = RenderType.entityCutoutNoCull(art("fallen_stone")), STONE_SEAMS = RenderType.eyes(art("fallen_stone_glow"));
+    private static final RenderType MOUTH = RenderType.eyes(art("ship_door")), BLOCKS = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
     private static final ResourceLocation[] WOMB = {art("womb_0"), art("womb_1"), art("womb_2")};
     private static final float TAU = Mth.TWO_PI;
 
@@ -90,6 +91,7 @@ public final class OpeningArt {
             if (!s.mine()) continue;
             if (solid) things(buffers, cam, s, t);
             else if (Opening.inside(t)) inside(e.getCamera(), t);
+            else if (Opening.shell(t) != null) round(t);
         }
         buffers.endBatch();
     }
@@ -125,28 +127,39 @@ public final class OpeningArt {
         if (Double.isNaN(y) || s.mine() && t >= 54.6) return;
         PoseStack ps = new PoseStack();
         ps.translate(s.place.poolX() - cam.x, y - cam.y, s.place.poolZ() - cam.z);
-        ps.mulPose(Axis.YP.rotation((float) (t * 3)));
-        ps.mulPose(Axis.XP.rotation((float) (t * 2)));
-        ps.scale(1.7f, 1.7f, 1.7f);
-        rock(buffers.getBuffer(STONE), ps.last(), 1, 1, 1);
-        rock(buffers.getBuffer(STONE_SEAMS), ps.last(), 0.45f, 1, 0.86f);
-        buffers.endBatch(STONE);
-        buffers.endBatch(STONE_SEAMS);
+        ps.mulPose(Axis.YP.rotation((float) (t * 1.6)));
+        ps.mulPose(Axis.XP.rotation((float) (t * 1.1)));
+        VertexConsumer v = buffers.getBuffer(BLOCKS);
+        for (FallenStone.Block b : FallenStone.CLUMP) {
+            TextureAtlasSprite tex = sprite(b.stuff());
+            // Lit by the sky and its own lanterns, as the ship is.
+            int light = b.stuff() == FallenStone.Stuff.LANTERN ? LightTexture.FULL_BRIGHT : LightTexture.pack(9, 15);
+            for (int f = 0; f < 6; f++) {
+                if (b.next()[f]) continue;
+                int[] n = FallenStone.WAYS[f];
+                for (int q = 0; q < 4; q++) {
+                    int[] k = SleepArt.SIDES[f][q];
+                    v.addVertex(ps.last(), (float) b.x() + k[0], (float) b.y() + k[1], (float) b.z() + k[2]).setColor(1f, 1f, 1f, 1f).setUv(tex.getU(q == 1 || q == 2 ? 1 : 0), tex.getV(q < 2 ? 1 : 0))
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(ps.last(), n[0], n[1], n[2]);
+                }
+            }
+        }
+        buffers.endBatch(BLOCKS);
+    }
+
+    private static TextureAtlasSprite sprite(FallenStone.Stuff stuff) {
+        return SleepArt.sprite(switch (stuff) {
+            case DEEPSLATE -> "cobbled_deepslate";
+            case BLACKSTONE -> "blackstone";
+            case PRISMARINE -> "dark_prismarine";
+            case LANTERN -> "sea_lantern";
+        });
     }
 
     private static float[] scaled(double[] rgb, double k) {
         float[] out = new float[3];
         for (int i = 0; i < 3; i++) out[i] = (float) Ease.clamp(rgb[i] * k);
         return out;
-    }
-
-    private static void rock(VertexConsumer v, PoseStack.Pose pose, float r, float g, float b) {
-        float[] at = FallenStone.AT, uv = FallenStone.UV, n = FallenStone.NORMAL;
-        for (int i = 0; i < FallenStone.FACES * 4; i++) {
-            int f = i / 4 * 3;
-            v.addVertex(pose, at[i * 3], at[i * 3 + 1], at[i * 3 + 2]).setColor(r, g, b, 1).setUv(uv[i * 2], uv[i * 2 + 1])
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, n[f], n[f + 1], n[f + 2]);
-        }
     }
 
     // ---- light ------------------------------------------------------------------------------------------------------
@@ -177,8 +190,9 @@ public final class OpeningArt {
         double drop = Opening.stone(t, p);
         if (!Double.isNaN(drop) && !(s.mine() && t >= 54.6)) {
             float sy = (float) (drop - cam.y), tail = (float) Math.min(ship.y() - 6 - drop, 6 + (t - Opening.DROP) * 14);
-            if (tail > 0) column(v, px, sy, pz, tail, 0.9f, 0.15f, sea, 0.8f, t);
-            glint(v, camera, new Vec3(px, sy, pz), 3, sea, 0.9f);
+            if (tail > 0) column(v, px, sy, pz, tail, 0.9f, 0.15f, sea, 0.45f, t);
+            // Faint, or it is a round ball of light and the blocks can't be seen.
+            glint(v, camera, new Vec3(px, sy, pz), 4, sea, 0.18f);
         }
         double[] rings = Opening.rings(t);
         if (rings != null && !hidden(s, t)) for (int i = 0; i < 4; i++) {
@@ -434,6 +448,56 @@ public final class OpeningArt {
         }
         RenderSystem.getModelViewStack().popMatrix();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    /** The stone round the player in the fall: blocks before the eye with a hole to see out by, that crack and then fly apart. Over everything the world drew. */
+    private static void round(double t) {
+        Opening.Shell shell = Opening.shell(t);
+        RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+        RenderSystem.getModelViewStack().pushMatrix().identity();
+        RenderSystem.applyModelViewMatrix();
+        BufferBuilder v = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (FallenStone.Block b : FallenStone.ROUND) block(v, b, sprite(b.stuff()), shell, true);
+        var built = v.build();
+        if (built != null) BufferUploader.drawWithShader(built);
+        // The cracks of a block being mined, blended as the game blends them.
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.SRC_COLOR);
+        v = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (FallenStone.Block b : FallenStone.ROUND) {
+            int step = FallenStone.cracked(b, t);
+            if (step >= 0) block(v, b, SleepArt.sprite("destroy_stage_" + step), shell, false);
+        }
+        built = v.build();
+        if (built != null) BufferUploader.drawWithShader(built);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.getModelViewStack().popMatrix();
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    private static void block(BufferBuilder v, FallenStone.Block b, TextureAtlasSprite tex, Opening.Shell shell, boolean lit) {
+        float gone = (float) FallenStone.gone(b, shell.open());
+        if (gone >= 1) return;
+        float x = (float) b.x() + 0.5f, y = (float) b.y() + 0.5f, z = (float) b.z() + 0.5f, r = Mth.sqrt(x * x / 2 + y * y), out = 6 * gone * gone / Math.max(0.5f, Mth.sqrt(x * x + y * y));
+        Matrix4f m = new Matrix4f().translate(x + x * out, y + y * out, z);
+        if (gone > 0) m.rotateXYZ(gone * 3 * (float) (b.late() - 0.5), gone * 2 * (float) (0.5 - b.late()), gone * 1.5f);
+        for (int f = 0; f < 6; f++) {
+            if (b.next()[f] && shell.open() <= 0) continue;
+            // Dark on the inside; the sides of the hole have the daylight on them.
+            float k = !lit ? 1 : b.stuff() == FallenStone.Stuff.LANTERN ? (float) Math.min(1, 0.55 + 0.4 * shell.cracks()) : f == 4 ? Math.max(0.16f, 0.95f - 0.18f * r) : f == 2 ? 1 : f == 3 ? 0.7f : 0.85f;
+            for (int q = 0; q < 4; q++) {
+                int[] c = SleepArt.SIDES[f][q];
+                v.addVertex(m, c[0] - 0.5f, c[1] - 0.5f, c[2] - 0.5f).setUv(tex.getU(q == 1 || q == 2 ? 1 : 0), tex.getV(q < 2 ? 1 : 0)).setColor(k, k, k, 1f);
+            }
+        }
     }
 
     /** One arm from the shoulder down, a face for every dot of the skin that is still there. The dots about to go shine. */
