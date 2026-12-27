@@ -160,6 +160,18 @@ def make(r):
     part("niche", [box(0, 0, 0, 1, 16, BACK, "CHAR"), box(15, 0, 0, 16, 16, BACK, "CHAR"), box(1, 0, 0, 15, 1, BACK, "CHAR"), box(1, 15.5, 0, 15, 16, BACK, "CHAR"), box(1, 7.6, 0.4, 15, 8.2, BACK, "BRASS"),
                    box(0, 0, BACK, 16, 16, 8, "WOOD", True), box(1, 15, 1, 15, 15.5, 1.8, "LAMP"), box(1, 7.1, 1, 15, 7.6, 1.8, "LAMP")])
     for i, (x, y) in enumerate(((11.4, 8.2), (4.6, 8.2), (11.4, 1), (4.6, 1))): part(f"niche_stand_{i}", [box(x - 1.2, y, 2.8, x + 1.2, y + 0.9, 5.2, "BRASS")])
+    # Trophies (Trophies.java): a pennant, whose cloth the game dyes, and a board with brass plates, each with a stud in its ship's colour.
+    def dyed(*a):
+        e = box(*a, "CREAM")
+        for f in e["faces"].values(): f["tintindex"] = 2
+        return e
+    part("pennant", [box(2, 14, -1.8, 14, 15, -0.8, "BRASS"), box(1.4, 13.8, -2, 2.2, 15.2, -0.6, "BRASS"), box(13.8, 13.8, -2, 14.6, 15.2, -0.6, "BRASS"),
+                     dyed(3, 6, -1.5, 13, 14.2, -0.9), dyed(4, 4.4, -1.4, 12, 6, -0.9), dyed(5.4, 2.8, -1.3, 10.6, 4.4, -0.8), dyed(7, 1.2, -1.2, 9, 2.8, -0.7),
+                     box(3, 12.2, -1.6, 13, 13, -0.9, "PALE"), box(7.3, 6.4, -1.7, 8.7, 11.6, -0.9, "PALE"), box(6.4, 7.3, -1.7, 9.6, 10.7, -0.9, "PALE"), box(5.4, 8.3, -1.7, 10.6, 9.7, -0.9, "PALE")])
+    part("plates", [box(2, 1.4, -0.6, 14, 14.6, 0, "WOOD")])
+    for i in range(4):
+        y = 11.7 - i * 3.2
+        part(f"plate_{i}", [box(3, y, -1.1, 13, y + 2.2, -0.5, "BRASS"), dyed(11.2, y + 0.6, -1.5, 12.2, y + 1.6, -1), box(4, y + 1.2, -1.15, 10, y + 1.6, -1.05, "INK"), box(5.6, y + 0.5, -1.15, 10, y + 0.8, -1.05, "INK")])
     # On a deck: a rug thinner than a carpet, and a plant in a pot.
     part("rug", [{"from": [0, 16, 0], "to": [16, 16.6, 16], "faces": {k: {"texture": "#face", "uv": [0, 0, 16, 16] if k == "up" else [0, 0, 16, 1]} for k in ("up", "north", "south", "east", "west")}}], face="ship_trim_plaid")
     r.Tile(0x4C7A32, 14, 71).save("ship_trim_leaf")

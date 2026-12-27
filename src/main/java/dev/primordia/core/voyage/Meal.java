@@ -2,13 +2,15 @@ package dev.primordia.core.voyage;
 
 import javax.annotation.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * What a ship's Galley cooks ({@code docs/ship-interiors.md}, "Meals"). Each meal is eaten at the stove, never carried ({@link Hazard}), and
- * makes one hazard fill the meter half as fast on the next landing, until whoever ate it is back aboard. One meal at a time.
+ * makes one hazard fill the meter half as fast on the next landing, until whoever ate it is back aboard. One meal at a time, or two
+ * with a spice rack.
  */
 public enum Meal {
     STEW("stew", Hazard.COLD, new Need("cooked_meat", 2), new Need("potatoes", 2)),
@@ -18,7 +20,12 @@ public enum Meal {
     PIE("pie", Hazard.DARK, new Need("glow_berries", 2), new Need("carrots", 1));
 
     /** Something from the ship's hold, and how many. What counts as it is the item tag {@code primordia:meal/<id>}. */
-    public record Need(String id, int count) {}
+    public record Need(String id, int count) {
+        /** How many it takes with a stock pot aboard ({@link dev.primordia.core.voyage.ship.AddOn}), or without. */
+        public int count(boolean pot) {
+            return pot ? (count + 1) / 2 : count;
+        }
+    }
 
     /** How fast a meal's hazard fills the meter, and what it does for hunger. */
     public static final double PACE = 0.5;
@@ -51,11 +58,16 @@ public enum Meal {
      * is only against its own, so it helps by that one's share of them.
      */
     public static double pace(@Nullable Meal eaten, List<Hazard> hazards, Set<String> abilities, Set<Hazard> worn) {
+        return pace(eaten == null ? List.of() : List.of(eaten), hazards, abilities, worn);
+    }
+
+    /** The same for all that somebody ate. */
+    public static double pace(Collection<Meal> eaten, List<Hazard> hazards, Set<String> abilities, Set<Hazard> worn) {
         double all = 0, left = 0;
         for (Hazard h : hazards) {
             double through = 1 - h.resist(abilities, worn);
             all += through;
-            left += through * (eaten != null && eaten.hazard == h ? PACE : 1);
+            left += through * (eaten.stream().anyMatch(m -> m.hazard == h) ? PACE : 1);
         }
         return all <= 0 ? 1 : left / all;
     }

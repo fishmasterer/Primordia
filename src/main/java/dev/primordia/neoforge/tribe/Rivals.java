@@ -450,10 +450,10 @@ public final class Rivals {
     private static final int RING_SPOTS = 24;
 
     static RivalTribe buildCamp(MinecraftServer server, RivalTribe r) {
-        if (!r.dwelling().buildable()) return r; // no land camp that strayed: it waits for a builder of its own
         ServerLevel level = levelOf(server, r.camp().dim());
         if (level == null || !level.hasChunkAt(new BlockPos(r.camp().x(), 0, r.camp().z()))) return r;
         if (r.nether()) return NetherCamps.build(server, level, r);
+        if (!r.dwelling().buildable()) return LowTribes.build(server, level, r); // no land camp that strayed
         Site here = site(server, level, r, r.camp().x(), r.camp().z());
         if (here == Site.UNKNOWN) return r;
         if (here == Site.BAD) {
@@ -585,13 +585,30 @@ public final class Rivals {
                     net.minecraft.world.item.Items.NETHER_WART, net.minecraft.world.item.Items.MAGMA_CREAM, net.minecraft.world.item.Items.BLACKSTONE,
                     net.minecraft.world.item.Items.BONE};
         }
+        stock(level, at, half, rng, food, goods);
+    }
+
+    /** The same for a camp of the sea or of the caves, with what is found there. */
+    static void stockLow(ServerLevel level, BlockPos at, int half, long seed, boolean sea) {
+        net.minecraft.world.item.Item[] food = sea ? new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.DRIED_KELP, net.minecraft.world.item.Items.COD,
+                net.minecraft.world.item.Items.SALMON, dev.primordia.neoforge.wild.SeaMeals.SHELL_MEAT.get()}
+                : new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.BROWN_MUSHROOM, net.minecraft.world.item.Items.RED_MUSHROOM, net.minecraft.world.item.Items.GLOW_BERRIES,
+                net.minecraft.world.item.Items.MUSHROOM_STEW};
+        net.minecraft.world.item.Item[] goods = sea ? new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.PRISMARINE_SHARD, net.minecraft.world.item.Items.INK_SAC,
+                net.minecraft.world.item.Items.KELP, net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.SEA_PICKLE}
+                : new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.FLINT, net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.STRING,
+                net.minecraft.world.item.Items.RAW_COPPER, net.minecraft.world.item.Items.COAL};
+        stock(level, at, half, net.minecraft.util.RandomSource.create(seed ^ at.asLong()), food, goods);
+    }
+
+    private static void stock(ServerLevel level, BlockPos at, int half, net.minecraft.util.RandomSource rng, net.minecraft.world.item.Item[] food, net.minecraft.world.item.Item[] goods) {
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-half, -1, -half), at.offset(half, 3, half))) {
             if (!(level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel)) continue;
             int stacks = 3 + rng.nextInt(3);
             for (int i = 0; i < stacks; i++) {
                 boolean isFood = rng.nextInt(3) > 0;
                 var item = isFood ? food[rng.nextInt(food.length)] : goods[rng.nextInt(goods.length)];
-                barrel.setItem(rng.nextInt(barrel.getContainerSize()), new net.minecraft.world.item.ItemStack(item, 2 + rng.nextInt(isFood ? 6 : 4)));
+                barrel.setItem(rng.nextInt(barrel.getContainerSize()), new net.minecraft.world.item.ItemStack(item, Math.min(item.getDefaultMaxStackSize(), 2 + rng.nextInt(isFood ? 6 : 4))));
             }
         }
     }

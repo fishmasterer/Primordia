@@ -234,6 +234,7 @@ public final class Voyage {
                 e.accept(MONOLITH_ITEM.get());
                 e.accept(WorldBreaker.CHARGE.get());
                 e.accept(Lockers.LOCKER_ITEM.get());
+                for (var a : dev.primordia.core.voyage.ship.AddOn.values()) e.accept(AddOns.ITEMS.get(a).get());
             }
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
@@ -1227,6 +1228,20 @@ public final class Voyage {
             setDirty();
         }
 
+        /** The last ships each player brought down, the newest last ({@link dev.primordia.core.voyage.ship.Trophies}). A save from before there were plates has none. */
+        final Map<UUID, java.util.List<dev.primordia.core.voyage.ship.Trophies.Thing>> beaten = new HashMap<>();
+
+        public java.util.List<dev.primordia.core.voyage.ship.Trophies.Thing> beaten(UUID player) {
+            return java.util.List.copyOf(beaten.getOrDefault(player, java.util.List.of()));
+        }
+
+        void addBeaten(UUID player, dev.primordia.core.voyage.ship.Trophies.Thing plate) {
+            var all = beaten.computeIfAbsent(player, k -> new java.util.ArrayList<>());
+            all.add(plate);
+            while (all.size() > dev.primordia.core.voyage.ship.Trophies.PLATES) all.removeFirst();
+            setDirty();
+        }
+
         /** The drive parts a player has found ("ring2" to "ring5"). */
         final Map<UUID, java.util.Set<String>> drives = new HashMap<>();
         /** Every planet's climate, by planet id. */
@@ -1549,6 +1564,19 @@ public final class Voyage {
                 dr.put(player.toString(), l);
             });
             tag.put("Drives", dr);
+            CompoundTag won = new CompoundTag();
+            beaten.forEach((player, all) -> {
+                ListTag l = new ListTag();
+                for (var b : all) {
+                    CompoundTag e = new CompoundTag();
+                    e.putString("Name", b.name());
+                    e.putInt("Colour", b.colour());
+                    e.putInt("Day", b.day());
+                    l.add(e);
+                }
+                won.put(player.toString(), l);
+            });
+            tag.put("Beaten", won);
             CompoundTag known = new CompoundTag();
             learnt.forEach((player, set) -> {
                 ListTag l = new ListTag();
@@ -1755,6 +1783,12 @@ public final class Voyage {
                     // Not a player's id: a lesson isn't worth losing the rest of the save over.
                 }
             }
+            CompoundTag won = tag.getCompound("Beaten");
+            for (String k : won.getAllKeys())
+                for (Tag x : won.getList(k, Tag.TAG_COMPOUND)) {
+                    CompoundTag e = (CompoundTag) x;
+                    d.beaten.computeIfAbsent(UUID.fromString(k), q -> new java.util.ArrayList<>()).add(new dev.primordia.core.voyage.ship.Trophies.Thing(false, e.getString("Name"), e.getInt("Colour"), e.getInt("Day")));
+                }
             CompoundTag dr = tag.getCompound("Drives");
             for (String k : dr.getAllKeys())
                 for (Tag x : dr.getList(k, Tag.TAG_STRING)) d.drives.computeIfAbsent(UUID.fromString(k), q -> new java.util.HashSet<>()).add(x.getAsString());
