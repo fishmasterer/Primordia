@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.network;
 
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.GenomeCodecs;
 import io.netty.buffer.ByteBuf;
@@ -29,9 +30,10 @@ import java.util.UUID;
  * @param points what they know, in the order of {@code HeroSkill}
  * @param perks  the ids of what they chose
  * @param outfit what they wear, from head to feet
+ * @param story  the deeds told of them
  */
 public record HeroPayload(UUID id, String name, boolean kin, About about, String why, Optional<Genome> body, int colour, String task, String place, int hours, int pay, int price,
-                          List<Integer> points, List<String> perks, List<ItemStack> outfit) implements CustomPacketPayload {
+                          List<Integer> points, List<String> perks, List<ItemStack> outfit, List<KinStory.Deed> story) implements CustomPacketPayload {
     /** A hero of the player's; a companion they can make one, kin they can raise, or somebody for hire. */
     public enum About { HERO, NAME, RAISE, HIRE }
 
@@ -53,8 +55,9 @@ public record HeroPayload(UUID id, String name, boolean kin, About about, String
         b.writeCollection(m.points, (o, n) -> o.writeVarInt(n));
         b.writeCollection(m.perks, (o, s) -> o.writeUtf(s));
         ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(b, m.outfit);
+        b.writeCollection(m.story, (o, d) -> KinPagePayload.write(o, d));
     }, b -> new HeroPayload(b.readUUID(), b.readUtf(), b.readBoolean(), b.readEnum(About.class), b.readUtf(), b.readOptional(BODY), b.readInt(), b.readUtf(), b.readUtf(), b.readVarInt(),
-            b.readVarInt(), b.readVarInt(), b.readList(o -> o.readVarInt()), b.readList(o -> o.readUtf()), ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(b)));
+            b.readVarInt(), b.readVarInt(), b.readList(o -> o.readVarInt()), b.readList(o -> o.readUtf()), ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(b), b.readList(o -> KinPagePayload.deed(o))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

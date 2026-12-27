@@ -1,12 +1,18 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.anim.LabelSpot;
 import dev.primordia.core.anim.LookFocus;
 import dev.primordia.core.companion.StatusBoard;
+import dev.primordia.neoforge.PrimordiaClientConfig;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.WorkPips;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.network.LookNest;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,19 +21,20 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * A small card at the top of the screen, under the goal lines, for what the crosshair rests on: a creature's name,
- * whose it is, its health and why it isn't working (its {@link StatusBoard} reason); hold Shift for growth, training and exact health. Mod
- * blocks get their name. It fades in after a short look and lingers a moment after looking away ({@link LookFocus}),
- * so sweeping the view across a herd doesn't flicker.
+ * The label over what the crosshair rests on, in the thin style ({@link Fine}, no panel): a creature's name, its health as one thin line, and
+ * one line of what matters most about it. A second line comes only when something is wrong or it is a boss. Hold Shift and the rest opens
+ * beside it. Mod blocks get their name, and a Nest how it stands. It hangs over the head of what it names ({@link LabelSpot}), fades in after
+ * a short look and lingers a moment after looking away ({@link LookFocus}), so sweeping the view across a herd doesn't flicker.
  *
- * <p>What only the server knows (its tribe and job, its owner's name) is asked for when the card opens and now and
- * then while it stays ({@link dev.primordia.neoforge.network.LookQueryPayload}), so it reaches only the player looking.
- * The card's height settles instead of jumping ({@link dev.primordia.core.anim.Settle}), and the narrator reads it
+ * <p>What only the server knows (its tribe and job, its owner's name) is asked for when the label opens and now and then while it stays
+ * ({@link dev.primordia.neoforge.network.LookQueryPayload}, {@link LookNest}), so it reaches only the player looking. The narrator reads it
  * when it opens ({@link dev.primordia.core.text.Narration}).
  */
 public final class LookCard {
@@ -37,7 +44,6 @@ public final class LookCard {
     /** The block whose card shows (blocks have no id to look up again once the crosshair leaves). */
     private static BlockPos block;
     private static long blockKey = LookFocus.NOTHING;
-    private static final dev.primordia.core.anim.Settle height = new dev.primordia.core.anim.Settle();
     private static final dev.primordia.core.text.Narration narration = new dev.primordia.core.text.Narration();
     private static long narrated = LookFocus.NOTHING;
 
@@ -61,90 +67,201 @@ public final class LookCard {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.LookQueryPayload(c.getId()));
     }
 
+    @org.jetbrains.annotations.Nullable private static LookNest.Answer nest;
+    private static BlockPos nestAsked;
+    private static long nestAt = Long.MIN_VALUE;
+
+    /** The server's answer about a Nest. */
+    public static void nest(LookNest.Answer msg) {
+        nest = msg;
+    }
+
+    /** What is known of the Nest here, asking for it as {@link #ask} does; null until the first answer. */
+    @org.jetbrains.annotations.Nullable
+    private static LookNest.Answer nestAt(BlockPos pos, long now) {
+        if (now - nestAt >= (pos.equals(nestAsked) ? REFRESH_MS : ASK_GAP_MS)) {
+            nestAsked = pos;
+            nestAt = now;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new LookNest.Ask(pos));
+        }
+        return nest != null && nest.pos().equals(pos) ? nest : null;
+    }
+
     /** The server's answer for {@code c}, or null if it hasn't come yet. */
     @org.jetbrains.annotations.Nullable
     private static dev.primordia.neoforge.network.LookInfoPayload infoFor(CreatureEntity c) {
         return info != null && info.entityId() == c.getId() ? info : null;
     }
 
+    /** The creature whose name the label shows now, so that it wears no name tag of its own under it. */
+    private static int named = -1;
+    private static long namedAt;
+
+    static boolean names(CreatureEntity c) {
+        return named == c.getId() && net.minecraft.Util.getMillis() - namedAt < 250; // no longer once the whole HUD is put away
+    }
+
+    /** One piece of a line: a small icon (or none), words in a colour, and pips (none below 0). */
+    private record Bit(String icon, String words, int colour, int pips) {
+        static Bit of(Component c, int colour) {
+            return new Bit("", c.getString(), c.getStyle().getColor() != null ? 0xFF000000 | c.getStyle().getColor().getValue() : colour, -1);
+        }
+
+        double width() {
+            return (icon.isEmpty() ? 0 : 10) + Tidepool.font().width(words) + (pips < 0 ? 0 : 4 + 5 * PIPS);
+        }
+
+        void draw(Fine f, double x, double y) {
+            if (!icon.isEmpty()) {
+                f.icon(icon, x, y);
+                x += 10;
+            }
+            f.say(Component.literal(words), x, y, colour, 0);
+            if (pips >= 0) f.pips(Math.min(PIPS, pips), PIPS, Fine.GOLD, x + Tidepool.font().width(words) + 4, y + 1.5);
+        }
+    }
+
+    private static final int PIPS = dev.primordia.core.nest.NestRoles.MAX_PIPS;
+    private static final int BONE = 0xFFFFFAEA, SOFT = 0xFFD5DDD3;
+
+    /** What a label says: its name, one line under it, more lines only when they matter, and what Shift opens. */
+    private static final class Words {
+        Component title;
+        Style style = Style.BLOCK;
+        final List<Bit> first = new ArrayList<>();
+        final List<Component> pressing = new ArrayList<>();
+        final List<Bit> more = new ArrayList<>();
+
+        void more(String icon, Component c) {
+            more.add(new Bit(icon, c.getString(), BONE, -1));
+        }
+    }
+
     static void render(GuiGraphics g, Minecraft mc) {
+        named = -1;
         if (mc.level == null || mc.player == null || mc.screen != null) {
             focus.reset();
-            height.reset();
             narrated = LookFocus.NOTHING;
             return;
         }
         long now = net.minecraft.Util.getMillis();
         focus.update(target(mc), now);
-        float alpha = focus.alpha(now);
-        if (focus.shown() == LookFocus.NOTHING) {
-            height.reset();
-            narrated = LookFocus.NOTHING;
-        }
-        if (alpha < 0.05f || ClientState.hud.impressId() >= 0) return; // the Impress banner owns that spot
-        List<Component> lines = new ArrayList<>();
-        Component title;
-        Style style = Style.BLOCK;
+        float alpha = focus.alpha(now), part = mc.getTimer().getGameTimeDeltaPartialTick(true);
+        if (focus.shown() == LookFocus.NOTHING) narrated = LookFocus.NOTHING;
+        if (alpha < 0.05f || ClientState.hud.impressId() >= 0) return; // while you befriend one, that has the screen
         CreatureEntity creature = null;
-        List<dev.primordia.core.nest.NestRoles.Rating> good = List.of();
+        Words words;
+        Vec3 head;
+        double wide = 0.5;
         long shown = focus.shown();
         if (shown == blockKey && block != null) {
             BlockState state = mc.level.getBlockState(block);
             if (state.isAir()) return;
-            title = state.getBlock().getName();
-            PieceLook.line(mc, block, state).ifPresent(lines::add); // a ship's piece says what Use does there
+            words = block(mc, state, now);
+            var shape = state.getShape(mc.level, block);
+            head = Vec3.atLowerCornerOf(block).add(0.5, (shape.isEmpty() ? 1 : shape.max(net.minecraft.core.Direction.Axis.Y)) + 0.15, 0.5);
         } else if (mc.level.getEntity((int) shown) instanceof CreatureEntity c) {
             creature = c;
-            title = c.getName();
+            named = c.getId();
+            namedAt = now;
             ask(c, now);
-            var known = infoFor(c);
-            style = Style.of(c, mc, known);
-            // A named creature shows its species under its name (playtest 0.25.10).
-            if (!c.givenName().isEmpty()) lines.add(Component.literal(c.speciesName()).withStyle(st -> st.withColor(Tidepool.SAND & 0xFFFFFF)));
-            fightLines(c, known, lines);
-            // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
-            // Nothing in a ship's rooms is told to be wild before the server has said it is no shipmate.
-            if (known != null || !c.isTame() && !dev.primordia.neoforge.voyage.Interiors.is(mc.level) || c.isOwnedBy(mc.player) || c.belonging() != dev.primordia.core.tribe.Belonging.NONE)
-                lines.add(whose(c, mc, known));
-            if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
-            else if (known != null && known.rival().isEmpty() && !known.role().isEmpty()) lines.add(doing(roleName(known.role()), known));
-            if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(lines::add);
-            if (known != null && !known.wants().isEmpty()) lines.add(Component.translatable("primordia.look.rival_wants", known.wants()));
-            // What it would be good at, wild ones too: the reason to befriend one creature over another (Nest system design).
-            if (known == null || known.rival().isEmpty()) {
-                List<String> seasoned = known == null || known.seasoned().isEmpty() ? List.of() : List.of(known.seasoned().split(","));
-                good = c.genome().map(b -> dev.primordia.core.nest.NestRoles.shown(dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.client.ui.WorkPips.of(b), seasoned))).orElse(List.of());
-                if (!seasoned.isEmpty()) lines.add(Component.translatable("primordia.look.seasoned", String.join(", ", seasoned.stream().map(dev.primordia.neoforge.client.ui.WorkPips::name).toList()))
-                        .withStyle(st -> st.withColor(dev.primordia.neoforge.client.ui.WorkPips.ON & 0xFFFFFF)));
-                // What it does by itself in your pack: always on your own, and on Shift for one you might befriend.
-                if (c.isTame() && c.isOwnedBy(mc.player) && c.order().inPack() || !c.isTame() && PadKeys.details())
-                    c.genome().map(b -> dev.primordia.core.companion.FieldSkills.of(dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.client.ui.WorkPips.of(b), seasoned), seasoned))
-                            .filter(s -> !s.none()).ifPresent(s -> lines.add(Component.translatable("primordia.look.field",
-                                    Component.translatable("primordia.look.field." + s.role())).withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF))));
-            }
-            StatusBoard.Entry status = c.status();
-            if (!status.isNone()) lines.add(statusLine(status));
-            if (PadKeys.details()) {
-                lines.add(Component.translatable("primordia.look.health", Math.round(c.getHealth()), Math.round(c.getMaxHealth())));
-                lines.add(Component.translatable("primordia.look.growth", Math.round(c.growth() * 100)));
-                if (c.training() > 0) lines.add(Component.translatable("primordia.look.training", c.training()));
-            } else {
-                lines.add(Component.translatable(EvadeClient.onController.getAsBoolean() ? "primordia.look.more_pad" : "primordia.look.more").withStyle(s -> s.withColor(Tidepool.FAINT & 0xFFFFFF)));
-            }
+            words = creature(c, mc, infoFor(c));
+            head = c.getPosition(part).add(0, c.getBbHeight() + 0.3, 0);
+            wide = c.getBbWidth() / 2;
         } else {
             return;
         }
         if (shown != narrated) { // read it once when it opens
             narrated = shown;
-            StringBuilder said = new StringBuilder(title.getString());
-            for (Component line : lines) // everything but the "Shift: more" hint
-                if (!(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().startsWith("primordia.look.more")))
-                    said.append(". ").append(line.getString());
-            if (!good.isEmpty()) said.append(". ").append(Tidepool.tr("work.good_at")).append(": ").append(dev.primordia.neoforge.client.ui.WorkPips.words(good));
-            if (mc.getNarrator().isActive() && narration.shouldSay(said.toString(), now))
-                mc.getNarrator().sayNow(Component.literal(said.toString()));
+            StringBuilder said = new StringBuilder(words.title.getString());
+            for (Bit b : words.first) said.append(". ").append(b.icon.equals("attack") ? Component.translatable("primordia.look.might_is", b.words).getString() : b.words);
+            for (Component line : words.pressing) said.append(". ").append(line.getString());
+            for (Bit b : words.more) said.append(". ").append(b.words).append(b.pips < 0 ? "" : " " + Tidepool.tr("of", b.pips, Math.max(b.pips, PIPS)));
+            if (mc.getNarrator().isActive() && narration.shouldSay(said.toString(), now)) mc.getNarrator().sayNow(Component.literal(said.toString()));
         }
-        draw(g, Tidepool.font(), g.guiWidth(), title, creature, lines, good, style, alpha, now);
+        try (Fine f = Fine.open(g)) {
+            draw(f, mc, words, creature, head.subtract(mc.gameRenderer.getMainCamera().getPosition()), wide, alpha);
+        }
+    }
+
+    private static Words block(Minecraft mc, BlockState state, long now) {
+        Words w = new Words();
+        w.title = state.getBlock().getName();
+        if (state.getBlock() instanceof NestBlock) {
+            var n = nestAt(block, now);
+            if (n == null) return w;
+            boolean free = n.owner().isEmpty();
+            if (n.yours()) w.title = Component.translatable("primordia.look.nest.yours");
+            else if (!free) w.title = Component.translatable("primordia.look.nest.of", n.owner());
+            if (free) w.first.add(Bit.of(Component.translatable("primordia.look.nest.free"), SOFT));
+            else w.first.add(Bit.of(Component.translatable("primordia.look.nest.facts", state.getValue(NestBlock.LEVEL), n.residents(), n.room()), SOFT));
+            if (n.yours()) w.first.add(new Bit("food", Component.translatable("primordia.look.nest.food", n.food()).getString(), BONE, -1));
+            return w;
+        }
+        PieceLook.line(mc, block, state).ifPresent(l -> w.first.add(Bit.of(l, SOFT))); // a ship's piece says what Use does there
+        return w;
+    }
+
+    private static Words creature(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
+        Words w = new Words();
+        w.title = c.getName();
+        w.style = Style.of(c, mc, known);
+        boolean mine = c.isTame() && c.isOwnedBy(mc.player), rival = known != null && !known.rival().isEmpty();
+        boolean fights = known != null && known.might() > 0 && c.genome().isPresent();
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        Component how = !fights ? null : Component.translatable("primordia.look.fights."
+                + dev.primordia.core.companion.Might.word(dev.primordia.core.part.StatCalculator.profile(c.genome().get(), parts)).id());
+
+        // The one line: what it is to you and what it is doing.
+        Component is = null;
+        if (c.isDowned()) is = Component.translatable("primordia.look.downed").withStyle(st -> st.withColor(Fine.THEM_TEXT & 0xFFFFFF));
+        else if (known != null && !rival && !known.role().isEmpty()) is = doing(roleName(known.role()), known);
+        else if (mine && (known == null || known.tribe().isEmpty())) is = Component.translatable("primordia.look.order." + c.order().id());
+        // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
+        // Nothing in a ship's rooms is told to be wild before the server has said it is no shipmate.
+        else if (known != null || !c.isTame() && !dev.primordia.neoforge.voyage.Interiors.is(mc.level) || c.belonging() != dev.primordia.core.tribe.Belonging.NONE) {
+            is = whose(c, mc, known);
+            boolean wild = !c.isTame() && !rival && c.belonging() == dev.primordia.core.tribe.Belonging.NONE && (known == null || known.tribe().isEmpty());
+            if (wild && !c.rank().title.isEmpty()) is = Component.literal(c.rank().title);
+            else if (wild && how != null && !c.isChampion() && known.odds().isEmpty()) is = Component.translatable("primordia.look.wild_as", how.getString().toLowerCase(Locale.ROOT));
+        }
+        if (is != null) w.first.add(Bit.of(is, SOFT));
+        if (fights) w.first.add(new Bit("attack", String.valueOf(known.might()), BONE, -1));
+
+        // What can't wait for Shift: why it isn't working, how a boss compares, and what wins a rival over.
+        StatusBoard.Entry status = c.status();
+        if (!status.isNone()) w.pressing.add(statusLine(status));
+        String[] odds = known == null ? new String[0] : known.odds().split("\\|", 2);
+        if (odds.length == 2) {
+            int colour = switch (odds[0]) { case "strong" -> 0xFFB9EFB6; case "even" -> Fine.NEWS; default -> Fine.THEM_TEXT; };
+            w.pressing.add(Component.translatable("primordia.look.odds", Component.translatable("primordia.look.odds." + odds[0])).withStyle(st -> st.withColor(colour & 0xFFFFFF)));
+        }
+        if (known != null && !known.wants().isEmpty()) w.pressing.add(Component.translatable("primordia.look.rival_wants", known.wants()));
+
+        // The rest, beside it.
+        if (!c.givenName().isEmpty()) w.more("parts", Component.literal(c.speciesName()));
+        if (known != null && !known.tribe().isEmpty() && !rival) w.more("banner", Component.translatable("primordia.look.tribe", known.tribe()));
+        // What it would be good at, wild ones too: the reason to befriend one creature over another (Nest system design).
+        if (!rival && c.genome().isPresent()) {
+            List<String> seasoned = known == null || known.seasoned().isEmpty() ? List.of() : List.of(known.seasoned().split(","));
+            var able = dev.primordia.core.nest.NestService.with(WorkPips.of(c.genome().get()), seasoned);
+            for (var r : dev.primordia.core.nest.NestRoles.shown(able)) w.more.add(new Bit("role_" + r.role(), WorkPips.name(r.role()), BONE, r.pips()));
+            if (!seasoned.isEmpty()) w.more("level", Component.translatable("primordia.look.seasoned", String.join(", ", seasoned.stream().map(WorkPips::name).toList())));
+            var skill = dev.primordia.core.companion.FieldSkills.of(able, seasoned);
+            if (!skill.none() && (mine && c.order().inPack() || !c.isTame())) w.more("order_follow", Component.translatable("primordia.look.field", Component.translatable("primordia.look.field." + skill.role())));
+        }
+        if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(l -> w.more("level", l));
+        w.more("health", Component.translatable("primordia.look.health", Math.round(c.getHealth()), Math.round(c.getMaxHealth())));
+        if (c.growth() < 0.995) w.more("speed", Component.translatable("primordia.look.growth", Math.round(c.growth() * 100)));
+        if (c.training() > 0) w.more("level", Component.translatable("primordia.look.training", c.training()));
+        if (fights) {
+            w.more("attack", Component.translatable("primordia.look.might", known.might(), how));
+            var top = dev.primordia.core.companion.Might.topParts(c.genome().get(), parts, 2).stream().map(JournalScreen::partName).toList();
+            if (!top.isEmpty()) w.more("attack", Component.translatable("primordia.look.might_from", String.join(", ", top)));
+            if (!c.isTame() && (c.isGiant() || c.isApex())) w.more("armour", Component.translatable("primordia.look.tough_hide"));
+        }
+        if (odds.length == 2 && !odds[1].isEmpty()) w.more("downed", Component.translatable("primordia.look.at_risk", odds[1]));
+        return w;
     }
 
     /** What the crosshair is on as a {@link LookFocus} key: a creature's id, or a mod block's position. */
@@ -192,31 +309,6 @@ public final class LookCard {
         return rank.isEmpty() ? line : Component.literal(rank + " · ").append(line);
     }
 
-    /** Its Might and how it fights, the parts behind that on Shift, and for a boss how you and your pack compare. */
-    private static void fightLines(CreatureEntity c, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known, List<Component> lines) {
-        if (known == null || known.might() <= 0 || c.genome().isEmpty()) return;
-        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
-        var body = c.genome().get();
-        var word = dev.primordia.core.companion.Might.word(dev.primordia.core.part.StatCalculator.profile(body, parts));
-        lines.add(Component.translatable("primordia.look.might", known.might(), Component.translatable("primordia.look.fights." + word.id())).withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF)));
-        if (PadKeys.details()) {
-            var top = dev.primordia.core.companion.Might.topParts(body, parts, 2).stream().map(JournalScreen::partName).toList();
-            if (!top.isEmpty()) lines.add(Component.translatable("primordia.look.might_from", String.join(", ", top)));
-        }
-        if (!c.isTame() && (c.isGiant() || c.isApex())) lines.add(Component.translatable("primordia.look.tough_hide"));
-        String[] odds = known.odds().split("\\|", 2);
-        if (odds.length < 2) return;
-        int colour = switch (odds[0]) { case "strong" -> Tidepool.GOOD; case "even" -> Tidepool.GILT; default -> Tidepool.BAD_LIGHT; };
-        lines.add(Component.translatable("primordia.look.odds", Component.translatable("primordia.look.odds." + odds[0])).withStyle(st -> st.withColor(colour & 0xFFFFFF)));
-        if (!odds[1].isEmpty()) lines.add(Component.translatable("primordia.look.at_risk", odds[1]));
-    }
-
-    /** "Tribe Ashfall · Gatherer". */
-    private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
-        Component role = known.role().isEmpty() ? Component.empty() : Component.literal(" · ").append(roleName(known.role()));
-        return doing(Component.translatable("primordia.look.tribe", known.tribe()).append(role), known);
-    }
-
     private static Component roleName(String role) {
         return Component.translatable(role.equals("chief") ? "primordia.look.chief" : "primordia.ui.journal.pack.job." + role);
     }
@@ -255,78 +347,102 @@ public final class LookCard {
         return item == net.minecraft.world.item.Items.AIR ? Component.literal(id) : Component.translatable(item.getDescriptionId());
     }
 
-    /**
-     * The card's look by what it shows (playtest 0.25.5: one scroll banner for everything read as plain and cramped):
-     * your own creature in DNA teal, another player's in sand, a tribe's on laced hide, a wild one in green, and an
-     * alpha, apex or giant in ember orange as a warning. A mod block gets the plain plate.
-     */
+    /** The colour of the name and of the health line: teal for your own, warm red for what is stronger than most, gold for the rest. */
     enum Style {
-        YOURS("", Tidepool.DNA, "dna"), OWNED("", Tidepool.SAND, "sand"), TRIBE("camp", Tidepool.SAND, "sand"),
-        WILD("", Tidepool.GOOD, "dna"), MIGHTY("", Tidepool.ATTACK, "coral"), BLOCK("", Tidepool.MUTED, "sand");
+        YOURS(0xFF9FF5E4, Fine.YOU), OWNED(BONE, Fine.GOLD), TRIBE(0xFFFFE7A3, Fine.GOLD), WILD(BONE, Fine.GOLD), MIGHTY(Fine.THEM_TEXT, Fine.THEM), BLOCK(BONE, Fine.GOLD);
 
-        final String skin, gem;
-        final int accent;
+        final int ink;
+        final String bar;
 
-        Style(String skin, int accent, String gem) {
-            this.skin = skin;
-            this.accent = accent;
-            this.gem = gem;
+        Style(int ink, String bar) {
+            this.ink = ink;
+            this.bar = bar;
         }
 
         static Style of(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
+            if (c.isTame() && c.isOwnedBy(mc.player)) return YOURS;
+            if (known != null && (known.rival().equals("hostile") || known.rival().equals("city_hostile"))) return MIGHTY;
             if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_") || known.rival().equals("crew"))) return TRIBE;
             if (known == null && c.belonging() != dev.primordia.core.tribe.Belonging.NONE) return TRIBE;
-            if (c.isTame()) return c.isOwnedBy(mc.player) ? YOURS : OWNED;
+            if (c.isTame()) return OWNED;
             return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;
         }
     }
 
-    static final int MIN_W = 120, MAX_W = 220;
+    /** Fine pixels: how far down the name, the health line and a line of words go, and the longest line. */
+    private static final double NAME = 13, BAR = 7, LINE = 11, GAP = 5, WIDEST = 230;
 
-    private static void draw(GuiGraphics g, Font font, int screenW, Component title, CreatureEntity c, List<Component> lines,
-                             List<dev.primordia.core.nest.NestRoles.Rating> good, Style style, float alpha, long now) {
-        Component name = Tidepool.title(title.getString());
-        int natural = font.width(name) + 30;
-        for (Component line : lines) natural = Math.max(natural, font.width(line) + 20);
-        if (!good.isEmpty()) natural = Math.max(natural, dev.primordia.neoforge.client.ui.WorkPips.rowWidth(font, good) + 20);
-        int w = Math.max(MIN_W, Math.min(MAX_W, natural));
-        int h = height.size(19 + (c != null ? 11 : 0) + lines.size() * 10 + (good.isEmpty() ? 0 : 11) + 5, now);
-        int x = screenW / 2 - w / 2, y = Hud.cardTop();
-        int a = Math.max(4, (int) (alpha * 255)) << 24;
-        int accent = a | (style.accent & 0xFFFFFF);
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 200);
-        g.setColor(1f, 1f, 1f, alpha);
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        Tidepool.hudPanel(g, style.skin, x, y, w, h);
-        g.fill(x + 3, y + 3, x + w - 3, y + 5, accent); // the accent rule along the top
-        // Name in the title face with a glow of the accent, flanked by gems.
-        String s = Tidepool.fit(font, title.getString(), w - 30);
-        int nw = font.width(Tidepool.title(s));
-        int nx = screenW / 2 - nw / 2;
-        Tidepool.glowTitle(g, font, s, nx, y + 8, a | (Tidepool.GILT & 0xFFFFFF), style.accent);
-        Tidepool.gem(g, style.gem, nx - 11, y + 8);
-        Tidepool.gem(g, style.gem, nx + nw + 4, y + 8);
-        int ly = y + 20;
+    private static void draw(Fine f, Minecraft mc, Words w, @org.jetbrains.annotations.Nullable CreatureEntity c, Vec3 off, double half, float alpha) {
+        var font = Tidepool.font();
+        double most = Math.min(WIDEST, f.w - 2 * LabelSpot.EDGE);
+        Component name = Tidepool.title(Tidepool.fitTitle(font, w.title.getString(), (int) most));
+        double first = -GAP;
+        for (Bit b : w.first) first += b.width() + GAP;
+        List<String> pressing = new ArrayList<>();
+        for (Component line : w.pressing) pressing.add(Tidepool.fit(font, line.getString(), (int) most));
+        boolean stacked = first > most; // too long for one line: each piece gets its own
+        boolean hint = !w.more.isEmpty() && !PrimordiaConfig.get(PrimordiaClientConfig.LOOK_MORE_KNOWN);
+        String key = Component.translatable(EvadeClient.onController.getAsBoolean() ? "primordia.look.more_pad" : "primordia.look.more_key").getString();
+        int bar = c == null ? 0 : (int) Math.max(40, Math.min(90, font.width(name) * 0.9));
+        double wide = Math.max(font.width(name), Math.max(bar, stacked ? 0 : first));
+        if (stacked) for (Bit b : w.first) wide = Math.max(wide, Math.min(most, b.width()));
+        for (String line : pressing) wide = Math.max(wide, font.width(line));
+        double high = NAME + (c == null ? 0 : BAR) + LINE * ((w.first.isEmpty() ? 0 : stacked ? w.first.size() : 1) + pressing.size()) + (hint ? Fine.KEY_H + 2 : 0);
+        double[] at = HelmClient.project(f.g, off);
+        LabelSpot spot = LabelSpot.over(at == null ? Double.NaN : at[0] / f.unit, at == null ? Double.NaN : at[1] / f.unit, wide, high, f.w, f.h, Hud.cardTop() / f.unit);
+        double x = Math.round(spot.x() * 2) / 2.0, y = Math.round(spot.y() * 2) / 2.0;
+        f.alpha(alpha);
+        f.say(name, x, y, w.style.ink, 0.5);
+        y += NAME;
         if (c != null) {
-            Tidepool.gauge(g, x + 8, ly, w - 16, HudAnim.of("look:" + c.getId(), c.getHealth() / Math.max(1f, c.getMaxHealth())), Tidepool.HEALTH, 0);
-            ly += 11;
+            f.bar(6, x - bar / 2.0, y, bar, w.style.bar, HudAnim.of("look:" + c.getId(), c.isDowned() ? 0 : c.getHealth() / Math.max(1f, c.getMaxHealth())).shown());
+            y += BAR;
         }
-        if (!good.isEmpty()) {
-            dev.primordia.neoforge.client.ui.WorkPips.row(g, font, good, screenW / 2 - dev.primordia.neoforge.client.ui.WorkPips.rowWidth(font, good) / 2, ly,
-                    a | (Tidepool.TEXT & 0xFFFFFF), dev.primordia.neoforge.client.ui.WorkPips.ON, dev.primordia.neoforge.client.ui.WorkPips.OFF);
-            ly += 11;
+        double from = x - first / 2;
+        for (Bit b : w.first) {
+            if (stacked) {
+                new Bit(b.icon, Tidepool.fit(font, b.words, (int) most - 10), b.colour, b.pips).draw(f, x - Math.min(most, b.width()) / 2, y);
+                y += LINE;
+            } else {
+                b.draw(f, from, y);
+                from += b.width() + GAP;
+            }
         }
-        boolean first = c != null;
-        for (Component line : lines) {
-            String text = Tidepool.fit(font, line.getString(), w - 14);
-            int colour = line.getStyle().getColor() != null ? line.getStyle().getColor().getValue()
-                    : first ? Tidepool.lighten(style.accent) & 0xFFFFFF : Tidepool.TEXT & 0xFFFFFF;
-            g.drawString(font, text, screenW / 2 - font.width(text) / 2, ly, a | colour, false);
-            ly += 10;
-            if (line.getStyle().getColor() == null) first = false;
+        if (!stacked && !w.first.isEmpty()) y += LINE;
+        for (int i = 0; i < pressing.size(); i++) {
+            var colour = w.pressing.get(i).getStyle().getColor();
+            f.say(Component.literal(pressing.get(i)), x, y, colour == null ? BONE : 0xFF000000 | colour.getValue(), 0.5);
+            y += LINE;
         }
-        g.setColor(1f, 1f, 1f, 1f);
-        g.pose().popPose();
+        if (w.more.isEmpty()) return;
+        if (PadKeys.details()) {
+            if (hint) known();
+            beside(f, w.more, at == null ? f.w / 2 : at[0] / f.unit + half * HelmClient.scale(f.g, off) / f.unit, y + 3, alpha);
+        } else if (hint) {
+            String more = Component.translatable("primordia.look.more").getString();
+            double kx = x - (Fine.keyWide(key) + 4 + font.width(more)) / 2.0;
+            f.say(Component.literal(more), kx + f.key(key, kx, y + 1, false) + 4, y + 2, SOFT, 0);
+        }
+    }
+
+    /** What Shift opens: a bone line down its side, and a line for each fact. */
+    private static void beside(Fine f, List<Bit> lines, double right, double under, float alpha) {
+        double wide = 0, high = lines.size() * 13 - 2;
+        for (Bit b : lines) wide = Math.max(wide, Math.min(f.w - 20, b.width()));
+        double x = LabelSpot.beside(Math.min(right + 6, f.w), wide + 5, f.w), y = LabelSpot.besideTop(under, high, f.h);
+        f.box(x, y - 1, 0.5, high + 1, (int) (alpha * 0xC8) << 24 | BONE & 0xFFFFFF);
+        for (Bit b : lines) {
+            new Bit(b.icon, Tidepool.fit(Tidepool.font(), b.words, (int) f.w - 40), b.colour, b.pips).draw(f, x + 5, y);
+            y += 13;
+        }
+    }
+
+    /** The player has found Shift: the hint goes for good. */
+    private static void known() {
+        try {
+            PrimordiaClientConfig.LOOK_MORE_KNOWN.set(true);
+        } catch (RuntimeException e) {
+            // Config not loaded (a dev run): the hint just stays.
+        }
     }
 }

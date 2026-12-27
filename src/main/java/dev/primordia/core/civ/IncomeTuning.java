@@ -18,13 +18,13 @@ import java.util.Map;
  * @param merchant    a Merchant city this many times that
  * @param trade       and one whose governor is told to trade
  * @param crate       what a crate of an ordinary good such as timber is usually worth ({@link dev.primordia.core.civ.rival.CityGoods})
- * @param markUp      what its market keeper adds when it sells, as a share of what the city pays for the same
+ * @param markUp      a market keeper's cut, as a share: added to the price when it sells, and taken off when it buys
  * @param good        what each good fetched from a wellspring also brings
  * @param payLeast    the least the town's mood makes of a day's money
  * @param payMost     and the most
  */
 public record IncomeTuning(double start, double worksLink, double cityLevel, double partner, double merchant, double trade, double crate, double markUp, double good, double payLeast, double payMost) {
-    public static final IncomeTuning USUAL = new IncomeTuning(1000, 400, 400, 1.5, 1.25, 1.25, 100, 0.2, 50, 0.5, 2);
+    public static final IncomeTuning USUAL = new IncomeTuning(1000, 400, 400, 1.5, 1.25, 1.25, 100, 0.06, 50, 0.5, 2);
     private static volatile IncomeTuning now = USUAL;
 
     public IncomeTuning {

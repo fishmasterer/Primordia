@@ -99,6 +99,23 @@ public final class Fine implements AutoCloseable {
         run("bar" + dots + "_" + rest, x, y, all, dots + 4, to, all);
     }
 
+    /** Dots: how long the DNA strand's sprites are, which lie end to end, and how high. */
+    private static final int STRAND = 60, STRAND_H = 15;
+
+    /**
+     * The dots {@code from} to {@code to} of a DNA strand: {@code kind} "on", "off" or "glow". {@code turn} is how many dots
+     * it has wound on.
+     */
+    public void strand(String kind, double x, double y, int from, int to, int turn) {
+        x = snap(x);
+        y = snap(y);
+        for (int at = from; at < to; ) {
+            int u = Math.floorMod(at + turn, STRAND), n = Math.min(STRAND - u, to - at);
+            piece("strand_" + kind, x + at / 2.0, y, STRAND, STRAND_H, u, n);
+            at += n;
+        }
+    }
+
     /** A bar with a gold bit after its share, up to {@code more}: what it would be. */
     public void grown(int dots, double x, double y, int wide, String colour, double share, double more) {
         int all = wide * 2 + 2, to = dots(share, wide), then = Math.max(to, dots(more, wide));
