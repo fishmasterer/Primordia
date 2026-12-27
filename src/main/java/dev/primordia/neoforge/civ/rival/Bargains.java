@@ -1,21 +1,30 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityBargain;
 import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.CityGoods;
+import dev.primordia.core.civ.rival.CityWorth;
+import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.SellBack;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.LordSieges;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.BargainOfferPayload;
 import dev.primordia.neoforge.network.BargainPayload;
+import dev.primordia.neoforge.network.BargainPayload.Kind;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +33,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,7 +47,7 @@ import java.util.UUID;
 public final class Bargains {
     private Bargains() {}
 
-    private static final String WAR = "war:", EMBARGO = "embargo:";
+    private static final String WAR = "war:", EMBARGO = "embargo:", CITY = "city:", OURS = "ours:";
 
     /** Whether this player can sit down with the chief now: there is tribute to answer, a gift to give or a deal to make. */
     static boolean open(ServerPlayer p, RivalCity c, Town t) {
@@ -62,11 +72,51 @@ public final class Bargains {
         if (Dealings.pact(server, c.id(), t.id()).isEmpty() && Dealings.pactRefusal(p, c, t).isEmpty())
             for (RivalCity o : Dealings.pactTargets(server, c, t)) {
                 int price = CityBargain.war(Dealings.pactChance(server, c, t, o));
-                out.add(new BargainPayload.Promise(WAR + o.id(), true, o.name(), price < 0 ? -SellBack.difficulty(server).pays(-price) : price));
+                out.add(new BargainPayload.Promise(WAR + o.id(), Kind.WAR, o.name(), price < 0 ? -SellBack.difficulty(server).pays(-price) : price));
             }
         int price = CityBargain.embargo(RivalCities.trueRelation(server, c, t));
-        for (RivalCity o : Demands.partners(server, c, t)) out.add(new BargainPayload.Promise(EMBARGO + o.id(), false, o.name(), price));
+        for (RivalCity o : Demands.partners(server, c, t)) out.add(new BargainPayload.Promise(EMBARGO + o.id(), Kind.END, o.name(), price));
+        out.addAll(cities(p, c, t));
         return out;
+    }
+
+    /** The cities that could change hands: the ruler's own, and for the town's leader those it holds. It takes the last trade rank. */
+    private static List<BargainPayload.Promise> cities(ServerPlayer p, RivalCity c, Town t) {
+        MinecraftServer server = p.server;
+        List<BargainPayload.Promise> out = new ArrayList<>();
+        if (Markets.rank(server, p.getUUID()) < CityWorth.RANK || !Civilizations.isSeat(server, c.id()) || !RivalActs.free(server, c.id()) || !TradeAgreements.peace(server, c, t)) return out;
+        RivalCityData data = RivalCityData.get(server);
+        Realm realm = realm(server, c);
+        for (RivalCity o : realm.cities) if (!RivalCities.closed(server, o.id(), t.id()) && Sieges.on(server, o.id()).isEmpty()) out.add(new BargainPayload.Promise(CITY + o.id(), Kind.CITY, o.name(), realm.worth(server, o)));
+        if (Roles.may(server, t, p.getUUID(), TownRoles.Act.LEAD))
+            for (UUID id : data.atlas(t.id()))
+                data.get(id).filter(o -> o.placed() && o.dim().equals(c.dim()) && !data.isCharter(id) && !FreeCities.is(server, id) && RivalCities.holder(server, id).filter(t.id()::equals).isPresent())
+                        .filter(o -> Sieges.on(server, id).isEmpty() && LordSieges.on(server, id).isEmpty())
+                        .ifPresent(o -> out.add(new BargainPayload.Promise(OURS + id, Kind.OURS, o.name(), realm.worth(server, o))));
+        return out;
+    }
+
+    /** A ruler's cities, the one in their middle, how far that is from anybody else's, and how far cities of this world are apart. */
+    private record Realm(RivalCity seat, List<RivalCity> cities, RivalCity middle, double border, double gap) {
+        /** What the ruler counts a city as, with those that answer to it. */
+        int worth(MinecraftServer server, RivalCity c) {
+            boolean own = cities.stream().anyMatch(o -> o.id().equals(c.id()));
+            double base = 0;
+            List<RivalCity> all = new ArrayList<>(List.of(c));
+            for (UUID id : RivalActs.Data.get(server).absorbedInto(c.id())) RivalCityData.get(server).get(id).ifPresent(all::add);
+            for (RivalCity o : all) base += CityWorth.base(o.level(), Villages.of(server, o.id()).stream().filter(r -> r.totemStanding()).map(r -> new CityWorth.Tribe(r.members(), Villages.mends(server, r.id()) > 0)).toList());
+            return CityWorth.worth(base, own, c.species().equals(seat.species()), CityWorth.place(own, RivalActs.distance(c, middle), border, gap));
+        }
+    }
+
+    private static Realm realm(MinecraftServer server, RivalCity seat) {
+        List<RivalCity> all = RivalCityData.get(server).all().stream().filter(o -> o.placed() && o.dim().equals(seat.dim())).toList();
+        List<RivalCity> own = all.stream().filter(o -> (o.id().equals(seat.id()) || Civilizations.together(server, o.id(), seat.id())) && RivalCities.holder(server, o.id()).isEmpty()).toList();
+        RivalCity middle = own.stream().min(Comparator.comparingDouble(o -> own.stream().mapToDouble(x -> RivalActs.distance(o, x)).sum())).orElse(seat);
+        double border = Math.min(all.stream().filter(o -> !own.contains(o)).mapToDouble(o -> RivalActs.distance(o, middle)).min().orElse(Double.MAX_VALUE),
+                TownSavedData.get(server).all().stream().filter(o -> o.hall().dim().equals(seat.dim())).mapToDouble(o -> middle.distanceTo(o.hall().x(), o.hall().z())).min().orElse(Double.MAX_VALUE));
+        double gap = all.stream().mapToDouble(o -> all.stream().filter(x -> x != o).mapToDouble(x -> RivalActs.distance(o, x)).min().orElse(0)).filter(x -> x > 0).average().orElse(1);
+        return new Realm(seat, own, middle, border, gap);
     }
 
     static BargainPayload look(ServerPlayer p, RivalCity c, Town t, int chief) {
@@ -132,13 +182,15 @@ public final class Bargains {
         List<BargainPayload.Promise> can = msg.promises().isEmpty() ? List.of() : promises(p, c, t), made = new ArrayList<>();
         for (String id : msg.promises()) {
             Optional<BargainPayload.Promise> x = can.stream().filter(o -> o.id().equals(id)).findFirst();
-            if (x.isEmpty() || made.stream().anyMatch(o -> o.war() == x.get().war())) return refuse(p, "moved"); // one war and one end to trade at a time
+            if (x.isEmpty() || made.stream().anyMatch(o -> o.id().equals(id) || !together(o.kind(), x.get().kind()))) return refuse(p, "moved");
             made.add(x.get());
         }
-        int promised = made.stream().mapToInt(BargainPayload.Promise::price).sum();
-        CityBargain.Deal d = new CityBargain.Deal(msg.pays(), goods, msg.asks(), wants, promised, demands);
-        boolean asked = msg.asks() > 0 || wants > 0 || !made.isEmpty(), gift = !asked && demands <= 0;
+        int promised = made.stream().filter(x -> x.kind() != Kind.OURS).mapToInt(BargainPayload.Promise::price).sum(), given = made.stream().filter(x -> x.kind() == Kind.OURS).mapToInt(BargainPayload.Promise::price).sum();
+        boolean buys = made.stream().anyMatch(x -> x.kind() == Kind.CITY);
+        CityBargain.Deal d = new CityBargain.Deal(msg.pays(), goods, msg.asks(), wants, promised, demands, given);
+        boolean asked = msg.asks() > 0 || wants > 0 || made.stream().anyMatch(x -> x.kind() != Kind.OURS), gift = !asked && demands <= 0;
         if (msg.pays() == 0 && goods == 0 && !asked) return Optional.empty();
+        if (given > 0 && !asked) return refuse(p, "moved"); // a city is never given away by a slip
         if (asked && !asks(server, c, t)) return demands > 0 ? refuse(p, "moved") : refuse(p, "rested", c.name());
         if (gift && !gift(server, c, t)) return refuse(p, "moved");
         if (!CityBargain.accepts(d) || msg.asks() > CityBargain.most(Markets.purse(server, c), promised)) return refuse(p, "moved");
@@ -148,14 +200,14 @@ public final class Bargains {
         for (MarketDesk.Slot s : slots) after.add(s.get().copy());
         for (var x : msg.crates().entrySet()) if (x.getValue() < 0) MarketDesk.take(after, MarketDesk.item(x.getKey()), -x.getValue() * TradeRoute.CRATE);
         for (var x : msg.crates().entrySet()) if (x.getValue() > 0 && !MarketDesk.put(after, MarketDesk.item(x.getKey()), x.getValue() * TradeRoute.CRATE)) return refuse(p, "no_room");
-        if (msg.pays() > 0 && !Money.payForTown(p, t.id(), msg.pays(), demands > 0 ? MoneyRules.TRIBUTE : gift ? MoneyRules.CITY_GIFT : MoneyRules.PACT)) return refuse(p, "no_money", Money.text(msg.pays()));
+        if (msg.pays() > 0 && !Money.payForTown(p, t.id(), msg.pays(), demands > 0 ? MoneyRules.TRIBUTE : gift ? MoneyRules.CITY_GIFT : buys ? MoneyRules.CITY : MoneyRules.PACT)) return refuse(p, "no_money", Money.text(msg.pays()));
 
         for (int i = 0; i < slots.size(); i++) if (!ItemStack.matches(slots.get(i).get(), after.get(i))) slots.get(i).set(after.get(i));
         for (var x : msg.crates().entrySet()) {
             m.moved(x.getKey(), -x.getValue());
             if (x.getValue() > 0) Markets.bought(server, c, t.id(), x.getKey(), x.getValue());
         }
-        Money.earnFund(server, t.id(), msg.asks(), MoneyRules.PACT);
+        Money.earnFund(server, t.id(), msg.asks(), given > 0 ? MoneyRules.CITY : MoneyRules.PACT);
         Markets.pay(server, c, -Math.min(msg.asks(), CityBargain.most(Markets.purse(server, c), 0)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.8f, 1);
         int gave = (int) Math.min(Integer.MAX_VALUE, msg.pays() + goods);
@@ -177,17 +229,38 @@ public final class Bargains {
         ChiefTalk.Reply said = ChiefTalk.Reply.KIND;
         List<String> got = new ArrayList<>();
         if (msg.asks() + wants > 0) got.add(Money.text((int) Math.min(Integer.MAX_VALUE, msg.asks() + wants)).getString());
-        for (BargainPayload.Promise x : made) {
+        List<String> lost = new ArrayList<>();
+        for (BargainPayload.Promise x : made) if (x.kind() == Kind.OURS) {
             RivalCity o = RivalCityData.get(server).get(id(x.id())).orElseThrow();
-            if (x.war()) said = Dealings.joinPact(p, c, t, o, 0);
+            RivalCities.leave(server, o.id(), t.id(), 0, "it was sold to " + Civilizations.label(server, c));
+            RivalActs.takenByLords(server, c, o);
+            lost.add(o.name());
+        }
+        for (BargainPayload.Promise x : made) {
+            if (x.kind() == Kind.OURS) continue;
+            RivalCity o = RivalCityData.get(server).get(id(x.id())).orElseThrow();
+            if (x.kind() == Kind.CITY) {
+                RivalCities.join(server, o.id(), t.id(), HeldKind.PARTNER, RivalCityRules.JOIN);
+                p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
+                got.add(o.name());
+                said = ChiefTalk.Reply.SOLD;
+                continue;
+            }
+            if (x.kind() == Kind.WAR) said = Dealings.joinPact(p, c, t, o, 0);
             else {
                 Demands.stopTrading(server, c, t, o.id());
                 if (said != ChiefTalk.Reply.PACT) said = ChiefTalk.Reply.EMBARGO;
             }
-            got.add(Notify.text(x.war() ? "civ.bargain.war" : "civ.bargain.embargo", o.name()).getString());
+            got.add(Notify.text(x.kind() == Kind.WAR ? "civ.bargain.war" : "civ.bargain.embargo", o.name()).getString());
         }
-        Dealings.news(p, t, Notify.Tone.NEWS, "civ.bargain.made", c.name(), Money.text(gave), String.join(", ", got));
+        Dealings.news(p, t, Notify.Tone.NEWS, "civ.bargain.made", c.name(), lost.isEmpty() ? Money.text(gave) : String.join(", ", lost) + (gave > 0 ? ", " + Money.text(gave).getString() : ""), String.join(", ", got));
         return Optional.of(said);
+    }
+
+    /** Whether two promises go on one table: one war and one end to trade at a time, and neither beside cities, as the ruler may have none left to keep it with. */
+    private static boolean together(Kind a, Kind b) {
+        boolean city = a == Kind.CITY || a == Kind.OURS;
+        return city == (b == Kind.CITY || b == Kind.OURS) && (city || a != b);
     }
 
     private static Optional<ChiefTalk.Reply> refuse(ServerPlayer p, String why, Object... args) {
@@ -217,7 +290,7 @@ public final class Bargains {
     /** Whether a war and an end to trade can both be asked for. */
     public static boolean forTestsPromises(ServerPlayer p, RivalCity c, Town t) {
         List<BargainPayload.Promise> all = look(p, c, t, 0).promises();
-        return all.stream().anyMatch(BargainPayload.Promise::war) && all.stream().anyMatch(x -> !x.war());
+        return all.stream().anyMatch(x -> x.kind() == Kind.WAR) && all.stream().anyMatch(x -> x.kind() == Kind.END);
     }
 
     /** The nearest chief's city demands tribute. */

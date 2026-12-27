@@ -182,7 +182,9 @@ public final class ChiefTalk {
         /** What a town asks by its weight ({@link CityDemands}): tribute paid or not, trade with its enemy stopped, and being named its enemy. */
         PAYS, WONT_PAY, EMBARGO, NAMED,
         /** A trade agreement made ({@link TradePacts}), or turned down by the town. */
-        TRADES, NO_TRADE }
+        TRADES, NO_TRADE,
+        /** A city sold to the town at the table. */
+        SOLD }
 
     /** The chief's answer in its city's voice. {@code other} is the city a pact or a raid is against, or "". */
     public static String reply(Reply r, RivalTrait trait, String city, String town, String other) {
@@ -211,7 +213,8 @@ public final class ChiefTalk {
                     "No more carts for {x}. Let them eat their swords.",
                     "Good. I like an enemy who says it to my face.",
                     "Agreed. My guards will see your carts through our gates.",
-                    "As you like. My soldiers eat with or without your carts."},
+                    "As you like. My soldiers eat with or without your carts.",
+                    "{x} is yours. I took it once, and today I was paid for it. Hold it well."},
             { // MERCHANT
                     "Oh, that is handsome! Consider it entered on the good side of the ledger.",
                     "Flattery is free, and I'll take all you have.",
@@ -232,7 +235,8 @@ public final class ChiefTalk {
                     "{x} will find our stalls shut. You owe me a good season, {t}.",
                     "Then our books are closed to {t}, and others will hear why.",
                     "Signed! Your caravans and mine, {t}. This will be a good year.",
-                    "No? You leave money on the table, friend. Ask me again some day."},
+                    "No? You leave money on the table, friend. Ask me again some day.",
+                    "Sold! I have never let go of anything as large as {x}. Mind its books."},
             { // DEVOUT
                     "The temple thanks you. We'll light a lamp for {t}.",
                     "Kind words are half a prayer. Go well.",
@@ -253,7 +257,8 @@ public final class ChiefTalk {
                     "We'll turn {x}'s carts away, and pray they learn from it.",
                     "You say it in the temple's own shade. So be it.",
                     "May every caravan between us come home. It is agreed.",
-                    "Then we keep to our own roads. Go in peace."},
+                    "Then we keep to our own roads. Go in peace.",
+                    "{x} passes into your care. Its bells will ring for {t} from tomorrow."},
             { // BUILDER
                     "Solid. This will go into the new hall, with {t}'s name on it.",
                     "Good words, well laid. Thank you.",
@@ -274,7 +279,8 @@ public final class ChiefTalk {
                     "Not a plank more goes to {x}. We can use them here.",
                     "Then we build the wall higher. On your side first.",
                     "Good. I'll have the gate widened for your carts.",
-                    "A pity. I had the road half planned."},
+                    "A pity. I had the road half planned.",
+                    "Then {x} is {t}'s. We laid every stone of it, so don't let the roofs go."},
             { // HERMIT
                     "Hm. Leave it there. Thank you.",
                     "That was... nice. You can go now.",
@@ -295,5 +301,6 @@ public final class ChiefTalk {
                     "Fine. {x} was noisy anyway.",
                     "An enemy. Good. Enemies don't visit.",
                     "Caravans, then. As long as they leave again.",
-                    "Good. Quieter that way."}};
+                    "Good. Quieter that way.",
+                    "Good. {x} was too many people. Now go and look after them."}};
 }
