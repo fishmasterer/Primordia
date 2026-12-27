@@ -165,7 +165,7 @@ public final class ApexFxClient {
             blocks.computeIfAbsent(block, k -> new ArrayList<>()).add(new Piece(p, u0, v0, u1, v1, argb, bright ? LightTexture.FULL_BRIGHT : light));
         }
 
-        /** The block one would stand on there, up to so many blocks over or under it; none where something stands in the way. */
+        /** The block one would stand on there, or the top of the water, up to so many blocks over or under it; none where something stands in the way. */
         @Override
         protected Ground ground(int column, int row, double y) {
             int from = Mth.floor(y + cam.y + 0.1);
@@ -173,6 +173,8 @@ public final class ApexFxClient {
                 BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
                 for (int up = GROUND_NEAR; up >= -GROUND_NEAR; up--) {
                     var state = level.getBlockState(at.set(column, from + up, row));
+                    var water = state.getFluidState();
+                    if (up < GROUND_NEAR && !water.isEmpty() && level.getFluidState(at.above()).isEmpty()) return new Ground(at.getY() + water.getOwnHeight() - cam.y - y, WATER);
                     if (!state.isCollisionShapeFullBlock(level, at)) continue;
                     if (up == GROUND_NEAR) return null;
                     return new Ground(at.getY() + 1 - cam.y - y, Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state).contents().name().toString());
@@ -200,6 +202,8 @@ public final class ApexFxClient {
 
     /** How far over and under an effect the ground may be that it moves, blocks. */
     private static final int GROUND_NEAR = 2;
+    /** What the top of water is lifted as. */
+    private static final String WATER = "minecraft:block/blue_ice";
 
     /** The file of a block's texture, which may be another mod's. */
     private static ResourceLocation texture(String block) { return ResourceLocation.parse(block).withPath(p -> "textures/" + p + ".png"); }

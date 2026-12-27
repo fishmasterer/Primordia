@@ -702,7 +702,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             level().broadcastEntityEvent(this, (byte) 7);
             playSound(PrimordiaSounds.MILESTONE.get(), 1.0f, 0.7f);
-            dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.calmed_accepts", getName().getString()).withStyle(net.minecraft.ChatFormatting.GOLD));
+            dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.calmed_accepts", getName().getString()).withStyle(net.minecraft.ChatFormatting.GOLD));
             dev.primordia.neoforge.progress.Goals.apexDealt(player, this, "calmed");
             dev.primordia.neoforge.progress.Goals.apexCalmed(player, this);
             guarding.add(player.getUUID());
@@ -729,7 +729,7 @@ public class CreatureEntity extends TamableAnimal {
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
         for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
-        else dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
+        else dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 
     /**
@@ -915,7 +915,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide) celebrate();
         if (!level().isClientSide && player instanceof ServerPlayer sp && genome != null) { // plan A2: show its move on befriending
             var sig = signature();
-            dev.primordia.neoforge.util.Notify.event(sp, "pack", Notify.text("entity.creature_entity.signature_move", getName().getString(), sig.displayName, sig.effect)
+            dev.primordia.neoforge.util.Notify.event(sp, "pack", genome(), Notify.text("entity.creature_entity.signature_move", getName().getString(), sig.displayName, sig.effect)
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     }
@@ -1009,6 +1009,7 @@ public class CreatureEntity extends TamableAnimal {
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = bandFor(p);
         double range = band.attackRange();
+        if (isGiant() && isAquatic()) return false; // a Drifting Giant hunts nobody
         if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
             return dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
@@ -1050,7 +1051,7 @@ public class CreatureEntity extends TamableAnimal {
                 this::shouldFlee));
         // Wild creatures run from a roaming giant (pack creatures stand by you).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
-                e -> e instanceof CreatureEntity c && (c.isGiant() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
+                e -> e instanceof CreatureEntity c && (c.isGiant() && !c.isAquatic() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
                         && !isGiant() && !isTame() && !dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(this)));
         // Rain sends a herd under cover and its young into a huddle; a lightning strike or falling stars send it running.
         goalSelector.addGoal(4, new dev.primordia.neoforge.wild.events.HerdWeatherGoal(this));
@@ -1093,6 +1094,7 @@ public class CreatureEntity extends TamableAnimal {
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.DriftGoal(this));
         // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
         // Not while it waits at the edge of its element: a stroll along the bank would have it slip back in.
@@ -1115,7 +1117,7 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && !roams && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)
+                e -> (!isTame() && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
                         && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
@@ -1231,7 +1233,7 @@ public class CreatureEntity extends TamableAnimal {
         } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT && !isTame()) {
             // A giant's fixed numbers are for the wild one only: one that ended up in a pack (older saves) uses its parts.
             // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
-            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.MAX_HEALTH, isAquatic() ? dev.primordia.core.progress.GiantRules.SEA_HEALTH : dev.primordia.core.progress.GiantRules.HEALTH);
             setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
             setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
@@ -1586,8 +1588,20 @@ public class CreatureEntity extends TamableAnimal {
     public dev.primordia.core.anim.Activity activity() { return dev.primordia.core.anim.Activity.of(entityData.get(ACTIVITY)); }
 
     public void setActivity(dev.primordia.core.anim.Activity a) {
+        if (a == dev.primordia.core.anim.Activity.NONE && lifting()) return; // it straightens up first
         if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
     }
+
+    private int liftUntil;
+
+    /** Server: bends down for something and has it up in a moment. A goal that carries things waits while {@link #lifting}. */
+    public void lift() {
+        setActivity(dev.primordia.core.anim.Activity.LIFT);
+        liftUntil = tickCount + dev.primordia.core.anim.WorkMoves.PICK_UP;
+        getNavigation().stop();
+    }
+
+    public boolean lifting() { return tickCount < liftUntil; }
 
     /** Server: works at a place: looks at it, turns its whole body to it over a few ticks, and does that work's move. Call it every tick. */
     public void workAt(net.minecraft.world.phys.Vec3 at, dev.primordia.core.anim.Activity a) {
@@ -1813,6 +1827,10 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
+        }
+        if (!level().isClientSide && liftUntil > 0 && !lifting()) {
+            liftUntil = 0;
+            if (activity() == dev.primordia.core.anim.Activity.LIFT) setActivity(dev.primordia.core.anim.Activity.NONE);
         }
         if (aboard != null) {
             aboard.tick(this);
@@ -2483,7 +2501,7 @@ public class CreatureEntity extends TamableAnimal {
             if (--downedTicks <= 0 && isTame() && (bossDown || !dev.primordia.neoforge.form.Forms.threatened(this))) {
                 getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
                 if (getOwner() instanceof ServerPlayer owner)
-                    Notify.event(owner, "pack", "entity.creature_entity.got_up_alone", getName().getString());
+                    Notify.event(owner, "pack", genome(), "entity.creature_entity.got_up_alone", getName().getString());
             } else if (downedTicks <= 0) {
                 downedUnrescued();
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
@@ -3362,7 +3380,7 @@ public class CreatureEntity extends TamableAnimal {
         level().broadcastEntityEvent(this, (byte) 7);
         celebrate();
         if (getOwner() instanceof ServerPlayer owner) {
-            dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.was_revived", getName().getString(), (by == owner ? "" : " by " + by.getName().getString())).withStyle(net.minecraft.ChatFormatting.GREEN));
+            dev.primordia.neoforge.util.Notify.event(owner, "pack", genome(), Notify.text("entity.creature_entity.was_revived", getName().getString(), (by == owner ? "" : " by " + by.getName().getString())).withStyle(net.minecraft.ChatFormatting.GREEN));
         }
     }
 
@@ -3751,7 +3769,7 @@ public class CreatureEntity extends TamableAnimal {
             getNavigation().stop();
             level().broadcastEntityEvent(this, (byte) 7);
             for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
-            if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString())
+            if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString())
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route
             if (full) Nests.sendHome(player, this); // after Social.impressed, which needs it in the world
@@ -3927,7 +3945,7 @@ public class CreatureEntity extends TamableAnimal {
             entityData.set(GROWTH, isBaby() ? 0f : 1f);
             applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
             if (!isBaby() && getOwner() instanceof ServerPlayer owner) {
-                dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.has_grown_up", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
+                dev.primordia.neoforge.util.Notify.event(owner, "pack", genome(), Notify.text("entity.creature_entity.has_grown_up", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
             }
         }
     }

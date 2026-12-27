@@ -147,7 +147,7 @@ final class Townsfolk {
             return;
         }
         if (mind == null) return;
-        boolean works = life == CityLife.Life.WORKER && place.use().does == Activity.WORK;
+        boolean works = life == CityLife.Life.WORKER && dev.primordia.core.anim.WorkMoves.has(place.use().does);
         e.setActivity(works || place.use().does == Activity.REST && i % 2 == 0 ? place.use().does : Activity.NONE);
         String tool = works || life == CityLife.Life.SHOPPER ? place.use().holds : "";
         if (life != CityLife.Life.CHILD) e.setTribeTool(tool);

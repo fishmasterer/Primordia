@@ -1,0 +1,18 @@
+{
+  "name": "Tidecrown Elder",
+  "body": "elder",
+  "size": 0.8,
+  "length": 3.9,
+  "spine": [[0, 0.09, 0], [0.12, 0.22, 0], [0.35, 0.4, 0], [0.6, 0.52, 0], [0.8, 0.47, 2], [0.9, 0.45, 0], [1, 0.43, -2]],
+  "build": [1.05, 1.05, 1.05],
+  "paint": {"base": "2C5A62", "accent": "D8D0B0", "detail": "FFC860", "pattern": "plain"},
+  "parts": [
+    "primordia:mouth_basic",
+    "primordia:eyes_glow",
+    "primordia:fin_tail",
+    "primordia:fin_dorsal",
+    "primordia:gill_slits",
+    "primordia:side_line",
+    "primordia:fin_side", "primordia:fin_side"
+  ]
+}

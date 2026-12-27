@@ -26,6 +26,7 @@ import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.CitySheets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
@@ -228,7 +229,7 @@ public final class TownSheets {
         int rings = Towns.size(server, t).rings;
         double pay = Moods.payAtDawn(server, t.id());
         List<Cause> out = new ArrayList<>();
-        double hero = 1 + dev.primordia.neoforge.civ.hero.Heroes.income(server, t, t.id()); // as at dawn (Moods.dawn)
+        double hero = 1 + Heroes.income(server, t, t.id()); // as at dawn (Moods.dawn)
         add(out, "works", (int) Math.round(hero * TownIncome.paid(TownIncome.works(placed, rings, citizens(server, t.id()), TownWards.of(server, t.id())), pay)));
         add(out, "trade", (int) Math.round(hero * TownIncome.paid(TownIncome.trade(placed, rings), pay)) + Trade.STALL_MONEY * Townsfolk.times(server, t.id(), Trade.STALL));
         add(out, "cities", TownIncome.paid(RivalCities.pay(server, t), Moods.payWithoutParty(server, t)));
@@ -260,9 +261,7 @@ public final class TownSheets {
         c.putBoolean("May", dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD));
         c.putBoolean("Leads", t.leader().equals(p.getUUID()));
         c.putInt("Colour", Garrisons.colour(server, t));
-        ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
-        c.put("Leader", SheetTags.person(leader != null ? leader.getGameProfile().getName() : dev.primordia.neoforge.civ.Roles.name(server, t.leader()),
-                leader == null ? Optional.empty() : dev.primordia.neoforge.form.Forms.get(leader).genome()));
+        c.put("Governor", governor(p, t, t.id(), true));
         Garrisons.leader(server, t.id()).flatMap(id -> Tribes.level(server, t.id()).map(l -> l.getEntity(id))).filter(CreatureEntity.class::isInstance).map(CreatureEntity.class::cast)
                 .ifPresent(m -> c.put("Marshal", SheetTags.person(m.getName().getString(), m.genome())));
         c.putString("Work", data.sheet(t.id()).work().id());
@@ -279,6 +278,22 @@ public final class TownSheets {
             c.putDouble("Progress", o.flatMap(x -> Blueprints.get(x.blueprint()).map(bp -> x.progress(Building.steps(bp, x.turns()).size()))).orElse(0.0));
             c.putString("Waits", o.filter(x -> x.status() == WorkOrder.Status.WAITING).map(WorkOrder::waitingFor).orElse(""));
         }
+        return c;
+    }
+
+    /**
+     * The hero who governs a place, the town by its own id or a city it holds, what they give it, and whether this player could pick another.
+     * In a city in unrest they give nothing yet: {@code calm} is false.
+     */
+    public static CompoundTag governor(ServerPlayer p, Town t, UUID place, boolean calm) {
+        var who = Heroes.governorOf(p.server, t, place);
+        CompoundTag c = SheetTags.person(who.map(Heroes.Governor::name).orElse(""), who.flatMap(Heroes.Governor::body));
+        c.putUUID("Place", place);
+        c.putInt("Loyalty", calm ? Heroes.loyalty(p.server, t, place) : 0);
+        c.putInt("Income", calm ? (int) Math.round(100 * Heroes.income(p.server, t, place)) : 0);
+        c.putBoolean("Calm", calm);
+        c.putBoolean("May", dev.primordia.neoforge.civ.Roles.may(p.server, t, p.getUUID(), TownRoles.Act.BUILD));
+        c.putBoolean("Heroes", !Heroes.owned(p.server, p.getUUID()).isEmpty());
         return c;
     }
 

@@ -18,6 +18,7 @@ same screen a chief talks on, `CityTalkPayload`), with what this vehicle can do.
 | Trade with a city | Trader | sells the crates in its hold, up to the route's day, then home |
 | Open a trade route | Trader | from the stockpile, as at the market keeper, then home |
 | Take a gift to a city | Trader | `docs/city-dealings.md`; paid as it sets out, and paid into the town's fund if it never arrives |
+| Run between two loading posts | any with a hold | back and forth, see below |
 | Work a wellspring | Harvester | goes back and forth between the town's nearest wellspring and home (`docs/wellsprings.md`); with none to work, parks by the nearest Claim Post with no rig |
 | Preach at a wellspring | Missionary | one a city holds, until the town has it, then home |
 | Buy a wellspring; Bribe its guards | Trader | one a city holds. The money is taken as it sets out, and what isn't spent goes to the town's fund |
@@ -25,6 +26,17 @@ same screen a chief talks on, `CityTalkPayload`), with what this vehicle can do.
 **Two stances**, for a bolt thrower: *Hold your place* (defensive, the usual) shoots only what comes in range. *Go for foes*
 (aggressive) drives at foes within 40 blocks of its post, up to 48 from it, stops 14 short of them and comes back.
 Who is a foe is `Sieges.boltFoe`, so neither starts a fight that isn't on.
+
+## Between two posts
+
+The crew asks where to load and then where to unload: of the town's posts (`LoadingPosts.of`) the nearest 9 that fill holds, then the nearest 9 that empty them. The two
+have to be 18 blocks apart, or both would serve it at one spot, and each needs room for the vehicle within 5 blocks (`LoadingPosts.berth`), on water for a boat.
+
+- With something aboard it starts at the post that unloads.
+- **Loading** it stays until the hold has no free slot, or nothing has come for 30 seconds. With nothing aboard it waits for as long as it takes.
+- **Unloading** it stays until nothing is left that a post there takes. After a minute of waiting the town is told that the chests are full.
+- If a post is broken or turned round, it goes home. If there is no room by the next post it waits and looks again every 20 seconds.
+- Out of sight it takes the time it would take on the ground it was seen driving on (`Trip.paved` of `Trip.driven`), so a road between the posts counts once somebody has watched a run.
 
 ## Getting there
 

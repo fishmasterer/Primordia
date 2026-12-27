@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "fills=false": {
+      "model": "primordia:block/loading_post"
+    },
+    "fills=true": {
+      "model": "primordia:block/loading_post_fills"
+    }
+  }
+}

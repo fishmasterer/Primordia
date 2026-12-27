@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "ICI",
+    "PPP"
+  ],
+  "key": {
+    "W": { "tag": "minecraft:wool" },
+    "I": { "item": "minecraft:copper_ingot" },
+    "C": { "item": "minecraft:crafting_table" },
+    "P": { "tag": "minecraft:planks" }
+  },
+  "result": { "id": "primordia:field_workshop", "count": 1 }
+}

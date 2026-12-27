@@ -772,6 +772,7 @@ public final class ApexMotion {
             case "ribwalker" -> RIBWALKER.get(k);
             case "warden" -> WARDEN.get(k);
             case "undertow" -> UNDERTOW.get(k);
+            case "elder" -> k == Kind.BUBBLES ? MIRE.get(k) : k == Kind.DEATH_ROLL ? null : UNDERTOW.get(k); // it swims as Undertow does
             case "cinder" -> CINDER.get(k);
             case "rime" -> RIME.get(k);
             case "gloam" -> GLOAM.get(k);
