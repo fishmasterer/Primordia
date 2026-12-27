@@ -47,16 +47,17 @@ public final class WreckRules {
      * Whether a blow on a town's vehicle counts.
      *
      * @param fight  whether its town is in a siege, a raid or the like here
-     * @param war    whether the player's town is at war with its own
+     * @param war    whether the player's town is at war with its own; for a blow that is nobody's, whether any is
      * @param home   whether it stands on its own town's land
      * @param parked whether nobody is aboard
      */
     public static boolean hurts(Striker by, boolean fight, boolean war, boolean home, boolean parked) {
         if (fight) return by != Striker.PLAYER || war;
-        if (parked && home) return false;
+        if (parked && home) return false; // whatever does it
         return switch (by) {
-            case NOBODY, OWN -> true;
+            case OWN -> true;
             case PLAYER -> war && !home;
+            case NOBODY -> war || !parked; // or a stranger's bucket of lava would do in peace what their sword may not
             case CREATURE -> !parked;
         };
     }

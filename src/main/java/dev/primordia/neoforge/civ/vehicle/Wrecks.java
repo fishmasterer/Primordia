@@ -3,9 +3,11 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.WreckRules;
+import dev.primordia.core.claim.Claimant;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.war.TownWars;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -98,16 +100,17 @@ public final class Wrecks {
         if (now(server) % LOOK_EVERY == 0) look(server);
     }
 
-    /** Shows every wreck whose place is loaded, lets go of those that are empty, and brings home what is left of those whose time is up. */
+    /** Shows every wreck whose place is loaded, lets go of those that are empty, and brings home what is left of those whose time is up. What a town that is no more left is anybody's, on the ground. */
     static void look(MinecraftServer server) {
         VehicleSavedData data = VehicleSavedData.get(server);
         long now = now(server);
         for (UUID town : data.townsWithWrecks()) for (Wreck w : data.wrecks(town)) {
+            boolean orphan = TownSavedData.get(server).get(town).isEmpty();
             if (w.hold.isEmpty()) {
                 data.removeWreck(w.id);
                 discard(server, w);
-            } else if (now >= w.until) {
-                if (TownSavedData.get(server).get(town).isEmpty() && server.getLevel(w.at.dimension()) == null) continue; // nowhere to put it yet
+            } else if (orphan || now >= w.until) {
+                if (orphan && server.getLevel(w.at.dimension()) == null) continue; // nowhere to put it yet
                 data.removeWreck(w.id);
                 discard(server, w);
                 bringHome(server, town, w);
@@ -131,13 +134,18 @@ public final class Wrecks {
         if (level != null && level.getEntity(w.id) instanceof WreckEntity e) e.discard();
     }
 
+    /** Whether a place is the town's or nobody's: a pad that another town has since taken is no home, and nor are the chests by it. */
+    private static boolean ours(MinecraftServer server, GlobalPos at, UUID town) {
+        return Claims.ownerAt(server, at.dimension(), at.pos()).map(new Claimant(Claimant.SETTLEMENT, town)::equals).orElse(true);
+    }
+
     /** Takes what is in a wreck to the chests by its home pad, and sets down there what they have no room for, where it stays until somebody takes it. */
     private static void bringHome(MinecraftServer server, UUID town, Wreck w) {
         List<ItemStack> all = w.empty();
         if (all.isEmpty()) return;
         GlobalPos hall = TownSavedData.get(server).get(town).map(Town::hall).map(h -> GlobalPos.of(
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(h.dim())), new BlockPos(h.x(), h.y(), h.z()))).orElse(null);
-        GlobalPos to = hall == null ? w.at : w.home.filter(h -> Tows.stands(server, h)).orElse(hall);
+        GlobalPos to = hall == null ? w.at : w.home.filter(h -> Tows.stands(server, h) && ours(server, h, town)).orElse(hall);
         ServerLevel level = server.getLevel(to.dimension());
         if (level == null) {
             to = w.at;
@@ -161,6 +169,12 @@ public final class Wrecks {
         tell(server, town, "civ.vehicles.wreck.home", w.name());
     }
 
+    private static boolean mayOpen(ServerPlayer p, Wreck w) {
+        UUID town = VehicleSavedData.get(p.server).townOfWreck(w.id).orElse(null), own = RivalCities.townOf(p.server, p.getUUID()).map(Town::id).orElse(null);
+        if (town == null || own == null) return false;
+        return WreckRules.mayOpen(town.equals(own), !own.equals(town) && TownWars.between(p.server, own, town).isPresent(), now(p.server) - w.since);
+    }
+
     /** Opens a wreck for whoever may take from it. */
     static void open(ServerPlayer p, WreckEntity e) {
         VehicleSavedData data = VehicleSavedData.get(p.server);
@@ -170,7 +184,7 @@ public final class Wrecks {
         UUID own = RivalCities.townOf(p.server, p.getUUID()).map(Town::id).orElse(null);
         long age = now(p.server) - w.since;
         boolean war = own != null && !own.equals(town) && TownWars.between(p.server, own, town).isPresent();
-        if (!WreckRules.mayOpen(town.equals(own), war, age)) {
+        if (!mayOpen(p, w)) {
             if (war) Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.wreck.wait", (WreckRules.ENEMY_WAITS - age + 1199) / 1200);
             else Notify.bar(p, Notify.Tone.DANGER, "civ.vehicles.wreck.theirs");
             return;
@@ -209,7 +223,7 @@ public final class Wrecks {
 
         @Override
         public boolean stillValid(Player p) {
-            return !at.isRemoved() && p.distanceToSqr(at) < REACH * REACH;
+            return !at.isRemoved() && p.distanceToSqr(at) < REACH * REACH && (!(p instanceof ServerPlayer sp) || mayOpen(sp, of));
         }
     }
 
@@ -240,6 +254,14 @@ public final class Wrecks {
 
     public static void forTestsLook(MinecraftServer server) {
         look(server);
+    }
+
+    public static void forTestsForget(MinecraftServer server, UUID town) {
+        VehicleSavedData data = VehicleSavedData.get(server);
+        for (Wreck w : data.wrecks(town)) {
+            data.removeWreck(w.id);
+            discard(server, w);
+        }
     }
 
     /** Has the time of every wreck of a town be up. */

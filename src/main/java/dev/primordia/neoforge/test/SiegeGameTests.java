@@ -296,7 +296,7 @@ public final class SiegeGameTests {
 
             // Only damaged, it mends by itself by its Workshop, once it hasn't been struck for a while.
             v.invulnerableTime = 0;
-            v.hurt(f.level.damageSources().generic(), v.getMaxHealth() / 2);
+            v.hurt(f.level.damageSources().playerAttack(f.p), v.getMaxHealth() / 2); // nothing else hurts one parked in peace
             float hurt = v.getHealth();
             KnockOuts.forTestsMend(f.level, v);
             helper.assertTrue(hurt < v.getMaxHealth() && v.getHealth() == hurt, "Just struck, it doesn't mend");
@@ -314,7 +314,7 @@ public final class SiegeGameTests {
 
             // Away from any siege or raid a beaten vehicle is a wreck, as before.
             v.invulnerableTime = 0;
-            v.hurt(f.level.damageSources().generic(), 1000);
+            v.hurt(f.level.damageSources().playerAttack(f.p), 1000);
             helper.assertTrue(!v.isAlive(), "Wrecked on the open road");
             f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, v.getBoundingBox().inflate(5)).forEach(net.minecraft.world.entity.Entity::discard);
             f.done();

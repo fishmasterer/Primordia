@@ -80,6 +80,7 @@ public final class VehicleGameTests {
     private static void cleanUp(GameTestHelper helper, Town t) {
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
+        Wrecks.forTestsForget(server, t.id());
         TownSavedData.get(server).remove(t.id());
         var rivals = RivalCityData.get(server);
         // A test town's ring of rival cities goes too, so none is laid over the test grid.
@@ -1099,6 +1100,19 @@ public final class VehicleGameTests {
             helper.assertTrue(on.stream().anyMatch(e -> e.getItem().is(Items.OAK_PLANKS)) && on.stream().allMatch(e -> e.getAge() == -32768), "By the pad, to stay");
             helper.assertTrue(level.getEntitiesOfClass(WreckEntity.class, here).isEmpty(), "No husk is left");
         }).thenExecute(() -> {
+            VehicleEntity w = onPad(helper, cart, t);
+            w.hold().setItem(0, new ItemStack(Items.WHEAT, 3));
+            w.hurt(level.damageSources().genericKill(), 1000);
+            p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(YARD.getX() + 0.5, YARD.getY(), YARD.getZ() - 5)));
+            WreckEntity last = level.getEntitiesOfClass(WreckEntity.class, here).get(0);
+            last.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            var menu = p.containerMenu;
+            helper.assertTrue(menu != p.inventoryMenu && menu.stillValid(p), "Open while they are of the town");
+            TownSavedData.get(server).remove(t.id());
+            helper.assertTrue(!menu.stillValid(p), "And shut once they aren't");
+            Wrecks.forTestsLook(server);
+            helper.assertTrue(Wrecks.forTestsHeld(server, t.id()).isEmpty(), "With the town gone its wreck falls apart");
+        }).thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, here).stream().anyMatch(e -> e.getItem().is(Items.WHEAT)), "And its things lie there for anyone")).thenExecute(() -> {
             noYard(helper);
             cleanUp(helper, t);
         }).thenSucceed();
@@ -1117,6 +1131,7 @@ public final class VehicleGameTests {
         var switched = dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch;
         try {
             helper.assertTrue(!v.hurt(hits.playerAttack(q), 2) && !v.hurt(hits.mobAttack(zombie), 2) && v.getHealth() == v.getMaxHealth(), "Neither a stranger nor a creature hurts a parked one");
+            helper.assertTrue(!v.hurt(hits.lava(), 4), "Nor does lava, in peace");
             v.invulnerableTime = 0;
             helper.assertTrue(v.hurt(hits.playerAttack(p), 2), "Its own town may, away from its land");
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
@@ -1124,6 +1139,8 @@ public final class VehicleGameTests {
             v.invulnerableTime = 0;
             float was = v.getHealth();
             helper.assertTrue(v.hurt(hits.playerAttack(q), 2) && v.getHealth() < was, "An enemy at war does");
+            v.invulnerableTime = 0;
+            helper.assertTrue(v.hurt(hits.lava(), 2), "And so does lava, at war");
             helper.assertTrue(v.plate().fights() == 1, "Which is one fight on its plate: " + v.plate());
             var rider = net.minecraft.world.entity.EntityType.PIG.create(level);
             rider.moveTo(v.position());
@@ -1438,7 +1455,7 @@ public final class VehicleGameTests {
             preach(level, 60, v);
             int one = standing(level, c, t).bar(Bar.SWAY);
             helper.assertTrue(one > 0 && standing(level, c, t).bar(Bar.TRADE) == 0 && standing(level, c, t).bar(Bar.FORCE) == 0, "It fills Influence and no other bar: " + one);
-            helper.assertTrue(standing(level, c, t).events().size() == 2 && standing(level, c, t).events().stream().filter(e -> e.relation()).allMatch(e -> e.amount() < 0), "In one line of its bar and one of its opinion of the card's log");
+            helper.assertTrue(standing(level, c, t).events().size() == 2 && standing(level, c, t).events().stream().filter(e -> e.relation()).allMatch(e -> e.amount() < 0), "In one line of its bar and one of its opinion of the card's log: " + standing(level, c, t).events());
             helper.assertTrue(v.blockPosition().equals(Preaching.called(level, c.id(), 0, 10)) && Preaching.called(level, c.id(), 9, 10) == null, "Some of the citizens come out to it, not all at once");
             p.stopRiding();
             helper.assertTrue(Preaching.called(level, c.id(), 0, 10) == null, "And go back when it stops");

@@ -47,7 +47,11 @@ final class Guard {
         UUID player = player(source.getEntity()), theirs = player == null ? null : RivalCities.townOf(server, player).map(Town::id).orElse(null);
         WreckRules.Striker by = player != null ? v.town().equals(theirs) ? WreckRules.Striker.OWN : WreckRules.Striker.PLAYER
                 : source.getEntity() instanceof LivingEntity ? WreckRules.Striker.CREATURE : WreckRules.Striker.NOBODY;
-        boolean war = by == WreckRules.Striker.PLAYER && theirs != null && TownWars.between(server, theirs, v.town()).isPresent();
+        boolean war = switch (by) {
+            case PLAYER -> theirs != null && TownWars.between(server, theirs, v.town()).isPresent();
+            case NOBODY -> TownWars.switchOn() && TownWars.wars(server).stream().anyMatch(w -> v.town().equals(w.attacker()) || v.town().equals(w.defender()));
+            default -> false;
+        };
         boolean home = Claims.ownerAt(server, level.dimension(), v.blockPosition()).filter(new Claimant(Claimant.SETTLEMENT, v.town())::equals).isPresent();
         if (WreckRules.hurts(by, KnockOuts.spared(level, v), war, home, v.getPassengers().isEmpty())) return false;
         if (by == WreckRules.Striker.PLAYER && source.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, war ? "civ.vehicles.guard.home" : "civ.vehicles.guard.theirs");

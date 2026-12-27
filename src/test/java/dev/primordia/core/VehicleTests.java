@@ -776,7 +776,8 @@ public final class VehicleTests {
             check("no stranger hurts one" + at, !WreckRules.hurts(WreckRules.Striker.PLAYER, false, false, home, parked) && !WreckRules.hurts(WreckRules.Striker.PLAYER, true, false, home, parked));
             check("an enemy only away from its land, or in a siege" + at, WreckRules.hurts(WreckRules.Striker.PLAYER, false, true, home, parked) == !home && WreckRules.hurts(WreckRules.Striker.PLAYER, true, true, home, parked));
             check("creatures only one with riders" + at, WreckRules.hurts(WreckRules.Striker.CREATURE, false, false, home, parked) == !parked && WreckRules.hurts(WreckRules.Striker.CREATURE, true, false, home, parked));
-            check("fire anywhere but parked at home" + at, WreckRules.hurts(WreckRules.Striker.NOBODY, false, false, home, parked) == !(parked && home));
+            check("fire too only one with riders" + at, WreckRules.hurts(WreckRules.Striker.NOBODY, false, false, home, parked) == !parked && WreckRules.hurts(WreckRules.Striker.NOBODY, true, false, home, parked)
+                    && WreckRules.hurts(WreckRules.Striker.NOBODY, false, true, home, parked) == !(parked && home));
         }
         for (VehicleStarter k : VehicleStarter.values()) {
             VehicleDesign d = VehicleDesign.framed(k.layout(VehicleLooks.DEFAULT));

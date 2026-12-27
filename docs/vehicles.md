@@ -108,8 +108,9 @@ it was, on the ground or the water under it, with all its cargo and half of what
 - **Taking from it.** Using it opens it like a chest that nothing goes into (`Wrecks.Hold`). Its owners may at once, a town at war with
   them after 10 minutes, nobody else. It shows 54 stacks; more move up when it is opened again. Empty, it is gone.
 - **How long.** 7 days of game time (`WreckRules.STAYS`). Then what is left goes to the chests that touch its home pad, and what they have
-  no room for is set down there, or by the Hall if the Workshop is gone, where it doesn't vanish. A town has 20 at most: the oldest goes home early.
+  no room for is set down there, or by the Hall if the Workshop is gone or its land is another town's, where it doesn't vanish. A town has 20 at most: the oldest goes home early.
   Over a bottomless pit it goes home at once.
+  Where a town is no more, its wrecks fall apart and their things lie there for anyone.
 - **Finding it.** The Atlas has a mark for each. With a compass in the hand the compass strip shows those in this world, on a planet always.
   Its Lost card in the Yard says how many days it stays.
 - Forgetting a lost vehicle or building it again does nothing to its wreck. A vehicle of no town still drops its things.
@@ -129,7 +130,7 @@ a mallet used on a whole vehicle reads it. It gives nothing.
 | A player of another town, or their creature | no | at war | at war, but not on its town's land |
 | Its own town | no | yes | yes |
 | Any other creature | no | no | yes |
-| Fire, lava, a trap | no | yes | yes |
+| Fire, lava, an explosion | no | while its town is at war | yes |
 
 In a siege or a raid of its town everyone counts but a player who isn't at war with it.
 
