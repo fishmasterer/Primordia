@@ -62,9 +62,9 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 
 `neoforge/civ/war/Garrisons`, saved in `primordia_garrisons`: one `Roster` for each town.
 
-- **Room** is 24 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
+- **Room** is 50 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
 - **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing. One a day for
-  every 20 citizens, at least one (`RosterRules.calls`).
+  every 7 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
 - **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. After 2
   days without pay or food one in ten of each stack leaves each dawn (`RosterRules.leaves`).
@@ -94,7 +94,7 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 `neoforge/civ/war/Armies`, saved in `primordia_armies`; `core/civ/war/Party` and `PartyRules`.
 
 - **A party is a record** with a `Roster` of its own. Troops are in it or in the garrison, never in both.
-- **Size.** 16, or 24 with a Marshal in the town. More may come along: each one over takes 1 from morale, and one leaves each dawn.
+- **Size.** 30 in a town of level 1, 25 more for each level above that, and 20 more with a Marshal in the town; with a hero who leads, 170 at most. More may come along: each one over takes 1 from morale, and one leaves each dawn.
 - **Food.** It packs 3 days' food from the store as it sets out, and each of them eats one a day.
 - **Morale** (`RosterRules.reasons`) begins at 50. A win gives 10 and a loss takes 20, which wears off by 5 a day. Each day unpaid takes 10,
   each day hungry 15. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
@@ -113,7 +113,7 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 
 - **Who offers.** A city's four voices, a village's chief and captain, a tribe's chief. Their offers are kept by `Voice.Role`'s names. Until the
   voices have an opinion of their own, each stands with a town as the city does.
-- **Places.** Three each. The first is open unless the city is hostile (-50), the second at 10, the third at 30. Each morning the best troops move to the last.
+- **Places.** Three each, and three of a troop wait in each (`Offers.BAND`): they are hired together. The first is open unless the city is hostile (-50), the second at 10, the third at 30. Each morning the best troops move to the last.
   Everybody is offered the same troops, so whoever comes first has them. The place's own garrison takes from them too (`docs/city-sheet.md`), so a city
   that has just lost troops has little to offer.
 - **Dawn.** One new recruit for each who has a place free, one in ten of a rare line. After 3 days unhired a troop is a tier better, up to III, or IV

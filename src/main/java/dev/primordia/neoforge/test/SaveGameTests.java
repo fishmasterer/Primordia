@@ -371,8 +371,14 @@ public final class SaveGameTests {
         var data = loader.apply(old.copy(), registries);
         for (Tag t : old.getList("Cities", Tag.TAG_COMPOUND)) {
             CompoundTag was = (CompoundTag) t;
-            var now = data.get(was.getUUID("Id")).orElseThrow().roster();
-            helper.assertTrue(now.garrison().equals(dev.primordia.neoforge.civ.war.SquadNbt.readAll(was, "Garrison")), "The same squads: " + now.garrison());
+            var now = data.get(was.getUUID("Id")).orElseThrow().roster().garrison();
+            var before = dev.primordia.neoforge.civ.war.SquadNbt.readAll(was, "Garrison");
+            for (int i = 0; i < before.size(); i++) {
+                var a = before.get(i);
+                var b = now.get(i);
+                helper.assertTrue(a.id().equals(b.id()) && a.rank() == b.rank() && a.troop().equals(b.troop()) && a.xp() == b.xp() && a.hurt().equals(b.hurt()) && b.size() >= a.size(), "The same squads, with more in them: " + a.id());
+            }
+            helper.assertTrue(now.stream().mapToInt(dev.primordia.core.civ.war.Squad::size).sum() >= 2 * before.stream().mapToInt(dev.primordia.core.civ.war.Squad::size).sum(), "and more squads: " + now.size());
         }
         CompoundTag saved = data.save(new CompoundTag(), registries);
         helper.assertTrue(saved.getInt(Versioned.TAG) == 7 && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");

@@ -174,7 +174,7 @@ public final class Armies {
 
     /** The most troops a party may have before some leave it. */
     public static int most(MinecraftServer server, UUID town) {
-        return RosterRules.party(0, marshal(server, town));
+        return RosterRules.party(TownSavedData.get(server).get(town).map(Town::level).orElse(1), marshal(server, town));
     }
 
     /** The same for a player's own, with the heroes beside them. */

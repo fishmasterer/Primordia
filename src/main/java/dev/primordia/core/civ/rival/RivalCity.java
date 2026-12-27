@@ -62,7 +62,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         level = Math.max(1, Math.min(dev.primordia.core.civ.TownLevel.MAX, level));
         citizens = Math.max(1, citizens);
         guardBonus = Math.max(0, guardBonus);
-        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, guardsAtMost(citizens, buildings.size(), guardBonus)),
+        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, guardsAtMost(level, guardBonus)),
                 Voice.cast(id.getMostSignificantBits()));
     }
 
@@ -110,13 +110,21 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return roster.home(today);
     }
 
-    /** The most troops its garrison has room for. Research 11.3: 2 + strength / 2, plus {@link #guardBonus}. */
+    /** The most troops its garrison has room for, by its level, plus {@link #guardBonus}. As in Bannerlord these are hundreds in a great city. */
     public int guardsAtMost() {
-        return guardsAtMost(citizens, buildings.size(), guardBonus);
+        return guardsAtMost(level, guardBonus);
     }
 
-    private static int guardsAtMost(int citizens, int buildings, int bonus) {
-        return 2 + strength(citizens, buildings) / 2 + bonus;
+    private static final int[] GUARDS = {25, 50, 90, 140, 200};
+
+    private static int guardsAtMost(int level, int bonus) {
+        return GUARDS[Math.max(1, Math.min(GUARDS.length, level)) - 1] + bonus;
+    }
+
+    /** A city from before December 2026, when a garrison was 5 to 10: as full as it was then, at the size it has now. */
+    public RivalCity regarrisoned() {
+        int was = 2 + strength() / 2 + guardBonus, have = roster.size();
+        return have == 0 ? this : withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, Math.max(have, (int) Math.round(guardsAtMost() * Math.min(1.0, (double) have / was))))));
     }
 
     /** How many live here, families and all ({@link CityRoutine#PEOPLE}): what players are told and see. {@link #citizens} is what the rules reckon by. */

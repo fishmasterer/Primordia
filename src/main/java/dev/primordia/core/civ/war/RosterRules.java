@@ -10,12 +10,12 @@ import java.util.List;
 public final class RosterRules {
     private RosterRules() {}
 
-    /** The troops in a party of someone nobody has heard of, for each rank of their name, and with a Marshal in the town. */
-    public static final int PARTY = 16, PER_RANK = 8, MARSHAL = 8;
-    /** The highest rank a name has. */
-    public static final int RANKS = 5;
+    /** The troops in a party of a town of level 1, for each level its town has above that, and with a Marshal in the town. */
+    public static final int PARTY = 30, PER_LEVEL = 25, MARSHAL = 20;
+    /** The highest level a town has. */
+    public static final int LEVELS = 5;
     /** The troops a garrison holds for each level of each Barracks. */
-    public static final int GARRISON = 24;
+    public static final int GARRISON = 50;
     /** A party sets out with food for so many days, and carries that many at most. */
     public static final int PACK_DAYS = 3, MOST_DAYS = 10;
     /** Days without pay or food after which some leave, and the share of a stack that does each dawn. */
@@ -23,8 +23,8 @@ public final class RosterRules {
     public static final double LEAVE = 0.1;
 
     /** The most troops a party may have. */
-    public static int party(int rank, boolean marshal) {
-        return PARTY + PER_RANK * Math.max(0, Math.min(RANKS, rank)) + (marshal ? MARSHAL : 0);
+    public static int party(int townLevel, boolean marshal) {
+        return PARTY + PER_LEVEL * (Math.max(1, Math.min(LEVELS, townLevel)) - 1) + (marshal ? MARSHAL : 0);
     }
 
     /** The most troops a town's garrison may have, with Barracks of these levels. */
@@ -32,9 +32,9 @@ public final class RosterRules {
         return GARRISON * barracks.stream().mapToInt(l -> Math.max(1, l)).sum();
     }
 
-    /** How many of its citizens a town can make troops in a day: one for every 20, and one at least. */
+    /** How many of its citizens a town can make troops in a day: one for every 7, and one at least. */
     public static int calls(int citizens) {
-        return Math.max(1, citizens / 20);
+        return Math.max(1, citizens / 7);
     }
 
     /** How many more fit under a limit; none if there are too many already, and those stay. */

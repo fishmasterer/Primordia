@@ -200,6 +200,8 @@ public final class CaptainGameTests {
         Duties.give(at.p, at.id(), Duty.guard(x, z).asked());
         Armies.forTestsPut(server, at.party().orElseThrow().at(x, z));
         RivalCity weak = at.foes(4);
+        weak = weak.withGarrison(List.of(weak.roster().garrison().getFirst().withSize(5)));
+        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(weak);
         RivalArmies.Army raid = at.send(weak, x + 10, z);
         int there = RivalArmies.number(server, raid.id());
         Armies.forTestsTick(server);

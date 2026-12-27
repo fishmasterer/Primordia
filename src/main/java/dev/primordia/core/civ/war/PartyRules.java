@@ -7,7 +7,7 @@ public final class PartyRules {
     private PartyRules() {}
 
     /** The most full squads' worth of troops a rival city sends out together. */
-    public static final int MOST = 3;
+    public static final int MOST = 25;
     /** Its place moves this often, in ticks. */
     public static final int STEP = 40;
     /** Blocks a second a party of plain troops makes: a player's walk, and faster while its leader is ahead. */

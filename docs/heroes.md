@@ -32,7 +32,7 @@ Six, 0 to 100, and each grows only by doing it. Level = the root of points / 5. 
 
 | Skill | Grows by | At 100 it gives |
 | --- | --- | --- |
-| Leading | Dawns on the road with a party (all of it with 16 troops), and fights won | 10 more troops in the party |
+| Leading | Dawns on the road with a party (all of it with 16 troops), and fights won | 20 more troops in the party |
 | Fighting | Blows at something that fights | 20% more damage of their own |
 | Trading | Trades while they are with the player | 10% off recruits |
 | Governing | Leading a crew or the garrison of the town | 2 loyalty a day in the place they govern |
@@ -45,7 +45,7 @@ At 50 and at 100 a skill offers two talents (`HeroPerk` in code; players never r
 
 - **Only the best hero with the party counts** for each thing, never the sum. With the party means within 64 blocks and on their feet.
 - Their own damage: at most 40% more, and 20% against another player's side unless the server's war between players is on.
-- Recruits: at most 25% off. Pace: at most 15% more. A party never has more than 64 troops, whatever adds to it.
+- Recruits: at most 25% off. Pace: at most 15% more. A party never has more than 170 troops, whatever adds to it.
 - What Governing gives counts only for the place that hero governs.
 - A perk that spares troops counts only in the fights that hero is in.
 
@@ -79,7 +79,7 @@ party then walks home by itself and joins the garrison, more than it has room fo
 `neoforge/civ/hero/Captains`, rules in `CaptainRules`.
 
 - **One** hero of a player leads a party, until names have ranks. The party is an ordinary one (`docs/squads.md`), led by the hero's id, with
-  food, morale and wages of its own. It holds 16 troops, or 24 with a Marshal in the town, and what the hero's own Leading adds.
+  food, morale and wages of its own. It holds as many troops as the player's own (`docs/squads.md`), and what the hero's own Leading adds.
 - **Troops** change hands on the Party screen, with the captain on the left, while the two are within 64 blocks. The food is shared by how
   many eat. A captain with no troops left is with their player again.
 - **On the war map** each party of the town is a banner, and a row in the list. Clicking one of your own gives it a duty: follow, guard a

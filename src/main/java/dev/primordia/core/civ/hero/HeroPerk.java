@@ -7,9 +7,9 @@ import java.util.Optional;
 
 /** One of the two things a hero may choose at 50 and at 100 in a skill. A choice stands for good. */
 public enum HeroPerk {
-    MORE_TENTS(HeroSkill.LEADING, 50, HeroGift.TROOPS, 4),
+    MORE_TENTS(HeroSkill.LEADING, 50, HeroGift.TROOPS, 8),
     DRILLMASTER(HeroSkill.LEADING, 50, HeroGift.LEARN, 0.20),
-    GREAT_CAMP(HeroSkill.LEADING, 100, HeroGift.TROOPS, 8),
+    GREAT_CAMP(HeroSkill.LEADING, 100, HeroGift.TROOPS, 16),
     BELOVED(HeroSkill.LEADING, 100, HeroGift.MORALE, 10),
 
     HARD_HITTER(HeroSkill.FIGHTING, 50, HeroGift.DAMAGE, 0.15),

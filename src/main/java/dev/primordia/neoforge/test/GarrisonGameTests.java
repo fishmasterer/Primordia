@@ -301,7 +301,7 @@ public final class GarrisonGameTests {
         call.run();
         helper.assertTrue(at.garrison().roster().isEmpty(), "Nobody serves without a Barracks");
         at.barracks(1);
-        helper.assertTrue(Garrisons.most(server, at.town.id()) == 24, "A Barracks holds 24");
+        helper.assertTrue(Garrisons.most(server, at.town.id()) == 50, "A Barracks holds 50");
         int people = at.people();
         call.run();
         call.run();
@@ -729,13 +729,13 @@ public final class GarrisonGameTests {
     @GameTest(template = "floor", batch = "meeting_field", timeoutTicks = 24000)
     public static void armiesMeetAndGoToABattlefield(GameTestHelper helper) {
         Place at = place(helper, "Fieldmeet", 0, 0);
-        UUID foes = meet(helper, at, 16, 40, 14);
+        UUID foes = meet(helper, at, 30, 40, 14);
         var server = at.p.server;
         var met = at.p.position();
         int before = Armies.number(server, Armies.of(at.p).orElseThrow()), there = foesLeft(server, foes);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
                 .thenExecute(() -> {
-                    helper.assertTrue(before == 16 && there >= 8, before + " against " + there);
+                    helper.assertTrue(before == 30 && there >= 8, before + " against " + there);
                     dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "fight!");
                     helper.assertTrue(Fields.phase(at.p).isPresent(), "They go to a battlefield");
                 }).thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> Fields.soundHorn(at.p))
@@ -764,7 +764,7 @@ public final class GarrisonGameTests {
 
     private static void leaveTheField(GameTestHelper helper, String name, boolean horn) {
         Place at = place(helper, name, 0, 0);
-        UUID foes = meet(helper, at, 16, 40, 14);
+        UUID foes = meet(helper, at, 30, 40, 14);
         var server = at.p.server;
         var met = at.p.position();
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
@@ -861,7 +861,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** A party over its limit loses one a day, a Marshal makes room for eight more, and no more join a full garrison. */
+    /** A party over its limit loses one a day, a Marshal makes room for twenty more, and no more join a full garrison. */
     @GameTest(template = "floor", batch = "garrison_limits", timeoutTicks = 100)
     public static void limitsHold(GameTestHelper helper) {
         Place at = place(helper, "Fullwall", 0, 4);
@@ -869,14 +869,14 @@ public final class GarrisonGameTests {
         at.barracks(1);
         at.eat(1000);
         at.fund(1_000_000);
-        Squad s = at.serve(24, FOOT);
+        Squad s = at.serve(40, FOOT);
         Party army = at.setOut(helper);
-        helper.assertTrue(Armies.most(server, at.town.id()) == 16 && army.roster().size() == 24, "Too many may set out");
+        helper.assertTrue(Armies.most(server, at.town.id()) == 30 && army.roster().size() == 40, "Too many may set out");
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(Armies.of(at.p).orElseThrow().roster().size() == 23, "and one leaves at dawn");
-        at.serve(10, FOOT);
-        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 15))), "Fifteen more don't fit beside ten");
-        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 14))) && at.garrison().roster().size() == 24, "Fourteen do");
+        helper.assertTrue(Armies.of(at.p).orElseThrow().roster().size() == 39, "and one leaves at dawn");
+        at.serve(20, FOOT);
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 31))), "Thirty-one more don't fit beside twenty");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 30))) && at.garrison().roster().size() == 50, "Thirty do");
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, s.species(), FOOT.id(), "", 9))) && Armies.of(at.p).isEmpty(), "The last are sent away, and there is no party");
         Garrisons.forget(server, at.town.id());
         TownGameTests.cleanUp(helper, at.tribe);

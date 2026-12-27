@@ -181,7 +181,7 @@ public final class SiegeGameTests {
             helper.assertTrue(CityEngines.forTestsShown(f.level, f.city) == 3, "Three engines stand");
             CreatureEntity crew = CityEngines.forTestsCrew(f.level, f.city, places.get(0)).orElseThrow();
             int people = Sieges.forTestsDefenders(f.level, f.city).size();
-            helper.assertTrue(people <= 24, "Crew and garrison are the city's own people: " + people);
+            helper.assertTrue(people <= RivalCityData.get(f.server).get(f.city).orElseThrow().roster().size(), "Crew and garrison are the city's own people: " + people);
 
             helper.assertTrue(CityEngines.forTestsShots() == 1, "The gate's ballista takes aim: " + CityEngines.forTestsShots());
             float hull = ram.getHealth();
@@ -1150,12 +1150,12 @@ public final class SiegeGameTests {
             helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food, "Carts got in");
             for (int i = 0; i < food; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
             helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == 0 && Sieges.on(f.server, f.city).isPresent(), "It has eaten the last it had");
-            int guards = guards(f);
+            int guards = guards(f), out = guards / 10;
             Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
-            helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - 1, "The weakest fall out first: " + guards(f) + " of " + guards);
+            helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - out, "The weakest fall out first: " + guards(f) + " of " + guards);
             for (int i = 0; i < 3; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
             long later = WorldClock.day(f.server) + RivalArmies.HEALED;
-            helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - 4 && data.get(f.city).orElseThrow().guards(later) == guards - 4, "It holds out, but nobody gets up without food: " + guards(f) + " of " + guards);
+            helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - 4 * out && data.get(f.city).orElseThrow().guards(later) == guards - 4 * out, "It holds out, but nobody gets up without food: " + guards(f) + " of " + guards);
             Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), false);
             helper.assertTrue(data.get(f.city).orElseThrow().guards(later) == guards, "Once there is food they do");
             catapult.discard();
@@ -1420,7 +1420,7 @@ public final class SiegeGameTests {
             int home = guards(f);
             UUID army = Sieges.forTestsSally(f.level, f.city).orElseThrow();
             int out = RivalArmies.number(f.server, army);
-            helper.assertTrue(out == home && guards(f) == 0, "All of them: " + out + " of " + home);
+            helper.assertTrue(out + guards(f) == home && guards(f) <= 8, "All but one squad: " + out + " of " + home);
             RivalArmies.fought(f.server, army, Armies.Outcome.LOST);
             helper.assertTrue(data.get(f.city).orElseThrow().roster().army().orElseThrow().home() && Sieges.on(f.server, f.city).isPresent(), "Beaten, it goes home and the siege goes on");
             RivalArmies.forTestsMove(f.server, army, f.centre.getX(), f.centre.getZ());

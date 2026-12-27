@@ -152,7 +152,7 @@ public final class RivalCityRules {
     /** Days after a defeat a city counts as having lost recently (9.5). */
     public static final int RECENT_DEFEAT = 3;
     /** Places it adds to its garrison after a defeat. */
-    public static final int RECOVERY_GUARDS = 2;
+    public static final int RECOVERY_GUARDS = 10;
 
     /** Half of what an active player's Town Chest takes in: materials max(16, citizens), wealth citizens / 4, food upkeep + 10%. */
     public static Map<Resource, Long> income(RivalCity c) {
