@@ -42,6 +42,7 @@ import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.stage.Stages;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -251,6 +252,9 @@ public final class WeaponGameTests {
         helper.assertTrue(Weapons.openTier(p) == CarvingRules.TOWN_TIER, "Lost before anything was learned, it closes");
         Weapons.forTest(p.server, p.getUUID(), b -> new WeaponBook(java.util.Map.of(Piece.TWIN_SPUR, 160.0), b.skill(), b.stamina(), b.weapons(), b.designs()));
         helper.assertTrue(Weapons.openTier(p) == CarvingRules.CITY_WON_TIER, "But what was learned stays");
+        // Its cities would be on the ring of the next test's town.
+        for (UUID c : java.util.List.copyOf(cities.atlas(t.id()))) RivalCityWorld.forget(p.server, c);
+        cities.forgetTown(t.id());
         helper.succeed();
     }
 
