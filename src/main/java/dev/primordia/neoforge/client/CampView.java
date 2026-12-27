@@ -29,6 +29,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 import javax.annotation.Nullable;
@@ -127,7 +129,25 @@ public final class CampView {
     public static void more(@Nullable More what) { more = what; }
 
     /** Whether a real creature is left out of the picture. */
-    static boolean without(Entity e) { return !left.isEmpty() && left.contains(e.getId()) && on(); }
+    static boolean without(Entity e) { return on() && (left.contains(e.getId()) || inTheWay(e)); }
+
+    /** Whether somebody stands large between the viewer and what is looked at. */
+    private static boolean inTheWay(Entity e) {
+        double half = (e instanceof CreatureEntity c ? PlaceScreen.size(c) : Math.max(e.getBbHeight(), e.getBbWidth())) / 2;
+        Vec3 m = e.getBoundingBox().getCenter();
+        return CampShots.inTheWay(new double[]{eye.x, eye.y, eye.z}, new double[]{at.x, at.y, at.z}, fov, new double[]{m.x, m.y, m.z}, half);
+    }
+
+    /** Other players and animals too. The player's own body doesn't show at all ({@code CameraMixin}): a page that has them in it stands one there. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void player(RenderPlayerEvent.Pre e) {
+        if (on() && (e.getEntity() == Minecraft.getInstance().player || inTheWay(e.getEntity()))) e.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void animal(RenderLivingEvent.Pre<?, ?> e) {
+        if (without(e.getEntity())) e.setCanceled(true);
+    }
 
     /** The shot if nothing is in its way, or as much nearer as it must be; {@link #shows} says how good that is. */
     static CampShots.Shot fit(CampShots.Shot s) {

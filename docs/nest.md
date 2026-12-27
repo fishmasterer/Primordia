@@ -40,6 +40,8 @@ on meanwhile, the player stays where they are, and being hit closes the page.
   another page opens, and the view goes on from where it was (`CampView.end`).
 - `core/nest/NestShots` says where the view stands and where everybody and everything is in it. `client/NestView` tries it from eight
   sides and several heights and takes the one that shows the most, so it also works in a Den or among trees.
+- While a page with this view is open the player's own body doesn't show, and nobody who stands large between the viewer and what is looked
+  at does (`CampShots.inTheWay`), so a big creature by its Nest can't block it.
 - A far Nest's scene is the editor's stage (`EditorStage.guests`): on the sea floor or in a cave where the Nest lies that deep.
 - The role medals and the small picture of each kind of country come from `tools/art/make_ui_nest.py`. The rest of what it makes was for the
   panel these pages had before, and only `Theme.NEST` still uses some of it.
