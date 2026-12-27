@@ -492,7 +492,7 @@ public final class TownLookGameTests {
         for (var land : dev.primordia.core.civ.Land.ALL) if (dev.primordia.core.civ.Land.SHIPPED.contains(land.name())) for (CityKit.Look look : CityKit.Look.values()) {
             String palette = TownForms.paletteOn(land.name(), look, null);
             CityKit kit = TownForms.kit(palette);
-            for (CitySize size : CitySize.values()) {
+            for (CitySize size : CitySize.TOWNS) {
                 TownDress.hall(kit, size).forEach((x, y, z, b) -> blocks.add(b));
                 for (var o : TownDress.ornaments(kit, size)) o.spots().forEach(sp -> blocks.add(sp.block()));
                 dev.primordia.core.civ.TownWall.plan(kit, size, (x, z) -> 0).forEach((x, y, z, b) -> blocks.add(b));

@@ -30,7 +30,7 @@ public final class RivalCityLayout {
             return switch (size) {
                 case VILLAGE -> NONE;
                 case TOWN -> PALISADE;
-                case CITY, GREAT_CITY -> STONE;
+                case CITY, GREAT_CITY, CASTLE -> STONE;
             };
         }
     }
@@ -40,25 +40,39 @@ public final class RivalCityLayout {
 
     /** Half-width of the streets of a size: a village's lanes end inside its fence, a town's and city's at the wall street. */
     public static int gridEdge(CitySize size) {
-        return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF - 1 : dev.primordia.core.civ.CityGrid.WALL - 1;
+        return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF - 1 : wallRing(size) - 1;
     }
 
-    /** Half-width of the wall ring: the wall's inner face. */
+    /** Half-width of the wall ring: the wall's inner face. A castle's stands so far out only where it is attacked ({@link dev.primordia.core.civ.CastlePlan#out}). */
     public static int wallRing(CitySize size) {
-        return dev.primordia.core.civ.CityGrid.WALL;
+        return size == CitySize.CASTLE ? dev.primordia.core.civ.CastlePlan.RING : dev.primordia.core.civ.CityGrid.WALL;
     }
 
     /**
      * Half-width of the ground a city of this size covers: a village's 43 across; a town's and city's 81 inside the
-     * wall's towers, with gate turrets and a Martial ditch beyond them; plus a block.
+     * wall's towers, with gate turrets and a Martial ditch beyond them; a castle's 153 the same way; plus a block.
      */
     public static int footprint(CitySize size) {
+        if (size == CitySize.CASTLE) return dev.primordia.core.civ.CastlePlan.HALF + 1;
         return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF + 1 : dev.primordia.core.civ.CityBuilder.WALLED_HALF + 1;
     }
+
+    /** Half the width of the ground every city was laid on when all of them were 81 across. Never changes: cities in older worlds hold just that. */
+    public static final int USUAL_HALF = 43;
 
     /** The most ground a city can ever cover: what it claims from the start, so it can grow without meeting claims. */
     public static int maxFootprint() {
         return footprint(CitySize.CITY);
+    }
+
+    /** The most ground a place of this size can come to cover: a city's, or a castle's own, which never grows. */
+    public static int maxFootprint(CitySize size) {
+        return size == CitySize.CASTLE ? footprint(size) : maxFootprint();
+    }
+
+    /** As above, east and west and north and south apart. */
+    public static Extent extent(CitySize size) {
+        return Extent.square(maxFootprint(size));
     }
 
     /** What sits at a wall-ring offset: wall, gate, or nothing (not on the ring, or no wall at this size). */
@@ -68,6 +82,8 @@ public final class RivalCityLayout {
         if (Wall.of(size) == Wall.NONE) return Optional.empty();
         int r = wallRing(size);
         int ax = Math.abs(dx), az = Math.abs(dz);
+        if (size == CitySize.CASTLE) return dev.primordia.core.civ.CastlePlan.out(dx, dz) != 0 ? Optional.empty()
+                : Optional.of(dz == r && ax <= dev.primordia.core.civ.CityGrid.AVENUE ? WallPart.GATE : WallPart.WALL);
         if (Math.max(ax, az) != r) return Optional.empty();
         return Optional.of(Math.min(ax, az) <= dev.primordia.core.civ.CityGrid.AVENUE ? WallPart.GATE : WallPart.WALL);
     }
@@ -77,6 +93,10 @@ public final class RivalCityLayout {
         List<int[]> out = new ArrayList<>();
         if (Wall.of(size) == Wall.NONE) return out;
         int r = wallRing(size);
+        if (size == CitySize.CASTLE) {
+            for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (dev.primordia.core.civ.CastlePlan.out(x, z) == 0) out.add(new int[]{x, z});
+            return out;
+        }
         for (int i = -r; i <= r; i++) {
             out.add(new int[]{i, -r});
             out.add(new int[]{i, r});
@@ -138,6 +158,28 @@ public final class RivalCityLayout {
         return watched ? PER_PASS : UNWATCHED_PER_PASS;
     }
 
+    /** As above for a place {@code half} its width: the wider it is, the fewer rows, so a pass is never more columns than a city's. */
+    public static int rowsPerPass(boolean watched, int half) {
+        return Math.max(2, rowsPerPass(watched) * USUAL_HALF / Math.max(half, USUAL_HALF));
+    }
+
+    /** A place wider than any city was when cities were 81 across: its ground falls and rises more, so it gets a wider bank. */
+    public static boolean wide(int half) {
+        return half > USUAL_HALF;
+    }
+
+    /** How wide the graded ring is round a place {@code half} its width. */
+    public static int bank(int half) {
+        return wide(half) ? WIDE_BANK : TAPER;
+    }
+
+    /** The graded ring round a wide place: a hill of thirty blocks beside it is still a slope one can walk. */
+    public static final int WIDE_BANK = 32;
+    /** Blocks a wide place's ground may rise and fall, by the land's noise, where it is newly put: so much is flat enough to stop looking, and more than the second is never taken. */
+    public static final int WIDE_FLAT = 14, WIDE_STEEP = 32;
+    /** Spots looked at for a wide place: the noise of each takes a few thousandths of a second. */
+    public static final int WIDE_LOOKS = 40;
+
     // ---- the site ---------------------------------------------------------------------------------------------
 
     /** Whether ground can hold a city. */
@@ -153,13 +195,15 @@ public final class RivalCityLayout {
 
     /** Offsets to sample over a footprint: every 4 blocks, edges included. */
     public static List<int[]> sampleOffsets(int half) {
+        return sampleOffsets(Extent.square(half));
+    }
+
+    public static List<int[]> sampleOffsets(Extent of) {
         List<int[]> out = new ArrayList<>();
-        for (int x = -half; x <= half; x += 4) for (int z = -half; z <= half; z += 4) out.add(new int[]{x, z});
-        for (int i = -half; i <= half; i += 4) {
-            out.add(new int[]{half, i});
-            out.add(new int[]{i, half});
-        }
-        out.add(new int[]{half, half});
+        for (int x = -of.x(); x <= of.x(); x += 4) for (int z = -of.z(); z <= of.z(); z += 4) out.add(new int[]{x, z});
+        for (int z = -of.z(); z <= of.z(); z += 4) out.add(new int[]{of.x(), z});
+        for (int x = -of.x(); x <= of.x(); x += 4) out.add(new int[]{x, of.z()});
+        out.add(new int[]{of.x(), of.z()});
         int p = SQUARE;
         for (int[] o : new int[][]{{0, 0}, {p, p}, {-p, p}, {p, -p}, {-p, -p}}) out.add(o);
         return out;

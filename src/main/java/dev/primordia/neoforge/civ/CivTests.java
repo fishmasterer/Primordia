@@ -1176,7 +1176,7 @@ public final class CivTests {
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
     public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
-    public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
+    public static final List<String> SIZES = CitySize.TOWNS.stream().map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
         if (!PLACES.contains(where)) return NO + "use one of " + String.join(", ", PLACES);
@@ -1239,7 +1239,7 @@ public final class CivTests {
     public static String size(ServerPlayer p, String size) {
         int i = SIZES.indexOf(size);
         if (i < 0) return NO + "use one of " + String.join(", ", SIZES);
-        CitySize want = CitySize.values()[i];
+        CitySize want = CitySize.TOWNS.get(i);
         try {
             return want == CitySize.GREAT_CITY ? greatCity(p) : hall(p, town(p, want));
         } catch (Refused r) {

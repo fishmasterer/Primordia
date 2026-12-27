@@ -71,12 +71,17 @@ public final class SiegeHooks {
     /**
      * A city's wall posts, as offsets from its centre, where watchers stand (city-design spec section 9): the top of
      * each corner tower, then the roof of each gatehouse, then (a stone city only) the two towers along each side.
-     * Empty for a village.
+     * Empty for a village. A castle has all its towers, then its one gatehouse.
      */
     public static List<int[]> wallPosts(CitySize size) {
         List<int[]> out = new ArrayList<>();
         if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return out;
         int r = RivalCityLayout.wallRing(size), m = MID_TOWER;
+        if (size == CitySize.CASTLE) { // its towers, the attacked side's corners first, and its one gatehouse
+            out.addAll(dev.primordia.core.civ.CastlePlan.towers());
+            out.add(new int[]{0, r});
+            return out;
+        }
         for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) out.add(new int[]{sx * r, sz * r});
         out.add(new int[]{0, r});
         out.add(new int[]{r, 0});

@@ -74,12 +74,30 @@ public final class RivalCityRules {
         return new int[]{(int) Math.round(first[0] + Math.cos(a) * d), (int) Math.round(first[1] + Math.sin(a) * d)};
     }
 
-    /** Whether a site keeps its distance from the given cities and Halls (same dimension assumed). */
+    /** Open land kept between the edges of two places, however wide they are: room for both their banks and a road between. */
+    public static final int BETWEEN = 110;
+
+    /** How far apart the middles of two cities or castles stand, by half their widths. */
+    public static int apart(int half, int other) {
+        return Math.max(CITY_SPACING, half + other + BETWEEN);
+    }
+
+    /** Whether a city's site keeps its distance from the given cities, Halls and camps (same dimension assumed). */
     public static boolean spaced(int x, int z, List<int[]> cities, List<int[]> halls, List<int[]> camps) {
-        for (int[] c : cities) if (sq(c, x, z) < (long) CITY_SPACING * CITY_SPACING) return false;
-        for (int[] h : halls) if (sq(h, x, z) < (long) HALL_SPACING * HALL_SPACING) return false;
-        for (int[] c : camps) if (sq(c, x, z) < (long) CAMP_SPACING * CAMP_SPACING) return false;
+        return spaced(x, z, RivalCityLayout.USUAL_HALF, cities, halls, camps);
+    }
+
+    /** As above for a place {@code half} its width. A city is {x, z}, or {x, z, half} if it isn't as wide as cities were. */
+    public static boolean spaced(int x, int z, int half, List<int[]> cities, List<int[]> halls, List<int[]> camps) {
+        long wider = Math.max(0, half - RivalCityLayout.USUAL_HALF);
+        for (int[] c : cities) if (near(c, x, z, apart(half, c.length > 2 ? c[2] : RivalCityLayout.USUAL_HALF))) return false;
+        for (int[] h : halls) if (near(h, x, z, HALL_SPACING + wider)) return false;
+        for (int[] c : camps) if (near(c, x, z, CAMP_SPACING + wider)) return false;
         return true;
+    }
+
+    private static boolean near(int[] p, int x, int z, long reach) {
+        return sq(p, x, z) < reach * reach;
     }
 
     private static long sq(int[] p, int x, int z) {

@@ -53,7 +53,7 @@ public final class SiegeRules {
         return switch (size) {
             case VILLAGE -> 90 * SECOND;
             case TOWN -> 120 * SECOND;
-            case CITY, GREAT_CITY -> 150 * SECOND;
+            case CITY, GREAT_CITY, CASTLE -> 150 * SECOND;
         };
     }
 
@@ -154,11 +154,18 @@ public final class SiegeRules {
         BELL
     }
 
-    /** The four gates, one on each avenue. */
+    /** The four sides of a city, each with a gate where its avenue meets the wall. A castle has a gate on one of them ({@link #of(CitySize)}). */
     public enum Gate {
         NORTH(0, -1), SOUTH(0, 1), WEST(-1, 0), EAST(1, 0);
 
         public final int dx, dz;
+
+        private static final java.util.List<Gate> ALL = java.util.List.of(values()), CASTLE = java.util.List.of(SOUTH);
+
+        /** The gates a place of this size has: a castle has one, to the south. */
+        public static java.util.List<Gate> of(CitySize size) {
+            return size == CitySize.CASTLE ? CASTLE : ALL;
+        }
 
         Gate(int dx, int dz) {
             this.dx = dx;

@@ -248,7 +248,19 @@ public final class RivalCities {
 
     /** Whether a full-grown city would stand dry here, by the land's noise: no ground is loaded. */
     static boolean dry(ServerLevel level, int x, int z) {
-        return DryLand.city(land(level), x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint(), DryLand.NEW_SHARE);
+        return dry(level, x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint());
+    }
+
+    static boolean dry(ServerLevel level, int x, int z, int half) {
+        return DryLand.city(land(level), x, z, half, DryLand.NEW_SHARE);
+    }
+
+    /** Ground near {@code x, z} for a place {@code half} its width, wider than cities were: dry, free, and as flat as can be had. None is loaded. */
+    static Optional<int[]> wideSite(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self, int half, List<int[]> failed, DryLand.Spot may) {
+        CoastRules.Land land = land(level);
+        int steep = dev.primordia.core.civ.rival.RivalCityLayout.WIDE_STEEP;
+        return DryLand.flattest(x, z, failed, (a, b) -> may.at(a, b) && fits(server, level, dim, a, b, self, half), (a, b) -> DryLand.relief(land, a, b, half, steep),
+                dev.primordia.core.civ.rival.RivalCityLayout.WIDE_FLAT, steep, dev.primordia.core.civ.rival.RivalCityLayout.WIDE_LOOKS);
     }
 
     /** Sites keep this far from a vanilla village and from a tribe's Totem (foundation design, research 8 fixes 2 and 5). */
@@ -263,19 +275,24 @@ public final class RivalCities {
      * on the ground a full-grown city would cover; not near a vanilla village. {@code self} is a city being moved.
      */
     static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self) {
+        return fits(server, level, dim, x, z, self, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint());
+    }
+
+    /** As above for a place {@code half} its width. */
+    static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self, int half) {
         List<int[]> cities = new ArrayList<>(), halls = new ArrayList<>(), camps = new ArrayList<>();
-        for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim) && !c.id().equals(self)) cities.add(new int[]{c.x(), c.z()});
+        for (RivalCity c : RivalCityData.get(server).places()) if (c.dim().equals(dim) && !c.id().equals(self)) cities.add(new int[]{c.x(), c.z(), RivalCityData.get(server).half(c)});
         for (Town t : TownSavedData.get(server).all()) if (t.hall().dim().equals(dim)) halls.add(new int[]{t.hall().x(), t.hall().z()});
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) camps.add(new int[]{r.camp().x(), r.camp().z()});
-        if (!RivalCityRules.spaced(x, z, cities, halls, camps) || dev.primordia.neoforge.tribe.Villages.near(server, dim, x, z)) return false;
+        if (!RivalCityRules.spaced(x, z, half, cities, halls, camps) || dev.primordia.neoforge.tribe.Villages.near(server, dim, x, z)) return false;
         for (var t : dev.primordia.neoforge.tribe.TribeSavedData.get(server).all())
-            if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < TOTEM_BUFFER + dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()) return false;
+            if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < TOTEM_BUFFER + half) return false;
         Holder<Biome> biome = level.getBiome(new BlockPos(x, 64, z));
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_RIVER)) return false;
         var claim = Claims.map(server);
-        for (var ch : RivalCityWorld.chunks(dim, x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()))
+        for (var ch : RivalCityWorld.chunks(dim, x, z, half))
             if (claim.ownerAt(ch).filter(o -> self == null || !o.equals(RivalCityWorld.claimant(self))).isPresent()) return false;
-        return dry(level, x, z) && !nearVillage(level, x, z);
+        return dry(level, x, z, half) && !nearVillage(level, x, z);
     }
 
     /** Whether a vanilla village starts within {@link #VILLAGE_BUFFER} blocks (by structure placement; no ground is made). */

@@ -37,6 +37,7 @@ public final class RivalCityData extends SavedData {
     public static final Factory<RivalCityData> FACTORY = new Factory<>(RivalCityData::new, RivalCityData::load, null);
 
     private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
+    private final Map<UUID, RivalCity> castles = new LinkedHashMap<>();
     private final Map<String, CityStanding> standings = new LinkedHashMap<>();
     private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
     /** Before cities had stock ({@link Markets}): crates more or fewer of a good than a city usually has, and the server day that was so ({@link CityPrices}). */
@@ -48,6 +49,8 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, long[]> mopUp = new HashMap<>();
     /** What of a city stands in the world: buildings placed (in its list's order) and the wall built (a {@code Wall} ordinal). */
     private final Map<UUID, int[]> shown = new HashMap<>();
+    /** The ground each place was laid on, from its middle. One laid before this was kept has the width all cities had then. */
+    private final Map<UUID, dev.primordia.core.civ.rival.Extent> halves = new HashMap<>();
     /** Nodes a town's members surveyed with the Atlas, marked on its map. */
     private final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
     /** Other towns a town's members have met, by town. */
@@ -108,16 +111,28 @@ public final class RivalCityData extends SavedData {
         return city + "|" + town;
     }
 
+    /** Every city. Castles are apart ({@link #castles}): they are on no Atlas, trade with nobody and don't count toward the end of the stage. */
     public List<RivalCity> all() {
         return List.copyOf(cities.values());
     }
 
+    public List<RivalCity> castles() {
+        return List.copyOf(castles.values());
+    }
+
+    /** Every city and castle: whatever stands behind a wall. */
+    public List<RivalCity> places() {
+        List<RivalCity> out = new ArrayList<>(cities.values());
+        out.addAll(castles.values());
+        return out;
+    }
+
     public Optional<RivalCity> get(UUID id) {
-        return Optional.ofNullable(cities.get(id));
+        return Optional.ofNullable(cities.getOrDefault(id, castles.get(id)));
     }
 
     public void put(RivalCity c) {
-        cities.put(c.id(), c);
+        (c.castle() ? castles : cities).put(c.id(), c);
         setDirty();
     }
 
@@ -207,6 +222,22 @@ public final class RivalCityData extends SavedData {
         setDirty();
     }
 
+    /** The ground a place holds: what it was laid on, or what it will be laid on at its size. */
+    public dev.primordia.core.civ.rival.Extent extent(RivalCity c) {
+        var laid = halves.get(c.id());
+        return laid != null ? laid : dev.primordia.core.civ.rival.RivalCityLayout.extent(c.size());
+    }
+
+    /** As far as any of it lies from its middle, along an axis. */
+    public int half(RivalCity c) {
+        return extent(c).most();
+    }
+
+    void setExtent(UUID city, dev.primordia.core.civ.rival.Extent e) {
+        halves.put(city, e);
+        setDirty();
+    }
+
     public List<Node> nodes(UUID town) {
         return List.copyOf(nodes.getOrDefault(town, List.of()));
     }
@@ -234,10 +265,12 @@ public final class RivalCityData extends SavedData {
     /** A city is gone (tests): its record, its standings, its place on every Atlas. */
     public void forgetCity(UUID city) {
         cities.remove(city);
+        castles.remove(city);
         standings.values().removeIf(s -> s.city().equals(city));
         atlas.values().forEach(l -> l.remove(city));
         charters.values().forEach(l -> l.remove(city));
         shown.remove(city);
+        halves.remove(city);
         shelves.remove(city);
         setDirty();
     }
@@ -262,6 +295,9 @@ public final class RivalCityData extends SavedData {
         ListTag cs = new ListTag();
         for (RivalCity c : cities.values()) cs.add(write(c));
         tag.put("Cities", cs);
+        ListTag forts = new ListTag();
+        for (RivalCity c : castles.values()) forts.add(write(c));
+        tag.put("Castles", forts);
         ListTag ss = new ListTag();
         for (CityStanding s : standings.values()) ss.add(write(s));
         tag.put("Standings", ss);
@@ -285,6 +321,9 @@ public final class RivalCityData extends SavedData {
         CompoundTag sh = new CompoundTag();
         shown.forEach((city, v) -> sh.putIntArray(city.toString(), v));
         tag.put("Shown", sh);
+        CompoundTag hv = new CompoundTag();
+        halves.forEach((city, v) -> hv.putIntArray(city.toString(), new int[]{v.x(), v.z()}));
+        tag.put("Halves", hv);
         CompoundTag nd = new CompoundTag();
         nodes.forEach((town, list) -> {
             ListTag l = new ListTag();
@@ -326,6 +365,10 @@ public final class RivalCityData extends SavedData {
         for (Tag t : tag.getList("Cities", Tag.TAG_COMPOUND)) {
             RivalCity c = readCity((CompoundTag) t);
             if (c != null) d.cities.put(c.id(), c);
+        }
+        for (Tag t : tag.getList("Castles", Tag.TAG_COMPOUND)) {
+            RivalCity c = readCity((CompoundTag) t);
+            if (c != null) d.castles.put(c.id(), c.asCastle());
         }
         for (Tag t : tag.getList("Standings", Tag.TAG_COMPOUND)) {
             CityStanding s = readStanding((CompoundTag) t);
@@ -371,6 +414,9 @@ public final class RivalCityData extends SavedData {
             for (Tag x : mt.getList(k, Tag.TAG_STRING)) set.add(UUID.fromString(x.getAsString()));
             d.metTowns.put(UUID.fromString(k), set);
         }
+        CompoundTag hv = tag.getCompound("Halves");
+        for (String k : hv.getAllKeys()) if (hv.getIntArray(k).length == 2) d.halves.put(UUID.fromString(k), new dev.primordia.core.civ.rival.Extent(hv.getIntArray(k)[0], hv.getIntArray(k)[1]));
+        for (RivalCity c : d.cities.values()) if (c.placed()) d.halves.putIfAbsent(c.id(), dev.primordia.core.civ.rival.Extent.square(dev.primordia.core.civ.rival.RivalCityLayout.USUAL_HALF));
         CompoundTag sh = tag.getCompound("Shown");
         for (String k : sh.getAllKeys()) if (sh.getIntArray(k).length >= 2) d.shown.put(UUID.fromString(k), sh.getIntArray(k));
         return d;
@@ -470,7 +516,7 @@ public final class RivalCityData extends SavedData {
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("LastDefeat"),
                 w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null,
-                dev.primordia.core.dwell.Dwelling.byId(t.getString("Dwelling")));
+                dev.primordia.core.dwell.Dwelling.byId(t.getString("Dwelling")), false);
         // A city saved before it had a garrison or voices keeps those it is given above, the same each time. Its guards who were
         // down are the only ones such a file tells of; since v3 a squad keeps its own.
         if (!t.contains("Garrison")) c = c.withHurt(t.getInt("GuardsDown"), t.getLong("GuardsDownUntil"), Long.MIN_VALUE);
