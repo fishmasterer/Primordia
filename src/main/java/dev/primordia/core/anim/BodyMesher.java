@@ -354,14 +354,17 @@ public final class BodyMesher {
 
     /** As above; {@code bend} (-1..1, the arm's Bend slider) opens the elbow (negative) or folds it further. */
     public static ArmJoints armJoints(Vec3 shoulder, Vec3 fwd, Vec3 radial, double reach, CreatureRig.Motion motion, double attack, int side, double bend) {
+        FightPose fight = motion == null ? FightPose.NONE : motion.life().fight();
         ArmAngles a = armAngles(motion, attack, side);
+        double right = radial.x() < 0 ? 1 : -1;
         Vec3 down = new Vec3(0, -1, 0);
         // Pitch axis: swinging about it moves the arm forward (+fwd) and back.
         Vec3 lateral = down.cross(fwd).normalize();
         if (lateral.length() < 1e-6) lateral = new Vec3(1, 0, 0);
-        Vec3 upperDir = rotate(radial.scale(0.45).add(down.scale(0.9)).normalize(), lateral, a.shoulder());
+        Vec3 hangs = radial.scale(0.45 + fight.get(FightPose.Ch.WIDE)).add(down.scale(0.9)).normalize();
+        Vec3 upperDir = rotate(hangs, lateral, a.shoulder() + fight.get(FightPose.Ch.ARMS) + right * fight.get(FightPose.Ch.SWAY));
         Vec3 elbow = shoulder.add(upperDir.scale(reach * 0.5));
-        Vec3 foreDir = rotate(upperDir, lateral, Math.max(0.05, 0.9 + a.elbow() + 0.8 * bend));
+        Vec3 foreDir = rotate(upperDir, lateral, Math.max(0.05, 0.9 + a.elbow() + 0.8 * bend + fight.get(FightPose.Ch.ELBOW)));
         Vec3 wrist = elbow.add(foreDir.scale(reach * 0.45));
         return new ArmJoints(shoulder, elbow, wrist, foreDir, lateral, a);
     }

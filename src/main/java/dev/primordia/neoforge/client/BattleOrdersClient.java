@@ -326,7 +326,7 @@ public final class BattleOrdersClient {
     }
 
     private static BlockHitResult look(Minecraft mc) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         return mc.level.clip(new ClipContext(eye, eye.add(mc.player.getLookAngle().scale(FieldCommand.REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
     }
 
@@ -356,7 +356,7 @@ public final class BattleOrdersClient {
     /** The creature looked at, nearer than {@code end}, or null. */
     @Nullable
     private static EntityHitResult who(Minecraft mc, Vec3 end) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         return ProjectileUtil.getEntityHitResult(mc.level, mc.player, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof CreatureEntity && e.isAlive(), 0.6f);
     }
 
