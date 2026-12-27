@@ -1,0 +1,155 @@
+package dev.primordia.core.look;
+
+import dev.primordia.core.anim.FightPose;
+import dev.primordia.core.anim.Life;
+import dev.primordia.core.anim.Personality;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Vec3;
+
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * A small eye made of moving pieces (Sky, 27 Dec 2026: painted eyes that never move are "creepy and soulless"): a white, a dark pupil in a
+ * thin iris that slides over it, and lids of the creature's own hide. It blinks, glances about and looks at whoever comes close, and its
+ * lids show its mood. Everything follows from the time and the creature's seed, so nothing is kept between frames and all players see the same.
+ *
+ * <p>A part has living eyes when its model holds the pieces: bones {@code iris}, {@code pupil}, {@code lid}, {@code lid_line} and
+ * {@code lid_low} with one cube each, which only say where their colours are on the sheet, and by their width how broad an iris and a pupil
+ * are. Beads beside it ({@code beads}) go when it shuts. Sizes here are in pixels of an eye that is
+ * {@link #W} wide and {@link #H} tall.
+ */
+final class LivingEye {
+    static final double W = 4, H = 3;
+    private static final List<String> PIECES = List.of("iris", "pupil", "lid", "lid_line", "lid_low");
+    /** How far of its height the upper lid comes down; the lower one meets it there. */
+    private static final double REACH = 0.84;
+
+    private LivingEye() {}
+
+    static boolean is(PartArt art) { return art.geo().bone("lid_line").isPresent(); }
+
+    /** Whether a bone is one of the pieces that are placed here and not by the model. */
+    static boolean piece(GeoModel.Bone b) { return PIECES.contains(b.name()); }
+
+    /** Whether a bone is drawn as the model has it. */
+    static boolean drawn(GeoModel.Bone b, boolean shut) { return !piece(b) && !(shut && b.name().equals("beads")); }
+
+    /**
+     * How an eye is held.
+     *
+     * @param up    how far the upper lid is down, 0 to 1 (shut)
+     * @param low   how far the lower lid is up, 0 to 1
+     * @param tilt  degrees the upper lid leans: positive toward the nose (angry), negative away from it (worried)
+     * @param pupil size of the pupil
+     */
+    record Look(double up, double low, double tilt, double pupil) {
+        Look to(double up, double low, double tilt, double pupil, double k) {
+            k = clamp(k, 0, 1);
+            return new Look(this.up + (up - this.up) * k, this.low + (low - this.low) * k, this.tilt + (tilt - this.tilt) * k, this.pupil + (pupil - this.pupil) * k);
+        }
+    }
+
+    /** The mood of a face. Each mood fades in with what causes it, so the lids glide from one to the next. */
+    static Look look(Life life, FaceInput face, double attack, long seed, double t) {
+        Quirks.Eye held = face.eyes();
+        Look l = new Look(0.16, 0.04, 0, face.dark() ? 1.25 : 1);
+        l = l.to(0.05, 0, -4, 1.12, life.actHold(Personality.Act.LOOK_AROUND)); // curious
+        l = l.to(0.2, 0.05, -8, 0.95, 1.6 * (0.6 - life.health())); // badly hurt
+        double drowsy = Math.max(Math.max(life.actHold(Personality.Act.SCRATCH), life.actHold(Personality.Act.STRETCH)), Math.max(life.eat(), Math.max(life.spent(), 2 * life.rest())));
+        l = l.to(0.5, 0.1, -2, 1, held == Quirks.Eye.HALF ? 1 : drowsy);
+        l = l.to(0.3, 0.75, -3, 1.1, held == Quirks.Eye.HAPPY || face.happy() && held == null ? 1 : Math.max(life.celebrate(), Math.max(life.actHold(Personality.Act.HOP), 0.6 * life.happy())));
+        l = l.to(0.27, 0.2, 11, 0.85, held == Quirks.Eye.ANGRY ? 1 : Math.max(8 * attack, Math.max(2.5 * life.windup(), life.fight().get(FightPose.Ch.ON))));
+        l = l.to(0, 0, -7, 0.75, 4 * life.hurt()); // startled, and then it winces
+        double shut = held == Quirks.Eye.CLOSED || face.downed() ? 1 : Math.max(blink(seed, t), Math.max(5 * (life.hurt() - 0.4), Math.max(4 * (life.rest() - 0.5), Math.max(4 * (life.stunned() - 0.4),
+                2 * (life.act(Personality.Act.YAWN) * Math.sin(Math.PI * life.actT()) - 0.3)))));
+        return new Look(l.up + (1 - l.up) * clamp(shut, 0, 1), l.low, l.tilt, l.pupil);
+    }
+
+    /** How far shut a blink has the lids, 0 to 1: down in a tenth of a second, and up again. */
+    static double blink(long seed, double t) {
+        int shut = 0;
+        for (int i = 0; i < 5; i++) if (Quirks.blinking(seed, t - 0.02 * i)) shut++;
+        return shut / 5.0;
+    }
+
+    /** Which way it looks of its own accord: turned to its right and up, in radians. Now straight ahead, now at something to a side, with a quick move between. */
+    static double[] glance(long seed, double t) {
+        double beat = t / 1.4 + Quirks.hash(seed, 1, 0, 11);
+        long k = (long) Math.floor(beat);
+        double e = clamp((beat - k) * 1.4 / 0.11, 0, 1);
+        double[] was = aim(seed, k - 1), is = aim(seed, k);
+        return new double[]{was[0] + (is[0] - was[0]) * e, was[1] + (is[1] - was[1]) * e, was[2] + (is[2] - was[2]) * e};
+    }
+
+    /** The way it looks in one beat, and whether it looks at what is near instead (1). */
+    private static double[] aim(long seed, long k) {
+        // Two beats of the same kind in a row are common, so it doesn't look about to a clock.
+        double what = Quirks.hash(seed, k / 2, k % 3 == 0 ? k : 0, 12);
+        if (what < 0.62) return new double[]{0, 0, 1};
+        return new double[]{1.8 * (Quirks.hash(seed, k, 0, 13) - 0.5), 0.7 * (Quirks.hash(seed, k, 0, 14) - 0.4), 0};
+    }
+
+    /** The point the eyes look at: straight before the head, off to a side, or at {@link FaceInput#watch}. */
+    static Vec3 target(CreatureLook.Frame head, FaceInput face, Life life, long seed, double t) {
+        double[] g = glance(seed, t);
+        boolean busy = life.fight().get(FightPose.Ch.ON) > 0.5 || life.windup() > 0.2;
+        double yaw = busy ? 0 : g[0], pitch = busy ? 0 : g[1], near = busy ? 0 : g[2];
+        Vec3 ahead = head.z().scale(Math.cos(yaw) * Math.cos(pitch)).add(head.x().scale(Math.sin(yaw) * Math.cos(pitch))).add(head.y().scale(Math.sin(pitch))).normalize();
+        if (face.watch() == null || near <= 0) return head.o().add(ahead.scale(5));
+        Vec3 to = face.watch().sub(head.o());
+        double far = to.length();
+        // It comes into view and leaves it by degrees, so the eyes never jump.
+        near *= clamp((9 - far) / 2, 0, 1) * clamp((to.dot(head.z()) / Math.max(1e-6, far) - 0.25) / 0.2, 0, 1);
+        return head.o().add(ahead.scale(5 * (1 - near))).add(to.scale(near));
+    }
+
+    /**
+     * Adds the moving pieces before an eye's white.
+     *
+     * @param white the white as it is drawn; its x points away from the nose
+     * @param size  the size of an eye pixel, in blocks
+     * @param skin  a piece's place in the atlas, by its name
+     */
+    static void add(List<OrientedBox> out, OrientedBox white, double size, Look look, Vec3 target, Function<String, Skin> skin) {
+        double w = 2 * white.hx() / size, half = w / 2, top = H / 2, front = white.hz() / size;
+        Vec3 to = target.sub(white.center());
+        double f = Math.max(0.35 * to.length(), Math.max(1e-6, to.dot(white.az())));
+        double x = clamp(to.dot(white.ax()) / f, -1, 1) * (half - 0.95), y = clamp(to.dot(white.ay()) / f, -1, 1) * 0.5;
+        if (look.up < 0.9) {
+            Skin iris = skin.apply("iris"), pupil = skin.apply("pupil");
+            double broad = width(iris) > 1.5 ? 3 : 2.1, dark = 0.75 * width(pupil) * look.pupil;
+            rect(out, white, size, x, y, Math.max(broad, dark + 0.6), H, front + 0.03, half, iris);
+            rect(out, white, size, x, y - 0.1, dark, 2.2, front + 0.08, half, pupil);
+        }
+        double down = look.up * REACH * H, low = Math.max(look.low * (1 - REACH) * H, look.up > 0.9 ? (1 - REACH) * H : 0), lean = look.up > 0.8 ? 0 : look.tilt, deep = 0.9, lid = front - 0.15;
+        if (Math.abs(lean) < 1 || down <= 0.35) box(out, white, size, 0, top + 0.55 - (down + 0.55) / 2, lid, w + 0.4, Math.max(0.9, down + 0.55), deep, 0, skin.apply("lid"));
+        else { // its upper edge stays level while the fold leans
+            box(out, white, size, 0, top + 0.1, lid - 0.02, w + 0.4, 0.9, deep, 0, skin.apply("lid"));
+            box(out, white, size, 0, top - 0.2 - (down - 0.35) / 2, lid, w + 0.4, down - 0.05, deep, lean, skin.apply("lid"));
+        }
+        box(out, white, size, 0, top - down, lid + 0.03, w + 0.4, 0.38, deep, lean, skin.apply("lid_line"));
+        if (low > 0.12) box(out, white, size, 0, -top + low / 2 - 0.1, lid - 0.05, w + 0.1, low + 0.2, deep, 0, skin.apply("lid_low"));
+    }
+
+    private static double width(Skin s) { return s.uv()[22] - s.uv()[20]; }
+
+    /** A flat piece on the white, cut off at its edges. */
+    private static void rect(List<OrientedBox> out, OrientedBox on, double size, double x, double y, double w, double h, double z, double half, Skin skin) {
+        double x0 = Math.max(-half, x - w / 2), x1 = Math.min(half, x + w / 2), y0 = Math.max(-H / 2, y - h / 2), y1 = Math.min(H / 2, y + h / 2);
+        if (x1 - x0 > 0.05 && y1 - y0 > 0.05) {
+            box(out, on, size, (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, 0.06, 0, skin);
+            OrientedBox b = out.remove(out.size() - 1);
+            out.add(new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz(), OrientedBox.Paint.WHITE, b.skin())); // kept far away (MeshLod)
+        }
+    }
+
+    private static void box(List<OrientedBox> out, OrientedBox on, double size, double x, double y, double z, double w, double h, double d, double degrees, Skin skin) {
+        double c = Math.cos(Math.toRadians(degrees)), s = Math.sin(Math.toRadians(degrees));
+        Vec3 ax = on.ax().scale(c).add(on.ay().scale(s)), ay = on.ay().scale(c).sub(on.ax().scale(s));
+        out.add(OrientedBox.skinned(on.center().add(on.ax().scale(x * size)).add(on.ay().scale(y * size)).add(on.az().scale(z * size)), ax, ay, on.az(),
+                w * size / 2, h * size / 2, d * size / 2, skin));
+    }
+
+    private static double clamp(double v, double a, double b) { return Math.max(a, Math.min(b, v)); }
+}
