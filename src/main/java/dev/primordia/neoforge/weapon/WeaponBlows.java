@@ -8,6 +8,7 @@ import dev.primordia.core.weapon.WeaponStats;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Stuns;
 import dev.primordia.neoforge.form.ActiveAbilities;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.team.Teams;
@@ -45,6 +46,9 @@ public final class WeaponBlows {
     private static CreatureEntity biter;
     private static Weapon biting;
     private static boolean sweeping;
+    /** Whoever strikes now, if they waited until their blow was ready. */
+    private static UUID full;
+    private static final float FULL = .9F;
 
     /** Whether weapons count as tier II at most against this one: another player, unless the server is at war. */
     public static boolean held(LivingEntity struck) { return struck instanceof Player && !PrimordiaConfig.townWar(); }
@@ -59,7 +63,9 @@ public final class WeaponBlows {
      * here it is refused {@link #LATE} blocks later, for a slow connection.
      */
     private static void reaches(AttackEntityEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getTarget() instanceof Player hit)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        full = p.getAttackStrengthScale(.5F) > FULL ? p.getUUID() : null;
+        if (!(e.getTarget() instanceof Player hit)) return;
         double less = Weapons.inUse(p).map(w -> tooFar(w, hit)).orElse(0.0);
         if (less > 0 && !p.canInteractWithEntity(hit, LATE - less)) e.setCanceled(true);
     }
@@ -131,13 +137,18 @@ public final class WeaponBlows {
         if (through > 0) e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> (float) (less * (1 - through)));
     }
 
-    /** What the three great blades do besides. */
+    /** What jaws and the three great blades do besides. */
     private static void landed(LivingDamageEvent.Post e) {
         if (e.getEntity().level().isClientSide || sweeping || e.getNewDamage() <= 0) return;
+        LivingEntity hit = e.getEntity();
+        if (biting != null && e.getSource().getEntity() == biter && e.getSource().getDirectEntity() == biter) {
+            if (biting.family() == Piece.Family.JAW) hold(hit);
+            return;
+        }
         Weapon w = of(e.getSource()).orElse(null);
         if (w == null) return;
         ServerPlayer p = (ServerPlayer) e.getSource().getEntity();
-        LivingEntity hit = e.getEntity();
+        if (w.family() == Piece.Family.JAW && p.getUUID().equals(full)) hold(hit);
         Piece blade = w.design().blade();
         if (blade == Piece.RAM_FIST) hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STUN_TICKS, 2), p);
         else if (blade == Piece.CRUSHER && !held(hit)) hit.knockback(CombatRules.attackKnockback(1.6) + .4, p.getX() - hit.getX(), p.getZ() - hit.getZ());
@@ -151,6 +162,11 @@ public final class WeaponBlows {
                 sweeping = false;
             }
         }
+    }
+
+    /** A full bite holds on for a moment: another player only in a war, and then half as long. */
+    private static void hold(LivingEntity hit) {
+        if (!held(hit)) Stuns.hold(hit, hit instanceof Player ? WeaponStats.HOLD_PLAYER_TICKS : WeaponStats.HOLD_TICKS);
     }
 
     /** Only what already fights this side, or is the same kind of thing as what was struck: a sweep never turns on a bystander. */

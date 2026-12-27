@@ -240,7 +240,7 @@ public final class RivalMusic {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.come_back_tomorrow", r.name());
             return true;
         }
-        if (!r.trialOpen(now)) { // the day's last try failed
+        if (!r.trialOpen(now) || r.heardEnough(WorldClock.day(p.server))) { // the day's last try failed, or three were good
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.come_back_tomorrow", r.name());
             return true;
         }

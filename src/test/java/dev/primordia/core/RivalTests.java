@@ -415,6 +415,23 @@ public final class RivalTests {
         var one = r.trialPassed(0, 4, 3);
         check("the full worth comes back the next day", one.meterDelta() == 30 && one.rival().trialPassed(0, 4, 3).meterDelta() == 10 && one.rival().trialPassed(0, 5, 3).meterDelta() == 30);
         check("a proud temper takes a little more from a song", kind(0, Diet.CARNIVORE, "minecraft:overworld").trialPassed(0, 1, 0).meterDelta() == 14);
+        var proud = kind(0, Diet.CARNIVORE, "minecraft:overworld");
+        for (int i = 0; i < 3; i++) proud = proud.trialPassed(0, 4, 3).rival();
+        check("nothing is nothing to a proud temper too", proud.trialPassed(0, 4, 3).meterDelta() == 0);
+        RivalTribe fan = kind(1);
+        int warmed = 0;
+        for (int i = 0; i < 10; i++) {
+            var again = fan.trialPassed(0, 4, 3);
+            warmed += again.meterDelta();
+            fan = again.rival();
+            check("three good songs a day, then it has heard enough: " + i, fan.heardEnough(4) == i >= 2);
+        }
+        check("ten full songs in a day warm it no more than three do: " + warmed, warmed == kind(1).personality().songMeter(30) + 2 * kind(1).personality().songMeter(10) && warmed < RivalWants.JOIN);
+        check("and it listens again the next day, at full worth", !fan.heardEnough(5) && fan.trialPassed(0, 5, 3).meterDelta() == kind(1).personality().songMeter(30));
+        RivalTribe musical = kind(2);
+        for (int i = 0; i < 3; i++) musical = musical.trialPassed(0, 4, 3).rival();
+        check("a Musical one hears more until its want is met, for that alone", !musical.heardEnough(4) && musical.trialPassed(0, 4, 3).meterDelta() == 0
+                && musical.wantMet(4).meterDelta() == 50 && musical.wantMet(4).rival().heardEnough(4));
         // the five wants, by place
         check("five places, five wants", java.util.stream.IntStream.range(0, 5).mapToObj(k -> kind(k).kind()).toList().equals(List.of(RivalKind.values())));
         check("no raid comes out of the Nether, so none is wanted there", kind(4, Diet.OMNIVORE, NetherCampRules.NETHER).kind() == RivalKind.HUNGRY);

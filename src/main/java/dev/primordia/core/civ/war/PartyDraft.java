@@ -11,11 +11,12 @@ import java.util.UUID;
  * and immutable.
  *
  * @param party the player's own troops
- * @param other the garrison they stand beside, or nobody
+ * @param other the garrison they stand beside, the party of a hero with them, or nobody
+ * @param road  whether those others are on the road as well, where wounds take longer
  * @param held  the captives with the player's party
  * @param jail  those in the town's Jail, or those a city is to buy
  */
-public record PartyDraft(Roster party, Roster other, Captives held, Captives jail, List<Step> steps) {
+public record PartyDraft(Roster party, Roster other, boolean road, Captives held, Captives jail, List<Step> steps) {
     public enum What {
         /** To the other side. */
         MOVE,
@@ -59,7 +60,12 @@ public record PartyDraft(Roster party, Roster other, Captives held, Captives jai
     }
 
     public static PartyDraft of(Roster party, Roster other, Captives held, Captives jail) {
-        return new PartyDraft(party, other, held, jail, List.of());
+        return new PartyDraft(party, other, false, held, jail, List.of());
+    }
+
+    /** Beside the party of a hero, who takes no captives over. */
+    public static PartyDraft road(Roster party, Roster other, Captives held) {
+        return new PartyDraft(party, other, true, held, Captives.NONE, List.of());
     }
 
     /** What a stack's troops are: the troop, or the rank of some who aren't one yet. */
@@ -89,7 +95,7 @@ public record PartyDraft(Roster party, Roster other, Captives held, Captives jai
             case MOVE -> {
                 Roster.Split split = from.take(s.id(), step.n(), day);
                 from = split.left();
-                to = to.with(step.mine() ? RosterRules.resting(split.taken().orElseThrow(), day) : RosterRules.marching(split.taken().orElseThrow(), day));
+                to = to.with(step.mine() && !road ? RosterRules.resting(split.taken().orElseThrow(), day) : RosterRules.marching(split.taken().orElseThrow(), day));
             }
             case RAISE -> {
                 Troop next = Troop.byId(step.to()).filter(t -> s.troop().filter(x -> x.next().contains(t)).isPresent()).orElse(null);
@@ -99,11 +105,11 @@ public record PartyDraft(Roster party, Roster other, Captives held, Captives jai
             case CAPTURE -> {
                 if (step.mine()) return this;
                 Roster.Split split = from.take(s.id(), step.n(), day);
-                return new PartyDraft(party, split.left(), held.with(CaptiveRules.captive(split.taken().orElseThrow())), jail, and(step));
+                return new PartyDraft(party, split.left(), road, held.with(CaptiveRules.captive(split.taken().orElseThrow())), jail, and(step));
             }
             default -> from = from.change(s.id(), x -> RosterRules.fewer(x, step.n()));
         }
-        return new PartyDraft(step.mine() ? from : to, step.mine() ? to : from, held, jail, and(step));
+        return new PartyDraft(step.mine() ? from : to, step.mine() ? to : from, road, held, jail, and(step));
     }
 
     private PartyDraft captives(Step step) {
@@ -114,7 +120,7 @@ public record PartyDraft(Roster party, Roster other, Captives held, Captives jai
         if (step.what() == What.HAND_OVER) to = to.with(split.taken());
         Roster join = side(step.mine());
         if (step.what() == What.ENLIST) join = join.with(split.taken().willing().stacks());
-        return new PartyDraft(step.mine() ? join : party, step.mine() ? other : join, step.mine() ? split.left() : to, step.mine() ? to : split.left(), and(step));
+        return new PartyDraft(step.mine() ? join : party, step.mine() ? other : join, road, step.mine() ? split.left() : to, step.mine() ? to : split.left(), and(step));
     }
 
     private List<Step> and(Step step) {

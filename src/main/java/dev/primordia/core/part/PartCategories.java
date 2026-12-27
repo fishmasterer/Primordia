@@ -90,7 +90,7 @@ public final class PartCategories {
             case ARM: return Category.ARMS;
             case WING: return Category.WINGS;
             case FIN: return Category.FINS;
-            case BODY: return path.startsWith("kit_") ? Category.KITS : path.startsWith("torso_") || path.startsWith("hollow_") || path.equals("lung_sac") ? Category.BODY : Category.ARMOUR;
+            case BODY: return path.startsWith("kit_") ? Category.KITS : path.startsWith("torso_") || path.startsWith("hollow_") || path.equals("lung_sac") || path.equals("side_line") ? Category.BODY : Category.ARMOUR;
             default: break;
         }
         if (path.startsWith("head_") || path.equals("gill_slits")) return Category.HEAD;

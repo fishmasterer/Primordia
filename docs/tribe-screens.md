@@ -11,7 +11,23 @@ The player stays where they are, the game goes on, and being hit closes the scre
 | Huts | The chosen hut, see-through, where it would go | Style, turn, flip, another spot, build here, or carry the stake |
 | Rivals | The other chiefs round your fire, the warmest nearest | How to win, mark the way (a light over their camp), a player tribe's acts |
 
-Stores and Nest on the same row open the Nest's screens. Founding a tribe, a town's pages are still `TotemScreen`.
+Stores and Nest on the same row open the Nest's screens. A town's pages are still `TotemScreen`.
+
+## Founding a tribe
+
+Using an uncarved Totem shows it where it stands: you at its left, the creatures who would join at its right, the first eggs at its foot
+and lights along the land that would be yours. The name goes on the Totem's crossbeam as it is typed. "Found the tribe" (or Enter) asks the
+server; a refusal is said in red and keeps the screen open. Once the tribe is founded the same view shows the carved face, the first fire
+and the name for six seconds, and a key or a click ends it sooner. Sky picked this from drawings (27 Dec 2026).
+
+The beam with the name stays on every founded Totem that has air over it, seen by every player.
+
+- `client/FoundScreen`: both halves. `CampShots.found`, `chief`, `joiners` and `eggs` say where everything goes.
+- `client/TotemBeam` with `core/tribe/NameBeam`: the beam. It runs east to west, so the view is from the north or the south.
+  The name comes with `TribeViewPayload.Look`; while it is typed it is `TotemBeam.typing`.
+- `client/LandEdge`: the lights along the land. They are only drawn.
+- `Firepit.first`: the first fire, four blocks before the Totem on the founder's side, or at the nearest free spot. A campfire that is
+  already there is lit instead.
 
 ## Code
 

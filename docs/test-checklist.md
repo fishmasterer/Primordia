@@ -271,6 +271,21 @@ A crafted weapon for your tail, used with the Heavy move.
 - [ ] Stand with your back to an animal and press the Heavy move key.
   - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
 
+### Jaw weapons
+
+Crafted jaws for your plain blow, which hold on to what they bite.
+
+**Set it up:** A tribe, a body with arms and a mouth, a won pair of jaws, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Jaws. Pick teeth, a brow, a jaw bone and a hinge.
+  - **Should happen:** The jaws change as you pick. They bite harder than claws, and less often.
+- [ ] Press Try it.
+  - **Should happen:** Your creature bites the post.
+- [ ] Open Yours and wear a pair of claws, then wear the won jaws.
+  - **Should happen:** The claws come off, because both are for your plain blow. Your creature has the new jaws in the world too.
+- [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
+  - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.
@@ -665,6 +680,23 @@ Kin and companions with a name learn six skills and are never troops.
   - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
 - [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
   - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
+
+### Captains and governors
+
+A hero leads a second party with a duty from the war map, or governs.
+
+**Set it up:** A town with a dozen troops in its garrison, a hero beside you, and one of your kin to raise. You stand at its Hall.
+
+- [ ] Press the Party key (O), move all troops to your party and press Done.
+  - **Should happen:** A banner bearer and some of the troops walk behind you.
+- [ ] Press O, click the hero's card, then Give a duty, Lead a party. Move 6 over and press Done.
+  - **Should happen:** The hero leaves your side, and a second banner with their troops follows you.
+- [ ] Open the war map (Hall, Realm), click them under Parties, choose Guard a place and click the map.
+  - **Should happen:** Their banner moves there on the map, and the list says what they do.
+- [ ] Click them again and choose Go home.
+  - **Should happen:** They walk home, their troops join the garrison, and the hero is free again.
+- [ ] Raise your kin under People, then Give a duty, Govern.
+  - **Should happen:** Their page says that they govern your town.
 
 ### Recruiting
 

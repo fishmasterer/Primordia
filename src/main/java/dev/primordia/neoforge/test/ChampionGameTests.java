@@ -94,7 +94,10 @@ public final class ChampionGameTests {
         /** Runs {@code then} once the camp's people are out. */
         void whenShown(Consumer<CreatureEntity> then) {
             boolean[] ran = {false};
+            int[] waited = {0};
             eachTick(() -> {
+                if (!ran[0] && ++waited[0] == 180) helper.fail("The camp isn't out: chief " + chief() + ", guards " + guards().stream().map(g -> g.blockPosition().toShortString()).toList() + " of " + record().members()
+                        + ", " + record() + ", player at " + p.blockPosition().toShortString() + (p.isAlive() ? "" : ", dead"));
                 if (ran[0] || chief() == null || guards().size() < 6) return;
                 ran[0] = true;
                 then.accept(chief());
@@ -209,8 +212,10 @@ public final class ChampionGameTests {
     public static void musicWinsARivalWithNoFight(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
-            // Songs alone warm it to 90, a full one and then thirds of one, and it joins when the chief says yes.
-            for (int round = 0; round < 40 && !c.record().offers(Rivals.meter(c.p.server, c.record())); round++) {
+            // Half warm already: a day's three songs take it to 90, and it joins when the chief says yes.
+            dev.primordia.neoforge.faction.Relations.change(c.p.server, dev.primordia.core.faction.Side.tribe(c.record().tribe()),
+                    dev.primordia.core.faction.Side.tribe(c.rival), 45 - Rivals.meter(c.p.server, c.record()));
+            for (int round = 0; round < dev.primordia.core.tribe.RivalWants.SONGS_A_DAY && !c.record().offers(Rivals.meter(c.p.server, c.record())); round++) {
                 RivalMusic.forTestsRested(c.p.server, c.rival);
                 RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, 4);
                 RivalMusic.forTestsBand(c.rival, MusicRules.BAND_FULL);

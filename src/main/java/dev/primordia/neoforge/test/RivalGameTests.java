@@ -651,6 +651,16 @@ public final class RivalGameTests {
         dev.primordia.neoforge.tribe.RivalMusic.forTestsBand(r.id(), dev.primordia.core.tribe.MusicRules.BAND_FULL);
         for (int i = 0; i < 4; i++) dev.primordia.neoforge.tribe.RivalMusic.forTestsAnswer(p, true);
         helper.assertTrue(Rivals.meter(server, r) - once == r.personality().songMeter(10), "A third the second time: " + (Rivals.meter(server, r) - once));
+        for (int song = 0; song < 3; song++) {
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsRested(server, r.id());
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsRun(server, p.getUUID(), r.id(), 4);
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsBand(r.id(), dev.primordia.core.tribe.MusicRules.BAND_FULL);
+            for (int i = 0; i < 4; i++) dev.primordia.neoforge.tribe.RivalMusic.forTestsAnswer(p, true);
+        }
+        RivalTribe full = RivalSavedData.get(server).get(r.id()).orElseThrow();
+        helper.assertTrue(Rivals.meter(server, r) - once == 2 * r.personality().songMeter(10), "Nothing after the third: " + (Rivals.meter(server, r) - once));
+        helper.assertTrue(full.heardEnough(dev.primordia.neoforge.clock.WorldClock.day(server)) && RivalSavedData.forTestsRoundTrip(full).equals(full),
+                "It has heard enough today, also after a load: " + full.meeting());
         helper.succeed();
     }
 

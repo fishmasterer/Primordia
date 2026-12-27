@@ -856,6 +856,7 @@ public class CreatureEntity extends TamableAnimal {
     /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
     @Override
     public void travel(net.minecraft.world.phys.Vec3 input) {
+        if (!level().isClientSide) dev.primordia.neoforge.wild.SeaCurrents.carry(this);
         if (isAmphibious() && isControlledByLocalInstance() && isInWater()) {
             moveRelative(getSpeed(), input);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
@@ -3039,6 +3040,9 @@ public class CreatureEntity extends TamableAnimal {
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (!level().isClientSide) {
             if (closedHide.turns(source)) return false;
+            double sea = dev.primordia.neoforge.wild.FoodChains.lands(this, source.getEntity());
+            if (sea <= 0) return false; // one of a ball of fish: the bite found nothing
+            amount *= (float) sea;
             if (recovery.applies() && source.getEntity() == null && source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE))
                 amount *= (float) dev.primordia.core.companion.BossReach.FIRE_SHARE;
             double lands = packFight.braced(source);

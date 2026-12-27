@@ -153,6 +153,12 @@ public final class JournalGuide {
                     "A body of the sea dries out ashore in 30 seconds unless it has a Lung sac, and Slime skin gives it 2 minutes. One of the caves is dazzled by day unless it has Lidded eyes. Feet in water or a roof put it right.",
                     "Your companions have the same clocks. When its time is up, one waits for you at the edge. Tell it to follow and it comes in regardless. Wild hunters let you go once you are where they can't live.",
                     "Look for Gill slits in the ocean, a Lung sac on beaches and rivers, Slime skin in swamps, Lidded eyes under open sky at dawn, and a Lure light in caves below y 0. Antennae let you sense creatures through rock.")),
+            new Page("sea", "Life in the sea", List.of(
+                    "Kelp grazers, pickers and shellers eat plants. Lurkers lie on the bottom, packs of three go round a school, and glow hunters keep to dark water. Don't touch a drifter: it stings.",
+                    "A school that sees a hunter balls up, and half the bites at it miss. Pick off one at its edge, or go for a sheller before it closes.",
+                    "With an empty hand, a plant eater bites off kelp, seagrass and sea pickles. A mouth that bites cracks a Shell Bed on the seabed for meat. The shells fill again in a day.",
+                    "A current runs along every coast and carries you the way its streaks go. Sneak to hold your place. Swim with a school along one at dawn or dusk and it counts as a migration.",
+                    "Shots go half as far in water, and a Dash takes you the way you look. A Side line, found in the ocean, shows schools and big bodies on a strip at the top.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
@@ -259,7 +265,7 @@ public final class JournalGuide {
             new Page("rival_music", "Music for a rival tribe", List.of(
                     "A friendly or wary rival listens at once. A hostile one must be fed that day first. Then use its Totem with a Hide Drum. Big tribes also want the Reed Flute and Tusk Horn.",
                     "The chief plays a short beat, then you play it back: [key:ability1] drum, [key:ability2] flute, [key:ability3] horn. Press as each note lands on the ring. Two together: press both. Three notes in four will do.",
-                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, and a third of that after the first each day. You may fail one call, or two if kin play along. Fail the song and you get one more try that day.",
+                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, a third of that the second and third time each day. Then it has heard enough. You may fail one call, or two with kin. Fail the song and you get one more try that day.",
                     "Your very first performance opens with three slow lessons that can't fail. If something hits you, the song only pauses and that call starts again.",
                     "Use an instrument on your own Totem to practise. Pass 3 of the 4 songs and you are Rehearsed that day: your gatherers work faster, and your next performance forgives one more slip.")),
             new Page("rival_trade", "Trading with a rival tribe", List.of(
@@ -400,7 +406,7 @@ public final class JournalGuide {
                     "Use the Hall, press Your town, then War map. It is the War tab of your Atlas too. It shows the borders of each side, the cities you have met, your townsmates and crossed swords where a siege or raid is due.",
                     "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
                     "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
-                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. The map gives no orders: guards and vehicles wait for yours.",
+                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. Click a captain of yours in the list to give them a duty. Guards and vehicles take no orders from the map.",
                     "Raid at dawn, on a city's card in the Atlas, sends your garrison there at the next dawn. If it is as strong as the guards, it brings captives to your Jail and a tenth of the city's goods. The city and its friends think less of you.",
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
@@ -565,6 +571,13 @@ public final class JournalGuide {
                     "Trading grows when you trade with them beside you, Governing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
                     "At 50 and at 100 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
+            new Page("captains", "Captains and governors", List.of(
+                    "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
+                    "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
+                    "They fight armies that come near, unless those are too strong. On a road they patrol they drive off the robbers who come for your caravans. When they are with you they join your battles.",
+                    "A captain who loses is hurt for a day and their troops go home. To end the duty, choose Go home, or take the hero out of Storage.",
+                    "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Governing, the more loyal the city or the happier your town. Some talents raise its income.",
+                    "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(
                     "Hire troops from other peoples. In a city or village speak to its chief, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
                     "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one to put them in your party, or Take all, look at the price and the wages below, then press Recruit.",
@@ -1004,7 +1017,7 @@ public final class JournalGuide {
                     new Group("first", "nest", "editor", "diet", "growing"),
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
-                    new Group("body", "elements", "abilities", "style", "stealth"),
+                    new Group("body", "elements", "sea", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
                     new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
@@ -1015,7 +1028,7 @@ public final class JournalGuide {
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
                     new Group("work", "goods", "wealth", "crews", "crew_goals"),
-                    new Group("people", "mood", "townsfolk", "heroes", "festivals", "scenes", "anthem"),
+                    new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
