@@ -7,6 +7,34 @@ If something else happens, press U, then Show, then Bug report, and say which st
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.42.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Captives
+
+Foes you beat are taken alive: keep them, take them in, or sell them.
+
+**Set it up:** A town with a level 2 Barracks. Your party stands at the Hall with 6 captives it has just taken, and the Jail holds 4 more.
+
+- [ ] Press the Party key (O) and choose Captives.
+  - **Should happen:** The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them.
+- [ ] Move some across with the arrows, then press Done.
+  - **Should happen:** They change places. No more fit with you than one for every 2 troops.
+- [ ] Press Next dawn a few times and look again.
+  - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
+- [ ] Press To the city, use its chief and choose Recruits and captives, then Sell captives.
+  - **Should happen:** Each row has a price. What you sell goes over to the city, and the fund grows by it.
+- [ ] Choose Captives again away from your Hall.
+  - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
+
 ## 0.41.0
 
 ### Every time

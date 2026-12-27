@@ -1,0 +1,43 @@
+# Captives
+
+Beaten foes who are taken alive, as in Mount & Blade II: Bannerlord. They are troops of the other side, never anybody with a name, and
+no player, companion or kin is ever held.
+
+Rules: `core/civ/war/CaptiveRules` and `Captives`, tested by `./gradlew civTests`. World side: `neoforge/civ/war/Captured` (taking them,
+their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
+
+## Taken
+
+- **A won fight** with a party, on a battlefield or on the spot: half of the foes who are knocked out as it ends (`TAKEN`), whoever it
+  happens to be, and the best of those where not all can be guarded. The dead are dead, and the other half gets away. A test battle
+  against made-up foes gives none.
+- **A raid beaten off** by a town, if an army walked to it: half of the raiders who fell go to the town's Jail, as far as it has room.
+- **Their side** misses them: a rival city's place stays empty for 6 days, like that of its dead. A player's troops are gone from their party.
+
+## Held
+
+- **By a party:** one for every 2 of its troops (`GUARDS`). **In the Jail:** 16 for each Barracks of level 2 or 3 (`JAIL`).
+- Beside the roster, not in it: `Party.captives`, `Garrisons.Garrison.jail`. They don't fight, count for no strength, take no room from
+  troops, learn nothing and are paid nothing. Their wounds are seen to at once.
+- **Dawn** (`Captured.dawn`): each eats one food. Those beyond the limit get away, those who won't serve first and of them the best. Then
+  each of the others may offer to serve: 40, 30, 20, 12, 6 or 3 in a hundred by tier. Whoever has offered stays willing.
+- A party that is beaten loses all of them. One that goes home puts them in the Jail, and those it has no room for get away at dawn.
+
+## What to do with them
+
+- **Take them in:** the gold + on the Party screen makes those who offered into troops of the party or garrison, for nothing.
+- **Sell them** to any city or village: speak to its chief with the party beside you. It pays half the recruit price of their tier
+  (`docs/squads.md`), their own city all of it, before the money scale. It goes to the town's fund (`MoneyRules.RANSOM`).
+- **Let them go.**
+
+## On the screen
+
+Captives is a page of the Party screen: the Jail on the left and those with the party on the right, or the buying city on the left. Bars
+and a grey back set the rows apart from troops. It is all one `PartyDraft`: `HAND_OVER`, `ENLIST` and `FREE` are its steps.
+
+## Saved
+
+`Captives` and `Willing`, two lists of stacks beside `Stacks`, in `primordia_garrisons` and `primordia_armies` since version 3 of both. An
+older save has none.
+
+Tests: `GarrisonGameTests.captivesAreTakenHeldAndSold`, `beatenRaidersGoToTheJail`.

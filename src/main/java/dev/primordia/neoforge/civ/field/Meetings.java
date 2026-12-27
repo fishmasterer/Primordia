@@ -416,6 +416,11 @@ public final class Meetings {
         return Optional.ofNullable(meetings.get().get(p.getUUID())).filter(m -> m.told).map(m -> m.speaker);
     }
 
+    /** A rival army as it would stand in a fight. */
+    public static Optional<FieldForce> forTestsFoes(MinecraftServer server, UUID army) {
+        return RivalArmies.get(server, army).flatMap(a -> foes(server, a));
+    }
+
     public static boolean forTestsFightsHere(ServerPlayer p) {
         return fights.get().containsKey(p.getUUID());
     }

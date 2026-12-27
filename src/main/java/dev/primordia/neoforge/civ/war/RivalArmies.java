@@ -453,6 +453,11 @@ public final class RivalArmies {
         city(server, army).ifPresent(c -> RivalCityData.get(server).put(c.withArmy(c.roster().army().orElseThrow().at(x, z))));
     }
 
+    /** A raid by a city's army is over, with so many of it down, and the town beat it off. */
+    public static void forTestsRaided(MinecraftServer server, UUID city, int fallen, Town won) {
+        raided(server, city, fallen, won);
+    }
+
     public static void forTestsTick(MinecraftServer server) {
         tick(server);
     }

@@ -33,6 +33,8 @@ final class PartyShots {
             ServerLevel level = mc.getSingleplayerServer().overworld();
             bodies = List.of(people(level, Biomes.DESERT, 11), people(level, Biomes.SWAMP, 5), people(level, Biomes.SAVANNA, 23), people(level, Biomes.DESERT, 42), people(level, Biomes.DESERT, 77));
         });
+        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+        mc.getToasts().clear();
         switch (tick) {
             case 40 -> size(mc, 1600, 960, 4);
             case 60 -> PartyScreen.forShots(party("", true));
@@ -67,7 +69,8 @@ final class PartyShots {
             case 340 -> DevShots.shot(mc, "troop-2");
             case 345 -> PartyScreen.forShots(party("", true), true);
             case 365 -> DevShots.shot(mc, "captives-1-home");
-            case 368 -> hover(mc, 0.78, 0.36);
+            case 368 -> hover(mc, 0.62, 0.38);
+            case 372 -> hover(mc, 0.63, 0.385);
             case 385 -> DevShots.shot(mc, "captives-2-row");
             case 388 -> PartyScreen.forShots(party("not_home", true), true);
             case 405 -> DevShots.shot(mc, "captives-3-away");

@@ -108,6 +108,7 @@ public final class CivTests {
                 case "siege" -> siege(p);
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
+                case "captives" -> captives(p);
                 case "raid" -> raid(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
@@ -607,6 +608,18 @@ public final class CivTests {
         dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
+    private static String captives(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.level() < 2).toList().forEach(b -> data.putBuilding(t.id(), b.finished(2)));
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsCaptives(p, t, c);
+        return ready(p, t) + ". You have 6 captives from " + c.name() + " with you, and 4 are in the Jail";
     }
 
     private static String recruits(ServerPlayer p) {

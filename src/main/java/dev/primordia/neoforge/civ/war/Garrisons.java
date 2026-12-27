@@ -666,6 +666,24 @@ public final class Garrisons {
         forTestsPut(server, t.id(), r);
     }
 
+    /** For the Test menu: a party of sixteen beside the player with six captives from a city, and four more in the Jail. */
+    public static void forTestsCaptives(ServerPlayer p, Town t, dev.primordia.core.civ.rival.RivalCity from) {
+        forTestsFill(p.server, t);
+        Genome own = TribeSavedData.get(p.server).get(t.id()).map(x -> x.copy().body()).orElseThrow(), foe = RivalArmies.body(p.server, from).orElseThrow();
+        look(p.server, foe);
+        Troop first = fit(own, land(p.server, t)).first().orElseThrow(), theirs = fit(foe, "").first().orElseThrow();
+        Roster party = new Roster(List.of(Squad.levies(UUID.randomUUID(), 16, own.id(), new Claimant(Claimant.SETTLEMENT, t.id())).withTroop(first)));
+        java.util.function.IntFunction<Captives> taken = n -> Captives.NONE.with(Squad.levies(UUID.randomUUID(), n, foe.id(), new Claimant(Claimant.CITY, from.id())).withTroop(theirs));
+        Armies.put(p, t, party, taken.apply(6), false);
+        jail(p.server, t.id(), j -> taken.apply(4));
+    }
+
+    /** The garrisons' file read again as it would be after a restart. */
+    public static boolean forTestsReads(MinecraftServer server) {
+        Data d = Data.get(server);
+        return Data.load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess()).towns.equals(d.towns);
+    }
+
     public static void forTestsPut(MinecraftServer server, UUID town, Roster r) {
         change(server, town, x -> r);
     }

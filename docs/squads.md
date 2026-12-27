@@ -51,6 +51,7 @@ strengths, wages and what weak foes teach are ours. The wages make as many of ea
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** When a fight is lost, a quarter of those who fell are gone for good. The rest are hurt: at home all are well by the next
   dawn, on the road one in five of a stack mends each dawn, and one more with a healer.
+- **Captives** are beaten foes a party or a Jail holds beside its troops, never among them: `docs/captives.md`.
 - **Militia** are citizens, not troops: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
 - **Days** are whatever the owner counts by: a town's online days, a rival city's server days.
 - **Species and home** stay with a squad when another side takes it in. Home says whether it is a rival city or a player's town.
