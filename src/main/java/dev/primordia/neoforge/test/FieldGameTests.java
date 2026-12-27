@@ -221,7 +221,8 @@ public final class FieldGameTests {
             float had = c.getHealth();
             Fields.forTestsStand(p, c, -1.5);
             helper.assertTrue(c.hurt(c.damageSources().playerAttack(p), 1) && c.getHealth() < had, "A blow from behind always lands");
-            p.hurt(p.damageSources().genericKill(), 1000);
+            p.setHealth(1);
+            p.die(p.damageSources().mobAttack(c)); // a mock player is always between two worlds, where nothing hurts
             helper.assertTrue(p.isAlive() && p.getHealth() == p.getMaxHealth(), "Who falls is stood up again");
             had = c.getHealth();
             helper.assertTrue(!c.hurt(c.damageSources().playerAttack(p), 1) && c.getHealth() == had, "and strikes nobody any more");
