@@ -181,6 +181,7 @@ public final class CivTests {
         CaravanTests.run();
         RoamTests.run();
         WarTests.run();
+        TradePactTests.run();
         ownPlans();
         handBuilt();
         roadParties();

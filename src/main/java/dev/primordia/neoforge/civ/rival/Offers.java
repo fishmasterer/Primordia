@@ -140,6 +140,7 @@ public final class Offers {
 
     /** Whether what it asks for can still be done, whatever it thinks by now. */
     private static boolean possible(MinecraftServer server, Offer o, Town t) {
+        if (o.kind() == Kind.TRADE) return may(server, o.by(), t) && TradeAgreements.stands(server, o.by(), t);
         return may(server, o.by(), t) && (o.kind() == Kind.STOP ? trades(server, o.about(), t)
                 : Dealings.pact(server, o.by().id(), t.id()).isEmpty() && targets(server, o.by(), t).stream().anyMatch(x -> same(server, x, o.about())));
     }
@@ -165,9 +166,12 @@ public final class Offers {
         if (open.isEmpty()) return false;
         Offer o = open.get();
         var members = RivalCities.members(server, t);
-        if (!enabled() || !possible(server, o, t) || asks(server, o.by(), o.about(), t, targets(server, o.by(), t)).filter(k -> k == o.kind()).isEmpty()) {
+        if (!enabled() || !possible(server, o, t) || o.kind() != Kind.TRADE && asks(server, o.by(), o.about(), t, targets(server, o.by(), t)).filter(k -> k == o.kind()).isEmpty()) {
             put(server, o, t, 0);
-            Notify.newsAll(server, members, Notify.Tone.NEWS, "civ.dealings.offer_dropped", o.by().name(), o.about().name());
+            Notify.newsAll(server, members, Notify.Tone.NEWS, o.kind() == Kind.TRADE ? "civ.trade_pact.offer_gone" : "civ.dealings.offer_dropped", o.by().name(), o.about().name());
+        } else if (o.left() <= 1 && o.kind() == Kind.TRADE) {
+            put(server, o, t, 0);
+            Notify.newsAll(server, members, Notify.Tone.NEWS, "civ.trade_pact.offer_gone", o.by().name());
         } else if (o.left() <= 1) {
             refused(server, o, t);
             Notify.newsAll(server, members, Notify.Tone.DANGER, "civ.dealings.offer_lapsed", o.by().name(), o.about().name(), -CityDealings.refusal());
@@ -204,11 +208,25 @@ public final class Offers {
         }
     }
 
+    /** A ruler proposes a trade agreement, if nothing else waits for the town's answer. */
+    static void trade(MinecraftServer server, RivalCity c, Town t) {
+        if (!enabled() || open(server, t).isPresent() || Dealings.demand(server, t.id()).isPresent() || !may(server, c, t)) return;
+        Offer o = new Offer(Kind.TRADE, c, c, CityOffers.days());
+        put(server, o, t, o.left());
+        tell(server, o, t);
+    }
+
     /** Everyone on hears of it; those who may answer get the three buttons. */
     private static void tell(MinecraftServer server, Offer o, Town t) {
         for (UUID m : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p == null) continue;
+            if (o.kind() == Kind.TRADE) {
+                Notify.news(p, Notify.Tone.NEWS, "civ.trade_pact.offer", Civilizations.label(server, o.by()), t.name(), o.left());
+                if (Dealings.may(p, t)) p.sendSystemMessage(Dealings.button("civ.dealings.offer_accept", "/town offer accept", Component.literal(gain(server, o)))
+                        .append(" ").append(Dealings.button("civ.dealings.offer_refuse", "/town offer refuse", Notify.text("civ.trade_pact.refuse_hover"))));
+                continue;
+            }
             if (o.kind() == Kind.PACT) Notify.news(p, Notify.Tone.NEWS, "civ.dealings.offer_pact", o.by().name(), t.name(), o.about().name(), Money.text(Dealings.pactPays(server)), o.left());
             else Notify.news(p, Notify.Tone.DANGER, "civ.dealings.offer_stop", o.by().name(), t.name(), o.about().name(), o.left());
             if (Dealings.may(p, t)) p.sendSystemMessage(Dealings.button("civ.dealings.offer_accept", "/town offer accept", Component.literal(gain(server, o)))
@@ -221,6 +239,7 @@ public final class Offers {
 
     /** What accepting does, in a line. */
     static String gain(MinecraftServer server, Offer o) {
+        if (o.kind() == Kind.TRADE) return TradeAgreements.gain();
         return o.kind() == Kind.PACT ? "It pays your town's fund " + Money.text(Dealings.pactPays(server)).getString() + " and goes to war with " + o.about().name() + ", which takes it as your declaration of war too."
                 : "Your trade with " + o.about().name() + " stops, for " + CityOffers.stopDays() + " days at least. Relation +" + CityOffers.kept() + ".";
     }
@@ -257,6 +276,13 @@ public final class Offers {
         if (!enabled() || !possible(server, o, t)) {
             put(server, o, t, 0);
             return Dealings.refuse(p, "civ.dealings.offer_dropped", c.name(), x.name());
+        }
+        if (o.kind() == Kind.TRADE) {
+            if (a == Answer.BARGAIN) return Optional.empty(); // there is nothing to haggle over
+            put(server, o, t, 0);
+            if (a == Answer.ACCEPT) return TradeAgreements.make(p, c, t, false);
+            Dealings.news(p, t, Notify.Tone.NEWS, "civ.trade_pact.refused", c.name());
+            return Optional.of(ChiefTalk.Reply.NO_TRADE);
         }
         if (a == Answer.REFUSE) {
             refused(server, o, t);
@@ -322,7 +348,7 @@ public final class Offers {
 
     /** What the Atlas and the chief say of an offer that waits. */
     static Optional<String> line(MinecraftServer server, RivalCity c, Town t) {
-        return open(server, t).filter(o -> o.by().id().equals(c.id())).map(o -> (o.kind() == Kind.PACT ? "It asks you to stand with it against " + o.about().name()
+        return open(server, t).filter(o -> o.by().id().equals(c.id())).map(o -> (o.kind() == Kind.TRADE ? "It offers you a trade agreement" : o.kind() == Kind.PACT ? "It asks you to stand with it against " + o.about().name()
                 : "It demands that you stop trading with its enemy " + o.about().name()) + ". Days left to answer: " + o.left() + ".");
     }
 

@@ -47,7 +47,7 @@ public final class CityTalk {
     private CityTalk() {}
 
     public static final String ROUTE = "route", SIGN = "sign", MARKET = "market", PRICE = "price", WORKSHOP = "workshop", CARAVAN = "caravan", OFFER = "offer:", BACK = "back",
-            GIFT = "gift", KIND = "kind", HARD = "hard", BARGAIN = "bargain", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
+            GIFT = "gift", KIND = "kind", HARD = "hard", BARGAIN = "bargain", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", TRADES = "trades", AGREE = "agree", RESUME = "resume", RESUMED = "resumed",
             DEMANDS = "demands", TRIBUTE = "tribute", ENEMY = "enemy", ENEMY_YES = "enemy:yes",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
@@ -211,12 +211,29 @@ public final class CityTalk {
                             .or(() -> Civilizations.isSeat(server, c.id()) ? Optional.empty() : Optional.of(Dealings.askRuler(server, c, t)))));
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
-        if (TradeRoutes.isOpen(server, c.id(), t.id()))
-            acts.add(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", Offers.promised(server, c, t).map(x -> "You promised " + x + " not to. Relation with it " + dev.primordia.core.civ.rival.CityOffers.broken() + ".")
+        // Both kinds of trade share a page, for the same reason.
+        if (speaker != null && sum <= 0 && offer.isEmpty() && TradeAgreements.enabled()) acts.add(action(TRADES, "Talk about trade", TradeAgreements.line(server, c, t).isPresent() ? "Your trade agreement, and your own caravans." : "An agreement between your lands, and your own caravans.", Optional.empty()));
+        else route(p, c, t, rank).ifPresent(acts::add);
+        return acts;
+    }
+
+    /** Stopping the trade over the town's route, or starting it again. */
+    private static Optional<CityTalkPayload.Action> route(ServerPlayer p, RivalCity c, Town t, Optional<Component> rank) {
+        var server = p.server;
+        if (!TradeRoutes.isOpen(server, c.id(), t.id())) return Optional.empty();
+        return Optional.of(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", Offers.promised(server, c, t).map(x -> "You promised " + x + " not to. Relation with it " + dev.primordia.core.civ.rival.CityOffers.broken() + ".")
                             .orElse("Your caravans go back to " + c.name() + "."),
                             rank.isEmpty() && Offers.promised(server, c, t).isPresent() && !Dealings.mayBreakWord(p, t) ? Optional.of(Dealings.wordRank(t)) : rank)
                     : action(STOP, "Stop trade", "Your caravans stay home. Your Trade bar holds for " + CityDealings.pauseDays() + " days, then falls.", rank));
-        return acts;
+    }
+
+    /** Trade between the two lands: an agreement, and the town's own route. */
+    private static void trades(ServerPlayer p, RivalCity c, Town t, Entity e) {
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        Optional<String> stands = TradeAgreements.line(p.server, c, t);
+        if (stands.isEmpty()) acts.add(action(AGREE, "Offer a trade agreement", "Only a war ends it sooner.", TradeAgreements.refusal(p, c, t)));
+        route(p, c, t, Dealings.may(p, t) ? Optional.empty() : Optional.of(Notify.text("civ.dealings.rank", t.name()))).ifPresent(acts::add);
+        page(p, c, e, "Trade, is it? What do you have in mind?", stands.map(l -> l + " ").orElse("") + TradeAgreements.gain(), acts);
     }
 
     private static CityTalkPayload.Action hardWord(Optional<Component> no) {
@@ -237,6 +254,7 @@ public final class CityTalk {
 
     /** The three answers to what it came to the town with ({@link Offers}). */
     private static List<CityTalkPayload.Action> offered(net.minecraft.server.MinecraftServer server, Offers.Offer o, Town t, Optional<Component> rank) {
+        if (o.kind() == dev.primordia.core.civ.rival.CityOffers.Kind.TRADE) return List.of(action(YES, "Accept", Offers.gain(server, o), rank), action(NO, "Refuse", "It costs you nothing.", rank));
         return List.of(action(YES, "Accept", Offers.gain(server, o), rank), action(MORE, "Bargain", Offers.bargain(server, o, t), rank),
                 action(NO, "Refuse", "Relation " + CityDealings.refusal() + ".", rank));
     }
@@ -500,6 +518,15 @@ public final class CityTalk {
             }
             case ENEMY_YES -> r = Demands.name(p, c, t);
             case STOP -> r = Dealings.trade(p, c, t, true);
+            case TRADES -> {
+                if (e != null) {
+                    trades(p, c, t, e);
+                    return;
+                }
+            }
+            case AGREE -> {
+                if (e != null) r = TradeAgreements.make(p, c, t, true);
+            }
             case RESUME -> {
                 Optional<String> promised = Offers.promised(p.server, c, t);
                 if (promised.isPresent() && Dealings.mayBreakWord(p, t) && Dealings.paused(p.server, c.id(), t.id())) {

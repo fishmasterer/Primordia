@@ -112,6 +112,7 @@ public final class CivTests {
                 case "crowds" -> crowds(p);
                 case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
+                case "trade_agreement" -> tradeAgreement(p);
                 case "own_caravan" -> {
                     String at = cityPrices(p);
                     String made = dev.primordia.neoforge.civ.hero.HeroTools.make(p);
@@ -840,6 +841,22 @@ public final class CivTests {
         if (!orders.isEmpty()) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), orders.get(0).likely(), dev.primordia.core.weapon.Quality.FINE, "Redcrag");
         for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), tier, "Redcrag");
         return "You are in " + c.name() + " with " + (orders.isEmpty() ? "2 won weapons" : "3 won weapons, one of which the city ordered,") + " and 4 crates of " + new ItemStack(want).getHoverName().getString();
+    }
+
+    /** By the bell of a capital that makes a trade agreement when it is asked. */
+    private static String tradeAgreement(ServerPlayer p) {
+        String at = bargain(p);
+        MinecraftServer server = p.server;
+        Town t = anyTown(p);
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = data.all().stream().filter(x -> x.dim().equals(t.hall().dim()) && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty()).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
+        dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
+        // As rich as the town, which is what a ruler looks at most.
+        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id())) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
+        relation(server, t, c, 80);
+        Optional<String> no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
+        if (no.isPresent()) throw new Refused(no.get() + " Try Start as a new player");
+        return at;
     }
 
     private static String bargain(ServerPlayer p) {
