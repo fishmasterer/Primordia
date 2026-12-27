@@ -252,6 +252,36 @@ A town lets you learn and make tier III weapons.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
+### Captives
+
+Foes you beat are taken alive: keep them, take them in, or sell them.
+
+**Set it up:** A town with a level 2 Barracks. Your party stands at the Hall with 6 captives it has just taken, and the Jail holds 4 more.
+
+- [ ] Press the Party key (O) and choose Captives.
+  - **Should happen:** The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them.
+- [ ] Move some across with the arrows, then press Done.
+  - **Should happen:** They change places. No more fit with you than one for every 2 troops.
+- [ ] Press Next dawn a few times and look again.
+  - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
+- [ ] Press To the city, use its chief and choose Recruits and captives, then Sell captives.
+  - **Should happen:** Each row has a price. What you sell goes over to the city, and the fund grows by it.
+- [ ] Choose Captives again away from your Hall.
+  - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
+
+### Loot
+
+A won fight brings captives, money and food.
+
+**Set it up:** Your party of 16 stands out in the open near your town, and a small army of a rival city is 30 blocks away.
+
+- [ ] Walk up to the army's banner bearer and choose Fight.
+  - **Should happen:** They fight on the spot, or on a battlefield if both sides are big enough.
+- [ ] Win. On a battlefield, leave it afterwards.
+  - **Should happen:** A line says how much money and food was found on the fallen, and another how many captives you took.
+- [ ] Press the Party key (O), then choose Captives.
+  - **Should happen:** They are with your party, and its food has grown.
+
 ### Field battles
 
 Two armies on a field of their own, with you in the middle.

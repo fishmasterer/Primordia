@@ -1,0 +1,317 @@
+{
+    DataVersion: 2,
+    Leaned: [],
+    Players: {
+        010b16a4-0486-4a48-a896-7a9d72284c8f: {
+            Paid: {
+                hidden_home: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                hidden_home: [
+                    "primordia:galaxy/gametest-home/0"
+                ]
+            },
+            Sums: {}
+        },
+        0186fd49-29d3-459a-949e-89b26ca3d9dd: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-find-ring/0"
+                ]
+            },
+            Sums: {}
+        },
+        020976f6-8ec0-4ca4-8361-207997b7b114: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        0217f5f1-e8f8-42eb-af25-752653df8b3e: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_1"
+                ]
+            },
+            Sums: {}
+        },
+        23f77417-95ac-443b-9444-055ee1942fb4: {
+            Paid: {
+                alliance: 3
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "test0",
+                    "test1",
+                    "test2",
+                    "test3",
+                    "test4",
+                    "test5",
+                    "test6",
+                    "test7"
+                ],
+                empire_met: [
+                    "primordia:realm_1"
+                ]
+            },
+            Sums: {}
+        },
+        2409808f-22d5-4f04-abec-66fb9f9a6fd9: {
+            Paid: {},
+            Paths: [
+                "PEACEFUL",
+                "PEACEFUL",
+                "PEACEFUL",
+                "PEACEFUL"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_12"
+                ]
+            },
+            Sums: {
+                job_done: 1
+            }
+        },
+        248f84d4-11a9-4fe8-9f20-34186fe68cff: {
+            Paid: {
+                waymark_taken: 2
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                waymark_taken: [
+                    "primordia:one",
+                    "primordia:two",
+                    "primordia:three"
+                ]
+            },
+            Sums: {}
+        },
+        2504c937-8d73-4ded-bd09-6394b8008e0e: {
+            Paid: {
+                alliance: 2,
+                star_charted: 2
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "test0",
+                    "test1",
+                    "test2"
+                ],
+                empire_met: [
+                    "primordia:korrund"
+                ],
+                star_charted: [
+                    "test0",
+                    "test1",
+                    "test10",
+                    "test11",
+                    "test12",
+                    "test13",
+                    "test14",
+                    "test15",
+                    "test16",
+                    "test17",
+                    "test18",
+                    "test19",
+                    "test2",
+                    "test20",
+                    "test21",
+                    "test22",
+                    "test23",
+                    "test24",
+                    "test3",
+                    "test4",
+                    "test5",
+                    "test6",
+                    "test7",
+                    "test8",
+                    "test9"
+                ]
+            },
+            Sums: {}
+        },
+        25455d03-cbfc-4c73-bf6f-2d4905fd9411: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                first_chart: [
+                    "2"
+                ],
+                star_charted: [
+                    "2"
+                ]
+            },
+            Sums: {}
+        },
+        703047ae-a0da-4c0d-bf48-0a08619b1372: {
+            Paid: {
+                alliance: 3
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "test0",
+                    "test1",
+                    "test2",
+                    "test3",
+                    "test4",
+                    "test5",
+                    "test6",
+                    "test7"
+                ],
+                empire_met: [
+                    "primordia:realm_1"
+                ]
+            },
+            Sums: {}
+        },
+        777f4a55-16ea-4195-ad75-45951a2c2c46: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        793e4db8-f33a-4b3a-96c2-a57605f758c9: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        a9c185ae-a071-4901-b615-f790779d80a2: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_12"
+                ]
+            },
+            Sums: {
+                job_done: 1
+            }
+        },
+        b6ff2616-2b04-49f9-90d2-08ed12c0bb57: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-cull819/0"
+                ]
+            },
+            Sums: {}
+        },
+        c29ec2a5-afb6-4e65-badd-c6c3d7e8b7bd: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {
+                first_chart: [
+                    "2"
+                ],
+                star_charted: [
+                    "2"
+                ]
+            },
+            Sums: {}
+        },
+        dd8a4071-4682-4f2d-afb0-afb67aa22736: {
+            Paid: {},
+            Paths: [
+                "AGGRESSIVE",
+                "PEACEFUL",
+                "AGGRESSIVE",
+                "MIDDLE"
+            ],
+            Philosophy: "knight",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        dda3a585-23b8-4539-a8ca-d96d20078190: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        e14bcc93-b315-499a-83e9-88024c9bfe08: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-city-foot/0"
+                ]
+            },
+            Sums: {}
+        }
+    }
+}

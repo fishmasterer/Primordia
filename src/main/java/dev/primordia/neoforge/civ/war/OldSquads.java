@@ -145,8 +145,8 @@ public final class OldSquads {
         marching.forEach((p, r) -> out.add(new Party(p.getUUID("Id"), id,
                 new Party.Leader(p.getString("LedBy").equals(Party.Leader.Kind.COMPANION.name()) ? Party.Leader.Kind.COMPANION : Party.Leader.Kind.PLAYER, p.getUUID("Leader")),
                 r, Party.State.byId(p.getString("State")), p.getString("Dim"), p.getDouble("X"), p.getDouble("Z"),
-                RosterRules.eats(r.size()) * RosterRules.PACK_DAYS, 0, 0)));
-        return Optional.of(new Read(t, new Garrisons.Garrison(home, gone, was.hungry()), out, served, groups, Optional.ofNullable(leader)));
+                RosterRules.eats(r.size()) * RosterRules.PACK_DAYS, 0, 0, dev.primordia.core.civ.war.Captives.NONE)));
+        return Optional.of(new Read(t, new Garrisons.Garrison(home, gone, was.hungry(), was.jail()), out, served, groups, Optional.ofNullable(leader)));
     }
 
     /** Those of a squad who are of one species, all of them this town's own people: of its rank, with their share of what it had learnt. */

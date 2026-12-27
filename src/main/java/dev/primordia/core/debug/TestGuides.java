@@ -39,7 +39,7 @@ public final class TestGuides {
     /** The headings of the menu's list. Entries that share one stand together, whatever their constant is called. */
     static final String TRIBE = "Tribe", TOWN = "Town", PEOPLE = "Town", CITIES = "Other cities", WAR = "War", BODY = "Your creature";
     /** The release being worked on. */
-    private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
+    private static final String NEXT = "0.39.0", ARMIES = "0.41.0", SPOILS = "0.42.0";
 
     /** The release after it. */
     private static final String ELEMENTS = "0.41.0";
@@ -224,6 +224,20 @@ public final class TestGuides {
                             step("Press Troops, click one of the tree and press an arrow by the title.", "The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops."),
                             step("Press Back and Cancel, press Next dawn and ask the chief again.", "Each of the four has found one new recruit.")),
                     List.of(CITY, DAWN, STOCK)),
+            new Guide("captives", "Captives", WAR, SPOILS, "Foes you beat are taken alive: keep them, take them in, or sell them.",
+                    "A town with a level 2 Barracks. Your party stands at the Hall with 6 captives it has just taken, and the Jail holds 4 more.",
+                    List.of(step("Press the Party key (O) and choose Captives.", "The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them."),
+                            step("Move some across with the arrows, then press Done.", "They change places. No more fit with you than one for every 2 troops."),
+                            step("Press Next dawn a few times and look again.", "Some rows say how many will serve. Click the gold + and press Done, and they are troops."),
+                            step("Press To the city, use its chief and choose Recruits and captives, then Sell captives.", "Each row has a price. What you sell goes over to the city, and the fund grows by it."),
+                            step("Choose Captives again away from your Hall.", "The left side says that there is no Jail here, and that any city buys them.")),
+                    List.of(HALL, CITY, DAWN, STOCK)),
+            new Guide("loot", "Loot", WAR, SPOILS, "A won fight brings captives, money and food.",
+                    "Your party of 16 stands out in the open near your town, and a small army of a rival city is 30 blocks away.",
+                    List.of(step("Walk up to the army's banner bearer and choose Fight.", "They fight on the spot, or on a battlefield if both sides are big enough."),
+                            step("Win. On a battlefield, leave it afterwards.", "A line says how much money and food was found on the fallen, and another how many captives you took."),
+                            step("Press the Party key (O), then choose Captives.", "They are with your party, and its food has grown.")),
+                    List.of(HALL, DAWN, new Shortcut("Heal all", "test heal", "You and your companions"))),
             new Guide("raid", "Town raids", WAR, NEXT, "A rival city raids your town by night.",
                     "A town with a Barracks and a Watchtower. Night falls and a raid starts.",
                     List.of(step("Stay near your Hall.", "Raiders come from outside the wall, and a bar shows how the raid goes."),

@@ -201,6 +201,13 @@ def shelf(n, h):
     return out + [box(8.6, 3, -3, 10.8, 5.8, -0.9, "CREAM_LIGHT"), box(10.8, 3.8, -2.2, 11.4, 5.2, -1.7, "CREAM_LIGHT"), box(12, 3, -3, 14.6, 6.4, -0.6, "WOOD"), box(12, 5, -3.2, 14.6, 5.5, -3, "ORANGE")]
 
 
+def burst(n, h):
+    """A panel a hit blew open: a scorched hole with its cover bent off, torn cables and a red light behind."""
+    return [box(1.5, 1.5, -0.6, 14.5, 14.5, 0, "INK"), box(3, 3, -0.9, 13, 13, -0.6, "CHAR_DARK"), box(5.5, 6, -1.1, 10.5, 10, -0.9, "ORANGE_DARK", False), box(6.8, 7.2, -1.3, 9.2, 8.8, -1.1, "LAMP"),
+            box(0.5, 2, -3.4, 2.5, 13, 0, "CHAR_LIGHT"), box(13.5, 5, -4.4, 15.5, 14.5, 0, "CHAR_LIGHT"), box(3, 13.5, -2.6, 12, 15.5, 0, "CHAR_LIGHT"), box(4, 0.5, -1.8, 9, 2.4, 0, "CHAR_LIGHT"),
+            box(4, 1.5, -2.6, 4.8, 9, -1.8, "ORANGE"), box(7.2, 3.5, -3, 8, 8, -2.2, "METAL"), box(10.4, 2.2, -2.4, 11.2, 11, -1.6, "ORANGE"), box(10.4, 1.4, -4, 11.2, 2.2, -1.6, "ORANGE")]
+
+
 def picture(n, h):
     """A framed view of a world over the sea, a different sky for each maker."""
     k = {"iron": "METAL", "dome": "WOOD_LIGHT", "parlour": "WOOD_LIGHT", "lantern": "CHAR", "works": "WOOD"}.get(n, "WOOD")
@@ -414,14 +421,14 @@ def make(r):
         c = COLOURS[n]
         walls(r, n, c); floors(r, n, c); gauges(r, n, c); pictures(r, n, c); swatches(r, n, c)
         for h in HEIGHTS:
-            for d, of in (("live", live), ("shelf", shelf), ("picture", picture), ("locker", locker), ("pipes", pipes)):
-                if d not in ("live", "shelf", "picture") or h == "ship_wall": fixed(f"{h}_{d}_{n}", n, of(n, h))
+            for d, of in (("live", live), ("shelf", shelf), ("picture", picture), ("burst", burst), ("locker", locker), ("pipes", pipes)):
+                if d not in ("live", "shelf", "picture", "burst") or h == "ship_wall": fixed(f"{h}_{d}_{n}", n, of(n, h))
             for left in (True, False): fixed(f"{h}_rim_{'left' if left else 'right'}_{n}", n, rim(n, h, left))
         for d in ("pipes", "locker"): fixed(f"ship_ceiling_{d}_{n}", n, under(n, d))
         for p in range(9): fixed(f"ship_window_{p}_{n}", n, frame(n, p))
     c = {k: getattr(r, k) for k in keep}  # nobody's, for a plain ship's
     LAMPS["plain"], SCREENS["plain"] = 0xF4F6EE, 0x6AE8D8
-    gauges(r, "plain", c); swatches(r, "plain", c); fixed("ship_wall_live_plain", "plain", live("plain", "ship_wall"))
+    gauges(r, "plain", c); swatches(r, "plain", c); fixed("ship_wall_live_plain", "plain", live("plain", "ship_wall")); fixed("ship_wall_burst_plain", "plain", burst("plain", "ship_wall"))
     made = {n: fittings(n) for n in SIX}
     for name in made["plain"]:
         for n in SIX: fixed(name + "_" + n, n, made[n][name])
@@ -438,7 +445,7 @@ def make(r):
                 parts.append({"when": {"facing": d, "style": n}, "apply": turned(f"{h}_near_{n}", y)})
                 parts.append({"when": {"facing": d, "other": n}, "apply": turned(f"{h}_far_{n}", y)})
                 if h == "ship_wall":  # screens, shelves and pictures are only ever at eye height
-                    parts += [{"when": {"facing": d, "style": n, "detail": what}, "apply": turned(f"{h}_live_{n}", y)} for what in LIVE]
+                    parts += [{"when": {"facing": d, "style": n, "detail": what}, "apply": turned(f"{h}_live_{n}", y)} for what in LIVE] + [{"when": {"facing": d, "style": n, "detail": "burst"}, "apply": turned(f"{h}_burst_{n}", y)}]
                     if n != "plain": parts += [{"when": {"facing": d, "style": n, "detail": what}, "apply": turned(f"{h}_{what}_{n}", y)} for what in ("shelf", "picture")]
                 if n != "plain":
                     for what in ("locker", "pipes", "rim_left", "rim_right"):
