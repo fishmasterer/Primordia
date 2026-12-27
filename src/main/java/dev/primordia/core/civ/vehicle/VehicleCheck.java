@@ -130,13 +130,15 @@ public final class VehicleCheck {
 
         // ---- warnings
         double most = Math.max(s.speed(), s.airSpeed());
+        boolean road = s.domain() == VehiclePart.Domain.LAND;
+        int cap = road ? VehicleRules.CARGO_ROAD_CAP : VehicleRules.CARGO_SPEED_CAP;
         if (most > 0 && s.weight() > s.pull()) {
             double plain = most + (s.weight() - s.pull()) / VehicleTuning.OVER_A_SPEED * (s.steps() && !flies ? VehicleRules.LEGS_FACTOR : 1);
-            if (first(l, VehiclePartSpec::onBed).isEmpty() || s.rail() || most < VehicleRules.CARGO_SPEED_CAP) add(out, Code.SLOW, "Heavy for its pull: speed " + speed(most) + " of " + speed(plain) + ". Add an engine or take weight off.", null);
+            if (first(l, VehiclePartSpec::onBed).isEmpty() || s.rail() || most < cap) add(out, Code.SLOW, "Heavy for its pull: speed " + speed(most) + " of " + speed(plain) + ". Add an engine or take weight off.", null);
         }
         if (s.needsPull()) add(out, Code.LARGE_BODY, "Heavy: only a large body can drive it. Add an engine.", null);
         if (s.rail()) add(out, Code.RAILS, "On rails it goes " + speed(s.speed()) + ", crates or not. Off them it crawls at " + speed(RailRules.CRAWL) + ".", null);
-        else first(l, VehiclePartSpec::onBed).ifPresent(p -> add(out, Code.CRATES, "Crates hold it to " + VehicleRules.CARGO_SPEED_CAP + " speed.", p));
+        else first(l, VehiclePartSpec::onBed).ifPresent(p -> add(out, Code.CRATES, road ? "With crates it goes " + speed(s.speed()) + " on a road and " + speed(s.on(VehicleRules.Ground.ROUGH)) + " off one." : "Crates hold it to " + cap + " speed.", p));
         first(l, VehiclePartSpec::row).ifPresent(p -> add(out, Code.OARS_SEAT, "Oars take a seat: " + s.seats() + " left.", p));
         if (s.purpose() == FrameStats.Purpose.NONE) add(out, Code.NO_PURPOSE, "No purpose yet. Add a crate, a weapon, a horn or a tap rig.", null);
         first(l, p -> p.armour() > 0).filter(p -> FrameStats.armour(l, Mount.FRONT) == 1 && FrameStats.armour(l, Mount.SIDES) == 1).ifPresent(p ->

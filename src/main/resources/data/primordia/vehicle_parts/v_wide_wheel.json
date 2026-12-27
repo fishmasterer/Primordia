@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Wide wheel",
-  "description": "Carries 30 weight at up to 6 speed on roads, and 80% of that on rough ground.",
+  "description": "Carries 30 weight. Up to 8 speed on roads and 4.8 on rough ground.",
   "mass": 4,
   "cost": {"minecraft:leather": 2, "minecraft:iron_ingot": 2},
   "join": ["left"],

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleStages;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -30,6 +31,7 @@ import java.util.UUID;
  */
 public class VehicleWorkshopBlockEntity extends BlockEntity {
     @Nullable private VehicleDesign building;
+    /** The town it is for, or at a Field Workshop the player whose own it will be; and who had it built. */
     @Nullable private UUID town, builder;
     /** The saved design it is, and the lost vehicle it is to be again. */
     @Nullable private UUID saved, again;
@@ -112,6 +114,15 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
     /** Finishes the build now (tests and ops). */
     public void finishNow(long now) {
         if (building != null) doneAt = now;
+    }
+
+    /** What a build that comes to nothing gives back: all that it cost, or for a town the least it can have cost. */
+    java.util.List<net.minecraft.world.item.ItemStack> unbuilt() {
+        if (building == null) return java.util.List.of();
+        boolean own = getBlockState().is(Vehicles.FIELD_WORKSHOP.get());
+        var out = Vehicles.stacks(FleetRules.cost(building, own ? java.util.Set.of() : java.util.Set.of(FleetRules.purpose(building))));
+        building = null;
+        return out;
     }
 
     void serverTick(ServerLevel level) {

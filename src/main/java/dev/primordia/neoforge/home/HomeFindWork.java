@@ -655,11 +655,11 @@ public final class HomeFindWork {
             c.setOrder(dev.primordia.core.companion.Order.FOLLOW);
             c.setTarget(null);
             c.getNavigation().stop();
-            Notify.event(p, "pack", "home_finds.nest.joined", c.getName().getString());
+            Notify.event(p, "pack", c.genome(), "home_finds.nest.joined", c.getName().getString());
         } else if (Nests.hasRoom(p)) {
             c.tame(p);
             Nests.sendHome(p, c);
-            Notify.event(p, "pack", "home_finds.nest.stored", c.getName().getString());
+            Notify.event(p, "pack", c.genome(), "home_finds.nest.stored", c.getName().getString());
         } else {
             Notify.bar(p, Notify.Tone.NOTE, "home_finds.nest.full", c.getName().getString());
         }

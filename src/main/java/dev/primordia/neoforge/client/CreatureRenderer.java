@@ -302,6 +302,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
         if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
             renderTribeTool(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
         // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
         // back-face culling, so the flipped winding is harmless.
         poseStack.scale(-1, 1, 1);
@@ -545,9 +546,9 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     }
 
     /** A sculpted tool, stood in the hand or the jaw ({@link dev.primordia.core.look.KinWear#grip}). */
-    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, BodyMesher.Hold hold,
+    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, BodyMesher.Hold hold, CreatureRig.Motion motion,
                                        PoseStack poseStack, MultiBufferSource buffers, int light) {
-        Vec3[] lie = dev.primordia.core.look.KinWear.grip(hold.forward());
+        Vec3[] lie = dev.primordia.core.look.KinWear.grip(hold, motion);
         poseStack.pushPose();
         poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
         // The rig's +x is -x here. Turning the third axis round as well keeps the turn a turn: the tools are the same on both sides.
@@ -560,6 +561,24 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         Vec3 grip = dev.primordia.core.look.KinWear.GRIP;
         poseStack.translate(0.5 - grip.x() / 16, 0.5 - grip.y() / 16, 0.5 - grip.z() / 16); // an item is drawn about its middle
         net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack, net.minecraft.world.item.ItemDisplayContext.NONE, false,
+                poseStack, buffers, entity.level(), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        poseStack.popPose();
+    }
+
+    /** What its work got it just now: a fish on the end of the spear, or what it plucked, in the hand. */
+    private static void renderGot(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
+                                  CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        var got = entity.inHand();
+        if (got.isEmpty()) return;
+        BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
+        double size = dev.primordia.core.look.KinWear.toolSize(genome.maxRadius());
+        Vec3 at = dev.primordia.core.look.KinWear.SCULPTED.contains(toolShown(entity))
+                ? dev.primordia.core.look.KinWear.tip(hold.at(), dev.primordia.core.look.KinWear.grip(hold, motion), size) : hold.at();
+        poseStack.pushPose();
+        poseStack.translate(-at.x(), at.y(), at.z());
+        poseStack.mulPose(Axis.YP.rotationDegrees(90)); // its flat side to whoever stands beside
+        poseStack.scale((float) (0.75 * size), (float) (0.75 * size), (float) (0.75 * size));
+        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, got, net.minecraft.world.item.ItemDisplayContext.FIXED, false,
                 poseStack, buffers, entity.level(), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
         poseStack.popPose();
     }
@@ -583,7 +602,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         if (sculpted) {
-            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), poseStack, buffers, light);
+            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), motion, poseStack, buffers, light);
             return;
         }
         poseStack.pushPose();

@@ -47,7 +47,11 @@ public record FightPose(double[] of, int key) {
         /** A club's tail brought over the back to come down ahead, 0 to 1. */
         OVER,
         /** Both arms swung forward and up, the right one further than the left, the elbows folded, and both held out to the sides: radians. */
-        ARMS, SWAY, ELBOW, WIDE
+        ARMS, SWAY, ELBOW, WIDE,
+        /** The tool it holds tipped over ahead: 0 as it is carried, a quarter turn level, more points it down; back over the shoulder below 0. Radians. */
+        TOOL,
+        /** How far a tool in a hand is aimed by the work, and not by the way the forearm points: 0 to 1. */
+        AIM
     }
 
     private static final int N = Ch.values().length;

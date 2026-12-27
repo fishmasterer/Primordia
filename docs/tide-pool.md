@@ -32,10 +32,11 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
   drowned and guardians hit twice as hard.
 - **The Swim Editor.** Meeting a called mate (V, then swim to it) opens it; after that B reopens it until you save, as in Spore, where the editor follows a mate call. It offers swim parts reached by growth, at
   the usual DNA cost.
-- **HUD** (`client/TidePoolHud`, in the thin style of `docs/ui-kit.md`). At the bottom left the creature's own face and one
-  growth bar with a notch at every step, the name of its size (Hatchling to Full grown) and its DNA. At the top left the
-  food log with the diet it points to, moisture while it drains, the water keys, and what to do next. There is no pack
-  roster, ability strip or goals.
+- **HUD** (`client/TidePoolHud`, in the thin style of `docs/ui-kit.md`). It stands where the Creature stage's does: one growth bar in
+  five parts over the hotbar, gold at full size, with the creature's own face, "Growth 2 of 5" and its DNA to the left, and its zap and
+  ink to the right. The icon by the food is the diet its meals point to. Minecraft's air bubbles are
+  gone, as a Spawnling never runs out of air: drops of moisture have their place while it dries out. A line over the hotbar has the
+  key that calls a mate, once there is DNA for it, and at full size the way out. There is no pack roster or goals.
 
 ## The life of the sea
 
@@ -316,7 +317,7 @@ The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no p
   mounts too). Rain and shallow water (a puddle, a stream, a bucket splash) only pause it; it refills only in real
   water (12 or more water blocks around). At zero the Spawnling is washed back to its pool: no damage, no death.
   That closes the rain, Peaceful, food, puddle and teammate-revive escapes. Moisture is saved, so logging out
-  doesn't refill it. The HUD shows a Moisture bar once it starts draining, red when low.
+  doesn't refill it. The HUD shows a row of drops over the food once it starts draining, which shivers when low.
 - **Beached means helpless.** On land a Spawnling loses its protection from land players and pets, and can't use
   items, eat, open blocks, interact with entities or break blocks.
 - **Crawling ashore takes a choice.** A full-grown Spawnling crawls out only by holding sneak for 2 seconds on solid

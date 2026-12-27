@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Sack",
-  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed, or 10 on a road.",
   "mass": 1,
   "cost": {"#minecraft:wool": 2, "minecraft:string": 1},
   "join": ["down", "up"],

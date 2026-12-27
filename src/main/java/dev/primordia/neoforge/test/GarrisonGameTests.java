@@ -406,14 +406,14 @@ public final class GarrisonGameTests {
         helper.assertTrue(at.stack(0).xp() == 0, "What a fight teaches is counted when it is over");
         there.get(1).kill();
         GuardPosts.forTestsQuiet(at.town.id());
-        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        fate(0, () -> GuardPosts.forTestsMan(helper.getLevel(), at.town));
         helper.assertTrue(at.stack(0).xp() > 0 && at.stack(0).size() == 20 && at.stack(0).fit(at.day()) == 19 && at.stack(0).fit(at.day() + 1) == 20, "They learnt a little, and the one who fell is well tomorrow: " + at.garrison());
         helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID()) || GuardPosts.kitOf(c).isPresent()) && Garrisons.forTestsStanding(at.town.id()).size() == 8, "and all of it is as before");
 
-        // A raid that is lost costs one in four of those who fell.
+        // Those who don't live are gone, by the same rule as on a battlefield.
         Garrisons.forTestsFell(at.town.id(), at.stack(0).id(), 8);
-        Garrisons.forTestsFought(server, at.town, false);
-        helper.assertTrue(at.stack(0).size() == 18 && at.stack(0).id().equals(s.id()), "Two of eight are gone: " + at.stack(0).size());
+        fate(1, () -> Garrisons.forTestsFought(server, at.town));
+        helper.assertTrue(at.stack(0).size() == 12 && at.stack(0).id().equals(s.id()), "Eight are gone: " + at.stack(0).size());
         citizens.forEach(net.minecraft.world.entity.Entity::discard);
         Garrisons.forget(server, at.town.id());
         helper.assertTrue(there.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "None of them outlives the garrison");
@@ -558,7 +558,7 @@ public final class GarrisonGameTests {
         var server = at.p.server;
         // Any kind of weapon can lie among the spoils, so its body can wear every one.
         var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
-        for (String part : List.of("primordia:arm_claw", "primordia:detail_tail_club")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).orElseThrow());
+        for (String part : List.of("primordia:arm_claw", "primordia:detail_tail_club", "primordia:acid_sac")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).orElseThrow());
         dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(body));
         helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)).size() == dev.primordia.core.weapon.Piece.Family.values().length, "It can wear any weapon: " + dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)));
         FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
@@ -644,7 +644,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(field.spoils().best(12).food()), "has the best that can be carried: " + found);
         int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
         helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
-        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");
+        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like: " + now.captives().all().stacks());
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         var after = rivals.get(city.id()).orElseThrow();
         helper.assertTrue(after.roster().size() == city.roster().size() - got && after.roster().away(today + 2) == city.roster().away(today) - got && after.guards(today) == city.guards(today), "Their city has lost them, and the others mend: " + after.roster().size());
@@ -712,10 +712,21 @@ public final class GarrisonGameTests {
         TownSavedData data = TownSavedData.get(server);
         data.buildings(at.town.id()).forEach(b -> data.putBuilding(at.town.id(), b.finished(2)));
         int there = foesLeft(server, foes);
-        dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town);
+        fate(0, () -> dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town));
         helper.assertTrue(at.garrison().jail().size() == Math.min(16, Math.round(there / 2f)), "Half of the " + there + " are in the Jail: " + at.garrison().jail().size());
         unmeet(helper, at);
         helper.succeed();
+    }
+
+    /** Does something while each of the fallen dies by this chance, 0 or 1, whatever its tier. */
+    static void fate(int dies, Runnable what) {
+        var was = dev.primordia.core.civ.war.WoundTuning.now();
+        dev.primordia.core.civ.war.WoundTuning.use(new dev.primordia.core.civ.war.WoundTuning(1, 0, dies == 1 ? 0 : 1e12, 0, 0, 0));
+        try {
+            what.run();
+        } finally {
+            dev.primordia.core.civ.war.WoundTuning.use(was);
+        }
     }
 
     private static PartyDraft.Step captive(PartyDraft.What what, boolean mine, Squad s, int n) {

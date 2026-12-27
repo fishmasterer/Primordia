@@ -113,13 +113,18 @@ public final class TribeCampGameTests {
         boolean[] spear = new boolean[1];
         var first = Fishers.forTestsFind(kin.get(0), now(helper, t));
         helper.assertTrue(first.isPresent() && first.get().equals(middle), "The fisher picks the pond beside it: " + first.map(helper::relativePos) + " from " + helper.relativeVec(kin.get(0).position()));
-        helper.onEachTick(() -> spear[0] |= kin.get(0).tribeTool().equals("tribe_fishing_spear"));
+        java.util.Set<dev.primordia.core.anim.Activity> seen = java.util.EnumSet.noneOf(dev.primordia.core.anim.Activity.class);
+        helper.onEachTick(() -> {
+            spear[0] |= kin.get(0).tribeTool().equals("tribe_fishing_spear");
+            seen.add(kin.get(0).activity());
+        });
         helper.succeedWhen(() -> {
             helper.assertTrue(Fishers.left(helper.getLevel(), middle) == 0, "The pond is fished out for today: " + Fishers.left(helper.getLevel(), middle)
                     + " left; the fisher at " + helper.relativeVec(kin.get(0).position()) + " is " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()));
             helper.assertTrue(now(helper, t).food() > 0, "The catch reached the store: fisher at " + helper.relativeVec(kin.get(0).position())
                     + " is " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()));
             helper.assertTrue(spear[0], "It held the fishing spear while it fished");
+            helper.assertTrue(seen.contains(dev.primordia.core.anim.Activity.FISH) && seen.contains(dev.primordia.core.anim.Activity.CATCH), "It was seen to fish and to hold up its catch: " + seen);
             TribeSavedData.get(server).remove(t.id());
         });
     }
