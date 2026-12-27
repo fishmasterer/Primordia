@@ -55,6 +55,7 @@ public final class Songs {
         /** The game tick the current call began (count-in included), or {@link #NONE} while waiting for {@link #nextAt}. */
         private long startAt = NONE, nextAt;
         private int passes, slips;
+        private int missed;
 
         protected Song(UUID player, ServerLevel level, List<Call> calls, long firstCallAt) {
             this.player = player;
@@ -71,6 +72,9 @@ public final class Songs {
         public int passes() { return passes; }
 
         public int slips() { return slips; }
+
+        /** Notes missed so far in the calls that count. */
+        public int missed() { return missed; }
 
         public long startAt() { return startAt; }
 
@@ -228,6 +232,7 @@ public final class Songs {
         if (c.counts()) {
             if (pass) s.passes++;
             else s.slips++;
+            s.missed += Math.max(0, c.pattern().noteCount() - hits);
             s.judged(server, pass);
         }
         s.index++;
