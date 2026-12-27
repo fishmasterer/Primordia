@@ -7,7 +7,7 @@ https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 ## The colosseum
 
 - An oval of sand, 41 by 29, with ten rows of seats inside two storeys of arches, on ground of 72 by 60. The front gate is open, the others are barred.
-- Only cities have one, not villages or towns. A square city builds it outside a gate, beside the road, once it stands as a city: on the evenest of eight spots that is dry,
+- Only cities have one, not villages or towns. A big city (`docs/big-cities.md`) has it inside its walls, built with the rest of it. A square city builds it outside a gate, beside the road, once it stands as a city: on the evenest of eight spots that is dry,
   unclaimed and has nothing built on it. If none will do it has no colosseum, and looks again after a restart. It is on the city's land and saved.
 - Its keeper stands by the front gate while a player is within 72 blocks. While a championship is open or a fight goes on, up to 36 of the city's people watch.
 
