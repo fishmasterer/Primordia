@@ -60,6 +60,13 @@ public final class CityDealings {
         return treaty ? points / t().treatyGiftShare() : points;
     }
 
+    /** What a gift of any worth does to the relation: as the listed gifts, and never more than the largest of them. */
+    public static int giftRelation(double worth, boolean treaty) {
+        double most = t().gifts().stream().mapToDouble(Double::doubleValue).max().orElse(0), scale = CivTuning.now().moneyScale();
+        int points = (int) Math.floor(Math.min(most, scale <= 0 ? 0 : Math.max(0, worth) / scale) / t().giftPerPoint());
+        return treaty ? points / t().treatyGiftShare() : points;
+    }
+
     /** What a kind word, or a hard one, does to the relation. */
     public static int word(boolean kind) {
         return (kind ? 1 : -1) * t().wordSteps() * CivTuning.now().bars().opinionStep();

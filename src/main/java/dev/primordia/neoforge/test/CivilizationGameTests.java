@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.rival.CityBargain;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityDemands;
@@ -15,6 +16,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Bargains;
 import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.Civilizations;
@@ -316,6 +318,60 @@ public final class CivilizationGameTests {
             acts.forTestsPartner(m.id(), c.id());
             RivalActs.act(server, m, WorldClock.day(server));
             helper.assertTrue(acts.trades(c.id(), m.id()), "until five days have passed");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** The bargaining table: a fair deal changes hands whole, an unfair one not at all, and a promise binds the city. */
+    @GameTest(template = "floor", batch = "civilizations_bargain")
+    public static void aDealIsStruckAtTheTable(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity c = city(helper, t, "Fernhaven", 0, 20), m = city(helper, t, "Oldmoor", 200, 20, RivalTrait.MERCHANT, 0);
+            var acts = RivalActs.Data.get(server);
+            acts.forTestsPartner(m.id(), c.id());
+            for (RivalCity o : List.of(c, m)) acts.putNemesis(o.id(), null, 100, 1);
+            setRelation(helper, m, t, -40);
+            setRelation(helper, c, t, 40);
+            Money.earnFund(server, t.id(), 9000, "test");
+            String wheat = "minecraft:wheat";
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 64));
+
+            var look = Bargains.forTestsLook(p, c, t);
+            var trade = look.promises().stream().filter(x -> !x.war()).findFirst().orElseThrow();
+            int price = CityBargain.embargo(40), fund = Money.fund(server, t.id());
+            helper.assertTrue(look.asks() && look.gift() && look.demands() == 0 && trade.price() == price && trade.with().equals(m.name()) && look.promises().size() == 1, "The table, with no war on one it trades with: " + look);
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+            dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC.encode(buf, look);
+            helper.assertTrue(dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC.decode(buf).equals(look) && buf.readableBytes() == 0, "It arrives whole");
+
+            var ends = List.of(trade.id());
+            helper.assertTrue(!Bargains.forTestsDeal(p, c, t, price - 1, 0, Map.of(), ends) && acts.trades(c.id(), m.id()) && Money.fund(server, t.id()) == fund, "A credit short, and nothing happens");
+            helper.assertTrue(!Bargains.forTestsDeal(p, c, t, price, 0, Map.of(), List.of(trade.id(), trade.id())) && !Bargains.forTestsDeal(p, c, t, 9000, 0, Map.of(), List.of("war:" + c.id())), "Nor for what isn't on offer");
+            helper.assertTrue(!Bargains.forTestsDeal(p, c, t, 0, look.purse() + 1, Map.of(wheat, -4), List.of()), "Nor for more than it has to spend");
+            helper.assertTrue(Bargains.forTestsDeal(p, c, t, price, 0, Map.of(wheat, -1), ends), "Fair, and a crate on top");
+            helper.assertTrue(!acts.trades(c.id(), m.id()) && Money.fund(server, t.id()) == fund - price && p.getInventory().countItem(net.minecraft.world.item.Items.WHEAT) == 48, "Everything changed hands");
+
+            look = Bargains.forTestsLook(p, c, t);
+            helper.assertTrue(!look.asks() && look.promises().isEmpty() && !Bargains.forTestsDeal(p, c, t, 9000, 0, Map.of(wheat, 1), List.of()), "It has bargained enough for now");
+            int was = relation(helper, c, t);
+            helper.assertTrue(look.gift() && Bargains.forTestsDeal(p, c, t, 1000, 0, Map.of(), List.of()) && relation(helper, c, t) == was + 10 && !Bargains.forTestsDeal(p, c, t, 1000, 0, Map.of(), List.of()), "But a gift a day it takes");
+            for (int d = 0; d < 3; d++) TownSavedData.get(server).tickOnlineDay(t.id());
+            look = Bargains.forTestsLook(p, c, t);
+            var war = look.promises().stream().filter(x -> x.war()).findFirst().orElseThrow();
+            helper.assertTrue(look.asks() && war.with().equals(m.name()), "Three days later it bargains again, and would fight one it no longer trades with: " + look.promises());
+            helper.assertTrue(Bargains.forTestsDeal(p, c, t, Math.max(0, war.price()), 0, Map.of(), List.of(war.id())) && Dealings.pact(server, c.id(), t.id()).filter(x -> x.id().equals(m.id())).isPresent(), "A war is bargained for");
+
+            // Tribute it demands is met with goods and credits, and nothing can be asked for.
+            RivalCities.putProgress(server, c.id(), t.id(), dev.primordia.core.civ.rival.CityDealings.ROUTE, dev.primordia.core.civ.rival.CityDealings.DEMAND, 500);
+            RivalCities.putProgress(server, c.id(), t.id(), dev.primordia.core.civ.rival.CityDealings.ROUTE, dev.primordia.core.civ.rival.CityDealings.DEMAND_LEFT, 3);
+            look = Bargains.forTestsLook(p, c, t);
+            helper.assertTrue(look.demands() == 500 && !look.asks() && !Bargains.forTestsDeal(p, c, t, 499, 0, Map.of(), List.of()) && !Bargains.forTestsDeal(p, c, t, 5000, 0, Map.of(wheat, 1), List.of()), "Not a credit less: " + look);
+            helper.assertTrue(Bargains.forTestsDeal(p, c, t, 499, 0, Map.of(wheat, -1), List.of()) && Bargains.forTestsLook(p, c, t).demands() == 0, "Paid, part of it in wheat");
         } finally {
             cleanUp(helper, t);
         }

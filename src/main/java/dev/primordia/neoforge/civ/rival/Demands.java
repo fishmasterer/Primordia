@@ -193,12 +193,17 @@ public final class Demands {
         if (!Dealings.may(p, t)) return Dealings.notAllowed(p, t);
         int price = price(server, c, t);
         if (price > 0 && !Money.payForTown(p, t.id(), price, MoneyRules.PACT)) return Dealings.refuse(p, "civ.dealings.no_money", Money.text(price));
-        RivalCities.putProgress(server, c.id(), t.id(), CityDemands.EMBARGO, Civilizations.seat(server, target).toString(), CityDemands.until(online(server, t), CityDemands.embargoDays()));
-        RivalActs.Data.get(server).part(c.id(), target);
+        stopTrading(server, c, t, target);
         String about = Civilizations.label(server, on.get());
         if (price > 0) Dealings.news(p, t, Notify.Tone.NEWS, "civ.dealings.embargo_paid", c.name(), Money.text(price), about, CityDemands.embargoDays());
         else Dealings.news(p, t, Notify.Tone.NEWS, "civ.dealings.embargo", c.name(), about, CityDemands.embargoDays());
         return Optional.of(ChiefTalk.Reply.EMBARGO);
+    }
+
+    /** The city keeps its trade away from the other for the town, for some days. */
+    static void stopTrading(MinecraftServer server, RivalCity c, Town t, UUID target) {
+        RivalCities.putProgress(server, c.id(), t.id(), CityDemands.EMBARGO, Civilizations.seat(server, target).toString(), CityDemands.until(online(server, t), CityDemands.embargoDays()));
+        RivalActs.Data.get(server).part(c.id(), target);
     }
 
     /** Whether a town has had one of these two stop trading with the other's side. */

@@ -316,7 +316,7 @@ public final class Dealings {
         return Optional.of(joinPact(p, c, t, on.get(), pactPays(server)));
     }
 
-    /** The city stands with the town against another from now on, and pays its fund so much. */
+    /** The city stands with the town against another from now on, and pays its fund so much, or nothing for a pact bargained for at the table. */
     static ChiefTalk.Reply joinPact(ServerPlayer p, RivalCity c, Town t, RivalCity on, int pays) {
         var server = p.server;
         long day = online(server, t.id());
@@ -326,7 +326,8 @@ public final class Dealings {
         Money.earnFund(server, t.id(), pays, MoneyRules.PACT);
         declared(server, on, t);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
-        news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", Civilizations.label(server, c), Civilizations.label(server, on), Money.text(pays));
+        if (pays > 0) news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", Civilizations.label(server, c), Civilizations.label(server, on), Money.text(pays));
+        else news(p, t, Notify.Tone.NEWS, "civ.dealings.pact_bargained", Civilizations.label(server, c), Civilizations.label(server, on));
         return ChiefTalk.Reply.PACT;
     }
 
@@ -610,10 +611,16 @@ public final class Dealings {
         if (!enabled() || sum <= 0) return Optional.empty();
         if (!may(p, t)) return notAllowed(p, t);
         if (!Money.payForTown(p, t.id(), sum, MoneyRules.TRIBUTE)) return refuse(p, "civ.dealings.no_money", Money.text(sum));
+        tributePaid(p, c, t, sum);
+        return Optional.of(ChiefTalk.Reply.PAID);
+    }
+
+    /** What the city demanded has reached it, worth so much. It leaves the town be for a few days. */
+    static void tributePaid(ServerPlayer p, RivalCity c, Town t, int sum) {
+        var server = p.server;
         put(server, c.id(), t.id(), CityDealings.DEMAND_LEFT, 0);
         put(server, c.id(), t.id(), CityDealings.SPARED, CityDealings.sparedUntil(online(server, t.id())));
         news(p, t, Notify.Tone.NEWS, "civ.dealings.paid", c.name(), Money.text(sum), spareDays());
-        return Optional.of(ChiefTalk.Reply.PAID);
     }
 
     public static Optional<ChiefTalk.Reply> refuseTribute(ServerPlayer p, RivalCity c, Town t) {

@@ -291,6 +291,11 @@ public final class CityTalk {
         chief(p, c, speaker, said, notes, acts);
     }
 
+    /** The chief's page again once a bargain is struck ({@link Bargains}), opening with its answer. */
+    static void answered(ServerPlayer p, RivalCity c, Town t, Entity speaker, ChiefTalk.Reply r, String other) {
+        replied(p, c, t, speaker, ChiefTalk.reply(r, c.trait(), c.name(), t.name(), other));
+    }
+
     /** A page of choices under one dealing, with a way back. */
     private static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, String note, List<CityTalkPayload.Action> choices) {
         List<CityTalkPayload.Action> acts = new ArrayList<>(choices);

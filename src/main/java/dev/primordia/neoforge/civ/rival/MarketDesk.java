@@ -182,7 +182,7 @@ public final class MarketDesk {
     // ---- what the player has at hand --------------------------------------------------------------------------------
 
     /** One place goods can be. */
-    private record Slot(Container of, int at) {
+    record Slot(Container of, int at) {
         ItemStack get() { return of.getItem(at); }
 
         void set(ItemStack s) {
@@ -192,7 +192,7 @@ public final class MarketDesk {
     }
 
     /** The player's pockets, then the holds of their town's vehicles near by. */
-    private static List<Slot> slots(ServerPlayer p, Town t) {
+    static List<Slot> slots(ServerPlayer p, Town t) {
         List<Slot> out = new ArrayList<>();
         for (int i = 0; i < p.getInventory().items.size(); i++) out.add(new Slot(p.getInventory(), i));
         for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> t.id().equals(v.town()) && !v.knockedOut()))
@@ -200,7 +200,7 @@ public final class MarketDesk {
         return out;
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
     }
 
@@ -209,13 +209,13 @@ public final class MarketDesk {
         return s.is(item) && s.getComponentsPatch().isEmpty();
     }
 
-    private static int count(List<Slot> slots, Item item) {
+    static int count(List<Slot> slots, Item item) {
         int n = 0;
         for (Slot s : slots) if (plain(s.get(), item)) n += s.get().getCount();
         return n;
     }
 
-    private static void take(List<ItemStack> from, Item item, int n) {
+    static void take(List<ItemStack> from, Item item, int n) {
         for (int i = 0; i < from.size() && n > 0; i++) {
             ItemStack s = from.get(i);
             if (!plain(s, item)) continue;
@@ -226,7 +226,7 @@ public final class MarketDesk {
         }
     }
 
-    private static boolean put(List<ItemStack> to, Item item, int n) {
+    static boolean put(List<ItemStack> to, Item item, int n) {
         for (ItemStack s : to) {
             if (n == 0 || !plain(s, item)) continue;
             int by = Math.min(n, s.getMaxStackSize() - s.getCount());
