@@ -209,6 +209,10 @@ public final class HomeFindWork {
             }
             if (!f.kind().creature()) continue;
             int bits = bits(p, f.key());
+            if (f.kind().layer != HomeFinds.Layer.LAND) {
+                HomeHollows.near(p, level, f, d, bits);
+                continue;
+            }
             if (!HomeFinds.has(bits, HomeFinds.FOUND_BIT) && d <= f.kind().radius + 2) {
                 found(p, f);
                 bits |= HomeFinds.FOUND_BIT;
@@ -236,6 +240,11 @@ public final class HomeFindWork {
             case EMPTY_NEST -> Items.HAY_BLOCK;
             case CRASHED_SHIP -> Items.IRON_INGOT;
             case OLD_CAMP -> Items.CAMPFIRE;
+            case SUNKEN_RIBS, BONE_PIT -> Items.BONE;
+            case SHELL_FIELD -> Items.NAUTILUS_SHELL;
+            case CHIMNEY_RING -> Items.BASALT;
+            case CRYSTAL_CHAMBER -> Items.AMETHYST_SHARD;
+            case PAINTED_WALL -> Items.RED_DYE;
         });
     }
 
@@ -433,6 +442,7 @@ public final class HomeFindWork {
                 case EMPTY_NEST -> HomeNests.tick(e);
                 case BONE_HEAP -> HomeHeaps.tick(e);
                 case OLD_CAMP -> HomeCamps.tick(e);
+                default -> {}
             }
         }
     }
@@ -484,14 +494,14 @@ public final class HomeFindWork {
     /** No Nest, Totem, Hall or Claim Post is founded within 48 blocks of a find, so its ground stays open to everyone. */
     private static void founding(BlockEvent.EntityPlaceEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !founds(e.getPlacedBlock())) return;
-        if (!HomeFindsWorld.inFootprint(level, e.getPos().getX(), e.getPos().getZ(), HomeFinds.NO_FOUNDING)) return;
+        if (!HomeFindsWorld.refusesFounding(level, e.getPos())) return;
         e.setCanceled(true);
         if (e.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "home_finds.too_near");
     }
 
     /** For game tests: whether founding here would be refused. */
     public static boolean forTestsRefusesFounding(ServerLevel level, BlockPos pos) {
-        return HomeFindsWorld.inFootprint(level, pos.getX(), pos.getZ(), HomeFinds.NO_FOUNDING);
+        return HomeFindsWorld.refusesFounding(level, pos);
     }
 
     // ---- digging and taking ---------------------------------------------------------------------------------------
@@ -514,13 +524,15 @@ public final class HomeFindWork {
         }
         switch (kind) {
             case RIB, SKULL -> {
-                if (kind == HomeFindBlock.Kind.SKULL && HomeGreatBone.lift(p, a.get())) break;
+                if (kind == HomeFindBlock.Kind.SKULL && a.get().find().kind() == Kind.BONE_FIELD && HomeGreatBone.lift(p, a.get())) break;
                 Notify.bar(p, Notify.Tone.HINT, HomeFindsWorld.open(p, a.get()) ? "home_finds.dig" : "home_finds.dug");
             }
             case NEST -> Notify.bar(p, Notify.Tone.HINT, HomeFindsWorld.open(p, a.get()) ? "home_finds.nest.call" : "home_finds.nest.held");
             case HATCH, CONSOLE, PLATE -> HomeShips.use(p, a.get());
             case BONE -> HomeHeaps.take(p, a.get());
             case CACHE -> HomeCamps.cache(p, a.get());
+            case SHELL, CRUST, CRYSTAL -> HomeHollows.gather(p, a.get());
+            case PAINTING -> HomeHollows.read(p, a.get());
         }
         HomeFindsWorld.showSoon(p, a.get());
     }
@@ -544,7 +556,7 @@ public final class HomeFindWork {
                 return;
             }
             mark(p, key, bit);
-            Progression.giveDna(p, HomeFinds.RIB, "dug a rib at a bone field");
+            Progression.giveDna(p, HomeFinds.RIB, "dug out an old rib");
             int dug = HomeFinds.spots(bits | bit);
             Notify.bar(p, Notify.Tone.HINT, dug >= HomeFinds.RIBS ? "home_finds.ribs.done" : "home_finds.ribs.some", dug, HomeFinds.RIBS);
             level.playSound(null, pos, SoundEvents.SUSPICIOUS_GRAVEL_BREAK, SoundSource.BLOCKS, 1f, 0.9f);
@@ -600,6 +612,11 @@ public final class HomeFindWork {
     public static List<CreatureEntity> forTestsGuards(String key) {
         Encounter e = live.get().get(key);
         return e == null ? List.of() : List.copyOf(e.guards);
+    }
+
+    /** What a second near the finds does for a player who is where they stand. */
+    public static void forTestsSecond(ServerPlayer p) {
+        second(p);
     }
 
     public static void forTestsDig(ServerPlayer p, BlockPos pos) {

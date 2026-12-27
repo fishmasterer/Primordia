@@ -114,20 +114,17 @@ public final class WayOutGameTests {
         helper.assertTrue(lit == 4, "And not dug twice: " + lit);
         BlockPos ledge = BlockPos.betweenClosedStream(low, high.below(4)).filter(b -> level.getBlockState(b).isAir() && level.getBlockState(b.below()).is(Blocks.STONE)
                 && level.getBlockState(b.above(2)).isAir()).map(BlockPos::immutable).min(java.util.Comparator.comparingInt(BlockPos::getY)).orElseThrow();
-        // The daylight that was here before the rock goes a little later.
-        helper.startSequence().thenWaitUntil(() -> {
-            stand(p, ledge);
-            helper.assertTrue(TidePool.wayOut(p) == WayOut.SINK, "Its ledge is a way out: " + TidePool.wayOut(p));
-        }).thenExecute(() -> {
-            helper.assertTrue(level.getFluidState(ledge).isEmpty(), "The water stays off it");
-            helper.assertTrue(climbsOut(level, ledge), "And one can walk from it into the open");
-            helper.assertTrue(TidePool.leave(p, WayOut.SINK) && Forms.get(p).born() == Dwelling.UNDERGROUND, "Born underground");
-            var ids = Forms.genome(p).orElseThrow().parts().stream().map(x -> x.partId()).toList();
-            helper.assertTrue(ids.containsAll(WayOut.SINK.gains) && ids.stream().anyMatch(x -> x.contains("leg_")), "Legs, antennae and a lure: " + ids);
-            helper.assertTrue(Evolution.get(p).unlockedParts().containsAll(WayOut.SINK.gains), "Unlocked too");
-            fill(helper, low, high, Blocks.AIR.defaultBlockState());
-            done(helper);
-        });
+        TestLight.settle(level, low, high);
+        stand(p, ledge);
+        helper.assertTrue(TidePool.wayOut(p) == WayOut.SINK, "Its ledge is a way out: " + TidePool.wayOut(p));
+        helper.assertTrue(level.getFluidState(ledge).isEmpty(), "The water stays off it");
+        helper.assertTrue(climbsOut(level, ledge), "And one can walk from it into the open");
+        helper.assertTrue(TidePool.leave(p, WayOut.SINK) && Forms.get(p).born() == Dwelling.UNDERGROUND, "Born underground");
+        var ids = Forms.genome(p).orElseThrow().parts().stream().map(x -> x.partId()).toList();
+        helper.assertTrue(ids.containsAll(WayOut.SINK.gains) && ids.stream().anyMatch(x -> x.contains("leg_")), "Legs, antennae and a lure: " + ids);
+        helper.assertTrue(Evolution.get(p).unlockedParts().containsAll(WayOut.SINK.gains), "Unlocked too");
+        fill(helper, low, high, Blocks.AIR.defaultBlockState());
+        done(helper);
     }
 
     /** Steps of one block up or down, with room to stand, from here to under the sky. */

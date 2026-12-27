@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "primordia:deep_fossil",
+  "step": "underground_ores"
+}

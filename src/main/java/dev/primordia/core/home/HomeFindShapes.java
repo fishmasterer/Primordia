@@ -37,7 +37,15 @@ public final class HomeFindShapes {
         /** A bone of the giant's heap. */
         BONE,
         /** An old camp's cache. */
-        CACHE;
+        CACHE,
+        /** A great shell with something in it. */
+        SHELL,
+        /** A crust on a warm chimney. */
+        CRUST,
+        /** A ripe crystal. */
+        CRYSTAL,
+        /** The heart of a painted wall. */
+        PAINTING;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -84,17 +92,29 @@ public final class HomeFindShapes {
             });
             case BONE_HEAP -> heap(seed, turning(turn, out));
             case OLD_CAMP -> oldCamp(seed, turning(turn, out));
+            case SUNKEN_RIBS -> bones(seed, turning(turn, out));
+            case SHELL_FIELD -> shells(seed, turning(turn, out));
+            case CHIMNEY_RING -> chimneys(seed, turning(turn, out));
+            case CRYSTAL_CHAMBER -> crystals(seed, turning(turn, out));
+            case BONE_PIT -> pit(seed, turning(turn, out));
+            case PAINTED_WALL -> painted(seed, turning(turn, out));
         }
+    }
+
+    /** Whether a find's blocks each sit on the ground of their own column, wherever that is, rather than level with its middle. */
+    public static boolean followsGround(Kind kind) {
+        return kind == Kind.SHELL_FIELD || kind == Kind.CHIMNEY_RING;
     }
 
     /** A find's working blocks, turned. */
     public static List<Work> works(Kind kind, long seed, String key, int turn) {
         List<Work> out = new ArrayList<>();
         switch (kind) {
-            case BONE_FIELD -> {
+            case BONE_FIELD, SUNKEN_RIBS, BONE_PIT -> {
                 int[][] ribs = {{-2, 6}, {-2, -6}, {2, 6}, {2, -6}};
-                for (int i = 0; i < ribs.length; i++) out.add(work(ribs[i][0], 0, ribs[i][1], Look.RIB, i, turn));
-                out.add(work(-13, 0, 0, Look.SKULL, 0, turn));
+                boolean ground = kind == Kind.SUNKEN_RIBS; // the sea floor rolls, and a hollow's is level
+                for (int i = 0; i < ribs.length; i++) out.add(work(ribs[i][0], 0, ribs[i][1], Look.RIB, i, turn, ground));
+                out.add(work(-13, 0, 0, Look.SKULL, 0, turn, ground));
             }
             case EMPTY_NEST -> out.add(work(0, 0, 0, Look.NEST, 0, turn));
             case CRASHED_SHIP -> {
@@ -111,13 +131,25 @@ public final class HomeFindShapes {
                 for (int i = 0; i < BONES.length; i++) out.add(work(BONES[i][0], mound(BONES[i][0], BONES[i][1]), BONES[i][1], Look.BONE, i, turn));
             }
             case OLD_CAMP -> out.add(work(0, 0, 3, Look.CACHE, 0, turn));
+            case SHELL_FIELD -> three(out, Look.SHELL, SHELLS, turn, true);
+            case CHIMNEY_RING -> three(out, Look.CRUST, CRUSTS, turn, true);
+            case CRYSTAL_CHAMBER -> three(out, Look.CRYSTAL, CRYSTALS, turn, false);
+            case PAINTED_WALL -> out.add(work(WALL_X, 1, 0, Look.PAINTING, 0, turn));
         }
         return out;
     }
 
+    private static void three(List<Work> out, Look look, int[][] at, int turn, boolean onGround) {
+        for (int i = 0; i < at.length; i++) out.add(work(at[i][0], 0, at[i][1], look, i, turn, onGround));
+    }
+
     private static Work work(int x, int y, int z, Look look, int spot, int turn) {
+        return work(x, y, z, look, spot, turn, false);
+    }
+
+    private static Work work(int x, int y, int z, Look look, int spot, int turn, boolean onGround) {
         int[] t = turned(x, z, turn);
-        return new Work(t[0], y, t[1], look, spot, false);
+        return new Work(t[0], y, t[1], look, spot, onGround);
     }
 
     /** 0 to 1, the same for the same place on the same find. */
@@ -132,6 +164,13 @@ public final class HomeFindShapes {
 
     /** The planets' great bones at half size and half buried: two blocks of theirs to one of these, two down. */
     private static void boneField(long seed, Sink out) {
+        bones(seed, out);
+        // Trodden ground round the skull, where the alpha stands.
+        for (int x = -15; x <= -8; x++) for (int z = -3; z <= 3; z++)
+            if (worn(seed, x, -1, z) < 0.55) out.put(x, -1, z, Role.SOIL);
+    }
+
+    private static void bones(long seed, Sink out) {
         Set<Long> bones = new HashSet<>();
         SiteShapes.build(new Site(Site.Kind.BONES, 0, 0, 0, seed), (x, y, z, role) -> {
             if (role != Role.BONE) return;
@@ -143,9 +182,6 @@ public final class HomeFindShapes {
             if (y < -3) continue;
             out.put(x, y, z, Role.BONE);
         }
-        // Trodden ground round the skull, where the alpha stands.
-        for (int x = -15; x <= -8; x++) for (int z = -3; z <= 3; z++)
-            if (worn(seed, x, -1, z) < 0.55) out.put(x, -1, z, Role.SOIL);
     }
 
     private static long pack(int x, int y, int z) {
@@ -239,5 +275,127 @@ public final class HomeFindShapes {
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
                 if (worn(seed, cx + x, 3, cz + z) < 0.6) out.put(cx + x, 0, cz + z, Role.WOOD);
         }
+    }
+
+    // ---- under the sea ----------------------------------------------------------------------------------------------
+
+    /** The three shells with something in, the three crusts, and the three ripe crystals. */
+    private static final int[][] SHELLS = {{4, 1}, {-3, 4}, {-2, -5}}, CRUSTS = {{3, 0}, {-2, 3}, {-2, -3}}, CRYSTALS = {{6, 2}, {-4, 4}, {-2, -5}};
+
+    /** Great shells lying open and shut on a bed of broken ones: a low dome of three by three with a ridge on it. */
+    private static void shells(long seed, Sink out) {
+        for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++)
+            if (x * x + z * z <= 81 && worn(seed, x, -1, z) < 0.4) out.put(x, -1, z, Role.TRIM);
+        for (int i = 0; i < 9; i++) {
+            double a = Math.PI * 2 * i / 9 + worn(seed, i, 1, 1) * 0.4, far = 7.2 - (i % 3) * 0.6;
+            int cx = (int) Math.round(StrictMath.cos(a) * far), cz = (int) Math.round(StrictMath.sin(a) * far);
+            Role shell = i % 2 == 0 ? Role.BAND : Role.HULL;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (Math.abs(dx) + Math.abs(dz) < 2) out.put(cx + dx, 0, cz + dz, shell);
+            if (i % 3 != 2) out.put(cx, 1, cz, Role.TRIM);
+        }
+    }
+
+    /** Six chimneys round a patch of warm ground, no two the same height. */
+    private static void chimneys(long seed, Sink out) {
+        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++)
+            if (x * x + z * z <= 64 && worn(seed, x, -1, z) < 0.65) out.put(x, -1, z, worn(seed, x, -2, z) < 0.3 ? Role.WALL : Role.SOIL);
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI * 2 * i / 6 + 0.3 + worn(seed, i, 2, 2) * 0.3;
+            int cx = (int) Math.round(StrictMath.cos(a) * 6), cz = (int) Math.round(StrictMath.sin(a) * 6), tall = 3 + (int) (worn(seed, i, 3, 3) * 4);
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                int up = dx == 0 && dz == 0 ? tall : Math.abs(dx) + Math.abs(dz) == 1 ? tall / 2 : worn(seed, cx + dx, 4, cz + dz) < 0.5 ? 1 : 0;
+                for (int y = 0; y < up; y++) out.put(cx + dx, y, cz + dz, worn(seed, cx + dx, y, cz + dz) < 0.25 ? Role.WALL : Role.POST);
+            }
+            out.put(cx, tall, cz, Role.LIGHT);
+        }
+    }
+
+    // ---- in the caves -----------------------------------------------------------------------------------------------
+
+    /**
+     * Hollows a room out of the rock, {@code rx} by {@code rz} and {@code high} over a level floor, with three ways in
+     * that run on past its wall to meet what caves there are. Its skin comes first ({@link Role#FOOTING}: rock wherever
+     * water, lava or loose ground would come in), then the room, then its floor.
+     */
+    private static Set<Long> hollow(long seed, int rx, int rz, int high, Sink out) {
+        Set<Long> room = new HashSet<>();
+        for (int x = -rx; x <= rx; x++) for (int z = -rz; z <= rz; z++) for (int y = 0; y < high; y++) {
+            double e = (double) x * x / (rx * rx) + (double) z * z / (rz * rz) + (double) y * y / (high * high);
+            if (e <= 1 - 0.14 * worn(seed, x, y, z)) room.add(pack(x, y, z));
+        }
+        for (int i = 0; i < HomeFinds.WAYS_IN; i++) {
+            double a = (i == 0 ? 1.05 : i == 1 ? 2.9 : 4.75) + worn(seed, i, 7, 7) * 0.45; // never through a painted wall, which stands east
+            double climb = (worn(seed, i, 8, 8) - 0.4) * 0.7, from = Math.min(rx, rz) - 2, to = Math.max(rx, rz) + HomeFinds.WAY_IN - 2;
+            for (double t = from; t <= to; t += 0.5) {
+                double r = Math.min(t, Math.max(rx, rz) + HomeFinds.WAY_IN - 2);
+                double cx = StrictMath.cos(a) * r, cz = StrictMath.sin(a) * r, cy = (t - from) * climb;
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 2; dy++)
+                    room.add(pack((int) Math.round(cx) + dx, (int) Math.round(cy) + dy, (int) Math.round(cz) + dz));
+            }
+        }
+        Set<Long> skin = new HashSet<>();
+        int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (long at : room) for (int[] d : sides) {
+            long n = pack(unpackX(at) + d[0], unpackY(at) + d[1], unpackZ(at) + d[2]);
+            if (!room.contains(n)) skin.add(n);
+        }
+        for (long at : skin) out.put(unpackX(at), unpackY(at), unpackZ(at), Role.FOOTING);
+        for (long at : room) out.put(unpackX(at), unpackY(at), unpackZ(at), Role.AIR);
+        for (int x = -rx; x <= rx; x++) for (int z = -rz; z <= rz; z++)
+            if (room.contains(pack(x, 0, z))) out.put(x, -1, z, worn(seed, x, -1, z) < 0.3 ? Role.SOIL : Role.WALL);
+        return room;
+    }
+
+    /** Crystal growing from the floor and hanging from the roof, thickest by the walls. */
+    private static void crystals(long seed, Sink out) {
+        Set<Long> room = hollow(seed, 11, 11, 9, out);
+        for (long at : room) {
+            int x = unpackX(at), y = unpackY(at), z = unpackZ(at);
+            boolean kept = false; // open ground round each ripe one, so it can be reached
+            for (int[] c : CRYSTALS) kept |= Math.abs(x - c[0]) <= 1 && Math.abs(z - c[1]) <= 1;
+            double far = Math.hypot(x, z);
+            if (kept || far < 3 || far > 10.4) continue;
+            double grown = worn(seed, x, 40, z);
+            boolean roof = !room.contains(pack(x, y + 1, z));
+            if (y == 0 && grown < 0.05 + far * 0.012) {
+                int tall = 1 + (int) (worn(seed, x, 41, z) * far * 0.4);
+                for (int i = 0; i < tall && room.contains(pack(x, i, z)); i++) out.put(x, i, z, Role.GLASS);
+                if (room.contains(pack(x, tall, z))) out.put(x, tall, z, Role.LIGHT);
+            } else if (roof && y >= 4 && grown > 0.88) {
+                out.put(x, y, z, Role.GLASS);
+            }
+        }
+    }
+
+    /** The same great bones as a bone field's, at the bottom of a hole in the rock. */
+    private static void pit(long seed, Sink out) {
+        Set<Long> room = hollow(seed, 17, 10, 8, out);
+        bones(seed, (x, y, z, role) -> {
+            if (y >= -1 && room.contains(pack(x, Math.max(0, y), z))) out.put(x, y, z, role);
+        });
+    }
+
+    /** Where the painted wall stands, and what is on it: a great beast, and small ones who followed it down. */
+    private static final int WALL_X = 6;
+    private static final String[] PAINTED = {
+            "............",
+            "..o.....RR..",
+            "....RRRRRRo.",
+            "o..RRRRRRR..",
+            "...R.R..R.R.",
+            ".b..b..b..b."};
+
+    private static void painted(long seed, Sink out) {
+        Set<Long> room = hollow(seed, 10, 9, 7, out);
+        for (int z = -8; z <= 8; z++) for (int y = 0; y < 8; y++) for (int x = WALL_X; x <= 9; x++)
+            if (room.contains(pack(x, y, z)) && Math.abs(z) <= 7) out.put(x, y, z, x == WALL_X ? Role.TRIM : Role.WALL);
+        for (int row = 0; row < PAINTED.length; row++) for (int col = 0; col < PAINTED[row].length(); col++) {
+            char c = PAINTED[row].charAt(col);
+            int y = PAINTED.length - 1 - row, z = col - PAINTED[row].length() / 2;
+            if (c == '.' || !room.contains(pack(WALL_X, y, z))) continue;
+            out.put(WALL_X, y, z, c == 'R' ? Role.BAND : c == 'b' ? Role.METAL : Role.ORE);
+        }
+        out.put(1, 0, 0, Role.LIGHT); // the painter's cold fire
+        out.put(-2, 0, 3, Role.BONE);
     }
 }

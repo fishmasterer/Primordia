@@ -2,7 +2,7 @@
 
 Weapons for a creature's arms, mouth, tail and the part it shoots from, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
 other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, the Tribe championship, and
-of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Cities order weapons too. Giving weapons to troops, city championships and horns are still to come.
+of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Cities order weapons and troops learn from them. City championships and horns are still to come.
 
 ## The rules (`core/weapon`, no Minecraft)
 
@@ -49,9 +49,12 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
 - **A raid beaten off** gives the tribe's chief one of tier I.
 - **A rival chief** beaten for the first time gives one of tier II, once for each rival (`Armoury.chiefs`).
 - **A championship** gives the one weapon it has on show (`docs/championships.md`).
+- **Troops** (`ArmScreen`, from the + of a picked row on the Party screen) learn as much from a weapon as it is worth, which uses it up: a plain one of tier II is
+  half a Levy's upgrade, one of tier IV about one Elite's. At home, in a city the town holds, or in camp. It is a step of the screen's draft
+  (`PartyDraft.What.ARM`), settled by Done.
 - **A battle** (`docs/loot.md`): `CarvingRules.spoils(beaten, fits, known, random)` takes the tier of each troop beaten and gives designs with qualities,
   one for each 8 and 6 at most. Troops of tier I and II leave tier I, III and IV leave II, V and VI leave III. It changes no book: the leader
-  chooses from them on the won field, and `Weapons.take` gives each. A market buys them (`Weapons.sold`), and pays more for one its city ordered (`docs/city-prices.md`).
+  chooses from them on the won field, and `Weapons.take` gives each. A market buys them (`MarketDesk`), and pays more for one its city ordered (`docs/city-prices.md`).
 
 Three prizes in four are of a family the winner's body can wear. A prize has pieces the winner doesn't know yet, so that taking it apart teaches something.
 

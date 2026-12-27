@@ -120,6 +120,16 @@ public final class SquadRules {
         return s.size() * s.rank().lesson();
     }
 
+    /** Whether they can still learn: there is something to become, and not all of them are ready for it. */
+    public static boolean learns(Squad s) {
+        return s.size() > 0 && s.xp() < needs(s) && s.troop().filter(t -> !t.into().isEmpty()).isPresent();
+    }
+
+    /** What a weapon teaches the stack it is given to, which wears it out in drill: as much as it is worth, as Bannerlord's quartermaster has it. */
+    public static int teaches(dev.primordia.core.weapon.Weapon w) {
+        return w.worth();
+    }
+
     /** How many of them have learnt enough to be raised, if there is something to become. Nothing happens until their town does it. */
     public static int raises(Squad s) {
         return s.rank().lesson() == 0 || s.troop().filter(t -> !t.into().isEmpty()).isEmpty() ? 0 : Math.min(s.size(), s.xp() / s.rank().lesson());

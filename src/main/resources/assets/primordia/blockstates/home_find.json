@@ -47,6 +47,30 @@
     },
     "kind=cache,open=false": {
       "model": "primordia:block/home_find_cache_spent"
+    },
+    "kind=shell,open=true": {
+      "model": "primordia:block/home_find_shell"
+    },
+    "kind=shell,open=false": {
+      "model": "primordia:block/home_find_shell_spent"
+    },
+    "kind=crust,open=true": {
+      "model": "primordia:block/home_find_crust"
+    },
+    "kind=crust,open=false": {
+      "model": "primordia:block/home_find_crust_spent"
+    },
+    "kind=crystal,open=true": {
+      "model": "primordia:block/home_find_crystal"
+    },
+    "kind=crystal,open=false": {
+      "model": "primordia:block/home_find_crystal_spent"
+    },
+    "kind=painting,open=true": {
+      "model": "primordia:block/home_find_painting"
+    },
+    "kind=painting,open=false": {
+      "model": "primordia:block/home_find_painting_spent"
     }
   }
 }
