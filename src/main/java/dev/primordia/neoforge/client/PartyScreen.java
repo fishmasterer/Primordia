@@ -268,8 +268,8 @@ public final class PartyScreen extends Screen {
             rows.add(new Row(mine, s, card));
             int x = r.right() - BUTTON - 3, y = r.y() + (r.h() - BUTTON) / 2;
             if (moves()) {
-                addRenderableWidget(TidepoolButton.of(Component.literal(mine ? "\u2190" : "\u2192"), b -> step(new Step(captives ? What.HAND_OVER : What.MOVE, mine, s.species(), PartyDraft.kind(s), "", much())), x, y, BUTTON, BUTTON).theme(T));
-                hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr(across(mine), muchSaid(s.size()), name(s), view.buyer()), Tidepool.tr("party.much.keys")));
+                addRenderableWidget(TidepoolButton.of(Component.literal(mine ? "\u2190" : "\u2192"), b -> step(new Step(captives ? What.HAND_OVER : What.MOVE, mine, s.species(), PartyDraft.kind(s), "", much())), x, y, BUTTON, BUTTON).theme(T)).active = !(mine && dear(s));
+                hoverButton(x, y, BUTTON, BUTTON, () -> mine && dear(s) ? tooDear(s) : List.of(Tidepool.tr(across(mine), muchSaid(s.size()), name(s), view.buyer()), Tidepool.tr("party.much.keys")));
                 x -= BUTTON + 1;
             }
             if (picked.equals(id) && s.troop().isPresent()) {
@@ -339,6 +339,15 @@ public final class PartyScreen extends Screen {
     /** What the city beside them pays for each of some captives. */
     private static int price(Squad s) {
         return CivTuning.money(CaptiveRules.ransom(s, view.buyerId()));
+    }
+
+    /** Whether the city can't pay for one more of some captives today. */
+    private boolean dear(Squad s) {
+        return sells() && price(s) > view.numbers().purse() - sold();
+    }
+
+    private List<String> tooDear(Squad s) {
+        return List.of("\u00a7c" + Tidepool.tr("party.captives.dear.why", view.buyer(), Tidepool.number(Math.max(0, view.numbers().purse() - sold())), Tidepool.number(price(s))), Tidepool.tr("party.captives.dear.where"));
     }
 
     private int sold() {
@@ -445,7 +454,8 @@ public final class PartyScreen extends Screen {
             int would = willing(mine, s);
             out.add(Tidepool.tr("party.captives.count", s.size()));
             out.add(would > 0 ? Tidepool.tr("party.captives.would", would) : Tidepool.tr("party.captives.chance", Math.round(100 * CaptiveRules.agrees(s.rank()))));
-            if (sells()) out.add(Tidepool.tr("party.captives.price", Tidepool.number(price(s)), view.buyer()));
+            if (mine && dear(s)) out.addAll(tooDear(s));
+            else if (sells()) out.add(Tidepool.tr("party.captives.price", Tidepool.number(price(s)), view.buyer()));
             return out;
         }
         int fit = s.fit(day()), hurt = s.size() - fit;
@@ -591,9 +601,10 @@ public final class PartyScreen extends Screen {
         Tidepool.Rect r = new Tidepool.Rect(row.card().getX(), row.card().getY(), row.card().getWidth(), row.card().getHeight());
         if (captives) {
             int would = willing(row.mine(), s);
+            boolean dear = row.mine() && dear(s);
             int before = (row.mine() ? view.held() : view.jail()).all().stacks().stream().filter(x -> Roster.alike(x, s)).mapToInt(Squad::size).sum();
             PartyKit.captives(g, font, r, s, body(s.species()).orElse(null), buttons(row), lit || picked.equals(id(row.mine(), s)), s.size() > before,
-                    sells() ? Tidepool.tr("party.captives.each", Tidepool.number(price(s))) : would > 0 ? Tidepool.tr("party.captives.join", would) : "");
+                    sells() ? Tidepool.tr(dear ? "party.captives.dear" : "party.captives.each", Tidepool.number(price(s))) : would > 0 ? Tidepool.tr("party.captives.join", would) : "", dear ? BAD : PartyKit.ADDED);
             return;
         }
         int was = view(row.mine()).stacks().stream().filter(x -> Roster.alike(x, s)).mapToInt(Squad::size).sum();

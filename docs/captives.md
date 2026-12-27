@@ -29,6 +29,7 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 - **Sell them** to any city or village: speak to its chief with the party beside you. It pays half the recruit price of their tier
   (`docs/squads.md`), their own city all of it, before the money scale. It goes to the town's fund (`MoneyRules.RANSOM`)
   and comes out of the city's market purse (`docs/city-prices.md`), which trade spends too: with that empty it buys no more until morning.
+  The limit is on purpose: a small city can't afford a good captive, so the player carries them to a larger one, and ransom never becomes the best income.
 - **Let them go.**
 
 ## On the screen

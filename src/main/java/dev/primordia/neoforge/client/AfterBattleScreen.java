@@ -169,7 +169,7 @@ public final class AfterBattleScreen extends Screen {
         for (int i = rightScroll; i < Math.min(all.size(), rightScroll + fits); i++) {
             Squad s = all.get(i);
             Tidepool.Rect r = new Tidepool.Rect(c.x(), top + (i - rightScroll) * ROW, c.w() - (all.size() > fits ? 5 : 0), ROW - 2);
-            PartyKit.captives(g, font, r, s, body(s.species()).orElse(null), 5, false, false, Tidepool.tr("after_battle.captive"));
+            PartyKit.captives(g, font, r, s, body(s.species()).orElse(null), 5, false, false, Tidepool.tr("after_battle.captive"), PartyKit.ADDED);
             hovers.add(new Hover(r, () -> List.of(PartyKit.name(s) + " " + PartyKit.roman(s.rank().tier()), Tidepool.tr("party.captives.count", s.size()), Tidepool.tr("after_battle.captive.what"))));
         }
         PartyKit.bar(g, c.right() - 3, top, fits, ROW, all.size(), rightScroll);
