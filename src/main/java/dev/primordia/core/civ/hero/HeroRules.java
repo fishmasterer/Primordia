@@ -2,8 +2,11 @@ package dev.primordia.core.civ.hero;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.SplittableRandom;
 
 /** How heroes learn, what they may choose, how many follow a player, and what they give. Pure. None of the numbers is playtested. */
 public final class HeroRules {
@@ -71,6 +74,39 @@ public final class HeroRules {
     /** What a trade over this many credits, before the world's money scale, teaches. */
     public static int traded(double credits) {
         return (int) Math.round(Math.max(0, credits) / 2);
+    }
+
+    // ---- for hire ---------------------------------------------------------------------------------------------------
+
+    /** What one who was hired is paid a day, and the dawns without after which they leave. */
+    public static final int PAY = 20, PATIENCE = 3;
+    /** How many days somebody waits at a city's Playhouse before another comes. */
+    public static final int STAYS = 7;
+
+    /** Which of those stays a day of the world is in. */
+    public static long time(long day) {
+        return Math.floorDiv(day, STAYS);
+    }
+
+    /** What somebody for hire has already learnt: two skills they are known for. */
+    public static Map<HeroSkill, Integer> wanderer(long seed) {
+        SplittableRandom r = new SplittableRandom(seed);
+        HeroSkill[] all = HeroSkill.values();
+        int first = r.nextInt(all.length), second = (first + 1 + r.nextInt(all.length - 1)) % all.length;
+        Map<HeroSkill, Integer> out = new EnumMap<>(HeroSkill.class);
+        out.put(all[first], pointsFor(20 + r.nextInt(16)));
+        out.put(all[second], pointsFor(10 + r.nextInt(11)));
+        return out;
+    }
+
+    /** What hiring them costs, before the world's money scale. */
+    public static int price(Map<HeroSkill, Integer> points) {
+        return 200 + 5 * points.values().stream().mapToInt(HeroRules::level).sum();
+    }
+
+    /** What more is paid for goods sold: never for the part that was bought in the same city that day, or buying and selling back would pay. */
+    public static int bonus(long gets, long bought, double share) {
+        return (int) Math.floor(Math.max(0, gets - bought) * share);
     }
 
     // ---- choices ----------------------------------------------------------------------------------------------------
