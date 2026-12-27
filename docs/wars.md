@@ -70,6 +70,7 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
   towns that know either city hear who beat whom.
 - A lord who reaches an enemy city raids it as a city's raiders do (`docs/rivals-act.md`): a fifth of its stock, and it cannot be
   raided again that day. Not past a lord of that city's ruler who stands there and would dare to fight. Then home.
+- A city a player's town holds is never raided by a lord, whether its holder is on or not.
 - At peace, lords of different sides pass each other by.
 
 ## Trying it

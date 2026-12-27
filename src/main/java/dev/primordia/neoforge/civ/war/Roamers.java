@@ -387,7 +387,7 @@ public final class Roamers {
                     Roamer at = now;
                     double guards = victim == null ? 0 : w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && realm(server, victim.id()).contains(o.city()) && o.from(at.x(), at.z()) <= RoamRules.DEFENDS)
                             .mapToDouble(o -> strength(server, o)).sum();
-                    if (victim != null && RealmWars.atWar(server, r.city(), victim.id()) && victim.lastDefeatDay() < w.day && !RoamRules.runs(strength(server, now), guards)) RivalActs.raidCity(server, home, victim);
+                    if (victim != null && RivalActs.free(server, victim.id()) && RealmWars.atWar(server, r.city(), victim.id()) && victim.lastDefeatDay() < w.day && !RoamRules.runs(strength(server, now), guards)) RivalActs.raidCity(server, home, victim);
                     return go(w, now.with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)));
                 }
                 case HUNT -> { // nobody is where they were seen
@@ -518,7 +518,8 @@ public final class Roamers {
         }
         if (RealmWars.atWar(server, home.id()))
             for (RivalCity c : RivalCityData.get(server).all()) {
-                if (!c.dim().equals(r.dim()) || !stands(server, c) || c.lastDefeatDay() >= w.day || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH) continue;
+                // A city a player's town holds is left alone: its holder may be away.
+                if (!c.dim().equals(r.dim()) || !stands(server, c) || !RivalActs.free(server, c.id()) || c.lastDefeatDay() >= w.day || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH) continue;
                 double there = SquadRules.strength(c.roster() == null ? List.<Squad>of() : c.roster().garrison(), w.day);
                 for (Roamer o : w.out.values()) if (o.lord() && realm(server, c.id()).contains(o.city()) && o.from(c.x(), c.z()) <= out(c) + RoamRules.DEFENDS) there += strength(server, o);
                 double[] g = gate(c, r.x(), r.z());
