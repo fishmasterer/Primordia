@@ -638,7 +638,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(field.spoils().best(12).food()), "has the best that can be carried: " + found);
         int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
         helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
-        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");
+        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like: " + now.captives().all().stacks());
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         var after = rivals.get(city.id()).orElseThrow();
         helper.assertTrue(after.roster().size() == city.roster().size() - got && after.roster().away(today + 2) == city.roster().away(today) - got && after.guards(today) == city.guards(today), "Their city has lost them, and the others mend: " + after.roster().size());
