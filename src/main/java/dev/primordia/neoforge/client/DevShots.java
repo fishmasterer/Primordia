@@ -112,6 +112,8 @@ public final class DevShots {
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
     static final boolean PARTY = "party".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=tribe}: the Tribe stage as it plays, in real country ({@link TribeShots}). */
+    static final boolean TRIBE = "tribe".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=journal}: every word of the Journal, some with a group open, at three sizes, then poked at random ({@link JournalShots}). */
     static final boolean JOURNAL = "journal".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
@@ -195,7 +197,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -253,6 +255,10 @@ public final class DevShots {
         }
         if (PARTY) {
             if (PartyShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (TRIBE) {
+            if (TribeShots.run(mc, tick)) mc.stop();
             return;
         }
         if (SEATS) {
