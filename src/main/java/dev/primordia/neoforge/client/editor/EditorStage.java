@@ -84,6 +84,9 @@ final class EditorStage {
     private GroundShadow shadow;
     private DynamicTexture shadowTexture, skyTexture, landTexture, haloTexture;
     private Daylight painted;
+    /** Whether the slice was laid for the test pen, and how far that one reaches: past every corner the creature can walk to. */
+    private boolean forPen;
+    private static final int PEN_RADIUS = 11;
 
     /** @param afloat a body that lives in water, which always stands on the sea floor */
     EditorStage(net.minecraft.world.entity.Entity who, boolean afloat) {
@@ -119,11 +122,12 @@ final class EditorStage {
      * @param view  the creature's own space to the screen; its ground is at y 0
      * @param scale screen pixels a block
      * @param size  how big the creature is, in blocks
-     * @param x     how far the creature has walked from the middle of the slice, with {@code z}
+     * @param atX   how far the creature has walked from the middle of the slice, with {@code atZ}, in the test {@code pen}
      */
-    void draw(GuiGraphics g, int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, double x, double z, Daylight hour,
+    void draw(GuiGraphics g, int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, boolean pen, double atX, double atZ, Daylight hour,
               List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, double time) {
         g.flush();
+        double x = pen ? atX : 0, z = pen ? atZ : 0;
         // The skyline stands on the far edge of the slice, however near the creature is.
         backdrop(w, h, yaw, (float) Stage.horizon(h, pitch, view.transformPosition(new Vector3f()).y - Stage.radius(size) * scale * Math.sin(Math.toRadians(pitch))), hour);
         RenderSystem.enableDepthTest();
@@ -138,7 +142,7 @@ final class EditorStage {
         List<StageLight.Glow> glows = look.glow() == null || look.look() == null ? List.of() : Glows.of(boxes, look.look().glow());
         boolean above = pitch > 1; // from below, the ground would hide the belly
         if (above) {
-            lay(Math.max(Stage.radius(size), x == 0 && z == 0 ? 0 : 9));
+            lay(pen ? PEN_RADIUS : Stage.radius(size), pen);
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
             BufferBuilder b = begin();
@@ -147,6 +151,7 @@ final class EditorStage {
             for (Baked p : props) {
                 double px = p.prop.x() - x, pz = p.prop.z() - z;
                 double k = Diorama.shown(px * near.x() + pz * near.z(), px * right.x() + pz * right.z(), p.prop.tall(), pitch, size / 2);
+                if (pen && p.prop.tall() <= 2) k = 1; // it can be stood on, so it has to be seen
                 if (k <= 0) continue;
                 for (Corner c : p.corners) put(b, view, c, -x, -z, (float) k, light, glows);
                 for (OrientedBox o : p.boxes) cast.add(new OrientedBox(new Vec3(o.center().x() - x, o.center().y() * k, o.center().z() - z), o.ax(), o.ay(), o.az(), o.hx(), o.hy() * k, o.hz(), o.paint()));
@@ -163,6 +168,9 @@ final class EditorStage {
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
     }
+
+    /** How high a body stands at a place in the test pen. */
+    double floor(double x, double z) { return slice == null || !forPen ? 0 : slice.floor(x, z); }
 
     /** Which way in the creature's space a screen axis (0 right, 1 up, 2 toward the viewer) points. */
     private static Vec3 row(Matrix4f m, int axis, float k) {
@@ -204,9 +212,10 @@ final class EditorStage {
 
     // ---- the slice -------------------------------------------------------------------------------------------
 
-    /** Bakes the slice again when it must grow; it never shrinks while the editor is open, so a drag doesn't rebuild it back and forth. */
-    private void lay(int radius) {
-        if (slice != null && slice.radius() >= radius) return;
+    /** Bakes the slice again when it must grow; but not when it could shrink, so a drag doesn't rebuild it back and forth. */
+    private void lay(int radius, boolean pen) {
+        if (slice != null && forPen == pen && slice.radius() >= radius) return;
+        forPen = pen;
         slice = Diorama.of(setting, cover, radius, seed);
         ground = bakeSides(slice.ground());
         props = new ArrayList<>();

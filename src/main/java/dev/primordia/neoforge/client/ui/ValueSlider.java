@@ -21,7 +21,9 @@ public class ValueSlider extends AbstractSliderButton {
     private final DoubleConsumer onChange;
     private final DoubleFunction<String> format;
     private double defaultValue = Double.NaN;
-    private long lastClick;
+    /** The last click on any slider: a click may rebuild the screen, and its second half then lands on the slider's successor. */
+    private static long lastClick;
+    private static String lastClicked = "";
 
     public ValueSlider(int x, int y, int w, int h, String label, double min, double max, double initial,
                        DoubleFunction<String> format, DoubleConsumer onChange) {
@@ -87,8 +89,10 @@ public class ValueSlider extends AbstractSliderButton {
     @Override
     public void onClick(double mouseX, double mouseY) {
         long now = net.minecraft.Util.getMillis();
-        boolean twice = now - lastClick < DOUBLE_CLICK_MS;
-        lastClick = now;
+        String me = label + "@" + getX() + "," + getY();
+        boolean twice = me.equals(lastClicked) && now - lastClick < DOUBLE_CLICK_MS;
+        lastClick = twice ? 0 : now;
+        lastClicked = me;
         if (twice && !Double.isNaN(defaultValue)) {
             nudge((defaultValue - min) / (max - min) - value);
             return;

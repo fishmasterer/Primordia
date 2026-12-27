@@ -533,6 +533,24 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_EMBER_BURST = register("ambient.life.ember_burst");
     /** Spores chime. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_SPORE_BELL = register("ambient.life.spore_bell");
+    /** Something hums in the sky. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_HUM = register("opening_hum");
+    /** Ship drones overhead. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_NOTE = register("opening_note");
+    /** Beam rises. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_BEAM = register("opening_beam");
+    /** Ship door seals. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_DOOR = register("opening_door");
+    /** Heart beats. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_HEARTBEAT = register("opening_heartbeat");
+    /** Ship launches you. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_LAUNCH = register("opening_launch");
+    /** Water closes over you. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_SPLASH = register("opening_splash");
+    /** Ship calls far away. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_FAR = register("opening_far");
+    /** Ship shudders. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_SHUDDER = register("opening_shudder");
 
     static {
         // Creature voices: one event per vanilla sound the voice code plays, with a creature subtitle.
