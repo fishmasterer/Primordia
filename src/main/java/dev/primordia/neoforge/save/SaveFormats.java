@@ -980,6 +980,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_kin_stories} (KinStories): the deeds told of each creature, by its id. */
+    public static final Migrations<CompoundTag> KIN_STORIES = Versioned.nbt("kin_stories")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
     public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())

@@ -650,6 +650,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.RecruitsActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownPeoplePayload.TYPE, dev.primordia.neoforge.network.TownPeoplePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townPeople(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.CampScenePayload.TYPE, dev.primordia.neoforge.network.CampScenePayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.campScene(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.RerollInstinctPayload.TYPE, dev.primordia.neoforge.network.RerollInstinctPayload.STREAM_CODEC,

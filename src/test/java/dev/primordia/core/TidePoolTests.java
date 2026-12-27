@@ -745,6 +745,9 @@ public final class TidePoolTests {
                 && !dev.primordia.core.tidepool.SwimHunting.mayChase(2, 2, 999));
         check("6 seconds of rest after one lets go", !dev.primordia.core.tidepool.SwimHunting.mayChase(4, 0, 119)
                 && dev.primordia.core.tidepool.SwimHunting.mayChase(4, 0, 120));
+        check("the mouth is within 50 degrees of the look", dev.primordia.core.tidepool.SwimHunting.mouthMeets(Math.cos(Math.toRadians(49)), 1)
+                && !dev.primordia.core.tidepool.SwimHunting.mouthMeets(Math.cos(Math.toRadians(51)), 1) && !dev.primordia.core.tidepool.SwimHunting.mouthMeets(-0.3, 0.3)
+                && dev.primordia.core.tidepool.SwimHunting.mouthMeets(0, 0));
         check("only Glimmerfry dart", dev.primordia.core.tidepool.SwimHunting.darts(fry) && !dev.primordia.core.tidepool.SwimHunting.darts(shell) && H != null);
     }
 

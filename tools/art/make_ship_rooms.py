@@ -23,7 +23,7 @@ HIDE, HIDE_LIGHT, HIDE_DARK = 0x7A4A32, 0x925C40, 0x5C3624
 
 
 STYLE = ""  # "_iron" and so on while a maker's own are made
-SHELL = ("ship_wall", "ship_deck", "ship_ceiling", "ship_window", "ship_lamp", "ship_locker")  # nobody's but the plain ones
+SHELL = ("ship_wall", "ship_deck", "ship_ceiling", "ship_window", "ship_lamp", "ship_locker", "ship_crate")  # nobody's but the plain ones
 
 
 def own(name):
@@ -184,6 +184,11 @@ def textures():
     for y in (2, 4):
         t.box(2, y, 5, y, CHAR).box(10, y, 13, y, CHAR)
     t.box(5, 8, 5, 10, ORANGE).box(10, 8, 10, 10, ORANGE).save("ship_locker")
+    # The Furniture Crate: planks in a metal frame, with a strap over it.
+    t = Tile(0x9A7446, 4, 29).box(0, 0, 15, 1, CHAR).box(0, 14, 15, 15, CHAR).box(0, 0, 1, 15, CHAR).box(14, 0, 15, 15, CHAR)
+    for y in (5, 9):
+        t.box(2, y, 13, y, 0x6E5130)
+    t.box(7, 2, 8, 13, ORANGE).box(6, 7, 9, 9, CHAR_LIGHT).save("ship_crate")
 
 
 def write(kind, name, what):
