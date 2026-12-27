@@ -210,30 +210,6 @@ def kit_home_tank():
 # ================================================================================================ stalker
 # A big cat: narrow hips, a deep chest, a long tail with a dark tip, a short broad muzzle and stripes over its back.
 
-def kit_home_stalker():
-    """A sabre hunter, after the gorgonopsids: a deep chest on a narrow waist, a long heavy skull, two sabres
-    that hang past the jaw, a short mane of bristles and a striped hide."""
-    m = hide("stripes", rows=3, belly_at=0.3)
-    k = Kit("home_stalker", m)
-    t = tail(k, ((3, 3, 5), (2, 2, 5), (1, 1, 5)), y=6, z0=12)
-    g = k.group("hips", (0, 5.5, 6))
-    bean(k, g, (-3, -3, -5), (6, 6, 10))
-    mirror(k, g, (4, -3.5, -1), (1, 6, 5))                               # haunches
-    g = k.group("chest", (0, 6, -5))
-    bean(k, g, (-4.5, -5, -5), (9, 10, 10))
-    k.box(g, (-2.5, 6, -3.5), (5, 1, 6))                                 # a hump of shoulder
-    k.plane(g, (0, 7, -5), (0, 3, 10), ["m.m..m.m.m", "mmm.mmmmmm", "dmmmmdmmmd"], PL)   # bristles
-    g = k.group("neck", (0, 7, -12))
-    k.box(g, (-2.5, -3, -3), (5, 6, 6))
-    k.plane(g, (0, 3, -3), (0, 3, 6), ["m..m.m", "mm.mmm", "dmmmdm"], PL)
-    g = k.group("head", (0, 7.5, -15.5))
-    bean(k, g, (-3.5, -3, -3), (7, 6, 6))                                # a skull: the snout is the mouth part it wears
-    k.box(g, (-4, 2, -3.5), (8, 2, 3), "mark")                           # a brow
-    k.eye((0, -3, -3), name="at_mouth")
-    k.eye((4.55, 0.5, -1), rot=(0, -90, 0))
-    k.finish(glow=True)
-
-
 # ================================================================================================ crawler
 # A lizard: long and low, a wedge of a head, a row of small spines down its back and a thick banded tail.
 
@@ -340,27 +316,6 @@ def kit_home_hopper():
 
 # ================================================================================================ critter
 # A mouse: a small oval body, a pointed nose, ears as big as its head and a long bare tail.
-
-def kit_home_critter():
-    """A burrower, after the first small mammals: a furred oval of a body, a round skull with big ears and a
-    long bare tail."""
-    m = material(under, None, furry)
-    k = Kit("home_critter", m)
-    tail(k, ((2, 2, 3), (1, 1, 3), (1, 1, 3)), tags=("belly", "belly", "belly"), y=3, z0=4)
-    g = k.group("hips", (0, 3, 2))
-    bean(k, g, (-2.5, -2, -2), (5, 4, 4), ends=False)
-    g = k.group("chest", (0, 3.5, -2))
-    bean(k, g, (-2.5, -2, -2), (5, 4, 4), ends=False)
-    k.plane(g, (0, 3, -2), (0, 2, 6), ["m.m.m.", "dmmmdm"], PL)
-    g = k.group("neck", (0, 3.5, -4.5))
-    k.box(g, (-2, -2, -1), (4, 4, 2))
-    g = k.group("head", (0, 4, -6.5))
-    bean(k, g, (-2.5, -2, -2), (5, 4, 4))
-    k.eye((0, -2, -2), name="at_mouth")
-    ears(k, g, (2, 2, 1), (3, 3), tilt=25)
-    k.eye((3.55, 0.3, -0.5), rot=(0, -90, 0))
-    k.finish(glow=True)
-
 
 # ================================================================================================ longneck
 # A sauropod: a barrel on four legs, a neck that carries a small blunt head far above it, and a tail like a whip.
@@ -574,54 +529,6 @@ def kit_home_ape():
     k.finish(glow=True)
 
 
-def kit_home_glypto():
-    """A shell walker, after Glyptodon: a great dome of bony rosettes over a furred body, a capped head with small
-    ears and a ringed tail."""
-    def tex(c, ch):
-        if c.tag == "mark":                                              # rosettes: a pale ring round each plate
-            u, v = int(math.floor(c.z)) % 3, int(math.floor(c.x if c.n[1] > 0.5 else c.y)) % 3
-            return -0.5 if u == 1 and v == 1 else (0.5 if u == 0 or v == 0 else 0)
-        return fur_stroke(c) if c.tag in ("skin", "belly") else 0
-
-    m = material(under, None, tex)
-    k = Kit("home_glypto", m)
-    tail(k, ((5, 4, 4), (4, 3, 4), (2, 2, 4)), tags=("mark", "skin", "mark"), y=6, z0=11)
-    for name, z, w in (("hips", 5, 16), ("chest", -5, 17)):
-        g = k.group(name, (0, 7, z))
-        k.box(g, (-w / 2 + 1, -6, -5), (w - 2, 9, 10))
-        k.box(g, (-w / 2, -1, -5.5), (w, 7, 11), "mark")                 # the dome, in three steps
-        k.box(g, (-w / 2 + 1.5, 6, -5), (w - 3, 2, 10), "mark")
-        k.box(g, (-w / 2 + 4, 8, -4.5), (w - 8, 1, 9), "mark")
-    g = k.group("neck", (0, 7, -12))
-    k.box(g, (-3, -3.5, -2), (6, 6, 4))
-    g = skull(k, (0, 7, -15), (7, 6, 6))
-    k.box(g, (-3, 3, -3), (6, 1, 5), "mark")                             # a cap of bone
-    ears(k, g, (3.5, 1.5, 2), (2, 2), tilt=60)
-    k.finish(glow=True)
-
-
-def kit_home_newt():
-    """A giant newt, after the first amphibians: smooth wet skin in bright spots, feathery gills behind a wide
-    flat head, and a tail flattened into a paddle."""
-    m = hide("spots", belly_at=0.25, skin="smooth")
-    k = Kit("home_newt", m)
-    t = tail(k, ((4, 4, 5), (2, 5, 5), (1, 4, 5)), y=4, z0=13)
-    k.plane(t[1], (0, 2.5, -2.5), (0, 2, 10), ["mmmmmmmm..", "ammmammmam"], PL)
-    g = k.group("hips", (0, 4, 6.5))
-    bean(k, g, (-3.5, -3, -6), (7, 6, 12), ends=False)
-    k.plane(g, (0, 4, -6), (0, 2, 12), ["m.mm.mm.mm.m", "ammammammamm"], PL)   # a low crest of skin
-    g = k.group("chest", (0, 4, -5.5))
-    bean(k, g, (-4, -3, -6), (8, 6, 12), ends=False)
-    g = k.group("neck", (0, 4, -14))
-    k.box(g, (-3.5, -2.5, -3), (7, 5, 6))
-    for s in (1, -1):
-        for i, ry in enumerate((25, 50, 75)):                            # three feathery gills a side
-            b = k.bone(f"whip0g{i}{'r' if s > 0 else 'l'}", g, pivot=(s * 3.5, 1, 1 - i), rot=(0, s * ry, 0))
-            k.plane(b, (s * 3.5, -1, 1 - i), (0, 3, 4), ["aaa.", "caaa", "aa.."], PL)
-    g = skull(k, (0, 4.5, -19), (8, 5, 6), top=True)
-    k.finish(glow=True)
-
-
 def kit_home_walker():
     """An upright walker, after the first hominids: a furred torso carried straight up, wide shoulders, a pale
     chest, a round head with a brow and ears, and no tail."""
@@ -660,31 +567,6 @@ def kit_home_bounder():
     k.box(g, (-3, -3, -1), (6, 6, 2))
     g = skull(k, (0, 9, -8), (6, 6, 6))
     ears(k, g, (2, 3, 1.5), (2, 6), tilt=14)
-    k.finish(glow=True)
-
-
-def kit_home_tallneck():
-    """A tall browser, after the giraffes: high shoulders, a long neck with a stiff mane, a patchwork coat, two
-    knobbed horns and ears held out sideways."""
-    m = hide("patches", belly_at=0.25, skin="fur")
-    k = Kit("home_tallneck", m)
-    t = tail(k, ((3, 3, 5), (1, 1, 5), (1, 1, 6)), y=8, z0=12)
-    k.plane(t[2], (0, -3, 2), (0, 5, 4), [".ss.", "skks", "kkkk", "skks", ".ss."], PL)
-    g = k.group("hips", (0, 9, 6))
-    bean(k, g, (-5, -5.5, -6), (10, 11, 11))
-    g = k.group("chest", (0, 10, -5))
-    bean(k, g, (-5.5, -6.5, -5), (11, 13, 10))
-    k.box(g, (-3.5, 7.5, -4.5), (7, 2, 6))                               # withers
-    g = k.group("neck", (0, 20, -12))
-    k.box(g, (-2, -2.5, -9), (4, 5, 18))
-    k.box(g, (-3, -3.5, 3), (6, 7, 6))
-    k.plane(g, (0, 2.5, -9), (0, 2, 18), ["ksksksksksksksksks", "kkkkkkkkkkkkkkkkkk"], PL)   # a stiff mane
-    g = skull(k, (0, 27, -16), (6, 5, 6))
-    for s in (1, -1):
-        h = k.bone(f"knob{s}", g, pivot=(s * 1.5, 3.5, 1), rot=(-10, 0, -s * 8))
-        k.box(h, (s * 1.5 - 0.5, 3.5, 0.5), (1, 3, 1))
-        k.box(h, (s * 1.5 - 1, 6.5, 0), (2, 1, 2), "dark")
-    ears(k, g, (3.5, 1.5, 2), (3, 2), tilt=80)
     k.finish(glow=True)
 
 
@@ -849,7 +731,7 @@ def kit_crownback():
     k.finish(glow=True)
 
 
-KITS = [kit_home_grazer, kit_home_tank, kit_home_stalker, kit_home_crawler, kit_home_runner, kit_home_swimmer, kit_home_hopper,
-        kit_home_critter, kit_home_longneck, kit_home_brute, kit_home_skitter, kit_home_strider, kit_crownback,
-        kit_home_woolly, kit_home_sabrecat, kit_home_ape, kit_home_glypto, kit_home_newt, kit_home_walker, kit_home_bounder,
-        kit_home_tallneck, kit_home_otter, kit_home_beetle, kit_home_ant, kit_home_moa]
+KITS = [kit_home_grazer, kit_home_tank, kit_home_crawler, kit_home_runner, kit_home_swimmer, kit_home_hopper,
+        kit_home_longneck, kit_home_brute, kit_home_skitter, kit_home_strider, kit_crownback,
+        kit_home_woolly, kit_home_sabrecat, kit_home_ape, kit_home_walker, kit_home_bounder,
+        kit_home_otter, kit_home_beetle, kit_home_ant, kit_home_moa]
