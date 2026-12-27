@@ -543,7 +543,7 @@ public final class JournalGuide {
             new Page("squads", "Your troops", List.of(
                     "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
                     "The troops at home are your garrison. A Barracks holds 24 for each of its levels. To recruit, go to your Hall, press [key:party] and choose Recruit a citizen: it costs one citizen and no money.",
-                    "Your town's fund pays them each dawn, and they eat from its food store: one food a day for every 4 troops. After 2 days without pay or food, some leave each dawn.",
+                    "Your town's fund pays them each dawn, and each eats one food a day from its store. After 2 days without pay or food, some leave each dawn.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
                     "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
@@ -557,7 +557,7 @@ public final class JournalGuide {
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
                     "A party holds 16 troops, or 24 with a Marshal in your town. You may take more, but morale falls and one leaves each day. Your companions come along and don't count.",
                     "A banner bearer and up to 7 more walk behind you for all of them. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
-                    "They pack food for 3 days from the town's store as they leave, and eat one a day for every 4 troops. Wages still come from the town's fund.",
+                    "They pack food for 3 days from the town's store as they leave, and each of them eats one a day. Wages still come from the town's fund.",
                     "Morale goes from 0 to 100. A win raises it. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Point at it to see why it is what it is.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),
             new Page("meeting", "Meeting an army", List.of(

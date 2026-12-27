@@ -62,7 +62,7 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Room** is 24 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
 - **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing.
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
-- **Dawn** (`Garrisons.dawn`): food (one for every 4 troops, from the town's store), wages from the town fund, wounds, drill. After 2
+- **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. After 2
   days without pay or food one in ten of each stack leaves each dawn (`RosterRules.leaves`).
 - **Those who stand there** (`Muster`) are made from the numbers while the town is loaded and never saved: 8 to 16 by the number of Guard Posts, up
   to 24 while the alarm lasts. When one falls another takes its place while the garrison has any.
@@ -91,7 +91,7 @@ strengths and what weak foes teach are ours. None is playtested.
 
 - **A party is a record** with a `Roster` of its own. Troops are in it or in the garrison, never in both.
 - **Size.** 16, or 24 with a Marshal in the town. More may come along: each one over takes 1 from morale, and one leaves each dawn.
-- **Food.** It packs 3 days' food from the store as it sets out, and eats one a day for every 4 troops.
+- **Food.** It packs 3 days' food from the store as it sets out, and each of them eats one a day.
 - **Morale** (`RosterRules.reasons`) begins at 50. A win gives 10 and a loss takes 20, which wears off by 5 a day. Each day unpaid takes 10,
   each day hungry 15. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag

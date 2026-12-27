@@ -402,6 +402,7 @@
     "healed_days": 1,
     "lost_share": 0.25,
     "militia_share": 0.1,
-    "militia_strength": 0.5
+    "militia_strength": 0.5,
+    "eats": 1
   }
 }

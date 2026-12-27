@@ -16,8 +16,6 @@ public final class RosterRules {
     public static final int RANKS = 5;
     /** The troops a garrison holds for each level of each Barracks. */
     public static final int GARRISON = 24;
-    /** This many troops away from home eat one food a day. */
-    public static final int EAT = 4;
     /** A party sets out with food for so many days, and carries that many at most. */
     public static final int PACK_DAYS = 3, MOST_DAYS = 10;
     /** Days without pay or food after which some leave, and the share of a stack that does each dawn. */
@@ -39,9 +37,9 @@ public final class RosterRules {
         return Math.max(0, most - r.size());
     }
 
-    /** What so many troops eat a day on the road. */
+    /** What so many troops eat a day, at home or on the road. */
     public static int eats(int troops) {
-        return Math.ceilDiv(Math.max(0, troops), EAT);
+        return (int) Math.ceil(Math.max(0, troops) * SquadTuning.now().eats());
     }
 
     /** The whole days a store of food lasts them. */

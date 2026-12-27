@@ -29,9 +29,10 @@ import java.util.Map;
  * @param lostShare       the share of the fallen that is gone for good when the fight is lost
  * @param militiaShare    militia for each citizen of a city whose Order is 50
  * @param militiaStrength a militia member's strength
+ * @param eats            the food a troop eats a day, at home from its town's store and on the road from its party's
  */
-public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5);
+public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double eats) {
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 1);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -74,7 +75,8 @@ public record SquadTuning(int size, double levyStrength, double veteranStrength,
                 (int) of(left, "healed_days", u.healedDays, 0, 100),
                 of(left, "lost_share", u.lostShare, 0, 1),
                 of(left, "militia_share", u.militiaShare, 0, 5),
-                of(left, "militia_strength", u.militiaStrength, 0.1, 5));
+                of(left, "militia_strength", u.militiaStrength, 0.1, 5),
+                of(left, "eats", u.eats, 0, 100));
         for (String id : left.keySet()) problems.add("unknown squads number " + id);
         return t;
     }

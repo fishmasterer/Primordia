@@ -2782,7 +2782,7 @@ public final class CivTests {
 
         check("a party is 16, 8 more a rank and 8 with a Marshal", RosterRules.party(0, false) == 16 && RosterRules.party(5, true) == 64 && RosterRules.party(9, true) == 64);
         check("a garrison is 24 for each level of each Barracks", RosterRules.garrison(List.of(1, 3)) == 96 && RosterRules.garrison(List.of()) == 0);
-        check("four eat one a day", RosterRules.eats(24) == 6 && RosterRules.eats(1) == 1 && RosterRules.eats(0) == 0 && RosterRules.days(20, 24) == 3);
+        check("each eats one a day", RosterRules.eats(24) == 24 && RosterRules.eats(1) == 1 && RosterRules.eats(0) == 0 && RosterRules.days(80, 24) == 3);
         check("after two days without, one in ten leaves", RosterRules.leaves(ten, 2) == ten && RosterRules.leaves(ten, 3).size() == 9 && RosterRules.leaves(ten.withSize(1), 3).size() == 0);
         check("one of the worst leaves a party that is too big", RosterRules.crowded(raised, 9, 5).left().size() == 9 && RosterRules.crowded(raised, 9, 5).left().stacks().get(1).size() == 2 && RosterRules.crowded(raised, 10, 5).left() == raised);
         check("one in five of the hurt mends on the road", RosterRules.mended(RosterRules.marching(ten, 5), 5, false).fit(5) == RosterRules.marching(ten, 5).fit(5) + 1 && RosterRules.marching(ten, 5).fit(99) == 8 && RosterRules.resting(ten, 5).fit(6) == 10);

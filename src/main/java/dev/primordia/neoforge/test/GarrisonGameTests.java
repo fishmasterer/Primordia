@@ -347,7 +347,7 @@ public final class GarrisonGameTests {
         at.eat(1000);
         int food = TribeSavedData.get(server).get(at.town.id()).orElseThrow().food();
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == food - 6, "24 are paid, and eat six a day");
+        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == food - 24, "24 are paid, and eat one each");
         Garrisons.dawn(server, at.town);
         helper.assertTrue(Money.fund(server, at.town.id()) == 1 && Garrisons.unpaid(server, at.town.id()) == 24, "Nothing is taken when it isn't enough, and the Hall says so");
         Garrisons.dawn(server, at.town);
@@ -624,7 +624,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(false, foot, 12), move(false, guards, 4), move(true, foot, 2))), "They set out");
         Party army = Armies.of(at.p).orElseThrow();
         helper.assertTrue(army.roster().size() == 14 && at.garrison().roster().size() == 10, "Fourteen go, and ten stay: " + army.roster().size());
-        helper.assertTrue(army.food() == 12 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == store - 12, "with food for three days out of the store: " + army.food());
+        helper.assertTrue(army.food() == 42 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == store - 42, "with food for three days out of the store: " + army.food());
         helper.assertTrue(Garrisons.defence(server, at.town).strength() < before, "The town is weaker without them");
         helper.assertTrue(Armies.forTestsReads(server), "All of it is read as it was written");
         SaveCorpusWriter.snapshot(server);
@@ -650,7 +650,7 @@ public final class GarrisonGameTests {
         // Two dawns on the road: they are paid and eat, and one in five of the hurt mends each time.
         for (int i = 0; i < 2; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
-        helper.assertTrue(Armies.number(server, now) == 10 && now.food() == 4 && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "Two are well again and food is left for a day: " + now);
+        helper.assertTrue(Armies.number(server, now) == 10 && now.food() == 16 && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "Two are well again and food is left for a day: " + now);
         for (int i = 0; i < 4; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
         helper.assertTrue(now.hungry() == 3 && now.roster().size() < 13 && RosterRules.morale(Armies.morale(server, now)) < 20, "Starved, some leave and the rest lose heart: " + now);

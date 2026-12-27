@@ -517,7 +517,7 @@ public final class PartyScreen extends Screen {
             return out;
         });
         stat(g, x + 2 * w, y, w, "food", mine.isEmpty() ? "-" : Tidepool.tr("party.days", days), !mine.isEmpty() && days < 1 ? BAD : T.text(), () -> List.of(
-                Tidepool.tr("party.food"), Tidepool.tr("party.food.has", food()), Tidepool.tr("party.food.eats", RosterRules.eats(mine.size()), RosterRules.EAT), Tidepool.tr("party.food.pack", RosterRules.PACK_DAYS)));
+                Tidepool.tr("party.food"), Tidepool.tr("party.food.has", food()), Tidepool.tr("party.food.eats", RosterRules.eats(mine.size())), Tidepool.tr("party.food.pack", RosterRules.PACK_DAYS)));
         stat(g, x + 3 * w, y, w, "pace", mine.isEmpty() ? "-" : Tidepool.tr("party.pace." + PartyRules.gait(mine.stacks()).name().toLowerCase(Locale.ROOT)), T.text(), () -> {
             List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.pace", String.format(Locale.ROOT, "%.1f", PartyRules.march(mine.stacks())))));
             mine.stacks().stream().min(Comparator.comparingDouble(s -> PartyRules.pace(List.of(s)))).ifPresent(s -> out.add(Tidepool.tr("party.pace.slowest", name(s))));
