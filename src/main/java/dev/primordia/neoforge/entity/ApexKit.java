@@ -95,11 +95,11 @@ public final class ApexKit {
                 ploughed.clear();
                 double tusks = boss.getBbWidth() / 2;
                 ApexShow.once(boss, ApexFx.FURROW, ApexShow.ground(boss), from, boss.combat().lockedYaw(), tusks, tusks + Math.max(0.1, clear), ApexMoves.FURROW_SPEED);
-                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_RAVAGER_GORE.get(), 2, 1);
             }
             case DUST_KICK -> {
                 ApexShow.once(boss, ApexFx.CLOUD, ApexShow.ground(boss), boss.position(), ApexMoves.DUST_RADIUS, ApexMoves.DUST_TICKS);
-                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.8f);
+                boss.playSound(PrimordiaSounds.APEX_RAVAGER_KICK.get(), 2, 1);
                 boss.combat().strikeDone();
             }
             default -> {

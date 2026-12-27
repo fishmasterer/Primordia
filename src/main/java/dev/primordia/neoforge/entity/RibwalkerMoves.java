@@ -50,11 +50,11 @@ final class RibwalkerMoves {
             case GRASP -> {
                 toCome = ApexMoves.HANDS;
                 untilNext = 0;
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.2f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_RIBWALKER_GRASP.get(), 2, 1);
             }
             case SHROUD -> {
                 shroud = ApexMoves.SHROUD_TICKS;
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.2f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_RIBWALKER_SHROUD.get(), 2, 1);
             }
             default -> { return false; }
         }
@@ -87,7 +87,7 @@ final class RibwalkerMoves {
             return false;
         }
         ApexShow.once(boss, ApexFx.HAND, Dye.SOUL, h.at, r);
-        level.playSound(null, h.at.x, h.at.y, h.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 0.6f);
+        level.playSound(null, h.at.x, h.at.y, h.at.z, PrimordiaSounds.APEX_RIBWALKER_GRASP.get(), boss.getSoundSource(), 1.5f, 1.1f);
         var shape = MoveRules.shape(Kind.GRASP);
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(h.at, h.at).inflate(r + 1, 0.5, r + 1).expandTowards(0, 1, 0), boss.partMoves()::isFoe)) {

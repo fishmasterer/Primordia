@@ -130,6 +130,12 @@ tasks.register('coreTests', JavaExec) {
     mainClass = 'dev.primordia.core.CoreTests'
 }
 tasks.named('check') { dependsOn 'coreTests' }
+tasks.register('apexFlush', JavaExec) {
+    group = 'art'
+    description = 'Prints which cubes of the apexes to draw a hair bigger so that no two faces flicker. Run by tools/art/redesign/unflush.py.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ApexFlush'
+}
 tasks.register('groundTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of shadows, footprints, bending plants and what bodies carry on them.'

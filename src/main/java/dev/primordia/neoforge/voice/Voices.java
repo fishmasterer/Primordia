@@ -117,11 +117,19 @@ public final class Voices {
      */
     public static void chatter(LivingEntity e) {
         if (crowd.get().allow(e.level().dimension().location().toString(), e.getX(), e.getY(), e.getZ(), e.level().getGameTime()))
-            say(e, Utterance.IDLE);
+            say(e, e instanceof CreatureEntity c && !c.isTame() && c.getTarget() == null ? dev.primordia.core.voice.ApexVoice.alone(profile(e), rng(e)) : Utterance.IDLE);
     }
 
     public static void say(LivingEntity e, Utterance u) {
         play(e, Voice.speak(profile(e), u, rng(e)));
+    }
+
+    /** An apex's own sound for a blow any creature might strike. @return whether it has one */
+    public static boolean blow(CreatureEntity c, dev.primordia.core.companion.MoveRules.Kind k) {
+        String apex = profile(c).apex(), id = apex == null ? null : dev.primordia.core.voice.ApexVoice.blow(apex, k);
+        if (id == null) return false;
+        c.playSound(sound(id), k == dev.primordia.core.companion.MoveRules.Kind.STOMP ? 1 : 2, 0.95f + 0.1f * c.getRandom().nextFloat());
+        return true;
     }
 
     /** A wild creature performing the display (or asking for the food) it wants. */

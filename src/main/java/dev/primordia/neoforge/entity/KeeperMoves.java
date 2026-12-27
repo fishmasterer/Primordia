@@ -52,17 +52,17 @@ final class KeeperMoves {
                 next = null;
                 burnt.clear();
                 ApexShow.once(boss, ApexFx.FIRE_LINE, Dye.FIRE, boss.position(), boss.combat().lockedYaw(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + clear(fire, way, ApexMoves.CRACK_BENDS), ApexMoves.CRACK_SPEED);
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
+                boss.playSound(PrimordiaSounds.APEX_KEEPER_FORGE.get(), 2, 1);
             }
             case QUENCH -> {
                 boss.partMoves().area(Kind.QUENCH);
                 ApexShow.once(boss, ApexFx.CLOUD, Dye.SNOW, boss.position(), ApexMoves.STEAM_RADIUS * 0.75, ApexMoves.STEAM_TICKS);
                 ApexShow.once(boss, ApexFx.WAVE, Dye.WATER, boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + MoveRules.shape(Kind.QUENCH).reach(), 6, 0, 0, 1);
-                boss.playSound(net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, 1.6f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_KEEPER_QUENCH.get(), 2.5f, 1);
                 boss.combat().strikeDone();
             }
             case REFORGE -> {
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 1.5f);
+                boss.playSound(PrimordiaSounds.APEX_KEEPER_HAMMER.get(), 2.5f, 1);
                 sparks(2.2);
                 ApexShow.once(boss, ApexFx.FIRE_RING, Dye.FIRE, boss.position(), boss.getBbWidth() / 2 + 0.6, 0.4, 1.6);
                 boss.combat().strikeDone();
@@ -112,7 +112,7 @@ final class KeeperMoves {
 
     private void blow() {
         boss.partMoves().area(Kind.HAMMERS);
-        boss.playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 0.7f, 0.7f);
+        boss.playSound(PrimordiaSounds.APEX_KEEPER_HAMMER.get(), 2, 1);
         sparks(1.6);
         ApexShow.once(boss, ApexFx.WAVE, Dye.MAGMA, boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + MoveRules.shape(Kind.HAMMERS).reach(), 5, boss.combat().lockedYaw(), MoveRules.shape(Kind.HAMMERS).angle(), 0.7);
         if (--blows > 0 && !boss.combat().parried()) {

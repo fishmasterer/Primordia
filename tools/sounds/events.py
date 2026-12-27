@@ -258,6 +258,27 @@ for _life, _text in LIVES.items():
     EVENTS[f"LIFE_{_life.upper()}"] = (f"ambient.life.{_life}", _text, [(f"primordia:ambient/life/{_life}{n}", 1, 1, 1) for n in (1, 2, 3)],
                                        {"spread": True, "attenuation_distance": 64})
 
+# The apexes (tools/sounds/apexes.py): each its own voice, warnings and blows. core/voice/ApexVoice.java says when each is heard.
+APEXES = {"ravager": "Redcrag Ravager", "stalker": "Vinefang Stalker", "colossus": "Frostmane Colossus", "mire": "Miremother", "hart": "Rootcrown Hart", "mantis": "Goldenreap",
+          "sun": "Sunmane Sovereign", "dune": "Dunesting Tyrant", "scree": "Screeback", "wreck": "Wreckback", "bellow": "Nightbellow", "ribwalker": "Ashen Ribwalker",
+          "undertow": "Undertow", "elder": "Tidecrown Elder", "highwing": "Highwing", "warden": "Stillwarden", "cinder": "Cinderback", "rime": "Old Rime", "gloam": "Gloamjaw", "keeper": "Keeper"}
+APEX_VERBS = {"idle": "stirs", "far": "calls far off", "roar": "roars", "cry": "roars", "light": "is about to strike", "heavy": "gathers itself", "hurt": "is hurt", "death": "dies"}
+APEX_BLOWS = {"ravager": {"gore": "'s tusks tear", "whirl": "'s tail lands", "kick": " kicks up dust"}, "stalker": {"drop": " drops", "snare": "'s tail cracks", "rake": " claws"},
+              "colossus": {"avalanche": "'s snow thunders down", "hurl": " throws ice", "boulder": "'s ice shatters", "hug": " crushes"}, "mire": {"tongue": "'s tongue lashes", "flop": " lands", "croak": " shakes the ground"},
+              "hart": {"toss": " tosses", "roots": "'s roots burst up", "leaves": "'s leaves cut"}, "mantis": {"scythe": "'s scythe rings", "mow": " mows", "leap": " leaps"},
+              "sun": {"swat": " swats", "pounce": " pounces", "fire": "'s fire runs"}, "dune": {"sting": " stings", "clamp": "'s jaws clamp", "sand": " bursts through sand", "swim": " moves under the sand"},
+              "scree": {"roll": " rolls", "slates": "'s slates fly", "slam": " slams the ground"},
+              "wreck": {"door": "'s door slams", "anchor": "'s anchor swings", "barrel": "'s barrels roll", "break": "'s barrel breaks", "claw": "'s claw snaps", "shell": "'s hull shuts"},
+              "bellow": {"rake": " claws", "stones": "'s stones land", "dark": " clicks in the dark"}, "ribwalker": {"reap": " reaps", "grasp": "'s hands rise", "shroud": "'s shroud spreads"},
+              "undertow": {"wave": "'s wave breaks", "snap": "'s jaws snap"}, "elder": {"surge": "'s wave breaks", "snap": "'s jaws snap", "bubbles": "'s bubbles rise"},
+              "highwing": {"gale": "'s wings blow", "feathers": "'s feathers fly", "dive": " dives"}, "warden": {"stilt": "'s leg stabs", "step": " comes down", "lantern": "'s lanterns hum"},
+              "cinder": {"spit": " hurls a rock", "rock": "'s rock lands", "burst": " bursts"}, "rime": {"plough": " ploughs", "blast": "'s breath howls", "stomp": " stomps"},
+              "gloam": {"lure": "'s light chimes", "spores": "'s spores puff", "hood": "'s hood snaps shut"}, "keeper": {"hammer": "'s hammer falls", "forge": "'s fire runs", "quench": "'s steam bursts"}}
+for _body, _name in APEXES.items():
+    _said = {**{k: " " + v for k, v in APEX_VERBS.items()}, **APEX_BLOWS[_body]}
+    for _slot, _what in _said.items():
+        EVENTS[f"APEX_{_body.upper()}_{_slot.upper()}"] = (f"apex.{_body}.{_slot}", _name + _what, [(f"primordia:apex/{_body}/{_slot}{n}", 1, 1, 1) for n in range(1, {"hurt": 3, "death": 1}.get(_slot, 2) + 1)], {})
+
 # The ship opening (tools/sounds/opening.py). The hum and the note loop.
 for _name, _text in {"hum": "Something hums in the sky", "note": "Ship drones overhead", "beam": "Beam rises", "door": "Ship door seals", "heartbeat": "Heart beats",
                      "launch": "Ship launches you", "splash": "Water closes over you", "far": "Ship calls far away", "shudder": "Ship shudders"}.items():

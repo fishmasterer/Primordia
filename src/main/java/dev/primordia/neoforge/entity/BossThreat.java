@@ -61,6 +61,8 @@ public final class BossThreat {
     private final Map<LivingEntity, Entry> fighters = new HashMap<>();
     private boolean leading;
     @Nullable private LivingEntity chosen;
+    /** Whether it has roared at whoever this fight is with. */
+    private boolean roared;
     /** The player its last heavy moves were aimed at, and how many in a row. */
     @Nullable private LivingEntity heavyOn;
     private int heavies;
@@ -197,6 +199,7 @@ public final class BossThreat {
         // The downed keep their place: they may be got up again.
         fighters.entrySet().removeIf(e -> e.getKey().isDeadOrDying() || e.getKey().isRemoved() || e.getKey().level() != boss.level()
                 || now() - e.getValue().seen >= RecoveryRules.FIGHT_OVER_TICKS && !BossRecovery.down(e.getKey()));
+        if (fighters.isEmpty()) roared = false;
         lead(fighters.keySet().stream().anyMatch(this::canFight));
         if (!leading) return;
         LivingEntity taunter = boss.taunter();
@@ -206,6 +209,10 @@ public final class BossThreat {
         } else if (!boss.combat().busy() && boss.healerMark().marked() != null && canFight(boss.healerMark().marked())) chosen = boss.healerMark().marked();
         else if (!boss.combat().busy() && (chosen == null || !canFight(chosen) || Ticks.every(boss, LOOK_TICKS))) choose();
         if (chosen != null && boss.getTarget() != chosen) boss.setTarget(chosen);
+        if (chosen != null && !roared && boss.isApex()) {
+            roared = true;
+            dev.primordia.neoforge.voice.Voices.say(boss, dev.primordia.core.voice.Voice.Utterance.CHALLENGE);
+        }
     }
 
     private void choose() {

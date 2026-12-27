@@ -58,7 +58,7 @@ final class BellowMoves {
     /** What tells whoever can't see it where it is and what it does: its eyes, red from when its aim locks, and a bellow that rises until then. */
     private void inTheDark(CombatState combat) {
         boolean tells = combat.phase() == Phase.TELL, comes = combat.phase() == Phase.STRIKE || tells && combat.aimLocked();
-        if (tells && !comes && combat.left() % BELLOW_EVERY == 0) boss.playSound(PrimordiaSounds.VOICE_BRUTE_GROWL.get(), 2.2f, (float) Math.max(0.5, 1.1 - 0.03 * combat.left()));
+        if (tells && !comes && combat.left() % BELLOW_EVERY == 0) boss.playSound(PrimordiaSounds.APEX_BELLOW_DARK.get(), 2.2f, (float) Math.max(0.6, 1.3 - 0.03 * combat.left()));
         if (boss.tickCount % 2 != 0) return;
         double yaw = Math.toRadians(boss.yHeadRot), r = boss.getBbWidth() * 0.6;
         ApexShow.lasts(boss, 2, ApexFx.EYES, Dye.GOLD, boss.position().add(-Math.sin(yaw) * r, boss.getBbHeight() * 0.65, Math.cos(yaw) * r), comes ? 1 : 0);
