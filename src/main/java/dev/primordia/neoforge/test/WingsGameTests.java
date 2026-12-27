@@ -110,12 +110,18 @@ public final class WingsGameTests {
         ServerPlayer p = flier(helper);
         CreatureEntity c = companion(helper, p, Presets.ALL.get("hexapod").apply(UUID.randomUUID()));
         c.setNoAi(false);
-        c.setPos(p.getX() + 90, p.getY(), p.getZ());
-        Wings.act(p, Wings.OPEN);
-        LostCompanions.pass(p.server);
-        helper.assertFalse(c.isRemoved(), "It was sent home");
-        helper.assertTrue(c.distanceTo(p) < 12, "It should be under its owner, not " + c.distanceTo(p) + " blocks off");
-        c.discard();
-        helper.succeed();
+        // Where it stands must be loaded, or the pass can't see it: how far the arena's own chunks reach depends on where it lies.
+        var far = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(p.getX() + 90, p.getY(), p.getZ()));
+        helper.getLevel().setChunkForced(far.x, far.z, true);
+        helper.runAfterDelay(20, () -> {
+            c.setPos(p.getX() + 90, p.getY(), p.getZ());
+            Wings.act(p, Wings.OPEN);
+            LostCompanions.pass(p.server);
+            helper.getLevel().setChunkForced(far.x, far.z, false);
+            helper.assertFalse(c.isRemoved(), "It was sent home");
+            helper.assertTrue(c.distanceTo(p) < 12, "It should be under its owner, not " + c.distanceTo(p) + " blocks off");
+            c.discard();
+            helper.succeed();
+        });
     }
 }
