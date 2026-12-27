@@ -170,7 +170,7 @@ public final class JournalGuide {
                     "With claws that dig, hold [key:burrow] to tunnel through earth, sand, gravel, clay or moss the way you look, with your pack behind you. Not through stone, not within 3 blocks of anything built, and not on someone else's land.",
                     "Light is a choice. A Lure light or a torch lifts the dark, but the hunters of the caves that have eyes see you in it from twice as far.")),
             new Page("abilities", "Abilities", List.of(
-                    "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
+                    "Parts give you passive abilities: glide, swim, bite, sprint and intimidate. On wings, look down to dive and up to climb, press Jump in the air for up to three wingbeats, walk back to brake and sneak to drop.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
                     "With a shooting part, [key:ability4] turns ranged mode on: attack fires and use aims. Press it again to bite and use things as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",

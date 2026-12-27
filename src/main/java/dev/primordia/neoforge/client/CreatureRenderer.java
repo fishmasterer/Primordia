@@ -338,6 +338,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
         }
 
+        WingTrails.drawn(entity, motion, boxes, last, camera);
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
         poseStack.popPose();
     }

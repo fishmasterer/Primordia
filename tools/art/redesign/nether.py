@@ -18,7 +18,7 @@ import kit  # noqa: E402
 from kit import (Part, finish, sh, dark, pl, chain, horn, grey, fix, leg_bones,  # noqa: E402
                  HI, LIGHT, MID, SHADOW, DEEP, BASE, ACCENT, DETAIL, TOOTH, HORN_SH)
 from heads import snout, jaw, flat_teeth, BITE  # noqa: E402
-from limbs import wing_bones, fan_edge  # noqa: E402
+from limbs import skin_wing, hem, limb  # noqa: E402
 
 # Signature materials: (top, side, underside).
 CRUST = ((0x57, 0x4C, 0x50), (0x3A, 0x32, 0x36), (0x24, 0x1E, 0x22))
@@ -343,53 +343,37 @@ def thermal_sails(t):
     the skin is pocked with scorch holes. The hem widens with the tier (2, 3, 4 pixels); II adds a wrist claw, III a
     second claw and ember beads along the fingers."""
     p = Part(name("thermal_sails", t))
-    arm, hand = 11, 14
-    wing_bones(p, arm)
-    fingers = [(4, 15.0), (42, 16.0), (84, 13.0)]
-    hem = 1 + t
+    p.tight = True
+    at = {"root": (0, 0), "elbow": (7, 3), "wrist": (13, -2), "knuckle": (20, -1), "tip1": (27, 4), "tip2": (23, 15), "tip3": (13, 17), "flank": (0, 12)}
+    wide = 1 + t
+    edge = hem([at[n] for n in ("tip1", "tip2", "tip3", "flank")], 2.8)
 
-    def hand_web(a, b, na, nb):
-        r, th = math.hypot(a + 0.5, b + 0.5), math.degrees(math.atan2(b + 0.5, a + 0.5))
-        edge = fan_edge(th, fingers, 3.0)
-        if r > edge:
+    def web(x, z):
+        d = edge(x, z)
+        if d < 0:
             return None
-        if r > edge - hem:
-            return ("fixed", EMBER_HI if r > edge - 1.2 else EMBER if r > edge - hem + 1 else EMBER_LO)
-        for fa, _ in fingers[1:]:
-            if abs(r * math.sin(math.radians(th - fa))) < 0.6:
-                return ("fixed", EMBER) if t >= 3 and int(r) % 4 == 2 else (SHADOW, BASE)
-        if h3(a, b) % 23 == 0 and r > 4:
+        if d < wide:
+            return ("fixed", EMBER_HI if d < 1.2 else EMBER if d < wide - 1 else EMBER_LO)
+        a, b = int(x), int(z)
+        if h3(a, b) % 23 == 0 and min(math.dist(at[n], (x, z)) for n in at) > 3:
             return None
         return (MID if (a + b) % 5 else SHADOW, ACCENT)
 
-    def hand_glow(a, b):
-        r, th = math.hypot(a + 0.5, b + 0.5), math.degrees(math.atan2(b + 0.5, a + 0.5))
-        return 90 if fan_edge(th, fingers, 3.0) - hem < r else 0
+    skin_wing(p, at, web, lambda x, z: 90 if 0 <= edge(x, z) < wide else 0)
 
-    def depth(a, na):
-        return 9 + 5 * a / (na - 1) - 2.0 * math.sin(math.pi * a / (na - 1))
-
-    def arm_web(a, b, na, nb):
-        d = depth(a, na)
-        if b >= d:
-            return None
-        if b >= d - hem:
-            return ("fixed", EMBER_HI if b >= d - 1.2 else EMBER if b >= d - hem + 1 else EMBER_LO)
-        if h3(a, b, 3) % 23 == 0 and b > 2:
-            return None
-        return (MID if (a + b) % 5 else SHADOW, ACCENT)
-
-    p.box("wing_arm", [0, -1, -1], [arm, 2, 2], sh(BASE))
-    p.box("wing_arm", [0, 0, 1], [arm, 0, 15], pl(arm_web, lambda a, b: 90 if b >= depth(a, arm) - hem else 0))
+    def bead(face, x, y, fw, fh):
+        return lit(EMBER, 200) if t >= 3 and face == "up" and x % 4 == 2 else None
     p.box("wing_arm", [-1, -1.5, -1.5], [2, 3, 3], sh(BASE))
-    p.box("wing_hand", [arm, -0.5, -1], [hand, 1, 2], mat(CRUST))
-    p.box("wing_hand", [arm, 0, 0], [17, 0, 17], pl(hand_web, hand_glow))
-    for fa, fr in fingers[1:]:
-        p.box("wing_hand", [arm, -0.5, -0.5], [int(fr) - hem, 1, 1], mat(CRUST), rotation=[0, -fa, 0], pivot=[arm, 0, 0])
+    limb(p, "wing_arm", at["root"], at["elbow"], 2, 2, sh(BASE))
+    limb(p, "wing_fore", at["elbow"], at["wrist"], 2, 2, mat(CRUST))
+    limb(p, "wing_finger_1", at["wrist"], at["knuckle"], 1, 1, mat(CRUST, bead))
+    limb(p, "wing_tip", at["knuckle"], at["tip1"], 1, 1, mat(CRUST, bead))
+    for i in (2, 3):
+        limb(p, f"wing_finger_{i}", at["wrist"], at[f"tip{i}"], 1, 1, mat(CRUST, bead), over=-wide)
     if t >= 2:
-        p.box("wing_arm", [arm - 1, 0, -3], [1, 1, 2], horn(), rotation=[0, -25, 0], pivot=[arm, 0, -1])
+        p.box("wing_hand", [13, 0, -4], [1, 1, 2], horn(), rotation=[0, -25, 0], pivot=[13, 0, -2])
     if t >= 3:
-        p.box("wing_hand", [arm + 5, 0, -3], [1, 1, 2], horn(), rotation=[0, -15, 0], pivot=[arm + 5, 0, -1])
+        p.box("wing_fore", [6, -0.5, 3], [1, 1, 3], horn(), rotation=[0, 20, 0], pivot=[7, 0, 3])
     finish(p, "WING", 0.75, "nether2", 0.62, 40, True, view="top", min_w=64, glow=True)
 
 
