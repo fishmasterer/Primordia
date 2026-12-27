@@ -125,6 +125,14 @@ public final class ClientForms {
                 eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false);
     }
 
+    /** On its wings a body points the way it goes, wherever the game would turn it, and its feet reach for ground that comes near. */
+    private static void glide(Player p, RigAnimator a) {
+        double dx = p.getX() - p.xo, dy = p.getY() - p.yo, dz = p.getZ() - p.zo;
+        float to = Math.hypot(dx, dz) > 0.05 ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : p.getYRot();
+        p.yBodyRot = p.yBodyRotO + Mth.clamp(Mth.wrapDegrees(to - p.yBodyRotO) * 0.6f, -12, 12);
+        a.landing(dy < 0 && !p.level().noCollision(p, p.getBoundingBox().expandTowards(dx * 6, Math.min(-2, dy * 7), dz * 6)));
+    }
+
     /** Advances every visible player's animation by one tick. */
     public static void tick() {
         var level = Minecraft.getInstance().level;
@@ -135,9 +143,11 @@ public final class ClientForms {
                 f.animator.seed(p.getUUID().getMostSignificantBits() ^ p.getUUID().getLeastSignificantBits());
                 Talk t = talking.get(p.getId());
                 f.animator.talks(talk(p), t == null ? 0 : level.getGameTime() - t.from);
+                boolean glides = dev.primordia.neoforge.form.Movement.isGliding(p);
+                if (glides) glide(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
-                        f.drawScale(p), p.isInWater(), p.isCrouching(), dev.primordia.neoforge.form.Movement.isGliding(p)),
+                        f.drawScale(p), p.isInWater(), p.isCrouching(), glides),
                         cues(p));
             }
         }

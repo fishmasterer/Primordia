@@ -94,6 +94,8 @@ public final class Bond {
     private Want want;
     private long wantUntil, nextWant = -1;
     private String favourite = "";
+    /** Its keeper has yet to be told its favourite food. Not saved. */
+    public boolean tellFavourite;
 
     public int value() { return value; }
 

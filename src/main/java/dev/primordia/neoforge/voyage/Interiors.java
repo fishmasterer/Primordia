@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.Moves;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.Zone;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownHallBlock;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -603,6 +604,7 @@ public final class Interiors {
             as = as.trySetValue(STYLE, look.style()).trySetValue(OTHER, look.other()).trySetValue(WindowBlock.PANE, look.pane());
             as = as.trySetValue(WallBlock.DETAIL, look.detail()).trySetValue(PanelBlock.FACING, side(look.facing()));
             if (as.getBlock() instanceof DeckBlock && DeckBlock.DETAIL.getPossibleValues().contains(look.detail())) as = as.setValue(DeckBlock.DETAIL, look.detail());
+            as = as.trySetValue(DeckBlock.ZONE, look.zone());
         }
         // A hold's bay looks the same from every side, whatever a module's file says of it: that must never keep anyone out.
         return now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side ? as.trySetValue(PanelBlock.FACING, side(side)) : as;
@@ -1491,21 +1493,23 @@ public final class Interiors {
     /** A deck, which is the ceiling of the room below it: each side is fitted out by its own room's maker. */
     public static class DeckBlock extends Block {
         static final Word<Inside.Detail> DETAIL = new Word<>("detail", Inside.Detail.class, Inside.Detail.NONE, Inside.Detail.PIPES, Inside.Detail.LOCKER);
+        /** What the room over it is for: the walls round it are dressed by that ({@link dev.primordia.core.voyage.ship.RoomTrim}). */
+        public static final Word<Zone> ZONE = new Word<>("zone", Zone.class, Zone.values());
 
         DeckBlock(Properties props) {
             super(props);
-            registerDefaultState(defaultBlockState().setValue(STYLE, Inside.PLAIN).setValue(OTHER, Inside.PLAIN).setValue(DETAIL, Inside.Detail.NONE));
+            registerDefaultState(defaultBlockState().setValue(STYLE, Inside.PLAIN).setValue(OTHER, Inside.PLAIN).setValue(DETAIL, Inside.Detail.NONE).setValue(ZONE, Zone.NONE));
         }
 
         @Override
         protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
-            b.add(STYLE, OTHER, DETAIL);
+            b.add(STYLE, OTHER, DETAIL, ZONE);
         }
     }
 
     /** A window, with its maker's frame round the whole of it: each block knows which part it is. */
     public static class WindowBlock extends net.minecraft.world.level.block.TransparentBlock {
-        static final net.minecraft.world.level.block.state.properties.IntegerProperty PANE = net.minecraft.world.level.block.state.properties.IntegerProperty.create("pane", 0, 8);
+        public static final net.minecraft.world.level.block.state.properties.IntegerProperty PANE = net.minecraft.world.level.block.state.properties.IntegerProperty.create("pane", 0, 8);
 
         WindowBlock(Properties props) {
             super(props);

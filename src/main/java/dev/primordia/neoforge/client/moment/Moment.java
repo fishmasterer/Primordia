@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client.moment;
 
 import dev.primordia.core.moment.View;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 
 /**
  * A few seconds the game stages for this player: {@link MomentPlayer} asks it for a view every frame. All times are seconds
@@ -18,6 +19,9 @@ public interface Moment {
      * {@link View#own}), and gives way at once if the player is hurt or opens a screen.
      */
     boolean holds();
+
+    /** Whether one that doesn't hold the controls goes on behind this screen, instead of giving way to it. */
+    default boolean goesOnBehind(Screen screen) { return false; }
 
     /** False ends it at once: what it shows is gone. */
     default boolean alive() { return true; }

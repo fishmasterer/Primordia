@@ -436,6 +436,23 @@ Buy a workshop from a market keeper. It uses and makes goods there each day and 
 - [ ] Press Sell it, then Sell it for.
   - **Should happen:** The money is in your purse, and the keeper offers you a workshop again.
 
+### Your own caravan
+
+Send out a caravan with a hero to lead it. It trades from city to city and pays you.
+
+**Set it up:** You in a friendly city with money to spend and a free hero beside you.
+
+- [ ] Use the market keeper, by the stall, with an empty hand. Press Send out a caravan, then a small one.
+  - **Should happen:** Your purse went down by its price, and your hero is gone from beside you.
+- [ ] Open that hero's page and look at what they do.
+  - **Should happen:** It says that they lead your caravan.
+- [ ] Press Next dawn, then look at your purse.
+  - **Should happen:** It pays you 100, a tenth of the 1,000 it has over 2,000, less if it has bought goods already.
+- [ ] On the hero's page press Give a duty.
+  - **Should happen:** It says which city the caravan is in or goes to, and what it has.
+- [ ] Press Call the caravan in and wait a moment.
+  - **Should happen:** The money for all it has comes to your purse, and your hero is back, or waits in Storage if you are far away.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.

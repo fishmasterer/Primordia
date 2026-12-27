@@ -46,7 +46,7 @@ import java.util.UUID;
 public final class CityTalk {
     private CityTalk() {}
 
-    public static final String ROUTE = "route", SIGN = "sign", MARKET = "market", PRICE = "price", WORKSHOP = "workshop", OFFER = "offer:", BACK = "back",
+    public static final String ROUTE = "route", SIGN = "sign", MARKET = "market", PRICE = "price", WORKSHOP = "workshop", CARAVAN = "caravan", OFFER = "offer:", BACK = "back",
             GIFT = "gift", KIND = "kind", HARD = "hard", BARGAIN = "bargain", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
             DEMANDS = "demands", TRIBUTE = "tribute", ENEMY = "enemy", ENEMY_YES = "enemy:yes",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
@@ -594,6 +594,7 @@ public final class CityTalk {
                         .orElse("Name a price. It joins your town as a Partner if it takes it."), no.isEmpty()));
             }
             Workshops.way(p, c, t).ifPresent(acts::add);
+            PlayerCaravans.way(p, c, t).ifPresent(acts::add);
             if (first != null) said = first;
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
@@ -725,6 +726,10 @@ public final class CityTalk {
             default -> {
                 if (action.startsWith(WORKSHOP)) {
                     if (Workshops.act(p, c, town.get(), e, action)) return;
+                    break;
+                }
+                if (action.startsWith(CARAVAN)) {
+                    if (PlayerCaravans.act(p, c, town.get(), e, action)) return;
                     break;
                 }
                 if (!action.startsWith(OFFER) || action.length() != OFFER.length() + 1) return;

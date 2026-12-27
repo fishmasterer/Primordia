@@ -182,6 +182,13 @@ public final class Markets {
                 c.put("Crates", goods);
                 c.putDouble("Money", t.money());
                 c.putLong("Home", t.home());
+                t.owner().ifPresent(o -> { // a player's own; one without it is a city's
+                    c.putUUID("Owner", o.player());
+                    c.putUUID("Hero", o.hero());
+                    c.putBoolean("Large", o.large());
+                    c.putBoolean("Ending", o.ending());
+                    c.putDouble("Own", o.own());
+                });
                 ca.put(id.toString(), c);
             });
             if (!ca.isEmpty()) tag.put("Caravans", ca); // without it a caravan has nothing yet but what it sets out with
@@ -231,7 +238,8 @@ public final class Markets {
                 CompoundTag c = ca.getCompound(id), goods = c.getCompound("Crates");
                 Map<String, Integer> crates = new TreeMap<>();
                 for (String item : goods.getAllKeys()) if (RivalCityRules.GOODS.contains(item) && goods.getInt(item) > 0) crates.put(item, goods.getInt(item));
-                d.caravans.put(UUID.fromString(id), new Caravans.Trade(crates, clean(c.getDouble("Money")), c.getLong("Home")));
+                d.caravans.put(UUID.fromString(id), new Caravans.Trade(crates, clean(c.getDouble("Money")), c.getLong("Home"),
+                        c.hasUUID("Owner") && c.hasUUID("Hero") ? Optional.of(new Caravans.Owner(c.getUUID("Owner"), c.getUUID("Hero"), c.getBoolean("Large"), c.getBoolean("Ending"), clean(c.getDouble("Own")))) : Optional.empty()));
             });
             for (Tag t : tag.getList("Workshops", Tag.TAG_COMPOUND)) each("workshop", () -> {
                 CompoundTag c = (CompoundTag) t;
