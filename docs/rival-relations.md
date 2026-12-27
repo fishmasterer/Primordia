@@ -51,7 +51,7 @@ offers to join, and the chief accepts at its Totem with an empty hand. Counting 
 | Trader's run | 6, never past 55 by itself |
 | Deal by the chief | 6 a load, 9 a rush, 15 a big order (`docs/trade-deals.md`) |
 | Pact, once | 30 |
-| Good song | 12 alone, 20 with kin, 30 with a full band; a third of that after the first each day |
+| Good song | 12 alone, 20 with kin, 30 with a full band; a third of that for the second and third each day, then it has heard enough (a Musical one still hears more until its want is met) |
 | What it wants most | 50 the first time, 15 on any later day |
 | Another rival won | 10 to each of the rest |
 
