@@ -21,6 +21,7 @@ import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldMap;
+import dev.primordia.core.field.FieldPlaces;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
@@ -127,6 +128,11 @@ final class FieldBattle {
     private final Map<Fighter, Integer> drawn = new HashMap<>(), jolted = new HashMap<>();
     private final Map<Fighter, Integer> bites = new HashMap<>();
     private final RandomSource luck = RandomSource.create();
+    /** Those who wait for a place on the field, how many of each side stood there first, and the groups and bodies of the units that have come. */
+    private final Map<FieldForce.Unit, Integer> waiting = new java.util.IdentityHashMap<>();
+    private final Map<Army, Integer> began = new HashMap<>();
+    private final Map<FieldForce.Unit, Group> groups = new java.util.IdentityHashMap<>();
+    private final Map<FieldForce.Unit, Battle.Body> built = new java.util.IdentityHashMap<>();
     private int placed;
     private boolean fighting, settled;
     /** The sides a player leads. */
@@ -135,17 +141,23 @@ final class FieldBattle {
     /** @param member who they are in their army, or null for nobody in particular */
     private record Soldier(FieldForce.Unit unit) {}
 
-    /** @param leaders the player who leads each side, for the sides that have one */
-    FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, ServerPlayer> leaders) {
+    /**
+     * @param leaders the player who leads each side, for the sides that have one
+     * @param places  how many troops, of both sides together, may stand on the field at once
+     */
+    FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, ServerPlayer> leaders, int places) {
         this.level = level;
         this.plan = plan;
         this.middle = middle;
         sounds = new FieldSounds(level);
         battle = new Battle(ground, size, luck.nextLong());
         boolean first = true;
+        List<FieldForce> two = java.util.Arrays.stream(FieldSide.values()).map(sides::get).filter(java.util.Objects::nonNull).toList();
+        int[] stand = two.size() == 2 ? FieldPlaces.sides(two.get(0).count(), two.get(1).count(), places) : two.stream().mapToInt(FieldForce::count).toArray();
         for (FieldSide side : FieldSide.values()) {
             FieldForce force = sides.get(side);
             if (force == null) continue;
+            int here = stand[two.indexOf(force)];
             Army army = battle.army(side, first, force.nature());
             first = false;
             armies.put(side, army);
@@ -153,15 +165,12 @@ final class FieldBattle {
             owners.put(army, Owner.settlement(UUID.randomUUID()));
             for (FieldForce.Unit u : force.units()) {
                 CreatureEntity one = create(army, new Soldier(u)); // only to measure
-                Group g = battle.group(army, u.troop(), u.count(), body(one, Armies.madeHere(one) ? u.troop() : null), u.captain());
-                battle.hearten(g, force.nerve(level.getServer()));
+                built.put(u, body(one, Armies.madeHere(one) ? u.troop() : null));
                 Armies.forget(one);
-                for (int i = 0; i < g.members().size(); i++) {
-                    Fighter f = g.members().get(i);
-                    troops.add(f);
-                    soldiers.put(f, new Soldier(u));
-                }
+                waiting.put(u, u.count());
             }
+            began.put(army, here);
+            enter(army, here);
             ServerPlayer leader = leaders.get(side);
             if (leader != null) {
                 led.add(army);
@@ -174,6 +183,48 @@ final class FieldBattle {
         }
         for (FieldForce force : forces.values()) for (FieldForce.Unit u : force.units()) readyBefore.put(u, force.ready(level.getServer(), u));
         battle.deploy();
+    }
+
+    // ---- places and reserves -------------------------------------------------------------------------------------
+
+    /** How many of an army have no place on the field yet. */
+    int waits(Army a) {
+        return forces.get(a).units().stream().mapToInt(u -> waiting.getOrDefault(u, 0)).sum();
+    }
+
+    /** So many of those who wait take their places, the best first: beside others of their unit, or as a group of their own. */
+    private void enter(Army army, int places) {
+        List<FieldForce.Unit> units = forces.get(army).units();
+        int[] come = FieldPlaces.first(units.stream().mapToInt(u -> u.troop().tier()).toArray(), units.stream().mapToInt(u -> waiting.getOrDefault(u, 0)).toArray(), places);
+        double nerve = forces.get(army).nerve(level.getServer());
+        for (int i = 0; i < come.length; i++) {
+            FieldForce.Unit u = units.get(i);
+            if (come[i] == 0) continue;
+            waiting.merge(u, -come[i], Integer::sum);
+            Group g = groups.get(u);
+            List<Fighter> who;
+            if (g == null) {
+                g = battle.group(army, u.troop(), come[i], built.get(u), u.captain());
+                battle.hearten(g, nerve);
+                groups.put(u, g);
+                who = List.copyOf(g.members());
+            } else who = battle.join(g, u.troop(), come[i], built.get(u));
+            for (Fighter f : who) {
+                troops.add(f);
+                soldiers.put(f, new Soldier(u));
+            }
+        }
+        army.reserve(waits(army));
+    }
+
+    /** Whoever still waits comes in once half of those a side began with have fallen or left. */
+    private void waves() {
+        for (Army a : battle.armies()) {
+            int up = 0;
+            for (Fighter f : a.fighters()) if (f.up() && !f.leader()) up++;
+            int wave = FieldPlaces.wave(began.get(a), up, waits(a));
+            if (wave > 0) enter(a, wave);
+        }
     }
 
     // ---- making them ------------------------------------------------------------------------------------------
@@ -270,6 +321,8 @@ final class FieldBattle {
         battle.tick();
         sounds.tick();
         voices();
+        if (battle.now() % FieldPlaces.LOOK == 0 && !battle.over()) waves();
+        place(); // a wave comes a few at a time, as the armies did
         for (Fighter f : troops) if (f.away() && bodies.get(f) instanceof CreatureEntity c && !c.isRemoved()) c.discard(); // it got off the field
         if (battle.now() % WRITTEN == 0) writeDown();
         if (battle.now() % 10 == 0) for (Group g : List.copyOf(charging)) {
@@ -748,16 +801,16 @@ final class FieldBattle {
         return moods.merge(g, GroupMood.of(GroupMood.STEADY, g.nerve(), g.broken()), (was, is) -> GroupMood.of(was, g.nerve(), g.broken()));
     }
 
-    /** How many of an army's troops stand on the field. */
-    private static int standing(Army a) {
-        return a.groups().stream().mapToInt(Group::count).sum();
+    /** How many of an army's troops can still fight, those who wait for a place too. */
+    private int standing(Army a) {
+        return a.groups().stream().mapToInt(Group::count).sum() + waits(a);
     }
 
     FieldGroupsPayload report(Army a) {
         return new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
                     (float) width(g), (float) deep(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) top(g.x(), g.z()), (float) g.z(), mood(g))).toList(),
                     battle.over() ? List.of() : seen(a), picked.getOrDefault(a, -1), standing(a),
-                    battle.armies().stream().filter(b -> b != a).mapToInt(FieldBattle::standing).sum(), horn);
+                    battle.armies().stream().filter(b -> b != a).mapToInt(this::standing).sum(), waits(a), horn);
     }
 
     /** What a player who leads is told of their groups. */
@@ -899,6 +952,7 @@ final class FieldBattle {
             FieldTally.Count c = counts.computeIfAbsent(a, k -> new FieldTally.Count());
             for (Group g : a.groups()) for (Fighter f : g.members())
                 c.one(g.type, f.away() ? FieldTally.Fate.RAN : f.up() ? FieldTally.Fate.STANDS : hurt.contains(f) ? FieldTally.Fate.HURT : FieldTally.Fate.DEAD);
+            for (FieldForce.Unit u : forces.get(a).units()) for (int i = waiting.getOrDefault(u, 0); i > 0; i--) c.one(u.troop().role().group(), FieldTally.Fate.STANDS); // they never had to come
             Net.send(p, new FieldTallyPayload(c.end(battle.won() == null ? FieldTally.End.DRAWN : battle.won() == a ? FieldTally.End.WON : FieldTally.End.LOST, felled.getOrDefault(a.leader(), 0))));
         }
     }

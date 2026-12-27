@@ -106,6 +106,18 @@ When an army breaks, its field slows for a second (`FieldLevel.slow`): it ticks 
 touched. The battle ends when nobody of one side is left standing on the field. The winners cheer, those who ran go on running, and the fallen lie where they fell. Everyone may
 stay and look round for ten minutes, and goes home by holding the orders key for a second. If another battle needs the room, whoever has stayed longest, and a minute at least, goes home first.
 
+### Places and reserves
+
+An army can be any size; only so many have a body at once (`core/field/FieldPlaces`, `FieldBattle.enter` and `waves`), as in Bannerlord.
+
+- **Places.** 200 on a field, both sides together (`battlefieldTroops` in the server config, 100 to 400), and 400 on all the fields of a server. With fewer
+  than 100 left there is no room for another battle, and the armies fight where they stand.
+- **Shares** go by the size of the two armies, three quarters at most for one side. What a small side can't fill goes to the other.
+- **The best go first,** by tier; stacks alike in step with their number.
+- **Waves.** Every 3 seconds: once half of the number a side began with have fallen or left, as many of those who wait come in from its edge. They join their
+  own unit's group, or are a new one.
+- **They count.** A side with anybody waiting isn't beaten, the battle screen's numbers have them, and those who never had to come go home as they are.
+
 A player's blows land on the other side only, and "The player's own fighting" says what comes of them.
 
 ### The player's own fighting
