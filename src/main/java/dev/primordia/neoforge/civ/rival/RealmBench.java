@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.core.civ.Town;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.rival.Civilization;
@@ -67,6 +69,7 @@ public final class RealmBench {
         if (!asked()) return;
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (AddReloadListenerEvent e) -> {
             var tests = GameTestRegistry.getAllTestFunctions();
+            if (tests.isEmpty()) return;
             String floor = tests.iterator().next().structureName();
             tests.clear();
             tests.add(new TestFunction("realm_bench", "realm_bench", floor, Integer.MAX_VALUE, 0, true, helper -> {}));
@@ -81,7 +84,38 @@ public final class RealmBench {
         });
     }
 
+    /**
+     * What planning and opening it cost in real land, for towns far apart: {@code JAVA_TOOL_OPTIONS=-Dprimordia.realmBench=plan ./gradlew runServer}
+     * on a new world, as game tests are played in a flat one.
+     */
+    private static void plan(MinecraftServer server) {
+        String dim = server.overworld().dimension().location().toString();
+        int[][] halls = {{0, 0}, {20_000, 0}};
+        for (int[] at : halls) {
+            Town t = new Town(UUID.randomUUID(), UUID.randomUUID(), "Bench", new Town.Hall(dim, at[0], 64, at[1]), dev.primordia.core.civ.TownStyle.MERCANTILE, 14, 0);
+            TownSavedData.get(server).put(t);
+            RivalCities.ensureRing(server, t);
+            long began = System.nanoTime();
+            Conquest.ask(server, t);
+            long[] took = Conquest.forBenchPlan(server);
+            var c = Conquest.state(server);
+            LOG.info("RealmBench: at {}, {} it found {} of {} cities and {} of {} castles in {} looks and {} ms, {} ms of them on the server's thread, at most {} ms at once", at[0], at[1],
+                    c.count(false), c.cities(), c.count(true), c.castles(), c.cursor(), ms(System.nanoTime() - began), ms(took[0]), ms(took[1]));
+            NOTES.get().forEach((k, n) -> LOG.info("RealmBench:   {}: {} times, {} on average", k, (long) n[0], String.format("%.3f", n[1] / n[0])));
+            NOTES.get().clear();
+            if (at != halls[halls.length - 1]) Conquest.dismiss(server);
+        }
+        long began = System.nanoTime();
+        boolean open = Conquest.begin(server);
+        var c = Conquest.state(server);
+        LOG.info("RealmBench: opened ({}, {}) in {} ms with {} cities, {} castles and {} empires", open, c.stage(), ms(System.nanoTime() - began), c.count(false), c.count(true), c.empires().size());
+    }
+
     private static void run(MinecraftServer server) {
+        if (ASKED.equals("plan")) {
+            plan(server);
+            return;
+        }
         int[] n = {10, 53, 67, 8, 4500};
         String[] p = ASKED.split("/");
         for (int i = 0; i < p.length; i++) n[i] = Integer.parseInt(p[i]);

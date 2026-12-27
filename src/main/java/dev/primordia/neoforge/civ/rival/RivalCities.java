@@ -65,6 +65,7 @@ public final class RivalCities {
         });
         Markets.register();
         WorldClock.every(200, RivalCities::ensureRings);
+        Conquest.register();
         WorldClock.everyPlayer(100, RivalCities::meet);
         TradeRoutes.register();
         Dealings.register();
@@ -166,7 +167,7 @@ public final class RivalCities {
             // Reuse cities already in this band, nearest first.
             List<RivalCity> near = new ArrayList<>();
             for (RivalCity c : data.all())
-                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id()) && !FreeCities.is(server, c.id())
+                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id()) && !FreeCities.is(server, c.id()) && !data.conquest(c.id())
                         && rings.at(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
             // The early villages first: they come together, so both must find their places free.
             near.sort(java.util.Comparator.<RivalCity, Boolean>comparing(c -> !EarlyCities.is(server, c.id())).thenComparingDouble(c -> c.distanceTo(hx, hz)));

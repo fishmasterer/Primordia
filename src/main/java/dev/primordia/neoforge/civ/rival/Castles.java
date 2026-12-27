@@ -55,7 +55,7 @@ public final class Castles {
         int[] quota = RivalCityRules.castleQuota(RivalCityRules.castles(cities.size()));
         for (int b = 0; b < quota.length; b++) {
             RivalCityRules.Band band = data.rings().bands().get(b);
-            long have = data.castles().stream().filter(c -> c.dim().equals(town.hall().dim()) && data.rings().at(c.distanceTo(hx, hz)).filter(band::equals).isPresent()).count();
+            long have = data.castles().stream().filter(c -> c.dim().equals(town.hall().dim()) && !data.conquest(c.id()) && data.rings().at(c.distanceTo(hx, hz)).filter(band::equals).isPresent()).count();
             if (have >= quota[b]) continue;
             // One a pass, for whoever has the fewest: its ground is read from the world's noise, which takes a while.
             Optional<RivalCity> made = lords(server, cities, band, hx, hz).flatMap(lord -> found(server, level.get(), lord, band,
@@ -86,17 +86,23 @@ public final class Castles {
             Optional<int[]> site = RivalCities.wideSite(server, level, lord.dim(), first[0], first[1], null, half, List.of(),
                     (x, z) -> may.at(x, z) && lord.distanceTo(x, z) <= data.rings().wide(RivalCityRules.CASTLE_REACH));
             if (site.isEmpty()) continue;
-            RivalCityRules.Start s = RivalCityRules.castleStart(band.level());
-            long today = WorldClock.day(server);
-            UUID id = RivalCities.idOf(seed);
-            if (data.get(id).isPresent()) return Optional.empty();
-            RivalCity c = new RivalCity(id, RivalCityRules.name(seed) + " Castle", lord.species(), lord.colour(), lord.trait(), lord.dim(), site.get()[0], RivalCity.UNPLACED, site.get()[1],
-                    band.level(), band.level(), s.citizens(), s.buildings(), s.stock(), 0, -1, lord.wants(), lord.speciality(), today, today, false).newCastle();
-            data.put(c);
-            data.setLord(id, lord.id());
-            return Optional.of(c);
+            if (data.get(RivalCities.idOf(seed)).isPresent()) return Optional.empty();
+            return Optional.of(create(server, lord, seed, site.get(), band.level()));
         }
         return Optional.empty();
+    }
+
+    /** A new castle of a city's lord, on record. */
+    static RivalCity create(MinecraftServer server, RivalCity lord, long seed, int[] xz, int level) {
+        RivalCityRules.Start s = RivalCityRules.castleStart(level);
+        long today = WorldClock.day(server);
+        UUID id = RivalCities.idOf(seed);
+        RivalCity c = new RivalCity(id, RivalCityRules.name(seed) + " Castle", lord.species(), lord.colour(), lord.trait(), lord.dim(), xz[0], RivalCity.UNPLACED, xz[1],
+                level, level, s.citizens(), s.buildings(), s.stock(), 0, -1, lord.wants(), lord.speciality(), today, today, false).newCastle();
+        RivalCityData data = RivalCityData.get(server);
+        data.put(c);
+        data.setLord(id, lord.id());
+        return c;
     }
 
     /** Founds one for a city's lord anywhere near it (tests). */

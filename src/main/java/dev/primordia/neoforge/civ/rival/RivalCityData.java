@@ -57,6 +57,7 @@ public final class RivalCityData extends SavedData {
     @org.jetbrains.annotations.Nullable private dev.primordia.core.civ.rival.Rings rings;
     private final Map<UUID, BigCityWorld.Work> works = new HashMap<>();
     private final java.util.Set<UUID> settled = new java.util.HashSet<>();
+    private final java.util.Set<UUID> conquest = new java.util.LinkedHashSet<>();
     /** Nodes a town's members surveyed with the Atlas, marked on its map. */
     private final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
     /** Other towns a town's members have met, by town. */
@@ -135,6 +136,28 @@ public final class RivalCityData extends SavedData {
     /** Gives a castle to a city's lord, or to nobody. */
     public void setLord(UUID castle, UUID city) {
         if (city == null ? lords.remove(castle) != null : !city.equals(lords.put(castle, city))) setDirty();
+    }
+
+    /** Whether a city or castle came with the conquest of the world ({@link Conquest}), and is no town's to win in its Civilization stage. */
+    public boolean conquest(UUID place) {
+        return conquest.contains(place);
+    }
+
+    /**
+     * Whether a place is there for lords, wars and roads. The places of the conquest are from the day it opens, though each is only built when
+     * somebody first comes near; any other city once it is built.
+     */
+    public boolean onMap(RivalCity c) {
+        return c.placed() || conquest.contains(c.id());
+    }
+
+    /** Every place that came with it. Kept here beside the places themselves, so that the world knows of its conquest whatever becomes of the other file. */
+    public java.util.Set<UUID> conquest() {
+        return java.util.Collections.unmodifiableSet(conquest);
+    }
+
+    void markConquest(UUID place) {
+        if (conquest.add(place)) setDirty();
     }
 
     /** Every city and castle: whatever stands behind a wall. */
@@ -330,6 +353,7 @@ public final class RivalCityData extends SavedData {
     public void forgetCity(UUID city) {
         cities.remove(city);
         settled.remove(city);
+        conquest.remove(city);
         works.remove(city);
         castles.remove(city);
         lords.remove(city);
@@ -429,6 +453,9 @@ public final class RivalCityData extends SavedData {
         ListTag asked = new ListTag();
         for (UUID id : settled) asked.add(StringTag.valueOf(id.toString()));
         tag.put("Settled", asked);
+        ListTag big = new ListTag();
+        for (UUID id : conquest) big.add(StringTag.valueOf(id.toString()));
+        tag.put("Conquest", big);
         CompoundTag wk = new CompoundTag();
         works.forEach((city, w) -> {
             CompoundTag t = new CompoundTag();
@@ -513,6 +540,7 @@ public final class RivalCityData extends SavedData {
             d.metTowns.put(UUID.fromString(k), set);
         }
         for (Tag t : tag.getList("Settled", Tag.TAG_STRING)) d.settled.add(UUID.fromString(t.getAsString()));
+        for (Tag t : tag.getList("Conquest", Tag.TAG_STRING)) d.conquest.add(UUID.fromString(t.getAsString()));
         CompoundTag wk = tag.getCompound("Works");
         for (String k : wk.getAllKeys()) {
             CompoundTag t = wk.getCompound(k);

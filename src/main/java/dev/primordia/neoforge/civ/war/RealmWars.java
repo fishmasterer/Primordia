@@ -13,6 +13,7 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.Conquest;
 import dev.primordia.neoforge.civ.rival.EarlyCities;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -135,7 +136,7 @@ public final class RealmWars {
 
     /** Whether a city counts for its side: it stands in the world, acts for itself and is awake. */
     private static boolean counts(MinecraftServer server, RivalCity c) {
-        return c.placed() && RivalActs.free(server, c.id()) && !EarlyCities.asleep(server, c.id());
+        return RivalCityData.get(server).onMap(c) && RivalActs.free(server, c.id()) && !EarlyCities.asleep(server, c.id());
     }
 
     /** Every side's cities that count, by side. */
@@ -208,12 +209,13 @@ public final class RealmWars {
         }
 
         /** Of all foreign cities and towns within reach of a side's own, the share that is another's. With none, the two share no border. */
-        double border(UUID us, UUID them) {
+        double border(MinecraftServer server, UUID us, UUID them) {
+            if (Conquest.apart(server, us, them)) return 0; // the empires of the conquest and the stage of another town leave each other alone
             int all = 0, theirs = 0;
             for (String dim : dims(us)) {
                 List<double[]> ours = spots(us, dim);
                 for (UUID o : sides.keySet()) {
-                    if (o.equals(us)) continue;
+                    if (o.equals(us) || Conquest.apart(server, us, o)) continue;
                     for (double[] at : spots(o, dim)) {
                         if (ours.stream().noneMatch(c -> Math.hypot(c[0] - at[0], c[1] - at[1]) <= reach)) continue;
                         all++;
@@ -267,12 +269,22 @@ public final class RealmWars {
         for (Wars.War w : was.wars()) for (UUID s : List.of(w.a(), w.b())) if (!sides.containsKey(s) && !SharedTestWorld.is(server)) kept = kept.without(s, day);
         // A day a war stood still for players who were away is no day of it.
         for (Wars.War w : kept.wars()) if (day > w.began() && TownSides.still(server, w)) kept = kept.with(w.later());
-        Wars.Dawn d = Wars.dawn(kept, realms, v::border, (a, b) -> v.dislike(server, a, b), (a, b) -> TradeAgreements.warGain(server, a, b), v.players(server), day, luck);
-        Data.get(server).update(s -> d.state().equals(s) ? s : d.state());
+        // The conquest and everything else are two worlds to it: neither counts the other's cities, nor wars on it.
+        Wars.Dawn d = new Wars.Dawn(kept, List.of());
+        for (boolean conquest : new boolean[]{false, true}) {
+            List<Wars.Realm> of = realms.stream().filter(r -> Conquest.in(server, r.id()) == conquest).toList();
+            if (of.isEmpty()) continue;
+            Wars.Dawn next = Wars.dawn(d.state(), of, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), (a, b) -> TradeAgreements.warGain(server, a, b), v.players(server), day, luck);
+            List<Wars.Event> events = new ArrayList<>(d.events());
+            events.addAll(next.events());
+            d = new Wars.Dawn(next.state(), events);
+        }
+        Wars.State now = d.state();
+        Data.get(server).update(s -> now.equals(s) ? s : now);
         for (Wars.Event e : d.events()) {
             if (v.towns().containsKey(e.with())) {
                 Wars.Realm by = realms.stream().filter(r -> r.id().equals(e.by())).findFirst().orElseThrow(), with = realms.stream().filter(r -> r.id().equals(e.with())).findFirst().orElseThrow();
-                TownSides.event(server, e, TownWarRules.reason(by.strength(), with.strength(), v.border(e.by(), e.with())));
+                TownSides.event(server, e, TownWarRules.reason(by.strength(), with.strength(), v.border(server, e.by(), e.with())));
             }
             if (e.kind() == Wars.Event.Kind.OFFER) continue;
             told(server, sides, e);
@@ -338,7 +350,7 @@ public final class RealmWars {
         Wars.Realm us = realms.stream().filter(r -> r.id().equals(town)).findFirst().orElse(null), them = realms.stream().filter(r -> r.id().equals(other)).findFirst().orElse(null);
         if (w == null || us == null) return false;
         if (them == null) return true;
-        return Wars.grants(Wars.moving(state(server), v.players(server)), realms, w, us, them, v::border, (a, b) -> v.dislike(server, a, b), WorldClock.day(server));
+        return Wars.grants(Wars.moving(state(server), v.players(server)), realms, w, us, them, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), WorldClock.day(server));
     }
 
     /** How a war stands: the first side's score in it and the second's ({@link WarRules#tally}). Empty if they aren't at war. */
@@ -424,8 +436,8 @@ public final class RealmWars {
         List<Wars.Realm> realms = v.realms(server);
         Wars.Realm us = realms.stream().filter(r -> r.id().equals(a)).findFirst().orElseThrow(), them = realms.stream().filter(r -> r.id().equals(b)).findFirst().orElseThrow();
         double score = WarRules.war(new WarRules.Side(us.land(), us.strength()), new WarRules.Side(them.land(), them.strength()), Wars.others(state(server), realms, a, null),
-                v.border(a, b), v.dislike(server, a, b), us.valour(), us.caution(), TradeAgreements.warGain(server, a, b));
-        return Optional.of(new double[]{score, WarRules.ENOUGH * them.land(), us.land(), us.strength(), them.land(), them.strength(), v.border(a, b)});
+                v.border(server, a, b), v.dislike(server, a, b), us.valour(), us.caution(), TradeAgreements.warGain(server, a, b));
+        return Optional.of(new double[]{score, WarRules.ENOUGH * them.land(), us.land(), us.strength(), them.land(), them.strength(), v.border(server, a, b)});
     }
 
     public static boolean forTestsGrants(MinecraftServer server, UUID town, UUID other) {
