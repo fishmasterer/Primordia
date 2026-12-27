@@ -109,6 +109,25 @@ public final class Garrisons {
         return List.copyOf(now);
     }
 
+    /** Those of a city's squads that are at home, as one roster in which each kind is one stack. */
+    public static Roster home(RivalCity c) {
+        return Roster.NONE.with(c.roster().garrison().stream().filter(s -> !c.roster().out(s.id())).toList());
+    }
+
+    /** The garrison of a city whose squads at home are these from now on: every stack is split into squads again. */
+    public static List<Squad> of(RivalCity c, Roster home, long today) {
+        List<Squad> now = new ArrayList<>(c.roster().garrison().stream().filter(s -> c.roster().out(s.id())).toList());
+        Roster left = home;
+        for (Squad stack : home.stacks()) while (left.stack(stack.id()).isPresent()) {
+            Roster.Split split = left.take(stack.id(), SquadTuning.now().size(), today);
+            Squad s = split.taken().orElseThrow();
+            now.add(new Squad(newId(c, now), s.rank(), s.troop(), s.size(), s.hurt(), s.species(), s.home(), s.xp(), s.unpaid()));
+            left = split.left();
+        }
+        now.sort(java.util.Comparator.comparing(Squad::rank).reversed());
+        return List.copyOf(now);
+    }
+
     /** With more of its own, wherever they come from: they join a squad of their kind at home that has room for all of them, or are a new one. */
     public static List<Squad> with(RivalCity c, Collection<Squad> more) {
         List<Squad> now = new ArrayList<>(c.roster().garrison());

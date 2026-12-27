@@ -555,6 +555,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
         if (item == net.minecraft.world.item.Items.AIR) return;
         var stack = new net.minecraft.world.item.ItemStack(item);
+        // The design from the Armoury is drawn on the arm itself.
+        if (dev.primordia.core.tribe.Weapon.ofTool(tool).isPresent() && !entity.weaponDesign().isEmpty() && dev.primordia.core.look.WeaponLook.arms(genome, PARTS) >= 0) return;
         boolean sculpted = dev.primordia.core.look.KinWear.SCULPTED.contains(tool);
         boolean held = sculpted || tool.equals("protest_sign") || tool.equals("water_bucket");
         if (held && !entity.getMainHandItem().isEmpty()) return;

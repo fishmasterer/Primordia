@@ -1,7 +1,7 @@
 {
   "scope": "tribe",
   "icon": "minecraft:cod",
-  "unlock": "hut:larder",
+  "unlock": "town",
   "sim_role": "gatherer",
   "order": 10,
   "bias": 0.1,

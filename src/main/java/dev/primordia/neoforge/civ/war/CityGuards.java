@@ -4,6 +4,7 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.war.AssaultRules;
+import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SiegeTuning;
@@ -106,8 +107,13 @@ final class CityGuards {
             guards += hires;
         }
         n.garrison = guards;
+        n.pool.clear();
+        n.pool.addAll(CityTroops.defenders(server, c, guards)); // those hired are nobody's troops
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) sally(level, s, c, g, n);
-        GuardRules.Split split = GuardRules.split(guards, g.walled());
+        if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) guards = Math.max(0, guards - SiegeRules.SALLY); // they went out
+        GuardRules.Split whole = GuardRules.split(guards, g.walled());
+        int still = Storm.on(server, s) ? BlockadeRules.onWall(whole.wall(), s.walls) : whole.wall(); // nobody stands on a wall that is shot to pieces
+        GuardRules.Split split = new GuardRules.Split(still, whole.gate(), whole.square() + whole.wall() - still);
         SiegeRules.Gate[] gates = SiegeRules.Gate.values();
         // Watchers on the wall posts: tower tops first, then the gatehouse roofs, a second round a block over.
         java.util.List<int[]> posts = dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(g.size());
@@ -129,13 +135,11 @@ final class CityGuards {
             SiegeRules.Gate gate = gates[i % 4];
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, ground(level, g.face(gate, -2)));
         }
-        // Those beaten in an assault that failed are still laid up in this one.
-        int square = split.square();
-        if (Storm.on(server, s) && s.wave <= 1) square -= AssaultRules.laidUp(square, AssaultRules.share(s.meter, 1));
-        for (int i = 0; i < square; i++) {
+        for (int i = 0; i < split.square(); i++) {
             SiegeRules.Gate gate = gates[i % 4];
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, squareSpot(level, g, gate));
         }
+        n.pool.clear();
     }
 
     /** A Martial city sends guards out of its nearest gate for the War Banner. */
@@ -213,7 +217,12 @@ final class CityGuards {
         if (kit == GuardRules.Kit.WATCHER && !GuardPosts.shoots(e)) kit = GuardRules.Kit.WARDEN;
         String what = role.equals(Sieges.MILITIA) ? "militia" : role.equals(Sieges.HONOUR) ? "honour guard" : kit.displayName.toLowerCase();
         e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " " + what).withStyle(ChatFormatting.RED));
-        arm(e, kit);
+        dev.primordia.core.civ.war.Squad troop = role.equals(Sieges.GUARD) ? n.take(kit) : null;
+        if (troop != null) {
+            n.who.put(e.getUUID(), troop);
+            troop.troop().ifPresent(t -> e.setSquadMarks(dev.primordia.core.anim.SquadMarks.of(dev.primordia.neoforge.civ.rival.Civilizations.colour(level.getServer(), c), false, t)));
+        }
+        arm(e, kit, troop == null ? null : troop.troop().orElse(null));
         e.setHealth(e.getMaxHealth());
         Duty d = new Duty(c.id(), g, gate, line, at);
         duties.get().put(e.getUUID(), d);
@@ -224,7 +233,11 @@ final class CityGuards {
 
     /** Sets a defender's kit; its blows are harder than its species' own, as each is wound up ({@link GuardRules#SIEGE_BLOW}). */
     private static void arm(CreatureEntity e, GuardRules.Kit kit) {
-        GuardPosts.kit(e, kit);
+        arm(e, kit, GuardPosts.troopOf(e).orElse(null));
+    }
+
+    private static void arm(CreatureEntity e, GuardRules.Kit kit, @javax.annotation.Nullable dev.primordia.core.civ.war.Troop troop) {
+        if (troop == null) GuardPosts.kit(e, kit); else GuardPosts.kit(e, kit, troop);
         var attack = e.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attack == null) return;
         attack.removeModifier(SIEGE_BLOW);
@@ -240,6 +253,25 @@ final class CityGuards {
     /** Makes a posted guard the crew of the engine beside it. */
     static void toEngine(CreatureEntity e) {
         duties.get().get(e.getUUID()).engine = true;
+    }
+
+    /**
+     * The fight is over for now: whoever of the city's own troops lies there is written down, some of them dead and the others hurt
+     * until a day. Returns how many are dead and how many hurt.
+     */
+    static int[] settle(ServerLevel level, UUID city, Sieges.Night n, long back) {
+        int[] out = {0, 0};
+        List<dev.primordia.core.civ.war.Squad> fallen = new ArrayList<>();
+        n.who.forEach((id, squad) -> {
+            if (!(level.getEntity(id) instanceof CreatureEntity e) || e.isAlive() && !e.isDowned()) return;
+            boolean dead = level.random.nextDouble() < SiegeTuning.now().dead();
+            CityTroops.fell(level.getServer(), city, squad.id(), dead, back);
+            out[dead ? 0 : 1]++;
+            fallen.add(squad);
+        });
+        n.stormers.taught(level, fallen);
+        n.who.clear();
+        return out;
     }
 
     /** Up to {@code n} of the garrison to send out: on their feet in the square or the gateways, holding their ground. */
@@ -543,6 +575,7 @@ final class CityGuards {
 
     /** Dawn or the end: the night's guards and militia go home; the chief goes back to its plaza. */
     static void dismiss(ServerLevel level, Sieges.Night n) {
+        n.stormers.clear(level);
         for (UUID id : n.guards) {
             duties.get().remove(id);
             taken.get().remove(id);
