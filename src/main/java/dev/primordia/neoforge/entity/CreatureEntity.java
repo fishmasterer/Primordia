@@ -2654,6 +2654,43 @@ public class CreatureEntity extends TamableAnimal {
     /** A troop of a battle that is still on (server). */
     public boolean isBattling() { return getPersistentData().contains(TAG_BATTLE); }
 
+    /** Fights in a battle on a battlefield, which shows and sounds its blows itself. */
+    private boolean onField() { return dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()) && isBattling(); }
+
+    /** How the last hit landed (server): on a guarded side, a soft one, or neither. */
+    public dev.primordia.core.companion.MoveRules.HitKind lastHit() {
+        return lastHitKind == null ? dev.primordia.core.companion.MoveRules.HitKind.PLAIN : lastHitKind;
+    }
+
+    /** Which way the blow that felled it throws it, blocks a tick, until it has been thrown. */
+    @Nullable
+    private net.minecraft.world.phys.Vec3 flung;
+
+    /** It falls to a blow that throws it (server). */
+    public void fling(net.minecraft.world.phys.Vec3 way) { flung = way; }
+
+    private void flies() {
+        if (flung == null) return;
+        setDeltaMovement(flung);
+        setOnGround(false);
+        hasImpulse = true;
+        flung = null;
+    }
+
+    /** The dead of a battle lie where they fell until it is over. */
+    @Override
+    protected void tickDeath() {
+        if (level().isClientSide || !madeForBattle()) {
+            super.tickDeath();
+            return;
+        }
+        flies();
+        if (++deathTime >= FALLEN && (onGround() || isInWater() || deathTime >= FALLEN + DROP_TICKS)) BattleBodies.lay(this);
+    }
+
+    /** Ticks in which the dead of a battle fall. */
+    private static final int FALLEN = 18;
+
     /** Made for this battle alone: it leaves nothing behind, no drops, experience, DNA or Remains (server). */
     public boolean madeForBattle() { return isBattling() && getPersistentData().getBoolean(TAG_MADE); }
 
@@ -2699,6 +2736,7 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void outTick() {
+        flies();
         if (madeForBattle() && (onGround() || isInWater() || ++dropped >= DROP_TICKS)) {
             BattleBodies.lay(this);
             return;
@@ -2780,7 +2818,8 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected void playHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.HURT);
+        // On a battlefield the blow itself is heard (BlowsClient), and not a cry for each of hundreds.
+        if (!level().isClientSide && !onField()) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.HURT);
     }
 
     @Override
@@ -2892,7 +2931,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         boolean hurt = super.hurt(source, amount);
         if (side != null) bossSides.after(side);
-        if (hurt) HitSides.feedback(this, hit, source);
+        if (hurt && !onField()) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) {
             addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
@@ -3126,6 +3165,26 @@ public class CreatureEntity extends TamableAnimal {
     /** Client only: the game time at which it was seen to go down, or 0. */
     private long fellAt;
 
+    /** Client: how far a blow has thrown it from its place. Only drawn. */
+    private final dev.primordia.core.anim.Shove shove = new dev.primordia.core.anim.Shove();
+
+    /** Client: a blow that landed, on it or its own, holds it still and throws it so many blocks along a way of length 1. */
+    public void struck(double wayX, double wayZ, double blocks, int hold) {
+        if (hold > 0) animator.hold(hold);
+        if (blocks > 0) shove.kick(wayX, wayZ, blocks, hold);
+    }
+
+    /** Client: its blow was turned aside. */
+    public void reels(double wayX, double wayZ, double blocks, int hold) {
+        struck(wayX, wayZ, blocks, hold);
+        animator.reel();
+    }
+
+    public net.minecraft.world.phys.Vec3 shoved(float pt) { return new net.minecraft.world.phys.Vec3(shove.x(pt), 0, shove.z(pt)); }
+
+    /** Client: what the blow it made last sounds like. */
+    public dev.primordia.core.anim.Thud thud() { return animator.thud(); }
+
     /** Client: this is the body of a creature that is in the level still, and goes over as it does. */
     public void fallsAs(CreatureEntity was) {
         fellAt = was.fellAt != 0 ? was.fellAt : level().getGameTime();
@@ -3139,6 +3198,7 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void clientAnimationTick() {
+        shove.tick(isDowned() || combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED);
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
         // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
         if (isWindingUp() && tickCount % 3 == 0 && !dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension())) {
@@ -3205,7 +3265,13 @@ public class CreatureEntity extends TamableAnimal {
     private boolean liesStill;
 
     /** Client: only there to draw a body with ({@code BattleBodiesClient}). It never moves, so its mesh is built once. */
-    public void lieStill() { liesStill = true; }
+    public void lieStill() {
+        liesStill = true;
+        shove.stop();
+    }
+
+    /** Client: it is dead, and nobody saw it fall: it lies as the knocked out do. */
+    public void liesDead() { entityData.set(KNOCKED_OUT, true); }
 
     public boolean liesStill() { return liesStill; }
 

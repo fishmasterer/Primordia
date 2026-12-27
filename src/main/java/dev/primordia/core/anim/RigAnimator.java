@@ -153,6 +153,15 @@ public final class RigAnimator {
     /** The blow a troop is making, or made last. */
     public String blow() { return fight.making(); }
 
+    /** What it sounds like. */
+    public Thud thud() { return fight.thud(); }
+
+    /** A blow landed, its own or another's: a troop holds still for so many ticks. */
+    public void hold(int ticks) { fight.hold(ticks); }
+
+    /** Its blow was turned aside. */
+    public void reel() { fight.reel(); }
+
     /** The names of the blows, or shots, a troop knows. */
     public static java.util.List<String> blows(FightStyle.Kit kit, boolean shoots) { return kit.knows(shoots).stream().map(FightBlow::id).toList(); }
 
