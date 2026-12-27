@@ -148,7 +148,7 @@ public final class LookCard {
         focus.update(target(mc), now);
         float alpha = focus.alpha(now), part = mc.getTimer().getGameTimeDeltaPartialTick(true);
         if (focus.shown() == LookFocus.NOTHING) narrated = LookFocus.NOTHING;
-        if (alpha < 0.05f || ClientState.hud.impressId() >= 0) return; // while you befriend one, that has the screen
+        if (alpha < 0.05f || ClientState.hud.impressId() >= 0 || Befriending.naming()) return; // while you befriend one, that has the screen
         CreatureEntity creature = null;
         Words words;
         Vec3 head;

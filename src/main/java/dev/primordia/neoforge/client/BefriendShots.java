@@ -83,7 +83,9 @@ final class BefriendShots {
             case 25 -> DevShots.shot(mc, "befriend-8-it-comes");
             case 60 -> DevShots.shot(mc, "befriend-9-it-trusts-you");
             case 110 -> DevShots.shot(mc, "befriend-10-name-it");
-            case 120 -> mc.stop();
+            case 114 -> mc.setScreen(null);
+            case 150 -> DevShots.shot(mc, "befriend-11-your-own-eyes-again");
+            case 160 -> mc.stop();
             default -> { }
         }
     }

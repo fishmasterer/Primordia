@@ -33,7 +33,6 @@ public final class Befriending {
     /** Ticks its name stays, and how many right answers teach you a mood. */
     static final int NAMED = 100, LEARNED = 3;
 
-
     /** The creature in the picture, since when, and when it went. */
     private static int id = -1;
     private static long since, gone;
@@ -84,10 +83,13 @@ public final class Befriending {
         int with = ClientState.hud.impressId();
         if (trust != null) {
             if (now - trustAt == BodyTalk.TOUCH_TICKS + 16 && !trust.name().isEmpty() && mc.screen == null && mc.player.hurtTime == 0
-                    && mc.level.getEntity(trust.creature()) instanceof CreatureEntity c) mc.setScreen(new NameFriendScreen(c, trust.name()));
+                    && mc.level.getEntity(trust.creature()) instanceof CreatureEntity c) {
+                BefriendView.naming(c);
+                mc.setScreen(new NameFriendScreen(c, trust.name()));
+            }
             if (now - trustAt > NAMED || now < trustAt) trust = null;
         }
-        boolean touching = trust != null && now - trustAt < BodyTalk.TOUCH_TICKS;
+        boolean touching = trust != null && now - trustAt < BodyTalk.TOUCH_TICKS + 20 || mc.screen instanceof NameFriendScreen;
         if (with >= 0 && with != id && !touching) {
             id = with;
             since = now;
@@ -110,6 +112,9 @@ public final class Befriending {
             if (mood != BodyTalk.NONE) asked = mood;
         }
     }
+
+    /** Whether its name is on the screen, or you are giving it one: chat and the label of what you look at keep away. */
+    static boolean naming() { return trust != null || Minecraft.getInstance().screen instanceof NameFriendScreen; }
 
     static void clear() {
         id = -1;
@@ -148,7 +153,7 @@ public final class Befriending {
         if (mc.level == null || mc.player == null) return;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double now = mc.level.getGameTime() + pt;
-        if (trust != null) named(g, font, w, h, now - trustAt);
+        if (trust != null && !(mc.screen instanceof NameFriendScreen)) named(g, font, w, h, now - trustAt);
         if (id < 0 || !(mc.level.getEntity(id) instanceof CreatureEntity c)) return;
         double in = Ease.out(0, 12, now - since) * (gone == 0 ? 1 : 1 - Ease.in(0, 10, now - gone));
         int y = (int) Math.round(Math.max(3, top + 2) - (1 - in) * (HIGH + 30)), ground = y + HIGH - 6;
@@ -156,13 +161,13 @@ public final class Befriending {
         shade(g, w / 2, y);
         line(g, w / 2, ground, close);
         pair(g, mc.player, c, w / 2, ground, close, pt);
-        boolean touching = trust != null;
-        // Its mood, or its name while it shows none, and the slips that are left if you have made one.
-        String word = touching || mood == BodyTalk.NONE ? c.speciesName() : Tidepool.tr("befriend.mood." + key(mood));
+        boolean touching = naming();
+        // Its mood, or its kind while it shows none, and the slips that are left if you have made one.
+        String word = mood == BodyTalk.NONE ? c.speciesName() : Tidepool.tr("befriend.mood." + key(mood));
         double flash = took >= 0 && now - tookAt < 16 ? 1 - (now - tookAt) / 16 : 0;
         boolean bad = took == BefriendPayload.WRONG;
         int ink = flash > 0 ? mix(Tidepool.GILT, bad ? Tidepool.BAD_LIGHT : Tidepool.GOOD, flash) : Tidepool.GILT;
-        Tidepool.centred(g, font, word, w / 2, ground + 5, ink, true);
+        if (!touching) Tidepool.centred(g, font, word, w / 2, ground + 5, ink, true); // then its name stands large below
         int right = w / 2 + font.width(word) / 2 + 5;
         ItemStack food = c.wishIcon();
         if (mood == BodyTalk.HUNGRY && !food.isEmpty()) {
