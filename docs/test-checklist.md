@@ -110,6 +110,21 @@ The boss at the end of the Creature stage.
 - [ ] Beat it.
   - **Should happen:** You get DNA and two part samples, and a message says the Creature stage is done.
 
+### Apexes of other lands
+
+Every kind of land has an apex of its own, with its own attacks.
+
+**Set it up:** You at evolution level 5 with three companions, and the desert apex in front of you.
+
+- [ ] Step aside when its sting hangs over you.
+  - **Should happen:** It sticks in the ground, and the apex is open for two seconds.
+- [ ] Bring in the forest apex, and stand in the gap of each row of roots.
+  - **Should happen:** The roots go past you on both sides.
+- [ ] Wear it down until it bows its head, then hit the saplings round it.
+  - **Should happen:** Each one comes up in a single hit. Those left standing heal it.
+- [ ] Bring in the swamp apex, and strike at its bubbles before they reach you.
+  - **Should happen:** They burst without hurting anyone.
+
 ### Giants
 
 A huge creature that wanders in and roams for days.
