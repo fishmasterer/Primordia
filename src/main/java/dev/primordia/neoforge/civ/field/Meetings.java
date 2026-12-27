@@ -114,6 +114,7 @@ public final class Meetings {
 
     private static void tick(MinecraftServer server) {
         fights.get().values().removeIf(f -> !f.tick());
+        AfterBattle.tick(server);
         long now = server.overworld().getGameTime();
         parted.get().values().removeIf(until -> until <= now);
         for (Meeting m : List.copyOf(meetings.get().values())) step(server, m, now);

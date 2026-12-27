@@ -109,6 +109,7 @@ public final class CivTests {
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
+                case "loot" -> loot(p);
                 case "raid" -> raid(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
@@ -620,6 +621,22 @@ public final class CivTests {
         toHall(p, t);
         dev.primordia.neoforge.civ.war.Garrisons.forTestsCaptives(p, t, c);
         return ready(p, t) + ". You have 6 captives from " + c.name() + " with you, and 4 are in the Jail";
+    }
+
+    private static String loot(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        RivalCity c = city(server, t, false, CitySize.VILLAGE);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
+        ServerLevel level = Towns.levelOf(server, t);
+        int out = 110;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(t.hall().x() + out, 0, t.hall().z()));
+        to(p, level, at);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(at.getX(), at.getZ())));
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, c.id(), t.id(), at.getX() + 30, at.getZ());
+        return "An army of " + c.name() + " is 30 blocks east of you";
     }
 
     private static String recruits(ServerPlayer p) {

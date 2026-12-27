@@ -29,12 +29,12 @@ public final class Captured {
     /** So many of a unit who lie knocked out as a fight ends, and whose they are. */
     public record Down(FieldForce force, FieldForce.Unit unit, int n) {}
 
-    /** A fight is won: half of the other side's knocked out go along with the party that won it, as far as it can guard them. */
-    public static void won(MinecraftServer server, FieldForce won, Collection<Down> foes) {
-        if (!(won.ledger() instanceof FieldLedger.Own own)) return;
+    /** A fight is won: half of the other side's knocked out go along with the party that won it, as far as it can guard them. Returns those who were taken. */
+    public static Captives won(MinecraftServer server, FieldForce won, Collection<Down> foes) {
+        if (!(won.ledger() instanceof FieldLedger.Own own)) return Captives.NONE;
         Party p = Armies.get(server, own.party().id()).orElse(null);
         List<Down> down = foes.stream().filter(d -> d.n() > 0 && d.unit().squad() != null && d.force().ledger() != null).toList();
-        if (p == null || down.isEmpty()) return;
+        if (p == null || down.isEmpty()) return Captives.NONE;
         int room = Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size());
         List<Integer> take = CaptiveRules.taken(down.stream().map(Down::n).toList(), down.stream().map(d -> d.unit().troop().tier()).toList(), room, luck(server));
         Captives got = Captives.NONE;
@@ -45,9 +45,10 @@ public final class Captured {
         }
         ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
         if (!got.isEmpty()) Armies.hold(server, p.id(), got);
-        if (leader == null) return;
+        if (leader == null) return got;
         if (!got.isEmpty()) Notify.event(leader, "town", "civ.captives.taken", got.size());
         else if (room == 0) Notify.event(leader, "town", "civ.captives.no_guards");
+        return got;
     }
 
     /** A raid is beaten off: half of those who fell go to the town's Jail, as far as it has room. */

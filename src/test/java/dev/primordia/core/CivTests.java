@@ -224,6 +224,7 @@ public final class CivTests {
         squads();
         marches();
         captives();
+        loot();
         rivalArmies();
         wounds();
         townRaidRules();
@@ -2506,6 +2507,11 @@ public final class CivTests {
         var joined = draft.with(step.apply(dev.primordia.core.civ.war.PartyDraft.What.ENLIST, 5), 0);
         check("only those who would serve can be taken in: " + joined.party().size(), joined.party().size() == 10 && joined.held().size() == 10 && joined.held().willing().isEmpty());
         check("those let go are gone", draft.with(step.apply(dev.primordia.core.civ.war.PartyDraft.What.FREE, 8), 0).held().size() == 4);
+    }
+
+    private static void loot() {
+        check("a fifth of the recruit prices is found on the fallen", dev.primordia.core.civ.war.LootRules.money(Map.of(1, 4, 3, 2)) == (4 * 25 + 2 * 125) * 0.2 && dev.primordia.core.civ.war.LootRules.money(Map.of()) == 0);
+        check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 12);
     }
 
     private static void marches() {
