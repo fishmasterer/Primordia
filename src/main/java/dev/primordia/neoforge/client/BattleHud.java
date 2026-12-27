@@ -1,0 +1,292 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.FieldNews;
+import dev.primordia.core.field.GroupMood;
+import dev.primordia.core.field.PennantRows;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.field.FieldLevel;
+import dev.primordia.neoforge.client.ui.FaceStills;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.HudAnim;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.network.FieldBlowPayload;
+import dev.primordia.neoforge.network.FieldGroupsPayload;
+import dev.primordia.neoforge.network.FieldSidesPayload;
+import net.minecraft.Util;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The screen of a battle (docs/battlefields.md, "The battle screen"): one thin bar of who still stands, a pennant over every group, a line of
+ * words when something changes, your own health, and a curve on the side a blow comes from. Nothing is drawn for a single troop, so
+ * it costs the same with a hundred a side. The orders are {@link BattleOrdersClient}'s.
+ */
+@EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
+public final class BattleHud {
+    private BattleHud() {}
+
+    /** What of Minecraft's own is put away; the hotbar goes in {@link BattleOrdersClient#hotbar}, whose cards take its place. */
+    private static final Set<ResourceLocation> AWAY = Set.of(VanillaGuiLayers.BOSS_OVERLAY, VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL,
+            VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL);
+    /** Milliseconds a pennant takes to where its group is said to be, a little over the time between two words of it, and to come or go. */
+    private static final double GLIDE = 550, FADE = 350;
+    /** Blocks a pennant's foot hangs over its group's backs. */
+    private static final double OVER = 1.2;
+    /** A pennant with its line, in fine pixels, and a gap. */
+    private static final double WIDE = 11, HIGH = 21;
+    /** Ticks a curve is still seen after its blow. */
+    private static final int AFTER = 4;
+
+    @Nullable private static FieldGroupsPayload told;
+    @Nullable private static FaceStills.Who ours, theirs;
+    /** How high the two bodies stand. */
+    private static double oursHigh, theirsHigh;
+    private static final FieldNews news = new FieldNews();
+    private static final Map<Integer, Pennant> pennants = new HashMap<>();
+    private static final List<Blow> blows = new ArrayList<>();
+    private static double share = -1;
+    private static long drawnAt;
+
+    private record Blow(int from, long lands, boolean step) {}
+
+    /** A group's pennant, which glides after it and fades in and out. */
+    private static final class Pennant {
+        final boolean ours;
+        final Troop.Group sort;
+        Vec3 from, to;
+        long since;
+        double left, alpha;
+        /** How far others push it up now, so that it slides and doesn't jump. */
+        double up;
+        GroupMood mood = GroupMood.STEADY;
+        boolean here;
+
+        Pennant(boolean ours, Troop.Group sort, Vec3 at) {
+            this.ours = ours;
+            this.sort = sort;
+            from = to = at;
+        }
+
+        Vec3 at(long now) {
+            return from.lerp(to, Mth.clamp((now - since) / GLIDE, 0, 1));
+        }
+
+        void go(Vec3 next, long now) {
+            Vec3 at = at(now);
+            from = alpha <= 0 || at.distanceToSqr(next) > 256 ? next : at;
+            to = next;
+            since = now;
+        }
+    }
+
+    // ---- what the server tells ----------------------------------------------------------------------------------
+
+    static void accept(FieldSidesPayload msg) {
+        var a = card(msg.ours());
+        var b = card(msg.theirs());
+        ours = new FaceStills.Who(a.genome(), a.rig(), a.body());
+        theirs = new FaceStills.Who(b.genome(), b.rig(), b.body());
+        oursHigh = a.rig().top();
+        theirsHigh = b.rig().top();
+    }
+
+    private static TroopLooks.Look card(FieldSidesPayload.Side s) {
+        return TroopLooks.card(s.body(), Troop.byId(s.troop()).orElse(null), s.colour());
+    }
+
+    static void accept(FieldGroupsPayload msg) {
+        told = msg;
+        long now = Util.getMillis();
+        pennants.values().forEach(p -> p.here = false);
+        for (int i = 0; i < msg.groups().size(); i++) {
+            var r = msg.groups().get(i);
+            if (r.count() > 0) mark(-1 - i, true, r.sort(), FieldMapView.place(r), r.y() + oursHigh, r.count() / (double) Math.max(1, r.came()), r.mood(), now);
+        }
+        for (var f : msg.foes())
+            if (f.now()) mark(f.id(), false, f.sort(), FieldMapView.place(f), f.y() + theirsHigh, f.count() / (double) Math.max(1, f.came()), f.mood(), now);
+    }
+
+    private static void mark(int id, boolean own, Troop.Group sort, double[] at, double y, double left, GroupMood mood, long now) {
+        Vec3 to = new Vec3(at[0], y + OVER, at[1]);
+        Pennant p = pennants.computeIfAbsent(id, k -> new Pennant(own, sort, to));
+        p.go(to, now);
+        p.left = left;
+        p.mood = mood;
+        p.here = true;
+        news.told(id, own, sort, mood, now);
+    }
+
+    static void accept(FieldBlowPayload msg) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        blows.removeIf(b -> b.from == msg.from());
+        blows.add(new Blow(msg.from(), level.getGameTime() + Mth.clamp(msg.in(), 0, 60), msg.step()));
+    }
+
+    /** Whether this screen is up: on a battlefield where the player leads an army. */
+    static boolean on() {
+        var level = Minecraft.getInstance().level;
+        return told != null && ours != null && level != null && FieldLevel.is(level.dimension());
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post e) {
+        var level = Minecraft.getInstance().level;
+        if (level != null && FieldLevel.is(level.dimension())) {
+            blows.removeIf(b -> level.getGameTime() > b.lands + AFTER);
+            return;
+        }
+        if (told == null && ours == null) return;
+        told = null;
+        ours = theirs = null;
+        share = -1;
+        news.clear();
+        pennants.clear();
+        blows.clear();
+    }
+
+    // ---- drawing --------------------------------------------------------------------------------------------------
+
+    @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    public static final class Layers {
+        @SubscribeEvent
+        public static void layers(RegisterGuiLayersEvent e) {
+            e.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "battle"), BattleHud::draw);
+        }
+    }
+
+    @SubscribeEvent
+    public static void putAway(RenderGuiLayerEvent.Pre e) {
+        if (AWAY.contains(e.getName()) && on()) e.setCanceled(true);
+    }
+
+    private static void draw(GuiGraphics g, DeltaTracker dt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!on() || mc.options.hideGui || mc.player == null) return;
+        long now = Util.getMillis();
+        double passed = Math.min(250, now - drawnAt);
+        drawnAt = now;
+        try (Fine f = Fine.open(g)) {
+            pennants(f, now, passed);
+            blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
+            top(f, now, passed);
+            // The order cards take the bottom while they are up.
+            if (BattleOrdersClient.cardsFrom(g.guiWidth()) > 136 * f.unit) you(f, mc);
+        }
+    }
+
+    private static boolean small(Fine f) {
+        return f.w < 400;
+    }
+
+    private static void top(Fine f, long now, double passed) {
+        int wide = small(f) ? 88 : 128;
+        double c = f.w / 2, y = 11, is = told.ours() + told.theirs() == 0 ? 0.5 : told.ours() / (double) (told.ours() + told.theirs());
+        share = share < 0 ? is : share + (is - share) * (1 - Math.exp(-passed / 180));
+        f.bar(9, c - wide / 2.0 - 0.5, y, wide, Fine.US, share, Fine.THEM);
+        f.sprite("pin", c - wide / 2.0 + wide * share - 2.75, y - 1.5, 11, 19);
+        double left = c - wide / 2.0 - Fine.MEDAL - 1, right = c + wide / 2.0 - 1;
+        f.medal(ours, left, y - 6.5, false);
+        f.medal(theirs, right, y - 6.5, true);
+        f.say(Tidepool.title(String.valueOf(told.ours())), left - 3, y - 1, Fine.US_TEXT, 1);
+        f.say(Tidepool.title(String.valueOf(told.theirs())), right + Fine.MEDAL + 5, y - 1, Fine.THEM_TEXT, 0);
+        if (told.horn() > 0) {
+            f.say(Component.literal(Tidepool.tr("battle.news.horn", told.horn())), c, y + 11, Fine.NEWS, 0.5);
+            return;
+        }
+        news.now(now).ifPresent(line -> {
+            long age = news.age(now);
+            f.alpha(Math.min(age / 150.0, (FieldNews.STAYS - age) / 400.0));
+            f.say(Component.literal(words(line)), c, y + 11, Fine.NEWS, 0.5);
+            f.alpha(1);
+        });
+    }
+
+    /** "Their Throwers waver". */
+    private static String words(FieldNews.Line line) {
+        String sort = line.sort().name().toLowerCase(Locale.ROOT);
+        String many = line.sort() == Troop.Group.LINE || line.sort() == Troop.Group.SHOCK ? "one" : "many";
+        return Tidepool.tr("battle.news." + (line.better() ? "holds" : line.mood().name().toLowerCase(Locale.ROOT)) + "." + many,
+                Tidepool.tr("battle.whose." + (line.ours() ? "ours." : "theirs.") + sort));
+    }
+
+    private static void pennants(Fine f, long now, double passed) {
+        pennants.values().removeIf(p -> !p.here && p.alpha <= 0);
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        List<Pennant> seen = new ArrayList<>();
+        List<PennantRows.Mark> marks = new ArrayList<>();
+        double bar = (small(f) ? 88 : 128) / 2.0 + 45;
+        for (Pennant p : pennants.values()) {
+            p.alpha = Mth.clamp(p.alpha + (p.here ? passed : -passed) / FADE, 0, 1);
+            Vec3 off = p.at(now).subtract(camera);
+            double[] at = HelmClient.project(f.g, off);
+            if (at == null) continue;
+            double x = at[0] / f.unit, y = at[1] / f.unit, least = Math.abs(x - f.w / 2) < bar ? 54 : 23;
+            if (x < 7 || x > f.w - 7 || y > f.h - 4 || y < least - 40) continue;
+            seen.add(p);
+            marks.add(new PennantRows.Mark(x, Math.max(y, least), off.length()));
+        }
+        double[] feet = PennantRows.lay(marks, WIDE, HIGH);
+        // The furthest first, so that the nearest lies on top while they slide past each other.
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < feet.length; i++) order.add(i);
+        order.sort((a, b) -> Double.compare(marks.get(b).far(), marks.get(a).far()));
+        for (int i : order) {
+            Pennant p = seen.get(i);
+            p.up += (marks.get(i).y() - feet[i] - p.up) * (1 - Math.exp(-passed / 120));
+            pennant(f, p, marks.get(i).x(), marks.get(i).y() - p.up);
+        }
+        f.alpha(1);
+    }
+
+    private static void pennant(Fine f, Pennant p, double x, double y) {
+        String side = p.ours ? Fine.US : Fine.THEM, state = p.mood == GroupMood.RUNNING ? "_running" : p.mood == GroupMood.WAVERING ? "_waver" : "";
+        f.alpha(p.alpha);
+        f.sprite("pennant_" + side + "_" + p.sort.name().toLowerCase(Locale.ROOT) + state, x - 4.75, y - 18, 19, 31);
+        f.bar(3, x - 5, y - 3, 9, side, p.left);
+    }
+
+    /** White on the side to guard, red and broken on the side to step away from. */
+    private static void blows(Fine f, Minecraft mc, float partial) {
+        for (Blow b : blows) {
+            Entity by = mc.level.getEntity(b.from);
+            if (by == null || !by.isAlive()) continue;
+            Vec3 way = by.getPosition(partial).subtract(mc.player.getPosition(partial));
+            float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+            int turn = Math.floorMod(Math.round(Mth.wrapDegrees(yaw - mc.player.getViewYRot(partial)) / 45) + 2, 8); // 0 is the left, 2 straight ahead
+            f.alpha(1 - (mc.level.getGameTime() + partial - b.lands) / AFTER);
+            f.sprite((b.step ? "step_" : "guard_") + turn, f.w / 2 - 20.5, f.h / 2 - 20.5, 80, 82);
+        }
+        f.alpha(1);
+    }
+
+    private static void you(Fine f, Minecraft mc) {
+        var form = ClientForms.self().orElse(null);
+        if (form == null) return;
+        double y = f.h - 24;
+        f.bar(9, 22, y + 6, 54, Fine.YOU, HudAnim.of("battle:you", mc.player.getHealth() / Math.max(1, mc.player.getMaxHealth())).shown());
+        f.medal(FaceStills.Who.of(form.genome), 6, y, false);
+    }
+}

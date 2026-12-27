@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.ToastAddEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Keeps toasts back while a player is on a battlefield, where they would cover the armies' bars, and shows them afterwards. */
+/** Keeps toasts back while a player is on a battlefield, where they would cover the battle's screen, and shows them afterwards. */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class BattleQuiet {
     private BattleQuiet() {}

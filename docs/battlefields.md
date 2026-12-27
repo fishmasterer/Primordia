@@ -61,7 +61,7 @@ and closed 30 seconds after the last person leaves. At most two are open at once
 `Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
 
 1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind. Someone in mid-air is brought once they land.
-2. **Forming up**, for a minute. A gold line shows the zone and a bar counts down. Whoever steps out is put back, and nobody can be hurt.
+2. **Forming up**, for a minute. A gold line shows the zone and the battle screen counts down (a bar, for those who only look). Whoever steps out is put back, and nobody can be hurt.
 3. **The horn.** Now anyone may go anywhere.
 4. **The edges** have a banner every 16 blocks: blue north, yellow east, red south, green west. More than 30 seconds past them, or 480 blocks from
    the middle, and they have left.
@@ -141,13 +141,30 @@ button opens it, with the orders that need a place added, given where you look.
 
 `FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only on the field, and only at groups their side knows of.
 `core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
-carried out at the horn. `FieldGroupsPayload` tells the leader twice a second how their groups are.
+carried out at the horn. `FieldGroupsPayload` tells the leader twice a second how their groups are, and `FieldSidesPayload` once who fights.
 
 ## Coming and going
 
 Whoever glides, falls or jumps gets three seconds to land, and is then brought all the same: their way back leads to the ground or water below them (`FieldTrip.below`).
 Over lava or nothing they are told to land. Flying in Creative, swimming and riding need no wait. On the field tips stay quiet (`Prompts`), and toasts other than
 danger and the battle's own wait until the player is home (`BattleQuiet`).
+
+## The battle screen
+
+`client/BattleHud`, in the thin style (docs/ui-kit.md). It is up while the player leads an army on a battlefield, and answers who is winning, where the groups are and
+what just happened, with no number to learn but how many stand.
+
+- **One bar** of who still stands, a face and the count at each end. The pin is at your share of everyone standing.
+- **One line of words** under it when a group's mood changes, the gravest first (`core/field/FieldNews`). Before the horn it counts down.
+- **A pennant over each group**, never over a single troop, with its sort and a thin line for how many are left. Yours always show, theirs while any of yours sees them.
+  A gold outline wavers, a grey and ragged one runs. Those that would cover others slide up, the nearest lowest (`core/field/PennantRows`).
+- **Your health** at the bottom left, away while the order cards are up.
+- **A curve by the crosshair** on the side a troop's blow comes from, from the glint until it lands (`FieldBlowPayload`): white to guard. Red, in three pieces, is
+  for blows to step away from, which no troop has yet.
+
+Nerve is told in words only: steady, shaken under 65, wavering under 35, and running once broken (`core/field/GroupMood`). The server picks the word, so the enemy's number
+never leaves it. Minecraft's hotbar, hearts, food and boss bars, the pack column, goal lines and the look card are away meanwhile, and the ability slots show only
+while one is still coming back. It needs no key, so a controller has all of it, and it fits a window of 320 by 240.
 
 ## Room for bodies
 
