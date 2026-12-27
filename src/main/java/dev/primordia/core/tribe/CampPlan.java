@@ -426,7 +426,15 @@ public final class CampPlan {
 
     /** A camp of a people of the sea floor or of the caves (docs/low-tribes.md), in the colour {@code hi}. */
     public static Map<Pos, String> low(dev.primordia.core.dwell.Dwelling home, String hi, int seed, RivalKind kind) {
-        Piece p = home == dev.primordia.core.dwell.Dwelling.WATER ? LowCamp.sea(kind, hi, seed) : LowCamp.cave(kind, hi, seed);
+        return named(home == dev.primordia.core.dwell.Dwelling.WATER ? LowCamp.sea(kind, hi, seed) : LowCamp.cave(kind, hi, seed));
+    }
+
+    /** The Meeting Stones of such a people, round their middle on the ground. */
+    public static Map<Pos, String> stones(dev.primordia.core.dwell.Dwelling home, String hi) {
+        return named(LowCamp.stones(home == dev.primordia.core.dwell.Dwelling.WATER, hi));
+    }
+
+    private static Map<Pos, String> named(Piece p) {
         Map<Pos, String> out = new LinkedHashMap<>();
         for (var e : p.b.entrySet()) out.put(e.getKey(), e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue());
         return out;

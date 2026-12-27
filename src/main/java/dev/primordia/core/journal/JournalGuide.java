@@ -1001,6 +1001,13 @@ public final class JournalGuide {
                     "The villages stay small until a town finds them. Then they grow into cities like any other. You can't set up a Totem right beside one, and you are told if you nest there.",
                     "Two more live out of sight, if your world has room for them: one on the sea floor, one in the caves. Pass near above and you hear their drums, and which way they are.",
                     "The sea tribe's camp lies under one great shell, round a vent whose bubbles you can breathe. The cave tribe lives in a hall with a carved face, at the end of a dug way.")),
+            new Page("meeting_stones", "Meeting Stones", List.of(
+                    "The tribes of the sea floor and the caves come up to trade. Each has a ring of Meeting Stones on dry land near its camp, so you needn't dive or dig to meet them.",
+                    "By day one of the tribe waits in the pool. Right-click it, or the carved stone, to trade. The stone also tells you which way the camp lies. By night nobody comes.",
+                    "The sea can't make fire. Its people want glass, charcoal, iron, bricks and cooked beef, and give an Air Sac, a Kelp Wrap, nautilus shells, prismarine and sea pickles.",
+                    "The caves grow no wood, wool or hide. Their people want string, leather, sticks, wheat and ladders, and give a Glow Jar, amethyst, copper, glow berries and iron.",
+                    "An Air Sac lets you breathe under water for 3 minutes. A Kelp Wrap keeps a body with only gills wet for 3 minutes, and any water wets it again. A Glow Jar lights the Dark round you while you hold it, and you can set it down.",
+                    "What they have to swap is the same for everybody and comes back each day. Nobody trades with a player who struck one of the tribe's people, until they forget it.")),
             new Page("handy", "Handy tools and blocks", List.of(
                     "Use a compass on a sign and it becomes a Way Sign: how far and which way your Nest, Totem and town lie, then rival camps and cities you have met. Use the compass again to bring it up to date.",
                     "Craft a Seam Pick from an iron ingot, a stick and any planet mineral. Tap stone with it to learn where the nearest mineral seam lies within 32 blocks. Hold a map in your other hand to mark it there.",
@@ -1089,7 +1096,7 @@ public final class JournalGuide {
                     new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
-                    new Group("world", "home_finds", "low_finds", "free_peoples", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "camp_rooms"),

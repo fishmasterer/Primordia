@@ -293,6 +293,8 @@ A free tribe that lives on the sea floor, and one that lives in the caves.
   - **Should happen:** A hall of rock with a carved face, rooms in the wall and mushroom huts round a crack of lava.
 - [ ] Walk out by the gate again.
   - **Should happen:** A dug way leads on to a cave.
+- [ ] Press Meeting Stones. By day, right-click who stands in the pool.
+  - **Should happen:** One of the tribe trades with you, and a message says where its camp lies.
 
 ### Wild events
 

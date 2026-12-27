@@ -333,4 +333,38 @@ final class LowCamp {
         h.set(m - 1, 1, m - 1, "barrel[facing=up]");
         p.put(h, cx - m, 0, cz - m, turn);
     }
+
+    // ---- Meeting Stones -----------------------------------------------------------------------------------------------
+
+    /**
+     * The ring on dry land where one of these peoples comes to trade: four gates of stone round a pool one block deep, so
+     * that land folk stand in it and sea folk stay wet, with the Meeting Stone in its middle.
+     */
+    static Piece stones(boolean sea, String hi) {
+        Piece p = new Piece(0, 0);
+        String post = sea ? "prismarine_bricks" : "polished_tuff", over = sea ? "dark_prismarine" : "deepslate_tiles";
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+            double d = Math.hypot(x, z);
+            if (d > 7.6) continue;
+            p.set(x, 0, z, d < 3.6 ? "water" : d < 4.6 ? sea ? "smooth_sandstone" : "polished_deepslate" : CampPlan.h(x, 41, z, 3) < 0.4 ? "gravel" : sea ? "sandstone" : "tuff");
+            if (d < 4.6) p.set(x, -1, z, sea ? "smooth_sandstone" : "clay");
+        }
+        p.set(0, 0, 0, post);
+        p.set(0, 1, 0, "primordia:meeting_stone");
+        for (int turn = 0; turn < 4; turn++) {
+            Piece gate = new Piece(1, 1);
+            for (int s : new int[]{-1, 1}) {
+                pillar(gate, 2 * s, 6, 1, 3, post);
+                gate.set(2 * s, 3, 7, hi + "_wall_banner[facing=south]");
+            }
+            for (int x = -3; x <= 3; x++) gate.set(x, 4, 6, over);
+            pillar(gate, 5, 5, 1, 2, post);
+            gate.set(5, 3, 5, sea ? "sea_lantern" : "shroomlight");
+            for (var e : gate.b.entrySet()) {
+                CampPlan.Pos at = CampPlan.turned(e.getKey(), turn);
+                p.set(at.x(), at.y(), at.z(), CampPlan.turn(e.getValue(), turn));
+            }
+        }
+        return p;
+    }
 }

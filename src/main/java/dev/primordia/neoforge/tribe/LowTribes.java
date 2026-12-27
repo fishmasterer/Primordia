@@ -122,7 +122,9 @@ public final class LowTribes {
             RivalRules.Spot s = LowTribeRules.spot(r.seed(), r.dwelling(), n, spawn.getX(), spawn.getZ());
             if (NetherCamps.taken(server, r, s.x(), s.z()) || floor(level, r.dwelling(), s.x(), s.z()).isEmpty()) continue;
             searches.get().put(r.id(), new Search(n + 1, 0));
-            return r.movedTo(s.x(), s.z());
+            RivalTribe there = r.movedTo(s.x(), s.z());
+            MeetingStones.moved(server, there);
+            return there;
         }
         searches.get().put(r.id(), n < last ? new Search(n, 0) : new Search(0, now + EarlyPeoplesRules.CHIEF_BACK_TICKS));
         return r;
@@ -218,6 +220,13 @@ public final class LowTribes {
             RivalSavedData.get(level.getServer()).put(built);
             return built;
         });
+    }
+
+    /** For tests: a tribe of this home whose camp is said to lie at {@code at}, with nothing built. */
+    public static RivalTribe forTestsTribe(ServerLevel level, Dwelling home, BlockPos at, long seed) {
+        RivalTribe r = create(level, home, seed, new RivalRules.Spot(at.getX(), at.getZ()), at.getY()).orElseThrow();
+        RivalSavedData.get(level.getServer()).put(r);
+        return r;
     }
 
     /** For tests: the blocks this tribe's camp is made of, by where they stand. */
