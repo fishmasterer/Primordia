@@ -1,0 +1,99 @@
+{
+    DataVersion: 4,
+    peoples: {
+        "primordia:galaxy/18/0": {
+            allies: [],
+            bonds: [],
+            camps: [],
+            cities: {
+                calm: 0,
+                cities: [
+                    {
+                        book: {
+                            tribute: {
+                                "town:b7d3e3b7-2bf7-47ee-bd73-0759f77f1ea5": {
+                                    left: 2147483647,
+                                    paid: 0L
+                                }
+                            }
+                        },
+                        engines: 4,
+                        founder: 0,
+                        garrison: 12,
+                        index: 0,
+                        memories: {
+                            "town:b7d3e3b7-2bf7-47ee-bd73-0759f77f1ea5": [
+                                {
+                                    by: "",
+                                    day: 0L,
+                                    kind: "from_sky",
+                                    times: 1,
+                                    value: 10.0d
+                                }
+                            ]
+                        },
+                        name: "Huleez",
+                        nation: 0,
+                        rows: -1,
+                        seen: [],
+                        size: "CITY",
+                        wall: 100,
+                        wealth: 22,
+                        x: 294,
+                        y: 57,
+                        z: -90
+                    },
+                    {
+                        book: {
+                            ruin: 1b
+                        },
+                        engines: 0,
+                        founder: 0,
+                        garrison: 0,
+                        index: 1,
+                        memories: {},
+                        name: "Roo",
+                        nation: 0,
+                        rows: -1,
+                        seen: [],
+                        size: "TOWN",
+                        wall: 0,
+                        wealth: 0,
+                        x: 461,
+                        y: 68,
+                        z: -513
+                    }
+                ],
+                marches: [],
+                nations: [
+                    {
+                        colour: "purple",
+                        index: 0,
+                        trait: "DEVOUT"
+                    }
+                ],
+                pacts: [],
+                program: {
+                    dawns: 0,
+                    stage: "SPACE"
+                },
+                united: 0
+            },
+            day: 0L,
+            planet: "primordia:galaxy/18/0",
+            seed: -5278393320438352663L,
+            uplift: {
+                away: 0,
+                camp: -1,
+                city: -1,
+                dawns: 0,
+                done: 0b,
+                lapsed: "",
+                team: "",
+                x: 0,
+                y: 0,
+                z: 0
+            }
+        }
+    }
+}

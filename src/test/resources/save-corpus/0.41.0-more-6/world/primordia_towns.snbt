@@ -1,0 +1,58 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 0b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "house",
+            Level: 1,
+            Order: [I; 427948563, 1050559908, -1504155294, -1655046361],
+            Quarter: "SOUTH_EAST",
+            Repairing: 1b,
+            Town: [I; 1520141634, -1345107036, -1407557653, -1200414522]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: 0L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 30,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; 1520141634, -1345107036, -1407557653, -1200414522],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758852],
+            Id: [I; 146557565, -610253586, -1327757217, -1905513143],
+            Leader: [I; 173452044, -851882653, -1257702570, 1679275517],
+            Level: 0,
+            Name: "Bedwick",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758930],
+            Id: [I; 1520141634, -1345107036, -1407557653, -1200414522],
+            Leader: [I; 1716160146, 2024816996, -2097607341, -1413970956],
+            Level: 0,
+            Name: "Moveley",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}
