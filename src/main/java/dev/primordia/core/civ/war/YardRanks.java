@@ -20,7 +20,7 @@ public final class YardRanks {
     /** Bodies larger than this are drawn this large, in blocks, so that a few giants don't fill the yard. */
     public static final double LARGEST = 2;
     /** Half the way left open between the two sides, the room between blocks, and how far before and behind the middle the two rows are. */
-    private static final double WAY = 1.5, ROOM = 1, FRONT = 2.4, BACK = -2.2;
+    static final double WAY = 1.5, ROOM = 1, FRONT = 2.4, BACK = -2.2;
 
     /** One kind of troop: who, how many there are, and how large one is, in blocks. */
     public record Kind(String id, int count, double size) {}
@@ -31,9 +31,9 @@ public final class YardRanks {
     /** How many bodies stand for so many troops. */
     public static int bodies(int count, double size) { return Math.min(count, size > 1.5 ? 6 : BODIES); }
 
-    private static double apart(double size) { return 0.5 + 0.6 * Math.clamp(size, 0.8, LARGEST); }
+    static double apart(double size) { return 0.5 + 0.6 * Math.clamp(size, 0.8, LARGEST); }
 
-    private static double behind(double size) { return 0.8 + 0.85 * Math.clamp(size, 0.8, LARGEST); }
+    static double behind(double size) { return 0.8 + 0.85 * Math.clamp(size, 0.8, LARGEST); }
 
     private static int across(int bodies) { return bodies < 4 ? bodies : (bodies + 1) / 2; }
 
