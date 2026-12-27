@@ -11,6 +11,7 @@ import dev.primordia.core.tidepool.NewGeneration;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.SwimToLand;
 import dev.primordia.core.tidepool.TidePoolRules;
+import dev.primordia.core.tidepool.WayOut;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
@@ -447,27 +448,20 @@ public final class TidePool {
             washBack(p);
             return;
         }
-        if (!wet && TidePoolRules.fullSize(d.growth())) {
-            // Full grown: crawling ashore ends the stage for good, so it takes a deliberate choice (holding sneak on
-            // solid land in the pool's world), never a boat ride, a lily pad or an ice floe.
-            if (canCrawlOutHere(p)) {
-                dev.primordia.neoforge.progress.Prompts.ashore(p, true);
-                if (d.ashore() == 0) p.displayClientMessage(Notify.text("tidepool.tide_pool.full_grown_hold").append(Keys.sneak()).append(" on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
-                int t = p.isShiftKeyDown() ? d.ashore() + 1 : Math.max(1, d.ashore());
-                set(p, d.withAshore(t));
-                if (p.isShiftKeyDown() && t == 2) Notify.bar(p, Notify.Tone.NEWS, "tidepool.tide_pool.crawling_ashore");
-                if (t >= ASHORE_TICKS) {
-                    crawlAshore(p);
-                    return;
-                }
-            } else {
-                dev.primordia.neoforge.progress.Prompts.ashore(p, false);
-                if (d.ashore() != 0) set(p, d.withAshore(0));
+        // Full grown: leaving ends the stage for good, so it takes a deliberate choice (holding sneak where a way out
+        // is), never a boat ride, a lily pad or an ice floe.
+        WayOut way = TidePoolRules.fullSize(d.growth()) ? wayOut(p) : null;
+        dev.primordia.neoforge.progress.Prompts.ashore(p, way == WayOut.SHORE);
+        if (way != null) {
+            if (d.ashore() == 0) p.displayClientMessage(Notify.text("tidepool.way_out." + way.id() + ".hold", Keys.sneak()).withStyle(ChatFormatting.AQUA), true);
+            int t = p.isShiftKeyDown() ? d.ashore() + 1 : Math.max(1, way == WayOut.SEA ? 1 : d.ashore());
+            set(p, d.withAshore(t));
+            if (p.isShiftKeyDown() && t == 2) Notify.bar(p, Notify.Tone.NEWS, "tidepool.way_out." + way.id() + ".going");
+            if (t >= ASHORE_TICKS) {
+                leave(p, way);
+                return;
             }
-        } else {
-            dev.primordia.neoforge.progress.Prompts.ashore(p, false);
-            if (d.ashore() != 0) set(p, data(p).withAshore(0));
-        }
+        } else if (d.ashore() != 0) set(p, data(p).withAshore(0));
         if (p.tickCount % 5 == 0) {
             // Fins push hard in water and flop on land.
             if (p.isInWater()) {
@@ -626,12 +620,40 @@ public final class TidePool {
         return inWater(p) && waterAround(p.level(), p.blockPosition()) >= TidePoolRules.DEEP_WATER;
     }
 
+    /** The way out a full-grown Spawnling is at, or null: dry ground, the floor of a cave, or the seabed past the drop-off. */
+    @org.jetbrains.annotations.Nullable
+    public static WayOut wayOut(ServerPlayer p) {
+        BlockPos at = p.blockPosition();
+        if (!p.level().getFluidState(at).isEmpty() || p.isInWaterOrBubble()) return p.onGround() && inOwnWorld(p) && pastTheDropOff(p.level(), at) ? WayOut.SEA : null;
+        if (!canCrawlOutHere(p)) return null;
+        return dev.primordia.neoforge.nest.NestPlaces.at(p.serverLevel(), at) == dev.primordia.core.dwell.Dwelling.UNDERGROUND ? WayOut.SINK : WayOut.SHORE;
+    }
+
+    /** Whether this is the floor of water deep enough to be the open sea, not a shaft: it is as deep a few blocks off to every side but one. */
+    private static boolean pastTheDropOff(Level level, BlockPos at) {
+        int deep = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (seaOver(level, at.relative(d, 4).above(2))) deep++;
+        return deep >= 3 && seaOver(level, at);
+    }
+
+    private static boolean seaOver(Level level, BlockPos at) {
+        int over = at.getY();
+        BlockPos.MutableBlockPos m = at.mutable();
+        while (m.getY() - over < WayOut.DROP_OFF - 2 && level.getFluidState(m).is(FluidTags.WATER)) m.move(net.minecraft.core.Direction.UP);
+        return m.getY() - over >= WayOut.DROP_OFF - 2;
+    }
+
+    /** In the pool's own world. */
+    private static boolean inOwnWorld(ServerPlayer p) {
+        return data(p).pool().map(g -> g.dimension() == p.level().dimension()).orElse(p.level().dimension() == Level.OVERWORLD);
+    }
+
     /** Solid, real land: standing on it, not riding, not on a lily pad or ice, and in the pool's own world. */
     static boolean canCrawlOutHere(ServerPlayer p) {
         if (p.isPassenger() || !p.onGround()) return false;
         var below = p.level().getBlockState(p.getOnPos());
         if (below.is(net.minecraft.world.level.block.Blocks.LILY_PAD) || below.is(net.minecraft.tags.BlockTags.ICE)) return false;
-        return data(p).pool().map(g -> g.dimension() == p.level().dimension()).orElse(p.level().dimension() == Level.OVERWORLD);
+        return inOwnWorld(p);
     }
 
     /**
@@ -658,19 +680,22 @@ public final class TidePool {
      * ({@link SwimToLand}), which is also the species' founder body from now on; the parts that adds are unlocked;
      * it earns the crawl-out DNA; the Tide Pool is recorded as finished and the creature stage begins.
      */
-    public static boolean crawlAshore(ServerPlayer p) {
+    public static boolean crawlAshore(ServerPlayer p) { return leave(p, WayOut.SHORE); }
+
+    /** Leaving by any of the ways out, each with a body of its own ({@link WayOut}), the species born to where it leads. */
+    public static boolean leave(ServerPlayer p, WayOut way) {
         if (!isSpawnling(p) || !TidePoolRules.fullSize(data(p).growth())) return false;
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ASHORE);
-        if (data(p).newGeneration()) return grownUp(p);
+        if (data(p).newGeneration()) return grownUp(p, way);
         PlayerForm form = Forms.get(p);
         Genome swim = form.genome().orElseThrow();
         SpawnlingData d = data(p);
-        Genome land = SwimToLand.convert(swim, d.food(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        Genome land = way.body(swim, d.food(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
         dev.primordia.neoforge.progress.Progression.giveDna(p, TidePoolRules.CRAWL_OUT_DNA, DNA_ASHORE);
         EvolutionData ev = Evolution.get(p);
         for (String part : SwimToLand.partsAdded(swim, land)) ev = ev.unlock(part);
         Evolution.set(p, ev);
-        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), Optional.of(land), form.born()));
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), Optional.of(land), way.born));
         dev.primordia.neoforge.stage.Lineage.tidePoolDone(p, d.food()); // the Tide Pool's mark, before the food log goes
         set(p, SpawnlingData.NONE);
         Stages.completeCurrent(p); // tide pool finished: on to the creature stage
@@ -682,9 +707,10 @@ public final class TidePool {
         Forms.sync(p);
         syncProgress(p);
         afterBreath(p, () -> {
-            Notify.event(p, "tidepool", "tidepool.tide_pool.crawled_ashore_as_visit", dietWord(land));
+            Notify.event(p, "tidepool", way == WayOut.SHORE ? "tidepool.tide_pool.crawled_ashore_as_visit" : "tidepool.way_out." + way.id() + ".done", dietWord(land));
             // What the sea gave the land body, spelled out (cell-stage research, point 3: carry-over nobody sees doesn't count).
-            dev.primordia.neoforge.util.Notify.news(p, Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
+            if (way == WayOut.SEA) dev.primordia.neoforge.util.Notify.news(p, Notify.text("tidepool.way_out.sea.kept").withStyle(ChatFormatting.GRAY));
+            else dev.primordia.neoforge.util.Notify.news(p, Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
         });
         return true;
     }
@@ -692,18 +718,18 @@ public final class TidePool {
     /**
      * A new generation at full size crawls ashore into its parent's body ({@link NewGeneration#grownUp}). It earns the
      * crawl-out DNA; the species' founder and records are left alone, and the player returns to the creature stage
-     * with everything they had there.
+     * with everything they had there. A way out other than the last one changes the element the species is born to.
      */
-    private static boolean grownUp(ServerPlayer p) {
+    private static boolean grownUp(ServerPlayer p, WayOut way) {
         PlayerForm form = Forms.get(p);
         SpawnlingData d = data(p);
         Genome parent = d.parent().orElseThrow();
-        Genome land = NewGeneration.grownUp(parent, form.genome().orElseThrow(), d.food(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        Genome land = way.fit(NewGeneration.grownUp(parent, form.genome().orElseThrow(), d.food(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE), d.food(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
         dev.primordia.neoforge.progress.Progression.giveDna(p, TidePoolRules.CRAWL_OUT_DNA, DNA_ASHORE);
         EvolutionData ev = Evolution.get(p);
         for (String part : SwimToLand.partsAdded(parent, land)) ev = ev.unlock(part);
         Evolution.set(p, ev);
-        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), form.founderGenome(), form.born()));
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), form.founderGenome(), way.born));
         set(p, SpawnlingData.NONE);
         Stages.completeCurrent(p); // the Tide Pool is already finished: this only moves them back to their land stage
         Stages.restoreFurthest(p); // a Starseed generation finished far more than the creature stage
@@ -712,8 +738,8 @@ public final class TidePool {
         p.refreshDimensions();
         Forms.sync(p);
         syncProgress(p);
-        boolean newMouth = !SwimToLand.partsAdded(parent, land).isEmpty();
-        afterBreath(p, () -> Notify.event(p, "tidepool", "tidepool.tide_pool.generation_crawled_ashore_in", land.generation(), (newMouth ? ", now a " + dietWord(land) + "." : ".")));
+        boolean newMouth = SwimToLand.partsAdded(parent, land).stream().anyMatch(id -> id.startsWith("primordia:mouth_"));
+        afterBreath(p, () -> Notify.event(p, "tidepool", way == WayOut.SHORE ? "tidepool.tide_pool.generation_crawled_ashore_in" : "tidepool.way_out." + way.id() + ".generation", land.generation(), (newMouth ? ", now a " + dietWord(land) + "." : ".")));
         return true;
     }
 
