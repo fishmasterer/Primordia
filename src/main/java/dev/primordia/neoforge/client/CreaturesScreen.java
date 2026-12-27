@@ -234,6 +234,7 @@ public class CreaturesScreen extends Screen {
         w = Fine.from(width);
         h = Fine.from(height);
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         pages.clear();
         if (NestFrame.town()) {
             pages.add(addRenderableWidget(FinePress.word("\u2039 " + Tidepool.tr("town.back"), () -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.OVERVIEW))));
@@ -464,6 +465,7 @@ public class CreaturesScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         layout();
         Row r = picked();
         if (r != null && r.genome().isPresent()) onStage(g, r.genome().get());

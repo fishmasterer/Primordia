@@ -73,11 +73,13 @@ public final class NestYard {
     int watched;
     /** Residents the last meal didn't reach. */
     final Set<UUID> unfed = new HashSet<>();
+    /** Residents that can't see to work in a Den with no light ({@code NestPlace.speed}), when it was last loaded. */
+    final Set<UUID> dim = new HashSet<>();
     /** Residents that moulted into the store at the last dawn, so a brush gets nothing more from them that day ({@link Moults}). */
     final Set<UUID> moulted = new HashSet<>();
     /** What came in since the last dawn, and what the last dawn's tally was: item id (or {@link #FOOD}) to count. */
     final Map<String, Integer> brought = new LinkedHashMap<>(), morning = new LinkedHashMap<>();
-    /** Straw Beds in the ground when it was last loaded. */
+    /** Beds in the ground when it was last loaded. */
     int beds;
     /** All needs were met at the last dawn: residents work faster today ({@code NestNeeds}). */
     boolean thriving;
@@ -162,6 +164,9 @@ public final class NestYard {
         ListTag shed = new ListTag();
         for (UUID id : moulted) shed.add(NbtUtils.createUUID(id));
         if (!shed.isEmpty()) t.put("Moulted", shed);
+        ListTag blind = new ListTag();
+        for (UUID id : dim) blind.add(NbtUtils.createUUID(id));
+        if (!blind.isEmpty()) t.put("Dim", blind);
         if (!brought.isEmpty()) t.put("Brought", counts(brought));
         if (!morning.isEmpty()) t.put("Morning", counts(morning));
         if (owed) t.putBoolean("Owed", true);
@@ -206,6 +211,7 @@ public final class NestYard {
         y.watched = t.getInt("Watched");
         for (Tag id : t.getList("Unfed", Tag.TAG_INT_ARRAY)) y.unfed.add(NbtUtils.loadUUID(id));
         for (Tag id : t.getList("Moulted", Tag.TAG_INT_ARRAY)) y.moulted.add(NbtUtils.loadUUID(id));
+        for (Tag id : t.getList("Dim", Tag.TAG_INT_ARRAY)) y.dim.add(NbtUtils.loadUUID(id));
         y.brought.putAll(counts(t.getCompound("Brought")));
         y.morning.putAll(counts(t.getCompound("Morning")));
         y.owed = t.getBoolean("Owed");

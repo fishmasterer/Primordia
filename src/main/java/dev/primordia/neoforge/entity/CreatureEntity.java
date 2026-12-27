@@ -726,7 +726,21 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     /** At home in the water, wild or owned: it swims freely, never drowns and doesn't stroll ashore by itself. */
-    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER; }
+    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER || reefHome; }
+
+    /** Lives at a Reef Nest and breathes there, wherever it was born: it swims like one born to the water. Never saved: its Nest says so. */
+    private boolean reefHome;
+
+    /** Its Nest says whether it stands on the seabed ({@link NestKeeping#check}). */
+    void setReefHome(boolean reef) {
+        boolean now = reef && elements.breathesInWater();
+        if (now == reefHome) return;
+        reefHome = now;
+        applyMoveMode();
+    }
+
+    /** A wild wader, or one that was. */
+    boolean wades() { return wildMark != null && wildMark.amphibious; }
 
     /** Wild waders and everything at home in the water move on land and in water in one, the way an axolotl or frog does. */
     public boolean isAmphibious() { return livesInWater() || wildMark != null && wildMark.amphibious; }
@@ -2586,6 +2600,7 @@ public class CreatureEntity extends TamableAnimal {
             NestKeeping.leave(this, keptAt);
             if (!level().isClientSide) dev.primordia.neoforge.tribe.Pens.forget(this); // out of a Pen too, if it was in one
             keptAt = null;
+            setReefHome(false);
             clearRestriction();
             if (groupOwner == null) { // its Nest's work stays at the Nest; its role goes with it
                 work.dropCarried(this);
