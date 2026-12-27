@@ -267,7 +267,7 @@ public final class RivalCities {
         for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim) && !c.id().equals(self)) cities.add(new int[]{c.x(), c.z()});
         for (Town t : TownSavedData.get(server).all()) if (t.hall().dim().equals(dim)) halls.add(new int[]{t.hall().x(), t.hall().z()});
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) camps.add(new int[]{r.camp().x(), r.camp().z()});
-        if (!RivalCityRules.spaced(x, z, cities, halls, camps)) return false;
+        if (!RivalCityRules.spaced(x, z, cities, halls, camps) || dev.primordia.neoforge.tribe.Villages.near(server, dim, x, z)) return false;
         for (var t : dev.primordia.neoforge.tribe.TribeSavedData.get(server).all())
             if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < TOTEM_BUFFER + dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()) return false;
         Holder<Biome> biome = level.getBiome(new BlockPos(x, 64, z));
@@ -332,7 +332,7 @@ public final class RivalCities {
     }
 
     /** The goods a biome gives, which its city never wants and may sell. */
-    static List<String> local(Holder<Biome> b) {
+    public static List<String> local(Holder<Biome> b) {
         List<String> out = new ArrayList<>();
         if (b.is(BiomeTags.IS_FOREST) || b.is(BiomeTags.IS_TAIGA) || b.is(BiomeTags.IS_JUNGLE)) out.addAll(List.of("minecraft:oak_log", "minecraft:spruce_log"));
         if (b.is(BiomeTags.IS_BEACH) || b.is(BiomeTags.HAS_DESERT_PYRAMID) || b.is(BiomeTags.IS_BADLANDS)) out.addAll(List.of("minecraft:sand", "minecraft:clay_ball"));
@@ -391,7 +391,7 @@ public final class RivalCities {
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
             boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
-            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn), today - c.lastDay());
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 List<String> local = landGoods(server, c);
                 long seed = c.id().getMostSignificantBits();
@@ -403,6 +403,7 @@ public final class RivalCities {
             dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
         }
         Markets.newDay(server);
+        dev.primordia.neoforge.tribe.Villages.newDay(server);
         TownSavedData towns = TownSavedData.get(server);
         for (Town t : towns.all()) {
             TradeRoutes.crews(server, t);

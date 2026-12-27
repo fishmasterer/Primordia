@@ -161,7 +161,13 @@ public final class RivalChiefScreen {
         boolean deals = !won && Rivals.mayDeal(p, r);
         List<Component> notes = new ArrayList<>();
         for (String m : more) notes.add(Component.literal("\u201C" + m + "\u201D"));
+        dev.primordia.core.civ.rival.RivalCity city = Villages.city(p.server, r.id()).orElse(null);
         if (won) notes.add(Component.literal("The " + r.name() + " follow your tribe."));
+        else if (city != null) {
+            notes.add(Notify.text("tribe.villages.answers_to", r.name(), city.name()).withStyle(ChatFormatting.GRAY));
+            notes.add(Villages.gives(r) ? Notify.text("tribe.villages.brings", Villages.good(p.server, r.id()).map(dev.primordia.neoforge.civ.rival.RivalCityWorld::itemName).orElse("")).withStyle(ChatFormatting.GRAY)
+                    : Notify.text("tribe.villages.nothing").withStyle(ChatFormatting.GRAY));
+        }
         else {
             notes.add(Component.literal("The " + r.name() + " are " + mood.name().toLowerCase(Locale.ROOT) + " towards you.").withStyle(ChatFormatting.GRAY));
             if (deals) notes.add(Component.literal("Gifts it will still take today: " + Rivals.giftsLeft(p.server, r) + ".").withStyle(ChatFormatting.GRAY));
@@ -174,7 +180,7 @@ public final class RivalChiefScreen {
         acts.add(act(WHO, "Who are you?", "Ask about its tribe.", talks ? null : quiet));
         boolean town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).isPresent();
         if (town) acts.add(act(RECRUITS, Notify.text("civ.recruits.ask").getString(), Notify.text("civ.recruits.ask.tribe", r.name()).getString(), talks ? null : quiet));
-        if (!won) {
+        if (!won && city == null) { // a city's tribe is dealt with through its city
             acts.add(act(WANT, "What you want?", "What it wants carried today, and the songs it listens to.", talks ? null : quiet));
             boolean food = held.get(DataComponents.FOOD) != null;
             acts.add(act(GIFT, "Give food", "Hand over one " + held.getHoverName().getString() + ". Gift Bundles go on its Totem.",

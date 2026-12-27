@@ -663,7 +663,7 @@ public final class Roamers {
 
     /** Robbers by the road from one city to another: of the nearest free tribe, or outcasts of the city itself. */
     private static Optional<Roamer> band(MinecraftServer server, RivalCity c, RivalCity to, double x, double z, long now) {
-        Optional<RivalTribe> tribe = RivalSavedData.get(server).free().stream().filter(t -> t.camp().dim().equals(c.dim()) && Math.hypot(t.camp().x() - x, t.camp().z() - z) <= RoamRules.REACH)
+        Optional<RivalTribe> tribe = dev.primordia.neoforge.tribe.Villages.onTheirOwn(server).stream().filter(t -> t.camp().dim().equals(c.dim()) && Math.hypot(t.camp().x() - x, t.camp().z() - z) <= RoamRules.REACH)
                 .min(Comparator.comparingDouble(t -> Math.hypot(t.camp().x() - x, t.camp().z() - z)));
         UUID species = tribe.map(RivalTribe::species).orElse(c.species());
         if (SpeciesRegistry.get(server).find(species).isEmpty()) return Optional.empty();

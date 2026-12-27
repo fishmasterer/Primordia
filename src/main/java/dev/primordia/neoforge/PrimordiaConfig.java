@@ -23,7 +23,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.BooleanValue RIVALS;
-    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, START_VALLEY;
+    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, VILLAGES, START_VALLEY;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
@@ -134,6 +134,9 @@ public final class PrimordiaConfig {
         EARLY_PEOPLES = b.comment("A world starts with a few peoples of its own: three small tribes and a civilization of two villages, which keep",
                 "to themselves until a player's tribe or town settles near them. Placed once, when the server starts, and only on land nobody has explored. Off: none are placed. Needs rivals.")
                 .define("earlyPeoples", true);
+        VILLAGES = b.comment("Each rival city has two or three tribes of its own round it, which feed it, send it goods and give it recruits, and go with it",
+                "when it changes hands. Placed only on land nobody has explored. Off: no more are placed, and cities feed themselves. Needs rivals.")
+                .define("villages", true);
         START_VALLEY = b.comment("A new world begins on a ledge over a valley: water, great bones, a herd and a path down, a little before dawn.",
                 "Read once, when a world is made. Off: a new world begins where the game puts it.").define("startValley", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")

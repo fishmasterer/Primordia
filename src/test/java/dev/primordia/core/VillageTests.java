@@ -1,0 +1,88 @@
+package dev.primordia.core;
+
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.VillageRules;
+import dev.primordia.core.sim.Resource;
+import java.util.List;
+import java.util.UUID;
+
+/** The tribes that belong to a city ({@link VillageRules}): part of {@code ./gradlew civTests}. */
+final class VillageTests {
+    private VillageTests() {}
+
+    private static void check(String name, boolean ok) {
+        CivTests.check("tribes of a city: " + name, ok);
+    }
+
+    static void run() {
+        int all = 0;
+        int[] quota = RivalCityRules.quota(RivalCityRules.count(1));
+        for (int b = 0; b < quota.length; b++) all += quota[b] * VillageRules.count(RivalCityRules.BANDS.get(b).level());
+        check("the 7 cities round a first town have 16", all == 16);
+        spots();
+        food();
+        days();
+    }
+
+    private static void spots() {
+        List<int[]> none = List.of();
+        boolean ring = true, sides = true;
+        for (long seed = 1; seed < 60; seed++) {
+            for (int n = 0; n < VillageRules.TRIES; n++) for (int place = 0; place < 3; place++) {
+                int[] at = VillageRules.spot(seed * 7919, place, 3, n, 1000, -400);
+                ring &= VillageRules.fits(at[0], at[1], 1000, -400, List.of(new int[]{1000, -400}), none, none, none);
+            }
+            int[] a = VillageRules.spot(seed, 0, 2, 0, 0, 0), b = VillageRules.spot(seed, 1, 2, 0, 0, 0);
+            sides &= Math.hypot(a[0] - b[0], a[1] - b[1]) >= 2 * VillageRules.FROM;
+        }
+        check("every spot is 120 to 220 blocks from the city", ring);
+        check("the first spots of two lie on opposite sides", sides);
+        check("one belongs to the nearest city", !VillageRules.fits(200, 0, 0, 0, List.of(new int[]{0, 0}, new int[]{300, 0}), none, none, none)
+                && VillageRules.fits(140, 0, 0, 0, List.of(new int[]{0, 0}, new int[]{300, 0}), none, none, none));
+        check("and keeps away from camps, Halls and Totems", !VillageRules.fits(150, 0, 0, 0, none, List.of(new int[]{250, 0}), none, none)
+                && !VillageRules.fits(150, 0, 0, 0, none, none, List.of(new int[]{400, 0}), none) && !VillageRules.fits(150, 0, 0, 0, none, none, none, List.of(new int[]{540, 0}))
+                && VillageRules.fits(150, 0, 0, 0, none, List.of(new int[]{271, 0}), List.of(new int[]{407, 0}), List.of(new int[]{551, 0})));
+    }
+
+    private static RivalCity city() {
+        RivalCityRules.Start s = RivalCityRules.start(2);
+        return new RivalCity(new UUID(1, 2), "Test", new UUID(3, 4), 0, RivalTrait.DEVOUT, "minecraft:overworld", 0, 64, 0, 2, 2, s.citizens(), s.buildings(), s.stock(), 0, -1,
+                List.of(), "minecraft:wheat", 0, 0, true);
+    }
+
+    private static void food() {
+        RivalCity c = city();
+        long eats = RivalCityRules.upkeep(c);
+        check("a city with all its tribes gets what it always got", RivalCityRules.income(c).equals(RivalCityRules.income(c, 1)) && RivalCityRules.income(c).get(Resource.FOOD) == (long) Math.ceil(eats * 1.1));
+        check("with one of two it gets three quarters of what it eats, with neither two fifths",
+                RivalCityRules.income(c, VillageRules.share(2, 2, 1)).get(Resource.FOOD) == Math.ceil(eats * 0.75) && RivalCityRules.income(c, VillageRules.share(2, 2, 0)).get(Resource.FOOD) == Math.ceil(eats * 0.4));
+        check("a place with no land for a tribe is made up for", VillageRules.share(2, 0, 0) == 1 && VillageRules.share(0, 0, 0) == 1 && VillageRules.share(2, 1, 0) == 0.5);
+        int[] lasts = new int[2];
+        for (int gives = 0; gives < 2; gives++) {
+            RivalCity now = c;
+            while (now.citizens() == c.citizens() && lasts[gives] < 100) now = RivalCityRules.day(now, ++lasts[gives], false, VillageRules.share(2, 2, gives)).city();
+        }
+        check("its 3 days of stores last 6 days with neither and 13 with one: " + lasts[0] + ", " + lasts[1], lasts[0] == 6 && lasts[1] == 13);
+    }
+
+    private static void days() {
+        int grown = 0, members = 4;
+        for (long d = 0; d < 60; d++) if (VillageRules.grows(members, members, 77, d)) {
+            members++;
+            grown++;
+        }
+        check("one grows every 3 days up to 12", members == VillageRules.MOST && grown == 8 && !VillageRules.grows(3, 4, 77, 0) && !VillageRules.grows(3, 4, 77, 1) && !VillageRules.grows(3, 4, 77, 2));
+        check("half its people and a Totem are enough to give", VillageRules.gives(true, 3, 6) && !VillageRules.gives(true, 2, 6) && !VillageRules.gives(false, 6, 6));
+        check("a cart comes every 2 days", !VillageRules.cartDue(5, 6) && VillageRules.cartDue(5, 7));
+        boolean sizes = true;
+        for (long s = 0; s < 5000; s += 37) for (int level : new int[]{1, 2, 4}) sizes &= VillageRules.size(level, s) >= 4 && VillageRules.size(level, s) <= 8;
+        check("they start with 4 to 8", sizes);
+
+        UUID city = new UUID(9, 9), tribe = new UUID(8, 8);
+        VillageRules.State s = VillageRules.State.NONE.settled(city, 2, List.of(new VillageRules.Village(tribe, city, "minecraft:wheat", 1)));
+        check("a tribe is found by its city and by itself", s.in(city).size() == 1 && s.of(tribe).orElseThrow().city().equals(city) && s.with(s.of(tribe).get().cartedOn(5)).of(tribe).get().carted() == 5);
+        check("a city that is gone lets its tribes go", s.without(city).equals(VillageRules.State.NONE));
+    }
+}

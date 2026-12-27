@@ -77,7 +77,8 @@ public final class CitySheets {
     static List<Shown> rows(MinecraftServer server, Town t, RivalCity c, CityStanding s, long online, long today) {
         // A sleeping city's day does nothing, and the calm of a grand act holds it still.
         boolean still = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id());
-        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1);
+        double tribes = dev.primordia.neoforge.tribe.Villages.share(server, c.id());
+        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, false, tribes);
         RivalCity next = step.city();
         List<Shown> out = new ArrayList<>();
 
@@ -89,8 +90,12 @@ public final class CitySheets {
         long food = c.amount(Resource.FOOD), then = next.amount(Resource.FOOD);
         List<Cause> stores = new ArrayList<>();
         if (!still) {
-            long in = RivalCityRules.income(c).getOrDefault(Resource.FOOD, 0L), eat = RivalCityRules.upkeep(c);
-            stores.add(Cause.of("city.food.fields", in));
+            long in = RivalCityRules.income(c, tribes).getOrDefault(Resource.FOOD, 0L), eat = RivalCityRules.upkeep(c);
+            // What its own land gives, and what its tribes bring on top; one with no tribes at all has fields enough of its own.
+            int villages = dev.primordia.neoforge.tribe.Villages.of(server, c.id()).size();
+            long fields = villages == 0 ? in : Math.min(in, RivalCityRules.income(c, dev.primordia.neoforge.tribe.Villages.own(server, c.id())).getOrDefault(Resource.FOOD, 0L));
+            stores.add(Cause.of("city.food.fields", fields));
+            if (villages > 0) stores.add(Cause.of("city.food.tribes", in - fields));
             stores.add(Cause.of("food.people", -eat, c.citizens()));
             long rest = then - food - in + eat;
             if (rest != 0) stores.add(Cause.of(rest < 0 ? "city.food.full" : "city.food.short", rest));
