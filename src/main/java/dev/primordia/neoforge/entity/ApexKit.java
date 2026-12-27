@@ -52,6 +52,7 @@ public final class ApexKit {
     private final GloamjawMoves gloamjaw;
     private final HighwingMoves highwing;
     private final KeeperMoves keeper;
+    private final DunestingMoves dunesting;
 
     ApexKit(CreatureEntity boss) {
         this.boss = boss;
@@ -65,6 +66,7 @@ public final class ApexKit {
         gloamjaw = new GloamjawMoves(boss);
         highwing = new HighwingMoves(boss);
         keeper = new KeeperMoves(boss);
+        dunesting = new DunestingMoves(boss);
     }
 
     /** Runs the strike of {@code k} if that is one of these. */
@@ -85,7 +87,8 @@ public final class ApexKit {
             }
             default -> {
                 return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k) || stillwarden.strikes(k) || undertow.strikes(k)
-                        || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k);
+                        || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k)
+                        || dunesting.strikes(k);
             }
         }
         return true;
@@ -110,6 +113,7 @@ public final class ApexKit {
         gloamjaw.tick(level);
         highwing.tick(level);
         keeper.tick(level);
+        dunesting.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
     }
 
@@ -120,6 +124,9 @@ public final class ApexKit {
         undertow.hurt(source, amount);
         gloamjaw.hurt(source);
     }
+
+    /** Whether the ground under it is loose enough to dive into. */
+    boolean digs() { return dunesting.digs(); }
 
     /** Whether shots slide off it. */
     boolean shrouded() { return ribwalker.shrouded(); }
