@@ -291,6 +291,14 @@ public final class Roamers {
         return Civilizations.of(server, city).map(Civilization::cities).orElse(List.of(city));
     }
 
+    /** The same with the castles their lords hold: all that they defend. */
+    static List<UUID> lands(MinecraftServer server, UUID city) {
+        List<UUID> cities = realm(server, city), out = new ArrayList<>(cities);
+        RivalCityData data = RivalCityData.get(server);
+        for (RivalCity c : data.castles()) if (data.lord(c.id()).filter(cities::contains).isPresent()) out.add(c.id());
+        return out;
+    }
+
     /** Whether a city is one a lord rides from or to: it stands, acts for itself, and its people walk on dry land. */
     static boolean stands(MinecraftServer server, RivalCity c) {
         return c.placed() && c.dwelling().buildable() && RivalActs.free(server, c.id());
@@ -319,6 +327,11 @@ public final class Roamers {
 
     static boolean at(Roamer r, RivalCity c) {
         return r.from(c.x() + 0.5, c.z() + 0.5) <= out(c) + RoamRules.THERE;
+    }
+
+    /** How strong the lord of a city's troops are, out on the roads or as they last set out; 0 at home. */
+    public static double leads(MinecraftServer server, UUID city) {
+        return Data.get(server).get().out().stream().filter(o -> o.lord() && o.city().equals(city)).mapToDouble(o -> strength(server, o)).sum();
     }
 
     // ---- each look --------------------------------------------------------------------------------------------------
@@ -523,7 +536,7 @@ public final class Roamers {
     private static List<Want> wants(Work w, Roamer r, RivalCity home) {
         MinecraftServer server = w.server;
         List<Want> out = new ArrayList<>();
-        List<UUID> realm = realm(server, home.id());
+        List<UUID> realm = realm(server, home.id()), lands = lands(server, home.id());
         boolean ruler = Civilizations.isSeat(server, home.id()) && realm.size() > 1;
         int troops = r.roster().size(), full = RoamRules.troops(home.level(), ruler);
         double own = strength(server, r), pace = pace(r);
@@ -569,7 +582,7 @@ public final class Roamers {
             }
             boolean besieges = o.purpose().goal() == Goal.BESIEGE;
             RivalCity aim = o.purpose().goal() == Goal.RAID || besieges ? w.city(o.purpose().target()).orElse(null) : null;
-            if (aim != null && realm.contains(aim.id()) && stands(server, aim)) {
+            if (aim != null && lands.contains(aim.id()) && stands(server, aim)) {
                 double[] g = gate(aim, o.x(), o.z());
                 double blocks = Math.hypot(g[0] - r.x(), g[1] - r.z());
                 out.add(new Want(Goal.DEFEND, aim.id(), g[0], g[1], (LordSieges.on(server, aim.id()).isPresent() ? dev.primordia.core.civ.war.LordSiegeRules.RELIEF : 1) * RoamRules.defend(blocks, RoamRules.far(blocks, w.gap), pace, besieges ? Long.MAX_VALUE : Math.round(o.from(g[0], g[1]) / Math.max(0.1, pace(o)) * 20), // a siege can still be broken once it stands
@@ -584,7 +597,7 @@ public final class Roamers {
             }
         }
         if (RealmWars.atWar(server, home.id()))
-            for (RivalCity c : RivalCityData.get(server).all()) {
+            for (RivalCity c : RivalCityData.get(server).places()) {
                 // A city a player's town holds is left alone: its holder may be away.
                 if (!c.dim().equals(r.dim()) || !stands(server, c) || !RivalActs.free(server, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH) continue;
                 // Its tribes are what they raid. Only a city that has none is raided itself.
@@ -605,10 +618,10 @@ public final class Roamers {
                         c.level(), RoamRules.near(far), headed, headed && at(r, c), full <= 0 ? 1 : (double) troops / full, (double) r.food() / RoamRules.FOOD) : 0;
                 out.add(new Want(Goal.BESIEGE, c.id(), g[0], g[1], siege));
                 // Whoever dares to take a city doesn't rob it, and nobody robs one that is besieged.
-                if (tribes.isEmpty() && siege <= 0 && LordSieges.on(server, c.id()).isEmpty()) out.add(new Want(Goal.RAID, c.id(), g[0], g[1], RoamRules.raid(own, there, far)));
+                if (!c.castle() && tribes.isEmpty() && siege <= 0 && LordSieges.on(server, c.id()).isEmpty()) out.add(new Want(Goal.RAID, c.id(), g[0], g[1], RoamRules.raid(own, there, far)));
             }
         // Troops for a city of their ruler's that has too few.
-        for (UUID id : realm) {
+        for (UUID id : lands) {
             RivalCity c = w.city(id).filter(x -> stands(server, x) && x.dim().equals(r.dim()) && LordSieges.on(server, x.id()).isEmpty() && Sieges.on(server, x.id()).isEmpty()).orElse(null);
             if (c == null) continue;
             double[] g = gate(c, r.x(), r.z());

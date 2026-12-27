@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Union;
+import dev.primordia.neoforge.civ.rival.Fiefs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -86,6 +87,55 @@ public final class CastleGameTests {
                 RivalCityWorld.forget(server, c.id());
             }
         });
+    }
+
+    /** A town's leader gives a castle it holds to a member, who has a quarter of what it pays until it is taken back, or the town loses it. */
+    @GameTest(template = "floor", batch = "castle_fief", timeoutTicks = 100)
+    public static void aCastleIsGivenToAMember(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+        MinecraftServer server = p.server;
+        RivalCityData data = RivalCityData.get(server);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2));
+        String dim = helper.getLevel().dimension().location().toString();
+        Town t = new Town(UUID.randomUUID(), p.getUUID(), "Fiefton", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(t);
+        UUID lord = RivalCities.ensureRing(server, t).get(0);
+        var s = RivalCityRules.castleStart(2);
+        RivalCity c = new RivalCity(UUID.randomUUID(), "Giftkeep", data.get(lord).orElseThrow().species(), 0, RivalTrait.BUILDER, dim, hall.getX() + 9000, 64, hall.getZ(), 1, 2,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).newCastle();
+        data.put(c);
+        String asks = Fiefs.PICK + c.id();
+        UUID nobody = new UUID(0, 0);
+        try {
+            dev.primordia.neoforge.team.Teams.offer(p, q);
+            dev.primordia.neoforge.team.Teams.offer(q, p);
+            helper.assertTrue(RivalCities.members(server, t).contains(q.getUUID()), "They live in the town");
+            helper.assertTrue(!Fiefs.give(p, q.getUUID(), asks), "Nobody gives what the town doesn't hold");
+            RivalCities.join(server, c.id(), t.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+            int whole = RivalCities.pay(server, t);
+            helper.assertTrue(!Fiefs.give(q, q.getUUID(), asks) && !Fiefs.give(p, stranger.getUUID(), asks) && !Fiefs.give(p, p.getUUID(), asks) && !Fiefs.give(p, q.getUUID(), Fiefs.PICK + "x"),
+                    "Only the leader gives, and only to another member");
+            helper.assertTrue(Fiefs.give(p, q.getUUID(), asks) && Fiefs.of(server, t, c.id()).filter(f -> f.member().equals(q.getUUID())).isPresent() && Fiefs.forTestsReadsBack(server), "Given, and kept as written");
+            int had = dev.primordia.neoforge.money.Money.balance(q);
+            helper.assertTrue(Fiefs.forTestsDawn(server, t, c.id(), 200) == 150 && dev.primordia.neoforge.money.Money.balance(q) == had + 50, "A quarter is theirs at dawn: " + (dev.primordia.neoforge.money.Money.balance(q) - had));
+            helper.assertTrue(RivalCities.pay(server, t) == whole - dev.primordia.core.civ.rival.FiefRules.share(whole), "and the town reckons with the rest");
+            helper.assertTrue(!Fiefs.give(p, nobody, asks), "It isn't taken back at once");
+            Fiefs.forTestsLater(server, c.id(), dev.primordia.core.civ.rival.FiefRules.KEEPS);
+            helper.assertTrue(Fiefs.give(p, nobody, asks) && Fiefs.of(server, t, c.id()).isEmpty() && !Fiefs.give(p, nobody, asks), "but after five days it is");
+            helper.assertTrue(Fiefs.give(p, q.getUUID(), asks), "and given again");
+            RivalCities.leave(server, c.id(), t.id(), 0, "the test let it go");
+            helper.assertTrue(Fiefs.of(server, t, c.id()).isEmpty() && Fiefs.forTestsDawn(server, t, c.id(), 200) == 200, "Lost by the town, it is nobody's");
+            Fiefs.forTestsTidy(server);
+            RivalCities.join(server, c.id(), t.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+            helper.assertTrue(Fiefs.of(server, t, c.id()).isEmpty(), "and stays so when the town wins it back");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(q);
+            for (UUID id : data.atlas(t.id())) RivalCityWorld.forget(server, id);
+            RivalCityWorld.forget(server, c.id());
+            data.forgetTown(t.id());
+            TownSavedData.get(server).remove(t.id());
+        }
+        helper.succeed();
     }
 
     private static void force(ServerLevel level, RivalCity c, int reach, boolean on) {

@@ -134,6 +134,7 @@ public final class LordSieges {
     static boolean may(MinecraftServer server, RivalCity home, RivalCity c) {
         if (!Roamers.stands(server, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())) return false;
         if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
+        if (c.castle()) return true; // it is nobody's last city, and makes no side bigger
         int cities = (int) RivalCityData.get(server).all().stream().filter(x -> x.placed() && x.dim().equals(c.dim())).count();
         return Roamers.realm(server, c.id()).size() > 1 && Roamers.realm(server, home.id()).size() < LordSiegeRules.most(cities);
     }
@@ -276,10 +277,15 @@ public final class LordSieges {
         w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()));
         w.rested.put(c.id(), w.day);
         RivalCity now = data.get(c.id()).orElseThrow();
-        if (how.levels > 0) now = now.grown(Math.max(1, now.level() - how.levels), now.citizens(), now.buildings(), now.stock());
+        if (how.levels > 0 && !c.castle()) now = now.grown(Math.max(1, now.level() - how.levels), now.citizens(), now.buildings(), now.stock());
         now = now.withGarrison(Garrisons.of(now, Roster.NONE, w.day)).beaten(w.day);
         data.put(now);
         for (Roamer o : lords) w.out.put(o.id(), leave(server, o, c.id(), o.roster().size()).with(new Purpose(Goal.HOME, by.id(), by.x() + 0.5, by.z() + 0.5, w.now)));
+        if (c.castle()) {
+            RivalCity lord = dev.primordia.neoforge.civ.rival.Castles.award(server, now, by.id(), Optional.of(by.id())).orElse(by);
+            tell(server, List.of(c.id(), by.id()), "civ.lord_siege.castle", ChatFormatting.RED, RealmWars.name(server, RealmWars.side(server, by.id())), c.name(), lord.name());
+            return;
+        }
         Set<UUID> heard = new HashSet<>(List.of(c.id(), by.id()));
         UUID was = RealmWars.side(server, by.id());
         RivalActs.takenByLords(server, by, now);

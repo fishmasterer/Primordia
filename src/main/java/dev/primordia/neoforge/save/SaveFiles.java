@@ -101,6 +101,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.Leaders.Data.NAME, SaveFormats.LEADERS, dev.primordia.neoforge.civ.war.Leaders.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.RealmWars.Data.NAME, SaveFormats.REALM_WARS, dev.primordia.neoforge.civ.war.RealmWars.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.TradeAgreements.Data.NAME, SaveFormats.TRADE_AGREEMENTS, dev.primordia.neoforge.civ.rival.TradeAgreements.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Fiefs.Data.NAME, SaveFormats.FIEFS, dev.primordia.neoforge.civ.rival.Fiefs.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.LordSieges.Data.NAME, SaveFormats.LORD_SIEGES, dev.primordia.neoforge.civ.war.LordSieges.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Recruits.Data.NAME, SaveFormats.RECRUITS, dev.primordia.neoforge.civ.war.Recruits.Data.FACTORY);
         world("primordia_robbery", SaveFormats.ROBBERY, dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY);

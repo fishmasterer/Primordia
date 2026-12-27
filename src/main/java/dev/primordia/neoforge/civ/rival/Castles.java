@@ -6,7 +6,9 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.Civilization;
+import dev.primordia.core.civ.rival.CityWorth;
 import dev.primordia.core.civ.rival.DryLand;
+import dev.primordia.core.civ.rival.FiefRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -129,9 +131,11 @@ public final class Castles {
             RivalCity next = dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
             if (!next.equals(c)) data.put(next);
             dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
-            data.lord(c.id()).filter(l -> data.get(l).isEmpty() || !RivalActs.free(server, l)).ifPresent(l -> data.setLord(c.id(), heir(server, c, l).orElse(null)));
+            data.lord(c.id()).filter(l -> data.get(l).isEmpty() || !RivalActs.free(server, l)).ifPresent(l -> {
+                if (heir(server, c, l).isEmpty()) data.setLord(c.id(), null);
+            });
             // One that nobody holds any more, as when a town lets it go, is the nearest lord's by dawn.
-            if (data.lord(c.id()).isEmpty() && RivalActs.holder(server, c.id()).isEmpty()) nearest(server, c).ifPresent(l -> data.setLord(c.id(), l));
+            if (data.lord(c.id()).isEmpty() && RivalActs.holder(server, c.id()).isEmpty()) nearest(server, c).ifPresent(l -> award(server, c, l, Optional.empty()));
         }
     }
 
@@ -140,12 +144,44 @@ public final class Castles {
                 .min(Comparator.comparingDouble(o -> o.distanceTo(castle.x(), castle.z()))).map(RivalCity::id);
     }
 
-    /** The nearest lord of the side a city was on when it was lost, for what its lord held. */
-    private static Optional<UUID> heir(MinecraftServer server, RivalCity castle, UUID lost) {
+    /**
+     * Gives a castle to whichever lord on the side of {@code side} has the best claim ({@link FiefRules#merit}): who it is given to.
+     *
+     * @param took the city of the lord who took it
+     */
+    public static Optional<RivalCity> award(MinecraftServer server, RivalCity castle, UUID side, Optional<UUID> took) {
+        return award(server, castle, Civilizations.of(server, side).map(Civilization::cities).orElse(List.of(side)), took);
+    }
+
+    private static Optional<RivalCity> award(MinecraftServer server, RivalCity castle, List<UUID> cities, Optional<UUID> took) {
         RivalCityData data = RivalCityData.get(server);
-        return Civilizations.all(server).stream().filter(c -> c.has(lost) || c.lost().contains(lost)).findFirst().map(Civilization::cities).orElse(List.of()).stream()
-                .filter(id -> !id.equals(lost) && RivalActs.free(server, id)).map(data::get).flatMap(Optional::stream)
-                .min(Comparator.comparingDouble(o -> o.distanceTo(castle.x(), castle.z()))).map(RivalCity::id);
+        double gap = dev.primordia.core.civ.roam.RoamRules.gap(data.all().stream().filter(c -> c.placed() && c.dim().equals(castle.dim())).map(c -> new double[]{c.x(), c.z()}).toList());
+        double worth = worth(server, castle);
+        Optional<RivalCity> to = cities.stream().filter(id -> RivalActs.free(server, id)).map(data::get).flatMap(Optional::stream).filter(c -> c.placed() && c.dim().equals(castle.dim()))
+                .max(Comparator.<RivalCity>comparingDouble(c -> FiefRules.merit(claim(server, castle, c, took), worth, gap)).thenComparing(RivalCity::id));
+        to.ifPresent(c -> data.setLord(castle.id(), c.id()));
+        return to;
+    }
+
+    private static FiefRules.Claim claim(MinecraftServer server, RivalCity castle, RivalCity city, Optional<UUID> took) {
+        List<RivalCity> holds = new ArrayList<>(of(server, city.id()));
+        holds.removeIf(c -> c.id().equals(castle.id()));
+        int castles = holds.size();
+        holds.add(city);
+        return new FiefRules.Claim(city.level(), dev.primordia.neoforge.civ.war.Roamers.leads(server, city.id()), castles, took.filter(city.id()::equals).isPresent(), Civilizations.isSeat(server, city.id()),
+                holds.stream().mapToDouble(c -> worth(server, c)).sum(), FiefRules.away(holds.stream().map(c -> c.distanceTo(castle.x(), castle.z())).toList()));
+    }
+
+    /** What a place and its tribes are worth. */
+    static double worth(MinecraftServer server, RivalCity c) {
+        return CityWorth.base(c.castle(), c.level(), dev.primordia.neoforge.tribe.Villages.of(server, c.id()).stream().filter(r -> r.totemStanding())
+                .map(r -> new CityWorth.Tribe(r.members(), dev.primordia.neoforge.tribe.Villages.mends(server, r.id()) > 0)).toList());
+    }
+
+    /** The lord with the best claim of the side a city was on when it was lost, for what its lord held. */
+    private static Optional<RivalCity> heir(MinecraftServer server, RivalCity castle, UUID lost) {
+        return award(server, castle, Civilizations.all(server).stream().filter(c -> c.has(lost) || c.lost().contains(lost)).findFirst().map(Civilization::cities).orElse(List.of())
+                .stream().filter(id -> !id.equals(lost)).toList(), Optional.empty());
     }
 
     /** A member who comes near a castle puts it on the town's Atlas. */

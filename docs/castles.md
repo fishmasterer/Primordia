@@ -9,8 +9,9 @@ civilization's look: only sizes and counts were taken from Bannerlord. None of t
 | Layout | `core/civ/CastlePlan`, built by `CityBuilder` as `CitySize.CASTLE` |
 | Numbers | `core/civ/rival/RivalCityRules` (count, places, a day), `core/civ/war/SiegeRules` and `AssaultRules` (a siege) |
 | World side | `neoforge/civ/rival/Castles`; the ground and the building are `RivalCityWorld`'s |
+| Whose | `core/civ/rival/FiefRules`, `neoforge/civ/rival/Fiefs` for what a town gives its members |
 | Saved | in `primordia_rival_cities`: `Castles`, `Lords` (whose each is) and `Halves` (how wide each place's ground is) |
-| Tests | `civTests` (`castles`, `castleRules`, `castleSiege`), `CastleGameTests` |
+| Tests | `civTests` (`castles`, `castleRules`, `castleSiege`, `fiefs`), `CastleGameTests`, `RoamGameTests.aLordTakesACastle` |
 
 In code a castle is a `RivalCity` with `castle` set, kept apart from the cities. `RivalCityData.all()` has no castles and `places()` has both, so
 whatever counts cities skips castles by itself.
@@ -37,9 +38,34 @@ whatever counts cities skips castles by itself.
 ## Whose it is
 
 - The lord of a city holds it and it is on that city's side in every war.
-- When that lord loses their city, the nearest lord of the same side has it by the next dawn. One that nobody holds goes to the nearest lord.
+- When that lord loses their city, or lords take the castle in a war, it goes to the lord of the side that has it now with the best claim. One that
+  nobody holds goes to the side of the nearest lord.
 - A town that takes one holds it. It pays 300 a day at most, far less than a city, and brings no unrest, for nobody lives there who could rebel.
 - **It is no city.** It counts for nothing that cities count for: the end of the stage, the Union, or how many cities a town may hold.
+
+### The best claim
+
+Bannerlord's sum for the clan with the best claim, without the vote (`core/civ/rival/FiefRules.merit`):
+
+(30 for each level of the lord's city + a tenth of the strength they lead + 30 if they hold no castle + 30 if they took it + 60 if they rule) / (what all they
+hold is worth + what this is worth), and that times how near it lies to the nearest two places they hold. So holding much counts strongly against a
+lord. A castle is worth 250,000 and a city 750,000, each with its prosperity and tribes on top, as in Bannerlord. Two differences: Bannerlord's clans may
+have no place at all, while each lord of ours has a city, so "none" means no castle; and being poor counts for nothing here.
+
+### Giving a place to a member
+
+In a town of several players the leader may give a city or castle it holds to a member (`neoforge/civ/rival/Fiefs`, saved in `primordia_fiefs`): on the
+place's sheet, click how it is held and pick a name.
+
+- The member gets a quarter of what it pays each dawn, into their own purse. The town keeps the rest, and still holds the place.
+- For 5 days it can't be taken back. After that the leader may take it back or give it to someone else.
+- It ends by itself when the town loses the place or the member leaves the town.
+
+## Lords and castles
+
+In a war lords besiege castles as they besiege cities (`docs/sieges.md`, "Lords who besiege"), raid the tribes of castles, come to defend their own, and leave
+troops in one that has few. A castle is never a side's last place, and taking it makes no side bigger, so neither of those rules holds a lord back.
+One that a player's town holds is left alone, as its cities are.
 
 ## Besieging one
 
@@ -61,8 +87,8 @@ the bell before the keep.
 
 ## Not built yet
 
-- Lords who besiege castles, and lords' patrols round their castle.
-- A town giving a castle to one of its members, and awarding what a side has won among its lords.
+- Lords' patrols round their castle.
+- A say for the member who holds a place in how it is run.
 - Resting, feeding and leaving captives there.
 - Better troops first from a castle's tribes.
 - A castle on the bargaining table.

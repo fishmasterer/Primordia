@@ -444,13 +444,14 @@ public final class RivalCities {
                         Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
                 }
                 if (after.holds() && !c.get().castle()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
-                if (after.holds()) money += payTribute(server, c.get(), t, after.held().orElseThrow(), online);
+                if (after.holds()) money += Fiefs.dawn(server, t, id, payTribute(server, c.get(), t, after.held().orElseThrow(), online), dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t));
             }
             Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
             mopUp(server, t);
             Dealings.dawn(server, t);
             dev.primordia.neoforge.civ.Union.dawn(server, t);
         }
+        Fiefs.tidy(server);
         FreeCities.newDay(server);
         Contest.newDay(server);
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
@@ -539,7 +540,7 @@ public final class RivalCities {
         for (UUID id : data.citiesOf(t.id())) {
             Optional<RivalCity> c = data.get(id);
             Optional<CityStanding> s = data.existing(id, t.id()).filter(CityStanding::holds);
-            if (c.isPresent() && s.isPresent()) sum += pays(server, c.get(), t, s.get(), online);
+            if (c.isPresent() && s.isPresent()) sum += Fiefs.left(server, t, id, pays(server, c.get(), t, s.get(), online));
         }
         return sum;
     }

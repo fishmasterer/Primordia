@@ -51,6 +51,8 @@ public final class TownSheetScreen extends Screen {
     @Nullable private final Screen parent;
     @Nullable private EditBox name;
     @Nullable private FocusCard governor;
+    /** What is over the left numbers of a place the town holds, where its leader may give it to a member. */
+    @Nullable private FocusCard fief;
 
     private record Hover(Tidepool.Rect at, Supplier<List<String>> lines) {}
 
@@ -201,6 +203,11 @@ public final class TownSheetScreen extends Screen {
             governor = new FocusCard(half(!own()), Component.literal(Tidepool.tr("sheet.hero.governor")), () -> HeroPickScreen.askGovernor(who.getUUID("Place")));
             governor.active = who.getBoolean("May") && who.getBoolean("Heroes");
             addRenderableWidget(governor);
+        }
+        fief = null;
+        if (!own() && sheet().getBoolean("Gives") && data.hall().isPresent()) {
+            fief = new FocusCard(half(false), Component.literal(Tidepool.tr("sheet.fief.give")), () -> HeroPickScreen.askFief(sheet().getCompound("Governor").getUUID("Place")));
+            addRenderableWidget(fief);
         }
         for (int i = 0; i < rows.size(); i++) {
             Shown s = rows.get(i);
@@ -439,10 +446,15 @@ public final class TownSheetScreen extends Screen {
         }
         Tidepool.Rect l = half(false);
         T.card(g, l.x(), l.y(), l.w(), HERO);
-        String held = Tidepool.tr("sheet.held", sheet().getString("Held")), note = sheet().getString("Trouble"), says = note.isEmpty() ? Tidepool.tr("sheet.held.quiet") : note;
+        String held = Tidepool.tr(sheet().getBoolean("Castle") ? "sheet.held.castle" : "sheet.held", sheet().getString("Held")), note = sheet().getString("Trouble"), given = sheet().getString("Given");
+        String says = !note.isEmpty() ? note : !given.isEmpty() ? Tidepool.tr("sheet.fief.given", given) : Tidepool.tr("sheet.held.quiet");
         g.drawString(font, Tidepool.fit(font, held, l.w() - 10), l.x() + 5, l.y() + 2, T.head(), false);
         g.drawString(font, Tidepool.fit(font, says, l.w() - 10), l.x() + 5, l.y() + 11, note.isEmpty() ? T.cardMuted() : BAD, false);
-        hovers.add(new Hover(l, () -> List.of(held, says)));
+        if (fief != null && fief.lit(mx, my)) g.renderOutline(l.x(), l.y(), l.w(), HERO, 0xFFFFE7A3);
+        List<String> tip = new ArrayList<>(List.of(held, says));
+        if (!given.isEmpty()) tip.add(Tidepool.tr("sheet.fief.tip", given));
+        if (fief != null) tip.add(Tidepool.tr("sheet.fief.pick"));
+        hovers.add(new Hover(l, () -> tip));
     }
 
     private static String name(CompoundTag who) {

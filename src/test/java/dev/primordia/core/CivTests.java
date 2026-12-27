@@ -3526,6 +3526,23 @@ public final class CivTests {
         check("its tribes stand as far from its wall as a city's do", apart && dev.primordia.core.civ.rival.VillageRules.further(dev.primordia.core.civ.rival.RivalCityLayout.USUAL_HALF) == 0);
     }
 
+    /** Who gets a castle, and what a member has of a place given to them. */
+    private static void fiefs() {
+        double gap = 400, worth = dev.primordia.core.civ.rival.CityWorth.base(true, 2, java.util.List.of()), city = dev.primordia.core.civ.rival.CityWorth.base(2, java.util.List.of());
+        check("a castle is worth less than a city", worth < city);
+        var plain = new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, false, false, city, 400);
+        double m = dev.primordia.core.civ.rival.FiefRules.merit(plain, worth, gap);
+        check("who has a castle already stands behind who has none", dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 1, false, false, city + worth, 400), worth, gap) < m);
+        check("who took it, who rules, who is stronger and who is nearer stand before", dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, true, false, city, 400), worth, gap) > m
+                && dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, false, true, city, 400), worth, gap) > m
+                && dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 40, 0, false, false, city, 400), worth, gap) > m
+                && dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, false, false, city, 1200), worth, gap) < m);
+        check("only the nearest two places count", dev.primordia.core.civ.rival.FiefRules.away(java.util.List.of(900.0, 100.0, 300.0)) == 200 && dev.primordia.core.civ.rival.FiefRules.away(java.util.List.of()) == 0);
+        check("a member has a quarter of what a place pays, and the town never less than the rest", dev.primordia.core.civ.rival.FiefRules.share(300) == 75 && dev.primordia.core.civ.rival.FiefRules.share(3) == 0
+                && dev.primordia.core.civ.rival.FiefRules.share(-5) == 0);
+        check("it is theirs for 5 days at least", dev.primordia.core.civ.rival.FiefRules.left(10, 10) == 5 && dev.primordia.core.civ.rival.FiefRules.left(10, 14) == 1 && dev.primordia.core.civ.rival.FiefRules.left(10, 30) == 0);
+    }
+
     /** A castle under siege: its one gate, its wall that is no square, the gap in it and who may stand where. */
     private static void castleSiege() {
         int ring = dev.primordia.core.civ.CastlePlan.RING;
@@ -3544,6 +3561,7 @@ public final class CivTests {
 
     static void castles() {
         castleSiege();
+        fiefs();
         var size = dev.primordia.core.civ.CitySize.CASTLE;
         int ring = RivalCityLayout.wallRing(size);
         for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values()) {

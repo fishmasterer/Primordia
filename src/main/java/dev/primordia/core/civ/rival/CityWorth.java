@@ -13,7 +13,7 @@ public final class CityWorth {
 
     /** The trade rank it takes to put cities on the table: the last one, for the last step of Bannerlord's Trade skill. */
     public static final int RANK = TradeRank.BEST;
-    private static final double CITY = 750_000, PROSPERITY = 1_000, TRIBE = 100_000, HEARTH = 250, RAIDED = 0.8;
+    private static final double CITY = 750_000, CASTLE = 250_000, PROSPERITY = 1_000, TRIBE = 100_000, HEARTH = 250, RAIDED = 0.8;
     /** The part of its value that counts, and what a city already of that realm, and one of its ruler's own species, count on top. */
     private static final double COUNTS = 0.33, OWN = 1.1, KIND = 1.1;
     /** The most that a good place makes of it. */
@@ -27,7 +27,11 @@ public final class CityWorth {
 
     /** What a city and its tribes are worth before anybody looks at it. */
     public static double base(int level, List<Tribe> tribes) {
-        return CITY + PROSPERITY * WorkshopRules.prosperity(level)
+        return base(false, level, tribes);
+    }
+
+    public static double base(boolean castle, int level, List<Tribe> tribes) {
+        return (castle ? CASTLE : CITY) + PROSPERITY * WorkshopRules.prosperity(level)
                 + tribes.stream().mapToDouble(t -> (TRIBE + HEARTH * HEARTHS * Math.max(0, t.members())) * (t.raided() ? RAIDED : 1)).sum();
     }
 

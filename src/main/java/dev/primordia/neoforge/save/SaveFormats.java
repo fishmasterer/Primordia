@@ -1037,6 +1037,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_fiefs} (Fiefs): the places a town's leader gave to its members (docs/castles.md). */
+    public static final Migrations<CompoundTag> FIEFS = Versioned.nbt("fiefs")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_recruits} (Recruits): the troops each city, village and tribe has on offer. */
     public static final Migrations<CompoundTag> RECRUITS = Versioned.nbt("recruits")
             .step(0, Versioned.introduced())
