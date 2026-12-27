@@ -246,7 +246,7 @@ public final class JournalGuide {
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
-                    "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
+                    "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food. A crafted Hut Stake does the same on foot.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",

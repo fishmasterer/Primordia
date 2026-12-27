@@ -212,10 +212,10 @@ public class NestWorkScreen extends NestSceneScreen {
             boolean does = r.role().equals(picked), can = pips(r, picked) > 0 && open(picked), over = id.equals(hot);
             boolean[] waits = {false};
             String note = note(r, waits);
-            Vec3 at = c.getPosition(pt).add(0, c.getBbHeight() + 0.5, 0);
+            Vec3 at = CampView.where(c, pt).add(0, c.getBbHeight() + 0.5, 0);
             if (can || over) tag(at, r.name() + (does && pinned(r) ? " \u2691" : ""), does ? GOLD : WHITE, note, waits[0] ? BAD : SOFT, does, id, can ? pips(r, picked) : 0);
             else tag(at, note, waits[0] ? BAD : SOFT, "", 0, false, id);
-            body(new Standing(id, c.getPosition(pt), c.getBbHeight()), id);
+            body(c, pt, id);
             if (over) tip = List.of(!open(picked) ? Tidepool.tr("nest.work.locked", NestRoles.opensAt(picked)) : !can ? tr("cant", r.name(), WorkPips.name(picked))
                     : !view.owner() ? r.name() : tr(does && pinned(r) ? "click_free" : does ? "click_keep" : "click_give", r.name(), WorkPips.name(picked)));
         }

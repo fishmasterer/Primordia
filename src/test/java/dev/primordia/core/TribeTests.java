@@ -757,6 +757,18 @@ public final class TribeTests {
         check("camp view: what is looked at isn't, nor what is small, behind it or behind the viewer", !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0.5, 65, 0.5}, 4)
                 && !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 65, 5}, 0.4) && !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 65, -6}, 2)
                 && !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 66, 14}, 2));
+        // Pointing at the ground, dragging it, and a fire's smoke.
+        var from = new dev.primordia.core.tribe.CampShots.Shot(new double[]{0, 20, 15}, new double[]{0, 0, 0}, 55);
+        double[] mid = dev.primordia.core.tribe.CampShots.ray(from, 0.5, 0.5, 1.6), right = dev.primordia.core.tribe.CampShots.ray(from, 0.9, 0.5, 1.6), upper = dev.primordia.core.tribe.CampShots.ray(from, 0.5, 0.1, 1.6);
+        check("pointing: the middle of the screen is what is looked at", Math.abs(mid[0]) < 1e-9 && Math.abs(mid[1] + 0.8) < 1e-9 && Math.abs(mid[2] + 0.6) < 1e-9);
+        check("pointing: right is right and up is further off", right[0] > 0.2 && upper[1] > mid[1] && Math.abs(upper[0]) < 1e-9 && Math.abs(Math.sqrt(right[0] * right[0] + right[1] * right[1] + right[2] * right[2]) - 1) < 1e-9);
+        double[] by = dev.primordia.core.tribe.CampShots.dragged(from, 0.3, 0.4, 0.7, 0.6, 1.6);
+        var gone = new dev.primordia.core.tribe.CampShots.Shot(new double[]{by[0], 20, 15 + by[1]}, new double[]{by[0], 0, by[1]}, 55);
+        double[] a0 = dev.primordia.core.tribe.CampShots.ray(from, 0.3, 0.4, 1.6), b0 = dev.primordia.core.tribe.CampShots.ray(gone, 0.7, 0.6, 1.6);
+        check("dragging: the ground that was taken hold of stays under the mouse", Math.abs(a0[0] / -a0[1] * 20 - (by[0] + b0[0] / -b0[1] * 20)) < 1e-6 && Math.abs(15 + a0[2] / -a0[1] * 20 - (15 + by[1] + b0[2] / -b0[1] * 20)) < 1e-6);
+        double[] at = {0, 65, 0}, kinEye = {0, 66, 6};
+        check("smoke: a fire between a kin and the viewer is in the way, one behind or beside them isn't", dev.primordia.core.tribe.CampShots.smoke(kinEye, at, new double[]{0.3, 65, 3}) == 1
+                && dev.primordia.core.tribe.CampShots.smoke(kinEye, at, new double[]{0, 65, -3}) == 0 && dev.primordia.core.tribe.CampShots.smoke(kinEye, at, new double[]{4, 65, 3}) == 0);
         // A town: people in the street with the House behind them, and the crews from above.
         for (double size : new double[]{0.5, 1.5, 3}) {
             var street = dev.primordia.core.tribe.CampShots.street(fire, dir, size);

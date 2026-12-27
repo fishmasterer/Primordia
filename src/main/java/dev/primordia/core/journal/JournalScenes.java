@@ -195,8 +195,8 @@ public final class JournalScenes {
                     step("The tribe keeps a day.", "Work, a midday break, the fire, then sleep.", kin(Spot.LEFT), item("minecraft:campfire", Spot.MID), kin(Spot.RIGHT)),
                     step("In a town, hang tools on boards.", "Up to six per board, one citizen each.", item("primordia:job_board", Spot.LEFT), item("minecraft:iron_pickaxe", Spot.MID), item("minecraft:note_block", Spot.RIGHT)))),
             new Scene("huts", List.of(
-                    step("Plan a hut at the Totem.", "You get a Hut Stake.", item("primordia:totem", Spot.LEFT), item("primordia:hut_stake", Spot.RIGHT)),
-                    step("Stake it on your land.", "It takes some food to start.", you(Spot.LEFT), item("primordia:hut_stake", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID)),
+                    step("Pick a hut at the Totem.", "It is on the Huts page.", item("primordia:totem", Spot.LEFT), item("primordia:hut_stake", Spot.RIGHT)),
+                    step("Click where it should stand.", "It takes some food to start.", you(Spot.LEFT), item("primordia:hut_stake", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID)),
                     step("Builders raise it.", "Paid from the Totem's stores and chests.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), glyph("icon_role_builder", Spot.ABOVE_LEFT)),
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("tribe_tools", List.of(
