@@ -18,8 +18,10 @@ import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.TradeAgreements;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Roamers;
@@ -396,6 +398,41 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** Two rulers make a trade agreement at dawn: caravans pay the city they visit, and a war ends it. */
+    @GameTest(template = "floor", batch = "roam_trade_pact")
+    public static void rulersMakeATradeAgreement(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 5);
+        Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        UUID a = TradeAgreements.land(at.server, at.a.id()), b = TradeAgreements.land(at.server, at.b.id());
+        try {
+            Caravans.forTestsNorms();
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 200, at.a.z(), Map.of());
+            RivalCity to = RivalCityData.get(at.server).get(at.b.id()).orElseThrow();
+            int purse = Markets.purse(at.server, to);
+            Caravans.arrive(at.server, caravan, to);
+            helper.assertTrue(Markets.purse(at.server, to) == purse, "Without one a visit pays nothing");
+            TradeAgreements.forTestsDawn(at.server, both, null, () -> 0);
+            helper.assertTrue(TradeAgreements.forTestsBetween(at.server, a, b) && TradeAgreements.forTestsReadsBack(at.server), "Alike and neighbours, they agree, and it is kept as written");
+            Caravans.arrive(at.server, caravan, to);
+            helper.assertTrue(Markets.purse(at.server, to) == purse + dev.primordia.core.civ.CivTuning.money(100), "A partner's visit pays 100: " + (Markets.purse(at.server, to) - purse));
+            double[] partner = RealmWars.forTestsWeigh(at.server, at.a.id(), at.b.id()).orElseThrow();
+            TradeAgreements.forTestsForget(at.server, Set.of(a, b));
+            helper.assertTrue(partner[0] < RealmWars.forTestsWeigh(at.server, at.a.id(), at.b.id()).orElseThrow()[0], "A war on a partner is worth less");
+            TradeAgreements.forTestsMake(at.server, a, b);
+            RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+            helper.assertTrue(!TradeAgreements.forTestsBetween(at.server, a, b) && TradeAgreements.grudge(at.server, a, b) == -50 && TradeAgreements.grudge(at.server, b, a) == 0, "A war ends it, and the one attacked remembers");
+            helper.assertTrue(!Caravans.open(at.server, at.a, to), "And no caravan goes to an enemy's city");
+            TradeAgreements.forTestsDawn(at.server, both, null, () -> 0);
+            helper.assertTrue(!TradeAgreements.forTestsBetween(at.server, a, b), "None is made in a war");
+        } finally {
+            TradeAgreements.forTestsForget(at.server, Set.of(a, b));
+            RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
     /** In a war lords go for each other and for the other side's cities, and the weaker runs for home. */
     @GameTest(template = "floor", batch = "roam_war_lords")
     public static void lordsFightAWar(GameTestHelper helper) {
@@ -504,6 +541,38 @@ public final class RoamGameTests {
             RivalCityWorld.forget(server, far.id());
             RivalActs.Data.get(server).forget(far.id());
             RivalCityData.get(server).forgetCity(far.id());
+        }
+        helper.succeed();
+    }
+
+    /** A leader who goes down in a fight nobody sees may die of it: then another leads the city, and towns keep most of what they thought of it. */
+    @GameTest(template = "floor", batch = "roam_leaders")
+    public static void aLeaderFallsAndAnotherFollows(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 9);
+        try {
+            var first = Leaders.of(at.server, at.a.id()).orElseThrow();
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
+            helper.assertTrue(lord.name().equals(first.name()) && first.lookSeed() == dev.primordia.core.civ.roam.LeaderRules.firstSeed(at.a.id()) && Leaders.of(at.server, at.a.id()).orElseThrow().equals(first),
+                    "A city's leader is who its id always named, and stays that");
+            var by = net.minecraft.network.chat.Component.literal("robbers");
+            // Lost nobody: nothing. Went down and lived: in hiding, and the city sends nobody.
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 20, false, by, () -> 0.5) == Leaders.Fate.UNHURT, "One whose party lost nobody is unhurt");
+            double[] lives = {0, 0.9};
+            int[] n = {0};
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 3, true, by, () -> lives[n[0]++ % 2]) == Leaders.Fate.DOWN && Leaders.hiding(at.server, at.a.id()), "One who went down and lost hides");
+            // Went down and died: an heir of the family, with their own name and look.
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 3, true, by, () -> 0) == Leaders.Fate.FELL, "With the worst luck they fall");
+            var heir = Leaders.of(at.server, at.a.id()).orElseThrow();
+            helper.assertTrue(!heir.id().equals(first.id()) && !heir.name().equals(first.name()) && heir.parentSeed() == first.lookSeed() && heir.lookSeed() != first.lookSeed() && !heir.hiding(),
+                    "An heir follows, with their own name and look: " + heir);
+            helper.assertTrue(Roamers.who(at.server, lord).getString().contains(heir.name()), "A party on the road is the heir's from then");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.a.id()) == dev.primordia.core.look.Dress.leader(heir.lookSeed(), heir.parentSeed())
+                    && dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.b.id()) == dev.primordia.core.look.Dress.leader(dev.primordia.core.civ.roam.LeaderRules.firstSeed(at.b.id())), "The heir has their own look, and a first leader the one their city's id gave");
+            helper.assertTrue(Leaders.forTestsReadsBack(at.server), "Kept as written");
+        } finally {
+            Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
         }
         helper.succeed();
     }

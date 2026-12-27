@@ -52,7 +52,27 @@ final class MatesShots {
             if (tick == 600) window(mc, 640, 480);
             page(mc, s, tick - 620, "-small");
         }
-        if (tick == 1080) mc.stop();
+        // The stove: the cooking screen in both sizes, with one dish that the hold has nothing for.
+        if (tick == 1080) {
+            mc.setScreen(null);
+            window(mc, 1708, 960);
+            on.accept(p -> {
+                var bay = ship.bay();
+                bay.setItem(1, new ItemStack(Items.COOKED_BEEF, 8));
+                bay.setItem(2, new ItemStack(Items.POTATO, 8));
+                bay.setItem(3, new ItemStack(Items.MELON_SLICE, 8));
+                bay.setItem(4, new ItemStack(Items.SNOWBALL, 8));
+                bay.setItem(5, new ItemStack(Items.HONEY_BOTTLE, 2));
+                bay.setItem(6, new ItemStack(Items.SWEET_BERRIES, 8));
+                bay.setItem(7, new ItemStack(Items.GLOW_BERRIES, 8));
+                bay.setItem(8, new ItemStack(Items.CARROT, 8));
+                Interiors.forTestsUse(p, Rooms.Piece.STOVE);
+            });
+        }
+        if (tick == 1120) DevShots.shot(mc, "galley-cook");
+        if (tick == 1125) window(mc, 640, 480);
+        if (tick == 1150) DevShots.shot(mc, "galley-cook-small");
+        if (tick == 1160) mc.stop();
     }
 
     private static void window(Minecraft mc, int wide, int high) {

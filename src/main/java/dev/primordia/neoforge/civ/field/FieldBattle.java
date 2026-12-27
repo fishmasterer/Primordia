@@ -32,6 +32,7 @@ import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.hero.HeroFights;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.civ.war.Captured;
@@ -139,8 +140,12 @@ final class FieldBattle {
     /** The sides a player leads. */
     private final Set<Army> led = new HashSet<>();
 
-    /** @param member who they are in their army, or null for nobody in particular */
-    private record Soldier(FieldForce.Unit unit) {}
+    /** One of a unit, or with {@code hero} somebody with a name who fights among it. */
+    private record Soldier(FieldForce.Unit unit, @Nullable FieldForce.Lead hero) {
+        Soldier(FieldForce.Unit unit) {
+            this(unit, null);
+        }
+    }
 
     /**
      * @param leaders the player who leads each side, for the sides that have one
@@ -171,7 +176,22 @@ final class FieldBattle {
                 waiting.put(u, u.count());
             }
             began.put(army, here);
-            enter(army, here);
+            enter(army, here, false);
+            // Whoever has a name is there from the first, among a unit that is, and is none of its number.
+            List<FieldForce.Unit> there = force.units().stream().filter(groups::containsKey).toList();
+            Set<FieldForce.Unit> withHero = new HashSet<>();
+            for (FieldForce.Lead h : force.heroes()) {
+                FieldForce.Unit u = FieldForce.among(h, there, withHero);
+                if (u == null && FieldForce.among(h, force.units(), withHero) != null) u = there.stream().max(java.util.Comparator.comparingInt(FieldForce.Unit::count)).orElse(null); // theirs all wait
+                if (u == null) continue;
+                withHero.add(u);
+                CreatureEntity one = create(army, new Soldier(u, h)); // only to measure
+                Fighter f = battle.hero(groups.get(u), u.troop(), h.tier(), body(one, null));
+                Armies.forget(one);
+                troops.add(f);
+                soldiers.put(f, new Soldier(u, h));
+            }
+            for (Group g : army.groups()) battle.hearten(g, force.nerve(level.getServer()));
             ServerPlayer leader = leaders.get(side);
             if (leader != null) {
                 led.add(army);
@@ -194,7 +214,7 @@ final class FieldBattle {
     }
 
     /** So many of those who wait take their places, the best first: beside others of their unit, or as a group of their own. */
-    private void enter(Army army, int places) {
+    private void enter(Army army, int places, boolean late) {
         List<FieldForce.Unit> units = forces.get(army).units();
         int[] come = FieldPlaces.first(units.stream().mapToInt(u -> u.troop().tier()).toArray(), units.stream().mapToInt(u -> waiting.getOrDefault(u, 0)).toArray(), places);
         double nerve = forces.get(army).nerve(level.getServer());
@@ -206,7 +226,7 @@ final class FieldBattle {
             List<Fighter> who;
             if (g == null) {
                 g = battle.group(army, u.troop(), come[i], built.get(u), u.captain());
-                battle.hearten(g, nerve);
+                if (late) battle.hearten(g, nerve);
                 groups.put(u, g);
                 who = List.copyOf(g.members());
             } else who = battle.join(g, u.troop(), come[i], built.get(u));
@@ -222,9 +242,9 @@ final class FieldBattle {
     private void waves() {
         for (Army a : battle.armies()) {
             int up = 0;
-            for (Fighter f : a.fighters()) if (f.up() && !f.leader()) up++;
+            for (Fighter f : a.fighters()) if (f.up() && !f.leader() && soldiers.get(f).hero() == null) up++;
             int wave = FieldPlaces.wave(began.get(a), up, waits(a));
-            if (wave > 0) enter(a, wave);
+            if (wave > 0) enter(a, wave, true);
         }
     }
 
@@ -232,7 +252,7 @@ final class FieldBattle {
 
     private CreatureEntity create(Army army, Soldier s) {
         FieldForce force = forces.get(army);
-        CreatureEntity known = force.made(level, s.unit()).orElse(null);
+        CreatureEntity known = s.hero() != null ? HeroFights.copy(level, owners.get(army).id(), s.hero()).orElse(null) : force.made(level, s.unit()).orElse(null);
         if (known != null) return known;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGroupOwner(owners.get(army));
@@ -277,7 +297,7 @@ final class FieldBattle {
         Soldier s = soldiers.get(f);
         CreatureEntity c = create(f.army, s);
         Group g = f.group();
-        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f, s.unit().troop()));
+        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f || s.hero() != null, s.unit().troop()));
         var health = c.getAttribute(Attributes.MAX_HEALTH);
         health.setBaseValue(health.getBaseValue() * f.whole / health.getValue());
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
@@ -972,13 +992,14 @@ final class FieldBattle {
             Net.send(p, new FieldNewsPayload(FieldNewsPayload.What.FELLED, f.group().type, felled.merge(by, 1, Integer::sum)));
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
-        if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
+        if (s != null && s.hero() != null) HeroFights.fell(level.getServer(), s.hero().id());
+        else if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
     }
 
     /** A squad learns from the blows its own land. */
     private void teach(Fighter by, Fighter to, double share, boolean felled) {
         Soldier s = soldiers.get(by);
-        if (s != null && s.unit().squad() != null) lessons.merge(s.unit().squad(), SquadRules.lesson(by.tier, to.tier, share, felled), Double::sum);
+        if (s != null && s.hero() == null && s.unit().squad() != null) lessons.merge(s.unit().squad(), SquadRules.lesson(by.tier, to.tier, share, felled), Double::sum);
     }
 
     private void writeDown() {
@@ -1001,7 +1022,7 @@ final class FieldBattle {
     /** Those who fought against an army and lie knocked out, unit by unit, or with {@code all} the dead too. */
     private List<Captured.Down> beaten(Army by, boolean all) {
         Map<Army, Map<FieldForce.Unit, Integer>> n = new HashMap<>();
-        for (Fighter f : all ? fell : hurt) if (f.army != by && soldiers.containsKey(f)) n.computeIfAbsent(f.army, k -> new HashMap<>()).merge(soldiers.get(f).unit(), 1, Integer::sum);
+        for (Fighter f : all ? fell : hurt) if (f.army != by && soldiers.containsKey(f) && soldiers.get(f).hero() == null) n.computeIfAbsent(f.army, k -> new HashMap<>()).merge(soldiers.get(f).unit(), 1, Integer::sum);
         List<Captured.Down> out = new ArrayList<>();
         n.forEach((army, units) -> units.forEach((unit, k) -> out.add(new Captured.Down(forces.get(army), unit, k))));
         return out;

@@ -57,7 +57,7 @@ In a war a lord also hunts enemy lords, raids or besieges enemy cities and runs 
 ## What robbers do
 
 - They come only by night, a 1 in 4 chance every 10 seconds while there is room, to a trade road no lord has walked today and none
-  walks now. They are 4 to 8 levies of the nearest free tribe within 1,500 blocks, or outcasts of the city itself.
+  walks now. They are 4 to 8 levies of the nearest free tribe within 1,500 blocks that belongs to no city (`docs/villages.md`), or outcasts of the city itself.
 - They hide beside the middle of the road and **wait**. Traders within 96 blocks with no lord within 48 of them: they **go for them**,
   take the day's load (`docs/city-markets.md`; nothing is left on the road, the city that waited goes without, the trader is off the
   road until tomorrow) and **carry it** back at three quarters of their pace. At the hideout they are gone with it.
@@ -97,7 +97,7 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
 - **Each dawn** its owner gets a tenth of what it has over 2,000, for both sizes, and it pays its guards. Under 1,000 the owner's purse fills it up to that, but only while the owner is on: a townmate who plays draws nothing from it. What it pays teaches its hero Trading and counts for the owner's
   trade rank, once it has more than the owner's own money that is still in it (`Own`). So buying one and calling it in again teaches nothing.
 - **Wages** are a fifth of Bannerlord's for each guard, about 12 a day for a small one. Armies here cost three times Bannerlord's (`armyCost`); a caravan's guards don't, or no caravan would earn its keep.
-- **Where it goes:** home is the city it was bought in. A city the owner's town has a trade route with counts twice, as a land with a trade agreement does there. It keeps out of cities that are besieged, hostile, have stopped their trade, or are at war with the town.
+- **Where it goes:** home is the city it was bought in. A city of a land the owner's town has a trade agreement with counts twice (`docs/trade-agreements.md`). It keeps out of cities that are besieged, hostile, have stopped their trade, or are at war with the town.
 - **Beaten**, all it has is gone and its hero is hurt for a day, as any who is beaten. No city blames anybody for it.
 - **Called in** from its hero's page, it goes to the nearest city, one of the town's own first, sells all it has at the market's prices and gives everything to its owner. Bannerlord gives nothing back; that is ours. So is ending it when its
   hero is taken out of Storage, where Bannerlord gives a day to send another.

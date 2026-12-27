@@ -146,6 +146,7 @@ tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, 
 - It is no page of the Hall's menu. The lines under "Needs you" that are about troops open it.
 - What the player changes is a `PartyDraft`: a list of steps, each a move, a raise or a dismissal. Done sends the steps, and the server
   does them again from what is true there. Nothing is trusted but the steps, and either all of them count or none.
+- The + of a picked row gives those troops crafted weapons to learn from (`ArmScreen`, `docs/weapon-parts.md`), at home or in camp.
 - Leaders and stewards may move the garrison (`WAR_BANNER`) and spend the fund (`FUND`).
 
 ## Old worlds

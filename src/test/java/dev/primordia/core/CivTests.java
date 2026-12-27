@@ -180,7 +180,9 @@ public final class CivTests {
         HeroTests.run();
         CaravanTests.run();
         RoamTests.run();
+        VillageTests.run();
         WarTests.run();
+        TradePactTests.run();
         ownPlans();
         handBuilt();
         roadParties();
@@ -2614,6 +2616,17 @@ public final class CivTests {
         String kind = dev.primordia.core.civ.war.PartyDraft.kind(of.apply(1, 1));
         dev.primordia.core.civ.war.Captives.Split split = later.take(new java.util.UUID(0, 2), kind, 3, true);
         check("some are taken out, and none are lost or made", split.taken().size() == 3 && split.left().size() == 7 && split.left().with(split.taken()).size() == 10);
+        // Given a weapon to learn from: as much as it is worth, each once, and never more than makes all of them ready.
+        var line = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 1 && !t.next().isEmpty()).findFirst().orElseThrow();
+        Squad pupils = Squad.levies(new java.util.UUID(3, 4), 4, new java.util.UUID(0, 9), city).withTroop(line);
+        var lesson = dev.primordia.core.civ.war.PartyDraft.of(new dev.primordia.core.civ.war.Roster(List.of(pupils)), dev.primordia.core.civ.war.Roster.NONE);
+        java.util.function.BiFunction<String, Integer, dev.primordia.core.civ.war.PartyDraft.Step> arm = (id, n) -> new dev.primordia.core.civ.war.PartyDraft.Step(
+                dev.primordia.core.civ.war.PartyDraft.What.ARM, true, pupils.species(), line.id(), id, n);
+        var taught = lesson.with(arm.apply("a", 450), 0).with(arm.apply("a", 450), 0).with(arm.apply("b", 165), 0);
+        int all = SquadRules.needs(pupils);
+        check("a weapon teaches a stack once: " + taught, taught.party().stacks().getFirst().xp() == 615 && taught.steps().size() == 2 && taught.armed("b") && !taught.armed("c") && SquadRules.raises(taught.party().stacks().getFirst()) == 2);
+        var full = taught.with(arm.apply("c", 5000), 0);
+        check("no more than they can use, and then no more weapons: " + full, full.party().stacks().getFirst().xp() == all && !SquadRules.learns(full.party().stacks().getFirst()) && full.with(arm.apply("d", 60), 0).equals(full));
         // On the Party screen: into the Jail, out again, taken in, let go.
         var troops = new dev.primordia.core.civ.war.Roster(List.of(Squad.levies(new java.util.UUID(3, 3), 8, new java.util.UUID(0, 9), city)));
         dev.primordia.core.civ.war.Captives ready = new dev.primordia.core.civ.war.Captives(some.held(), new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.CaptiveRules.captive(of.apply(1, 2)))));

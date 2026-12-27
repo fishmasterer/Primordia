@@ -35,6 +35,11 @@ public final class HeroRules {
         return (int) Math.min(TOP, Math.sqrt(Math.max(0, points) / (double) STEEP));
     }
 
+    /** How good a fighter somebody of this Fighting is on a battlefield, as a troop's tier: a foot soldier at first, and one more every 25. */
+    public static int tier(int fighting) {
+        return 1 + Math.max(0, Math.min(TOP, fighting)) / 25;
+    }
+
     /** The points at which a level is reached. */
     public static int pointsFor(int level) {
         return STEEP * level * level;

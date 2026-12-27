@@ -81,6 +81,7 @@ public final class Rivals {
         WorldClock.every(CHECK, Rivals::check);
         RivalCamps.register();
         EarlyPeoples.register();
+        Villages.register();
         NetherCamps.register();
         RivalRaids.register();
         FoodThieves.register();
@@ -425,16 +426,18 @@ public final class Rivals {
      * someone comes near.
      */
     private static Optional<int[]> betterSite(MinecraftServer server, ServerLevel level, RivalTribe r, List<int[]> failed) {
-        // A free tribe's ring is the one round the world's spawn.
-        Optional<int[]> middle = r.isFree() ? Optional.of(new int[]{level.getSharedSpawnPos().getX(), level.getSharedSpawnPos().getZ()})
+        // A city's tribe stays round its city; any other free tribe's ring is the one round the world's spawn.
+        dev.primordia.core.civ.rival.RivalCity city = Villages.city(server, r.id()).orElse(null);
+        Optional<int[]> middle = city != null ? Optional.of(new int[]{city.x(), city.z()}) : r.isFree() ? Optional.of(new int[]{level.getSharedSpawnPos().getX(), level.getSharedSpawnPos().getZ()})
                 : TribeSavedData.get(server).get(r.tribe()).map(t -> new int[]{t.totem().x(), t.totem().z()});
         if (middle.isEmpty()) return Optional.empty();
-        RivalsConfig ring = r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
+        RivalsConfig ring = city != null ? Villages.RING : r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
         int[] unknown = null;
         int n = 0;
         for (RivalRules.Spot spot : RivalRules.round(ring, middle.get()[0], middle.get()[1], r.camp().x(), r.camp().z())) {
             if (++n > RING_SPOTS && unknown != null) break;
             int x = spot.x(), z = spot.z();
+            if (city != null && !Villages.mayStand(server, city, r.id(), x, z)) continue;
             if (dev.primordia.core.civ.rival.DryLand.failed(failed, x, z) || !dry(level, x, z)) continue;
             Site s = site(server, level, r, x, z);
             if (s == Site.GOOD) return Optional.of(new int[]{x, z});
@@ -1147,7 +1150,8 @@ public final class Rivals {
 
     /** Why this rival won't deal with {@code p}: it faces another tribe, {@code p} is a Spawnling, or isn't the chief. */
     public static net.minecraft.network.chat.Component whyNoDeal(ServerPlayer p, RivalTribe r) {
-        if (r.isFree()) return Notify.text("tribe.rivals.keep_to_themselves", r.name());
+        if (r.isFree()) return Villages.city(p.server, r.id()).map(c -> Notify.text("tribe.villages.answers_to", r.name(), c.name()))
+                .orElseGet(() -> Notify.text("tribe.rivals.keep_to_themselves", r.name()));
         if (TribeSavedData.get(p.server).get(r.tribe()).isEmpty()) return Notify.text("tribe.rivals.ignores", r.name());
         if (!ourSide(p, r)) return notYours(p.server, r, Tried.DEAL);
         if (Stages.isSpawnling(p)) return Notify.text("tribe.rivals.ignores_spawnling", r.name());
@@ -1235,6 +1239,7 @@ public final class Rivals {
         Optional<RivalTribe> found = RivalSavedData.get(p.server).at(dim, pos.getX(), pos.getY(), pos.getZ());
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
+        if (held.isEmpty() && p.isShiftKeyDown() && VillageRaids.start(p, r)) return true;
         if (!mayDeal(p, r)) {
             p.displayClientMessage(whyNoDeal(p, r), true);
             return true;

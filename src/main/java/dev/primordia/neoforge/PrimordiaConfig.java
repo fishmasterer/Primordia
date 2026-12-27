@@ -25,7 +25,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.IntValue PERSONAL_VEHICLES;
     public static final ModConfigSpec.BooleanValue RIVALS;
-    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, START_VALLEY;
+    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, VILLAGES, START_VALLEY;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
@@ -38,7 +38,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
     public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_PENS, VEHICLE_FARMING, VEHICLE_SAWS, VEHICLE_TRAWLING, VEHICLE_PAVING, VEHICLE_BUNKS, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
-    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS;
+    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS, LEADERS_FALL;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
@@ -139,6 +139,9 @@ public final class PrimordiaConfig {
         EARLY_PEOPLES = b.comment("A world starts with a few peoples of its own: three small tribes and a civilization of two villages, which keep",
                 "to themselves until a player's tribe or town settles near them. Placed once, when the server starts, and only on land nobody has explored. Off: none are placed. Needs rivals.")
                 .define("earlyPeoples", true);
+        VILLAGES = b.comment("Each rival city has two or three tribes of its own round it, which feed it, send it goods and give it recruits, and go with it",
+                "when it changes hands. Placed only on land nobody has explored. Off: no more are placed, and cities feed themselves. Needs rivals.")
+                .define("villages", true);
         START_VALLEY = b.comment("A new world begins on a ledge over a valley: water, great bones, a herd and a path down, a little before dawn.",
                 "Read once, when a world is made. Off: a new world begins where the game puts it.").define("startValley", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
@@ -209,6 +212,8 @@ public final class PrimordiaConfig {
                 "Off: none set out, and those on the road stay where they are, unseen.").define("roamingParties", true);
         REALM_WARS = b.comment("Rival civilizations go to war with a neighbour when what they could win outweighs what they risk, and make peace when it no longer does.",
                 "Their lords then go for each other and raid the other's cities. Off: none begins, and those under way stand still. Needs roamingParties.").define("realmWars", true);
+        LEADERS_FALL = b.comment("A rival lord or ruler who goes down in battle may die of it, about 1 time in 70, and somebody else then leads their city.",
+                "Off: no leader ever dies. Nobody dies of age either way.").define("leadersFallInBattle", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
         BUILDING_LEVELS = b.comment("A town's leader and stewards may raise its buildings to levels 2 and 3 for iron and diamonds. Off: none can be raised;",

@@ -342,6 +342,46 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
+    /** Weapons nobody wears teach troops, at home and in camp. Each is used up, once, for what it is worth. */
+    @GameTest(template = "floor", batch = "garrison_arm", timeoutTicks = 100)
+    public static void troopsLearnFromWeapons(GameTestHelper helper) {
+        Place at = place(helper, "Armswick", 0, 12);
+        var server = at.p.server;
+        var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
+        List<dev.primordia.core.weapon.Weapon> has = new ArrayList<>();
+        for (int i = 0; i < 3; i++) has.add(dev.primordia.neoforge.weapon.Weapons.win(server, at.p.getUUID(), dev.primordia.core.weapon.CarvingRules.prize(java.util.Set.of(dev.primordia.core.weapon.Piece.Family.CLAW), 2, java.util.Set.of(), random), dev.primordia.core.weapon.Quality.PLAIN, "Redcrag"));
+        at.barracks(1);
+        at.eat(500);
+        at.fund(100_000);
+        at.p.moveTo(at.town.hall().x() + 3, at.town.hall().y(), at.town.hall().z() + 3);
+        Squad s = at.serve(12, FOOT);
+        int first = has.get(0).worth(), second = has.get(1).worth(), before = s.xp();
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(arm(false, s, has.get(0), first + 1))), "It teaches what it is worth");
+        dev.primordia.neoforge.weapon.Weapons.forTest(server, at.p.getUUID(), b -> b.wear(has.get(2).id(), at.p.getUUID(), false));
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(arm(false, s, has.get(2), has.get(2).worth()))), "Not one that somebody wears");
+        helper.assertFalse(PartyOrders.settle(TestPlayers.mock(helper), at.town, List.of(arm(false, s, has.get(0), first))), "Nor one of somebody else's");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(arm(false, s, has.get(0), first), arm(false, s, has.get(0), first))) && at.stack(0).xp() == before + first, "The garrison learns from it once: " + at.stack(0).xp());
+        helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID()).weapons().size() == 2, "And it is used up");
+
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(false, s, 6))), "Six march");
+        Squad own = Armies.of(at.p).orElseThrow().roster().stacks().getFirst();
+        int had = own.xp();
+        at.p.moveTo(at.p.getX() + 300, at.p.getY(), at.p.getZ());
+        Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().at(at.p.getX(), at.p.getZ()).with(Party.State.MARCH));
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(arm(true, own, has.get(1), second))), "Not on the march");
+        Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Party.State.CAMP));
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(arm(true, own, has.get(1), second))) && Armies.of(at.p).orElseThrow().roster().stacks().getFirst().xp() == had + second, "But in camp");
+        helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID()).weapons().size() == 1, "The one that is worn is left");
+        Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Roster.NONE));
+        Garrisons.forget(server, at.town.id());
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    private static PartyDraft.Step arm(boolean mine, Squad s, dev.primordia.core.weapon.Weapon w, int teaches) {
+        return new PartyDraft.Step(PartyDraft.What.ARM, mine, s.species(), PartyDraft.kind(s), w.id().toString(), teaches);
+    }
+
     /** Troops are paid from the town's fund and eat from its store. Unpaid, five leave each dawn; hungry, a tenth fall ill. */
     @GameTest(template = "floor", batch = "garrison_pay", timeoutTicks = 100)
     public static void unpaidAndHungryTroopsLeave(GameTestHelper helper) {

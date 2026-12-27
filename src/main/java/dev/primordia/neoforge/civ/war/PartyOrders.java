@@ -12,6 +12,7 @@ import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
@@ -19,6 +20,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.civ.hero.Captains;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.civ.hero.Heroes;
@@ -34,6 +36,7 @@ import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -124,7 +127,9 @@ public final class PartyOrders {
             if (apart.isPresent()) return no(p, "apart." + apart.get());
             if (!dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.WAR_BANNER) || Garrisons.busy(p, t.id())) return false;
         }
+        if (steps.stream().anyMatch(s -> s.what() == PartyDraft.What.ARM) && (buyer.isPresent() || post == null && Armies.apart(p, t).isPresent() && !camps(p))) return no(p, "arm_where");
         PartyDraft draft = work(p, t, PartyDraft.of(mine, town, held, jail), steps, (d, s) -> {
+            if (s.what() == PartyDraft.What.ARM && weapon(p, s.to()).filter(w -> SquadRules.teaches(w) == s.n()).isEmpty()) return "arm_gone";
             int theirs = d.theirs(town, s.species(), s.kind());
             // The beaten are made captives or let go, but don't march with those who beat them: only what the party left there comes back.
             if (beaten && !s.mine() && s.what() == PartyDraft.What.MOVE && d.stack(false, s.species(), s.kind()).map(Squad::size).orElse(0) - s.n() < theirs) return "beaten";
@@ -138,6 +143,9 @@ public final class PartyOrders {
         if (draft == null) return false;
         Roster party = draft.party(), garrison = draft.other();
         Captives kept = draft.held(), jailed = draft.jail();
+        Set<UUID> given = new HashSet<>();
+        for (PartyDraft.Step s : draft.steps()) if (s.what() == PartyDraft.What.ARM) given.add(UUID.fromString(s.to()));
+        if (!given.isEmpty()) Weapons.spent(p, given);
         if (!garrison.equals(town) && post != null) {
             HeldCities.put(server, post.id(), t.id(), garrison);
             // Whoever is left there is paid for: the limit is never below what the player has just settled on.
@@ -148,6 +156,20 @@ public final class PartyOrders {
         if (buyer.isPresent()) Ransoms.pay(p, t, buyer.get(), jailed);
         else if (post == null && !jailed.equals(jail)) Garrisons.jail(server, t.id(), j -> jailed);
         return true;
+    }
+
+    /** Whether a player stands in their own party's camp. */
+    private static boolean camps(ServerPlayer p) {
+        return Armies.with(p).filter(x -> x.state() == Party.State.CAMP).isPresent();
+    }
+
+    /** A weapon of the player's that nobody wears. */
+    private static Optional<Weapon> weapon(ServerPlayer p, String id) {
+        try {
+            return Weapons.forSale(p, Set.of(UUID.fromString(id))).map(List::getFirst);
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     /** What stops the player's own party from keeping the captives it would have: nobody there, or too few of them. "" if nothing does. */
@@ -223,7 +245,7 @@ public final class PartyOrders {
         Roster mine = own == null ? Roster.NONE : own.roster(), theirs = other == null ? Roster.NONE : other.roster();
         // Captives stay with whoever has them.
         Captives held = own == null ? Captives.NONE : own.captives(), taken = other == null ? Captives.NONE : other.captives();
-        PartyDraft draft = work(p, t, PartyDraft.road(mine, theirs, held), steps, (d, s) -> s.what().captives() || s.what() == PartyDraft.What.CAPTURE ? "gone" : "", d -> {
+        PartyDraft draft = work(p, t, PartyDraft.road(mine, theirs, held), steps, (d, s) -> s.what().captives() || s.what() == PartyDraft.What.CAPTURE || s.what() == PartyDraft.What.ARM ? "gone" : "", d -> {
             if (d.other().size() > Math.max(theirs.size(), Captains.most(server, t.id(), h))) return "captain_full";
             return d.other().isEmpty() && !taken.isEmpty() ? "unguarded" : guards(d, held);
         }).orElse(null);
@@ -238,6 +260,7 @@ public final class PartyOrders {
         }
         if (other != null) {
             Armies.set(server, other, draft.other(), share);
+            Heroes.setOut(server, hero, draft.other().size());
             if (draft.other().isEmpty()) Captains.disband(p, h);
         }
         return true;

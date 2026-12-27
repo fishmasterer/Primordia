@@ -199,6 +199,12 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return with(Math.min(size, members + 1), food, true, chiefDownUntil, goodwill, raid, trade, trials, wonBy);
     }
 
+    /** A free tribe that somebody joined: one member more, for good. */
+    public RivalTribe freeGrown() {
+        return isFree() ? new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, members + 1, size + 1, food, totemStanding,
+                chiefDownUntil, goodwill, raid, trade, trials, wonBy, dwelling, meeting) : this;
+    }
+
     public boolean won() { return wonBy.isPresent(); }
 
     /** Camps are chosen before their chunk is loaded; {@link #UNPLACED} marks one whose blocks aren't built yet. */

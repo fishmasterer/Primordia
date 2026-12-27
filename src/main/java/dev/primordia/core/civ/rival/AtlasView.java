@@ -141,7 +141,7 @@ public final class AtlasView {
      * The kinds of tribe the Atlas marks: one of the town's own, another chief's, and a rival camp near one of the
      * town's tribes, by its mood ("friendly", "wary", "hostile") or "won" once a town tribe has won it.
      */
-    public static final String TRIBE_YOURS = "yours", TRIBE_OTHER = "other", TRIBE_WON = "won";
+    public static final String TRIBE_YOURS = "yours", TRIBE_OTHER = "other", TRIBE_WON = "won", TRIBE_VILLAGE = "village";
 
     /** A rival camp's Atlas kind: "won" once won, else its mood in lower case. */
     public static String rivalKind(boolean won, String mood) {
@@ -160,6 +160,11 @@ public final class AtlasView {
             case TRIBE_WON -> "Rival camp won by " + owner + ".";
             default -> "Rival camp of " + owner + ": " + kind + ", " + people + (standing ? "." : ", its Totem broken.");
         };
+    }
+
+    /** One line on a tribe that belongs to a rival city, for its Atlas tooltip: {@code gives} is what its cart brings, or "" while it has nothing to give. */
+    public static String villageLine(String city, int size, String gives) {
+        return "Belongs to " + city + ", " + size + (size == 1 ? " member." : " members.") + (gives.isEmpty() ? " It has nothing to give now." : " Brings it food and " + gives + ".");
     }
 
     /** The three bars in one line: "Trade 40, Influence 10, Force 0". */

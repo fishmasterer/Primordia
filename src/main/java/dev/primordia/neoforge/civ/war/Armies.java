@@ -9,6 +9,7 @@ import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Party.State;
 import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.civ.war.PartyWits;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
@@ -277,6 +278,8 @@ public final class Armies {
             Heroes.partyDawn(server, p, before - p.roster().fit(day));
             Roster r = hungry > 0 ? RosterRules.starved(p.roster(), RosterRules.STARVED, RosterRules.ROAD)
                     : RosterRules.mended(p.roster(), day, RosterRules.mends(healer(server, p), Heroes.gift(server, p, HeroGift.MEND)), luck);
+            // A captain's troops sleep at home as the garrison does.
+            if (p.leader().kind() == Party.Leader.Kind.COMPANION && Captains.athome(p, t)) r = r.each(s -> s.withHurt(List.of()));
             Roster paid = r.each(pay);
             double spirit = RosterRules.dawn(p.spirit(), RosterRules.unpaid(p.roster()), RosterRules.unpaid(paid), hungry);
             int morale = RosterRules.sum(morale(server, p.with(paid).withFood(p.food(), hungry).withSpirit(spirit)));
@@ -378,7 +381,7 @@ public final class Armies {
         if (b != null && !b.creature.isRemoved()) now = now.at(b.creature.getX(), b.creature.getZ());
         else {
             Vec3 to = heads(server, now, t.get(), leader);
-            if (to != null) now = PartyRules.step(now, pace(server, now), to.x, to.z, now.state() == State.HOME ? 0 : PartyRules.CLOSE);
+            if (to != null) now = PartyRules.step(now, pace(server, now), to.x, to.z, now.state() == State.HOME ? 0 : PartyRules.CLOSE, !captain || now.state() == State.HOME || Captains.hurries(server, now));
         }
         d.put(now);
         if (now.state() == State.HOME && arriveIfNear(server, now, PartyRules.ARRIVED)) return;
@@ -388,7 +391,8 @@ public final class Armies {
         Captains.meets(server, now, t.get());
     }
 
-    private static double pace(MinecraftServer server, Party p) {
+    /** How fast a party goes, a plain troop's walk being 1, with what the heroes with it add. */
+    public static double pace(MinecraftServer server, Party p) {
         return PartyRules.pace(p.roster().stacks()) * (1 + Heroes.gift(server, p, HeroGift.PACE));
     }
 
@@ -640,6 +644,40 @@ public final class Armies {
     /** A party takes these along, as many as it can guard. */
     static void hold(MinecraftServer server, UUID army, Captives more) {
         get(server, army).ifPresent(p -> Data.get(server).put(p.with(p.captives().with(more))));
+    }
+
+    /** A party that is home hands over its captives, as many as the Jail has room for. */
+    public static Party jailed(MinecraftServer server, Party p) {
+        int room = Garrisons.jailRoom(server, p.town());
+        if (p.captives().isEmpty() || room == 0) return p;
+        Captives left = p.captives(), go = Captives.NONE;
+        for (Squad s : p.captives().all().stacks()) {
+            Captives.Split split = left.take(s.species(), PartyDraft.kind(s), Math.min(s.size(), room - go.size()), false);
+            left = split.left();
+            go = go.with(split.taken());
+        }
+        Captives in = go;
+        Garrisons.jail(server, p.town(), j -> j.with(in));
+        return p.with(left);
+    }
+
+    /** A party that is home takes along up to {@code n} of the garrison who are well, first those of a troop it has, and never more than the garrison spares. */
+    public static Party filled(MinecraftServer server, Party p, int n) {
+        long day = Garrisons.day(server, p.town());
+        Roster at = Garrisons.of(server, p.town()).roster(), with = p.roster();
+        int left = Math.min(n, PartyWits.spares(at.fit(day), Garrisons.most(server, p.town())));
+        if (left <= 0) return p;
+        List<Squad> from = at.stacks().stream().sorted(java.util.Comparator.comparing(s -> p.roster().stacks().stream().noneMatch(o -> Roster.alike(o, s)))).toList();
+        for (Squad s : from) {
+            Roster.Split split = at.take(s.id(), Math.min(left, s.fit(day)), day);
+            if (split.taken().isEmpty()) continue;
+            at = split.left();
+            left -= split.taken().get().size();
+            with = with.with(RosterRules.marching(split.taken().get(), day));
+        }
+        Roster stay = at;
+        Garrisons.change(server, p.town(), r -> stay);
+        return p.with(with);
     }
 
     /** A party lets some of a kind of captive go. */

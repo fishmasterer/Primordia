@@ -11,7 +11,7 @@ The player stays where they are, the game goes on, and being hit closes the scre
 | Huts | The chosen hut, see-through, where it would go | Style, turn, flip, another spot, build here, or carry the stake |
 | Rivals | The other chiefs round your fire, the warmest nearest | How to win, mark the way (a light over their camp), a player tribe's acts |
 
-Stores and Nest on the same row open the Nest's screens.
+Stores and Nest on the same row open the Nest's pages, which work the same way (docs/nest.md, "The Nest screen").
 
 ## A town
 

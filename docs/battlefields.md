@@ -143,6 +143,9 @@ Falling costs troops close by courage, once. They wake behind their line and may
 The view then follows one of their groups (`FieldFallPayload`): attack goes to the next group, use to the one before, and sneak gives back their own eyes.
 Orders point from where the view stands.
 
+An even fight that nobody leads costs the winner about seven in ten (100 v 100: 68 and 75 of 100 fell). That is how soldiers who run one by one fight, not a fault.
+A hero is there from the first, is none of those counted against the places, and never waits.
+
 ## What you hear
 
 A battle can be followed with your eyes shut. The sounds are made by `tools/sounds/battle.py`, each in three or four takes and never at quite the same pitch. `FieldSounds` plays them.

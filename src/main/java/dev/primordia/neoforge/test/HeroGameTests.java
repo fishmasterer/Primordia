@@ -275,9 +275,9 @@ public final class HeroGameTests {
     public static void olderBooksLoadAndFormerHeroesAreOrdinary(GameTestHelper helper) throws Exception {
         var tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
         tag.remove("Hired");
-        for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today", "Duty")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
+        for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today", "Duty", "SetOut")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
         var book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
-        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
+        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && h.setOut() == 0 && h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
         // A duty that can't be read is none: the hero is never lost for it.
         tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
         var list = tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND);

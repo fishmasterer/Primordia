@@ -2583,6 +2583,67 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A town makes a trade agreement with a ruler, by asking or by an offer: visits to a city it holds pay its fund, and an attack ends it. */
+    @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
+    public static void aTownMakesATradeAgreement(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        List<UUID> atlas = dealers(helper, town);
+        for (UUID id : atlas) dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).putNemesis(id, null, 100, 1);
+        var ruler = data.get(dev.primordia.neoforge.civ.rival.Civilizations.seat(server, atlas.get(0))).orElseThrow();
+        var h = helper.absolutePos(HALL);
+        ruler = ruler.at(h.getX() + 300, h.getY(), h.getZ());
+        data.put(ruler);
+        UUID side = dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, ruler.id());
+        java.util.function.ToIntFunction<dev.primordia.core.civ.rival.RivalCity> relation = c -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, town);
+
+        // Too much richer than the town, it says no and why; as rich, it says yes.
+        for (var c : data.all()) if (dev.primordia.neoforge.civ.rival.Civilizations.together(server, c.id(), side) || c.id().equals(ruler.id())) data.put(c.grown(5, c.citizens(), c.buildings(), c.stock()));
+        var rich = data.get(ruler.id()).orElseThrow();
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, rich.id(), town.id(), 60, "test");
+        var no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, rich, town);
+        helper.assertTrue(no.isPresent() && dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsAsk(p, rich, town).isEmpty(), "Refused, with the reason: " + no);
+        for (UUID id : atlas) data.put(data.get(id).map(c -> c.grown(1, c.citizens(), c.buildings(), c.stock())).orElseThrow());
+        ruler = data.get(ruler.id()).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsAsk(p, ruler, town).filter(r -> r == dev.primordia.core.civ.rival.ChiefTalk.Reply.TRADES).isPresent(),
+                "It agrees: " + dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, ruler, town));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsBetween(server, town.id(), side), "It stands");
+
+        // The town fights it after all.
+        int before = relation.applyAsInt(ruler);
+        Dealings.forTestsAttacked(server, ruler.id(), town.id());
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsBetween(server, town.id(), side) && relation.applyAsInt(ruler) <= before - 50, "Broken, for 50: " + before + " to " + relation.applyAsInt(ruler));
+
+        // Later it comes with an offer of its own.
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, ruler.id(), town.id(), 60, "test");
+        dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsDawn(server, java.util.Set.of(ruler.id()), town.id(), () -> 0);
+        var offer = Offers.open(server, town).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("It offers one"));
+        helper.assertTrue(offer.kind() == CityOffers.Kind.TRADE && offer.by().id().equals(ruler.id()), "An offer: " + offer);
+        Dealings.dawn(server, town, false);
+        offer = Offers.open(server, town).orElseThrow();
+        helper.assertTrue(offer.left() == CityOffers.days() - 1, "It waits");
+        before = relation.applyAsInt(ruler);
+        helper.assertTrue(Offers.answer(p, offer, town, Offers.Answer.BARGAIN).isEmpty() && Offers.answer(p, offer, town, Offers.Answer.REFUSE).isPresent() && relation.applyAsInt(ruler) == before && Offers.open(server, town).isEmpty(), "A no costs nothing");
+        dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsDawn(server, java.util.Set.of(ruler.id()), town.id(), () -> 0);
+        helper.assertTrue(Offers.answer(p, Offers.open(server, town).orElseThrow(), town, Offers.Answer.ACCEPT).isPresent() && dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsBetween(server, side, town.id()), "Accepted");
+
+        // A caravan of its side comes to a city the town holds.
+        UUID held = atlas.stream().filter(id -> !dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, id).equals(side) && !dev.primordia.neoforge.civ.rival.FreeCities.is(server, id)).findFirst().orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, held, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 100), "A city of its own");
+        var caravan = dev.primordia.neoforge.civ.war.Roamers.forTestsCaravan(server, ruler.id(), held, ruler.x(), ruler.z(), Map.of());
+        int fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        dev.primordia.neoforge.civ.rival.Caravans.arrive(server, caravan, data.get(held).orElseThrow());
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + dev.primordia.core.civ.CivTuning.money(100), "100 for the visit: " + (dev.primordia.neoforge.money.Money.fund(server, town.id()) - fund));
+        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.copyOf(atlas));
+        dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(side, town.id()));
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** Cities come with offers of their own, and are pleased when the town fights their enemy. */
     @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
     public static void citiesComeToATownWithOffers(GameTestHelper helper) {

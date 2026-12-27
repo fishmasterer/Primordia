@@ -102,6 +102,7 @@ public final class TestTools {
             new String[]{"test try <system> [fresh]", "set up a system to try and show its steps; fresh starts you over first"},
             new String[]{"test mark <system> <step> <works|broken>", "note a step for the bug report, as the menu's marks do"},
             new String[]{"test herd", "three wild creatures of one kind in front of you"},
+            new String[]{"test find <" + String.join("|", EarlyTests.FINDS) + ">", "a find on the sea floor or in the rock under you, or the cave apex's hall"},
             new String[]{"test event <" + String.join("|", EarlyTests.EVENTS) + ">", "one of the wild's events, if the land suits it"},
             new String[]{"test go <hall|city|sister|market|banner|valley|ship|empire>", "go to your Town Hall, the nearest rival city, another city under its ruler, one that trades, your War Banner, the ledge this world began on or your ship, or hail an empire"},
             new String[]{"test born <land|water|underground>", "your species is born to that element"},
@@ -121,7 +122,7 @@ public final class TestTools {
             new String[]{"test badge <badge|all> [tier]", "earn a badge (tier 1 to 3)"},
             new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
             new String[]{"test raid <nest|tribe|prowlers|town>", "that raid comes now"},
-            new String[]{"test roam <lord|robbers|caravan|scores|war|peace|enemy>", "the nearest city's lord or caravan sets out before you, robbers hide by its road, what the nearest lord weighs, or its side goes to war, makes peace, or an enemy lord comes"},
+            new String[]{"test roam <lord|robbers|caravan|scores|war|peace|enemy|siege|storm|fall>", "the nearest city's lord or caravan sets out before you, robbers hide by its road, what the nearest lord weighs, its side goes to war, makes peace, an enemy lord comes, or the nearest lord falls"},
             new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
             new String[]{"test land <planet> <star>", "land on a star's generated planet, by its number and the star's name or number"},
             new String[]{"test star <star>", "take the ship you pilot to a star"},
@@ -263,6 +264,7 @@ public final class TestTools {
                         .then(Commands.literal("works").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), false))))
                         .then(Commands.literal("broken").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), true)))))))
                 .then(Commands.literal("herd").executes(act((p, c) -> EarlyTests.herd(p))))
+                .then(word("find", s -> EarlyTests.FINDS, EarlyTests::find))
                 .then(word("event", s -> EarlyTests.EVENTS, EarlyTests::event))
                 .then(word("go", s -> CivTests.PLACES, CivTests::go))
                 .then(town)

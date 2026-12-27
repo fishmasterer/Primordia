@@ -108,7 +108,7 @@ public final class JournalGuide {
                     "How do I lead an army? Build a Barracks, press [key:party] near your Hall and recruit. Then move troops to your party and press Done. See Your party.",
                     "How do I start a battle? Set out with troops, then walk up to a hostile army or let it come to you, and choose Fight. To just try one, use the test menu: see Trying things out.",
                     "Will I die in a battle? No, and you keep your items. If you fall you wake behind your line and can still give orders. Your troops can be lost for good, though.",
-                    "Can I give my troops weapons? No. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
+                    "Can I give my troops weapons? Only to learn from, which uses the weapon up. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
                     "What if I don't know how to command? Do nothing: your captains lead their groups themselves. Or press [key:orders] once to call everyone to you.",
                     "Are my companions troops? No. Companions and kin have names and follow you. Troops fight for a wage and are counted in stacks. A companion can lead your garrison.")),
             new Page("ask_space", "Ships and planets", List.of(
@@ -437,9 +437,15 @@ public final class JournalGuide {
                     "Send out a caravan of your own. Come to a market keeper with one of your heroes beside you, press Send out a caravan and pick who leads it. A large one has more guards and carries more.",
                     "What you pay is what it trades with. It picks its cities by itself: it buys what is cheap in one and sells it where it is dear, like the cities' own caravans.",
                     "Each dawn you get a tenth of what it has over the sum it needs, and it pays its guards. When it runs low while you are on, your purse fills it up again, so call in one that only costs you.",
-                    "More caravans on the same roads earn less each. A trade route with a city draws yours there. It stays away from cities at war with your town, and from besieged ones.",
+                    "More caravans on the same roads earn less each. A trade agreement with a land draws yours to its cities. It stays away from cities at war with your town, and from besieged ones.",
                     "Robbers go for a caravan if they are stronger than its guards. Then all it has is gone, and its hero is hurt for a day. It stands still and safe while nobody of your town is on.",
                     "To end it, open its hero's page, press Give a duty and call it in. It goes to a city near by and sells all it has. You get the money and your hero back.")),
+            new Page("trade_agreements", "Trade agreements", List.of(
+                    "Two lands can agree to trade with each other for 84 days. Use a ruler's governor, by the bell, press Talk about trade and then Offer a trade agreement. The leader, a steward or an Envoy can.",
+                    "Caravans go twice as gladly to a partner's cities, your own caravans too. Each time a partner's caravan visits a city you hold, 100 [money] goes to your town's fund.",
+                    "A ruler says yes to a land about as rich as its own, with cities near by. It helps if it likes you. If it says no, the button tells you what is missing.",
+                    "A land has two agreements at most. Rulers make them with each other too, and may offer you one. Saying no to that costs nothing.",
+                    "Only war ends one early. If you attack a partner's city, or set another city against it, its ruler thinks 50 less of you. Rival rulers are slower to go to war with a partner.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -623,8 +629,8 @@ public final class JournalGuide {
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
                     "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
-                    "They fight armies that come near, unless those are too strong. On a road they patrol they drive off the robbers who come for your caravans. When they are with you they join your battles.",
-                    "A captain who loses is hurt for a day and their troops go home. To end the duty, choose Go home, or take the hero out of Storage.",
+                    "They fight weaker armies that come near, bring home captives and send you what they find. They run from stronger ones. On a road they patrol they drive off robbers. When they are with you they join your battles.",
+                    "With many hurt, little food or all the captives they can hold they go home by themselves, and come back once all are well. One who loses is hurt for a day and their troops go home. To end the duty, choose Go home.",
                     "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Governing, the more loyal the city or the happier your town. Some talents raise its income.",
                     "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(
@@ -635,7 +641,7 @@ public final class JournalGuide {
                     "A place that came over to you in peace asks half. A village or tribe you beat can be made to give everyone it has for nothing, once a day, but thinks less of you for it.",
                     "They are that place's own species, with its land's troops. Press Troops, or right-click a recruit, to see what they become and whom they are good against.")),
             new Page("squad_upgrades", "Better troops", List.of(
-                    "A stack earns experience from every blow it lands, won or lost, and from drill at the Barracks. Drill teaches Levies the most, and nothing above tier III. A stronger foe teaches more.",
+                    "A stack earns experience from every blow it lands, won or lost, from drill at the Barracks and from weapons you give it. Drill teaches Levies the most, and nothing above tier III. Click a stack at home or in camp, then its +.",
                     "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
@@ -976,6 +982,12 @@ public final class JournalGuide {
                     "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon for your Totem.",
                     "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes the Armoury cheaper. A town's leader can take one to the Hall for a Bone Arch.",
                     "Finds stay useful. An empty nest you held is a place to travel to from your Nest. A Waystation raised in an old camp starts as a rest stop. Once you fly, a crashed ship's console charts a star.")),
+            new Page("low_finds", "Finds below", List.of(
+                    "Two layers of the world hide finds of their own: the sea floor and the caves. Neither shows from afar. Come within 56 blocks at about its height and a message says which way it lies.",
+                    "On the sea floor lie sunken ribs, shell fields and rings of warm chimneys. A column of bubbles may give the chimneys away, and the warm water heals you.",
+                    "In the rock lie crystal chambers, bone pits and painted walls. Each hollow has three ways in that run out toward the caves near it.",
+                    "Nothing guards them. Dig four ribs, then the skull, for a part. Right-click the three shells, crusts or crystals that have something in, and the middle of a painted wall to hear its tale.",
+                    "Fossils lie in gravel and sand on the seabed, and in the walls of the deepest caves. If you were born in the sea or the caves, a daily instinct sends you 250 blocks from your Nest in place of a new biome.")),
             new Page("free_peoples", "Tribes and villages already here", List.of(
                     "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",
                     "A free tribe hunts nobody. Strike it and it defends itself, but it won't chase you far from its camp. When you found your own tribe close by, it may become one of your rivals.",
@@ -1069,7 +1081,7 @@ public final class JournalGuide {
                     new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
-                    new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "camp_rooms"),
@@ -1081,7 +1093,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
-                    new Group("chiefs", "dealings", "asks", "demands", "favours"),
+                    new Group("chiefs", "dealings", "trade_agreements", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),

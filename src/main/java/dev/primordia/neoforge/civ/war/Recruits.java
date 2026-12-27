@@ -41,6 +41,7 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.HolderLookup;
@@ -133,14 +134,28 @@ public final class Recruits {
         return Relations.get(server, Side.tribe(t.id()), Side.tribe(tribe)).meter();
     }
 
+    private static String land(MinecraftServer server, RivalTribe r) {
+        return land(server, r.camp().dim(), r.camp().x(), r.camp().y() == RivalTribe.UNPLACED ? 64 : r.camp().y(), r.camp().z());
+    }
+
+    /** A tribe that belongs to a city stands with a town as the city does. */
+    private static Optional<Place> village(MinecraftServer server, RivalTribe r, RivalCity c, Genome people, Town t) {
+        Optional<HeldKind> held = RivalCityData.get(server).existing(c.id(), t.id()).flatMap(CityStanding::held).map(CityStanding.Held::kind);
+        int standing = Math.max(-100, Math.min(100, RivalCities.relation(server, c, t) + standing(server, r.id(), t)));
+        return Optional.of(new Place(r.id(), true, r.name(), people, land(server, r), standing, held.isEmpty() && standing <= RivalCityRules.HOSTILE,
+                held.isPresent() && held.get() != HeldKind.OCCUPIED, false, Offers.TOP, TRIBE));
+    }
+
     private static Optional<Place> tribe(MinecraftServer server, UUID id, Town t) {
         RivalTribe r = RivalSavedData.get(server).get(id).orElse(null);
         Genome people = r == null ? null : people(server, r.species()).orElse(null);
         if (people == null) return Optional.empty();
+        RivalCity city = Villages.city(server, id).orElse(null);
+        if (city != null) return village(server, r, city, people, t);
         int standing = standing(server, id, t);
         boolean won = r.won() && r.tribe().equals(t.id());
         boolean raided = r.wonBy().filter(w -> w == RivalTribe.Route.RAID).isPresent();
-        return Optional.of(new Place(id, true, r.name(), people, land(server, r.camp().dim(), r.camp().x(), r.camp().y() == RivalTribe.UNPLACED ? 64 : r.camp().y(), r.camp().z()), standing,
+        return Optional.of(new Place(id, true, r.name(), people, land(server, r), standing,
                 !won && RivalRules.mood(standing) == RivalRules.Mood.HOSTILE, won && !raided, Optional.ofNullable(Data.get(server).beaten.get(id)).filter(b -> b.by().equals(t.id()) && Offers.cowed(b.day(), WorldClock.day(server))).isPresent(), Offers.TOP, TRIBE));
     }
 
@@ -193,7 +208,29 @@ public final class Recruits {
             now = now.without(s.id(), least);
         }
         if (!out.isEmpty()) Data.get(server).put(c.id(), now);
+        for (RivalTribe r : Villages.of(server, c.id())) out.addAll(give(server, r, fitFor(server, c, people), want - out.size()));
         return out;
+    }
+
+    private static TroopTypes.Fit fitFor(MinecraftServer server, RivalCity c, Genome people) {
+        return Garrisons.fit(people, land(server, c));
+    }
+
+    /** One recruit at most from a tribe of the city's: the least trained who can serve among its people. The first place is left for others. */
+    private static List<Troop> give(MinecraftServer server, RivalTribe r, TroopTypes.Fit fit, int want) {
+        Genome people = people(server, r.species()).orElse(null);
+        if (people == null || want <= 0 || !Villages.gives(server, r)) return List.of();
+        String who = TRIBE.getFirst().id();
+        Offers now = offers(server, r.id(), people, land(server, r), TRIBE, Offers.TOP);
+        int least = -1;
+        for (int k = 1; k < Offers.SLOTS; k++) {
+            Troop t = now.of(who).get(k).who().orElse(null);
+            if (t != null && fit.serves(t) && (least < 0 || t.tier() < now.of(who).get(least).who().orElseThrow().tier())) least = k;
+        }
+        if (least < 0) return List.of();
+        Troop t = now.of(who).get(least).who().orElseThrow();
+        Data.get(server).put(r.id(), now.without(who, least));
+        return List.of(t);
     }
 
     private static List<Speaker> speakers(RivalCity c) {

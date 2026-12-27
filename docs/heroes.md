@@ -85,14 +85,29 @@ party then walks home by itself and joins the garrison, more than it has room fo
 - **On the war map** each party of the town is a banner, and a row in the list. Clicking one of your own gives it a duty: follow, guard a
   place, the town or a pinned plan, patrol the road to a city or town the town trades with, or go with a member or a city's trader.
 - **They walk by themselves**, with nobody near, but only while their own player is on: nobody loses troops in a fight they are away for. While that player
-  is off a captain stays put, starts no fight, joins none and drives off no robbers. The troops still eat and are paid at the town's dawns. One who guards or patrols goes home for more
-  food with a day's left.
+  is off a captain stays put, starts no fight, joins none and drives off no robbers. The troops still eat and are paid at the town's dawns. They walk at their slowest troop's pace, and hurry only after a player.
 - **What they fight.** Armies of cities that are hostile to the town, within 128 blocks of what they keep, or 40 when they go with somebody, and only when they are a
-  tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to half its troops fall, the fewer the
+  tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to 60% of its troops fall, far fewer the
   weaker the other side was, and the loser 60%. Who of them dies goes by tier (`docs/knock-outs.md`), a tenth less often than in a fight that is seen, and a healer in their town counts a quarter. The rule is
   `core/civ/war/UnseenFight`, for any two parties that no player sees.
-- **They bring nothing yet.** A captain who wins alone brings neither loot nor captives.
-- **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together.
+- **What they make of others** is `core/civ/war/PartyWits`, after `DefaultMobilePartyAIModel` in Bannerlord. A captain weighs their own strength and
+  that of captains near them against a foe and nine tenths of what is near the foe. Others count in full within 24 blocks and not at all from 72.
+  They go for whoever is a tenth weaker, if that one is slower or is coming to what they keep: nobody chases what they can't catch. They run
+  from whoever is stronger, from about 60 blocks and sooner the stronger it is, to the town, a held city or a stronger friend within 400 blocks,
+  or straight away. One who goes with a player stays with them. A stronger army that gets within 12 blocks catches them, but not within 96 of the Hall.
+- **Who may catch them.** Only a rival city's army, and only while their own player is on. Another player's captain or party never fights them unseen: a
+  fight between the forces of two players always needs a player there.
+- **Fights** are for all who are within 24 blocks on either side: armies of cities hostile to the town, and captains of the same town whose players are
+  on. A party that a player leads is never drawn in or counted. Between equals both sides lose about the same, so an even fight is no cheap win. The winner takes what was on the fallen: money for the town, food, and captives, as many
+  as they can guard.
+- **Going home.** One who guards or patrols goes home by themselves with a day's food left, with a third hurt, with fewer than half of those they set
+  out with (`Hero.setOut`), or with as many captives as they can guard while the Jail has room. At home the hurt are well at the next dawn, the captives
+  go to the Jail, and troops of the garrison take the places of the dead, though half of what the garrison may hold always stays. Then they go back.
+- **Not as there, for now:** a fight is over at once, where Bannerlord's go on in rounds that others can join or break off, and Leading does nothing in it.
+- **Not as there, on purpose:** a chase is worth little after 180 seconds (theirs lasts 18 hours, 900 seconds of our day), as our roads are shorter. Half
+  of the knocked out are caught, as in a fight a player sees. A player's own party near by counts when a captain thinks of running, as somebody to run
+  to, but not when they think of attacking, for it doesn't join a fight nobody sees.
+- **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together, and fight in it (below).
 - **Robbers.** A patrol strong enough drives off those who come for a caravan on its road, and wins back one that was held. An escort does the
   same for a trader within 64 blocks.
 - **Beaten**, their troops go home and the hero is hurt for a day (or dead, one in ten, where `heroDeath` is on).
@@ -105,11 +120,17 @@ there. A city's is away as a captain is. The place, and no other, gains by them:
 (`TownMood.Source.GOVERNOR`), and either their share more income.
 A governor whose player leaves the team, or whose city is lost, gives up the place. What a governor gives counts at each dawn of the town, whether or not their player is on. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
 
+## On a battlefield
+
+`neoforge/civ/hero/HeroFights`. The heroes beside a player, and the captains of parties that join them, fight along on a big battlefield. Each is one of
+the captains of the biggest group that has no hero yet, with that group's arms, as a troop of tier 1 to 5 by their Fighting. They aren't
+counted among the troops.
+
+Who fights there is a copy with an id of its own that carries the hero's (`CreatureEntity.standFor`, `knownAs`), so the hero's talents and own weapon
+count and the hero learns from its blows. Whatever becomes of the copy is none of the hero's, but whoever is knocked out there is hurt for a day once
+their player is back beside them. A captain who is knocked out in a won battle stays with their party. In a small fight, where nobody goes to a
+battlefield, companions fight themselves.
+
 ## Caravans
 
 `neoforge/civ/hero/CaravanLeaders`: a hero can lead a caravan of their player's, away as a captain is. The rest is in [roaming parties](roaming-parties.md), "A player's caravan".
-
-## Still to come
-
-- On a big battlefield a hero doesn't fight yet. Their body there will be a copy with a new id, which must carry the id of the original, so that
-  the hero's record and crafted weapon are found. `SPARE` counts for captains only until then.
