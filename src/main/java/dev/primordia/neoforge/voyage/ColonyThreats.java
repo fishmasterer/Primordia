@@ -60,6 +60,11 @@ public final class ColonyThreats {
     private ColonyThreats() {}
 
     static final String TAG = "PrimordiaRaider";
+
+    /** One of a pirate raid on a colony. A blight's beasts are wild ones. */
+    public static boolean raids(net.minecraft.world.entity.Entity e) {
+        return e.getPersistentData().getString(TAG).equals(Threats.Kind.RAID.id);
+    }
     /** Seconds raiders must hold the Outpost block, and how long they stay with nobody to fight or in all. */
     static final int HOLD = 20, IDLE = 30, LAST = 300;
     /** How close a teammate must come for the fight to begin, and how far one may go before it ends. */

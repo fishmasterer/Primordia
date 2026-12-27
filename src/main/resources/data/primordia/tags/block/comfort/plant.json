@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:flower_pots",
+    "#minecraft:small_flowers",
+    "#minecraft:tall_flowers",
+    "#minecraft:saplings",
+    "#minecraft:leaves",
+    "minecraft:flower_pot",
+    "minecraft:azalea",
+    "minecraft:flowering_azalea",
+    "minecraft:fern",
+    "minecraft:cactus",
+    "minecraft:bamboo",
+    "minecraft:pink_petals",
+    "minecraft:big_dripleaf",
+    "minecraft:small_dripleaf",
+    "minecraft:spore_blossom"
+  ]
+}
