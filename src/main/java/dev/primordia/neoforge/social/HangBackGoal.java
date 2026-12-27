@@ -63,7 +63,13 @@ public final class HangBackGoal extends Goal {
         }
         Vec3 out = c.position().subtract(p.position()).multiply(1, 0, 1);
         out = (out.lengthSqr() < 0.01 ? chosen.position().subtract(p.position()).multiply(1, 0, 1) : out).normalize().scale(far + 1.5);
-        c.getNavigation().moveTo(p.getX() + out.x, c.getY(), p.getZ() + out.z, 1.1);
+        if (!c.getNavigation().isDone()) return;
+        var path = c.getNavigation().createPath(p.getX() + out.x, c.getY(), p.getZ() + out.z, 1);
+        if (path == null || !path.canReach()) { // a wall or a drop behind it: round it, if there is a way
+            Vec3 away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(c, 8, 4, p.position());
+            if (away != null && away.distanceTo(p.position()) > c.distanceTo(p)) path = c.getNavigation().createPath(away.x, away.y, away.z, 0);
+        }
+        if (path != null) c.getNavigation().moveTo(path, 1.1);
     }
 
     @Override

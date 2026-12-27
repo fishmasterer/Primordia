@@ -556,7 +556,10 @@ public final class ImpressEncounter {
     private static final int BACK_TICKS = 40;
     private static final double BACK_TO = 2;
 
-    /** It comes up to whoever it has just come to trust, touches heads and steps back. Server tick, for a tame one too. */
+    /** Whether it is still at that. */
+    boolean touching(CreatureEntity c) { return touches != null && c.level().getGameTime() <= touchesUntil && c.getTarget() == null; }
+
+    /** It comes up to whoever it has just come to trust, touches heads and steps back ({@link TouchGoal}). */
     public void touch(CreatureEntity c) {
         if (touches == null) return;
         Player p = c.level().getPlayerByUUID(touches);

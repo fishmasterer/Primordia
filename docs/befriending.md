@@ -38,7 +38,6 @@ with `BodyTalkPayload`, so everyone near sees your body do the display. Pack cre
   the next waits 3 seconds, and 12 after one is won, while you name it.
 - **`Social.wooed`** is that one, for the displays, the drum and the screen alike. A teammate with none of their own helps with yours.
 - **The others** within 10 blocks keep at least 3 blocks further from you than it does, and look on (`HangBackGoal`).
-- **A gold line** round it, for you alone, which also shows through leaves and hills (`Befriending.mark`).
 
 ## On the screen (`client/Befriending`)
 

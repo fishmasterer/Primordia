@@ -105,7 +105,7 @@ final class BefriendShots {
         wild.setGenome(body("hexapod", 11));
         wild.moveTo(0.5, Y, 6.5, 180, 0);
         level.addFreshEntity(wild);
-        for (double x : new double[]{-3.5, 4}) { // two more of its kind, which should hang back without a line round them
+        for (double x : new double[]{-3.5, 4}) { // two more of its kind, which should hang back
             CreatureEntity other = Primordia.CREATURE.get().create(level);
             other.setGenome(wild.genome().orElseThrow());
             other.moveTo(x, Y, 7.5, 180, 0);

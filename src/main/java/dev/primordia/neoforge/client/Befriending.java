@@ -99,7 +99,6 @@ public final class Befriending {
             if (now - gone > 10) id = -1;
         } else gone = 0;
         wasShare = share;
-        mark(id >= 0 && gone == 0 && !(mc.screen instanceof NameFriendScreen) && mc.level.getEntity(id) instanceof CreatureEntity one ? one : null);
         if (id < 0) return;
         if (!(mc.level.getEntity(id) instanceof CreatureEntity c)) return;
         double to = touching ? 1 : c.rapport() < 0 ? share : 0.92 * Mth.clamp(c.rapport() / (double) SocialRules.RAPPORT_GOAL, 0, 1) - 0.1 * ClientState.hud.misses();
@@ -117,24 +116,11 @@ public final class Befriending {
     /** Whether the two bodies, or the name of the one that came to you, are on the screen. */
     public static boolean shows() { return id >= 0 || trust != null; }
 
-    private static CreatureEntity marked;
-
-    /** The one you are befriending has a gold line round it, which shows through leaves and hills too, until it is yours. */
-    private static void mark(CreatureEntity c) {
-        if (marked == c) return;
-        if (marked != null) marked.marked = -1;
-        marked = c;
-        if (c != null) c.marked = Tidepool.GILT & 0xFFFFFF;
-    }
-
-    public static boolean marks(net.minecraft.world.entity.Entity e) { return e == marked; }
-
     /** Whether this is the one in the picture: its name is told there, not over its head. */
     static boolean with(CreatureEntity c) { return c.getId() == id; }
 
     static void clear() {
         id = -1;
-        mark(null);
         trust = null;
         took = -1;
     }

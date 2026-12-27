@@ -2356,31 +2356,33 @@ public final class CreatureGameTests {
     }
 
     /** Three of a herd round you: one takes an interest, the one you look at, and stays the one. The others keep behind it. */
-    @GameTest(template = "floor", batch = "social2", timeoutTicks = 400)
+    @GameTest(template = "floor", batch = "social4", timeoutTicks = 400)
     public static void oneAtATimeAndTheOthersHangBack(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);
-        CreatureEntity looked = wildNear(helper);
-        java.util.List<CreatureEntity> all = new java.util.ArrayList<>(java.util.List.of(looked));
-        for (double x : new double[]{-2.5, 2.5}) {
-            CreatureEntity o = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
-            o.setGenome(looked.genome().orElseThrow());
-            o.moveTo(p.getX() + x, p.getY(), p.getZ() + 0.5);
-            all.add(o);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1))); // a corner, so that there is room to step back in
+        var body = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        java.util.List<CreatureEntity> all = new java.util.ArrayList<>();
+        for (BlockPos at : new BlockPos[]{new BlockPos(3, 1, 3), new BlockPos(4, 1, 0), new BlockPos(0, 1, 4)}) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), at);
+            c.setGenome(body);
+            c.setNoAi(true);
+            all.add(c);
         }
-        looked.moveTo(p.getX(), p.getY(), p.getZ() + 4);
-        looked.setNoAi(false);
+        CreatureEntity looked = all.get(0);
         p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, looked.getBoundingBox().getCenter());
         int[] ticks = {0};
         helper.onEachTick(() -> {
             long with = all.stream().filter(c -> c.impress().active()).count();
-            helper.assertTrue(with <= 1 && (with == 0 || looked.impress().active()), "Only the one you look at: " + with);
-            if (with == 1) ticks[0]++;
-            if (looked.impress().active()) looked.impress().forTestsMood(looked, dev.primordia.core.anim.BodyTalk.SHY); // it asks for nothing, so nothing ends it
+            if (ticks[0] < 0 || with == 0 && ticks[0] == 0) return;
+            helper.assertTrue(with == 1 && looked.impress().active(), "Only the one you look at, " + with + " after " + ticks[0]);
+            if (ticks[0]++ == 0) all.subList(1, 3).forEach(c -> c.setNoAi(false));
+            looked.impress().forTestsMood(looked, dev.primordia.core.anim.BodyTalk.SHY); // it asks for nothing, so nothing ends it
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(ticks[0] > 80, "For a while: " + ticks[0]);
             for (CreatureEntity o : all.subList(1, 3)) helper.assertTrue(o.distanceTo(p) > looked.distanceTo(p) + 1, "Behind it: " + o.distanceTo(p) + " and " + looked.distanceTo(p));
             helper.assertTrue(dev.primordia.neoforge.social.Social.wooed(p).orElse(null) == looked, "The one");
+            ticks[0] = -1;
             CreatureEntity other = all.get(1);
             helper.assertTrue(dev.primordia.neoforge.social.Social.greet(p, other) && other.impress().isWith(p) && !looked.impress().active(), "Greeting another turns to that one");
         });
@@ -2391,6 +2393,7 @@ public final class CreatureGameTests {
     public static void aNewFriendTouchesHeadsAndStepsBack(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);
         CreatureEntity wild = wildNear(helper);
+        wild.setGenome(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
         wild.setNoAi(false);
         double[] nearest = {99}, after = {0};
         long[] won = {0};
