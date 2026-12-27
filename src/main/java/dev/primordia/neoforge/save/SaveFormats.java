@@ -1025,6 +1025,11 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_lord_armies} (LordArmies): the armies rival lords have gathered (docs/lord-armies.md). */
+    public static final Migrations<CompoundTag> LORD_ARMIES = Versioned.nbt("lord_armies")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Trade agreements between lands (docs/trade-agreements.md). */
     public static final Migrations<CompoundTag> TRADE_AGREEMENTS = Versioned.nbt("trade_agreements")
             .step(0, Versioned.introduced())
