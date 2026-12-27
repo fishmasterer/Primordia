@@ -18,8 +18,10 @@ public final class LordSiegeRules {
 
     /** How many times what stands against them a lord must be worth to begin a siege, and to stay at one. */
     public static final double BEGINS = 2, STAYS = 1.5;
-    /** What a city as good as any other is worth to besiege, where defending one's own is worth 3.5 ({@link dev.primordia.core.civ.roam.RoamRules#defend}). */
-    static final double WORTH = 1.6;
+    /** What a city as good as any other is worth to besiege: a little less than defending one's own, 3.5, and more than keeping a road, 3 at the most ({@link dev.primordia.core.civ.roam.RoamRules}). */
+    static final double WORTH = 3;
+    /** Going to help a city that is besieged counts this many times what standing at one that is threatened does. */
+    public static final double RELIEF = 6.5 / 3.5;
     /** The city they are on their way to counts this much more, and the one they besiege this much. */
     static final double HEADED = 1.3, THERE = 4;
 
@@ -47,6 +49,11 @@ public final class LordSiegeRules {
         if (odds < (there ? STAYS : BEGINS)) return 0;
         return WORTH * Math.min(2, odds) * Math.cbrt(Math.max(1, level) / 3.0) * (there ? 1 : near) * (there ? THERE : headed ? HEADED : 1)
                 * Math.max(0, Math.min(1, full)) * Math.max(0.1, Math.min(1, fed));
+    }
+
+    /** The most cities one side may hold for its lords to take another: half of all there are, so that no side ever has them all. */
+    public static int most(int cities) {
+        return Math.max(2, cities / 2);
     }
 
     // ---- getting ready ---------------------------------------------------------------------------------------------
