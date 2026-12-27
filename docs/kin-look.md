@@ -15,6 +15,8 @@ cloth), `core/look/KinWear` (worn pieces, and how a tool is held), `neoforge/tri
 | Guard | Chevrons, a bar down the face | Studded hide | A shield on each flank |
 | Trader | Points on the cheek | Striped blanket | Packs and a bedroll |
 | Healer | Rings within rings | Pale shawl | Bundles of herbs |
+| Lord on the roads | None | Long cloak in a quieter shade of the side's colour | A clasp at the chest |
+| Ruler | None | The same cloak | A clasp and a gold crown |
 | Rival chief | Bands over the head | Cloak edged in bone | Feather mantle |
 
 Anyone between jobs, or in a job with no clothes of its own, wears a plain band in the tribe's colour.
@@ -31,6 +33,9 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 - **A town's people** wear the town's clothes instead. A creature that leaves its tribe leaves its clothes too.
 - **Tools** (`tools/art/make_tribe_tools.py`) are sculpted item models; in a slot they are still the flat picture. A tool someone
   already wears, such as the gatherer's basket, isn't drawn a second time.
+- **Cloaks** (`core/anim/Cloak`) are the one cloth that moves: cut once for each body, then laid over its back and hung round its flanks in
+  84 thin pieces that sway as it walks. Seen from far away it is 16 pieces that hang still. A governor wears none; a ruler at the bell does.
+  Look at them, and what they cost a frame, with `-Pshots=lords`.
 - **Cost.** A new set of clothes takes about 15 ms to paint, so they are made one at a time, a few frames apart; everyone keeps
   what they had on until then.
 

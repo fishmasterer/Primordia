@@ -43,6 +43,7 @@ import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.RivalLife;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.ChatFormatting;
@@ -69,6 +70,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * Parties on the roads that are no player's (docs/roaming-parties.md, rules in {@link RoamRules}): each rival city's lord with troops
@@ -209,7 +212,7 @@ public final class Roamers {
 
         void keep() {
             Kept next = new Kept(List.copyOf(out.values()), rested, trouble, walked, fed);
-            Data.get(server).update(k -> k.equals(next) ? k : next);
+            change(server, k -> k.equals(next) ? k : next);
         }
 
         Optional<RivalCity> city(UUID id) {
@@ -244,6 +247,24 @@ public final class Roamers {
 
     public static List<Roamer> all(MinecraftServer server) {
         return Data.get(server).get().out();
+    }
+
+    /** Whether a city's lord is out on the roads. A capital's lord is its ruler. */
+    public static boolean away(MinecraftServer server, UUID city) {
+        return all(server).stream().anyMatch(r -> r.lord() && r.city().equals(city));
+    }
+
+    /** Every change to who is out. When a lord sets out or comes home, who stands by their city's bell is named anew: a capital has its ruler there, or a governor. */
+    private static void change(MinecraftServer server, UnaryOperator<Kept> how) {
+        Set<UUID> was = lords(server);
+        Data.get(server).update(how);
+        Set<UUID> now = lords(server);
+        for (UUID c : was) if (!now.contains(c)) RivalCityWorld.titleChief(server, c);
+        for (UUID c : now) if (!was.contains(c)) RivalCityWorld.titleChief(server, c);
+    }
+
+    private static Set<UUID> lords(MinecraftServer server) {
+        return all(server).stream().filter(Roamer::lord).map(Roamer::city).collect(Collectors.toSet());
     }
 
     public static Optional<Roamer> get(MinecraftServer server, UUID id) {
@@ -852,7 +873,7 @@ public final class Roamers {
         if (lord == null) return false;
         UnseenFight fight = UnseenFight.of(RoamRules.RAIDERS, strength(server, lord), RoamRules.RAIDERS, lord.roster().size(), server.overworld().getRandom().nextDouble());
         Roamer after = lord.with(fewer(lord.roster(), fight.foes()));
-        Data.get(server).update(k -> new Kept(k.out().stream().map(r -> r.id().equals(after.id()) ? after : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(after.id()) ? after : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
         if (fight.won()) return false;
         for (var t : RivalActs.townsKnowing(server, victim.id()))
             RivalActs.tell(server, t, Notify.text("civ.roam.beat_off", who(server, lord), raider.name(), victim.name()).withStyle(ChatFormatting.GRAY));
@@ -1041,6 +1062,7 @@ public final class Roamers {
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
+        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r));
         Shown made = new Shown(bearer);
         for (int i = 0; i < Math.min(COLUMN, Math.min(number - 1, Math.max(stacks.size(), 2))); i++) {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
@@ -1083,8 +1105,12 @@ public final class Roamers {
         if (r.caravan()) return Notify.text("civ.roam.caravan", RivalCityData.get(server).get(r.city()).map(RivalCity::name).orElse("?"));
         if (!r.lord()) return Notify.text("civ.roam.band", r.name());
         Optional<RivalCity> c = RivalCityData.get(server).get(r.city());
-        boolean ruler = c.filter(x -> Civilizations.isSeat(server, x.id()) && realm(server, x.id()).size() > 1).isPresent();
-        return ruler ? Notify.text("civ.roam.ruler", r.name(), Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", r.name(), c.map(RivalCity::name).orElse("?"));
+        return ruler(server, r) ? Notify.text("civ.roam.ruler", r.name(), Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", r.name(), c.map(RivalCity::name).orElse("?"));
+    }
+
+    /** Whether a party's lord rules a civilization. */
+    private static boolean ruler(MinecraftServer server, Roamer r) {
+        return r.lord() && Civilizations.isSeat(server, r.city()) && realm(server, r.city()).size() > 1;
     }
 
     /** What it is about, in words. */
@@ -1140,14 +1166,14 @@ public final class Roamers {
     /** Changes one party as a test wants it. */
     public static void forTestsPut(MinecraftServer server, Roamer r) {
         putAway(r.id());
-        Data.get(server).update(k -> new Kept(java.util.stream.Stream.concat(k.out().stream().filter(o -> !o.id().equals(r.id())), java.util.stream.Stream.of(r)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> new Kept(java.util.stream.Stream.concat(k.out().stream().filter(o -> !o.id().equals(r.id())), java.util.stream.Stream.of(r)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
     }
 
     /** Nobody is on the roads any more, and nothing is remembered of them. */
     public static int forTestsClear(MinecraftServer server) {
         int n = all(server).size();
         for (UUID id : List.copyOf(SHOWN.get().keySet())) putAway(id);
-        Data.get(server).update(k -> Kept.NONE);
+        change(server, k -> Kept.NONE);
         return n;
     }
 
@@ -1206,7 +1232,7 @@ public final class Roamers {
     /** Takes the parties of some cities off the roads, as a test leaves. */
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
         for (Roamer r : all(server)) if (cities.contains(r.city())) putAway(r.id());
-        Data.get(server).update(k -> new Kept(k.out().stream().filter(r -> !cities.contains(r.city())).toList(), k.rested(), k.trouble().stream().filter(t -> !cities.contains(t.a()) && !cities.contains(t.b())).toList(), k.walked(), k.day()));
+        change(server, k -> new Kept(k.out().stream().filter(r -> !cities.contains(r.city())).toList(), k.rested(), k.trouble().stream().filter(t -> !cities.contains(t.a()) && !cities.contains(t.b())).toList(), k.walked(), k.day()));
     }
 
     /**

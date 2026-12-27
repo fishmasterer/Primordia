@@ -124,6 +124,8 @@ public final class BossPhases {
         DEEP_CROAK(ApexMoves.CROAK_REACH, Kind.CROAK, Kind.FLOP, Kind.TONGUE),
         /** Goldenreap: it waits for the first to move, then mows and snaps. Nobody moved: it stands there open instead. */
         HARVEST(ApexMoves.STILL_REACH, Kind.STILLNESS, Kind.MOW, Kind.SCYTHE),
+        /** Sunmane Sovereign: blazes at whoever looks, leaps at whoever is alone, and swats them. */
+        HIGH_NOON(ApexMoves.PRIDE_MAX, Kind.HIGH_NOON, Kind.PRIDE, Kind.SWAT),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

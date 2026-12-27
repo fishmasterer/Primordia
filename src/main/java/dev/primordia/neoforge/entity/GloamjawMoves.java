@@ -4,16 +4,15 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,18 +22,19 @@ import java.util.List;
  * underfoot, a strike as narrow as it is long, and three lights in the dark of which one is its own. Not saved.
  */
 final class GloamjawMoves {
-    private static final DustParticleOptions GLOW = new DustParticleOptions(new Vector3f(0.3f, 1, 0.75f), 1.3f), BIG_GLOW = new DustParticleOptions(new Vector3f(0.45f, 1, 0.8f), 2.4f);
     /** Blocks over the ground its lights hang. */
     private static final double LIGHT_HEIGHT = 1.7;
 
-    /** A cap in the air and then on the ground: where it lies, where it came from, and how long it has been. */
+    /** A cap in the air and then on the ground: where it lies, and how long it has been. */
     private static final class Cap {
-        final Vec3 at, from;
+        final Vec3 at;
+        /** Its number among them. */
+        final int which;
         int age;
 
-        Cap(Vec3 at, Vec3 from) {
+        Cap(Vec3 at, int which) {
             this.at = at;
-            this.from = from;
+            this.which = which;
         }
     }
 
@@ -62,7 +62,10 @@ final class GloamjawMoves {
             case HOOD -> {
                 boss.partMoves().area(Kind.HOOD);
                 boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.3f, 0.6f);
-                if (boss.level() instanceof ServerLevel level) line(level, 0.35, 2);
+                double body = boss.getBbWidth() / 2;
+                Vec3 end = boss.position().add(ahead(body + ApexMoves.HOOD_REACH)), back = ahead(-ApexMoves.HOOD_REACH);
+                ApexShow.once(boss, ApexFx.DASH, Dye.GREEN, end, back.x, 0, back.z);
+                ApexShow.once(boss, ApexFx.FURROW, ApexShow.ground(boss), boss.position(), boss.combat().lockedYaw(), body, body + ApexMoves.HOOD_REACH, 2.5);
                 boss.combat().strikeDone();
             }
             case FALSE_LIGHTS -> vanish();
@@ -81,14 +84,14 @@ final class GloamjawMoves {
             else lure = -1;
         }
         if (dark >= 0) {
-            if (now == Kind.FALSE_LIGHTS) hang(level);
+            if (now == Kind.FALSE_LIGHTS) hang();
             else dark = -1;
         }
         if (hidden && dark < 0) hide(false);
-        if (combat.phase() != Phase.TELL || boss.tickCount % 2 != 0) return;
+        if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         switch (combat.kind()) {
-            case LURE -> level.sendParticles(BIG_GLOW, light().x, light().y, light().z, 3, 0.15, 0.15, 0.15, 0);
-            case HOOD -> line(level, 0.8, 1);
+            case LURE -> ApexShow.lasts(boss, 0, ApexFx.LURE, Dye.GREEN, light(), 0.9);
+            case HOOD -> ApexShow.lasts(boss, 1, ApexFx.LANE, Dye.GREEN, boss.position(), combat.lockedYaw(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + ApexMoves.HOOD_REACH, 0.6);
             default -> {}
         }
     }
@@ -107,15 +110,6 @@ final class GloamjawMoves {
         return new Vec3(-Math.sin(yaw) * blocks, 0, Math.cos(yaw) * blocks);
     }
 
-    /** Where its strike lands, along the ground. */
-    private void line(ServerLevel level, double every, int n) {
-        double body = boss.getBbWidth() / 2;
-        for (double s = body; s <= body + ApexMoves.HOOD_REACH; s += every) {
-            Vec3 p = boss.position().add(ahead(s));
-            level.sendParticles(GLOW, p.x, p.y + 0.15, p.z, n, 0.05, 0.05, 0.05, 0);
-        }
-    }
-
     // ---- the light ------------------------------------------------------------------------------------------
 
     private Vec3 light() { return boss.position().add(ahead(boss.getBbWidth() / 2 + 0.4)).add(0, boss.getBbHeight(), 0); }
@@ -129,13 +123,14 @@ final class GloamjawMoves {
 
     private void lures(ServerLevel level) {
         Vec3 light = light();
-        level.sendParticles(BIG_GLOW, light.x, light.y, light.z, 2, 0.1, 0.1, 0.1, 0);
+        if (lure % 3 == 0) ApexShow.lasts(boss, 0, ApexFx.LURE, Dye.GREEN, light, 1.3);
         if (lure++ % ApexMoves.LURE_EVERY_TICKS == 0) {
             double r = ApexMoves.LURE_REACH;
+            int who = 0;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(r, 3, r), boss.partMoves()::isFoe)) {
                 if (Evade.slips(e) || !looks(e)) continue;
                 Vec3 to = boss.position().subtract(e.position()).multiply(1, 0, 1);
-                for (double s = 0.2; s < 1; s += 0.2) level.sendParticles(GLOW, e.getX() + to.x * s, e.getY(0.8), e.getZ() + to.z * s, 1, 0.05, 0.05, 0.05, 0);
+                if (who < 3) ApexShow.lasts(boss, 2 + who++, ApexFx.STREAM, Dye.GREEN, light, e.getX() - light.x, e.getY(0.8) - light.y, e.getZ() - light.z);
                 if (to.length() < (boss.getBbWidth() + e.getBbWidth()) / 2 + 0.6) continue; // up to its jaws, not through them
                 to = to.normalize().scale(ApexMoves.LURE_PULL * (e instanceof ServerPlayer p && Evade.isBracing(p) ? 0.5 : 1));
                 e.setDeltaMovement(to.x, e.getDeltaMovement().y, to.z);
@@ -164,33 +159,26 @@ final class GloamjawMoves {
         }
         // Spread evenly round them, so there is always a way between.
         double a = (toCome + 0.6 * boss.getRandom().nextDouble()) * 2 * Math.PI / (ApexMoves.CAPS - 1), far = straight ? 0 : ApexMoves.CAP_SCATTER * (0.6 + 0.4 * boss.getRandom().nextDouble());
-        caps.add(new Cap(StalkerMoves.ground(boss.level(), t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), light()));
+        Cap c = new Cap(StalkerMoves.ground(boss.level(), t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), 5 + toCome);
+        caps.add(c);
+        Vec3 from = light(), to = c.at.subtract(from);
+        ApexShow.once(boss, ApexFx.CAP_FLIES, Dye.GREEN, from, to.x, to.y, to.z, ApexMoves.CAP_FLIES_TICKS);
         boss.playSound(PrimordiaSounds.SWING.get(), 0.8f, 1.4f);
     }
 
     /** @return whether it has burst or withered */
     private boolean over(ServerLevel level, Cap c) {
         int lies = ++c.age - ApexMoves.CAP_FLIES_TICKS;
-        if (lies < 0) {
-            double u = (double) c.age / ApexMoves.CAP_FLIES_TICKS;
-            Vec3 p = c.from.lerp(c.at, u);
-            level.sendParticles(GLOW, p.x, p.y + 6 * u * (1 - u), p.z, 3, 0.08, 0.08, 0.08, 0);
-            return false;
-        }
+        if (lies < 0) return false;
         boolean armed = lies >= ApexMoves.CAP_ARMS_TICKS;
         if (armed && !level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c.at, c.at).inflate(1.5, 0.6, 1.5),
                 e -> boss.partMoves().isFoe(e) && !Evade.slips(e) && ApexHits.near(e, c.at, ApexMoves.CAP_TREAD) && Math.abs(e.getY() - c.at.y) < 0.6).isEmpty()) {
             ApexHits.spot(boss, Kind.SPORES, c.at, ApexMoves.CAP_RADIUS);
-            level.sendParticles(BIG_GLOW, c.at.x, c.at.y + 0.5, c.at.z, 30, 0.6, 0.4, 0.6, 0);
-            level.sendParticles(ParticleTypes.POOF, c.at.x, c.at.y + 0.4, c.at.z, 10, 0.4, 0.2, 0.4, 0.05);
+            ApexShow.once(boss, ApexFx.SPORES, Dye.GREEN, c.at, ApexMoves.CAP_RADIUS);
             level.playSound(null, c.at.x, c.at.y, c.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.7f, 1.5f);
             return true;
         }
-        if (c.age % 3 == 0) {
-            level.sendParticles(armed ? BIG_GLOW : GLOW, c.at.x, c.at.y + 0.25, c.at.z, 1, 0.05, 0.03, 0.05, 0);
-            double a = c.age * 0.4;
-            level.sendParticles(GLOW, c.at.x + Math.cos(a) * ApexMoves.CAP_TREAD, c.at.y + 0.1, c.at.z + Math.sin(a) * ApexMoves.CAP_TREAD, 1, 0, 0, 0, 0);
-        }
+        if (c.age % 3 == 0) ApexShow.lasts(boss, c.which, ApexFx.CAP, Dye.GREEN, c.at, ApexMoves.CAP_TREAD, armed ? 1 : 0);
         return lies >= ApexMoves.CAP_LASTS_TICKS;
     }
 
@@ -199,7 +187,7 @@ final class GloamjawMoves {
     private void hide(boolean on) {
         hidden = on;
         boss.setInvisible(on);
-        if (boss.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.SQUID_INK, boss.getX(), boss.getY(0.5), boss.getZ(), 30, 0.6, 0.5, 0.6, 0.05);
+        ApexShow.once(boss, ApexFx.CLOUD, Dye.ASH, boss.position(), 1.6, 26);
         boss.playSound(PrimordiaSounds.SWING.get(), 0.8f, 0.5f);
     }
 
@@ -224,7 +212,7 @@ final class GloamjawMoves {
         if (lights.isEmpty()) lights.add(own);
     }
 
-    private void hang(ServerLevel level) {
+    private void hang() {
         LivingEntity t = boss.combat().aim();
         if (++dark >= ApexMoves.LIGHTS_TICKS || t == null) {
             dark = -1;
@@ -236,7 +224,7 @@ final class GloamjawMoves {
         for (int i = 0; i < lights.size(); i++) {
             Vec3 at = lights.get(i), across = t.position().subtract(at).multiply(1, 0, 1).normalize();
             double sway = i == 0 ? Math.sin(dark * 0.45) * ApexMoves.LIGHT_SWAYS : 0;
-            level.sendParticles(BIG_GLOW, at.x - across.z * sway, at.y + LIGHT_HEIGHT, at.z + across.x * sway, 2, 0.04, 0.04, 0.04, 0);
+            ApexShow.lasts(boss, 12 + i, ApexFx.LURE, Dye.GREEN, new Vec3(at.x - across.z * sway, at.y + LIGHT_HEIGHT, at.z + across.x * sway), 0.8);
         }
     }
 }
