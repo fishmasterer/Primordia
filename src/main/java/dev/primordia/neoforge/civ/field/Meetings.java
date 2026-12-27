@@ -385,8 +385,7 @@ public final class Meetings {
             squads.put(q.id(), q.troop().isPresent() ? q : new Squad(q.id(), q.rank(), Optional.of(troop), q.size(), q.hurt(), q.species(), q.home(), q.xp(), q.unpaid()));
             units.add(new FieldForce.Unit(troop, u.fit(), u.fit() >= FieldForce.CAPTAINED, u.squad().id()));
         }
-        double bold = c.trait() == RivalTrait.MARTIAL ? 0.8 : 0.45;
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, Civilizations.colour(server, c), Plan.Nature.city(Math.min(5, c.level()), bold), units, new Rival(a.id(), body, Civilizations.colour(server, c), squads)));
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, Civilizations.colour(server, c), Plan.Nature.city(Math.min(5, c.level())), units, new Rival(a.id(), body, Civilizations.colour(server, c), squads)));
     }
 
     /** Where a rival city's army is written down. */

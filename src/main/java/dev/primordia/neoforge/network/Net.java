@@ -13,4 +13,11 @@ public final class Net {
         PacketDistributor.sendToPlayer(player, payload);
         return true;
     }
+
+    /** Sends to a player and to everyone who can see them. */
+    public static void near(ServerPlayer player, CustomPacketPayload payload) {
+        for (ServerPlayer o : player.serverLevel().players()) if (o == player || o.distanceToSqr(player) < SEEN * SEEN) send(o, payload);
+    }
+
+    private static final double SEEN = 64;
 }

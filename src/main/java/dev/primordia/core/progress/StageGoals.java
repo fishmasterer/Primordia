@@ -76,6 +76,10 @@ public final class StageGoals {
     public static final double APEX_GUARD_RANGE = 24;
     /** From this level on, the next fossil you dig holds the lair map (until 0.17.2 it was a 20% roll per fossil). */
     public static final int LAIR_MAP_LEVEL = 3;
+    /** With one apex dealt with, one fossil in this many holds a map to the apex of another land. Those are optional. */
+    public static final int HUNT_MAP_EVERY = 3;
+    /** What each further land's apex pays, once per player: less than the stage's own. */
+    public static final int HUNT_DNA = 100, HUNT_SAMPLES = 1;
     /** The lair is built and its apex appears when you come this close. */
     public static final int LAIR_WAKE_RANGE = 48;
     /** The ring of an Overworld lair built before lairs were arenas ({@code ArenaRules}). Those stay as they are. */

@@ -84,6 +84,7 @@ public final class ClientForms {
     public static void clear() {
         forms.clear();
         curled.clear();
+        talking.clear();
     }
 
     /** Players lying curled up to travel between Nests: entity id to the game time they get up. */
@@ -96,6 +97,23 @@ public final class ClientForms {
     }
 
     private static boolean curledUp(Player p) { return curled.getOrDefault(p.getId(), 0L) > p.level().getGameTime(); }
+
+    /** What a player's body says just now, and the game times it began and ends. */
+    private record Talk(dev.primordia.core.anim.BodyTalk what, long from, long to) {}
+
+    private static final java.util.Map<Integer, Talk> talking = new java.util.HashMap<>();
+
+    static void talk(int player, dev.primordia.core.anim.BodyTalk what, int ticks) {
+        var level = Minecraft.getInstance().level;
+        if (level != null) talking.put(player, new Talk(what, level.getGameTime(), level.getGameTime() + ticks));
+    }
+
+    /** What a player's body says now. */
+    public static dev.primordia.core.anim.BodyTalk talk(Player p) {
+        Talk t = talking.get(p.getId());
+        long now = p.level().getGameTime();
+        return t == null || now >= t.to || now < t.from ? dev.primordia.core.anim.BodyTalk.NONE : t.what;
+    }
 
     /**
      * The life-layer cues for a player's body: flinch when hurt, head down and chewing while eating food, lying down
@@ -115,6 +133,8 @@ public final class ClientForms {
             if (level.getEntity(e.getKey()) instanceof Player p) {
                 Form f = e.getValue();
                 f.animator.seed(p.getUUID().getMostSignificantBits() ^ p.getUUID().getLeastSignificantBits());
+                Talk t = talking.get(p.getId());
+                f.animator.talks(talk(p), t == null ? 0 : level.getGameTime() - t.from);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
                         f.drawScale(p), p.isInWater(), p.isCrouching(), dev.primordia.neoforge.form.Movement.isGliding(p)),

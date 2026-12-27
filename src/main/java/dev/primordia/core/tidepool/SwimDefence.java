@@ -97,11 +97,12 @@ public final class SwimDefence {
     }
 
     /**
-     * The guard posted by a bloom for a Spawnling at this step: a Needlemaw while they still hunt you, a Lurkjaw
-     * after, none at full size (nothing but the Gulper is a threat by then).
+     * The guard posted by a bloom for a Spawnling at this step: the biggest that still hunts you, a Needlemaw at
+     * step 1, a Ringfin at step 2 and a Lurkjaw after, none at full size (nothing but the Gulper is a threat by then).
      */
     public static MicroSwimmers.Kind bloomGuard(int step) {
         if (step < 1 || step >= TidePoolRules.STEPS) return null;
-        return MicroSwimmers.hunts(step) ? MicroSwimmers.Kind.HUNTER : MicroSwimmers.Kind.LURKJAW;
+        if (MicroSwimmers.hunts(step)) return MicroSwimmers.Kind.HUNTER;
+        return MicroSwimmers.Kind.RINGFIN.chases(step) ? MicroSwimmers.Kind.RINGFIN : MicroSwimmers.Kind.LURKJAW;
     }
 }

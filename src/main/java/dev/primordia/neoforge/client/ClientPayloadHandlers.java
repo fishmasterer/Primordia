@@ -222,6 +222,14 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> CreaturesScreen.open(msg));
     }
 
+    public static void bodyTalk(dev.primordia.neoforge.network.BodyTalkPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientForms.talk(msg.player(), dev.primordia.core.anim.BodyTalk.of(msg.talk()), msg.ticks()));
+    }
+
+    public static void befriend(dev.primordia.neoforge.network.BefriendPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Befriending.took(msg));
+    }
+
     public static void curlUp(dev.primordia.neoforge.network.CurlUpPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientForms.curl(msg.player(), msg.ticks()));
     }

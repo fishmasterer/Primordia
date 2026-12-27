@@ -153,11 +153,12 @@ final class GroupMind {
 
     private double score(Job j, int now) {
         Plan plan = army.commander.plan();
+        boolean wears = plan == Plan.WEAR_THEM_DOWN && !army.commander.joined; // its second stage is as any attack's
         boolean waits = plan.waits(), reserve = army.commander.reserve == g, leaving = plan == Plan.LEAVE_TOGETHER, shoots = g.range() > 0;
         boolean spent = g.shooters() && !shoots; // out of shots: they fight as anyone
         return switch (j) {
-            case HOLD -> line && (waits || leaving || plan == Plan.WEAR_THEM_DOWN) ? 1 : !g.fast() && !shoots && !reserve && (waits || leaving || plan == Plan.WEAR_THEM_DOWN) ? 0.9 : 0;
-            case WALK_UP -> waits || leaving || g.fast() || shoots || reserve || plan == Plan.WEAR_THEM_DOWN ? 0 : plan == Plan.ALL_FORWARD && gap < 45 ? 0.6 : 0.95;
+            case HOLD -> line && (waits || leaving || wears) ? 1 : !g.fast() && !shoots && !reserve && (waits || leaving || wears) ? 0.9 : 0;
+            case WALK_UP -> waits || leaving || g.fast() || shoots || reserve || wears ? 0 : plan == Plan.ALL_FORWARD && gap < 45 ? 0.6 : 0.95;
             case HELP -> !line || plan == Plan.ALL_FORWARD || plan == Plan.RING || leaving || pressing(now, waits ? 24 : 34) == null ? 0 : 1.2;
             case CHARGE -> charge(waits, leaving, plan, reserve, shoots, now);
             case SCREEN -> !shoots || g.fast() || plan == Plan.WEAR_THEM_DOWN ? 0 : gap < (g.type == Troop.Group.SKIRMISHERS ? 13 : 17) || met || plan == Plan.RING || leaving ? 0 : near == null || gap > 60 ? 0.6 : 0.95;
@@ -166,13 +167,13 @@ final class GroupMind {
             case HARRY -> shoots && g.fast() && prey != null && (met || gap > 9 && prey.off(army.commander.frontX, army.commander.frontZ) < 45) ? leaving ? 0.8 : 1 : 0;
             case GUARD_SIDE -> !g.fast() ? 0 : plan == Plan.TAKE_THE_HILL || waits || leaving ? 0.9 : 0.7;
             case GO_ROUND -> !g.fast() || shoots || prey == null || leaving ? 0 : g.job == Job.GO_ROUND && g.round < 3 ? 1.05
-                    : plan == Plan.HAMMER_AND_ANVIL && hammer() && (met || army.commander.gap < 34) ? 1 : plan == Plan.PUSH_TOGETHER && (met || led) ? 0.75 : waits && met && led ? 0.95 : 0;
+                    : army.commander.joined && hammer() && plan != Plan.ALL_FORWARD && plan != Plan.RING && plan != Plan.HOLD_THE_CROSSING ? 1 : 0;
             case VANGUARD -> plan == Plan.TAKE_THE_HILL && g.fast() && !g.engaged(now) && lineOff() > 22 && army.commander.gap > 60 && !(near != null && gap < 25 && odds < 0.9) ? 1.1 : 0;
             case RESERVE -> reserve || spent && !line && gap > 14 ? 0.85 : 0;
             case PULL_BACK -> pullBack(shoots, now);
             case REGROUP -> now - g.lastStruck > 80 && gap > 20 && (g.nerve < 40 || g.job == Job.REGROUP && g.nerve < 62) ? 1.45 : 0;
             case CHASE -> broken == null || gap < 24 || line && !army.enemyMostlyBroken() ? 0 : g.fast() ? 1.25 : shoots ? 0 : army.enemyMostlyBroken() ? 1 : 0.4;
-            case RUN -> 0;
+            case RUN -> leaving && army.commander.nearHome ? 9 : 0;
         };
     }
 
