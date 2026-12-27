@@ -28,16 +28,16 @@ public final class Garrisons {
     /**
      * {@code have} made to fit its city: {@code guards} members in all, {@code down} of them hurt until {@code until}, no
      * squad below the rank the city gives. New members fill the last squad before another is raised, and the last to come
-     * are the first to go, so a squad keeps what it has learnt.
+     * are the first to go, so a squad keeps what it has learnt. Those who are down were at home: a squad that is out has
+     * none of them. What it lost in the field ({@link CityRoster#wounds}) comes on top.
      */
-    public static List<Squad> fit(List<Squad> have, UUID city, UUID species, RivalTrait trait, int level, int guards, int down, long until) {
-        int most = SquadTuning.now().size(), left = Math.max(0, guards), hurt = Math.max(0, down);
-        List<Squad> out = new ArrayList<>();
+    static List<Squad> fit(CityRoster of, UUID city, UUID species, RivalTrait trait, int level, int guards, int down, long until) {
+        List<Squad> have = of.garrison(), out = new ArrayList<>();
+        int most = SquadTuning.now().size(), left = Math.max(0, guards);
         for (int i = 0; left > 0; i++) {
             boolean last = i >= have.size() - 1;
             int n = Math.min(left, last ? most : have.get(i).size());
-            int laidUp = Math.min(n, hurt);
-            List<Long> back = Collections.nCopies(laidUp, until);
+            List<Long> back = i < have.size() ? of.wounds().getOrDefault(have.get(i).id(), List.of()) : List.of();
             Squad.Rank least = rank(level, trait, i);
             if (i < have.size()) {
                 Squad s = have.get(i);
@@ -49,6 +49,15 @@ public final class Garrisons {
                 out.add(new Squad(newId(city, out, have), least, Optional.empty(), n, back, species, new Claimant(Claimant.CITY, city), 0, 0));
             }
             left -= n;
+        }
+        int hurt = Math.max(0, down);
+        for (int i = 0; i < out.size() && hurt > 0; i++) {
+            Squad s = out.get(i);
+            if (of.out(s.id())) continue;
+            int laidUp = Math.min(s.size() - s.hurt().size(), hurt);
+            List<Long> back = new ArrayList<>(Collections.nCopies(laidUp, until));
+            back.addAll(s.hurt());
+            out.set(i, new Squad(s.id(), s.rank(), s.troop(), s.size(), back, s.species(), s.home(), s.xp(), s.unpaid()));
             hurt -= laidUp;
         }
         return List.copyOf(out);

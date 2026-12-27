@@ -55,7 +55,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         citizens = Math.max(1, citizens);
         guardBonus = Math.max(0, guardBonus);
         guardsDown = Math.max(0, guardsDown);
-        if (roster == null) roster = new CityRoster(Garrisons.fit(List.of(), id, species, trait, level,
+        if (roster == null) roster = new CityRoster(Garrisons.fit(new CityRoster(List.of(), List.of()), id, species, trait, level,
                 guardsAtMost(citizens, buildings.size(), guardBonus), guardsDown, guardsDownUntil), Voice.cast(id.getMostSignificantBits()));
     }
 
@@ -98,10 +98,10 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return 2 + citizens / 4 + buildings / 3;
     }
 
-    /** Research 11.3: 2 + strength / 2, plus hired guards, less the downed ones until they're back. */
+    /** Those at home who can fight. Research 11.3: 2 + strength / 2, plus hired guards, less the downed ones until they're back and those who are out. */
     public int guards(long today) {
         int down = today < guardsDownUntil ? guardsDown : 0;
-        return Math.max(0, guardsAtMost() - down);
+        return Math.max(0, guardsAtMost() - down - roster.lost(today) - roster.away(today));
     }
 
     /** Its guards with nobody down. */
@@ -141,7 +141,16 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     /** With its garrison brought in line with its size, its ways and its losses; the same again if it already is. */
     public RivalCity mustered() {
-        return withRoster(roster.withGarrison(Garrisons.fit(roster.garrison(), id, species, trait, level, guardsAtMost(), guardsDown, guardsDownUntil)));
+        return withRoster(roster.withGarrison(Garrisons.fit(roster, id, species, trait, level, guardsAtMost(), guardsDown, guardsDownUntil)));
+    }
+
+    /** With one of a squad lost in the field: its place is filled again on day {@code until}. */
+    public RivalCity withWound(UUID squad, long until, long today) {
+        return withRoster(roster.healed(today).withWound(squad, until)).mustered();
+    }
+
+    public RivalCity withArmy(CityArmy army) {
+        return withRoster(roster.withArmy(java.util.Optional.ofNullable(army))).mustered();
     }
 
     /** The city with its own people's species (a city that shared its species with another gets its own); its guards are raised anew from them. */
@@ -187,7 +196,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     public RivalCity withLastDay(long day) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, day, met, founded, roster);
+                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, day, met, founded, roster.healed(day)).mustered();
     }
 
     /** The same city with room to grow as one of ring level {@code ring} does; never less room than it had. */

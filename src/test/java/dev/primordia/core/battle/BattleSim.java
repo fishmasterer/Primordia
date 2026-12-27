@@ -1,0 +1,125 @@
+package dev.primordia.core.battle;
+
+import java.util.SplittableRandom;
+
+/**
+ * Stands in for the game: moves the bodies of a {@link Battle}, keeps them from standing in one another, and deals their blows and shots.
+ * How a blow is made is much simpler than a creature's own fighting, so what this shows is how armies move, not how strong a troop is.
+ */
+public final class BattleSim {
+    /** A body like a middling creature's: health, blow, blocks a tick at a walk, reach and width. */
+    public static final Battle.Body BODY = new Battle.Body(20, 2.4, 0.11, 1.5, 0.9);
+    public static final Battle.Body LEADER = new Battle.Body(70, 4, 0.13, 1.8, 1.3);
+    /** Ticks between shots, and that a shot's mark is drawn for. */
+    private static final int SHOT = 60;
+
+    /** A shot in the air, for the replay. */
+    public record Shot(int tick, double x, double z, double tx, double tz, boolean hit) {}
+
+    public final Battle battle;
+    public final java.util.List<Shot> shots = new java.util.ArrayList<>();
+    private final SplittableRandom luck;
+    private final int[] ready;
+    private final java.util.List<Fighter> all = new java.util.ArrayList<>();
+    /** Nanoseconds spent in the battle's own minds. */
+    public long minds, worst;
+    public int blows, flanks, guarded;
+    /** When each was last hit, and last turned a blow aside, for the replay. */
+    final java.util.Map<Fighter, Integer> hitAt = new java.util.HashMap<>(), turnedAt = new java.util.HashMap<>();
+    /** Damage dealt, by side and sort of troop. */
+    public final java.util.Map<String, Double> dealt = new java.util.TreeMap<>();
+
+    public BattleSim(Battle battle, long seed) {
+        this.battle = battle;
+        luck = new SplittableRandom(seed ^ 0x5151);
+        for (Army a : battle.armies) all.addAll(a.fighters);
+        ready = new int[all.size()];
+    }
+
+    public void tick() {
+        long from = System.nanoTime();
+        battle.tick();
+        long took = System.nanoTime() - from;
+        minds += took;
+        if (battle.now() > 200) worst = Math.max(worst, took);
+        act();
+    }
+
+    /** Does what everyone wants now. */
+    void act() {
+        move();
+        int start = luck.nextInt(all.size()); // nobody always strikes first
+        for (int i = 0; i < all.size(); i++) {
+            Fighter f = all.get((start + i) % all.size());
+            shoot(f);
+            blow(f);
+        }
+    }
+
+    private void move() {
+        int now = battle.now();
+        for (int i = 0; i < all.size(); i++) {
+            Fighter f = all.get(i);
+            if (!f.up()) continue;
+            double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.ground.pace(f.x, f.z);
+            double nx = f.x + f.goX * pace + f.pushX, nz = f.z + f.goZ * pace + f.pushZ;
+            if (!battle.ground.solid(nx, nz) || battle.ground.solid(f.x, f.z)) {
+                f.x = nx;
+                f.z = nz;
+            } else if (!battle.ground.solid(nx, f.z)) f.x = nx;
+            else if (!battle.ground.solid(f.x, nz)) f.z = nz;
+            double l = Math.hypot(f.lookX, f.lookZ);
+            if (l > 1e-6 && now >= f.downUntil) { // turning takes a moment
+                double c = f.faceX * f.lookX / l + f.faceZ * f.lookZ / l, s = f.faceX * f.lookZ / l - f.faceZ * f.lookX / l;
+                double turn = Math.toRadians(9 + 2 * f.tier), by = Math.max(-turn, Math.min(turn, Math.atan2(s, c))), x = f.faceX;
+                f.faceX = x * Math.cos(by) - f.faceZ * Math.sin(by);
+                f.faceZ = x * Math.sin(by) + f.faceZ * Math.cos(by);
+            }
+        }
+    }
+
+    private void shoot(Fighter f) {
+        int now = battle.now();
+        if (!f.up() || !f.shoots || f.foe == null || !f.foe.up() || now < f.downUntil || now < ready[f.id]) return;
+        Fighter to = f.foe;
+        double d = f.off(to);
+        ready[f.id] = now + SHOT + luck.nextInt(20);
+        battle.loosed(f);
+        double chance = (0.8 - 0.012 * d) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
+        boolean hit = luck.nextDouble() < chance;
+        double off = hit ? 0 : 2.5;
+        shots.add(new Shot(now, f.x, f.z, to.x + (luck.nextDouble() - 0.5) * off, to.z + (luck.nextDouble() - 0.5) * off, hit));
+        if (hit) hurt(f, to, f.damage * Blows.shot(f, to, battle.ground), true);
+    }
+
+    private void blow(Fighter f) {
+        if (!f.lands || !f.up() || !f.foe.up()) return;
+        int now = battle.now();
+        Fighter to = f.foe;
+        blows++;
+        if (!Blows.front(to, f.x, f.z)) flanks++;
+        Battle.Blow blow = battle.land(f);
+        switch (blow.met()) {
+            case GUARDED -> {
+                guarded++;
+                turnedAt.put(to, now);
+            }
+            case STOPPED -> {
+                f.downUntil = now + 20;
+                hurt(to, f, to.damage * blow.times(), false);
+            }
+            case HIT -> {
+                if (blow.knocks()) to.downUntil = now + 30;
+                hurt(f, to, f.damage * blow.times(), false);
+            }
+        }
+    }
+
+    private void hurt(Fighter by, Fighter to, double damage, boolean shot) {
+        to.health -= damage;
+        hitAt.put(to, battle.now());
+        if (by.group != null) dealt.merge(by.army.id + " " + by.group.type + (shot ? " shots" : ""), damage, Double::sum);
+        battle.struck(by, to, damage, shot);
+        if (to.health <= 0) battle.fell(to, luck.nextDouble() < 0.5);
+    }
+}

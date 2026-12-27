@@ -205,7 +205,7 @@ public final class Vehicles {
     }
 
     /** What the Workshop screen opens with. */
-    static WorkshopPayloads.Open view(ServerPlayer p, BlockPos pos) {
+    public static WorkshopPayloads.Open view(ServerPlayer p, BlockPos pos) {
         UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
         List<String> book = new ArrayList<>();
         for (VehicleDesign d : VehicleSavedData.get(p.server).book(town)) book.add(d.encode());
@@ -217,8 +217,7 @@ public final class Vehicles {
             left = (int) Math.min(Integer.MAX_VALUE, be.remaining(p.level().getGameTime()));
         }
         String status = unpaidToday(p.server, town) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
-        String refit = refitCandidate((ServerLevel) p.level(), pos, town).map(v -> v.design().encode()).orElse("");
-        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, refit, fleet(p.server, town), air(p.server, town));
+        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, mine((ServerLevel) p.level(), pos, town), fleet(p.server, town), air(p.server, town));
     }
 
     /** What a town has, may have, and builds for less. */
@@ -247,19 +246,47 @@ public final class Vehicles {
         return Optional.of(Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", f.have(harvests), f.most(harvests)));
     }
 
-    /** The town's vehicle parked nearest the Workshop, within refit range, with no one aboard and not already in a refit. */
-    static Optional<VehicleEntity> refitCandidate(ServerLevel level, BlockPos workshop, UUID town) {
-        AABB box = new AABB(workshop).inflate(VehicleRules.REFIT_RANGE);
-        return level.getEntitiesOfClass(VehicleEntity.class, box, v -> v.isAlive() && town.equals(v.town()) && !v.isVehicle() && !v.refitting() && !v.knockedOut() && !v.aloft())
-                .stream().min(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(workshop.getCenter())));
+    /** Whether the Workshop can change this vehicle of its town now, or what keeps it from that. */
+    public static WorkshopPayloads.Can can(ServerLevel level, BlockPos workshop, VehicleEntity v) {
+        if (v.level() != level || !new AABB(workshop).inflate(VehicleRules.EDIT_RANGE).intersects(v.getBoundingBox())) return WorkshopPayloads.Can.AWAY;
+        if (v.refitting()) return WorkshopPayloads.Can.IN_WORK;
+        if (v.knockedOut()) return WorkshopPayloads.Can.KNOCKED_OUT;
+        if (v.aloft()) return WorkshopPayloads.Can.FLYING;
+        return v.isVehicle() || v.sortie() != null || v.diggers() ? WorkshopPayloads.Can.ABOARD : WorkshopPayloads.Can.CHANGE;
     }
 
-    /** Refits the parked vehicle to a new design: pays the new parts, then it's off the road for half a build. */
-    public static Optional<String> startRefit(ServerPlayer p, BlockPos workshop, UUID town, VehicleDesign to) {
+    /** One of the town's vehicles, if it is loaded, wherever it is. */
+    @Nullable
+    private static VehicleEntity find(MinecraftServer server, UUID town, UUID which) {
+        for (ServerLevel l : server.getAllLevels())
+            if (l.getEntity(which) instanceof VehicleEntity v && v.isAlive() && town.equals(v.town())) return v;
+        return null;
+    }
+
+    /** Every vehicle the town has, for the Workshop's list: those it can change now first, and the nearest of them before the rest. */
+    public static List<WorkshopPayloads.Mine> mine(ServerLevel level, BlockPos workshop, UUID town) {
+        record Far(WorkshopPayloads.Mine mine, double away) {}
+        List<Far> all = new ArrayList<>();
+        VehicleSavedData.get(level.getServer()).fleet(town).forEach((id, name) -> {
+            VehicleEntity v = find(level.getServer(), town, id);
+            all.add(v == null ? new Far(new WorkshopPayloads.Mine(id, name, "", WorkshopPayloads.Can.AWAY), Double.MAX_VALUE)
+                    : new Far(new WorkshopPayloads.Mine(id, v.design().name(), v.design().encode(), can(level, workshop, v)), v.level() == level ? v.distanceToSqr(workshop.getCenter()) : Double.MAX_VALUE));
+        });
+        return all.stream().sorted(java.util.Comparator.comparing((Far f) -> f.mine().can()).thenComparingDouble(Far::away).thenComparing(f -> f.mine().name()))
+                .limit(WorkshopPayloads.Mine.MOST).map(Far::mine).toList();
+    }
+
+    /** What to say of a vehicle the Workshop can't change now. */
+    private static String cant(WorkshopPayloads.Can can) {
+        return Notify.text("civ.vehicles.cant_change." + can.name().toLowerCase(java.util.Locale.ROOT), VehicleRules.EDIT_RANGE).getString();
+    }
+
+    /** Refits one of the town's vehicles to a new design: pays the new parts, then it's off the road for half a build. */
+    public static Optional<String> startRefit(ServerPlayer p, BlockPos workshop, UUID town, @Nullable UUID which, VehicleDesign to) {
         if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Your town needs money in its fund; refits resume tomorrow.");
-        Optional<VehicleEntity> found = refitCandidate((ServerLevel) p.level(), workshop, town);
-        if (found.isEmpty()) return Optional.of("Park a vehicle of your town within " + VehicleRules.REFIT_RANGE + " blocks of the Workshop, empty, to refit it.");
-        VehicleEntity v = found.get();
+        VehicleEntity v = which == null ? null : find(p.server, town, which);
+        WorkshopPayloads.Can can = v == null ? WorkshopPayloads.Can.AWAY : can((ServerLevel) p.level(), workshop, v);
+        if (can != WorkshopPayloads.Can.CHANGE) return Optional.of(cant(can));
         List<String> problems = VehicleRules.refitProblems(v.design(), to, air(p.server, town) == WorkshopPayloads.Open.AIR_OPEN);
         if (!problems.isEmpty()) return Optional.of(problems.get(0));
         Map<String, Integer> cost = VehicleRules.refitCost(v.design(), to);
@@ -274,18 +301,17 @@ public final class Vehicles {
     }
 
     /**
-     * Sells the vehicle parked by the Workshop: it is taken apart, and whoever sold it is handed the difficulty's share of its
+     * Sells one of the town's vehicles: it is taken apart, and whoever sold it is handed the difficulty's share of its
      * parts ({@link dev.primordia.neoforge.civ.SellBack}) and all it carried. {@code shown} is the design they were shown.
      */
-    public static boolean sell(ServerPlayer p, BlockPos workshop, UUID town, VehicleDesign shown) {
+    public static boolean sell(ServerPlayer p, BlockPos workshop, UUID town, @Nullable UUID which, VehicleDesign shown) {
         var t = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(town);
         if (t.isEmpty() || !dev.primordia.neoforge.civ.Roles.check(p, t.get(), dev.primordia.core.civ.TownRoles.Act.BUILD)) return false;
-        Optional<VehicleEntity> found = refitCandidate((ServerLevel) p.level(), workshop, town).filter(v -> v.design().encode().equals(shown.encode()));
-        if (found.isEmpty()) {
-            Notify.bar(p, Notify.Tone.NOTE, "civ.sell.no_vehicle", VehicleRules.REFIT_RANGE);
+        VehicleEntity v = which == null ? null : find(p.server, town, which);
+        if (v == null || can((ServerLevel) p.level(), workshop, v) != WorkshopPayloads.Can.CHANGE || !v.design().encode().equals(shown.encode())) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.sell.no_vehicle", VehicleRules.EDIT_RANGE);
             return false;
         }
-        VehicleEntity v = found.get();
         var parts = dev.primordia.neoforge.civ.SellBack.parts(v.design(), dev.primordia.neoforge.civ.SellBack.difficulty(p.server));
         parts.forEach((key, n) -> {
             Item item = representative(key);
@@ -315,7 +341,7 @@ public final class Vehicles {
     }
 
     /** A Workshop screen action. Everything is checked again here. */
-    public static void action(ServerPlayer p, BlockPos pos, int action, String encoded) {
+    public static void action(ServerPlayer p, BlockPos pos, int action, String encoded, @Nullable UUID which) {
         if (p.distanceToSqr(pos.getCenter()) > REACH * REACH && !dev.primordia.neoforge.civ.Planner.reaches(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be)) return;
         Optional<String> no = refusal(p);
@@ -327,7 +353,7 @@ public final class Vehicles {
         if (d.isEmpty()) return;
         UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
         if (action == WorkshopPayloads.Action.SELL) {
-            sell(p, pos, town, d.get());
+            sell(p, pos, town, which, d.get());
             return;
         }
         List<String> problems = VehicleRules.problems(d.get(), air(p.server, town) == WorkshopPayloads.Open.AIR_OPEN);
@@ -342,7 +368,7 @@ public final class Vehicles {
             return;
         }
         if (action == WorkshopPayloads.Action.REFIT) {
-            Optional<String> why = startRefit(p, pos, town, d.get());
+            Optional<String> why = startRefit(p, pos, town, which, d.get());
             if (why.isPresent()) {
                 p.displayClientMessage(Component.literal(why.get()).withStyle(ChatFormatting.RED), false);
                 return;

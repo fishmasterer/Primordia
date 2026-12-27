@@ -54,6 +54,29 @@ numbers: the `offers` part of `civ_tuning.json` (`OfferTuning`). Two cities are 
 - **From Spore:** who asks what of whom, the three answers, the step a refusal costs, the 2,000 and the 4,000. In Spore the city that proposes has
   a second city too; most of ours have one, so that is left out. The odds, the days, what a stopped trade earns and the 5 days are ours.
 
+## What a town can do back
+
+Whatever rival cities do to a town, it can do to them, at the same price and under the same limits. Rules: `core/civ/rival/CityDemands`;
+world side: `neoforge/civ/rival/Demands`; numbers: the `demands` part of `civ_tuning.json` (`DemandTuning`). While at least one of these can be done,
+the chief's "Say a hard word" becomes "Be hard on it", a page with the hard word and whichever of the three apply. The rest are absent, not greyed out. They take a visit.
+
+| Deal | Who | When | What it does |
+| --- | --- | --- | --- |
+| Demand tribute | leader, steward or Envoy | a ruler whose whole side has under three quarters of the strength of the town and its cities, with no treaty and no pact of the town's against it | paid: 600 a level of that city to the fund, never more than a fifth of its stock, which it gives up. The town may not besiege its side, or set anyone on it, for 3 online days, and its ruler takes no gifts from the town for as long. Relation -10, and -5 with each of its friends. Refused: relation -10, and it is twice as likely to choose the town as its next nemesis |
+| Ask for an embargo | leader, steward or Envoy | a city that doesn't dislike the town and trades with an enemy of the town's | that trade stops for 5 online days, for 2,000, or for nothing one time in two. A price once named holds for 5 online days |
+| Name an enemy | leader only, asked twice | a ruler with no treaty, while the town has no named enemy | for 6 online days its side thinks 20 less of the town and its enemies 10 more. It can't be taken back |
+
+- **Whether it pays** goes by the gap in strength: 30% just under three quarters, up to 90% at a quarter or less. A Martial city is 0.6 times as likely, and
+  a Hermit is never asked. The answer is the same all day. One demand a day for the town, one of the same city in 6 online days, and none
+  while a city's own demand waits for an answer. Goods count 50 each, as in `docs/rivals-act.md`.
+- **Friends** are the other cities of its civilization, and those it trades with.
+- **The town's enemy**, for an embargo, is the one it named, one that dislikes it or has it as its nemesis, or one a pact of its own is against.
+  Rival cities always dislike each other enough to agree.
+- **A named enemy** counts as having the town set against it, so it is all but sure to choose the town as its nemesis in turn. A city whose
+  enemy it is may agree to a pact against it from a relation of 0, four times in ten at least.
+- Tribute and a named enemy are the ruler's and move with the capital. An embargo is the city's own.
+- **To try one**: `/primordia test dealing <tribute, embargo or enemy>` sets two cities near you up for it and says which chief to visit.
+
 ## A shared enemy
 
 When a town declares a siege on a city, sets another against it or stops its vehicles on the road, that city's enemies think 15 more of the
@@ -62,13 +85,13 @@ that the town has lately fought too. Spore does the same with a passing opinion;
 
 ## Several towns on one server
 
-- No deal ever sets a city on a player's town, or on a city a town holds. A paid raid whose target is taken first gives the
+- No deal ever sets a city on a player's town, or on a city a town holds. Tribute, an embargo and naming an enemy are only for cities no town holds. A paid raid whose target is taken first gives the
   money back to the fund.
 - Everything belongs to the town. Each deal is told to every member who is on, with the name of who made it.
 - Free cities and Charter cities make no deals.
 - Server settings: `cityDealings`, and `cityOffers` for what cities ask by themselves.
 
-What is kept is in the town's standing with the city, as progress (`dealings`, `pact`, `hired`), so the save format is
+What is kept is in the town's standing with the city, as progress (`dealings`, `pact`, `hired`, `embargo`), so the save format is
 unchanged.
 
 ## Ending the stage by alliance

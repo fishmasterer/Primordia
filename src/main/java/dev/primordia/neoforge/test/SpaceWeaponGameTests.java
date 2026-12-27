@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.companion.FireRule;
+import dev.primordia.core.companion.KnockoutRules;
+import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.WeaponRules;
@@ -9,6 +11,8 @@ import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.BattleBodies;
+import dev.primordia.neoforge.entity.BattleFallEvent;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.entity.Stuns;
@@ -310,5 +314,147 @@ public final class SpaceWeaponGameTests {
             SpaceParts.forTestsChance = null;
         }
         helper.succeed();
+    }
+
+    // ---- battles: a player's blunt parts knock out, other blows may kill (core.companion.KnockoutRules) --------------------------------
+
+    private static final java.util.List<Kind> ASKED = java.util.List.of(Kind.SNAP, Kind.TAIL_SLAM, Kind.CHARGE, Kind.POUNCE, Kind.STOMP, Kind.HAMMER, Kind.LUNGE, Kind.CRUNCH);
+
+    /** The real part files: which of a body's blows knock out. */
+    @GameTest(template = "floor", batch = "stuns")
+    public static void bluntPartsKnockOutWithTheirOwnMoves(GameTestHelper helper) {
+        blunt(helper, "", "mouth_basic");
+        blunt(helper, "SNAP", "mouth_basic", "head_dome");
+        blunt(helper, "SNAP", "mouth_grazer", "arm_grasper");
+        blunt(helper, "SNAP", "mouth_basic", "arm_tentacle", "tail_blade"); // the blade cuts only with its own slam
+        blunt(helper, "SNAP TAIL_SLAM", "mouth_basic", "detail_tail_club");
+        blunt(helper, "TAIL_SLAM", "mouth_fangs", "detail_tail_club");
+        blunt(helper, "", "mouth_fangs", "tail_blade");
+        blunt(helper, "SNAP", "mouth_basic", "detail_tail_club", "tail_blade");
+        blunt(helper, "SNAP CHARGE", "mouth_basic", "horns_ram");
+        blunt(helper, "", "mouth_basic", "detail_antlers");
+        blunt(helper, "", "arm_pincer", "head_cowl");
+        blunt(helper, "POUNCE", "mouth_basic", "leg_jumper");
+        blunt(helper, "", "mouth_basic", "leg_talon");
+        blunt(helper, "STOMP", "mouth_crusher", "leg_stout");
+        blunt(helper, "SNAP HAMMER", "mouth_basic", "arm_breaker");
+        for (var d : dev.primordia.core.part.PartTiers.expand(part("mouth_basic"), 4).values())
+            helper.assertTrue(KnockoutRules.blunt(java.util.List.of(d, part("head_dome"))).contains(Kind.SNAP), d.id() + " is still a plain mouth");
+        helper.succeed();
+    }
+
+    private static dev.primordia.core.part.PartDefinition part(String id) { return PartDataLoader.INSTANCE.get("primordia:" + id).orElseThrow(); }
+
+    private static void blunt(GameTestHelper helper, String expected, String... parts) {
+        var blunt = KnockoutRules.blunt(java.util.Arrays.stream(parts).map(SpaceWeaponGameTests::part).toList());
+        String found = ASKED.stream().filter(blunt::contains).map(Kind::name).collect(java.util.stream.Collectors.joining(" "));
+        helper.assertTrue(found.equals(expected), String.join(", ", parts) + " knock out with [" + found + "], not [" + expected + "]");
+    }
+
+    /** A clubbed, fanged player: the club knocks a troop out and the bite is meant to kill, but only in a battle. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 80)
+    public static void inABattleAPlayersBluntBlowKnocksOut(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "mouth_fangs", "detail_tail_club");
+        var blunt = Forms.fight(p).blunt();
+        helper.assertTrue(blunt.contains(Kind.TAIL_SLAM) && !blunt.contains(Kind.SNAP), "Setup: club and fangs, not " + blunt);
+        CreatureEntity clubbed = null;
+        for (int i = 0; i < 30; i++) { // a Levy with no healer dies nine times in ten, so chance alone can't pass this
+            CreatureEntity c = wild(helper);
+            c.enterBattle(1, false, false);
+            hit(c, Stuns.playerBlow(p, Kind.TAIL_SLAM), 500);
+            helper.assertTrue(c.isKnockedOut() && c.isAlive() && c.getHealth() == 1, "The club always knocks out: " + c.getHealth());
+            if (clubbed != null) c.discard();
+            else clubbed = c;
+        }
+        CreatureEntity hunted = wild(helper);
+        hit(hunted, Stuns.playerBlow(p, Kind.TAIL_SLAM), 500);
+        helper.assertFalse(hunted.isAlive(), "Outside a battle it kills");
+
+        CreatureEntity out = clubbed, by = wild(helper);
+        out.setOutTicksForTest(1);
+        out.heal(5);
+        helper.assertFalse(hit(out, weapon(p, false), 50), "Nobody finishes it off");
+        helper.assertFalse(by.canAttack(out), "Nor goes for it");
+        helper.assertFalse(Social.greet(p, out), "Nor befriends it");
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(out.isKnockedOut() && out.getHealth() == 1, "It lies there until the battle is over");
+            out.leaveBattle();
+        });
+        helper.runAfterDelay(50, () -> {
+            helper.assertFalse(out.isKnockedOut(), "Then it comes round");
+            helper.succeed();
+        });
+    }
+
+    /** One made for the battle, knocked out: no creature is left, only a body for clients to draw, until the battle clears its ground. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 100)
+    public static void aTroopKnockedOutLiesThereAsABodyOnly(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "mouth_fangs", "detail_tail_club");
+        CreatureEntity out = wild(helper), dies = wild(helper);
+        out.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        for (CreatureEntity c : java.util.List.of(out, dies)) {
+            c.setNoAi(false);
+            c.enterBattle(1, false, true);
+            c.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 1);
+        }
+        java.util.List<BattleFallEvent> falls = new java.util.ArrayList<>();
+        java.util.function.Consumer<BattleFallEvent> listen = falls::add;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BattleFallEvent.class, listen);
+        dies.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        dies.hurt(helper.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        hit(out, Stuns.playerBlow(p, Kind.TAIL_SLAM), 500);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listen);
+        helper.assertTrue(falls.size() == 2 && falls.get(0).troop() == dies && falls.get(0).killed() && falls.get(0).by() == BattleFallEvent.By.OTHER
+                && falls.get(1).troop() == out && !falls.get(1).killed() && falls.get(1).by() == BattleFallEvent.By.PLAYER, "One fall each, one of them dead: " + falls.size());
+        var level = helper.getLevel();
+        var area = helper.getBounds().inflate(4);
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(out.isRemoved() && BattleBodies.count(level, area) == 1, "One body, no creature: " + BattleBodies.count(level, area));
+            var body = BattleBodies.forTestsLast(level, area).orElseThrow();
+            helper.assertTrue(body.id() == out.getId() && body.worn().stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.IRON_HELMET)), "It is that one, helmet and all");
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+            var codec = dev.primordia.neoforge.network.BattleBodiesPayload.STREAM_CODEC;
+            codec.encode(buf, new dev.primordia.neoforge.network.BattleBodiesPayload(java.util.List.of(body), java.util.List.of(7)));
+            int size = buf.readableBytes();
+            var read = codec.decode(buf);
+            CreatureEntity drawn = Primordia.CREATURE.get().create(level);
+            drawn.getEntityData().assignValues(read.lie().getFirst().looks().packedItems());
+            helper.assertTrue(drawn.isKnockedOut() && drawn.genomeKey() == out.genomeKey() && read.gone().equals(java.util.List.of(7)), "Clients draw the same creature, lying down");
+            helper.assertTrue(size < 1000, "A body is small to send: " + size + " bytes");
+            helper.assertTrue(dies.isRemoved() && level.getEntities((net.minecraft.world.entity.Entity) null, area,
+                    e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb
+                            || e instanceof dev.primordia.neoforge.remains.RemainsEntity).isEmpty(), "And the dead leave nothing");
+            BattleBodies.clear(level, area);
+            helper.assertTrue(BattleBodies.count(level, area) == 0, "Gone with the battle");
+            helper.succeed();
+        });
+    }
+
+    /** Whatever else fells a troop, it dies or lives by its rank and its party's healer; a club on a creature changes nothing. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 60)
+    public static void aFelledTroopLivesByChance(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "mouth_fangs");
+        CreatureEntity by = wild(helper);
+        by.setGenome(GenomeEdits.addPart(by.genome().orElseThrow(), part("detail_tail_club")));
+        by.strikeForTest(Kind.TAIL_SLAM);
+        int recruits = lives(helper, by.damageSources().mobAttack(by), 1, false), bitten = lives(helper, Stuns.playerBlow(p, Kind.LUNGE), 1, false),
+                best = lives(helper, by.damageSources().mobAttack(by), 5, true);
+        // Of 200: about 21 live with no healer at the lowest rank, about 121 at the fifth with one. Five deviations either way.
+        helper.assertTrue(recruits > 0 && recruits < 44 && bitten > 0 && bitten < 44, "Few recruits live: " + recruits + " and " + bitten + " of 200");
+        helper.assertTrue(best > 86 && best < 156, "Most of the best live, with a healer: " + best + " of 200");
+        helper.succeed();
+    }
+
+    private static int lives(GameTestHelper helper, DamageSource blow, int rank, boolean healer) {
+        int out = 0;
+        for (int i = 0; i < 200; i++) {
+            CreatureEntity c = wild(helper);
+            c.enterBattle(rank, healer, false);
+            hit(c, blow, 500);
+            helper.assertTrue(c.isKnockedOut() ? c.getHealth() == 1 : !c.isAlive(), "Either out or dead: " + c.getHealth());
+            if (c.isKnockedOut()) out++;
+            c.discard();
+        }
+        return out;
     }
 }

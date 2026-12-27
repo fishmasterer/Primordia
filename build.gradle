@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'seats', 'battle'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -38,7 +38,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // The golden save corpus that SaveGameTests loads (see PROJECT_CONTEXT.md, "Save corpus").
             systemProperty 'primordia.saveCorpus', file('src/test/resources/save-corpus').absolutePath
-            // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter).
+            // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter). CI does it in groups, with a folder for each group's.
             // ./gradlew runGameTestServer -PplanetMaps draws each planet's ground to build/planet-maps/ and stops there (PlanetTerrainGameTests).
             // ./gradlew runGameTestServer -PgameTests=<regex> runs only the tests whose name matches, to re-run failures.
             if (project.hasProperty('gameTests')) systemProperty 'primordia.gameTests', project.property('gameTests')
@@ -46,12 +46,29 @@ neoForge {
             if (project.hasProperty('gameTestRepeat')) systemProperty 'primordia.gameTestRepeat', project.property('gameTestRepeat')
             // ./gradlew runGameTestServer -PgameTestSeed=<n> puts the arenas elsewhere and gives entities other random numbers (SteadyTests).
             if (project.hasProperty('gameTestSeed')) systemProperty 'primordia.gameTestSeed', project.property('gameTestSeed')
+            // ./gradlew runGameTestServer -PgameTestGroup=2/6 runs the second of six groups, as CI does side by side (TestGroups).
+            systemProperty 'primordia.gameTestServer', 'true' // lets TestReport end a server stuck closing
+            systemProperty 'primordia.gameTestSeconds', file('src/test/resources/game-test-seconds.txt').absolutePath
+            if (project.hasProperty('gameTestGroup')) systemProperty 'primordia.gameTestGroup', project.property('gameTestGroup')
+            // ./gradlew runGameTestServer -PgameTestReport=<file> writes which tests there were and which passed (TestReport),
+            // and to <file>.classes every class the server loaded.
+            if (project.hasProperty('gameTestReport')) {
+                var report = file(project.property('gameTestReport'))
+                report.parentFile.mkdirs() // Java won't start if it can't open its log
+                systemProperty 'primordia.gameTestReport', report.absolutePath
+                jvmArgument "-Xlog:class+load=info:file=${report.absolutePath}.classes:none:filecount=0"
+            }
             if (project.hasProperty('planetMaps')) systemProperty 'primordia.planetMaps', file('build/planet-maps').absolutePath
             // ./gradlew runGameTestServer -PplanetProbe measures a runtime planet's memory, and run again checks it survived the restart (PlanetProbe).
             // ./gradlew runGameTestServer -PplanetSamples=50 rolls that many planets and saves the ground round each landing pad to build/planet-samples/ (PlanetSampler).
             if (project.hasProperty('planetSamples')) {
                 systemProperty 'primordia.planetSamples', project.property('planetSamples')
                 systemProperty 'primordia.planetSamples.to', file('build/planet-samples').absolutePath
+            }
+            // ./gradlew runGameTestServer -PfieldSamples=1 makes a battlefield of every kind of land and saves its ground to build/field-samples/ (FieldSampler).
+            if (project.hasProperty('fieldSamples')) {
+                systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
+                systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
             }
             // ./gradlew runGameTestServer -PfieldBench=ground,meadow/32/1,forest/32/4 times field battles (FieldBench, docs/field-bench.md).
             if (project.hasProperty('fieldBench')) {
@@ -60,7 +77,11 @@ neoForge {
                 systemProperty 'primordia.fieldBench.to', file('build').absolutePath
             }
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', project.property('planetProbe') ?: 'true'
-            if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
+            if (project.hasProperty('writeSaveCorpus')) {
+                var to = project.property('writeSaveCorpus').toString()
+                systemProperty 'primordia.saveCorpus.write', file(to ?: 'src/test/resources/save-corpus').absolutePath
+                if (to) systemProperty 'primordia.saveCorpus.parts', 'true'
+            }
         }
     }
 
@@ -248,6 +269,28 @@ tasks.register('locomotionSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
 }
+tasks.register('fieldTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free battlefield tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FieldTests'
+}
+tasks.named('check') { dependsOn 'fieldTests' }
+tasks.register('battleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free checks for how armies fight (docs/battle-ai.md).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.battle.BattleTests'
+}
+tasks.named('check') { dependsOn 'battleTests' }
+// ./gradlew battleReplay -Pout=battle.mp4 [-Pfight=hammer]   (needs ffmpeg)
+tasks.register('battleReplay', JavaExec) {
+    group = 'verification'
+    description = 'Films simulated battles from above to an MP4 (a drawing, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.battle.BattleReplay'
+    args = [project.findProperty('out') ?: "${buildDir}/battle.mp4", project.findProperty('fight') ?: 'all']
+}
 tasks.register('homeFindTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the finds on the home world.'
@@ -262,14 +305,18 @@ tasks.register('voyageTests', JavaExec) {
     mainClass = 'dev.primordia.core.VoyageTests'
 }
 tasks.named('check') { dependsOn 'voyageTests' }
-tasks.register('shipyardTests', JavaExec) {
-    group = 'verification'
-    description = 'Runs the dependency-free ship module, flight check and old ship tests.'
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'dev.primordia.core.ShipyardTests'
-    if (System.getProperty('rooms')) systemProperty 'rooms', 'true'
+// The ship tests are the slowest plain tests, so they are three tasks that can run side by side.
+[shipyardTests: 'rest', shipyardDockTests: 'docks', shipyardJoinTests: 'joins'].each { name, part ->
+    tasks.register(name, JavaExec) {
+        group = 'verification'
+        description = "Runs the dependency-free ship module, flight check and old ship tests: ${part}."
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'dev.primordia.core.ShipyardTests'
+        args part
+        if (System.getProperty('rooms')) systemProperty 'rooms', 'true'
+    }
+    tasks.named('check') { dependsOn name }
 }
-tasks.named('check') { dependsOn 'shipyardTests' }
 tasks.register('starshipTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free star travel, ship fighting part and room tests.'
@@ -538,6 +585,13 @@ tasks.register('vehicleFrameTests', JavaExec) {
     mainClass = 'dev.primordia.core.VehicleFrameTests'
 }
 tasks.named('check') { dependsOn 'vehicleFrameTests' }
+tasks.register('seatedTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of how riders sit in vehicles.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.SeatedTests'
+}
+tasks.named('check') { dependsOn 'seatedTests' }
 tasks.register('rivalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free rival tribe tests.'
@@ -661,6 +715,13 @@ tasks.register('townPreview', JavaExec) {
     mainClass = 'dev.primordia.core.TownPreviewExport'
 }
 
+// ./gradlew bridgePreview -q > /tmp/blocks.txt   (a road's bridge in each make)
+tasks.register('bridgePreview', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BridgePreview'
+}
+
 // ./gradlew landPreview -q -Pcities=martial:desert:town,hearth:snow:forms > /tmp/blocks.txt   (the same for the lands' styles)
 tasks.register('landPreview', JavaExec) {
     group = 'verification'
@@ -729,3 +790,13 @@ tasks.register('spawnTests', JavaExec) {
     mainClass = 'dev.primordia.core.SpawnTests'
 }
 tasks.named('check') { dependsOn 'spawnTests' }
+
+// The plain tests run side by side with --configuration-cache (CI does). The slowest go first, so none is left running
+// alone at the end, and each keeps to one garbage collector thread: they would fight over the cores otherwise.
+var slowTests = ['planetTests', 'shipyardDockTests', 'shipyardJoinTests', 'civTests', 'planetSkyTests']
+tasks.named('check').get().dependsOn.findAll { it instanceof String }.each { name ->
+    tasks.named(name) {
+        if (it instanceof JavaExec) jvmArgs '-XX:+UseSerialGC'
+        if (!(name in slowTests)) shouldRunAfter slowTests
+    }
+}

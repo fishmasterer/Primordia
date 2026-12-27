@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/arm_breaker",
  "slot": "arm",
+ "blunt": true,
  "socket": "side",
  "complexity": 12,
  "cost": 108,

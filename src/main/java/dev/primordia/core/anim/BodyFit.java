@@ -62,5 +62,17 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
         return new BodyFit(height, width, eye, k, meanReach * k, speed, jump);
     }
 
+    /** How wide and how long a design is as drawn, in blocks, whatever its hitbox: legs and head too, but no other parts. */
+    public static double[] stands(Genome g, CreatureRig rig) {
+        double wide = 2 * g.maxRadius(), from = 1e9, to = -1e9;
+        for (GaitPlanner.LegPhase lp : rig.plan().legs()) wide = Math.max(wide, 2 * (rig.radiusAt(lp.leg().seg()) * 0.8 + rig.splay() * lp.leg().reach()));
+        for (int i = 0; i <= 16; i++) {
+            double z = rig.spinePoint(i / 16.0).z(), r = rig.radiusAt(i / 16.0);
+            from = Math.min(from, z - r);
+            to = Math.max(to, z + r);
+        }
+        return new double[]{wide, to - from};
+    }
+
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
 }

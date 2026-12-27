@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/leg_armored",
  "slot": "leg",
+ "blunt": true,
  "family": "plate",
  "socket": "side",
  "complexity": 6,

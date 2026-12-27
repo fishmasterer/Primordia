@@ -1,0 +1,99 @@
+{
+    DataVersion: 1,
+    04acc99b-6245-4995-9b28-08ed6ddbaaf1: {
+        Next: 14,
+        Pins: [
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 3,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 4,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 5,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 6,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 7,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 8,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 9,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 10,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 11,
+                Text: "More",
+                X: 0,
+                Z: 0
+            },
+            {
+                By: [I; 1953516220, 1724992655, -1699064691, 747729555],
+                ByName: "test-mock-player",
+                Dim: "minecraft:overworld",
+                Id: 12,
+                Text: "More",
+                X: 0,
+                Z: 0
+            }
+        ],
+        Seen: {}
+    }
+}

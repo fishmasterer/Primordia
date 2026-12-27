@@ -24,7 +24,7 @@ It goes only with enough in stock: `(its strength + 1) / 2 x (600 x its cities +
 together. None of it is spent.
 
 - **Nemesis.** Each city has one, chosen anew every 6 dawns: a chance from 0 to 99 for each side in reach, and 100 more for one that has
-  already set itself against it. A city that raids thinks 4 steps less of that side, one that preaches 3 and one that trades 2, as in Spore. A town is told when it is chosen.
+  already set itself against it, a town that has named it its enemy included. One that refused a town tribute has two chances to choose that town. A city that raids thinks 4 steps less of that side, one that preaches 3 and one that trades 2, as in Spore. A town is told when it is chosen.
   It also decides who comes to a town with an offer, and who is pleased when the town fights whom (`docs/city-dealings.md`).
 - **Size.** Every other city thinks 0.4 steps (4 relation) less of a side for each city past its first and, once it has a second
   city, 0.2 steps (2 relation) less for each wellspring it holds. For a town this is a third as much on easy and half again as much
@@ -55,6 +55,9 @@ gives the first of those. As cities come to answer to it, a Merchant or Builder 
 As in Spore, rival cities' vehicles cross the map. A trade route has a cart that goes back and forth all day. Raiders and preachers
 set out within 4 minutes of dawn. All drive straight from one city to the other at 3.5 blocks a second, whether or not anyone sees them;
 within 80 blocks of a player, on dry ground, one is a real vehicle with a crew of two.
+A real one drives all the way (0.39.1): it turns aside round what stops it, and its timetable waits while it is more than 8 blocks behind.
+It is put in its place only when it has been held up for 10 seconds and no player can see it go or come, or, walled in, after 5 minutes.
+The same goes for the carts and war parties of planets' cities (which keep to the time of day), road caravans, and vehicles on errands.
 
 - Knock out the vehicle or bring down its crew and it goes no further: no raid, no preaching. A stopped trader is off the road until the
   next day; the goods, settled at dawn, still count.

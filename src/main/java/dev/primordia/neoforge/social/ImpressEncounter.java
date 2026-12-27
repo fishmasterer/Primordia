@@ -177,6 +177,7 @@ public final class ImpressEncounter {
             if (greeting) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(p, c);
             return Opening.REFUSED;
         }
+        if (c.isBattling()) return Opening.REFUSED; // nobody is befriended in a battle (Sky, 26 Dec 2026)
         boolean out = c.isKnockedOut();
         if (out && c.outForOthers(p)) {
             if (greeting) Notify.bar(p, Notify.Tone.NOTE, "entity.stuns.claimed", c.getName().getString());

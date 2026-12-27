@@ -160,6 +160,10 @@ public final class KnockOuts {
 
     // ---- for tests ---------------------------------------------------------------------------------------------
 
+    public static void forTestsKnockOut(VehicleEntity v) {
+        v.setKnockedOut(true);
+    }
+
     public static void forTestsMend(ServerLevel level, VehicleEntity v) {
         mend(level, v, dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), v.blockPosition()));
     }

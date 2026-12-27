@@ -158,15 +158,18 @@ public final class TownRaids {
         public final UUID town, city;
         final String name;
         final int count;
+        /** Whether it is fought by an army the city sent, which is then missing its losses. */
+        final boolean army;
         final List<CreatureEntity> raiders = new ArrayList<>();
         public double meter;
         final ServerBossEvent bar;
 
-        Raid(UUID town, UUID city, String name, int count) {
+        Raid(UUID town, UUID city, String name, int count, boolean army) {
             this.town = town;
             this.city = city;
             this.name = name;
             this.count = count;
+            this.army = army;
             bar = new ServerBossEvent(Notify.text("civ.town_raids.raid_by", name), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         }
     }
@@ -241,15 +244,55 @@ public final class TownRaids {
             dev.primordia.neoforge.civ.Diplomacy.callAllies(server, t.id(), "civ.diplomacy.ally_raided", t.name());
             return;
         }
-        if (online < p.next || !night || p.lastRaidDay == online) return;
+        if (online < p.next || p.lastRaidDay == online) return;
         if (!dev.primordia.neoforge.civ.rival.RivalMinds.on(server, t)) return; // it waits for a dusk when someone from the town is on
         Optional<RivalCity> city = RivalCityData.get(server).get(p.raider);
         if (city.isEmpty() || !city.get().placed() || barred(server, city.get(), t)) {
-            Sieges.tell(server, t, Notify.text("civ.town_raids.raid_on_called_off", t.name()).withStyle(ChatFormatting.GRAY));
-            scheduleNext(server, p, online);
+            turnedBack(server, t.id(), city.orElse(null), "raid_on_called_off");
             return;
         }
+        if (RivalArmies.walks(city.get(), t)) {
+            // Its army walks here (RivalArmies), and the raid begins at the first dusk or in the night it is there.
+            boolean coming = city.get().roster().army().filter(a -> !a.home() && a.town().equals(t.id())).isPresent();
+            if (!coming) {
+                if (!night && !RivalArmies.due(server, city.get(), t)) return;
+                int count = count(server, t);
+                switch (RivalArmies.send(server, city.get(), t, count)) {
+                    case BUSY -> { }
+                    case NOBODY -> turnedBack(server, t.id(), city.get(), "raid_on_called_off");
+                    case GONE -> Sieges.tell(server, t, Notify.text("civ.town_raids.army_set_out", city.get().name(),
+                            RivalCityData.get(server).get(city.get().id()).map(c -> c.roster().away(WorldClock.day(server))).orElse(0), t.name(),
+                            side(t, city.get().x(), city.get().z())).withStyle(ChatFormatting.RED));
+                }
+                return;
+            }
+            if (!night || !RivalArmies.arrived(server, city.get(), t)) return;
+        } else if (!night) return;
         start(server, t, city.get());
+    }
+
+    /** The side of a town a place lies on, as people say it. */
+    private static String side(Town t, double x, double z) {
+        return dev.primordia.neoforge.util.Where.compass(x - t.hall().x(), z - t.hall().z());
+    }
+
+    /** The raid a city announced to a town comes to nothing; {@code why} is a line under {@code civ.town_raids}. */
+    static void turnedBack(MinecraftServer server, UUID town, RivalCity city, String why) {
+        Plan p = Data.get(server).plans.get(town);
+        if (p == null || p.raider == null || city != null && !p.raider.equals(city.id())) return;
+        TownSavedData.get(server).get(town).ifPresent(t -> Sieges.tell(server, t, Notify.text("civ.town_raids." + why, t.name(), city == null ? "" : city.name()).withStyle(ChatFormatting.GRAY)));
+        if (city != null) RivalArmies.recall(server, city.id());
+        scheduleNext(server, p, TownSavedData.get(server).onlineDays(town));
+    }
+
+    /** How many raiders come to a town now. */
+    static int count(MinecraftServer server, Town t) {
+        Plan p = Data.get(server).of(t.id());
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
+        int buildings = TownSavedData.get(server).buildings(t.id()).size();
+        double adaptation = p.beatenDay < 0 ? 1 : TownRaidRules.recover(p.adaptation, online - p.beatenDay);
+        return TownRaidRules.raiders(TownRaidRules.strength(citizens, buildings, online, adaptation));
     }
 
     /**
@@ -301,15 +344,13 @@ public final class TownRaids {
 
     /** Dusk on the raid day: in person if a member is home, otherwise settled by the guards' numbers. */
     public static Optional<Raid> start(MinecraftServer server, Town t, RivalCity c) {
-        Plan p = Data.get(server).of(t.id());
-        long online = TownSavedData.get(server).onlineDays(t.id());
-        int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
-        int buildings = TownSavedData.get(server).buildings(t.id()).size();
-        double adaptation = p.beatenDay < 0 ? 1 : TownRaidRules.recover(p.adaptation, online - p.beatenDay);
-        int count = TownRaidRules.raiders(TownRaidRules.strength(citizens, buildings, online, adaptation));
+        int count = count(server, t);
+        // An army that was bled on its way brings no more than it has left.
+        boolean army = c.roster().army().filter(a -> !a.home() && a.town().equals(t.id())).isPresent();
+        if (army) count = Math.max(1, Math.min(count, c.roster().away(WorldClock.day(server))));
         // Soldiers a Martial chief lent the town meet the raiders on the road (ChiefFavours).
         count = dev.primordia.core.civ.rival.ChiefFavours.raidersLeft(count, dev.primordia.neoforge.civ.rival.Favours.meetRaid(server, t, c.name()));
-        Raid r = new Raid(t.id(), c.id(), c.name(), count);
+        Raid r = new Raid(t.id(), c.id(), c.name(), count, army);
         Optional<ServerLevel> level = level(server, t);
         if (level.isPresent() && !home(server, level.get(), t).isEmpty()) spawn(level.get(), t, c, r);
         if (r.raiders.isEmpty()) {
@@ -478,7 +519,8 @@ public final class TownRaids {
         }
         switch (outcome) {
             case DEFENDED -> {
-                RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
+                if (r.army) RivalCityData.get(server).get(r.city).ifPresent(c -> RivalCityData.get(server).put(c.withGuards(c.guardBonus(), c.guardsDownUntil(), c.guardsDown(), WorldClock.day(server))));
+                else RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
                 // Cheer for each member who stood in the defence (cheer-design.md).
                 ServerLevel home = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                         ResourceLocation.parse(t.hall().dim())));
@@ -507,6 +549,7 @@ public final class TownRaids {
             case CALLED_OFF -> {
             }
         }
+        if (r.army) RivalArmies.raided(server, r.city, killed);
         scheduleNext(server, p, online);
     }
 
@@ -550,7 +593,11 @@ public final class TownRaids {
         Plan p = Data.get(server).of(t.id());
         if (p.raider == null) return "Raid: none announced";
         long days = Math.max(0, p.next - TownSavedData.get(server).onlineDays(t.id()));
-        String who = RivalCityData.get(server).get(p.raider).map(RivalCity::name).orElse("a rival");
+        Optional<RivalCity> from = RivalCityData.get(server).get(p.raider);
+        String who = from.map(RivalCity::name).orElse("a rival");
+        var army = from.flatMap(c -> c.roster().army()).filter(a -> !a.home() && a.town().equals(t.id()));
+        if (army.isPresent()) return "Raid: " + who + "'s army of " + from.get().roster().away(WorldClock.day(server)) + " is " + Math.round(army.get().from(t.hall().x(), t.hall().z()))
+                + " blocks " + side(t, army.get().x(), army.get().z());
         return "Raid: " + who + " at dusk " + (days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
     }
 

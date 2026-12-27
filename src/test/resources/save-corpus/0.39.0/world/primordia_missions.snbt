@@ -1,0 +1,37 @@
+{
+    DataVersion: 1,
+    Towns: {
+        b72dc8f6-31d6-4ec4-92e6-62cf881e31e3: [
+            {
+                At: 0L,
+                Due: 8L,
+                From: 0,
+                Giver: "ccc2cf89-883e-05d1-c77e-adbb6f06963e",
+                Kind: "SIEGE",
+                State: "DONE",
+                Target: "a7693cb6-061d-7a10-654b-3523d9dfa369",
+                Window: 0L
+            },
+            {
+                At: 0L,
+                Due: 8L,
+                From: 0,
+                Giver: "0931c2fc-86d2-fdfb-8607-08010b9749b0",
+                Kind: "SIEGE",
+                State: "CLOSED",
+                Target: "2e8b55d0-0902-cbff-bfff-a4536a752004",
+                Window: 0L
+            },
+            {
+                At: 0L,
+                Due: 5L,
+                From: 0,
+                Giver: "ccc2cf89-884d-4814-9f43-d17638bd79bd",
+                Kind: "FESTIVAL",
+                State: "DONE",
+                Target: "",
+                Window: 0L
+            }
+        ]
+    }
+}

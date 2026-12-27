@@ -249,7 +249,7 @@ public final class Atlas {
             out.add(mark);
             points.add(new int[]{mark.x(), mark.z()});
             for (dev.primordia.core.tribe.RivalTribe r : rivals.of(tribe.id())) {
-                if (!r.camp().dim().equals(dim)) continue;
+                if (!r.camp().dim().equals(dim) || dev.primordia.neoforge.tribe.Rivals.landless(r)) continue;
                 String mood = dev.primordia.core.tribe.RivalRules.mood(dev.primordia.neoforge.tribe.Rivals.meter(server, r)).name();
                 String rk = AtlasView.rivalKind(r.won(), mood);
                 out.add(new OpenAtlasPayload.TribeMark(r.name(), r.camp().x(), r.camp().z(), r.colour() & 0xFFFFFF, rk,

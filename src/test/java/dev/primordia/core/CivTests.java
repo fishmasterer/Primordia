@@ -34,6 +34,8 @@ import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityDemands;
+import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
 import dev.primordia.core.civ.rival.*;
@@ -208,6 +210,7 @@ public final class CivTests {
         cityPrice();
         cityDealings();
         cityOffers();
+        cityDemands();
         chiefFavours();
         tradeContracts();
         guardRules();
@@ -215,6 +218,9 @@ public final class CivTests {
         assaultRules();
         campWork();
         squads();
+        marches();
+        rivalArmies();
+        wounds();
         townRaidRules();
         rivalActRules();
         governorRules();
@@ -1421,6 +1427,41 @@ public final class CivTests {
                     RivalCityLayout.accepts(G, 0) && RivalCityLayout.accepts(S, 0) && !RivalCityLayout.movesOn(S, 0)
                     && !RivalCityLayout.accepts(RivalCityLayout.Site.WET, 5) && RivalCityLayout.movesOn(RivalCityLayout.Site.WET, 5));
         }
+        {
+            // 0.40.0 playtest: a city tried the same lake nine times and stayed in it. Land lies past x = 700 only.
+            CoastRules.Land lake = new CoastRules.Land() {
+                public boolean sea(int x, int z) { return x < 700; }
+                public int ground(int x, int z) { return x < 700 ? 40 : 63; }
+                public int seaLevel() { return 63; }
+            };
+            DryLand.Spot dry = (x, z) -> DryLand.city(lake, x, z, 43, DryLand.NEW_SHARE);
+            var tried = new java.util.ArrayList<int[]>(java.util.List.of(new int[] {0, 0}));
+            boolean land = true, fresh = true;
+            for (int n = 0; n < 9; n++) {
+                int[] at = DryLand.search(tried.get(n)[0], tried.get(n)[1], tried, dry).orElse(new int[] {0, 0});
+                land &= at[0] - RivalCityLayout.SQUARE >= 700;
+                fresh &= !DryLand.failed(tried, at[0], at[1]);
+                tried.add(at);
+            }
+            check("a city in a wide lake gets out onto land, however far", land);
+            check("a spot that failed is never tried again", fresh);
+            check("no land in reach: no spot", DryLand.search(-5000, 0, java.util.List.of(), dry).isEmpty());
+            int[] last = DryLand.spot(0, 0, DryLand.SPOTS);
+            check("a search reaches 1400 blocks", Math.hypot(last[0], last[1]) >= 1399);
+            CoastRules.Land bay = new CoastRules.Land() {
+                public boolean sea(int x, int z) { return x < 0 && z < 0; }
+                public int ground(int x, int z) { return sea(x, z) ? 50 : 63; }
+                public int seaLevel() { return 63; }
+            };
+            check("water at a corner is no lake, but any in the square is", DryLand.city(bay, 40, 20, 43, RivalCityLayout.WET_SHARE) && !DryLand.city(bay, 5, 5, 43, RivalCityLayout.WET_SHARE));
+            CoastRules.Land marsh = new CoastRules.Land() {
+                public boolean sea(int x, int z) { return false; }
+                public int ground(int x, int z) { return x < 0 ? 63 : 65; }
+                public int seaLevel() { return 63; }
+                public boolean marsh(int x, int z) { return true; }
+            };
+            check("a marsh's lowest ground is pools, its rises are dry", !DryLand.city(marsh, -200, 0, 43, DryLand.NEW_SHARE) && DryLand.city(marsh, 200, 0, 43, DryLand.NEW_SHARE));
+        }
         // 0.24.6 playtest: a shop's whole front was knocked out. Every house's walls stay closed but for its door,
         // windows and (a shop's) two serving hatches, in every look and height.
         for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
@@ -1867,6 +1908,52 @@ public final class CivTests {
         }
     }
 
+    static void cityDemands() {
+        int level = CityDealings.tribute(1);
+        check("tribute is 600 a level", CityDemands.tribute(2, 10000) == CityDealings.tribute(2) && CityDemands.goods(CityDealings.tribute(2), 10000) == 24);
+        check("and never more than a fifth of the stock", CityDemands.tribute(3, 100) == dev.primordia.core.civ.CivTuning.money(1000) && CityDemands.goods(CityDemands.tribute(3, 100), 100) == 20
+                && CityDemands.tribute(3, 4) == 0 && CityDemands.tribute(3, 0) == 0 && CityDemands.tribute(1, 1000) == level);
+        check("only of one under three quarters of your strength", CityDemands.weaker(14, 20) && !CityDemands.weaker(15, 20) && CityDemands.pays(RivalTrait.BUILDER, 15, 20) == 0);
+        check("the weaker, the likelier it pays", CityDemands.pays(RivalTrait.BUILDER, 14, 20) < CityDemands.pays(RivalTrait.BUILDER, 10, 20) && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 5, 20) - 0.9) < 1e-9
+                && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 1, 20) - 0.9) < 1e-9 && CityDemands.pays(RivalTrait.BUILDER, 14, 20) >= 0.3);
+        check("a Martial city refuses more, and a Hermit is never asked", CityDemands.pays(RivalTrait.MARTIAL, 5, 20) < 0.6 && CityDemands.pays(RivalTrait.HERMIT, 1, 20) == 0);
+        int paid = 0, free = 0;
+        boolean steady = true;
+        for (int day = 0; day < 2000; day++) {
+            var town = new java.util.UUID(day, 4);
+            var city = new java.util.UUID(9, day);
+            boolean a = CityDemands.answers(town, city, day, 0.6);
+            steady &= a == CityDemands.answers(town, city, day, 0.6) && CityDemands.embargo(town, city, day) == CityDemands.embargo(town, city, day);
+            if (a) paid++;
+            if (CityDemands.embargo(town, city, day) == 0) free++;
+            else steady &= CityDemands.embargo(town, city, day) == dev.primordia.core.civ.CivTuning.money(2000);
+        }
+        check("the answer is the day's and as likely as it says, and an embargo is free one day of two: " + paid + ", " + free, steady && Math.abs(paid - 1200) < 90 && Math.abs(free - 1000) < 100);
+        check("asked on day 0, again on day 6", !CityDemands.rested(1, 0) && !CityDemands.rested(1, 5) && CityDemands.rested(1, 6) && CityDemands.rested(0, 0));
+        check("a price once named holds for five days", CityDemands.quoteDay(0, 7) == 7 && CityDemands.quoteDay(8, 7) == 7 && CityDemands.quoteDay(8, 11) == 7 && CityDemands.quoteDay(8, 12) == 12);
+        check("one that thinks ill of you never stands with you, any other of its enemies may", CityDemands.stands(-1) == 0 && CityDemands.stands(0) == 0.4 && CityDemands.stands(80) == 0.95);
+        check("naming an enemy: 20 less, and 10 more with its enemies", CityDemands.named().amount() == -20 && CityDemands.against("X").amount() == 10);
+        var me = new java.util.UUID(5, 5);
+        int plain = 0, grudge = 0;
+        for (int round = 0; round < 3000; round++) {
+            var foes = new java.util.ArrayList<RivalAims.Foe>();
+            for (int i = 1; i <= 8; i++) foes.add(new RivalAims.Foe(new java.util.UUID(i, i), false));
+            if (RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(3).who())) plain++;
+            foes.set(3, new RivalAims.Foe(foes.get(3).who(), false, true));
+            if (RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(3).who())) grudge++;
+        }
+        check("one it bears a grudge is about twice as likely to be its nemesis: " + plain + ", " + grudge, grudge > plain * 1.5 && grudge < plain * 2.5);
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("demands");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual numbers", DemandTuning.read(section, problems).equals(DemandTuning.USUAL) && problems.isEmpty() && section.size() == 16);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     static void cityDealings() {
         var tuning = dev.primordia.core.civ.CivTuning.now();
         double scale = tuning.moneyScale();
@@ -2203,6 +2290,68 @@ public final class CivTests {
                 && paid.cells().get(70).y() >= 63);
         check("road day: the crew never passes a stop", dev.primordia.core.civ.road.RoadRules.day(40, 4, 1000, r).progress() == 50);
 
+        // 0.39.0 playtest: a road off a hill over low ground ran on level and ended in the air.
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> offHill = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 84 : 64, false);
+        var down = dev.primordia.core.civ.road.RoadRules.plan(300, offHill, java.util.Set.of(20));
+        boolean gentle = true;
+        for (int i = 1; i < down.reach(); i++) gentle &= Math.abs(down.cells().get(i).y() - down.cells().get(i - 1).y()) <= 1;
+        check("road plan: a bridge off a hill comes down to the ground a step at a time", down.reach() == 300 && gentle && down.cells().get(30).deck()
+                && !down.cells().get(80).deck() && down.cells().get(299).y() == 64);
+        check("road plan: that bridge is priced by where it lands", dev.primordia.core.civ.road.RoadRules.plan(300, offHill, java.util.Set.of()).stop().get().length() < 45);
+        // 0.39.0 playtest: "too thin for the vehicle so it keeps getting stuck". Straight, on a slant and round a bend.
+        for (var to : java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(120, 0), new dev.primordia.core.civ.road.RouteLine.Point(90, 90), new dev.primordia.core.civ.road.RouteLine.Point(40, 100))) {
+            var way = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(40, 5), to)).columns();
+            var cells = dev.primordia.core.civ.road.RoadRules.plan(way.size(), i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 10 || i > 60 ? 64 : 40, false), java.util.Set.of(10)).cells();
+            java.util.Set<Long> posts = new java.util.HashSet<>();
+            for (int i = 0; i < cells.size(); i++) if (cells.get(i).deck()) for (var piece : dev.primordia.core.civ.road.BridgeShape.column(way, cells, i, 1, j -> new dev.primordia.core.civ.road.RoadRules.Ground(j < 10 || j > 60 ? 64 : 40, false)))
+                if (piece.y() > cells.get(i).y()) posts.add(new dev.primordia.core.civ.road.RouteLine.Point(piece.x(), piece.z()).key());
+            double room = dev.primordia.core.civ.vehicle.VehicleTuning.MOST_WIDE / 2 + 0.5;
+            boolean clear = !posts.isEmpty();
+            for (var at : way) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                if (Math.abs(dx) < room + 0.5 && Math.abs(dz) < room + 0.5) clear &= !posts.contains(new dev.primordia.core.civ.road.RouteLine.Point(at.x() + dx, at.z() + dz).key());
+            check("bridge: the widest vehicle passes between the railings with room to spare, to " + to, clear);
+        }
+        // A driver at a wall 5 wide backs off and gets round it, keeping to one side, whichever way the second try goes.
+        var round = new dev.primordia.core.civ.vehicle.Detour();
+        double px = 0, pz = 0;
+        for (int sec = 0; sec < 60 && px < 20; sec++) {
+            boolean stopped = px >= 7 && px < 9 && Math.abs(pz) < 4;
+            double way = Math.toRadians(round.turn(stopped, 1)) + Math.atan2(-pz, 30 - px), nx = px + 3 * Math.cos(way), nz = pz + 3 * Math.sin(way);
+            if (nx > 7 && px <= 9 && Math.abs(nz) < 4) nx = Math.min(nx, 7);
+            px = nx;
+            pz = nz;
+        }
+        check("a driver gets round a wall: " + px + ", " + pz, px >= 20);
+        // 0.39.0 playtest: over a ravine the supports come from its walls, and none goes down to the bottom.
+        var over = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(99, 0))).columns();
+        for (int width : new int[]{12, 30, 50}) for (int tier = 0; tier <= 2; tier++) {
+            java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> cut = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i >= 20 && i < 20 + width ? 30 : 64, false);
+            var cells = dev.primordia.core.civ.road.RoadRules.plan(100, cut, java.util.Set.of(20)).cells();
+            boolean legs = false, footed = true;
+            for (int i = 20; i < 20 + width; i++) {
+                int low = 99;
+                for (var piece : dev.primordia.core.civ.road.BridgeShape.column(over, cells, i, tier, cut)) {
+                    legs |= piece.role() == dev.primordia.core.civ.road.BridgeShape.Role.LEG;
+                    low = Math.min(low, piece.y());
+                }
+                if (width < 40 && (i == 20 || i == 19 + width)) footed &= low <= cells.get(i).y() - 5;
+            }
+            check("bridge: over a drop " + width + " wide, make " + tier + (width < 40 ? ", it is braced from the walls" : ", it stands on legs"), legs == width > 40 && footed);
+        }
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> hillByLake = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 74 : 62, i >= 20 && i < 120);
+        var lake = dev.primordia.core.civ.road.RoadRules.plan(200, hillByLake, java.util.Set.of(20));
+        boolean overWater = lake.reach() == 200;
+        for (int i = 20; i < 120; i++) overWater &= lake.cells().get(i).deck() && lake.cells().get(i).y() > 62;
+        check("road plan: over a lake it comes down no lower than just above the water, and to the far shore", overWater && lake.cells().get(199).y() == 62);
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> gorge = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i >= 20 && i < 60 ? 40 : 64, false);
+        var across = dev.primordia.core.civ.road.RoadRules.plan(100, gorge, java.util.Set.of(20));
+        check("road plan: a gorge is bridged level to its far side", across.reach() == 100 && across.cells().get(20).y() == 63 && across.cells().get(59).y() == 63 && across.cells().get(40).deck());
+        var unseen = dev.primordia.core.civ.road.RoadRules.plan(300, i -> i < 40 ? offHill.apply(i) : null, java.util.Set.of(20));
+        check("road plan: the crew waits until it has seen where a bridge comes down", unseen.reach() == 20 && !unseen.stop().get().project());
+        check("old roads: a bridge that ended in the air is found where it starts", dev.primordia.core.civ.road.RoadRules.hanging(300, offHill, java.util.Set.of(20), 300) == 20);
+        check("old roads: a bridge that met its far side is left as it stands", dev.primordia.core.civ.road.RoadRules.hanging(100, gorge, java.util.Set.of(20), 100) == 100
+                && dev.primordia.core.civ.road.RoadRules.hanging(100, gorge, java.util.Set.of(20), 60) == 60);
+
         java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> rise = i ->
                 new dev.primordia.core.civ.road.RoadRules.Ground(i >= 30 && i < 40 ? 72 : 64, false);
         var c = dev.primordia.core.civ.road.RoadRules.plan(80, rise, java.util.Set.of());
@@ -2259,6 +2408,62 @@ public final class CivTests {
                         .get().get(dev.primordia.core.sim.Roles.EARTHWORKS) == 4);
     }
 
+    /** A party on the march goes as fast as its slowest, and stops short of its leader. */
+    /** A rival city's squads out in the field, and those it loses there. */
+    private static void rivalArmies() {
+        RivalCity c = city(4, RivalTrait.DEVOUT);
+        var squads = c.roster().garrison();
+        int all = c.guardsAtMost();
+        var first = squads.get(0);
+        var army = new dev.primordia.core.civ.rival.CityArmy(new java.util.UUID(0, 9), new java.util.UUID(0, 1), List.of(first.id()), false, 3, 4);
+        RivalCity out = c.withArmy(army);
+        check("who is out doesn't guard the city: " + out.guards(5), out.guards(5) == all - first.size() && out.roster().away(5) == first.size() && c.guards(5) == all);
+        var sheet = CitySheet.of(out, 5);
+        check("and is neither hurt nor counted at home", sheet.hurt() == 0 && sheet.away() == first.size() && sheet.squads() == squads.size() - 1 && sheet.lines().stream().anyMatch(l -> l.endsWith(first.size() + " out with an army")));
+        RivalCity bled = out.withWound(first.id(), 7, 5).withWound(first.id(), 11, 5);
+        check("whoever falls out there is missing from the army, not from those at home", bled.roster().away(5) == first.size() - 2 && bled.guards(5) == out.guards(5) && bled.roster().away(7) == first.size() - 1);
+        RivalCity back = bled.withArmy(null);
+        check("and from the city once it is back, until each place is filled", back.guards(5) == all - 2 && back.guards(7) == all - 1 && back.guards(11) == all);
+        check("its squads always say the same", dev.primordia.core.civ.war.SquadRules.fit(back.roster().garrison(), 5) == back.guards(5) && dev.primordia.core.civ.war.SquadRules.fit(back.roster().garrison(), 7) == back.guards(7)
+                && back.mustered().equals(back));
+        RivalCity beaten = bled.withGuards(0, 6, 3, 5);
+        check("those beaten at home lie at home, not in the army", beaten.roster().away(5) == first.size() - 2 && beaten.guards(5) == Math.max(0, all - first.size() - 3));
+        check("what is healed is forgotten", back.withLastDay(11).roster().wounds().isEmpty() && back.withLastDay(7).roster().wounds().get(first.id()).equals(List.of(11L)));
+        java.util.function.BiFunction<Integer, Integer, Squad> of = (id, n) -> Squad.levies(new java.util.UUID(1, id), n, c.species(), first.home());
+        var many = List.of(of.apply(1, 8), of.apply(2, 8), of.apply(3, 8), of.apply(4, 8), of.apply(5, 3));
+        check("a city sends as few squads as will do, three at most, and keeps one if it has two", dev.primordia.core.civ.war.PartyRules.sent(many, 9, 0).size() == 2 && dev.primordia.core.civ.war.PartyRules.sent(many, 99, 0).size() == 3
+                && dev.primordia.core.civ.war.PartyRules.sent(many.subList(0, 2), 16, 0).size() == 1 && dev.primordia.core.civ.war.PartyRules.sent(many.subList(0, 1), 4, 0).size() == 1);
+        // A town's land lies across its way, 60 blocks wide.
+        java.util.function.BiPredicate<Double, Double> shut = (x, z) -> x > 50 && x < 110 && Math.abs(z) < 30;
+        double x = 0, z = 0;
+        boolean on = false;
+        int steps = 0;
+        for (; steps < 200 && Math.hypot(200 - x, z) > 1; steps++) {
+            double[] to = dev.primordia.core.civ.war.PartyRules.round(x, z, 200, 0, 8.6, shut);
+            x = to[0];
+            z = to[1];
+            on |= shut.test(x, z);
+        }
+        check("it goes round the land of a town it has no quarrel with, and gets there: " + steps, !on && steps < 60);
+    }
+
+    private static void marches() {
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(0, 1));
+        java.util.function.Function<String, Squad> of = role -> Squad.levies(new java.util.UUID(0, role.hashCode()), 8, new java.util.UUID(0, 2), home)
+                .withTroop(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.role().id().equals(role)).findFirst().orElseThrow());
+        double quick = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"))), slow = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"), of.apply("warden")));
+        check("Runners alone march at 1.4, and with Wardens at 0.85", Math.abs(quick - 1.4) < 1e-9 && Math.abs(slow - 0.85) < 1e-9);
+        var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), List.of(new java.util.UUID(0, 5)), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0);
+        var one = dev.primordia.core.civ.war.PartyRules.step(p, 1, 30, 40, 5);
+        check("one step of two seconds goes 11 blocks towards a leader far ahead", Math.abs(one.from(0, 0) - 4.3 * 1.3 * 2) < 1e-9 && Math.abs(one.x() / one.z() - 0.75) < 1e-9);
+        var near = p;
+        for (int k = 0; k < 20; k++) near = dev.primordia.core.civ.war.PartyRules.step(near, 1, 30, 40, 5);
+        check("and it stops 5 short of them", Math.abs(near.from(30, 40) - 5) < 1e-6);
+        check("a party on its way home fights beside nobody", dev.primordia.core.civ.war.PartyRules.with(p, 64, 0) && !dev.primordia.core.civ.war.PartyRules.with(p, 65, 0)
+                && !dev.primordia.core.civ.war.PartyRules.with(p.with(dev.primordia.core.civ.war.Party.State.HOME), 0, 0));
+        check("one with its last squad gone is empty", p.without(new java.util.UUID(0, 5)).squads().isEmpty() && p.with(new java.util.UUID(0, 5)).equals(p));
+    }
+
     static void check(String name, boolean ok) {
         if (ok) passed++;
         else {
@@ -2267,12 +2472,7 @@ public final class CivTests {
         }
     }
     static void guardRules() {
-        check("a shield makes a warden, high post or not",
-                GuardRules.kit(GuardRules.Token.SHIELD, false) == GuardRules.Kit.WARDEN && GuardRules.kit(GuardRules.Token.SHIELD, true) == GuardRules.Kit.WARDEN);
-        check("a bow makes a watcher only up high", GuardRules.kit(GuardRules.Token.BOW, true) == GuardRules.Kit.WATCHER
-                && GuardRules.kit(GuardRules.Token.BOW, false) == GuardRules.Kit.BRAWLER);
         check("a defender's harder blows stay under half a player's health each", GuardRules.SIEGE_BLOW > 1 && GuardRules.SIEGE_BLOW <= 1.5 && GuardRules.SIEGE_BLOW_MOST <= 10);
-        check("an empty post makes a brawler", GuardRules.kit(GuardRules.Token.NONE, true) == GuardRules.Kit.BRAWLER);
         check("wardens are tough and slow, brawlers fast",
                 GuardRules.Kit.WARDEN.health > 1 && GuardRules.Kit.WARDEN.speed < 1 && GuardRules.Kit.BRAWLER.speed > 1 && GuardRules.Kit.WATCHER.health < 1);
         check("the leash doubles on alarm", GuardRules.leash(false) == 12 && GuardRules.leash(true) == 24);
@@ -2491,20 +2691,65 @@ public final class CivTests {
                 && r.range() > 0 == (r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER)));
 
         int served = 0, all = 0;
-        java.util.Map<Troop, Integer> n = new java.util.HashMap<>();
+        java.util.Map<Troop, Integer> n = new java.util.HashMap<>(), away = new java.util.HashMap<>();
         for (int w = 0; w < 12; w++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
-            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : "");
+            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : WildSheet.BIOMES[row][0].equals("Swamp") ? "swamp" : WildSheet.BIOMES[row][0].equals("Snowy taiga") ? "snow" : WildSheet.BIOMES[row][0].equals("Plains") ? "plains" : WildSheet.BIOMES[row][2].contains("minecraft:is_forest") ? "forest" : WildSheet.BIOMES[row][0].equals("Badlands") ? "badlands" : WildSheet.BIOMES[row][0].equals("Savanna") ? "savanna" : WildSheet.BIOMES[row][0].equals("Jungle") ? "jungle" : WildSheet.BIOMES[row][0].equals("Beach") ? "coast" : WildSheet.BIOMES[row][0].equals("Windswept hills") ? "hills" : "");
             all++;
             if (f.first().filter(t -> f.serves(t) && f.quality(t) > 0 && f.next(t).stream().allMatch(f::serves)).isPresent()) served++;
             f.first().ifPresent(t -> n.merge(t, 1, Integer::sum));
+            // A species far from home serves in a land with no troops of its own, as one of the common ones.
+            dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, "").first().ifPresent(t -> away.merge(t, 1, Integer::sum));
         }
         check("every wild species makes a troop: " + served + " of " + all, served == all);
-        for (Troop t : Troop.all()) if (t.first()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
+        for (Troop t : Troop.all()) if (t.first()) check("some species make " + t.id(), n.getOrDefault(t, 0) + away.getOrDefault(t, 0) > 0);
 
         Troop levy = Troop.byId("sand_levy").orElseThrow(), sail = Troop.byId("yoke_youth").orElseThrow();
         long born = n.getOrDefault(sail, 0), plain = n.getOrDefault(levy, 0);
         check("few of a desert's species are born to its best line: " + born + " beside " + plain, born * 4 <= plain);
         check("all others of a desert are Sand Levies, and nobody elsewhere", born + plain == 48);
+        long fen = n.getOrDefault(Troop.byId("fen_youth").orElseThrow(), 0), marsh = n.getOrDefault(Troop.byId("marsh_levy").orElseThrow(), 0);
+        check("few of a swamp's species are born to its best line: " + fen + " beside " + marsh, fen > 0 && fen * 4 <= marsh);
+        check("all others of a swamp are Marsh Levies, and nobody elsewhere", fen + marsh == 48);
+        long page = n.getOrDefault(Troop.byId("tusk_page").orElseThrow(), 0), frost = n.getOrDefault(Troop.byId("frost_levy").orElseThrow(), 0);
+        check("few of the snow's species are born to its best line: " + page + " beside " + frost, page > 0 && page * 4 <= frost);
+        check("all others of the snow are Frost Levies, and nobody elsewhere", page + frost == 48);
+        {
+            long best = n.getOrDefault(Troop.byId("wind_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("grass_levy").orElseThrow(), 0);
+            check("few of the savanna's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the savanna are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("mantis_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("vine_levy").orElseThrow(), 0);
+            check("few of the jungle's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the jungle are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("shell_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("tide_levy").orElseThrow(), 0);
+            check("few of the coast's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the coast are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("peak_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("crag_levy").orElseThrow(), 0);
+            check("few of the hills's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the hills are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        // Parts must look grown: one piece with the body, and no eye hidden. One species in a hundred may be too odd to fit.
+        for (String land : List.of("desert", "swamp", "snow", "plains", "forest", "badlands", "savanna", "jungle", "coast", "hills")) {
+            int[] seats = TroopSeats.check(land, 1);
+            check(land + ": every part of a troop's line reaches the body: " + seats[1] + " of " + seats[0] + " do not", seats[0] > 500 && seats[1] * 100 <= seats[0]);
+            check(land + ": no part of a troop's line hides an eye: " + seats[2] + " of " + seats[0] + " do", seats[2] * 100 <= seats[0]);
+        }
+        long cadet = n.getOrDefault(Troop.byId("dome_cadet").orElseThrow(), 0), meadow = n.getOrDefault(Troop.byId("meadow_levy").orElseThrow(), 0);
+        check("few of the plains' species are born to their best line: " + cadet + " beside " + meadow, cadet > 0 && cadet * 4 <= meadow);
+        check("all others of the plains are Meadow Levies, and nobody elsewhere", cadet + meadow == 48);
+        long bough = n.getOrDefault(Troop.byId("bough_youth").orElseThrow(), 0), wood = n.getOrDefault(Troop.byId("wood_levy").orElseThrow(), 0);
+        check("few of a forest's species are born to its best line: " + bough + " beside " + wood, bough > 0 && bough * 4 <= wood);
+        check("all others of a forest are Wood Levies, and nobody elsewhere", bough + wood == 4 * 48);
+        long slag = n.getOrDefault(Troop.byId("slag_youth").orElseThrow(), 0), mesa = n.getOrDefault(Troop.byId("mesa_levy").orElseThrow(), 0);
+        check("few of the badlands' species are born to their best line: " + slag + " beside " + mesa, slag > 0 && slag * 4 <= mesa);
+        check("all others of the badlands are Mesa Levies, and nobody elsewhere", slag + mesa == 48);
+        check("a swamp's shooters grow a sac or a trunk, the same for every species", dev.primordia.core.look.TroopParts.id("sac_5", "horned").equals("primordia:troop_sac_5")
+                && dev.primordia.core.look.TroopParts.id("tube_4", "spined").equals("primordia:troop_tube_4") && dev.primordia.core.look.TroopParts.id("shield_4", "spined").endsWith("_spined"));
         check("a Paragon is the best there is", Troop.byId("sun_sovereign").orElseThrow().tier() == 6 && Squad.Rank.at(6) == Squad.Rank.PARAGON && SquadRules.barracksFor(Squad.Rank.PARAGON) == 3);
         check("a line with its own parts needs one of a tier below its own", dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("dune_clubtail").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS)
                 && !dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("sand_mauler").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS));
@@ -2544,12 +2789,27 @@ public final class CivTests {
 
         check("a stronger town loses fewer in a raid nobody sees", SquadRules.fallenUnseen(5, 10, 8) == 4 && SquadRules.fallenUnseen(20, 10, 8) == 1 && SquadRules.fallenUnseen(1, 18, 8) == 8
                 && SquadRules.fallenUnseen(0, 5, 0) == 0);
-        var W = GuardRules.Kit.WARDEN;
-        var A = GuardRules.Kit.WATCHER;
-        var B = GuardRules.Kit.BRAWLER;
-        check("posts take the kind they ask for, then whoever is next", GuardRules.places(java.util.List.of(A, W, B),
-                java.util.List.of(java.util.Optional.of(W), java.util.Optional.empty(), java.util.Optional.of(A), java.util.Optional.empty())).equals(java.util.List.of(1, 2, 0, -1)));
-        check("no post stays empty while there are guards", GuardRules.places(java.util.List.of(A, A), java.util.List.of(java.util.Optional.of(W), java.util.Optional.of(W))).equals(java.util.List.of(0, 1)));
+        check("those who shoot go up first, then whoever is next", GuardRules.places(List.of(false, true, false), List.of(false, false, true, false)).equals(List.of(0, 2, 1, -1)));
+        check("no post stays empty while there are guards", GuardRules.places(List.of(true, true), List.of(false, false)).equals(List.of(0, 1)));
+    }
+
+    /** Bannerlord's chances for the fallen: about 11, 18, 24, 30, 34 and 38 in a hundred live, and 53 to 62 with a healer. */
+    static void wounds() {
+        var u = dev.primordia.core.civ.war.WoundTuning.USUAL;
+        int[] alone = {11, 18, 24, 30, 34, 38}, healed = {53, 55, 57, 59, 60, 62};
+        for (int rank = 1; rank <= 6; rank++) {
+            check("rank " + rank + " lives", Math.round(100 * (1 - u.dies(rank, false))) == alone[rank - 1]);
+            check("rank " + rank + " lives with a healer: " + (1 - u.dies(rank, true)), Math.abs(100 * (1 - u.dies(rank, true)) - healed[rank - 1]) < 1);
+        }
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var section = new java.util.HashMap<String, Double>();
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("wounds")
+                    .entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual numbers for wounds", dev.primordia.core.civ.war.WoundTuning.read(section, problems).equals(u) && problems.isEmpty() && section.size() == 5);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     static void campWork() {

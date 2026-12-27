@@ -47,7 +47,8 @@ public final class RoadCaravans {
     static final String TAG = "PrimordiaCaravan";
 
     /** A caravan on the road: its leader and pack, and the road it walks. */
-    record Shown(String road, CreatureEntity leader, Llama pack) {}
+    /** @param held one number: how many seconds it has been far behind its place */
+    record Shown(String road, CreatureEntity leader, Llama pack, int[] held) {}
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<String, Shown>> shown = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: caravans shown now, made again from the timetable
 
@@ -174,7 +175,7 @@ public final class RoadCaravans {
         if (!r.level().addFreshEntity(leader)) return;
         if (!r.level().addFreshEntity(pack)) { leader.discard(); return; }
         leader.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
-        shown.get().put(r.road().key(), new Shown(r.road().key(), leader, pack));
+        shown.get().put(r.road().key(), new Shown(r.road().key(), leader, pack, new int[1]));
     }
 
     /** The trader walks toward where the timetable has it; far behind (it got stuck), it catches up at once. */
@@ -184,10 +185,11 @@ public final class RoadCaravans {
         // Not on a lead, which would drop one whenever it snapped: the llama walks after its trader.
         if (s.pack().distanceToSqr(c) > 9) s.pack().getNavigation().moveTo(c, 1.2);
         double d = Math.hypot(c.getX() - at.getX(), c.getZ() - at.getZ());
-        if (d > 32) {
+        s.held()[0] = d > 32 ? s.held()[0] + 1 : 0;
+        if (d > 32 && dev.primordia.neoforge.civ.vehicle.RoadDriver.lost(r.level(), c, net.minecraft.world.phys.Vec3.atBottomCenterOf(at), s.held()[0])) {
             c.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             s.pack().teleportTo(at.getX() + 0.5, at.getY(), at.getZ() - 1.5);
-        } else if (d > 2 && c.getTarget() == null) c.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.7);
+        } else if (d > 2 && c.getTarget() == null) c.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, d > 12 ? 1.1 : 0.7); // it hurries while it is behind
     }
 
     static void dismiss(String key) {

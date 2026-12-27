@@ -21,8 +21,9 @@ import java.util.List;
  * @param hurt     guards laid up
  * @param militia  citizens who arm when the bell rings, or {@link #NONE} where nobody does
  * @param squads   how many squads the garrison is, or 0 where guards stand by themselves
+ * @param away     guards who are out with an army
  */
-public record CitySheet(double foodDays, int order, int garrison, int hurt, int militia, int squads) {
+public record CitySheet(double foodDays, int order, int garrison, int hurt, int militia, int squads, int away) {
     /** No such number for this city. */
     public static final int NONE = -1;
     /** The relation from which a city tells you its true numbers. */
@@ -34,11 +35,15 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
     /** A store that lasts longer than this is not counted further. */
     static final int MOST_DAYS = 99;
 
+    public CitySheet(double foodDays, int order, int garrison, int hurt, int militia, int squads) {
+        this(foodDays, order, garrison, hurt, militia, squads, 0);
+    }
+
     /** A rival city's sheet, held or not. */
     public static CitySheet of(RivalCity c, long today) {
-        int fit = c.guards(today);
+        int fit = c.guards(today), away = c.roster().away(today);
         return new CitySheet((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), (int) Math.round(PreachRules.mood(c, today)),
-                fit, c.guardsAtMost() - fit, GuardRules.militia(fit), c.roster().garrison().size());
+                fit, c.guardsAtMost() - fit - away, GuardRules.militia(fit), c.roster().garrison().size() - c.roster().army().map(a -> a.squads().size()).orElse(0), away);
     }
 
     /** Whether a town knows a city's true numbers: it holds it, the city is Friendly, a member was there lately, or its people told ({@link CrowdTalk}). */
@@ -54,7 +59,7 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
         out.add("Food: " + (foodDays <= 0 ? "none left" : days == 0 ? "less than a day" : (foodDays >= MOST_DAYS ? "over " : "") + days + (days == 1 ? " day" : " days")));
         if (order >= 0) out.add("Order: " + order + ", " + TownMood.band(order).displayName);
         out.add("Garrison: " + garrison + (garrison == 1 ? " guard" : " guards") + (squads > 0 ? " in " + squads + (squads == 1 ? " squad" : " squads") : "")
-                + (hurt > 0 ? ", " + hurt + " hurt" : ""));
+                + (hurt > 0 ? ", " + hurt + " hurt" : "") + (away > 0 ? ", " + away + " out with an army" : ""));
         if (militia >= 0) out.add("Militia: " + militia + (militia == 1 ? " citizen" : " citizens"));
         return out;
     }

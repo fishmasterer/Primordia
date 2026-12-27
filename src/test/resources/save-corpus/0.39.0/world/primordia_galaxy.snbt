@@ -1,0 +1,26 @@
+{
+    DataVersion: 3,
+    Charted: {
+        12e30610-69b0-4e14-a4c9-28c299b3b871: [I; 2, 290],
+        17c6c8c3-d0d2-4dc9-b882-5becc21afee4: [I; 1],
+        28fc6715-9afe-4510-97a2-5bc990766462: [I; 2],
+        73005422-e6dc-46f1-b804-3069a2441585: [I; 290]
+    },
+    EmpiresVary: 1b,
+    First: [
+        {
+            Day: 3L,
+            Player: "test-mock-player",
+            Star: 2
+        },
+        {
+            Day: 3L,
+            Player: "test-mock-player",
+            Star: 290
+        }
+    ],
+    Paid: {},
+    Peoples: [I; 290],
+    Reach: 69,
+    Size: 300
+}

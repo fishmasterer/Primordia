@@ -22,6 +22,11 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class RivalMoodMarks {
     private RivalMoodMarks() {}
 
+    /** What another tribe's neighbours are to it: its ally, its friend or its rival. */
+    private static String bond(RivalMoodsPayload.Mark m) {
+        return m.won() ? "ally_of" : m.mood() == dev.primordia.core.tribe.RivalRules.Mood.FRIENDLY ? "friend_of" : "rival_of";
+    }
+
     @SubscribeEvent
     public static void world(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
@@ -35,8 +40,8 @@ public final class RivalMoodMarks {
             if (!mc.level.getBlockState(m.totem()).is(Primordia.RIVAL_TOTEM.get())) continue; // another world, or it fell just now
             Vec3 at = Vec3.atBottomCenterOf(m.totem()).add(0, 2.7, 0);
             float scale = 0.03f * (float) Math.max(1, at.distanceTo(cam) / 12);
-            boolean theirs = !m.owner().isEmpty(); // another tribe's rival: say whose, in a quiet grey
-            String text = theirs ? Tidepool.tr(m.owner().equals(RivalMoodsPayload.Mark.SOMEONE) ? "tribe.mood.rival_of_another" : "tribe.mood.rival_of", m.owner())
+            boolean theirs = !m.owner().isEmpty(); // another tribe's neighbours: say whose, and how the two get on, in a quiet grey
+            String text = theirs ? Tidepool.tr("tribe.mood." + bond(m) + (m.owner().equals(RivalMoodsPayload.Mark.SOMEONE) ? "_another" : ""), m.owner())
                     : "\u25cf " + Tidepool.tr("tribe.mood." + (m.won() ? "won" : m.mood().name().toLowerCase(java.util.Locale.ROOT)));
             int colour = theirs ? 0xFFB8B8B8 : m.won() ? 0xFF6FC3FF : switch (m.mood()) {
                 case FRIENDLY -> 0xFF7BD66B;

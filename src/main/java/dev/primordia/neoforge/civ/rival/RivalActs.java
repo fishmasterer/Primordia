@@ -156,6 +156,11 @@ public final class RivalActs {
             return b.equals(partner.get(a)) || a.equals(partner.get(b));
         }
 
+        /** The route between these two cities ends, whoever runs it. */
+        void part(UUID a, UUID b) {
+            if (partner.remove(a, b) | partner.remove(b, a)) setDirty();
+        }
+
         /** Makes {@code merchant} run its route to {@code partner} (tests). */
         public void forTestsPartner(UUID merchant, UUID partner) {
             this.partner.put(merchant, partner);
@@ -391,11 +396,11 @@ public final class RivalActs {
         Data data = Data.get(server);
         RivalCityData cities = RivalCityData.get(server);
         Optional<RivalCity> partner = data.partner(c.id()).flatMap(cities::get)
-                .filter(p -> p.placed() && free(server, p.id()) && !Dealings.atWar(server, c, p));
+                .filter(p -> p.placed() && free(server, p.id()) && !Dealings.atWar(server, c, p) && !Demands.embargoed(server, c, p));
         if (partner.isEmpty()) {
             List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
             for (RivalCity o : cities.all())
-                if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()) && !Dealings.atWar(server, c, o))
+                if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()) && !Dealings.atWar(server, c, o) && !Demands.embargoed(server, c, o))
                     near.add(new RivalActRules.Partner<>(o, o.trait() == RivalTrait.HERMIT, !free(server, o.id()), distance(c, o)));
             partner = RivalActRules.merchantPartner(near);
             if (partner.isEmpty()) { if (data.partner.remove(c.id()) != null) data.setDirty(); return; }

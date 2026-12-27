@@ -24,9 +24,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 /**
- * A guard post (civilization-win-routes.md 5.1): a stand a town's guard holds. What hangs on it sets the guard's
- * kit: a shield makes a Warden, a bow or crossbow a Watcher (on a wall or tower), nothing a Brawler. Use it with a
- * shield or bow to hang it; with an empty hand to take it back.
+ * A guard post (civilization-win-routes.md 5.1): a stand a town's guard holds. It says where the guard stands, and the
+ * guard's own body how it fights. A siege engine can be set on it, for its guard to work; an empty hand takes it back.
+ * Shields and bows hung on posts before 26 Dec 2026 do nothing, and go back to the town's people ({@link GuardPosts}).
  */
 public class GuardPostBlock extends Block {
     public static final MapCodec<GuardPostBlock> CODEC = simpleCodec(GuardPostBlock::new);
@@ -50,14 +50,6 @@ public class GuardPostBlock extends Block {
             return name().toLowerCase();
         }
 
-        public dev.primordia.core.civ.war.GuardRules.Token token() {
-            return switch (this) {
-                case SHIELD, TRIBE_SHIELD -> dev.primordia.core.civ.war.GuardRules.Token.SHIELD;
-                case BOW, CROSSBOW, TRIBE_BOW, BALLISTA, WALL_CATAPULT, FIRE_POTS -> dev.primordia.core.civ.war.GuardRules.Token.BOW;
-                case NONE -> dev.primordia.core.civ.war.GuardRules.Token.NONE;
-            };
-        }
-
         public ItemStack item() {
             return switch (this) {
                 case SHIELD -> new ItemStack(Items.SHIELD);
@@ -72,15 +64,13 @@ public class GuardPostBlock extends Block {
             };
         }
 
+        /** A weapon from when posts took them. */
+        public boolean weapon() { return this != NONE && engine().isEmpty(); }
+
         static Hung of(ItemStack s) {
-            if (s.is(Items.SHIELD)) return SHIELD;
-            if (s.is(Items.BOW)) return BOW;
-            if (s.is(Items.CROSSBOW)) return CROSSBOW;
             if (s.is(TownEngines.BALLISTA.get())) return BALLISTA;
             if (s.is(TownEngines.WALL_CATAPULT.get())) return WALL_CATAPULT;
             if (s.is(TownEngines.FIRE_POTS.get())) return FIRE_POTS;
-            if (dev.primordia.neoforge.tribe.TribeHuts.isTool(s, "tribe_shield")) return TRIBE_SHIELD;
-            if (dev.primordia.neoforge.tribe.TribeHuts.isTool(s, "tribe_bow")) return TRIBE_BOW;
             return NONE;
         }
     }
@@ -118,11 +108,13 @@ public class GuardPostBlock extends Block {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
         Hung want = Hung.of(stack);
-        if (want == Hung.NONE || state.getValue(HUNG) != Hung.NONE) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        Hung old = state.getValue(HUNG);
+        if (want == Hung.NONE || old.engine().isPresent()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide) {
             if (!(player instanceof ServerPlayer p) || !GuardPosts.mayChange(p, pos)) return ItemInteractionResult.FAIL;
             level.setBlockAndUpdate(pos, state.setValue(HUNG, want));
             if (!player.getAbilities().instabuild) stack.shrink(1);
+            if (old.weapon() && !player.getInventory().add(old.item())) player.drop(old.item(), false);
             GuardPosts.changed(p, pos, want);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

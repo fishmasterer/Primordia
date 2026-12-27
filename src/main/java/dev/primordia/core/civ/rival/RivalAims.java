@@ -127,15 +127,21 @@ public final class RivalAims {
 
     // ---- the nemesis --------------------------------------------------------------------------------------------
 
-    /** Someone a city could set itself against. */
-    public record Foe(UUID who, boolean mutual) {}
+    /** Someone a city could set itself against. One it bears a {@code grudge} has two chances to be the one. */
+    public record Foe(UUID who, boolean mutual, boolean grudge) {
+        public Foe(UUID who, boolean mutual) {
+            this(who, mutual, false);
+        }
+    }
 
-    /** The nemesis a city chooses: 0 to 99 by chance, and 100 more for one that has already set itself against it. */
+    /** The nemesis a city chooses: 0 to 99 by chance, the better of two for a grudge, and 100 more for one that has already set itself against it. */
     public static Optional<UUID> nemesis(UUID city, List<Foe> foes, long round) {
         UUID best = null;
         int most = -1;
         for (Foe f : foes) {
-            int n = roll(city, f.who(), round, 100) + (f.mutual() ? 100 : 0);
+            int n = roll(city, f.who(), round, 100);
+            if (f.grudge()) n = Math.max(n, roll(f.who(), city, round, 100));
+            if (f.mutual()) n += 100;
             if (n > most || n == most && f.who().compareTo(best) < 0) {
                 best = f.who();
                 most = n;

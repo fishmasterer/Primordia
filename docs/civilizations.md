@@ -19,7 +19,7 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 
 | Belongs to the ruler, and holds for every city | Stays with each city |
 | --- | --- |
-| Treaty, pact, tribute, nemesis | Relation, gifts, words, trade, favours, paid raids, sieges |
+| Treaty, pact, tribute, nemesis, a town's named enemy | Relation, gifts, words, trade, favours, paid raids, sieges |
 
 - **Pacts and tribute** are settled at the capital, or by letter to it as before. Another city's chief says where its ruler
   sits. A pact is against a whole civilization and goes on while that has a city left. Tribute is asked once, at the capital's price.

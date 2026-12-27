@@ -210,6 +210,7 @@ public final class Progression {
     private static void onDeath(LivingDeathEvent e) {
         LivingEntity victim = e.getEntity();
         if (victim.level().isClientSide || victim instanceof Player) return;
+        if (victim instanceof CreatureEntity troop && troop.madeForBattle()) return; // a battle pays by its own rules, never as a hunt
         if (victim instanceof dev.primordia.neoforge.tidepool.MicroSwimmer) return; // Tide Pool life pays only Spawnlings (DriftFood)
         if (dev.primordia.neoforge.voyage.Sicknesses.isSick(victim)) return; // a sick creature pays nothing: more come out while the sickness lasts
         Entity killer = e.getSource().getEntity();

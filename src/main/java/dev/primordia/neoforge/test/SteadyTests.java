@@ -70,16 +70,21 @@ public final class SteadyTests {
                 long last = ticked;
                 if (last == told || System.nanoTime() - last < TimeUnit.SECONDS.toNanos(STUCK_SECONDS)) continue;
                 told = last;
-                StringBuilder out = new StringBuilder();
-                Thread.getAllStackTraces().forEach((thread, stack) -> {
-                    out.append("\n").append(thread.getName()).append(" (").append(thread.getState()).append(")");
-                    for (StackTraceElement at : stack) out.append("\n    at ").append(at);
-                });
-                LOG.error("Game tests: no tick for {} seconds. Every thread: {}", STUCK_SECONDS, out);
+                LOG.error("Game tests: no tick for {} seconds. Every thread: {}", STUCK_SECONDS, threads());
             }
         }, "Game test watch");
         watch.setDaemon(true);
         watch.start();
+    }
+
+    /** What every thread is doing now. */
+    static String threads() {
+        StringBuilder out = new StringBuilder();
+        Thread.getAllStackTraces().forEach((thread, stack) -> {
+            out.append("\n").append(thread.getName()).append(" (").append(thread.getState()).append(")");
+            for (StackTraceElement at : stack) out.append("\n    at ").append(at);
+        });
+        return out.toString();
     }
 
     @SubscribeEvent

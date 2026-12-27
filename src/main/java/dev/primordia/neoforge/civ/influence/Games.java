@@ -273,6 +273,11 @@ public final class Games {
         return null;
     }
 
+    /** Whether {@code e} is in a bout or at a Fair: its own rules say who may land a blow, not the land's. */
+    public static boolean isGuest(Entity e) {
+        return e.getTags().contains(TAG) && sessionOfGuest(e) != null;
+    }
+
     static Festivals.Session sessionOfGuest(Entity e) {
         for (Festivals.Session s : Festivals.all()) if (s.champs.contains(e.getUUID()) || e.getUUID().equals(s.buyer)) return s;
         return null;

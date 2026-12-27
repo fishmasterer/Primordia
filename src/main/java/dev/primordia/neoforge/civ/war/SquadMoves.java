@@ -47,7 +47,7 @@ public final class SquadMoves {
 
     private static void edge(LivingIncomingDamageEvent e) {
         Entity by = e.getSource().getEntity();
-        if (by == null || by.level().isClientSide) return;
+        if (by == null || by.level().isClientSide || by.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) return; // a battle has rules of its own (core.battle.Blows)
         Troop from = troop(by), to = troop(e.getEntity());
         if (from == null && to == null) return;
         boolean front = front(e.getEntity(), by.position());
@@ -76,7 +76,7 @@ public final class SquadMoves {
 
     private static void charge(LivingDamageEvent.Post e) {
         LivingEntity hit = e.getEntity();
-        if (!(e.getSource().getDirectEntity() instanceof CreatureEntity c) || c.level().isClientSide || hit instanceof Player || !hit.isAlive()) return;
+        if (!(e.getSource().getDirectEntity() instanceof CreatureEntity c) || c.level().isClientSide || c.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel || hit instanceof Player || !hit.isAlive()) return;
         Troop t = troop(c), foe = troop(hit);
         if (t == null || !t.role().has(Troop.Trait.FAST)) return;
         long now = c.level().getServer().overworld().getGameTime();

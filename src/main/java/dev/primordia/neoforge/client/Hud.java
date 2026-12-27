@@ -170,11 +170,17 @@ public final class Hud {
         g.pose().popPose();
     }
 
+    /** On a battlefield the battle is the goal, and chores wait. */
+    private static boolean battling() {
+        var level = Minecraft.getInstance().level;
+        return level != null && dev.primordia.neoforge.civ.field.FieldLevel.is(level.dimension());
+    }
+
     /** Before hatching (0.17.2): only the goal line, so a new player knows to craft and place a Nest. */
     static void renderUnhatched(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
         var list = ClientState.hud.goals();
-        if (!list.isEmpty()) goalLine(g, Tidepool.font(), g.guiWidth(), list.get(0));
+        if (!list.isEmpty() && !battling()) goalLine(g, Tidepool.font(), g.guiWidth(), list.get(0));
     }
 
     /** The creature HUD replaces the vanilla XP bar with its DNA bar (a Spawnling keeps the vanilla one). */
@@ -296,6 +302,7 @@ public final class Hud {
      * shows a short pop-up.
      */
     static void goals(GuiGraphics g, Font font, int w, int h) {
+        if (battling()) return;
         var list = ClientState.hud.goals();
         if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys()) {
             int y = Math.max(6, bossBottom + 4);
