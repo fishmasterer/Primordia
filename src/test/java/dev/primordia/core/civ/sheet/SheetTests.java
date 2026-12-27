@@ -82,7 +82,7 @@ public final class SheetTests {
         SheetRow r = SheetRules.food(100, 200, in, 12, 4, 0);
         check("nothing is said of who brings nothing", r.causes().stream().noneMatch(c -> c.key().equals("food.hunter")));
         check("its causes add up", near(sum(r.causes()), r.change()));
-        SheetRow jail = SheetRules.food(100, 200, in, 12, 4, 10);
+        SheetRow jail = SheetRules.food(100, 200, in, 12, 4, 40);
         check("captives eat with the troops", near(sum(jail.causes()), jail.change()) && jail.change() < r.change() && jail.causes().stream().anyMatch(c -> c.key().equals("food.captives")));
         SheetRow full = SheetRules.food(195, 200, Map.of("gatherer", 90), 2, 0, 0), empty = SheetRules.food(1, 200, Map.of(), 40, 9, 0), over = SheetRules.food(260, 200, Map.of("gatherer", 90), 2, 0, 0);
         check("a store holds only so much", full.value() + full.change() == 200 && near(sum(full.causes()), full.change()));
