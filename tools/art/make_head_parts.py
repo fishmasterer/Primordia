@@ -31,6 +31,7 @@ class Part:
         self.cubes = []  # (bone, origin, size, paint, rotation, pivot, uv)
         self.clips = {}
         self.extra = {}
+        self.tight = False  # a sheet no taller than it must be, for parts that would leave half of the next size up empty
         self.reserve = (0, 0)  # (w, h) kept clear at the top left for hand-placed blocks such as eye frames
 
     def bone(self, name, parent="socket", pivot=(0, 0, 0), rotation=None):
@@ -77,6 +78,8 @@ class Part:
         while h < height:
             h *= 2
         self.w, self.h = width, max(h, 16)
+        if self.tight:
+            self.h = -(-height // 8) * 8
         sheet = Sheet(self.w, self.h)
         for c in self.cubes:
             bone, origin, size, paint, rot, piv, uv = c

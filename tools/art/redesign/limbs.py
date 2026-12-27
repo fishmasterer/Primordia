@@ -70,116 +70,184 @@ def arm_scythe():
 
 
 # ------------------------------------------------------------------------------------------------ wings
-# +X runs out along the wing, -Z is the leading edge, membranes lie in XZ behind the bones. Bones wing_arm and
-# wing_hand fold, beat and glide (LocomotionLook.wingPose).
+# +X runs out along the wing, -Z is the leading edge. A wing is drawn spread, every joint at its place in the spread
+# wing, so no bone has a turn of its own: LocomotionLook.wingPose turns wing_arm (shoulder), wing_fore (elbow),
+# wing_hand (wrist) and what is on the hand. Bones run along +X and are turned to their way box by box.
+# Skin isn't on a bone: each piece is a triangle held at its corners by three bones ("primordia:skin"), and follows them
+# whatever they do, so it stretches as the fingers open and closes to a pleat between them as they fold.
 
-def wing_bones(p, arm_l, hand_rot=-10):
+def away(a, b):
+    """The way from joint a to joint b, (x, z), in degrees toward the back."""
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+
+
+def limb(p, bone, a, b, w, h, paint, over=0.5):
+    """A bone from joint a to joint b, (x, z), w px wide and h px high."""
+    n = max(1, round(math.dist(a, b) + over))
+    p.box(bone, [a[0], -h / 2, a[1] - w / 2], [n, h, w], paint, rotation=[0, -away(a, b), 0], pivot=[a[0], 0, a[1]])
+
+
+def inside(p0, p1, p2, q):
+    """How far, px, q lies inside the triangle's nearest edge; negative outside it."""
+    best = 1e9
+    turn = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0])
+    for a, b in ((p0, p1), (p1, p2), (p2, p0)):
+        d = ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / math.dist(a, b)
+        best = min(best, d if turn > 0 else -d)
+    return best
+
+
+def skin(p, name, corners, fn, glow=None):
+    """A piece of skin between three (bone, (x, z)) corners, painted by fn(x, z) in the spread wing's own pixels. A little of it goes
+    past its edges, under the bones and under the next piece, so that no gap opens where two pieces meet."""
+    pts = [c[1] for c in corners]
+    x0, z0 = (math.floor(min(q[i] for q in pts) - 0.1) for i in (0, 1))
+    x1, z1 = (math.ceil(max(q[i] for q in pts) + 0.1) for i in (0, 1))
+    b = p.bone(name)
+    p.bones[-1]["primordia:skin"] = [[c[0], [c[1][0], 0, c[1][1]]] for c in corners]
+
+    def px(a, d, na, nb):
+        x, z = x0 + a + 0.5, z0 + d + 0.5
+        return fn(x, z) if inside(*pts, (x, z)) > -0.6 else None
+    p.box(b, [x0, 0, z0], [x1 - x0, 0, z1 - z0], pl(px, (lambda a, d: glow(x0 + a + 0.5, z0 + d + 0.5)) if glow else None))
+
+
+def hem(edges, dip):
+    """How far, px, a spot lies inside the trailing edge: a line hung between the points of `edges`, dipping in between each two."""
+    def far(x, z):
+        best = 1e9
+        for (a, b), (c, d) in zip(edges, edges[1:]):
+            long = math.dist((a, b), (c, d))
+            t = ((x - a) * (c - a) + (z - b) * (d - b)) / long ** 2
+            if -0.15 <= t <= 1.15:
+                h = ((c - a) * (z - b) - (d - b) * (x - a)) / long                # out of the wing is negative
+                best = min(best, h - min(dip, long * 0.22) * math.sin(math.pi * min(1, max(0, t))))
+        return best
+    return far
+
+
+def skin_wing(p, at, web, glow=None):
+    """The bones and skin that all wings with fingers share. at: the joints of the spread wing, by name: (x, z)."""
     p.bone("wing_arm")
-    p.bone("wing_hand", parent="wing_arm", pivot=(arm_l, 0, 0), rotation=[0, hand_rot, 0])
+    p.bone("wing_fore", parent="wing_arm", pivot=(at["elbow"][0], 0, at["elbow"][1]))
+    p.bone("wing_hand", parent="wing_fore", pivot=(at["wrist"][0], 0, at["wrist"][1]))
+    for i in (1, 2, 3):
+        p.bone(f"wing_finger_{i}", parent="wing_hand", pivot=(at["wrist"][0], 0, at["wrist"][1]))
+    p.bone("wing_tip", parent="wing_finger_1", pivot=(at["knuckle"][0], 0, at["knuckle"][1]))
+    who = {"root": "socket", "flank": "socket", "elbow": "wing_arm", "wrist": "wing_fore", "knuckle": "wing_finger_1",
+           "tip1": "wing_tip", "tip2": "wing_finger_2", "tip3": "wing_finger_3"}
+    pieces = [("root", "elbow", "flank"), ("elbow", "tip3", "flank"), ("elbow", "wrist", "tip3"), ("wrist", "tip2", "tip3"),
+              ("wrist", "knuckle", "tip2"), ("knuckle", "tip1", "tip2")]
+    for i, names in enumerate(pieces):
+        skin(p, f"skin_{i}", [(who[n], at[n]) for n in names], web, glow)
 
 
-def fan_edge(theta, fingers, dip):
-    """Radius of a fingered membrane's trailing edge at angle theta (degrees from the hand bone, toward the back)."""
-    if theta <= fingers[0][0]:
-        return fingers[0][1]
-    for (a0, r0), (a1, r1) in zip(fingers, fingers[1:]):
-        if theta <= a1:
-            t = (theta - a0) / (a1 - a0)
-            return r0 + (r1 - r0) * t - dip * math.sin(math.pi * t)
-    return fingers[-1][1]
+def wing_bone(ch=BASE):
+    """A bone of the wing: a bright line along its top, and a darker knuckle where the next one starts."""
+    def o(face, x, y, fw, fh):
+        if face == "up":
+            return grey(HI if y == fh - 1 else LIGHT, ch)
+        return None
+    return sh(ch, o)
 
 
 def wing_membrane():
-    """A dragon wing: a thick arm, a clawed wrist, and three long fingers with a membrane scalloped between their tips."""
+    """A dragon wing: upper arm, forearm, a clawed wrist and three long fingers, the first with a joint of its own, with skin hung
+    between them and back to the flank."""
     p = Part("wing_membrane")
-    arm, hand = 12, 16
-    wing_bones(p, arm)
-    fingers = [(4, 16.0), (40, 17.0), (80, 15.0)]
+    p.tight = True
+    at = {"root": (0, 0), "elbow": (7, 3), "wrist": (14, -2), "knuckle": (22, -1), "tip1": (30, 4), "tip2": (25, 16), "tip3": (14, 18), "flank": (0, 12)}
+    edge = hem([at[n] for n in ("tip1", "tip2", "tip3", "flank")], 3.2)
 
-    def bone(face, x, y, fw, fh):
-        return grey(HI) if face == "up" and y == fh - 1 else None
-
-    def hand_web(a, b, na, nb):
-        r, th = math.hypot(a + 0.5, b + 0.5), math.degrees(math.atan2(b + 0.5, a + 0.5))
-        if r > fan_edge(th, fingers, 3.4):
+    def web(x, z):
+        d = edge(x, z)
+        if d < 0:
             return None
-        for fa, _ in fingers[1:]:
-            if abs(r * math.sin(math.radians(th - fa))) < 0.6:
-                return (LIGHT, DETAIL)                                          # finger
-        if b == 0:
-            return (SHADOW, ACCENT)
-        return (MID if r < fan_edge(th, fingers, 3.4) - 1.2 else SHADOW, ACCENT)
-
-    def arm_web(a, b, na, nb):
-        depth = 10 + 5 * a / (na - 1) - 2.2 * math.sin(math.pi * a / (na - 1))
-        if b >= depth:
-            return None
-        if b == 0:
-            return (SHADOW, ACCENT)
-        if a == 5 and b > 1:
-            return (LIGHT, DETAIL)                                              # an elbow strut
-        return (MID if b < depth - 1.2 else SHADOW, ACCENT)
-
-    p.box("wing_arm", [0, -1, -1], [arm, 2, 2], sh(BASE, bone))
-    p.box("wing_arm", [0, 0, 1], [arm, 0, 16], pl(arm_web))
-    p.box("wing_arm", [-1, -1.5, -1.5], [2, 3, 3], sh(BASE))                   # shoulder
-    p.box("wing_arm", [arm - 1, 0, -3], [1, 1, 2], horn(), rotation=[0, -25, 0], pivot=[arm, 0, -1])  # wing claw
-    p.box("wing_hand", [arm, -0.5, -1], [hand, 1, 2], sh(BASE, bone))
-    p.box("wing_hand", [arm, 0, 0], [18, 0, 18], pl(hand_web))
-    for fa, fr in fingers[1:]:
-        p.box("wing_hand", [arm, -0.5, -0.5], [int(fr), 1, 1], sh(DETAIL), rotation=[0, -fa, 0], pivot=[arm, 0, 0])
+        return (SHADOW if d < 1.2 else MID, ACCENT)
+    skin_wing(p, at, web)
+    p.box("wing_arm", [-1, -1.5, -1.5], [2, 3, 3], sh(BASE))                      # shoulder
+    limb(p, "wing_arm", at["root"], at["elbow"], 2, 2, wing_bone())
+    limb(p, "wing_fore", at["elbow"], at["wrist"], 2, 2, wing_bone())
+    p.box("wing_fore", [6, -0.5, 3], [1, 1, 2], horn(), rotation=[0, 20, 0], pivot=[7, 0, 3])                    # elbow spur
+    p.box("wing_hand", [13, -1, -3], [2, 2, 2], sh(BASE))
+    p.box("wing_hand", [14, 0, -5], [1, 1, 2], horn(), rotation=[0, -25, 0], pivot=[14, 0, -3])                  # thumb claw
+    limb(p, "wing_finger_1", at["wrist"], at["knuckle"], 1, 1, wing_bone(DETAIL))
+    limb(p, "wing_tip", at["knuckle"], at["tip1"], 1, 1, wing_bone(DETAIL))
+    for i in (2, 3):
+        limb(p, f"wing_finger_{i}", at["wrist"], at[f"tip{i}"], 1, 1, wing_bone(DETAIL))
     finish(p, "WING", 0.75, "arms", 0.62, 40, True, view="top", min_w=64)
 
 
-def wing_feather():
-    """A feathered wing: small covert feathers over long flight feathers, and three separate finger feathers at the tip."""
-    p = Part("wing_feather")
-    arm, hand = 9, 9
-    wing_bones(p, arm, -14)
+def feather(ch, ch_tip, vane=1):
+    """One broad feather or a few side by side along Z: a pale quill every `vane` * 2 + 1 px, a rounded end in the second colour."""
+    every = vane * 2 + 1
 
-    def row(depth_fn, ch, ch_tip, every=2):
-        def fn(a, b, na, nb):
-            d = depth_fn(a, na)
-            tip = d - (1 if a % every == every - 1 else 0)                     # each feather's rounded end
-            if b >= tip:
-                return None
-            if b >= tip - 2:
-                return (SHADOW if b == tip - 1 else MID, ch_tip)
-            return (LIGHT if a % every == 0 else MID, ch)
-        return fn
-    p.box("wing_arm", [0, -1, -1], [arm, 2, 2], sh(BASE))
-    p.box("wing_arm", [-1, -1.5, -1.5], [2, 3, 3], sh(BASE))
-    p.box("wing_arm", [0, 0.6, 0], [arm, 0, 5], pl(row(lambda a, na: 4 + (a * 2) // na, ACCENT, ACCENT)))       # coverts
-    p.box("wing_arm", [0, 0, 1], [arm, 0, 11], pl(row(lambda a, na: 8 + (a * 3) // na, BASE, DETAIL, 3)))      # secondaries
-    p.box("wing_hand", [arm, -0.5, -1], [hand, 1, 2], sh(BASE))
-    p.box("wing_hand", [arm, 0.6, 0], [hand, 0, 5], pl(row(lambda a, na: 5 - (a * 3) // na, ACCENT, ACCENT)))
-    p.box("wing_hand", [arm, 0, 1], [hand, 0, 12], pl(row(lambda a, na: 11 - (a * 2) // na, BASE, DETAIL, 3)))
-
-    def quill(a, b, na, nb):
-        if (b == nb - 1 and a != 1) or (b == 0 and a == 0):
+    def fn(a, b, na, nb):
+        side = abs(a % every - vane)
+        if b >= nb - side:
             return None
-        return (LIGHT, BASE) if a == 1 and b < nb - 3 else (SHADOW if b >= nb - 3 else MID, DETAIL)
-    for i, ang in enumerate((-12, -34, -56)):
-        p.box("wing_hand", [arm + hand - 1.5, -0.2 * i, 0], [3, 0, 11 - i], pl(quill), rotation=[0, 90 + ang, 0],
-              pivot=[arm + hand - 1, 0, 0])
+        if b >= nb - 3:
+            return (SHADOW if b >= nb - 1 - side else MID, ch_tip)
+        return (LIGHT if side == 0 else MID if a % 2 else SHADOW, ch)
+    return pl(fn)
+
+
+def wing_feather():
+    """A bird's wing: upper arm, forearm and hand with short covert feathers, and long feathers on bones of their own: a tuft on the
+    arm, two fans on the forearm and five on the hand, which spread and close over each other like a hand of cards."""
+    p = Part("wing_feather")
+    p.tight = True
+    elbow, wrist, tip = (6, 2.5), (13, -1.5), (17.5, -0.5)
+    p.bone("wing_arm")
+    p.bone("wing_fore", parent="wing_arm", pivot=(elbow[0], 0, elbow[1]))
+    p.bone("wing_hand", parent="wing_fore", pivot=(wrist[0], 0, wrist[1]))
+    p.box("wing_arm", [-1, -1.5, -1.5], [2, 3, 3], sh(BASE))
+    limb(p, "wing_arm", (0, 0), elbow, 2, 2, sh(BASE))
+    limb(p, "wing_fore", elbow, wrist, 2, 2, sh(BASE))
+    limb(p, "wing_hand", wrist, tip, 2, 1, sh(BASE))
+
+    def coverts(a, b, na, nb):
+        if b >= nb - (a % 2):
+            return None
+        return (HI if b == 0 else LIGHT if b < nb - 2 else MID, ACCENT)
+    for bone, a, b, n, deep in (("wing_arm", (0, 0), elbow, 7, 5), ("wing_fore", elbow, wrist, 8, 5), ("wing_hand", wrist, tip, 5, 4)):
+        p.box(bone, [a[0], 1, a[1] - 0.5], [n, 0, deep], pl(coverts), rotation=[0, -away(a, b), 0], pivot=[a[0], 0, a[1]])
+
+    def fan(name, parent, root, back, wide, long, y, ch=BASE):
+        """Feathers from `root`, pointing `back` degrees from straight out."""
+        p.bone(name, parent=parent, pivot=(root[0], 0, root[1]))
+        p.box(name, [root[0] - wide / 2, y, root[1]], [wide, 0, long], feather(ch, DETAIL), rotation=[0, 90 - back, 0], pivot=[root[0], 0, root[1]])
+    fan("wing_tuft", "wing_arm", (3, 1.5), 93, 6, 9, 0)
+    fan("wing_fan_1", "wing_fore", (7.5, 1.5), 92, 6, 11, 0.5)
+    fan("wing_fan_2", "wing_fore", (11, 0), 86, 6, 12, 0)
+    for i, (x, back, long) in enumerate(((13.5, 78, 13), (14.5, 64, 13), (15.5, 49, 13), (16.5, 33, 13), (17, 16, 12))):
+        fan(f"wing_quill_{i + 1}", "wing_hand", (x, -1), back, 3, long, 0.5 if i % 2 == 0 else 0)
     finish(p, "WING", 0.75, "arms", 0.62, 40, True, view="top", min_w=64)
 
 
 def wing_stub():
-    """A winglet: too small to fly, with a membrane between two clawed fingers. It flutters."""
+    """A winglet: too small to fly, all the same bones in little, with skin between two fingers. It flutters."""
     p = Part("wing_stub")
-    wing_bones(p, 4, -20)
+    p.tight = True
+    at = {"root": (0, 0), "elbow": (3, 1), "wrist": (5.5, -0.5), "tip1": (9, 1), "tip2": (7, 6), "flank": (0, 5)}
+    edge = hem([at[n] for n in ("tip1", "tip2", "flank")], 1.2)
 
-    def web(a, b, na, nb):
-        if b > 5 - abs(a - 4) * 0.8 or (b == 0):
-            return None if b else (SHADOW, ACCENT)
-        return (LIGHT, DETAIL) if a in (2, 6) else (MID, ACCENT)
-    p.box("wing_arm", [0, -1, -1], [4, 2, 2], sh(BASE))
+    def web(x, z):
+        d = edge(x, z)
+        return None if d < 0 else (SHADOW if d < 1 else MID, ACCENT)
+    p.bone("wing_arm")
+    p.bone("wing_fore", parent="wing_arm", pivot=(3, 0, 1))
+    p.bone("wing_hand", parent="wing_fore", pivot=(5.5, 0, -0.5))
+    for i in (1, 2):
+        p.bone(f"wing_finger_{i}", parent="wing_hand", pivot=(5.5, 0, -0.5))
+    who = {"root": "socket", "flank": "socket", "elbow": "wing_arm", "wrist": "wing_fore", "tip1": "wing_finger_1", "tip2": "wing_finger_2"}
+    for i, names in enumerate((("root", "elbow", "flank"), ("elbow", "tip2", "flank"), ("elbow", "wrist", "tip2"), ("wrist", "tip1", "tip2"))):
+        skin(p, f"skin_{i}", [(who[n], at[n]) for n in names], web)
     p.box("wing_arm", [-1, -1.5, -1.5], [2, 3, 3], sh(BASE))
-    p.box("wing_arm", [0, 0, 1], [9, 0, 6], pl(web))
-    p.box("wing_hand", [4, -0.5, -0.5], [4, 1, 1], sh(BASE))
-    p.box("wing_hand", [8, -0.5, -0.5], [1, 1, 1], horn())
-    p.box("wing_hand", [4, -0.5, -0.5], [4, 1, 1], sh(DETAIL), rotation=[0, -50, 0], pivot=[4, 0, 0])
+    limb(p, "wing_arm", at["root"], at["elbow"], 2, 2, sh(BASE))
+    limb(p, "wing_fore", at["elbow"], at["wrist"], 1, 1, sh(BASE))
+    limb(p, "wing_finger_1", at["wrist"], at["tip1"], 1, 1, wing_bone(DETAIL))
+    limb(p, "wing_finger_2", at["wrist"], at["tip2"], 1, 1, wing_bone(DETAIL))
     finish(p, "WING", 0.4, "arms", 0.62, 40, True, view="top")
 
 

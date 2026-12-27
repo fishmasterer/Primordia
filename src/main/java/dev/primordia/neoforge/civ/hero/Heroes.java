@@ -177,6 +177,7 @@ public final class Heroes {
         for (Hero h : owned(p.server, p.getUUID())) {
             Captains.look(p.server, h);
             Governance.look(p.server, h);
+            CaravanLeaders.look(p.server, h);
             if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
                 WALKED.get().remove(h.id());
                 continue;

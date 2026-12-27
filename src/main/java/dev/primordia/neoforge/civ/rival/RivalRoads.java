@@ -197,7 +197,7 @@ public final class RivalRoads {
         }
         // Caravans that choose their road: their place is their own, and only their cart is ours.
         Map<String, Roamer> carts = new HashMap<>();
-        for (Roamer r : Roamers.all(server)) if (r.caravan()) carts.put(Kind.TRADE + "/" + r.city(), r);
+        for (Roamer r : Roamers.all(server)) if (r.caravan()) carts.put(Kind.TRADE + "/" + (Caravans.trade(server, r.id()).owner().isPresent() ? r.id() : r.city()), r);
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             if (p.caravan != null && (!carts.containsKey(key) || !p.caravan.equals(carts.get(key).id()))) end(key);
@@ -235,6 +235,7 @@ public final class RivalRoads {
 
     /** Someone stopped them. Their city holds it against the towns that struck them, as in Spore, and so does a trader's partner. */
     private static void beaten(MinecraftServer server, Party p, RivalCity c, RivalCity o) {
+        if (p.caravan != null && Caravans.trade(server, p.caravan).owner().isPresent()) return; // a player's: no city holds it against anybody
         String kind = p.kind.name().toLowerCase(java.util.Locale.ROOT);
         for (UUID id : p.struckBy) {
             Town t = TownSavedData.get(server).get(id).orElse(null);
@@ -325,6 +326,8 @@ public final class RivalRoads {
     /** What stands over its crew: whose they are, and for a caravan where it is going. */
     private static net.minecraft.network.chat.MutableComponent crew(MinecraftServer server, Party p, RivalCity c) {
         String to = p.caravan == null ? null : RivalCityData.get(server).get(p.to).map(RivalCity::name).orElse(null);
+        if (to != null && Caravans.trade(server, p.caravan).owner().isPresent())
+            return Notify.text("civ.rival_roads.crew.own", Roamers.get(server, p.caravan).map(r -> Roamers.who(server, r)).orElse(net.minecraft.network.chat.Component.empty()), to);
         return to == null ? Notify.text("civ.rival_roads.crew." + p.kind.name().toLowerCase(java.util.Locale.ROOT), c.name()) : Notify.text("civ.rival_roads.crew.caravan", c.name(), to);
     }
 

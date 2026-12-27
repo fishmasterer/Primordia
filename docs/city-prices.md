@@ -148,7 +148,7 @@ It comes from the rank of the player who trades, on the Market screen only. Rank
 ## Saving
 
 World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, supply (optional: without it the supply starts at the stock), land goods, day, purse and what towns bought there; the
-caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries; the prices each player has seen; under `Workshops` (optional) the workshops players own; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries, and whose it is if a player owns it; the prices each player has seen; under `Workshops` (optional) the workshops players own; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 

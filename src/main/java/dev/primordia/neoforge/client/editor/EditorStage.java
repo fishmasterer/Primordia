@@ -640,12 +640,17 @@ public final class EditorStage {
     }
 
     static void corner(BufferBuilder b, Matrix4f view, OrientedBox box, int face, int corner, int k, CreatureLooks.Entry look, int argb) {
+        corner(b, view, box, face, corner, k, look.width(), look.height(), argb);
+    }
+
+    /** A corner of a box whose picture is this many pixels wide and high. */
+    static void corner(BufferBuilder b, Matrix4f view, OrientedBox box, int face, int corner, int k, int width, int height, int argb) {
         Vec3 c = box.corner(corner);
         float u = k == 1 || k == 2 ? 1 : 0, v = k >= 2 ? 1 : 0;
         if (box.skin() != null) {
             float[] uv = box.skin().corner(face, (corner & 1) != 0 ? 1 : -1, (corner & 2) != 0 ? 1 : -1, (corner & 4) != 0 ? 1 : -1);
-            u = uv[0] / look.width();
-            v = uv[1] / look.height();
+            u = uv[0] / width;
+            v = uv[1] / height;
         }
         b.addVertex(view, (float) c.x(), (float) c.y(), (float) c.z()).setUv(u, v).setColor(argb);
     }

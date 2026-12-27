@@ -1,23 +1,18 @@
 package dev.primordia.neoforge.form;
 
 import dev.primordia.core.anim.BodyFit;
-import dev.primordia.core.companion.Abilities;
-import dev.primordia.core.companion.CompanionRules;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityAttachments;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * How it feels to move as your creature: a hitbox and eye height that fit the body, and gliding for winged
- * bodies. Player movement is simulated by the player's own client, so gliding runs there (it needs the body,
- * which the client keeps in the same attachment as the server).
+ * bodies ({@link Wings}).
  */
 public final class Movement {
     private Movement() {}
@@ -27,7 +22,7 @@ public final class Movement {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Movement::size);
-        NeoForge.EVENT_BUS.addListener(Movement::glide);
+        Wings.register();
     }
 
     /**
@@ -71,31 +66,9 @@ public final class Movement {
         return e instanceof Player ? e.getDimensions(e.getPose()).height() : e.getBbHeight();
     }
 
-    /**
-     * Winged bodies glide: falling slows to {@link CompanionRules#GLIDE_MAX_FALL} and they drift the way they look,
-     * like a gentle elytra. Sneak to drop. No fall damage either way (see {@link Forms}).
-     */
-    private static void glide(PlayerTickEvent.Pre e) {
-        Player p = e.getEntity();
-        if (!p.isControlledByLocalInstance() || !isGliding(p)) return;
-        Vec3 v = p.getDeltaMovement();
-        Vec3 look = p.getLookAngle();
-        Vec3 flat = new Vec3(look.x, 0, look.z);
-        double hx = v.x, hz = v.z;
-        if (flat.lengthSqr() > 1e-6) {
-            flat = flat.normalize();
-            double along = hx * flat.x + hz * flat.z;
-            if (along < CompanionRules.GLIDE_SPEED) { hx += flat.x * CompanionRules.GLIDE_PUSH; hz += flat.z * CompanionRules.GLIDE_PUSH; }
-        }
-        p.setDeltaMovement(hx, Math.max(v.y, -CompanionRules.GLIDE_MAX_FALL), hz);
-        p.resetFallDistance();
-    }
+    /** Client: warm air bears the player up now, which opens the wings of a body with Thermal Sails ({@code nether.NetherParts}). */
+    public static volatile boolean updraft;
 
-    /** True while a winged body is falling with its wings out (not sneaking, flying, swimming or on a ladder). */
-    public static boolean isGliding(Player p) {
-        if (p.onGround() || p.isShiftKeyDown() || p.getAbilities().flying || p.isInWater() || p.onClimbable()
-                || p.isPassenger() || p.isFallFlying()) return false;
-        if (localSiegeGround && p.level().isClientSide && p.isControlledByLocalInstance()) return false;
-        return p.getDeltaMovement().y < -0.1 && Forms.has(p, Abilities.GLIDE);
-    }
+    /** Whether a winged body's wings are out ({@link Wings}). */
+    public static boolean isGliding(Player p) { return Wings.isGliding(p); }
 }

@@ -37,12 +37,22 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
         public Vec3 centre() { return origin.add(size.scale(0.5)); }
     }
 
-    public record Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes) {}
+    /**
+     * @param held for a piece of skin ("primordia:skin"), the three corners that hold it, each a point of the resting model carried by a bone:
+     *             its flat cubes are pulled along with them, so a wing's skin stretches and folds between the fingers. Empty for any other bone
+     */
+    public record Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes, List<Corner> held) {
+        public Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes) { this(name, parent, pivot, rotation, cubes, List.of()); }
+    }
+
+    /** A point of the resting model, in pixels, that goes where a bone goes. */
+    public record Corner(String bone, Vec3 at) {}
 
     /** The whole model {@code k} times as big about its origin and then moved. Its texture stays as it was. */
     GeoModel placed(double k, Vec3 by) {
         return new GeoModel(textureWidth, textureHeight, bones.stream().map(b -> new Bone(b.name, b.parent, b.pivot.scale(k).add(by), b.rotation,
-                b.cubes.stream().map(c -> new Cube(c.origin.scale(k).add(by), c.size.scale(k), c.u, c.v, c.inflate * k, c.pivot.scale(k).add(by), c.rotation, c.px)).toList())).toList(), frameU, frameV);
+                b.cubes.stream().map(c -> new Cube(c.origin.scale(k).add(by), c.size.scale(k), c.u, c.v, c.inflate * k, c.pivot.scale(k).add(by), c.rotation, c.px)).toList(),
+                b.held.stream().map(h -> new Corner(h.bone, h.at.scale(k).add(by))).toList())).toList(), frameU, frameV);
     }
 
     /** True if this bone is {@code name} or sits under it. */
@@ -72,7 +82,13 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
                 cubes.add(new Cube(vec(c, "origin").scale(fine), vec(c, "size").scale(fine), ((Number) uv.get(0)).intValue(), ((Number) uv.get(1)).intValue(),
                         c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0, vec(c, "pivot").scale(fine), vec(c, "rotation"), vec(c, "size")));
             }
-            bones.add(new Bone((String) b.get("name"), (String) b.get("parent"), vec(b, "pivot").scale(fine), vec(b, "rotation"), List.copyOf(cubes)));
+            List<Corner> held = new ArrayList<>();
+            if (b.get("primordia:skin") instanceof List<?> skin) for (Object s : skin) {
+                List<Object> corner = (List<Object>) s;
+                held.add(new Corner((String) corner.get(0), vec(Map.of("at", corner.get(1)), "at").scale(fine)));
+            }
+            if (!held.isEmpty() && held.size() != 3) throw new IllegalArgumentException("skin " + b.get("name") + " must have three corners");
+            bones.add(new Bone((String) b.get("name"), (String) b.get("parent"), vec(b, "pivot").scale(fine), vec(b, "rotation"), List.copyOf(cubes), List.copyOf(held)));
         }
         int fu = 0, fv = 0;
         if (desc.get("primordia:frames") instanceof List<?> f) {
