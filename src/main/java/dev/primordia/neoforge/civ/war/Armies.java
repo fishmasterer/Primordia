@@ -166,6 +166,11 @@ public final class Armies {
         return of(p).filter(x -> x.dim().equals(dim(p.level())) && PartyRules.with(x, p.getX(), p.getZ()));
     }
 
+    /** Whether a party is within so many blocks of a place. */
+    static boolean within(Party a, String dim, double x, double z, double range) {
+        return a.dim().equals(dim) && Math.hypot(a.x() - x, a.z() - z) <= range;
+    }
+
     /** The most troops a party may have before some leave it. */
     public static int most(MinecraftServer server, UUID town) {
         return RosterRules.party(0, marshal(server, town));

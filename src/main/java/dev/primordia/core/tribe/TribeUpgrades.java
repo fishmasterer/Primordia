@@ -74,6 +74,11 @@ public final class TribeUpgrades {
             mastery = Map.copyOf(mastery);
         }
 
+        /** As a tribe without a town uses it: ranks bought for a job it no longer has count for the one that does its work. */
+        public State folded() {
+            return new State(kinTier, dev.primordia.core.job.JobFold.ranks(mastery));
+        }
+
         public int rank(String role) {
             return mastery.getOrDefault(role, 0);
         }

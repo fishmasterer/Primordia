@@ -29,7 +29,9 @@ public record PartyDraft(Roster party, Roster other, boolean road, Captives held
         /** Captives who would serve join the troops who hold them. */
         ENLIST,
         /** Captives go free, those who would serve last. */
-        FREE;
+        FREE,
+        /** Beaten troops of a city that was just taken become the captives of the player's party. */
+        CAPTURE;
 
         /** Whether it is done to captives. */
         public boolean captives() {
@@ -100,6 +102,11 @@ public record PartyDraft(Roster party, Roster other, boolean road, Captives held
                 if (next == null || SquadRules.raises(s) == 0) return this;
                 from = from.raise(s.id(), next, step.n(), day);
             }
+            case CAPTURE -> {
+                if (step.mine()) return this;
+                Roster.Split split = from.take(s.id(), step.n(), day);
+                return new PartyDraft(party, split.left(), road, held.with(CaptiveRules.captive(split.taken().orElseThrow())), jail, and(step));
+            }
             default -> from = from.change(s.id(), x -> RosterRules.fewer(x, step.n()));
         }
         return new PartyDraft(step.mine() ? from : to, step.mine() ? to : from, road, held, jail, and(step));
@@ -125,6 +132,16 @@ public record PartyDraft(Roster party, Roster other, boolean road, Captives held
     /** How many of a stack one step of raising would raise. */
     public int raises(Step step) {
         return stack(step.mine(), step.species(), step.kind()).map(s -> Math.min(step.n(), SquadRules.raises(s))).orElse(0);
+    }
+
+    /**
+     * How many of a kind on the other side are still its own, where {@code before} is who was there: neither captured nor let go. The
+     * rest of the kind came from the party.
+     */
+    public int theirs(Roster before, UUID species, String kind) {
+        int n = before.stacks().stream().filter(s -> s.species().equals(species) && kind(s).equals(kind)).mapToInt(Squad::size).sum();
+        for (Step s : steps) if (!s.mine() && s.species().equals(species) && s.kind().equals(kind) && (s.what() == What.CAPTURE || s.what() == What.DISMISS)) n -= Math.min(n, s.n());
+        return n;
     }
 
     public boolean changed() {

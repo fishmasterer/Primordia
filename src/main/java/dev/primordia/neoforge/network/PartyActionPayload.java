@@ -23,8 +23,8 @@ import java.util.UUID;
  * @param captain the hero whose party stands on the other side, or {@link #GARRISON}
  */
 public record PartyActionPayload(Action action, UUID captain, List<Step> steps) implements CustomPacketPayload {
-    /** Ask for the screen, settle the steps, take one of the town into the garrison, let the next companion lead it, or tell the whole party what to do. */
-    public enum Action { ASK, DONE, CALL_UP, LEADER, MARCH, CAMP, HOME }
+    /** Ask for the screen, settle the steps, take one of the town into the garrison, let the next companion lead it, tell the whole party what to do, or let a held city's garrison cost more or less. */
+    public enum Action { ASK, DONE, CALL_UP, LEADER, MARCH, CAMP, HOME, WAGES_MORE, WAGES_LESS }
 
     public static final UUID GARRISON = new UUID(0, 0);
 

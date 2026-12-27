@@ -642,6 +642,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.PartyActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.RecruitsPayload.TYPE, dev.primordia.neoforge.network.RecruitsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.recruits(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.CityTakenPayload.TYPE, dev.primordia.neoforge.network.CityTakenPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.cityTaken(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.CityTakenActionPayload.TYPE, dev.primordia.neoforge.network.CityTakenActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.CityTakenActionPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.RecruitsActionPayload.TYPE, dev.primordia.neoforge.network.RecruitsActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.RecruitsActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownPeoplePayload.TYPE, dev.primordia.neoforge.network.TownPeoplePayload.STREAM_CODEC,

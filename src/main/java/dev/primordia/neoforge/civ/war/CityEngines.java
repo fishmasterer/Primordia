@@ -166,6 +166,7 @@ public final class CityEngines {
         n.attackers.addAll(here);
         if (n.engines.isEmpty()) {
             int guards = c.guards(WorldClock.day(server));
+            n.pool.addAll(CityTroops.defenders(server, c, guards));
             raise(level, s, c, g, n, dev.primordia.neoforge.civ.rival.RivalCityWorld.kit(level, c), GuardRules.split(guards, true).wall(), guards);
         }
         Harbours.chain(level, s, g, n);

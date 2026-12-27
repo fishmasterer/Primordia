@@ -33,11 +33,12 @@ import java.util.UUID;
  * @param heroes   those who go with the player, and {@code leaders} who drills the garrison
  * @param held     the captives with the party, and {@code jail} those in the town's Jail
  * @param buyer    the city that buys captives from them now, "" without one, and {@code buyerId} which it is
+ * @param post     the city their town holds that they stand in, whose garrison is the one beside them
  * @param captain  the hero whose party {@code garrison} is instead, or {@link PartyActionPayload#GARRISON}
  */
 public record PartyPayload(boolean open, String town, String apart, Roster party, Roster garrison, String state, Numbers numbers, boolean commands, boolean spends,
                            List<Up> steps, List<Genome> bodies, List<Hero> heroes, List<Hero> leaders,
-                           Captives held, Captives jail, String buyer, UUID buyerId, UUID captain) implements CustomPacketPayload {
+                           Captives held, Captives jail, String buyer, UUID buyerId, Post post, UUID captain) implements CustomPacketPayload {
     /**
      * @param most    the most troops of the party, and {@code garrisonMost} of the garrison
      * @param day     the town's online day, by which wounds are told
@@ -69,7 +70,17 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         }
     }
 
-    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", new UUID(0, 0), PartyActionPayload.GARRISON);
+    /**
+     * A held city and its garrison: its name, "" without one.
+     *
+     * @param beaten whether it was taken today, so that its own troops can be made captives
+     * @param limit  the daily wages its governor hires up to, and {@code needs} the troops that keep it from rebelling
+     */
+    public record Post(String city, boolean beaten, int limit, int needs) {
+        public static final Post NONE = new Post("", false, 0, 0);
+    }
+
+    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", new UUID(0, 0), Post.NONE, PartyActionPayload.GARRISON);
 
     public static final Type<PartyPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "party"));
     public static final StreamCodec<FriendlyByteBuf, PartyPayload> STREAM_CODEC = StreamCodec.of(PartyPayload::write, PartyPayload::read);
@@ -113,6 +124,10 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
             o.writeVarInt(h.level);
             o.writeBoolean(h.choice);
         });
+        b.writeUtf(m.post.city);
+        b.writeBoolean(m.post.beaten);
+        b.writeVarInt(m.post.limit);
+        b.writeVarInt(m.post.needs);
         b.writeUUID(m.captain);
     }
 
@@ -131,7 +146,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13], n[14], n[15]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
                 b.readList(i -> new Up(i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readList(FriendlyByteBuf::readUtf))),
-                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, buyerId, b.readUUID());
+                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, buyerId, new Post(b.readUtf(), b.readBoolean(), b.readVarInt(), b.readVarInt()), b.readUUID());
     }
 
     private static CompoundTag captives(Captives c) {

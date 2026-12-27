@@ -106,6 +106,32 @@ public final class Fishers {
         return near.isPresent() ? near : BlockPos.findClosestMatch(totem, FishingRules.REACH, 6, ok).map(BlockPos::immutable);
     }
 
+    /** A gatherer of a tribe with the six jobs, at work: it fishes when nothing is ripe. */
+    static boolean gathers(CreatureEntity c) {
+        return TribeGoals.doing(c, dev.primordia.core.sim.Roles.GATHERER) && TribeRoles.folds(c.getServer(), TribeGoals.tribe(c).orElseThrow().id());
+    }
+
+    /** What each gatherer last found to fish, and until when that stands: the look scans water, so it is not made each time. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<java.util.UUID, Found>> FOUND = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: seconds long
+
+    private record Found(Optional<BlockPos> at, long until) {}
+
+    /** The water a gatherer would fish: a spot within {@link FishingRules#GATHERER_REACH} of it, or one the chief pinned. */
+    static Optional<BlockPos> near(CreatureEntity c, Tribe t) {
+        long now = c.level().getGameTime();
+        Found was = FOUND.get().get(c.getUUID());
+        if (was != null && now < was.until() && was.at().map(p -> left((ServerLevel) c.level(), p) > 0).orElse(true)) return was.at();
+        Optional<BlockPos> at = spotsInReach((ServerLevel) c.level(), t) == 0 ? Optional.empty()
+                : find(c, t).filter(p -> p.closerThan(c.blockPosition(), FishingRules.GATHERER_REACH) || pinned((ServerLevel) c.level(), t).contains(p));
+        FOUND.get().put(c.getUUID(), new Found(at, now + (at.isPresent() ? 400 : 1200)));
+        return at;
+    }
+
+    /** It can't get to that water: it does something else for a while. */
+    private static void giveUp(CreatureEntity c) {
+        FOUND.get().put(c.getUUID(), new Found(Optional.empty(), c.level().getGameTime() + dev.primordia.core.tribe.TribeWorkRules.AVOID_TICKS));
+    }
+
     /** For tests: the spot this member would fish now. */
     public static Optional<BlockPos> forTestsFind(CreatureEntity c, Tribe t) {
         return find(c, t);
@@ -115,6 +141,7 @@ public final class Fishers {
     public static void reset() {
         CATCH.get().clear();
         COUNTED.get().clear();
+        FOUND.get().clear();
     }
 
     // ---- pinned spots (brief T3 extra: "the chief can pin up to 3") ---------------------------------------------
@@ -241,8 +268,24 @@ public final class Fishers {
             setFlags(EnumSet.of(Flag.MOVE));
         }
 
+        /** Set while a gatherer fishes, not a town's fisher. */
+        private boolean gatherer;
+
         private boolean fishes() {
-            return c.getTarget() == null && TribeGoals.doing(c, JobCatalogue.FISHER);
+            if (c.getTarget() != null) return false;
+            gatherer = gathers(c);
+            return gatherer || TribeGoals.doing(c, JobCatalogue.FISHER);
+        }
+
+        private Optional<BlockPos> look(Tribe t) {
+            if (!gatherer) return find(c, t);
+            // Ripe crops come first: the harvest goal takes them.
+            ServerLevel level = (ServerLevel) c.level();
+            return FoodSpots.of(level, t).ripe(level, c.blockPosition(), p -> true) != null ? Optional.empty() : near(c, t);
+        }
+
+        private String job() {
+            return gatherer ? dev.primordia.core.sim.Roles.GATHERER : JobCatalogue.FISHER;
         }
 
         @Override
@@ -253,8 +296,9 @@ public final class Fishers {
             if (TribeGoals.carried(c) > 0) return true;
             if (--searchCooldown > 0) return false;
             searchCooldown = 10;
-            target = TribeGoals.tribe(c).flatMap(t -> find(c, t)).orElse(null);
-            if (target == null) {
+            target = TribeGoals.tribe(c).flatMap(this::look).orElse(null);
+            walk.reset();
+            if (target == null && !gatherer) {
                 TribeGoals.report(c, Tasks.FISH, Reason.NOTHING_RIPE);
                 searchCooldown = NO_WATER_CHECKS; // no water in reach: look again in about a minute, not every few seconds
             }
@@ -271,6 +315,14 @@ public final class Fishers {
             target = null;
             c.getNavigation().stop();
             c.setActivity(dev.primordia.core.anim.Activity.NONE);
+            if (gatherer && c.tribeTool().equals(dev.primordia.core.tribe.HutKind.toolOf(JobCatalogue.FISHER)))
+                TribeGoals.tribe(c).ifPresent(t -> show(t, TribeRoles.roleOf(t, c.getUUID())));
+        }
+
+        /** The spear in its hand while it fishes, its basket after. Under the alarm it has a weapon, and keeps it. */
+        private void show(Tribe t, String role) {
+            if (TribeTools.held(c).isPresent()) return;
+            c.setTribeTool(TribeRoles.toolFor(role, t.find(c.getUUID()).filter(dev.primordia.core.tribe.TribeMember::kin).isPresent(), TribeRoles.work(c.getServer(), t)));
         }
 
         @Override
@@ -283,20 +335,21 @@ public final class Fishers {
             Tribe t = ot.get();
             ServerLevel level = (ServerLevel) c.level();
             if (target == null || TribeGoals.carried(c) >= dev.primordia.core.tribe.TribeWorkRules.CARRY_FOOD) {
-                if (TribeGoals.goHome(c, t)) {
-                    target = find(c, t).orElse(null);
+                if (TribeGoals.goHome(c, t, true)) {
+                    target = look(t).orElse(null);
                     walk.reset();
                 }
                 return;
             }
             if (left(level, target) <= 0) { // fished out for today: try other water
-                target = find(c, t).orElse(null);
+                target = look(t).orElse(null);
                 walk.reset();
                 return;
             }
             double far = TribeGoals.dist(c, target);
             if (far > dev.primordia.core.tribe.TribeWorkRules.reach(3.5, c.getBbWidth())) {
                 if (walk.stuck(far)) {
+                    if (gatherer) giveUp(c);
                     target = null; // can't reach the bank: home with what it has, then look again
                     return;
                 }
@@ -308,8 +361,10 @@ public final class Fishers {
             c.getNavigation().stop();
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
             c.setActivity(dev.primordia.core.anim.Activity.WORK);
-            Activities.working(c, JobCatalogue.FISHER, Ladder.Rung.JOB, Tasks.FISH);
+            if (gatherer) show(t, JobCatalogue.FISHER);
+            Activities.working(c, job(), Ladder.Rung.JOB, Tasks.FISH);
             double skill = TribeRoles.skill(c, JobCatalogue.FISHER);
+            if (gatherer) skill = Math.max(skill, TribeRoles.skill(c, job())); // whichever it is better at
             if (++work < dev.primordia.core.job.DayRoutine.faster(dev.primordia.core.tribe.TribeWorkRules.ticksFor(FishingRules.CATCH_TICKS, skill))) return;
             work = 0;
             int got = take(level, target, FishingRules.perCatch(skill));
