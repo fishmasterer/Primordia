@@ -865,8 +865,8 @@ public final class CivTests {
         RivalCityData data = RivalCityData.get(server);
         RivalCity c = data.all().stream().filter(x -> dealsAt(server, t, x)).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
         dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
-        // As rich as the town, which is what a ruler looks at most.
-        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id())) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
+        // As rich as the town, which is what a ruler looks at most; and so are the cities the town holds, which count with it.
+        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id()) || RivalCities.holder(server, x.id()).filter(t.id()::equals).isPresent()) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
         relation(server, t, c, 80);
         Optional<String> no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
         if (no.isPresent()) throw new Refused(no.get() + " Try Start as a new player");
