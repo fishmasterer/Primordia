@@ -157,14 +157,21 @@ public final class Grounding {
     private static void shine(LivingEntity e, List<OrientedBox> boxes, LivingSkin skin, PoseStack.Pose last, double far) {
         double strength = 0.75 * Mth.clamp((far - 3) / 4, 0, 1) * Mth.clamp((SHINE_FAR - far) / 8, 0, 1);
         if (strength < 0.03 || !dark(e)) return;
+        // All the eyes that can be seen shine alike, as brightly as the one that looks this way the most.
+        List<OrientedBox> seen = new ArrayList<>();
+        double most = 0;
         for (OrientedBox b : boxes) {
-            var pupil = skin.pupil(b);
-            if (pupil.isEmpty()) continue;
-            Vector3f at = last.pose().transformPosition(new Vector3f((float) b.center().x(), (float) b.center().y(), (float) b.center().z())),
+            if (skin.pupil(b).isEmpty()) continue;
+            Vector3f at = last.pose().transformPosition(new Vector3f((float) (b.center().x() + b.az().x() * b.hz()), (float) (b.center().y() + b.az().y() * b.hz()), (float) (b.center().z() + b.az().z() * b.hz()))),
                     out = last.pose().transformDirection(new Vector3f((float) b.az().x(), (float) b.az().y(), (float) b.az().z())).normalize();
-            double facing = -at.dot(out) / Math.max(0.01, at.length()), k = strength * Mth.clamp((facing - 0.6) / 0.3, 0, 1);
-            if (k > 0.03) Coat.shine(b, pupil, last, 0xFF000000 | (int) (190 * k) << 16 | (int) (240 * k) << 8 | (int) (150 * k));
+            double facing = -at.dot(out) / Math.max(0.01, at.length());
+            if (facing <= 0) continue;
+            seen.add(b);
+            most = Math.max(most, facing);
         }
+        double k = strength * Mth.clamp((most - 0.35) / 0.35, 0, 1);
+        if (k < 0.03) return;
+        for (OrientedBox b : seen) Coat.shine(b, skin.pupil(b), last, 0xFF000000 | (int) (190 * k) << 16 | (int) (240 * k) << 8 | (int) (150 * k));
     }
 
     /** A glow swells and sinks slowly, each body in its own time, and flares while it is hurt or strikes. */

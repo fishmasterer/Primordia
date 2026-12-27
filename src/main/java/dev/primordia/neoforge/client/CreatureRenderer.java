@@ -380,8 +380,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     public static void eyePixel(VertexConsumer vc, PoseStack.Pose last, OrientedBox eye, dev.primordia.core.look.LivingSkin.Spot s, float u, float v, int light, int overlay, int colour) {
         Vec3 n = eye.az(), o = eye.center().add(n.scale(eye.hz() + 0.003)).add(eye.ax().scale(s.x() * eye.hx())).add(eye.ay().scale(s.y() * eye.hy()));
         Vec3 x = eye.ax().scale(s.halfX() * eye.hx()), y = eye.ay().scale(s.halfY() * eye.hy());
+        // One eye of a pair is the mirror image of the other: gone round the same way, its pixel would face into the head and not be drawn.
+        double turn = eye.ax().cross(eye.ay()).dot(n) * last.pose().determinant3x3() < 0 ? -1 : 1;
         for (int k = 0; k < 4; k++) {
-            Vec3 c = o.add(x.scale(k == 1 || k == 2 ? 1 : -1)).add(y.scale(k > 1 ? 1 : -1));
+            Vec3 c = o.add(x.scale(k == 1 || k == 2 ? turn : -turn)).add(y.scale(k > 1 ? 1 : -1));
             vc.addVertex(last, (float) c.x(), (float) c.y(), (float) c.z()).setColor(colour).setUv(u, v).setOverlay(overlay).setLight(light)
                     .setNormal(last, (float) n.x(), (float) n.y(), (float) n.z());
         }

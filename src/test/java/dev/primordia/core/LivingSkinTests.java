@@ -20,6 +20,13 @@ import java.util.List;
  */
 public final class LivingSkinTests {
     private static final CreatureRig.Motion STILL = new CreatureRig.Motion(0, 0, 0, 0);
+    private static final dev.primordia.core.look.ArtLookup ART = LookPreview.classpathArt(java.util.stream.Stream.concat(LookPreview.ART_IDS.stream(),
+            dev.primordia.core.part.HomeBodies.ALL.stream().map(k -> k.substring(k.indexOf(':') + 1))).toList());
+    /** The preview's parts, and the home bodies. */
+    private static final dev.primordia.core.part.PartLookup PARTS = id -> dev.primordia.core.part.HomeBodies.isHome(id)
+            ? java.util.Optional.of(new dev.primordia.core.part.PartDefinition(id, dev.primordia.core.part.PartSlot.BODY, 0, 0,
+                    new dev.primordia.core.part.Stats(0, 0, 0, 0, 0, 0), java.util.Set.of(), 0.5))
+            : LookPreview.PARTS.get(id);
     private static int passed, failed;
 
     private static void check(String what, boolean ok) {
@@ -33,13 +40,13 @@ public final class LivingSkinTests {
     /** A design's look and what the world makes of it. */
     private record Made(Genome genome, CreatureRig rig, CreatureLook look, LivingSkin skin) {
         static Made of(Genome g) {
-            CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
-            CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, LookPreview.classpathArt());
+            CreatureRig rig = new CreatureRig(g, PARTS);
+            CreatureLook look = CreatureLook.build(g, PARTS, rig, ART);
             Made m = new Made(g, rig, look, null);
             return new Made(g, rig, look, LivingSkin.of(look, m.mesh(FaceInput.NONE)));
         }
 
-        CreatureLook.Mesh mesh(FaceInput face) { return look.mesh(LookPreview.PARTS, rig, rig.pose(STILL, CreatureRig.FLAT), STILL, 0, face); }
+        CreatureLook.Mesh mesh(FaceInput face) { return look.mesh(PARTS, rig, rig.pose(STILL, CreatureRig.FLAT), STILL, 0, face); }
     }
 
     private static int sum(int c) { return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
@@ -48,6 +55,20 @@ public final class LivingSkinTests {
         if (args.length > 0) {
             preview(args[0]);
             return;
+        }
+        // Every home body has two eyes: not one more, turned sideways between its face and its mouth.
+        for (String kit : dev.primordia.core.part.HomeBodies.ALL) {
+            Genome g = dev.primordia.core.part.HomeBodies.wear(LookPreview.starter(Paint.DEFAULT), kit, PARTS);
+            Made m = Made.of(g);
+            var mesh = m.mesh(FaceInput.NONE);
+            check(kit + " is worn", mesh.drawnPlacements().contains(g.parts().size() - 1) || g.parts().get(0).partId().equals(kit));
+            List<OrientedBox> eyes = mesh.boxes().stream().filter(b -> !m.skin.pupil(b).isEmpty()).toList();
+            check(kit + ": two eyes: " + eyes.size(), eyes.size() == 2);
+            if (eyes.size() != 2) continue;
+            var head = mesh.head();
+            double one = eyes.get(0).center().sub(head.o()).dot(head.x()), other = eyes.get(1).center().sub(head.o()).dot(head.x());
+            check(kit + ": one eye on each side, facing alike", Math.abs(one + other) < 1e-6 && Math.abs(one) > 0.01
+                    && Math.abs(eyes.get(0).az().dot(head.z()) - eyes.get(1).az().dot(head.z())) < 1e-6);
         }
         for (Genome g : List.of(LookPreview.starter(Paint.DEFAULT), LookPreview.grazer(Paint.DEFAULT), LookPreview.withPart("arm_claw", Paint.DEFAULT), LookPreview.withPart("eyes_stalk", Paint.DEFAULT))) {
             Made m = Made.of(g);
