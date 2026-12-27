@@ -566,8 +566,8 @@ public final class BattleOrdersClient {
         for (String s : says) wide += 12 + font.width(s);
         double y = Math.round(f.h / 2 + 27), last = top + KEYS_H - Fine.KEY_H;
         // Level with a longer line, it goes down to the last one, which is short.
-        if (y < last && y > top - LINE && f.w < 400) y = last;
-        double x = Math.round(Math.max(f.w / 2 - wide / 2.0, Math.abs(y - last) < LINE ? left + 8 : 0));
+        if (Math.abs(y - last) < LINE || y < last && y > top - LINE && f.w < 400) y = last;
+        double x = Math.round(Math.max(f.w / 2 - wide / 2.0, y == last ? left + 8 : 0));
         for (int i = 0; i < says.length; i++) {
             f.sprite("mouse_" + marks[i], x, y, 18, 26);
             f.say(Component.literal(says[i]), x + 12, y + 1, WORDS, 0);

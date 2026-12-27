@@ -184,7 +184,7 @@ final class BattleShots {
         var server = mc.getSingleplayerServer();
         if (there == 5) mc.options.guiScale().set(0);
         if (there == 10) server.execute(() -> look(server.getPlayerList().getPlayer(who), VIEWS[1]));
-        if (there == 30 || there == 560) key(mc, key, true);
+        if (there == 30 || there == 420) key(mc, key, true);
         if (there == 50) BattleOrdersClient.press(GLFW.GLFW_KEY_1);
         sizes(mc, there - 55, "orders-1");
         // As many sorts of troop as there can be, which no made-up army has: told as the server would.
@@ -201,10 +201,10 @@ final class BattleShots {
         sizes(mc, there - 150, "orders-2-map");
         if (there == 226) mc.setScreen(null);
         if (there == 150) server.execute(() -> Fields.soundHorn(server.getPlayerList().getPlayer(who)));
-        if (there == 570 || there == 595) server.execute(() -> follow(server.getPlayerList().getPlayer(who), 18, 7));
-        if (there == 598) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
-        sizes(mc, there - 600, "orders-3-fighting");
-        if (there == 677) mc.stop();
+        if (there == 430 || there == 455) server.execute(() -> follow(server.getPlayerList().getPlayer(who), 18, 7));
+        if (there == 458) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
+        sizes(mc, there - 460, "orders-3-fighting");
+        if (there == 537) mc.stop();
     }
 
     /** The window at each size for 25 ticks from {@code since} 0 on, with a picture of it. */
