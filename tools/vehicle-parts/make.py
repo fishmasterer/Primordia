@@ -117,9 +117,9 @@ part('bench', 'Bench', 'seats', 4, 'Seats 2. Whoever sits first on the first ben
     b(0.5, 7, 2, 15.5, 15, 3.6, 'hull'), b(0.2, 14, 1.6, 15.8, 16, 4, 'trim')], {PLANKS: 5, 'stick': 2}, kin='seat', limit=6, hull=4, seats=2)
 
 # ---- land -------------------------------------------------------------------------------------------------------
-part('wheel', 'Wheel', 'wheels', 2, 'Carries 20 weight at up to 6 speed on roads, half that on rough ground.',
+part('wheel', 'Wheel', 'wheels', 2, 'Carries 20 weight. Up to 8 speed on roads and 3 on rough ground.',
      wheel(9, 'wood', 'wood'), {PLANKS: 2, 'stick': 2}, join=['left'], hull=2, carry=20, top=6, rough=0.5, ways='ahead', soft=True, skin=DARK, on=['land', 'air'], **{'is': 'wheels'})
-part('iron_wheel', 'Iron-shod wheel', 'wheels', 3, 'Carries 30 weight at up to 7 speed on roads, and rolls better on rough ground.',
+part('iron_wheel', 'Iron-shod wheel', 'wheels', 3, 'Carries 30 weight. Up to 9 speed on roads and 4.2 on rough ground.',
      wheel(9.6, 'engine', 'wood'), {'iron_ingot': 3, PLANKS: 2}, join=['left'], hull=3, carry=30, top=7, rough=0.6, ways='ahead', soft=True, skin=IRON, on=['land', 'air'], **{'is': 'wheels'})
 part('leg', 'Leg', 'wheels', 2, 'Carries 20 weight. Steps up a block and ignores the ground, at three-quarter speed.', [
     b(-4, 7, 6.5, 3, 10, 9.5, 'engine'), b(2.5, 6, 5.5, 6.5, 12, 10.5, 'engine', swing('drift', 'x', [4, 9, 8], 22)),
@@ -236,6 +236,41 @@ part('bore_head', 'Bore head', 'harvest', 16, 'Hold the jump key to dig a tunnel
                                           b(13, 22.6, 10, 18, 25.4, 13.4, 'trim', set_at('z', face, a), spin('speed', 'z', face, 40)), b(30, 22.6, 10, 35, 25.4, 13.4, 'trim', set_at('z', face, a), spin('speed', 'z', face, 40)))] + [
     b(20, 20, 9, 28, 28, 14, 'hull', spin('speed', 'z', face, 40)), b(22, 22, 14, 26, 26, 16, 'trim', spin('speed', 'z', face, 40))],
     {'iron_block': 3, 'diamond': 1, 'redstone': 6}, join=['back'], size=[3, 3, 1], limit=1, open='front', kin='bore_head', driven=True, bore=True, power=5, hull=6, ways='ahead', soft=True, on=['land'], skin=IRON)
+
+# ---- farm and animals: each does its "work" (core.civ.vehicle.Work) while its driver has it on, which the "spool" channel tells
+reel = [24, 9, 10]
+part('reaper', 'Reaper', 'harvest', 8, 'Tap the jump key to start it. It cuts ripe crops in a strip 3 wide ahead, plants them again and puts the rest in the hold.', [
+    b(0, 3, 0, 2, 11, 12, 'wood'), b(46, 3, 0, 48, 11, 12, 'wood'), b(2, 5, 0, 46, 8, 2, 'wood'), b(2, 1, 1, 46, 2.5, 13, 'hull'), b(1, 0.5, 13, 47, 2, 15, 'engine')] + [
+    b(x, 0.8, 15, x + 2, 1.7, 18, 'trim') for x in range(3, 45, 5)] + [
+    b(1, 8.2, 9.2, 47, 9.8, 10.8, 'engine', spin('spool', 'x', reel, 14))] + [
+    q for a in (0, 60, 120) for q in (b(3, 15, 9.3, 45, 16.5, 10.7, 'wood', set_at('x', reel, a), spin('spool', 'x', reel, 14)), b(3, 1.5, 9.3, 45, 3, 10.7, 'wood', set_at('x', reel, a), spin('spool', 'x', reel, 14)),
+                                      b(5, 2, 9.4, 6.5, 16, 10.6, 'engine', set_at('x', reel, a), spin('spool', 'x', reel, 14)), b(41.5, 2, 9.4, 43, 16, 10.6, 'engine', set_at('x', reel, a), spin('spool', 'x', reel, 14)))],
+    {'copper_ingot': 8, PLANKS: 6}, join=['back'], size=[3, 1, 1], limit=1, open='front', kin='reaper', work='reap', power=4, hull=3, ways='ahead', soft=True, on=['land'], skin=COPPER)
+part('seed_drill', 'Seed drill', 'harvest', 6, 'Tap the jump key to start it. It tills the ground behind it and sows seeds from the hold, in a strip 3 wide.', [
+    b(2, 7, 13, 46, 10, 16, 'wood'), b(3, 8, 3, 45, 15, 12, 'hull'), b(2.4, 14.5, 2.4, 45.6, 16, 12.6, 'trim'), b(1, 3, 6, 47, 4.5, 7.5, 'engine')] + [
+    q for x in (6, 15, 24, 33, 42) for q in (b(x - 1, 2, 7, x + 1, 8, 9, 'engine'), b(x - 0.5, -3, 3.5, x + 0.5, 4, 10.5, 'trim', spin('spool', 'x', [x, 0.5, 7], 12)),
+                                             b(x - 0.5, -3, 3.5, x + 0.5, 4, 10.5, 'trim', set_at('x', [x, 0.5, 7], 45), spin('spool', 'x', [x, 0.5, 7], 12)))],
+    {PLANKS: 8, 'stick': 8, 'flint': 3}, join=['front'], size=[3, 1, 1], limit=1, kin='seed_drill', work='sow', power=3, hull=3, ways='ahead', soft=True, on=['land'], skin=IRON)
+hub = [8, 6, 13]
+part('saw', 'Saw', 'harvest', 8, 'Tap the jump key to start it. It fells the tree it drives into, takes the logs aboard and plants a sapling from the hold.', [
+    b(2, 3, 0, 5, 9, 11, 'wood'), b(11, 3, 0, 14, 9, 11, 'wood'), b(5, 7, 2, 11, 10, 9, 'engine'), b(5, 3, 0, 11, 7, 3, 'engine'), b(6.5, 3.5, 11.5, 9.5, 9, 14.5, 'engine')] + [
+    q for a in (0, 30, 60) for q in (b(0, 5.4, 9, 16, 6.6, 17, 'hull', set_at('y', hub, a), spin('spool', 'y', hub, 40)), b(4, 5.4, 5, 12, 6.6, 21, 'hull', set_at('y', hub, a), spin('spool', 'y', hub, 40)),
+                                     b(-1.5, 5.6, 11, 0, 6.4, 13, 'trim', set_at('y', hub, a), spin('spool', 'y', hub, 40)), b(16, 5.6, 13, 17.5, 6.4, 15, 'trim', set_at('y', hub, a), spin('spool', 'y', hub, 40)),
+                                     b(8, 5.6, 21, 10, 6.4, 22.5, 'trim', set_at('y', hub, a), spin('spool', 'y', hub, 40)), b(6, 5.6, 3.5, 8, 6.4, 5, 'trim', set_at('y', hub, a), spin('spool', 'y', hub, 40)))],
+    {'copper_ingot': 10, PLANKS: 4, 'flint': 2}, join=['back'], limit=1, open='front', kin='saw', work='saw', power=4, hull=3, ways='ahead', soft=True, on=['land'], skin=COPPER)
+haul = swing('drift', 'x', [8, 13, 13], 6)
+mesh = [b(x, 2, -7.6, x + 0.7, 12, -7, 'hull', haul) for x in range(1, 15, 3)] + [b(1, y, -7.6, 14.7, y + 0.7, -7, 'hull', haul) for y in (2, 5, 8, 11.4)]
+mesh += [b(x, y, -7.4, x + 0.7, y + 0.7, 12, 'hull', haul) for x in (1, 14) for y in (2, 5, 8, 11.4)] + [b(x, 2, z, x + 0.7, 12, z + 0.7, 'hull', haul) for x in (1, 14) for z in (-4, 0, 4, 8)]
+mesh += [b(x, 2, -7.4, x + 0.7, 2.7, 12, 'hull', haul) for x in (4, 7, 10)] + [b(1, 2, z, 14.7, 2.7, z + 0.7, 'hull', haul) for z in (-4, 0, 4, 8)]
+part('trawl_net', 'Trawl net', 'harvest', 5, 'It fills with fish by itself as the boat goes, and empties into the hold.', [
+    b(0.5, 0, 12, 2.5, 18, 14, 'wood'), b(13.5, 0, 12, 15.5, 18, 14, 'wood'), b(-1, 17, 11.5, 17, 19, 14.5, 'wood'), b(3, 13, 12, 13, 16, 14.6, 'engine'), b(1.2, 11.6, -8, 14.8, 12.8, -6.6, 'wood', haul)] + [
+    b(x, 1.2, -8.2, x + 1.6, 2.6, -6.6, 'trim', haul) for x in (2, 7.2, 12.4)] + mesh,
+    {PLANKS: 4, 'stick': 4, 'string': 12}, join=['front', 'down'], limit=1, kin='trawl_net', work='trawl', power=3, ways='ahead', soft=True, on=['sea'], skin={'hull': 'E6D9B0', 'trim': 'D6D6D6', 'engine': '4A3524', 'glow': 'FFB040'})
+rails = [q for y in (5, 11) for q in (b(0.5, y, 1, 2, y + 2, 31, 'wood'), b(46, y, 1, 47.5, y + 2, 31, 'wood'), b(1, y, 29.5, 47, y + 2, 31, 'wood'), b(2, y, 1, 46, y + 2, 2.5, 'hull'))]
+part('pen', 'Pen', 'trade', 10, 'Carries 4 animals or village folk. Stop by them and tap the jump key: they board. Tap it again and they walk out.', [
+    b(0, 0, 0, 48, 2, 32, 'wood')] + [b(x, 2, z, x + 3, 16, z + 3, 'wood') for x in (0, 15, 30, 45) for z in (0, 29)] + [b(x, 2, 14.5, x + 3, 16, 17.5, 'wood') for x in (0, 45)] + rails + [
+    b(20, 4, 0.6, 22, 14, 1.4, 'engine'), b(26, 4, 0.6, 28, 14, 1.4, 'engine'), b(3, 2, 3, 45, 2.6, 29, 'cloth')],
+    {PLANKS: 10, 'stick': 8}, join=['down', 'back', 'front'], size=[3, 1, 2], limit=1, kin='pen', work='pen', power=3, hull=4, on=['land', 'sea'], skin={'hull': 'B98A54', 'trim': 'D6D6D6', 'engine': '5A606A', 'glow': 'FFB040'})
 
 # ---- armour -----------------------------------------------------------------------------------------------------
 for id, name, hull, pay, skin, says in (('iron_plate', 'Iron plate', 10, {'iron_ingot': 5}, STEEL, 40), ('diamond_plate', 'Diamond plate', 20, {'diamond': 2}, DIAMOND, 60)):

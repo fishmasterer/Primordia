@@ -283,7 +283,7 @@ public final class TribeLife {
             c.getLookControl().setLookAt(fire.x, fire.y + 0.5, fire.z);
             light(level, hearth);
             long now = level.getGameTime();
-            Activity a = drummer ? Activity.WORK : TribeLifeRules.atHearth(i, now);
+            Activity a = drummer ? Activity.DRUM : TribeLifeRules.atHearth(i, now);
             if (a == Activity.CELEBRATE && c.activity() != Activity.CELEBRATE && i % 3 == 0) Voices.say(c, Voice.Utterance.IDLE);
             c.setActivity(a);
             if (TribeLifeRules.eatsAt(i, now)) c.playEat();
@@ -383,7 +383,7 @@ public final class TribeLife {
             long now = level.getGameTime();
             // Protesters wave their signs in turn and call out; at a party everyone dances to the drum.
             boolean wave = (now / 40 + i) % 3 == 0;
-            c.setActivity(party ? Activity.CELEBRATE : wave ? Activity.WORK : Activity.NONE);
+            c.setActivity(party ? Activity.CELEBRATE : wave ? Activity.WAVE : Activity.NONE);
             if (!party && wave && now % 40 == i % 40) Voices.say(c, Voice.Utterance.IDLE);
             if (party) music(level, t, hall.get(), now);
         }

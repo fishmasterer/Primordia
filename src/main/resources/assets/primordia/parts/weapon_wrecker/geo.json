@@ -1,0 +1,145 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_wrecker",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "dart_0",
+     "parent": "spout",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "dart_1",
+     "parent": "dart_0",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.4,
+        -2.4,
+        -3.8
+       ],
+       "size": [
+        4.8,
+        4.8,
+        4.8
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.6,
+        2.2,
+        -2.2
+       ],
+       "size": [
+        1.2,
+        1.2,
+        1.2
+       ],
+       "uv": [
+        24,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.6,
+        -3.4,
+        -2.2
+       ],
+       "size": [
+        1.2,
+        1.2,
+        1.2
+       ],
+       "uv": [
+        28,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -3.4,
+        -0.6,
+        -2.2
+       ],
+       "size": [
+        1.2,
+        1.2,
+        1.2
+       ],
+       "uv": [
+        0,
+        9
+       ]
+      },
+      {
+       "origin": [
+        2.1999999999999997,
+        -0.6,
+        -2.2
+       ],
+       "size": [
+        1.2,
+        1.2,
+        1.2
+       ],
+       "uv": [
+        4,
+        9
+       ]
+      },
+      {
+       "origin": [
+        -0.6,
+        -0.6,
+        -5
+       ],
+       "size": [
+        1.2,
+        1.2,
+        1.6
+       ],
+       "uv": [
+        19,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

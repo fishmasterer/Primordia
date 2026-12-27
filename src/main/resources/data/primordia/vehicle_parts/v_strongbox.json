@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Strongbox",
-  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed, or 10 on a road.",
   "mass": 1,
   "cost": {"minecraft:iron_ingot": 2, "#minecraft:planks": 2},
   "join": ["down", "up"],

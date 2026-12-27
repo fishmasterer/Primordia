@@ -4,9 +4,10 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.companion.WaterAndAir;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.voice.Voice;
-import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.network.CombatFeedbackPayload;
 import dev.primordia.neoforge.network.Net;
@@ -14,8 +15,6 @@ import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.voice.Voices;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +28,7 @@ import java.util.UUID;
  * through water, which beaches it if it ends on land, and Highwing's dive. Not saved.
  */
 final class ApexRush {
-    private static final UUID SWIMMER = ApexDesigns.idOf(ApexDesigns.SELKE), FLIER = ApexDesigns.idOf(ApexDesigns.LOFT);
+    private static final UUID SWIMMER = ApexDesigns.idOf(ApexDesigns.SELKE), ELDER = ApexDesigns.idOf(ApexDesigns.REEF), FLIER = ApexDesigns.idOf(ApexDesigns.LOFT);
     /** It looks this far down for ground to dive to, blocks. */
     private static final int GROUND_BELOW = 8;
 
@@ -45,14 +44,18 @@ final class ApexRush {
     private Vec3 centre;
     /** Its spot is on top of something its prey stands under; and it came down there and hasn't hopped off yet. */
     private boolean roofed, perched;
-    /** Its last dive came down on a roof, and it has struck nobody since: it won't fall for that again. */
+    /** Its last dive came down on a roof, or the Elder's last surge on a sandbar, and it has struck nobody since: it won't fall for that again. */
     private boolean wary;
 
     ApexRush(CreatureEntity boss) { this.boss = boss; }
 
     private boolean is(UUID design) { return boss.isApex() && !boss.isTame() && boss.genome().filter(g -> g.id().equals(design)).isPresent(); }
 
-    boolean swims() { return is(SWIMMER); }
+    /** Undertow, the Tidecrown Elder and the Drifting Giant. */
+    boolean swims() { return is(SWIMMER) || is(ELDER) || deepSwimmer(); }
+
+    /** One at home at any depth: it goes for its target where that is, and not along the surface. */
+    private boolean deepSwimmer() { return boss.isGiant() && boss.isAquatic(); }
 
     boolean flies() { return is(FLIER); }
 
@@ -85,6 +88,8 @@ final class ApexRush {
     double climb(double usual) {
         surging |= boss.isInWater() && swims(); // off the shore into the water
         if (!surging || !boss.isInWater()) return usual;
+        LivingEntity aim = boss.getTarget();
+        if (deepSwimmer()) return aim == null ? 0 : Math.clamp(aim.getY(0.5) - boss.getY(0.5), -WaterAndAir.SURGE_CLIMB, WaterAndAir.SURGE_CLIMB);
         return boss.isUnderWater() || boss.getFluidHeight(FluidTags.WATER) > WaterAndAir.SURGE_DRAUGHT ? 0.15 : 0;
     }
 
@@ -95,8 +100,8 @@ final class ApexRush {
     boolean stops(boolean wall) {
         if (!surging) return false;
         landed = wall || !boss.isInWater();
-        if (landed && boss.level() instanceof ServerLevel level)
-            level.sendParticles(ParticleTypes.SPLASH, boss.getX(), boss.getY() + 0.3, boss.getZ(), 40, boss.getBbWidth() * 0.5, 0.2, boss.getBbWidth() * 0.5, 0.2);
+        wary = landed && is(ELDER);
+        if (landed) ApexShow.once(boss, ApexFx.SPLASH, Dye.WATER, boss.position(), boss.getBbWidth() * 0.6, boss.getBbWidth() * 1.8);
         return true;
     }
 
@@ -147,14 +152,12 @@ final class ApexRush {
         if (to.lengthSqr() > 1e-4) to = to.normalize().scale(v);
         boss.setDeltaMovement(to.x, Math.max(-WaterAndAir.CLIMB_SPEED, Math.min(WaterAndAir.CLIMB_SPEED, up)), to.z);
         if (boss.tickCount % 12 == 0) boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.2f, 0.8f);
-        if (boss.tickCount % 2 != 0 || !(boss.level() instanceof ServerLevel level)) return;
         // Its shadow, where it will land.
-        double r = boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH;
-        for (int i = 0; i < 16; i++) {
-            double b = i * Math.PI / 8;
-            level.sendParticles(ParticleTypes.SMOKE, spot.x + Math.cos(b) * r, spot.y + 0.1, spot.z + Math.sin(b) * r, 1, 0.05, 0, 0.05, 0);
-        }
-        level.sendParticles(ParticleTypes.SQUID_INK, spot.x, spot.y + 0.1, spot.z, 3, r * 0.3, 0, r * 0.3, 0);
+        if (boss.tickCount % 3 == 0) shadow();
+    }
+
+    private void shadow() {
+        ApexShow.lasts(boss, 0, ApexFx.TARGET, ApexShow.ground(boss.level(), spot), spot, boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH, MoveRules.duration(Kind.CHARGE, Phase.TELL, MoveRules.Tempo.BOSS, false));
     }
 
     /**
@@ -189,8 +192,11 @@ final class ApexRush {
         return 0;
     }
 
-    /** Whether it would dive at {@code t}: not at someone under a roof right after a roof stopped it. It goes in on foot instead. */
-    boolean divesAt(LivingEntity t) { return !wary || !flies() || roof(t) == 0; }
+    /**
+     * Whether it would dive or surge at {@code t}: not at someone under a roof right after a roof stopped it, when it goes in
+     * on foot instead, nor at someone on dry ground right after that beached it, when it blows bubbles.
+     */
+    boolean chargesAt(LivingEntity t) { return !wary || (flies() ? roof(t) == 0 : !is(ELDER) || t.isInWater()); }
 
     /** It has struck someone. */
     void struck() { wary = false; }
@@ -203,6 +209,7 @@ final class ApexRush {
         boolean stopped = diving < WaterAndAir.DIVE_MAX_TICKS && (boss.onGround() || boss.isInWater() || boss.horizontalCollision);
         if (--diving > 0 && !there && !stopped) {
             boss.setDeltaMovement(to.normalize().scale(WaterAndAir.DIVE_SPEED));
+            if (diving % 3 == 0) shadow();
             return;
         }
         down();
@@ -221,8 +228,10 @@ final class ApexRush {
         double r = boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH;
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * StageGoals.CHARGE_DAMAGE);
         boss.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.4f, 0.6f);
-        if (boss.level() instanceof ServerLevel level)
-            level.sendParticles(Motes.CHARGE.type(), boss.getX(), boss.getY() + 0.2, boss.getZ(), 30, r * 0.5, 0.1, r * 0.5, 0.1);
+        Dye ground = ApexShow.ground(boss);
+        ApexShow.once(boss, ApexFx.SPLASH, ground, boss.position(), r * 0.6, r + 0.8);
+        ApexShow.once(boss, ApexFx.WAVE, ground, boss.position(), boss.getBbWidth() / 2, r, 6, 0, 0, 0.9);
+        ApexShow.once(boss, ApexFx.LEAF_BURST, Dye.FEATHER, boss.position().add(0, 0.4, 0), 1.6);
         // Whoever it was after is under the roof it hit.
         if (!perched) for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(WaterAndAir.DIVE_REACH, 1, WaterAndAir.DIVE_REACH),
                 e -> boss.partMoves().isFoe(e) && Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) <= r + e.getBbWidth() / 2)) {
@@ -239,7 +248,7 @@ final class ApexRush {
 
     // ---- the pull -------------------------------------------------------------------------------------------
 
-    /** Undertow's signature: everyone near is drawn in towards it, and harmed by nothing yet. */
+    /** Undertow's signature, and the Elder's: everyone near is drawn in towards it, and harmed by nothing yet. */
     void pull() {
         boss.combat().tell(Kind.PULL, () -> {
             double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.PULL).reach();
@@ -247,7 +256,8 @@ final class ApexRush {
             for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(reach),
                     e -> boss.partMoves().isFoe(e) && e.distanceTo(boss) <= reach)) {
                 if (Evade.slips(e) || e instanceof CreatureEntity c && c.isDodging()) continue;
-                boolean steady = e instanceof ServerPlayer p && Evade.isBracing(p);
+                // Bracing holds nobody on a sandbar against the Elder: its signature is no time to stand on one.
+                boolean steady = e instanceof ServerPlayer p && Evade.isBracing(p) && (e.isInWater() || !is(ELDER));
                 // Up to its jaws, not through them.
                 double gap = e.distanceTo(boss) - (boss.getBbWidth() + e.getBbWidth()) / 2;
                 BossPhase.shove(e, boss.position(), -Math.max(0, Math.min(gap, steady ? WaterAndAir.PULL_STEADY : WaterAndAir.PULL)));
@@ -258,12 +268,10 @@ final class ApexRush {
 
     /** While it winds up the pull: a whirl of bubbles, or dust ashore, over all of its reach. */
     void whirl() {
-        if (boss.combat().kind() != Kind.PULL || boss.combat().phase() != Phase.TELL || !(boss.level() instanceof ServerLevel level)) return;
+        if (boss.combat().kind() != Kind.PULL || boss.combat().phase() != Phase.TELL) return;
         double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.PULL).reach();
-        for (int i = 0; i < 8; i++) {
-            double a = boss.tickCount * 0.2 + i * Math.PI / 4, r = reach * (1 - (boss.tickCount + i * 5) % 20 / 25.0);
-            level.sendParticles(boss.isInWater() ? ParticleTypes.BUBBLE : Motes.CHARGE.type(), boss.getX() + Math.cos(a) * r, boss.getY() + 0.3,
-                    boss.getZ() + Math.sin(a) * r, 1, 0.1, 0.1, 0.1, 0);
-        }
+        if (boss.tickCount % 3 != 0) return;
+        boolean wet = boss.isInWater();
+        ApexShow.lasts(boss, 1, ApexFx.VORTEX, wet ? Dye.WATER : ApexShow.ground(boss) == Dye.SAND ? Dye.SAND : Dye.DUST, wet ? boss.position().add(0, boss.getFluidHeight(FluidTags.WATER), 0) : boss.position(), reach);
     }
 }

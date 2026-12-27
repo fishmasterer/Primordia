@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Sledge runner",
-  "description": "Carries 40 weight at up to 5 speed, and 90% of that on rough ground.",
+  "description": "Carries 40 weight. Up to 7 speed on roads and 4.5 on rough ground.",
   "mass": 3,
   "cost": {"#minecraft:planks": 3, "minecraft:iron_ingot": 1},
   "join": ["left"],
