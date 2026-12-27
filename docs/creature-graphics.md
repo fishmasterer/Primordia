@@ -33,7 +33,7 @@ Particles thins out or stops the specks. Under an Iris shader pack the pack's ow
 ## How it works
 
 Everything is worked out on each client from where a body is now. Nothing is sent, nothing is saved, no block is changed and there
-are no shaders of the mod's own. A body that swims free has no shadow, prints or dust.
+are no shaders of the mod's own. The one exception is where far herds stand, which the server tells. A body that swims free has no shadow, prints or dust.
 
 `CreatureRenderer` hands each body it has drawn to `client/ground/Grounding.body`. The shadows, prints and light are drawn together
 after all entities. What needs no Minecraft is in `core/ground` and is tested by `./gradlew groundTests`, and `core/look/LivingSkin` by `./gradlew livingSkinTests`.
@@ -43,9 +43,27 @@ after all entities. What needs no Minecraft is in `core/ground` and is tested by
 | Shadow | `ShadowMask`, `SunSlant` | The body's boxes are thrown on a grid of pixels along the light; each block's top takes its piece as a few rectangles |
 | Prints, rings | `FootStamp`, `Prints` | One square each from a sheet made at start: 6 kinds of foot, 5 sizes, 16 headings. The newest 700 are kept |
 | On the hide | `BodyMarks`, `Coat` | The faces that look at the camera are drawn once more over the body, at the same depth |
-| Shade, eyes | `core/look/LivingSkin` | Painted into a design's atlas once, from how it stands at rest (3 to 5 ms for each new design). The highlight is one pixel drawn where the light is |
+| Shade, eyes | `core/look/LivingSkin` | Painted into a design's atlas once, from how it stands at rest (about 3 ms for each new design, 10 with very many parts). The highlight is one pixel drawn where the light is |
 | Plants | `PlantLean`, `LivePlants` | Plants near a body are left out of the land's mesh and drawn by themselves until they stand still |
 | Specks | `Motes`, `MoteParticle` | The server sends a `Motes` kind as it would one of the game's; a client at PLAIN shows the game's own instead (`Motes.plain`). What bodies give off and the marks are in `BodyEffects`. The mod's own particles, 400 at most. `tools/art/make_motes.py` draws them |
+
+### The air, small life and far herds
+
+Only in the overworld, and only at RICH. `core/air` and `core/wild/FarHerds` hold what needs no Minecraft (`./gradlew homeAirTests`).
+
+| Part | Where | How |
+| --- | --- | --- |
+| Colour of the air | `HomeAir`, `Air`, `ClientLevelMixin` | Each kind of land tints the sky and haze by the hour |
+| Insects, fireflies, seeds | `SmallLife` | `Motes` round the camera, which are left out first when many are alive |
+| Birds and fish | `Flock`, `Flocks` | Worked out from the time and place, so no entity stands behind them |
+| Far herds | `FarHerds`, `FarHerdSender`, `FarHerdsClient` | See below |
+
+Real wild creatures live only within about 96 blocks of a player. The herds seen from 100 blocks on are figures that show which
+wild species lives in that land: they can't be reached, hunted or counted, and shrink away before anybody gets there. The world's seed and
+the time say where each herd is, so nothing is saved. Every 2 seconds the server works out the herds near each player, in loaded
+land only, and sends the list (`FarHerdsPayload`: a design's key, a place, a count and a seed for each, 12 herds at most) if it has
+changed. The client works out every member's place and step from that, 60 figures at most. They are drawn 1.6 to 2.6 times life
+size, as they could not be told from the grass otherwise. With mob spawning off there are none.
 
 ## What it may cost
 
@@ -57,4 +75,5 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
   with more to make, all wait longer, so that each body gets its turn.
 - All coats are drawn in one go after the bodies: changing buffers for each body cost more than the coats.
 - From 14 blocks a shadow's pixels are twice as big, and dust and scratches are left out.
+- A far figure is one ready-made mesh for each pose of its design, with no parts of its own to work out.
 - Plants bend within 16 blocks of the camera, at most 160 at a time.

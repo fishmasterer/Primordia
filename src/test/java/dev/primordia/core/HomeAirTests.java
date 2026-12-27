@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.air.Flock;
 import dev.primordia.core.air.HomeAir;
+import dev.primordia.core.wild.FarHerds;
 
 import java.util.List;
 
@@ -21,6 +22,7 @@ public final class HomeAirTests {
         air();
         birds();
         fish();
+        herds();
         System.out.println("Home air tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -77,6 +79,35 @@ public final class HomeAirTests {
         f.tick(List.of(new Flock.Threat(was + 3, 62, 0, 9, false)));
         for (int i = 0; i < 15; i++) f.tick(List.of());
         check("it darts off", java.util.Arrays.stream(f.all).mapToDouble(o -> o.x).average().orElse(0) < was - 1);
+    }
+
+    private static void herds() {
+        int n = 0, jumps = 0, near = 0, stands = 0, all = 0;
+        for (int cx = -20; cx < 20; cx++) for (int cz = -20; cz < 20; cz++) {
+            var s = FarHerds.at(77, cx, cz, 5000);
+            if (!s.equals(FarHerds.at(77, cx, cz, 5000))) check("the same place has the same herd", false);
+            if (s.isEmpty()) continue;
+            n++;
+            for (int i = 0; i < s.get().count(); i++) {
+                FarHerds.Place was = FarHerds.place(s.get(), i, 0);
+                for (int t = 1; t < 1500; t += 1) {
+                    FarHerds.Place now = FarHerds.place(s.get(), i, t);
+                    if (Math.hypot(now.x() - was.x(), now.z() - was.z()) > 0.4) jumps++;
+                    if (Math.hypot(now.x() - s.get().x(), now.z() - s.get().z()) > 33) near++;
+                    if (now.step() < 0) stands++;
+                    all++;
+                    was = now;
+                }
+            }
+        }
+        check("three squares in five have a herd: " + n + " of 1600", n > 850 && n < 1070);
+        check("nobody jumps: " + jumps, jumps == 0);
+        check("they stay about their spot", near == 0);
+        check("they graze more than they walk: " + 100 * stands / all, stands > all / 2 && stands < all * 0.9);
+        var round = FarHerds.around(77, 10, -40, 100, 200, 5000);
+        check("those round a place are in the ring, nearest first", !round.isEmpty() && round.stream().allMatch(s -> Math.hypot(s.x() - 10, s.z() + 40) >= 100 && Math.hypot(s.x() - 10, s.z() + 40) <= 200)
+                && java.util.stream.IntStream.range(1, round.size()).allMatch(i -> Math.hypot(round.get(i).x() - 10, round.get(i).z() + 40) >= Math.hypot(round.get(i - 1).x() - 10, round.get(i - 1).z() + 40)));
+        check("none is seen near by", FarHerds.size(99) == 0 && FarHerds.size(112) > 1);
     }
 
     private static double spread(Flock f) {

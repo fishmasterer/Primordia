@@ -459,6 +459,7 @@ public final class Grounding {
         buffers.endBatch(); // the bodies, which the coats lie on
         Coat.flush();
         LivePlants.draw(mc, buffers, cam, partial);
+        FarHerdsClient.draw(mc.level, cam, e.getFrustum(), e.getModelViewMatrix(), e.getProjectionMatrix(), partial);
         spent[2] = System.nanoTime() - began;
         RenderType prints = RenderType.entityShadow(GroundTypes.prints());
         Prints.draw(mc.level, buffers.getBuffer(prints), cam, partial);
@@ -603,6 +604,7 @@ public final class Grounding {
         LivePlants.clear();
         BodyEffects.forget();
         Air.forget();
+        FarHerdsClient.clear();
         Flocks.clear();
     }
 }
