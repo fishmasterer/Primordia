@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
@@ -418,6 +419,8 @@ public final class RivalCities {
                 if (after != s) {
                     data.put(after);
                     if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
+                    else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
+                        Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
                 }
                 if (after.holds()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
                 if (after.holds()) money += payTribute(server, c.get(), t, after.held().orElseThrow(), online);
@@ -444,7 +447,7 @@ public final class RivalCities {
 
     /**
      * What a city's day with a town does to its loyalty, and the parts of it: what a visit gives, what guards or a governor
-     * who keep order do (never both), the quiet ways of its people, and how what the town placed there suits them.
+     * who keep order do (never both; a hero who governs adds to it), the quiet ways of its people, and how what the town placed there suits them.
      */
     record Keep(CityStanding after, boolean visited, int guards, int governor, int ways, int placed) {}
 
@@ -457,11 +460,19 @@ public final class RivalCities {
         int order = dev.primordia.core.civ.rival.GovernorRules.upkeep(guarded, governed, true), guards = guarded ? Math.min(order, RivalCityRules.GUARDED) : 0;
         int ways = s.holds() && order > 0 ? dev.primordia.core.civ.rival.CityWays.peace(c.trait()) : 0;
         int placed = s.holds() ? CityPlanning.mood(server, c) : 0; // how what you placed there suits its people
-        int upkeep = order + ways + placed;
+        int hero = governed ? Heroes.loyalty(server, t, c.id()) : 0;
+        int upkeep = order + hero + ways + placed;
         String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
         CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
-        if (s.holds() && !after.holds() && dev.primordia.neoforge.civ.war.HeldCities.kept(server, c)) after = RivalCityRules.kept(s, online);
-        return new Keep(after, visited, guards, order - guards, ways, placed);
+        // A garrison only stops the rising: it never lifts the loyalty. It is asked again every day.
+        if (after != s && RivalCityRules.ready(after) && !dev.primordia.neoforge.civ.war.HeldCities.kept(server, c, t) && RivalCityRules.rises(c.id(), t.id(), online))
+            after = RivalCityRules.rebelled(after, online);
+        return new Keep(after, visited, guards, order - guards + hero, ways, placed);
+    }
+
+    /** What a held city's day would make of it, for the tests. */
+    public static CityStanding forTestsKeep(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
+        return keep(server, c, t, s, online).after();
     }
 
     /** A held city's day: goods into the town's stores. Returns the money it pays, before the town's mood. */
@@ -493,7 +504,8 @@ public final class RivalCities {
         CityStanding.Held h = s.held().orElseThrow();
         double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)), ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
                 Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
-        return (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over(server, t)));
+        double hero = 1 + (Governors.governed(s, online) ? Heroes.income(server, t, c.id()) : 0);
+        return (int) Math.round(RivalCityRules.pays(s.loyalty()) * hero * works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over(server, t)));
     }
 
     /** What all of a town's cities will pay at the next dawn if nothing changes, before its mood. */

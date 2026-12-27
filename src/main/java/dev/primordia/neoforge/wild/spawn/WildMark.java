@@ -33,6 +33,9 @@ public final class WildMark {
         this.spawnedAt = spawnedAt;
     }
 
+    /** How a kind of sea life lives. */
+    public dev.primordia.core.wild.SeaLife.Way way() { return dev.primordia.core.wild.SeaLife.of(niche); }
+
     /** Lives in the water full time (a school), rather than on land. */
     public boolean aquatic() {
         return context == Niche.Context.WATER || context == Niche.Context.SURFACE;

@@ -4,17 +4,16 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,6 +49,7 @@ final class DunestingMoves {
             }
             case CLAMP -> {
                 boss.partMoves().area(Kind.CLAMP);
+                jaws(0.7);
                 boss.playSound(PrimordiaSounds.CRUNCH.get(), 0.7f, 1.5f);
                 if (boss.combat().parried()) boss.combat().strikeDone();
                 else untilClamp = ApexMoves.CLAMP_GAP_TICKS + 1; // counted down from this tick on
@@ -91,10 +91,10 @@ final class DunestingMoves {
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         switch (combat.kind()) {
             case STING -> {
-                if (combat.aim() != null) mark(level, StalkerMoves.ground(level, inReach(combat.aim().position())), ApexMoves.STING_RADIUS, 10);
+                if (combat.aim() != null) target(level, StalkerMoves.ground(level, inReach(combat.aim().position())));
             }
-            case SAND_SWIM -> level.sendParticles(sand(boss.position()), boss.getX(), boss.getY() + 0.1, boss.getZ(), 14, 0.8, 0.1, 0.8, 0.1);
-            case SINKHOLE -> mark(level, boss.position(), boss.getBbWidth() / 2 + ApexMoves.SINK_REACH, 40);
+            case SAND_SWIM -> { if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 1.5); }
+            case SINKHOLE -> ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + ApexMoves.SINK_REACH, 0, 0, 0);
             default -> {}
         }
     }
@@ -111,21 +111,6 @@ final class DunestingMoves {
         return !s.isAir() && s.getFluidState().isEmpty() && !s.is(BlockTags.MINEABLE_WITH_PICKAXE);
     }
 
-    /** Bits of the ground here. */
-    private BlockParticleOption sand(Vec3 at) {
-        BlockState s = boss.level().getBlockState(BlockPos.containing(at.x, at.y - 0.2, at.z));
-        return new BlockParticleOption(ParticleTypes.BLOCK, s.isAir() ? Blocks.SAND.defaultBlockState() : s);
-    }
-
-    /** A ring of flying sand on the ground. */
-    private void mark(ServerLevel level, Vec3 at, double r, int n) {
-        BlockParticleOption sand = sand(at);
-        for (int i = 0; i < n; i++) {
-            double a = i * 2 * Math.PI / n;
-            level.sendParticles(sand, at.x + Math.cos(a) * r, at.y + 0.1, at.z + Math.sin(a) * r, 2, 0.05, 0.02, 0.05, 0);
-        }
-    }
-
     // ---- the sting ------------------------------------------------------------------------------------------
 
     /** This spot, or as far towards it as its tail goes. */
@@ -135,9 +120,14 @@ final class DunestingMoves {
         return far <= most ? at : new Vec3(boss.getX() + to.x * most / far, at.y, boss.getZ() + to.z * most / far);
     }
 
+    /** Its shadow on the spot, darker the nearer the blow is. */
+    private void target(ServerLevel level, Vec3 at) {
+        ApexShow.lasts(boss, 0, ApexFx.TARGET, ApexShow.ground(level, at), at, ApexMoves.STING_RADIUS, Kind.STING.weight.tell(MoveRules.Tempo.BOSS) + ApexMoves.STING_HANGS);
+    }
+
     private void hangs(ServerLevel level) {
         if (++sting < ApexMoves.STING_HANGS) {
-            mark(level, spot, ApexMoves.STING_RADIUS, 12);
+            if (sting % 3 == 1) target(level, spot);
             Vec3 to = spot.subtract(boss.position()).multiply(1, 0, 1);
             if (ApexMoves.STING_HANGS - sting <= ApexMoves.STING_LUNGES && to.length() > boss.getBbWidth() / 2 + ApexMoves.STING_NEAR) {
                 to = to.normalize().scale(ApexMoves.STING_LUNGE);
@@ -148,7 +138,7 @@ final class DunestingMoves {
         }
         sting = -1;
         boolean hit = !ApexHits.spot(boss, Kind.STING, spot, ApexMoves.STING_RADIUS).isEmpty();
-        level.sendParticles(sand(spot), spot.x, spot.y + 0.2, spot.z, 40, 0.4, 0.3, 0.4, 0.15);
+        ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(level, spot), spot, ApexMoves.STING_RADIUS, ApexMoves.STING_RADIUS + 1.4);
         level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.TAIL_SLAM.get(), boss.getSoundSource(), 1.2f, 1.3f);
         if (hit) boss.combat().strikeDone();
         else boss.combat().stun(ApexMoves.STUCK_TICKS); // stuck in the ground
@@ -156,12 +146,18 @@ final class DunestingMoves {
 
     // ---- the jaws -------------------------------------------------------------------------------------------
 
+    /** One from each side, and they meet in the middle. */
+    private void jaws(double wide) {
+        for (int s = -1; s <= 1; s += 2) ApexShow.slash(boss, ApexFx.SLASH, Dye.STEEL, MoveRules.shape(Kind.CLAMP).reach(), 85 * s, 4 * s, 8 * s, 0.4, wide);
+    }
+
     private void clamps() {
         LivingEntity t = boss.combat().aim();
         if (t != null && untilClamp > MoveRules.AIM_LOCK_HEAVY) boss.combat().aimAgain(t, ApexMoves.CLAMP_TURN / (ApexMoves.CLAMP_GAP_TICKS - MoveRules.AIM_LOCK_HEAVY));
         if (untilClamp == MoveRules.AIM_LOCK_HEAVY) boss.combat().glint();
         if (--untilClamp > 0) return;
         boss.partMoves().area(Kind.CLAMP, e -> false, ApexMoves.CLAMP_HARDER);
+        jaws(1.2);
         boss.playSound(PrimordiaSounds.CRUNCH.get(), 1.3f, 0.7f);
         if (boss.combat().parried()) boss.combat().stun(ApexMoves.JAMMED_TICKS); // its jaws are jammed open
         else boss.combat().strikeDone();
@@ -172,7 +168,7 @@ final class DunestingMoves {
     private void hide(boolean on) {
         hidden = on;
         boss.setInvisible(on);
-        if (boss.level() instanceof ServerLevel level) level.sendParticles(sand(boss.position()), boss.getX(), boss.getY() + 0.3, boss.getZ(), 60, 1, 0.3, 1, 0.2);
+        ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + 2);
     }
 
     private void swims(ServerLevel level) {
@@ -194,14 +190,15 @@ final class DunestingMoves {
                 boss.setDeltaMovement(step.x, boss.getDeltaMovement().y, step.z);
                 boss.hasImpulse = true;
                 boss.hurtMarked = true;
-                level.sendParticles(sand(boss.position()), boss.getX(), boss.getY() + 0.1, boss.getZ(), 12, 0.5, 0.1, 0.5, 0.05);
+                if (swim % 2 == 0) ApexShow.lasts(boss, 2, ApexFx.MOUND, ApexShow.ground(boss), boss.position(), boss.getBbWidth() * 0.45);
+                if (swim % 4 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 0.8);
                 if (swim % 5 == 0) boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 0.7f, 0.5f);
                 return;
             }
         }
         // Whoever stands over it sees the ground shake before it comes up.
         still();
-        mark(level, boss.position(), boss.getBbWidth() / 2 + MoveRules.shape(Kind.SAND_SWIM).reach(), 18);
+        if (stopped % 3 == 0) ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + MoveRules.shape(Kind.SAND_SWIM).reach(), 0, 0, 0);
         if (++stopped < ApexMoves.SWIM_WAITS) return;
         swim = -1;
         hide(false);
@@ -216,12 +213,8 @@ final class DunestingMoves {
 
     private void slides(ServerLevel level) {
         still();
-        double r = boss.getBbWidth() / 2 + ApexMoves.SINK_REACH, turn = sink * 0.12;
-        for (int i = 0; i < 14; i++) { // the sand runs inwards
-            double a = turn + i * Math.PI / 7, far = r * (1 - ((sink + 5 * i) % 20) / 20.0);
-            Vec3 p = new Vec3(boss.getX() + Math.cos(a) * far, boss.getY(), boss.getZ() + Math.sin(a) * far);
-            level.sendParticles(sand(p), p.x, p.y + 0.1, p.z, 2, 0.15, 0.02, 0.15, 0);
-        }
+        double r = boss.getBbWidth() / 2 + ApexMoves.SINK_REACH;
+        if (sink % 3 == 0) ApexShow.lasts(boss, 3, ApexFx.VORTEX, ApexShow.ground(boss), boss.position(), r);
         if (sink++ % ApexMoves.SINK_EVERY_TICKS == 0) {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(ApexMoves.SINK_REACH, 1, ApexMoves.SINK_REACH), boss.partMoves()::isFoe)) {
                 Vec3 to = boss.position().subtract(e.position()).multiply(1, 0, 1);

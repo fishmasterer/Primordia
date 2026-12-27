@@ -203,7 +203,7 @@ public final class AfterBattle {
     /** Nobody chooses: the best that can be carried. */
     private static void settle(MinecraftServer server, Won w) {
         give(server, w, w.spoils.best(w.carried));
-        ServerPlayer p = server.getPlayerList().getPlayer(w.leader);
+        ServerPlayer p = Armies.get(server, w.party).map(x -> Armies.player(server, x)).orElse(null); // a captain's player hears of it
         if (p != null && w.shown.numbers().money() > 0) Notify.event(p, "town", "civ.loot.found", Money.text(w.shown.numbers().money()), w.spoils.food(w.spoils.best(w.carried).food()));
         int held = w.caught.held().stream().mapToInt(i -> i).sum();
         if (p != null && held > 0) Notify.event(p, "town", "civ.captives.taken", held);

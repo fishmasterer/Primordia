@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "full=true": {
+      "model": "primordia:block/shell_bed"
+    },
+    "full=false": {
+      "model": "primordia:block/shell_bed_open"
+    }
+  }
+}

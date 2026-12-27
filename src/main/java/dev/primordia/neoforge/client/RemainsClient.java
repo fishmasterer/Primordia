@@ -30,19 +30,27 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 public final class RemainsClient {
     private RemainsClient() {}
 
-    /** Greyed copies of designs, by key, so each body's look is built once. */
+    /** How many steps the colour goes out of an apex in. */
+    static final int STEPS = 4;
+    /** Greyed copies of designs, by key and step, so each body's look is built once. */
     private static final Long2ObjectOpenHashMap<Genome> GREY = new Long2ObjectOpenHashMap<>();
 
-    static Genome grey(long key, Genome g) {
+    static Genome grey(long key, Genome g) { return grey(key, g, STEPS); }
+
+    /** With its colour so many of the {@link #STEPS} gone. */
+    static Genome grey(long design, Genome g, int step) {
+        long key = design * STEPS + step - 1;
         Genome cached = GREY.get(key);
         if (cached != null) return cached;
         Paint p = g.paint();
         Genome out = new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(),
-                new Paint(fade(p.base()), fade(p.accent()), fade(p.detail()), p.pattern()), g.generation(), g.dnaSpent(), g.build());
+                new Paint(fade(p.base(), step), fade(p.accent(), step), fade(p.detail(), step), p.pattern()), g.generation(), g.dnaSpent(), g.build());
         if (GREY.size() > 64) GREY.clear();
         GREY.put(key, out);
         return out;
     }
+
+    private static int fade(int rgb, int step) { return net.minecraft.util.FastColor.ARGB32.lerp((float) step / STEPS, 0xFF000000 | rgb, 0xFF000000 | fade(rgb)) & 0xFFFFFF; }
 
     /** Mostly grey with a hint of the living colour, a little darker. */
     static int fade(int rgb) {
@@ -55,7 +63,11 @@ public final class RemainsClient {
     }
 
     public static final class Renderer extends EntityRenderer<RemainsEntity> {
-        private static final CreatureRig.Motion STILL = new CreatureRig.Motion(0, 0, 0, 0);
+        /** As the fall of this body left it. */
+        private static CreatureRig.Motion lying(RemainsEntity e, Genome g) {
+            var pose = dev.primordia.core.anim.DeathMotion.lying(e.apex() ? dev.primordia.core.look.ApexLook.of(g) : null, e.apex());
+            return new CreatureRig.Motion(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, dev.primordia.core.anim.Life.NONE.fighting(pose, null));
+        }
 
         public Renderer(EntityRendererProvider.Context ctx) {
             super(ctx);
@@ -71,7 +83,7 @@ public final class RemainsClient {
             Genome grey = grey(key, g);
             CreatureRig rig = dev.primordia.neoforge.species.ClientGenomes.rig(key, g);
             // Remains never move, so the mesh is built once per detail tier and kept on the entity.
-            CreatureRenderer.renderBody(e, grey, rig, null, e.meshCache(), true, STILL, 0, 0, e.getYRot(), true, e.bodyScale(),
+            CreatureRenderer.renderBody(e, grey, rig, null, e.meshCache(), true, lying(e, g), 0, 0, e.getYRot(), false, e.bodyScale(),
                     e.getX(), e.getY(), e.getZ(), entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                     pose, buffers, light, OverlayTexture.NO_OVERLAY);
         }

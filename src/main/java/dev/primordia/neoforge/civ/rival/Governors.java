@@ -156,7 +156,7 @@ public final class Governors {
             long left = h.since() + dev.primordia.core.civ.rival.RivalCityRules.UNREST_DAYS - online;
             return "Unrest " + left + "d: post 2 guards";
         }
-        if (h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED && s.loyalty() < dev.primordia.core.civ.rival.RivalCityRules.REBEL_BELOW + 10)
+        if (h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED && s.loyalty() < dev.primordia.core.civ.rival.RivalCityRules.RESTLESS + 1)
             return "Near rebellion";
         return CityRequests.note(server, c, t).orElse("");
     }
