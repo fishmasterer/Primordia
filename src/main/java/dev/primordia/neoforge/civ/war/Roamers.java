@@ -938,7 +938,7 @@ public final class Roamers {
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
-        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r));
+        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r), Civilizations.look(r.city()));
         Shown made = new Shown(bearer);
         for (int i = 0; i < Math.min(COLUMN, Math.min(number - 1, Math.max(stacks.size(), 2))); i++) {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
