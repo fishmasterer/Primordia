@@ -153,6 +153,9 @@ public final class PartyScreen extends Screen {
         int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
         if (garrison()) {
             int most = call();
+            FocusCard leader = new FocusCard(new Tidepool.Rect(left.x(), left.y() + HEADS, Math.min(92, left.w() - most - 3), HEROES - 2), Component.translatable("primordia.ui.party.leader.next"), () -> send(Action.LEADER));
+            leader.active = view.commands() && !draft.changed();
+            addRenderableWidget(leader);
             var call = addRenderableWidget(TidepoolButton.of(Component.translatable(most < CALL ? "primordia.ui.party.call_up.short" : "primordia.ui.party.call_up"), b -> send(Action.CALL_UP), left.right() - most, left.y() + HEADS + 3, most, 15).theme(T));
             call.active = view.commands() && !draft.changed() && view.numbers().able() > 0 && view.garrison().size() < view.numbers().garrisonMost();
             hoverButton(call.getX(), call.getY(), most, 15, () -> List.of(Tidepool.tr("party.call_up"), Tidepool.tr("party.call_up.does", view.town()), Tidepool.tr("party.call_up.able", view.numbers().able())));
@@ -458,6 +461,7 @@ public final class PartyScreen extends Screen {
         int y = c.y() + HEADS, all = c.w() - (mine || !garrison() ? 0 : call() + 3);
         if (who.isEmpty()) {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("party.no_leader"), all), c.x() + 2, y + 7, T.muted(), false);
+            hovers.add(new Hover(new Tidepool.Rect(c.x(), y, Math.min(92, all), HEROES - 2), () -> List.of(Tidepool.tr("party.no_leader"), Tidepool.tr("party.leader.next"))));
             return;
         }
         int n = Math.min(who.size(), Math.max(1, all / 23)), w = Math.min(92, (all + 2) / n - 2);
@@ -466,7 +470,7 @@ public final class PartyScreen extends Screen {
             Tidepool.Rect r = new Tidepool.Rect(c.x() + i * (w + 2), y, w, HEROES - 2);
             String does = !mine ? "party.hero.drills" : h.pips() == 0 ? "party.hero.you" : "party.hero.with";
             PartyKit.hero(g, font, r, h.name(), Tidepool.tr(does + ".short"), h.body(), view.numbers().colour());
-            hovers.add(new Hover(r, () -> List.of(h.name(), Tidepool.tr(does), Tidepool.tr("party.hero.never"))));
+            hovers.add(new Hover(r, () -> List.of(h.name(), Tidepool.tr(does), Tidepool.tr(mine ? "party.hero.never" : "party.leader.next"))));
         }
     }
 

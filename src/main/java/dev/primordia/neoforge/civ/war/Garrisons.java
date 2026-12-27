@@ -616,6 +616,18 @@ public final class Garrisons {
         LANDS.get().put(town, land);
     }
 
+    /** For the Test menu: a garrison of a dozen of the town's own species, some of them ready for an upgrade. */
+    public static void forTestsFill(MinecraftServer server, Town t) {
+        Genome body = TribeSavedData.get(server).get(t.id()).map(x -> x.copy().body()).orElse(null);
+        Troop first = body == null ? null : fit(body, land(server, t)).first().orElse(null);
+        if (first == null) return;
+        look(server, body);
+        Claimant home = new Claimant(Claimant.SETTLEMENT, t.id());
+        Roster r = new Roster(List.of(Squad.levies(UUID.randomUUID(), 8, body.id(), home).withTroop(first).withXp(4 * Squad.Rank.LEVY.lesson())));
+        for (Troop next : first.next()) r = r.with(Squad.levies(UUID.randomUUID(), 2, body.id(), home).withTroop(next));
+        forTestsPut(server, t.id(), r);
+    }
+
     public static void forTestsPut(MinecraftServer server, UUID town, Roster r) {
         change(server, town, x -> r);
     }

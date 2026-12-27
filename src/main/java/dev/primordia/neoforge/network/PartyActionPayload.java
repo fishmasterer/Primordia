@@ -20,8 +20,8 @@ import java.util.List;
  * The server does it all over again by its own rules.
  */
 public record PartyActionPayload(Action action, List<Step> steps) implements CustomPacketPayload {
-    /** Ask for the screen, settle the steps, call one of the town up, or tell the whole party what to do. */
-    public enum Action { ASK, DONE, CALL_UP, MARCH, CAMP, HOME }
+    /** Ask for the screen, settle the steps, take one of the town into the garrison, let the next companion lead it, or tell the whole party what to do. */
+    public enum Action { ASK, DONE, CALL_UP, LEADER, MARCH, CAMP, HOME }
 
     public static final Type<PartyActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "party_action"));
     public static final StreamCodec<FriendlyByteBuf, PartyActionPayload> STREAM_CODEC = StreamCodec.of(PartyActionPayload::write, PartyActionPayload::read);

@@ -54,6 +54,7 @@ public final class PartyOrders {
             case CALL_UP -> {
                 if (t.isPresent() && dev.primordia.neoforge.civ.Roles.check(p, t.get(), TownRoles.Act.WAR_BANNER)) Garrisons.call(p, t.get(), null);
             }
+            case LEADER -> t.ifPresent(town -> nextLeader(p, town));
             case MARCH -> Armies.order(p, Party.State.MARCH);
             case CAMP -> Armies.order(p, Party.State.CAMP);
             case HOME -> Armies.order(p, Party.State.HOME);
@@ -112,6 +113,19 @@ public final class PartyOrders {
     }
 
     /** What the Party screen shows {@code p}. */
+    /** The next befriended creature in the town who can lead the garrison does, and after the last of them nobody. */
+    private static void nextLeader(ServerPlayer p, Town t) {
+        List<UUID> can = leaders(p.server, t);
+        int at = Garrisons.leader(p.server, t.id()).map(can::indexOf).orElse(-1);
+        if (can.isEmpty()) Notify.bar(p, Notify.Tone.NOTE, "civ.garrison.no_leader");
+        else TribeRoles.setLeader(p, t.id(), Garrisons.group(t.id()), at + 1 < can.size() ? can.get(at + 1) : null);
+    }
+
+    private static List<UUID> leaders(MinecraftServer server, Town t) {
+        return TribeSavedData.get(server).get(t.id()).map(tribe -> tribe.members().stream().filter(m -> !m.kin()).map(m -> m.id())
+                .filter(id -> dev.primordia.neoforge.civ.Crews.mayLead(server, tribe, Roles.GUARD, id)).toList()).orElse(List.of());
+    }
+
     public static PartyPayload view(ServerPlayer p, Town t, boolean open) {
         MinecraftServer server = p.server;
         Garrisons.Garrison g = Garrisons.of(server, t.id());

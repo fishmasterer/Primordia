@@ -281,6 +281,14 @@ public final class Armies {
     public static void register() {
         WorldClock.every(PartyRules.STEP, Armies::tick);
         WorldClock.every(10, server -> List.copyOf(BEARERS.get().values()).forEach(Bearer::walk));
+        // Anyone of a player's own column opens the Party screen, as talking to one's troops does.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getTarget() instanceof CreatureEntity c)
+                    || of(p).isEmpty() || !walksFor(c).equals(of(p).map(Party::id))) return;
+            PartyOrders.open(p);
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        });
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
             if (madeHere(c) && !MADE.get().contains(c.getUUID())) e.setCanceled(true); // a stray that was saved after all

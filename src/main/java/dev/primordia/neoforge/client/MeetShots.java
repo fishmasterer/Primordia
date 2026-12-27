@@ -58,10 +58,8 @@ final class MeetShots {
                 say(p, "on arrival");
                 CivShotsWorld.look(p, 0, 0, 3, 0, 1, 0);
             });
-            case 60 -> server(mc, CivShotsWorld::openHall);
-            case 80 -> press(mc, "People");
-            case 95 -> press(mc, "Army");
-            case 110 -> DevShots.shot(mc, "meet-1-army-page");
+            case 60 -> PartyScreen.ask();
+            case 110 -> DevShots.shot(mc, "meet-1-party");
             case 115 -> mc.setScreen(null);
             case 120 -> server(mc, p -> {
                 // One squad stays: with fewer than sixteen in all they fight where they stand.
