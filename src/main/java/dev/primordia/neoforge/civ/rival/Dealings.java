@@ -246,6 +246,7 @@ public final class Dealings {
         int meter = Relations.get(server, Side.town(t.id()), Side.city(on.id())).meter();
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, on.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "you set a city against it");
         Offers.fought(server, on.id(), t);
+        TradeAgreements.attacked(server, on.id(), t.id());
     }
 
     // ---- a pact -------------------------------------------------------------------------------------------------
@@ -310,6 +311,7 @@ public final class Dealings {
         RivalCityData.get(server).put(standing(server, c.id(), t.id()).withTreaty(true).logged(day, 0, "a pact against " + on.name(), true));
         Money.earnFund(server, t.id(), pays, MoneyRules.PACT);
         declared(server, on, t);
+        TradeAgreements.war(server, TradeAgreements.land(server, c.id()), TradeAgreements.land(server, on.id()));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
         if (pays > 0) news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", Civilizations.label(server, c), Civilizations.label(server, on), Money.text(pays));
         else news(p, t, Notify.Tone.NEWS, "civ.dealings.pact_bargained", Civilizations.label(server, c), Civilizations.label(server, on));
@@ -338,9 +340,14 @@ public final class Dealings {
         RivalCities.addRelation(server, city, town, RivalCityRules.BROKE_TREATY, "a broken deal");
     }
 
+    public static void forTestsAttacked(MinecraftServer server, UUID city, UUID town) {
+        attacked(server, city, town);
+    }
+
     /** The town attacked the city: a treaty with it is broken by that, and it is the ruler who made it that remembers. */
     static void attacked(MinecraftServer server, UUID city, UUID town) {
         TownSavedData.get(server).get(town).ifPresent(t -> Offers.fought(server, city, t));
+        TradeAgreements.attacked(server, city, town);
         if (treaty(server, city, town)) broke(server, Civilizations.seat(server, city), town);
     }
 
@@ -672,6 +679,7 @@ public final class Dealings {
         if (sum > 0) out.add(c.name() + " demands " + Money.text(sum).getString() + " of " + t.name() + ". Days left to answer: " + get(server, c.id(), t.id(), CityDealings.DEMAND_LEFT) + ".");
         pact(server, c.id(), t.id()).ifPresentOrElse(o -> out.add("It stands with " + t.name() + " against " + Civilizations.label(server, o) + "."),
                 () -> { if (treaty(server, c.id(), t.id())) out.add("A treaty stands between " + c.name() + " and " + t.name() + "."); });
+        TradeAgreements.line(server, c, t).ifPresent(out::add);
         Offers.line(server, c, t).ifPresent(out::add);
         out.addAll(Demands.lines(server, c, t));
         if (hired(server, c.id(), t.id())) out.add("It raids for " + t.name() + " at dawn.");

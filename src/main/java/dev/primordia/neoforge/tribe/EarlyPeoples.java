@@ -144,6 +144,11 @@ public final class EarlyPeoples {
 
     /** A free tribe of a wild species native to the land at {@code s}, one not in {@code taken} if the land has another. */
     private static RivalTribe create(ServerLevel level, long seed, RivalRules.Spot s, int size, Set<UUID> taken) {
+        return create(level, seed, s, size, taken, null);
+    }
+
+    /** @param name what it is called, or null for its species' name */
+    static RivalTribe create(ServerLevel level, long seed, RivalRules.Spot s, int size, Set<UUID> taken, @org.jetbrains.annotations.Nullable String name) {
         Holder<Biome> biome = level.getUncachedNoiseBiome(s.x() >> 2, level.getSeaLevel() >> 2, s.z() >> 2);
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
         Genome body = null;
@@ -153,7 +158,7 @@ public final class EarlyPeoples {
         }
         taken.add(body.id());
         SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
-        return RivalTribe.free(new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x7A1BE5L), body.name() + " Tribe", seed, body.id(),
+        return RivalTribe.free(new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x7A1BE5L), name != null ? name : body.name() + " Tribe", seed, body.id(),
                 Diet.of(body, PartDataLoader.INSTANCE), body.paint().base(),
                 new Tribe.Totem(level.dimension().location().toString(), s.x(), RivalTribe.UNPLACED, s.z()), size);
     }
@@ -224,7 +229,7 @@ public final class EarlyPeoples {
 
     /** The nearest free tribe that is a neighbour of this tribe's Totem, to be its next rival. */
     static Optional<RivalTribe> neighbour(MinecraftServer server, Tribe t) {
-        return RivalSavedData.get(server).free().stream()
+        return Villages.onTheirOwn(server).stream()
                 .filter(r -> r.camp().dim().equals(t.totem().dim()) && EarlyPeoplesRules.neighbour(Rivals.config(), distance(r, t)))
                 .min(Comparator.comparingDouble(r -> distance(r, t)));
     }

@@ -91,6 +91,9 @@ public final class CivTests {
 
     /** The setups by the id of their guide in {@code core.debug.TestGuides}. Empty for an id that has none here. */
     public static Optional<String> setUp(ServerPlayer p, String id) {
+        // Every setup begins with empty roads and no war between rivals: a lord left at war by the setup before raids a city this one needs.
+        dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        dev.primordia.neoforge.civ.war.RealmWars.forTestsPeaceAll(p.server);
         try {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
@@ -109,6 +112,7 @@ public final class CivTests {
                 case "crowds" -> crowds(p);
                 case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
+                case "trade_agreement" -> tradeAgreement(p);
                 case "own_caravan" -> {
                     String at = cityPrices(p);
                     String made = dev.primordia.neoforge.civ.hero.HeroTools.make(p);
@@ -123,7 +127,9 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges" -> wars(p);
+                case "leaders" -> lords(p);
                 case "caravans" -> caravans(p);
+                case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
@@ -838,6 +844,22 @@ public final class CivTests {
         return "You are in " + c.name() + " with " + (orders.isEmpty() ? "2 won weapons" : "3 won weapons, one of which the city ordered,") + " and 4 crates of " + new ItemStack(want).getHoverName().getString();
     }
 
+    /** By the bell of a capital that makes a trade agreement when it is asked. */
+    private static String tradeAgreement(ServerPlayer p) {
+        String at = bargain(p);
+        MinecraftServer server = p.server;
+        Town t = anyTown(p);
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = data.all().stream().filter(x -> x.dim().equals(t.hall().dim()) && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty()).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
+        dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
+        // As rich as the town, which is what a ruler looks at most.
+        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id())) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
+        relation(server, t, c, 80);
+        Optional<String> no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
+        if (no.isPresent()) throw new Refused(no.get() + " Try Start as a new player");
+        return at;
+    }
+
     private static String bargain(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = anyTown(p);
@@ -945,6 +967,19 @@ public final class CivTests {
                 .orElseThrow(() -> new Refused("no city here has a caravan to send out. Try Start as a new player"));
     }
 
+    /** A tribe of the nearest rival city settles before the player. */
+    private static String cityTribes(ServerPlayer p) {
+        lords(p);
+        dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        String dim = p.level().dimension().location().toString();
+        RivalCity c = RivalCityData.get(p.server).all().stream().filter(x -> x.dim().equals(dim))
+                .min(java.util.Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ())))
+                .orElseThrow(() -> new Refused("no rival city is here. Try Start as a new player"));
+        var ahead = p.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(40));
+        var r = dev.primordia.neoforge.tribe.Villages.forTests(p.serverLevel(), c, net.minecraft.core.BlockPos.containing(ahead));
+        return "the " + r.name() + " of " + c.name() + " settle about 40 blocks ahead. Give them a few seconds to build";
+    }
+
     /** {@code test roam}: a lord of the nearest city, its caravan, or robbers by its road, a few steps before the player. */
     public static String roam(ServerPlayer p, String what) {
         if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
@@ -961,6 +996,13 @@ public final class CivTests {
             else dev.primordia.neoforge.civ.war.RealmWars.forTestsPeace(server, two[0].id(), two[1].id());
             return two[0].name() + "'s side " + (begin ? "is at war with " : "has made peace with ") + two[1].name() + "'s";
         }
+        if (what.equals("fall")) {
+            var lord = dev.primordia.neoforge.civ.war.Roamers.all(server).stream().filter(dev.primordia.core.civ.roam.Roamer::lord).min(Comparator.comparingDouble(o -> o.from(p.getX(), p.getZ()))).orElse(null);
+            if (lord == null) return NO + "no lord is on the roads. Press Lord here first";
+            String was = dev.primordia.neoforge.civ.war.Leaders.name(server, lord.city());
+            return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
+                    .orElse(NO + "that city has no leader");
+        }
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
                 + (what.equals("storm") ? "no lord besieges the nearest city. Press Besiege it first" : "the nearest city can't be besieged: its side is at war with nobody, or it is that side's last"));
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
@@ -969,7 +1011,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall");
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;

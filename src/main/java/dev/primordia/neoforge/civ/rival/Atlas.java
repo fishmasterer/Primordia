@@ -163,6 +163,7 @@ public final class Atlas {
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
         List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>();
         List<OpenAtlasPayload.TribeMark> strangers = tribes(server, t, p.getUUID(), dim, tribes, points);
+        villages(server, t, dim, tribes);
         List<OpenAtlasPayload.Wreck> wrecks = dev.primordia.neoforge.civ.vehicle.Wrecks.marks(p, dim).stream()
                 .map(w -> new OpenAtlasPayload.Wreck(w.pos().getX(), w.pos().getZ(), w.name(), Notify.text("civ.vehicles.wreck.line", w.days()).getString())).toList();
         for (var w : wrecks) points.add(new int[]{w.x(), w.z()});
@@ -261,6 +262,20 @@ public final class Atlas {
             }
         }
         return strangers;
+    }
+
+    /** The tribes of each city the town has met or holds. They stand round it, so they never stretch the map. */
+    private static void villages(net.minecraft.server.MinecraftServer server, Town t, String dim, List<OpenAtlasPayload.TribeMark> out) {
+        RivalCityData data = RivalCityData.get(server);
+        for (UUID id : data.atlas(t.id())) {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || !c.dim().equals(dim) || data.existing(id, t.id()).filter(s -> s.met() || s.holds()).isEmpty()) continue;
+            for (dev.primordia.core.tribe.RivalTribe r : dev.primordia.neoforge.tribe.Villages.of(server, id)) {
+                if (dev.primordia.neoforge.tribe.Rivals.landless(r)) continue;
+                String gives = dev.primordia.neoforge.tribe.Villages.gives(server, r) ? dev.primordia.neoforge.tribe.Villages.good(server, r.id()).map(RivalCityWorld::itemName).orElse("").toLowerCase(java.util.Locale.ROOT) : "";
+                out.add(new OpenAtlasPayload.TribeMark(r.name(), r.camp().x(), r.camp().z(), c.colour() & 0xFFFFFF, AtlasView.TRIBE_VILLAGE, AtlasView.villageLine(c.name(), r.members() + 1, gives)));
+            }
+        }
     }
 
     /** Open routes first, then the rest, each by name. */

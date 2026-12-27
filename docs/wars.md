@@ -39,6 +39,9 @@ until that truce is over, so that there are quiet days. Without the second, some
 Over 400 made-up worlds of 3, 2 and 2 cities: 1 war has begun by day 10 and 3 by day 30, of which 2.45 are over by then, never more
 than one at a time (`WarTests.dawns`).
 
+A land with a **trade agreement** (`docs/trade-agreements.md`) is a poorer prize: what there is to win from it counts 0.7. The war ends the
+agreement, and the side attacked dislikes the other by 50 more for 84 days.
+
 ## A war
 
 A war keeps what each side has lost: troops fallen, cities taken, raids.
@@ -80,4 +83,5 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 
 ## Trying it
 
+Every Test menu setup begins with empty roads and no wars, so that one setup's war can't spoil the next.
 Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`. "Rival lords besiege a city": `test roam siege`, `test roam storm`.
