@@ -130,7 +130,7 @@ public final class RideOutside {
         float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd();
         RenderSystem.setShaderFogStart(Land.HAZE);
         RenderSystem.setShaderFogEnd(Land.END);
-        if (ground) FarLand.draw(level, view, RenderSystem.getProjectionMatrix(), eye, partial);
+        if (ground) FarLand.draw(level, view, RenderSystem.getProjectionMatrix(), eye, partial, null);
         if (!others.isEmpty() || hulls.get(own) != null) ships(view, eye, at, partial, deep ? LightTexture.FULL_BRIGHT : LightTexture.pack(0, 15));
         RenderSystem.setShaderFogStart(start);
         RenderSystem.setShaderFogEnd(end);

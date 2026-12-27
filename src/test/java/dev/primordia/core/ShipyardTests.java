@@ -1747,7 +1747,7 @@ public final class ShipyardTests {
         Land.Tile tile = landTile(hills, 63, 5);
         for (int ring = 0; ring < Land.RINGS; ring++) {
             Land.Spot at = new Land.Spot(ring, 0, 0);
-            int wide = LandShape.wide(ring), n = Land.SIDE * LandShape.SPLIT;
+            int wide = LandShape.wide(ring), n = Land.SIDE * LandShape.split(ring);
             int[] top = new int[n * n], covered = new int[n * n];
             int[] faces = {0, 0, 0};
             java.util.Map<LandShape.Way, java.util.BitSet> walls = new java.util.EnumMap<>(LandShape.Way.class);
@@ -1774,6 +1774,9 @@ public final class ShipyardTests {
             check("ring " + ring + ": every column has one top", Arrays.stream(covered).allMatch(c -> c == 1));
             check("ring " + ring + ": trees stand on it", faces[2] > 20);
             check("ring " + ring + ": far fewer faces than columns have: " + faces[0], faces[0] < n * n * 1.6);
+            int shore = 0;
+            for (int n1 = 0; n1 < top.length; n1++) if (top[n1] < 63) shore++;
+            check("ring " + ring + ": no ground lies below the sea's level beside it: " + shore, shore == 0);
             int holes = 0;
             for (int k = 0; k < n; k++) for (int i = 1; i < n; i++) {
                 int a = top[k * n + i - 1], b = top[k * n + i];

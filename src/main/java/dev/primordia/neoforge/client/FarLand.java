@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
@@ -75,16 +76,27 @@ public final class FarLand {
     private static final int AT_ONCE = 4, A_FRAME = 2;
     /** How far off, in blocks, about two thirds of the land's colour is lost in the haze. */
     private static final float THICK = 1300;
-    /** How much of the sun water gives back, as its bed shows through it close by. */
-    private static final float WATER = 0.8f;
+    /** How much lighter water is than its picture, as its bed shows through it close by. */
+    private static final float WATER = 1.1f;
+    /** Blocks that the land reaches in under real ones, so that no gap shows where one stands a little higher than the other. */
+    private static final int LAP = 6;
     /** Added to where a block's picture lies if its top may be turned any way. */
     private static final int TURNS = 16384;
 
-    /** A tile laid out, with the lowest and highest thing in it. */
-    private record Laid(@Nullable ByteBufferBuilder room, @Nullable MeshData mesh, float low, float high) {
+    /** A tile's faces lie in five heaps, those that look up and those to each side, as only some of its sides can be seen from any place. */
+    private static final int HEAPS = 5;
+
+    private static final LandShape.Way[] HEAP_WAYS = {LandShape.Way.UP, LandShape.Way.NORTH, LandShape.Way.SOUTH, LandShape.Way.WEST, LandShape.Way.EAST};
+
+    private static int heap(LandShape.Way way) {
+        return Math.max(0, way.ordinal() - 1);
+    }
+
+    /** A tile laid out, with the lowest and highest thing in it. A heap with nothing in it has no mesh. */
+    private record Laid(ByteBufferBuilder[] rooms, MeshData[] meshes, float low, float high) {
         void close() {
-            if (mesh != null) mesh.close();
-            if (room != null) room.close();
+            for (MeshData m : meshes) if (m != null) m.close();
+            for (ByteBufferBuilder r : rooms) r.close();
         }
     }
 
@@ -92,21 +104,32 @@ public final class FarLand {
         Land.Tile tile;
         /** Each sample's colour from above. */
         int[] rgb;
-        boolean stale = true, shown, gone;
+        boolean stale = true, shown;
         @Nullable CompletableFuture<Laid> work;
-        @Nullable VertexBuffer buffer;
+        final VertexBuffer[] heaps = new VertexBuffer[HEAPS];
         float low, high;
 
         void close() {
-            gone = true;
             if (work != null) work.thenAccept(l -> { if (l != null) l.close(); });
-            if (buffer != null) buffer.close();
             work = null;
-            buffer = null;
+            for (int i = 0; i < HEAPS; i++) put(i, null);
+        }
+
+        /** Puts a heap on the graphics card in place of what was there. */
+        void put(int heap, @Nullable MeshData mesh) {
+            if (mesh == null) {
+                if (heaps[heap] != null) heaps[heap].close();
+                heaps[heap] = null;
+                return;
+            }
+            if (heaps[heap] == null) heaps[heap] = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            heaps[heap].bind();
+            heaps[heap].upload(mesh); // which closes it
         }
     }
 
-    @Nullable private static ShaderInstance shader;
+    /** What fills whole faces, and what has holes in it. */
+    @Nullable private static ShaderInstance whole, cuts;
     private static final Map<Land.Spot, Patch> land = new HashMap<>();
     @Nullable private static ResourceLocation over;
     /** A block's picture as it lay in the atlas when the tiles were laid out. After a resource pack change it lies elsewhere. */
@@ -114,7 +137,8 @@ public final class FarLand {
 
     @SubscribeEvent
     public static void shaders(RegisterShadersEvent e) throws IOException {
-        e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "far_land"), FORMAT), s -> shader = s);
+        e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "far_land"), FORMAT), s -> whole = s);
+        e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "far_land_cuts"), FORMAT), s -> cuts = s);
     }
 
     // ---- what is known ----------------------------------------------------------------------------------------
@@ -249,6 +273,8 @@ public final class FarLand {
         out[LandShape.Part.WATER.ordinal()] = up.get(0);
         out[LandShape.Part.LEAVES.ordinal()] = up.get(0);
         out[LandShape.Part.SIDE.ordinal()] = side.get(0);
+        // The sides of far steps are too thin to tell grass from soil, and green on the whole, as grass grows over them.
+        out[LandShape.Part.FAR_SIDE.ordinal()] = side.size() > 1 && !snowy ? new Skin(up.get(0).u, up.get(0).v, times(up.get(0).rgb, 0.95f, 0.88f, 0.9f)) : side.get(0);
         out[LandShape.Part.UNDER.ordinal()] = out[LandShape.Part.TRUNK.ordinal()] = skins(tints, under, Direction.NORTH, pos).get(0);
         out[LandShape.Part.DEEP.ordinal()] = skins(tints, deep, Direction.NORTH, pos).get(0);
         return new Skins(out, side.size() > 1 ? side.get(1) : null);
@@ -319,19 +345,9 @@ public final class FarLand {
         Laid laid = p.work.join();
         p.work = null;
         if (laid == null) return;
-        try {
-            if (laid.mesh == null) {
-                if (p.buffer != null) p.buffer.close();
-                p.buffer = null;
-            } else {
-                if (p.buffer == null) p.buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                p.buffer.bind();
-                p.buffer.upload(laid.mesh); // which closes it
-                VertexBuffer.unbind();
-            }
-        } finally {
-            laid.room.close();
-        }
+        for (int i = 0; i < HEAPS; i++) p.put(i, laid.meshes[i]);
+        VertexBuffer.unbind();
+        for (ByteBufferBuilder r : laid.rooms) r.close();
         p.low = laid.low;
         p.high = laid.high;
         if (!p.shown) {
@@ -342,21 +358,25 @@ public final class FarLand {
 
     /** Lays a tile out. Not on the game's own thread. */
     private static Laid lay(Land.Spot at, Land.Tile tile, List<Skins> skins, boolean[] gone) {
-        ByteBufferBuilder room = new ByteBufferBuilder(1 << 18);
+        ByteBufferBuilder[] rooms = new ByteBufferBuilder[HEAPS];
+        for (int i = 0; i < HEAPS; i++) rooms[i] = new ByteBufferBuilder(1 << 16);
         try {
-            BufferBuilder b = new BufferBuilder(room, VertexFormat.Mode.QUADS, FORMAT);
+            BufferBuilder[] b = new BufferBuilder[HEAPS];
+            for (int i = 0; i < HEAPS; i++) b[i] = new BufferBuilder(rooms[i], VertexFormat.Mode.QUADS, FORMAT);
             float[] reach = {Float.MAX_VALUE, -Float.MAX_VALUE};
             LandShape.of(at, tile, (i, k) -> gone[k * Land.SIDE + i] ? 1 : 0, (way, part, look, x0, y0, z0, x1, y1, z1) -> {
                 reach[0] = Math.min(reach[0], y0);
                 reach[1] = Math.max(reach[1], y1);
                 Skins s = skins.get(look);
                 boolean turns = way == LandShape.Way.UP && part == LandShape.Part.TOP;
-                face(b, way, s.parts[part.ordinal()], 255, turns, x0, y0, z0, x1, y1, z1);
-                if (part == LandShape.Part.SIDE && s.over != null) face(b, way, s.over, 0, false, x0, y0, z0, x1, y1, z1);
+                face(b[heap(way)], way, s.parts[part.ordinal()], 255, turns, x0, y0, z0, x1, y1, z1);
+                if (part == LandShape.Part.SIDE && s.over != null) face(b[heap(way)], way, s.over, 0, false, x0, y0, z0, x1, y1, z1);
             });
-            return new Laid(room, b.build(), reach[0], reach[1]);
+            MeshData[] meshes = new MeshData[HEAPS];
+            for (int i = 0; i < HEAPS; i++) meshes[i] = b[i].build();
+            return new Laid(rooms, meshes, reach[0], reach[1]);
         } catch (RuntimeException e) {
-            room.close();
+            for (ByteBufferBuilder r : rooms) r.close();
             throw e;
         }
     }
@@ -427,27 +447,43 @@ public final class FarLand {
      * Draws the land.
      *
      * @param view turns the world the camera's way, and {@code eye} is where in it the camera is
+     * @param bare a square that is left out as its real blocks are drawn, over this: the lowest and the highest x and z, or null for none
      */
-    static void draw(ClientLevel level, Matrix4f view, Matrix4f projection, Vec3 eye, float partial) {
-        if (shader == null) return;
+    static void draw(ClientLevel level, Matrix4f view, Matrix4f projection, Vec3 eye, float partial, @Nullable BoundingBox bare) {
+        if (whole == null || cuts == null) return;
         work(level, eye);
         Vector3f light = daylight(level, partial);
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
         Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).setFilter(false, true);
         RenderSystem.setShaderColor(light.x, light.y, light.z, 1);
-        shader.safeGetUniform("Haze").set(THICK, Land.END);
-        shader.safeGetUniform("Grain").set((float) known.contents().width());
+        for (ShaderInstance s : new ShaderInstance[]{whole, cuts}) {
+            s.safeGetUniform("Haze").set(THICK, Land.END);
+            s.safeGetUniform("Grain").set((float) known.contents().width());
+        }
+        if (bare == null) cuts.safeGetUniform("Bare").set(0f, 0f, 0f, 0f);
+        else cuts.safeGetUniform("Bare").set((float) (bare.minX() + LAP - eye.x), (float) (bare.minZ() + LAP - eye.z), (float) (bare.maxX() + 1 - LAP - eye.x), (float) (bare.maxZ() + 1 - LAP - eye.z));
         FrustumIntersection seen = new FrustumIntersection(new Matrix4f(projection).mul(view));
-        for (Map.Entry<Land.Spot, Patch> e : land.entrySet()) {
+        RenderSystem.defaultBlendFunc();
+        // The nearest first: they hide much of the rest.
+        for (int ring = 0; ring < Land.RINGS; ring++) for (Map.Entry<Land.Spot, Patch> e : land.entrySet()) {
             Patch p = e.getValue();
-            if (p.buffer == null) continue;
+            if (!p.shown || e.getKey().ring() != ring) continue;
             float x = (float) (e.getKey().x0() - eye.x), y = (float) -eye.y, z = (float) (e.getKey().z0() - eye.z), wide = Land.wide(e.getKey().ring());
             if (!seen.testAab(x - 2, y + p.low, z - 2, x + wide, y + p.high, z + wide)) continue;
-            shader.safeGetUniform("Offset").set(x, y, z);
-            p.buffer.bind();
-            p.buffer.drawWithShader(view, projection, shader);
+            whole.safeGetUniform("Offset").set(x, y, z);
+            cuts.safeGetUniform("Offset").set(x, y, z);
+            for (LandShape.Way way : HEAP_WAYS) {
+                VertexBuffer heap = p.heaps[heap(way)];
+                if (heap == null || switch (way) { case NORTH -> z + wide < 0; case SOUTH -> z > 0; case WEST -> x + wide < 0; case EAST -> x > 0; default -> false; }) continue;
+                heap.bind();
+                boolean over = ring == 0 && way != LandShape.Way.UP; // grass hangs over soil there
+                if (over) RenderSystem.enableBlend();
+                else RenderSystem.disableBlend();
+                heap.drawWithShader(view, projection, over || bare != null && ring == 0 ? cuts : whole);
+            }
         }
         VertexBuffer.unbind();
+        RenderSystem.disableBlend();
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 }

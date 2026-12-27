@@ -4,15 +4,15 @@ import java.util.Arrays;
 import java.util.function.IntBinaryOperator;
 
 /**
- * Makes blocks of a tile of far land again ({@link Land}): flat tops and upright sides, one block high at the least, as the
+ * Makes blocks of a tile of far land again ({@link Land}): flat tops and upright sides, a block high at the least, as the
  * real ground beside it has. Between two samples the ground goes the straight way, in steps. Water lies flat wherever the
  * ground is below it, so a coast follows the land. Neighbours that look the same become one face.
  */
 public final class LandShape {
     private LandShape() {}
 
-    /** The part of a look a face shows: the top block's top or side, the block under it, the one far below, water, or leaves and their trunk. */
-    public enum Part { TOP, SIDE, UNDER, DEEP, WATER, LEAVES, TRUNK }
+    /** The part of a look a face shows: the top block's top or side, that side from far off, the block under it, the one far below, water, or leaves and their trunk. */
+    public enum Part { TOP, SIDE, FAR_SIDE, UNDER, DEEP, WATER, LEAVES, TRUNK }
 
     /** Which way a face looks. */
     public enum Way { UP, DOWN, NORTH, SOUTH, WEST, EAST }
@@ -22,24 +22,39 @@ public final class LandShape {
         void face(Way way, Part part, int look, float x0, float y0, float z0, float x1, float y1, float z1);
     }
 
-    /** Columns along the side of a square between four samples. */
-    public static final int SPLIT = 4;
-    private static final int N = Land.SIDE * SPLIT;
     /** How much lower than a block water stands. */
     public static final float DIP = 1 / 9f;
     /** Blocks of the kind under the top one before the deep kind begins. */
     private static final int SOIL = 3;
     private static final int GONE = Integer.MIN_VALUE;
 
-    /** Blocks along the side of a column. */
-    public static int wide(int ring) {
-        return Land.step(ring) / SPLIT;
+    /** Columns along the side of a square between four samples. The farthest are wide enough with two. */
+    public static int split(int ring) {
+        return ring < Land.RINGS - 1 ? 4 : 2;
     }
 
-    /** The columns of a tile, row by row along x. */
-    static final class Columns {
-        final int[] top = new int[N * N], look = new int[N * N];
-        final boolean[] wet = new boolean[N * N];
+    /** Blocks along the side of a column. */
+    public static int wide(int ring) {
+        return Land.step(ring) / split(ring);
+    }
+
+    /** Blocks between two heights the ground may have. Far off, where a block is a dot, steps are higher, and there are fewer of them. */
+    public static int rise(int ring) {
+        return 1 << ring;
+    }
+
+    /** The columns of a tile, {@code n} along each side, row by row along x. */
+    private static final class Columns {
+        final int n;
+        final int[] top, look;
+        final boolean[] wet;
+
+        Columns(int n) {
+            this.n = n;
+            top = new int[n * n];
+            look = new int[n * n];
+            wet = new boolean[n * n];
+        }
     }
 
     /** @param gone 1 for a square of the tile, by its place in it, that isn't to be drawn: a finer tile lies there */
@@ -48,7 +63,7 @@ public final class LandShape {
         int w = wide(at.ring());
         tops(c, w, out);
         int skirt = Land.step(at.ring()) + 4;
-        for (Way way : new Way[]{Way.NORTH, Way.SOUTH, Way.WEST, Way.EAST}) sides(c, w, way, skirt, out);
+        for (Way way : new Way[]{Way.NORTH, Way.SOUTH, Way.WEST, Way.EAST}) sides(c, w, way, skirt, at.ring() == 0, out);
         trees(at, t, c, w, out);
     }
 
@@ -73,9 +88,9 @@ public final class LandShape {
         return mix(v, mix(u, chance(i, k, 7), chance(i + 1, k, 7)), mix(u, chance(i, k + 1, 7), chance(i + 1, k + 1, 7))) * 2 - 1;
     }
 
-    static Columns columns(Land.Spot at, Land.Tile t, IntBinaryOperator gone) {
-        Columns c = new Columns();
-        int w = wide(at.ring()), step = Land.step(at.ring());
+    private static Columns columns(Land.Spot at, Land.Tile t, IntBinaryOperator gone) {
+        int split = split(at.ring()), size = Land.SIDE * split, w = wide(at.ring()), step = Land.step(at.ring()), rise = rise(at.ring());
+        Columns c = new Columns(size);
         int[] corner = new int[4];
         for (int k = 0; k < Land.SIDE; k++) for (int i = 0; i < Land.SIDE; i++) {
             int first = k * Land.POINTS + i, low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, level = Land.NOTHING;
@@ -94,14 +109,14 @@ public final class LandShape {
                 dry = true;
                 if (t.high()[n] < level) level = Land.NOTHING;
             }
-            for (int b = 0; b < SPLIT; b++) for (int a = 0; a < SPLIT; a++) {
-                int to = (k * SPLIT + b) * N + i * SPLIT + a;
+            for (int b = 0; b < split; b++) for (int a = 0; a < split; a++) {
+                int to = (k * split + b) * size + i * split + a;
                 if (none) {
                     c.top[to] = GONE;
                     continue;
                 }
                 int x = at.x0() + i * step + a * w, z = at.z0() + k * step + b * w;
-                double u = (a + 0.5 - 0.5 / w) / SPLIT, v = (b + 0.5 - 0.5 / w) / SPLIT, y;
+                double u = (a + 0.5 - 0.5 / w) / split, v = (b + 0.5 - 0.5 / w) / split, y;
                 if (at.ring() == 0 && high - low > step * 2) y = t.high()[corner[(v < 0.5 ? 0 : 2) + (u < 0.5 ? 0 : 1)]]; // a wall or a cliff, not a ramp
                 else {
                     y = mix(v, mix(u, t.high()[corner[0]], t.high()[corner[1]]), mix(u, t.high()[corner[2]], t.high()[corner[3]]));
@@ -109,6 +124,8 @@ public final class LandShape {
                 }
                 int ground = (int) Math.floor(y + 0.5);
                 boolean wet = level != Land.NOTHING && (ground < level || !dry);
+                ground = Math.floorDiv(ground + rise / 2, rise) * rise;
+                if (level != Land.NOTHING) ground = Math.max(ground, level); // still a shore
                 // Where two kinds of ground meet, the line between them is ragged.
                 double p = u + chance(x, z, 1) * 0.5 - 0.25, q = v + chance(x, z, 2) * 0.5 - 0.25, near = 9;
                 int look = t.look()[first];
@@ -133,18 +150,19 @@ public final class LandShape {
     }
 
     private static void tops(Columns c, int w, Out out) {
-        boolean[] done = new boolean[N * N];
-        for (int b = 0; b < N; b++) for (int a = 0; a < N; a++) {
-            int n = b * N + a;
+        int size = c.n;
+        boolean[] done = new boolean[size * size];
+        for (int b = 0; b < size; b++) for (int a = 0; a < size; a++) {
+            int n = b * size + a;
             if (done[n] || c.top[n] == GONE) continue;
             int wide = 1, deep = 1;
-            while (a + wide < N && !done[n + wide] && same(c, n, n + wide)) wide++;
+            while (a + wide < size && !done[n + wide] && same(c, n, n + wide)) wide++;
             grow:
-            while (b + deep < N) {
-                for (int i = 0; i < wide; i++) if (done[n + deep * N + i] || !same(c, n, n + deep * N + i)) break grow;
+            while (b + deep < size) {
+                for (int i = 0; i < wide; i++) if (done[n + deep * size + i] || !same(c, n, n + deep * size + i)) break grow;
                 deep++;
             }
-            for (int k = 0; k < deep; k++) Arrays.fill(done, n + k * N, n + k * N + wide, true);
+            for (int k = 0; k < deep; k++) Arrays.fill(done, n + k * size, n + k * size + wide, true);
             float y = c.top[n] - (c.wet[n] ? DIP : 0);
             out.face(Way.UP, c.wet[n] ? Part.WATER : Part.TOP, c.look[n], a * w, y, b * w, (a + wide) * w, y, (b + deep) * w);
         }
@@ -156,20 +174,25 @@ public final class LandShape {
         return c.top[beside] >= c.top[n] ? c.top[n] : c.top[beside] - (c.wet[beside] ? 1 : 0);
     }
 
-    private static void sides(Columns c, int w, Way way, int skirt, Out out) {
+    /** @param close whether a side shows the top block, the kind under it and the deep kind. Far off it is all one but for the deep */
+    private static void sides(Columns c, int w, Way way, int skirt, boolean close, Out out) {
+        int size = c.n;
         boolean along = way == Way.NORTH || way == Way.SOUTH; // along x
-        int next = way == Way.NORTH ? -N : way == Way.SOUTH ? N : way == Way.WEST ? -1 : 1, on = along ? 1 : N;
-        int last = way == Way.NORTH || way == Way.WEST ? 0 : N - 1;
-        for (int row = 0; row < N; row++) for (int i = 0; i < N; ) {
-            int n = along ? row * N + i : i * N + row, from = i;
+        int next = way == Way.NORTH ? -size : way == Way.SOUTH ? size : way == Way.WEST ? -1 : 1, on = along ? 1 : size;
+        int last = way == Way.NORTH || way == Way.WEST ? 0 : size - 1;
+        for (int row = 0; row < size; row++) for (int i = 0; i < size; ) {
+            int n = along ? row * size + i : i * size + row, from = i;
             int foot = c.top[n] == GONE ? 0 : foot(c, n, row == last, n + next, skirt);
             i++;
             if (c.top[n] == GONE || foot >= c.top[n]) continue;
-            for (int m = n + on; i < N && same(c, n, m) && foot(c, m, row == last, m + next, skirt) == foot; m += on) i++;
+            for (int m = n + on; i < size && same(c, n, m) && foot(c, m, row == last, m + next, skirt) == foot; m += on) i++;
             float edge = (last == 0 ? row : row + 1) * w, lo = from * w, hi = i * w;
             int top = c.top[n], look = c.look[n];
             if (c.wet[n]) wall(out, way, Part.WATER, look, edge, lo, hi, foot, top - DIP);
-            else {
+            else if (!close) {
+                wall(out, way, Part.FAR_SIDE, look, edge, lo, hi, Math.max(foot, top - 1 - SOIL), top);
+                if (foot < top - 1 - SOIL) wall(out, way, Part.DEEP, look, edge, lo, hi, foot, top - 1 - SOIL);
+            } else {
                 wall(out, way, Part.SIDE, look, edge, lo, hi, top - 1, top);
                 if (foot < top - 1) wall(out, way, Part.UNDER, look, edge, lo, hi, Math.max(foot, top - 1 - SOIL), top - 1);
                 if (foot < top - 1 - SOIL) wall(out, way, Part.DEEP, look, edge, lo, hi, foot, top - 1 - SOIL);
@@ -190,16 +213,16 @@ public final class LandShape {
      */
     private static void trees(Land.Spot at, Land.Tile t, Columns c, int w, Out out) {
         boolean close = at.ring() == 0;
-        int n = close ? Land.SIDE : N, wide = close ? Land.STEP : w;
+        int split = split(at.ring()), rise = rise(at.ring()), n = close ? Land.SIDE : c.n, wide = close ? Land.STEP : w;
         int[] top = new int[n * n], foot = new int[n * n], leaf = new int[n * n];
         for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) {
-            int to = k * n + i, column = close ? k * SPLIT * N + i * SPLIT : to, x = at.x0() + i * wide, z = at.z0() + k * wide;
+            int to = k * n + i, column = close ? k * split * c.n + i * split : to, x = at.x0() + i * wide, z = at.z0() + k * wide;
             top[to] = GONE;
             if (c.top[column] == GONE || c.wet[column]) continue;
             int from = k * Land.POINTS + i;
             if (!close) {
-                int first = k / SPLIT * Land.POINTS + i / SPLIT;
-                double u = (i % SPLIT + 0.5) / SPLIT, v = (k % SPLIT + 0.5) / SPLIT, share = 0, best = 0;
+                int first = k / split * Land.POINTS + i / split;
+                double u = (i % split + 0.5) / split, v = (k % split + 0.5) / split, share = 0, best = 0;
                 from = first;
                 for (int q = 0; q < 4; q++) {
                     int s = first + (q & 1) + (q >> 1) * Land.POINTS;
@@ -215,22 +238,24 @@ public final class LandShape {
             if (t.tall()[from] == 0) continue;
             int tall = Math.max(3, t.tall()[from] + (int) (chance(x, z, 4) * 3) - 1);
             top[to] = c.top[column] + tall;
+            if (!close) top[to] = Math.floorDiv(top[to] + rise, 2 * rise) * 2 * rise; // so that a wood far off has a roof and not a thousand tops
             foot[to] = c.top[column] + (close ? Math.max(1, tall - 4 - tall / 6) : 1);
             leaf[to] = t.leaf()[from];
         }
         float off = close ? -wide / 2f : 0; // round the sample
+        for (Way way : new Way[]{Way.NORTH, Way.SOUTH, Way.WEST, Way.EAST}) crowns(out, way, n, wide, off, top, foot, leaf);
         for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) {
             int to = k * n + i;
             if (top[to] == GONE) continue;
             float x0 = i * wide + off, z0 = k * wide + off, x1 = x0 + wide, z1 = z0 + wide;
-            out.face(Way.UP, Part.LEAVES, leaf[to], x0, top[to], z0, x1, top[to], z1);
+            if (i == 0 || !roof(top, leaf, to, to - 1)) {
+                int run = 1;
+                while (i + run < n && roof(top, leaf, to, to + run)) run++;
+                out.face(Way.UP, Part.LEAVES, leaf[to], x0, top[to], z0, x0 + run * wide, top[to], z1);
+            }
             if (close) out.face(Way.DOWN, Part.LEAVES, leaf[to], x0, foot[to], z0, x1, foot[to], z1);
-            crown(out, Way.NORTH, leaf[to], z0, x0, x1, foot[to], top[to], k > 0 ? top[to - n] : GONE);
-            crown(out, Way.SOUTH, leaf[to], z1, x0, x1, foot[to], top[to], k < n - 1 ? top[to + n] : GONE);
-            crown(out, Way.WEST, leaf[to], x0, z0, z1, foot[to], top[to], i > 0 ? top[to - 1] : GONE);
-            crown(out, Way.EAST, leaf[to], x1, z0, z1, foot[to], top[to], i < n - 1 ? top[to + 1] : GONE);
             if (!close) continue;
-            float x = i * wide, z = k * wide, low = Math.min(foot[to], c.top[k * SPLIT * N + i * SPLIT]);
+            float x = i * wide, z = k * wide, low = Math.min(foot[to], c.top[k * split * c.n + i * split]);
             wall(out, Way.NORTH, Part.TRUNK, leaf[to], z, x, x + 1, low, foot[to]);
             wall(out, Way.SOUTH, Part.TRUNK, leaf[to], z + 1, x, x + 1, low, foot[to]);
             wall(out, Way.WEST, Part.TRUNK, leaf[to], x, z, z + 1, low, foot[to]);
@@ -238,8 +263,21 @@ public final class LandShape {
         }
     }
 
-    private static void crown(Out out, Way way, int look, float edge, float lo, float hi, int foot, int top, int beside) {
-        int from = beside == GONE ? foot : Math.max(foot, beside);
-        if (from < top) wall(out, way, Part.LEAVES, look, edge, lo, hi, from, top);
+    private static boolean roof(int[] top, int[] leaf, int a, int b) {
+        return top[a] == top[b] && leaf[a] == leaf[b];
+    }
+
+    /** The sides of all crowns that look one way, down to the crown beside them. */
+    private static void crowns(Out out, Way way, int n, int wide, float off, int[] top, int[] foot, int[] leaf) {
+        boolean along = way == Way.NORTH || way == Way.SOUTH;
+        int next = way == Way.NORTH ? -n : way == Way.SOUTH ? n : way == Way.WEST ? -1 : 1, on = along ? 1 : n, last = way == Way.NORTH || way == Way.WEST ? 0 : n - 1;
+        for (int row = 0; row < n; row++) for (int i = 0; i < n; ) {
+            int at = along ? row * n + i : i * n + row, from = i++;
+            if (top[at] == GONE) continue;
+            int low = Math.max(foot[at], row == last ? GONE : top[at + next]);
+            if (low >= top[at]) continue;
+            for (int m = at + on; i < n && roof(top, leaf, at, m) && Math.max(foot[m], row == last ? GONE : top[m + next]) == low; m += on) i++;
+            wall(out, way, Part.LEAVES, leaf[at], (last == 0 ? row : row + 1) * wide + off, from * wide + off, i * wide + off, low, top[at]);
+        }
     }
 }
