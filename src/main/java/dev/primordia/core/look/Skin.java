@@ -27,12 +27,15 @@ public record Skin(float[] uv, boolean glow) {
         f[face * 4 + 3] = (float) (y + h);
     }
 
+    private static final double EDGE = 0.998;
+
     /**
      * Texture coordinates (pixels) for a corner of a face, given the corner's side along each box axis
      * (+1 or -1). Matches the painter in tools/art/make_parts.py.
      */
     public float[] corner(int face, int sx, int sy, int sz) {
-        return at(face, sx, sy, sz);
+        // A hair inside the face's edge: right on it, a stray dot of whatever lies beside it in the atlas shows now and then.
+        return at(face, sx * EDGE, sy * EDGE, sz * EDGE);
     }
 
     /** As {@link #corner}, anywhere on the face: how far along each box axis the point is, from -1 to 1. */
