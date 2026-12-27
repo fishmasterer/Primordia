@@ -255,6 +255,7 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.species.ClientGenomes.clear();
             dev.primordia.neoforge.client.CreatureMeshes.clear();
             dev.primordia.neoforge.client.ui.HudAnim.clear();
+            dev.primordia.neoforge.client.ui.FaceStills.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             ClientNews.clear();
             PoolMeetings.clear();
