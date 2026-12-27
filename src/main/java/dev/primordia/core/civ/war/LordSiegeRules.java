@@ -20,6 +20,8 @@ public final class LordSiegeRules {
     public static final double BEGINS = 2, STAYS = 1.5;
     /** What a city as good as any other is worth to besiege: a little less than defending one's own, 3.5, and more than keeping a road, 3 at the most ({@link dev.primordia.core.civ.roam.RoamRules}). */
     static final double WORTH = 3;
+    /** Going to help a city that is besieged counts this many times what standing at one that is threatened does. */
+    public static final double RELIEF = 6.5 / 3.5;
     /** The city they are on their way to counts this much more, and the one they besiege this much. */
     static final double HEADED = 1.3, THERE = 4;
 

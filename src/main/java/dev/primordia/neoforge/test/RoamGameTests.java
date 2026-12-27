@@ -465,6 +465,12 @@ public final class RoamGameTests {
             int before = LordSieges.on(server, at.b.id()).orElseThrow().work();
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.on(server, at.b.id()).orElseThrow().work() > before && RivalActs.free(server, at.b.id()), "They work on it, and nobody storms with nothing built");
+            Roamer help = Roamers.forTestsLord(server, far.id(), at.b.x() + 150, at.b.z());
+            Roamers.forTestsPut(server, help.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 40, List.of(), far.species(), help.roster().stacks().get(0).home(), 0, 0)))));
+            Roamers.forTestsLook(server);
+            help = at.get(help);
+            helper.assertTrue(help.purpose().same(Goal.DEFEND, at.b.id()), "A lord of its side comes to help: " + help.purpose());
+            Roamers.forTestsForget(server, Set.of(far.id()));
             // Without its lord a camp is gone, and so is one before a city that is no more.
             Roamer there = at.get(lord);
             Roamers.forTestsForget(server, Set.of(at.a.id()));
