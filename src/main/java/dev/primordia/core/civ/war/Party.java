@@ -12,8 +12,9 @@ import java.util.UUID;
  * @param food   what it carries to eat
  * @param hungry dawns in a row it had too little
  * @param spirit what recent fights did to its morale, above 0 for wins and below for losses; it wears off
+ * @param captives beaten foes it takes along, who are none of its troops
  */
-public record Party(UUID id, UUID town, Leader leader, Roster roster, State state, String dim, double x, double z, int food, int hungry, int spirit) {
+public record Party(UUID id, UUID town, Leader leader, Roster roster, State state, String dim, double x, double z, int food, int hungry, int spirit, Captives captives) {
     /** A player, or a befriended creature that commands in its own right. */
     public record Leader(Kind kind, UUID id) {
         public enum Kind { PLAYER, COMPANION }
@@ -44,23 +45,32 @@ public record Party(UUID id, UUID town, Leader leader, Roster roster, State stat
     }
 
     public Party with(State s) {
-        return new Party(id, town, leader, roster, s, dim, x, z, food, hungry, spirit);
+        return new Party(id, town, leader, roster, s, dim, x, z, food, hungry, spirit, captives);
     }
 
     public Party at(double nx, double nz) {
-        return nx == x && nz == z ? this : new Party(id, town, leader, roster, state, dim, nx, nz, food, hungry, spirit);
+        return nx == x && nz == z ? this : new Party(id, town, leader, roster, state, dim, nx, nz, food, hungry, spirit, captives);
     }
 
     public Party with(Roster r) {
-        return new Party(id, town, leader, r, state, dim, x, z, food, hungry, spirit);
+        return new Party(id, town, leader, r, state, dim, x, z, food, hungry, spirit, captives);
     }
 
     public Party withFood(int points, int days) {
-        return new Party(id, town, leader, roster, state, dim, x, z, points, days, spirit);
+        return new Party(id, town, leader, roster, state, dim, x, z, points, days, spirit, captives);
     }
 
     public Party withSpirit(int n) {
-        return new Party(id, town, leader, roster, state, dim, x, z, food, hungry, n);
+        return new Party(id, town, leader, roster, state, dim, x, z, food, hungry, n, captives);
+    }
+
+    public Party with(Captives c) {
+        return new Party(id, town, leader, roster, state, dim, x, z, food, hungry, spirit, c);
+    }
+
+    /** Everyone who eats of what it carries. */
+    public int mouths() {
+        return roster.size() + captives.size();
     }
 
     public double from(double ox, double oz) {

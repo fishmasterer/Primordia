@@ -1,0 +1,239 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Alpha Ashen Ribwalker"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 15.72f,
+    HurtByTimestamp: 2,
+    HurtTime: 8s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.12961815992287617d,
+        -0.0784000015258789d,
+        -0.25923631984575235d
+    ],
+    NeoForgeData: {},
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697504.798962293d,
+        20.0d,
+        7758875.902075415d
+    ],
+    PrimordiaCreature: {
+        colour_variant: -1,
+        combat: {
+            rank: 1
+        },
+        data_version: 2,
+        genome: {
+            author: "120b2d55-ebc3-3714-abfb-451e864f7225",
+            build: {
+                depth: 0.72d,
+                head_tall: 1.1d,
+                head_wide: 0.9d
+            },
+            format: 1,
+            id: "120b2d55-ebc3-3714-abfb-451e864f7225",
+            name: "Ashen Ribwalker",
+            paint: {
+                accent: "#73695A",
+                base: "#CFC4AA",
+                detail: "#4FD6E0",
+                pattern: "plain"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_strider",
+                    scale: 0.9359999999999999d,
+                    seg: 0.12d,
+                    shape: {
+                        length: 1.29d
+                    }
+                },
+                {
+                    part: "primordia:mouth_fangs",
+                    seg: 1.0d
+                },
+                {
+                    angle: 40.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_glow",
+                    seg: 0.92d
+                },
+                {
+                    part: "primordia:spikes_back",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:hollow_bones",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:cinder_hide",
+                    seg: 0.5d
+                },
+                {
+                    angle: 75.0d,
+                    mirror: 1b,
+                    part: "primordia:wing_membrane",
+                    scale: 0.8d,
+                    seg: 0.6d
+                },
+                {
+                    part: "primordia:soul_howl",
+                    seg: 0.5d
+                },
+                {
+                    angle: 95.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    scale: 0.9359999999999999d,
+                    seg: 0.66d,
+                    shape: {
+                        bend: -1.0d,
+                        length: 1.8d
+                    }
+                },
+                {
+                    part: "primordia:kit_apex_ribwalker",
+                    scale: 0.72d,
+                    seg: 0.5d
+                }
+            ],
+            spine: {
+                length: 1.5623999999999998d,
+                segments: [
+                    {
+                        pitch: 120.0d,
+                        radius: 0.0072d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 120.0d,
+                        radius: 0.2016d,
+                        t: 0.1d
+                    },
+                    {
+                        pitch: 115.0d,
+                        radius: 0.17279999999999998d,
+                        t: 0.35d
+                    },
+                    {
+                        pitch: 100.0d,
+                        radius: 0.24480000000000002d,
+                        t: 0.62d
+                    },
+                    {
+                        pitch: 70.0d,
+                        radius: 0.1008d,
+                        t: 0.8d
+                    },
+                    {
+                        radius: 0.1872d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: -10.0d,
+                        radius: 0.1872d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow",
+        wild: {
+            herd_nest: -2115883926915268588L,
+            memory: {
+                a14dee37-3687-4375-a05e-a56e261a478a: -30
+            }
+        }
+    },
+    Rotation: [
+        0.5045005f,
+        -2.0489419f
+    ],
+    Sitting: 0b,
+    UUID: [I; -1703493767, -1148959201, -1977344757, -1610403680],
+    attributes: [
+        {
+            base: 0.3d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 10.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 19.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 33.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.31d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 1.25d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.8200000000000001d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        }
+    ],
+    id: "primordia:creature"
+}

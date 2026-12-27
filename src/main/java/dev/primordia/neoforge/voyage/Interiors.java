@@ -89,7 +89,7 @@ public final class Interiors {
     public static final Word<Inside> STYLE = new Word<>("style", Inside.class, Inside.values()), OTHER = new Word<>("other", Inside.class, Inside.values());
 
     /** The shell. Nobody breaks, moves or blows up any of it, and it has no items. */
-    public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new WallBlock(shell()));
+    public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new WallBlock(shell().lightLevel(s -> s.getValue(WallBlock.DETAIL) == Inside.Detail.BURST ? 9 : 0)));
     public static final DeferredBlock<Block> WALL_LOW = Voyage.BLOCKS.register("ship_wall_low", () -> new WallBlock(shell()));
     public static final DeferredBlock<Block> WALL_HIGH = Voyage.BLOCKS.register("ship_wall_high", () -> new WallBlock(shell()));
     public static final DeferredBlock<Block> DECK = Voyage.BLOCKS.register("ship_deck", () -> new DeckBlock(shell()));
@@ -214,6 +214,7 @@ public final class Interiors {
         Charted.register();
         LarderShown.register();
         Boards.register();
+        BurstPanels.register();
         Perch.register();
         Tops.register();
         WorldClock.everyPlayer(20, Interiors::second);
@@ -343,7 +344,7 @@ public final class Interiors {
     }
 
     /** The rooms of a plot as they stand. */
-    private static Rooms.Shell shellOf(MinecraftServer server, int plot) {
+    static Rooms.Shell shellOf(MinecraftServer server, int plot) {
         String prize = Boarding.design(plot);
         if (prize != null) return shellOf(prize); // a boarding's: never in the saved plots
         Plot x = Voyage.Data.get(server).plots.get(plot);
@@ -358,7 +359,7 @@ public final class Interiors {
         return shellOf(server, plot).at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z());
     }
 
-    private static BlockPos place(int plot, Rooms.Spot s) {
+    static BlockPos place(int plot, Rooms.Spot s) {
         Rooms.Corner c = Rooms.corner(plot);
         return new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z());
     }
@@ -554,7 +555,7 @@ public final class Interiors {
     // ---- the rooms --------------------------------------------------------------------------------------------
 
     /** Setting a block of the shell tells no neighbour: nothing of a player's falls off a wall that is only being mended. */
-    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     /** A block of the shell as it looks at its place: which way it faces, and as the room's maker fits it out. */
     private static BlockState dressed(BlockState as, Rooms.Shell now, Rooms.Spot s) {
@@ -1388,6 +1389,7 @@ public final class Interiors {
             if (player instanceof ServerPlayer p) {
                 if (d == Inside.Detail.OUTSIDE) click(p, Rooms.Piece.DISPLAY);
                 else if (d == Inside.Detail.CARGO) click(p, Rooms.Piece.BAY);
+                else if (d == Inside.Detail.BURST) BurstPanels.use(p, at);
                 else locker(p, at.relative(hit.getDirection()));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

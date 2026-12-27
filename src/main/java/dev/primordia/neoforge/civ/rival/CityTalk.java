@@ -13,6 +13,7 @@ import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.Ransoms;
 import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.core.money.MoneyRules;
@@ -48,7 +49,7 @@ public final class CityTalk {
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
-            RECRUITS = "recruits";
+            RECRUITS = "recruits", PEOPLE = "people", CAPTIVES = "captives";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -300,6 +301,12 @@ public final class CityTalk {
 
     /** The way to the troops it offers, which every city and village has. */
     private static CityTalkPayload.Action recruits(ServerPlayer p, RivalCity c) {
+        // Whoever has captives along gets a page with both, so that the first never holds more than it has room for.
+        if (Ransoms.has(p)) return new CityTalkPayload.Action(PEOPLE, Notify.text("civ.ransom.people").getString(), Notify.text("civ.ransom.people.does", c.name()).getString(), true);
+        return hires(c);
+    }
+
+    private static CityTalkPayload.Action hires(RivalCity c) {
         return new CityTalkPayload.Action(RECRUITS, Notify.text("civ.recruits.ask").getString(), Notify.text("civ.recruits.ask.city", c.name()).getString(), true);
     }
 
@@ -384,6 +391,15 @@ public final class CityTalk {
     /** A button on the chief's screen. */
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
         if (e != null && askAct(p, c, t, e, action)) return;
+        if (action.equals(PEOPLE)) {
+            if (e != null) page(p, c, e, Notify.text("civ.ransom.said").getString(), Notify.text("civ.ransom.note", c.name()).getString(), List.of(hires(c),
+                    new CityTalkPayload.Action(CAPTIVES, Notify.text("civ.ransom.ask").getString(), Notify.text("civ.ransom.ask.does").getString(), Ransoms.has(p))));
+            return;
+        }
+        if (action.equals(CAPTIVES)) {
+            if (e != null) Ransoms.open(p, c, e);
+            return;
+        }
         if (action.equals(RECRUITS)) {
             if (e != null) Recruits.openCity(p, c, e);
             return;
