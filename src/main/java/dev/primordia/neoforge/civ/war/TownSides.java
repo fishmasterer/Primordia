@@ -197,14 +197,15 @@ public final class TownSides {
 
     /**
      * Whether a side may declare war on players now: one of them is there, they have met, every town of theirs has stood 3 days,
-     * and none is spared by being Peaceful and blameless, under a treaty or having paid.
+     * and not all of them are spared by being Peaceful and blameless, under a treaty or having paid.
      */
     static boolean open(MinecraftServer server, RivalCity seat, Side s) {
         if (!enabled() || !TownRaids.forTestsSummon && (!PrimordiaConfig.get(PrimordiaConfig.RAIDS) || !PrimordiaConfig.hostileAllowed(server))) return false;
         long day = WorldClock.day(server);
         boolean met = s.towns().stream().anyMatch(t -> RivalCityData.get(server).atlas(t.id()).contains(seat.id()));
         long stood = s.towns().stream().mapToLong(t -> day - t.foundedDay()).min().orElse(0);
-        boolean spared = s.towns().stream().anyMatch(t -> RivalMinds.spared(server, seat, t) || Dealings.truce(server, seat.id(), t.id()));
+        // Protection is for towns that all keep the peace: one spared ally shields nobody else.
+        boolean spared = s.towns().stream().allMatch(t -> RivalMinds.spared(server, seat, t) || Dealings.truce(server, seat.id(), t.id()));
         return met && TownWarRules.open(on(server, s), stood, spared);
     }
 

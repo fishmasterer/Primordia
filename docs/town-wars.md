@@ -19,7 +19,8 @@ At dawn a rival side weighs one neighbour as always. Players can be that neighbo
 - one of the side's players is on,
 - a town of theirs has met that ruler's city,
 - every town of the side has stood 3 days,
-- no town of the side is spared: Peaceful and disliked for nothing it did, under a treaty, or having paid tribute,
+- not every town of the side is spared: Peaceful and disliked for nothing it did, under a treaty, or having paid tribute. One
+  spared town shields no ally: protection is for towns that all keep the peace,
 - the server allows hostile rivals (not Peaceful difficulty).
 
 What the ruler thinks of the town counts as the dislike in the sum, and being that ruler's nemesis adds 25 of 100. So the nemesis is the
