@@ -450,7 +450,7 @@ public final class JournalGuide {
                     "Robbers go for a caravan if they are stronger than its guards. Then all it has is gone, and its hero is hurt for a day. It stands still and safe while nobody of your town is on.",
                     "To end it, open its hero's page, press Give a duty and call it in. It goes to a city near by and sells all it has. You get the money and your hero back.")),
             new Page("trade_agreements", "Trade agreements", List.of(
-                    "Two lands can agree to trade with each other for 84 days. Use a ruler's governor, by the bell, press Talk about trade and then Offer a trade agreement. The leader, a steward or an Envoy can.",
+                    "Two lands can agree to trade with each other for 84 days. Use a ruler's governor, by the bell, press Trade and then Offer a trade agreement. The leader, a steward or an Envoy can.",
                     "Caravans go twice as gladly to a partner's cities, your own caravans too. Each time a partner's caravan visits a city you hold, 100 [money] goes to your town's fund.",
                     "A ruler says yes to a land about as rich as its own, with cities near by. It helps if it likes you. If it says no, the button tells you what is missing.",
                     "A land has two agreements at most. Rulers make them with each other too, and may offer you one. Saying no to that costs nothing.",

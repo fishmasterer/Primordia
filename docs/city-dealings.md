@@ -111,7 +111,7 @@ numbers: the `offers` part of `civ_tuning.json` (`OfferTuning`). Two cities are 
 
 Whatever rival cities do to a town, it can do to them, at the same price and under the same limits. Rules: `core/civ/rival/CityDemands`;
 world side: `neoforge/civ/rival/Demands`; numbers: the `demands` part of `civ_tuning.json` (`DemandTuning`). While at least one of these can be done,
-the governor's "Say a hard word" becomes "Be hard on it", a page with the hard word and whichever of the three apply. The rest are absent, not greyed out. They take a visit.
+the governor's "Hard word" becomes "Be hard on it", a page with the hard word and whichever of the three apply. The rest are absent, not greyed out. They take a visit.
 
 | Deal | Who | When | What it does |
 | --- | --- | --- | --- |

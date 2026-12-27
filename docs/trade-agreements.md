@@ -28,7 +28,7 @@ A ruler proposes above 50 and says yes from 50. So wealth alone, 47.5, is never 
 
 - **Rival rulers**, each dawn from day 5: each city of a land proposes with a chance of 0.25 x the lesser of 0.33 and 1 / (cities + 2), to one
   other land picked by chance. In Bannerlord each clan does so, and here a city is a clan. The other ruler answers at once.
-- **A town asks** a ruler's governor, on the page Talk about trade. The leader, a steward or an Envoy may. The button says what is missing if it would be refused.
+- **A town asks** a ruler's governor, on the page Trade. The leader, a steward or an Envoy may. The button says what is missing if it would be refused.
 - **A ruler asks a town** only while somebody who may answer is on. The offer waits 3 such dawns, as others do (`docs/city-dealings.md`). A no costs nothing.
 - Towns make none with each other yet.
 
