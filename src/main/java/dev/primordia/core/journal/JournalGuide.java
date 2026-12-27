@@ -86,7 +86,7 @@ public final class JournalGuide {
             new Page("ask_tribe", "Your tribe", List.of(
                     "How do I join someone's tribe? Join their team: sneak and right-click their leader with an empty hand, and they do it back. See Playing with friends.",
                     "Why can't I place my Totem? It needs a Nest of yours close by, level 5 and the apex dealt with, and 300 DNA. It can't be near a village, another tribe's land or a stranger's Nest. The message says which it is.",
-                    "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers or Hunters more hands on the Jobs tab.",
+                    "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers or Hunters more hands on the Work page.",
                     "How do I get more kin? Use an egg on the Totem. If the tribe is full, build a Den first. Your own companions join when you bring them to the Totem.",
                     "How do I win a rival tribe? Play music for it, trade with it, or beat its chief. See Rival tribes. You can win each one a different way.",
                     "When can I build a town? With all five rivals won and 14 members. The two needn't come in any order.")),
@@ -119,7 +119,7 @@ public final class JournalGuide {
                     "Where did my ship go? Use your Launch Pad and it comes back, from anywhere.",
                     "How do I reach the Kiln? Chart 25 stars or make an ally, buy the Rift drive licence, and fit it. See The Kiln.")),
             new Page("tidepool_grow", "Eat and grow", List.of(
-                    "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
+                    "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat. To catch one, sprint and swim into it mouth first: you bite by yourself, and harder than with a click.",
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
                     "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
@@ -161,7 +161,7 @@ public final class JournalGuide {
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
-                    "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
+                    "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
                     "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. Your Journal shows where you stand, under Species.")),
@@ -219,14 +219,14 @@ public final class JournalGuide {
                     "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
-                    "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
+                    "On the Totem's Work page, kin choose their own jobs, or you set how many do each. The kin best suited to each job takes it; see Jobs.",
                     "Give the tribe an order: Work (they do their jobs), Rally (they follow you and fight beside you) or Defend (they hold the Totem).",
                     "Hold the Bone Whistle and open the order wheel for your two powers as chief. One comes from what you ate in the Tide Pool, one from how you played the Creature stage. Each works once a day, until you found a town.",
                     "You can also do it by hand. The chief uses an egg on the Totem to hatch kin, for the usual food and DNA, and keeps the egg. Use a tool on a member to pin it to that job: a hoe for a gatherer, an axe for a builder, a sword for a hunter.")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
                     "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
-                    "The Jobs tab shows what each job does, what it brought in today and who holds it. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
+                    "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town the Hall's Jobs page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
@@ -237,12 +237,12 @@ public final class JournalGuide {
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
                     "A Smoke Rack keeps up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Gatherers.")),
             new Page("tribe_tools", "Tools and the fire", List.of(
-                    "An Armoury arms your hunters and guards. A club's third hit stuns, an axe hits two foes, a spear is thrown and stops a charge. Pick their weapons on the Jobs tab. Use the Armoury with an empty hand to hang the weapon you wear as a design.",
+                    "An Armoury arms your hunters and guards. A club's third hit stuns, an axe hits two foes, a spear is thrown and stops a charge. Pick their weapons on the Work page. Use the Armoury with an empty hand to hang the weapon you wear as a design.",
                     "The Drum Circle has a drum, a flute and a horn, so you needn't bring them to a rival, and kin who play along answer calls you miss.",
                     "The chief crafts a Chief's Staff from sticks, a bone block, a feather and a gold nugget, and uses it on the Totem once. From then on kin near you or the Totem work faster and take less from blows.",
                     "Put down an Alarm Drum on your land. When a raid comes a guard strikes it, or you do, and every grown member takes a weapon and defends the camp.",
                     "Keep logs in the Totem's stores. The firepit burns 2 each dusk, and breakfast cooked on a stoked fire heals more. Fire also keeps night prowlers away.",
-                    "Show, on the Totem's Tribe tab, is how grand your tribe looks: weapons, instruments, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
+                    "Show, on the Totem's Camp page, is how grand your tribe looks: weapons, instruments, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",
                     "With a roof over your Totem, raiders and thieves come in by your own way in, and your first guard holds it. Iron doors keep them out. If they can't get in at all, they wait outside and leave.",
@@ -459,7 +459,8 @@ public final class JournalGuide {
                     "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
                     "A Spitfry shoots slow spines that break on kelp, so put weeds between you. A Bloatfin swells when bitten: wait until it shrinks. A Linkworm can only be bitten at its tail, and a Driftjaw never gives up but anything outswims it.",
                     "Not all of them are trouble. A Popbladder bursts into food, a Seepling leaks meat as it flees, and a Pebbleshell can't be hurt: bump it and it flies into whatever is in its way. A Lurkjaw sleeps; a zap or a burst wakes it.",
-                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
+                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.",
+                    "Each time you grow, some of your hunters are outgrown: they turn and flee you, and become your food.")),
             new Page("tidepool_boss", "The Old One", List.of(
                     "From step 3 a huge shadow may glide past: the Old One. It only bites what swims into its mouth, until a Spawnling at step 4 bites it. Then it fights.",
                     "It gulps, pulling you toward it, sweeps its tail through its depth, and charges in a line. Each has a long tell. After each move one of its three weak spots glows for 3 seconds: only a bite there counts.",
@@ -951,24 +952,82 @@ public final class JournalGuide {
      * knows nothing yet or has a question: the chapter id (a stage id, "start", "questions" or "journal"), and its pages in order. Your stage's chapter is open; finished ones fold with a tick, and the
      * next one is folded and marked "later".
      */
-    public record Chapter(String id, List<String> pages) {
+    public record Chapter(String id, List<Group> groups) {
         public Chapter {
-            pages = List.copyOf(pages);
+            groups = List.copyOf(groups);
+        }
+
+        Chapter(String id, Group... groups) {
+            this(id, List.of(groups));
+        }
+
+        /** All its pages, in order. */
+        public List<String> pages() {
+            return groups.stream().flatMap(g -> g.pages().stream()).toList();
+        }
+
+        /** Whether it is sorted into named groups. A short chapter is one plain list. */
+        public boolean grouped() {
+            return groups.size() > 1;
         }
     }
 
+    /**
+     * Pages of a chapter that belong together, under a heading that folds. Its name is
+     * {@code primordia.ui.journal.guide.group.<chapter>.<id>} in the lang file; the one group of a short chapter has no id and no name.
+     */
+    public record Group(String id, List<String> pages) {
+        public Group {
+            pages = List.copyOf(pages);
+        }
+
+        Group(String id, String... pages) {
+            this(id, List.of(pages));
+        }
+    }
+
+    /** The most pages in one group, and the most in a chapter with none: past that a list is too long to look through. */
+    public static final int MOST_IN_GROUP = 8;
+
+    /** Where every page is. A new page goes into the group a player would look in for it (docs/guidance.md, "Chapters"). */
     public static final List<Chapter> CHAPTERS = List.of(
-            new Chapter("start", List.of("start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
-            new Chapter("questions", List.of("ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
-            new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "elements", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
-                    "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "town_sheet", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "heroes", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "captives", "siege", "siege_ends", "city_taken", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
-            new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
-                    "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),
-            new Chapter("journal", List.of("journal", "catalogue")));
+            new Chapter("start", new Group("", "start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
+            new Chapter("questions", new Group("", "ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
+            new Chapter("tide_pool", new Group("", "tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
+            new Chapter("creature",
+                    new Group("first", "nest", "editor", "diet", "growing"),
+                    new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
+                    new Group("pack", "pack", "pack_fight", "creature_care", "team"),
+                    new Group("body", "elements", "abilities", "style", "stealth"),
+                    new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
+                    new Group("home", "migration", "eggs", "remains", "handy"),
+                    new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
+            new Chapter("tribe",
+                    new Group("kin", "tribe", "kin", "jobs", "outfits"),
+                    new Group("camp", "huts", "tribe_tools", "camp_rooms"),
+                    new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
+            new Chapter("civilization",
+                    new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
+                    new Group("work", "goods", "wealth", "crews", "crew_goals"),
+                    new Group("people", "mood", "townsfolk", "heroes", "festivals", "scenes", "anthem"),
+                    new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
+                    new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
+                    new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
+                    new Group("chiefs", "dealings", "asks", "demands", "favours"),
+                    new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
+                    new Group("battles", "meeting", "battles", "battle_orders", "captives"),
+                    new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
+                    new Group("towns", "allies", "town_wars"),
+                    new Group("end", "spire", "grand_acts")),
+            new Chapter("voyage",
+                    new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),
+                    new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
+                    new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
+                    new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
+                    new Group("trade", "colonies", "empires", "empire_jobs", "money"),
+                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
+                    new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
+            new Chapter("journal", new Group("", "journal", "catalogue")));
 
     /** Chapters to look things up in. Their pages teach no one lesson, so they are never ticked off or counted. */
     public static final Set<String> LOOK_UP = Set.of("start", "questions");
@@ -994,6 +1053,12 @@ public final class JournalGuide {
     public static String chapterOf(String pageId) {
         for (Chapter c : CHAPTERS) if (c.pages().contains(pageId)) return c.id();
         return "journal";
+    }
+
+    /** The group of its chapter a page is in; "" in a chapter that has none. */
+    public static String groupOf(String pageId) {
+        for (Chapter c : CHAPTERS) for (Group g : c.groups()) if (g.pages().contains(pageId)) return g.id();
+        return "";
     }
 
     public static Page page(String id) {

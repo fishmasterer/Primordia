@@ -32,6 +32,7 @@ final class EarlyGuides {
             new Guide("tide_pool", "Tide Pool", BODY, NEXT, "The start in the sea, as a tiny swimmer.",
                     "A Spawnling in a pool, with DNA for swim parts. Only before you have a tribe.",
                     List.of(step("Swim to the bits of food in the water and eat them.", "You grow, and each growth step pays DNA and opens new swim parts."),
+                            step("Sprint and swim into a Glimmerfry with your mouth first.", "You bite it without a click, and it dies in one bite."),
                             step("Press the social stance key to call a mate, then swim to it.", "The Swim Editor opens. You can put a new part on."),
                             step("Climb out of the water while you are still small.", "You dry out, and are washed back to the pool."),
                             step("At full size, climb onto dry ground and hold sneak. Or press Crawl ashore.", "You come ashore as a creature with legs and the mouth your meals chose.")),

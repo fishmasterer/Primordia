@@ -341,7 +341,13 @@ tasks.register('battleTests', JavaExec) {
     mainClass = 'dev.primordia.core.battle.BattleTests'
 }
 tasks.named('check') { dependsOn 'battleTests' }
-// ./gradlew battleReplay -Pout=battle.mp4 [-Pfight=hammer]   (needs ffmpeg)
+tasks.register('battleTables', JavaExec) {
+    group = 'verification'
+    description = 'Prints how long battles last, what better troops are worth and what the minds cost (docs/battle-ai.md).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.battle.BattleTables'
+}
+// ./gradlew battleReplay -Pout=battle.mp4 [-Pfight=push]   (needs ffmpeg)
 tasks.register('battleReplay', JavaExec) {
     group = 'verification'
     description = 'Films simulated battles from above to an MP4 (a drawing, no game needed).'

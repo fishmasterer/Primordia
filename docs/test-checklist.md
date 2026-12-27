@@ -41,6 +41,8 @@ The start in the sea, as a tiny swimmer.
 
 - [ ] Swim to the bits of food in the water and eat them.
   - **Should happen:** You grow, and each growth step pays DNA and opens new swim parts.
+- [ ] Sprint and swim into a Glimmerfry with your mouth first.
+  - **Should happen:** You bite it without a click, and it dies in one bite.
 - [ ] Press the social stance key to call a mate, then swim to it.
   - **Should happen:** The Swim Editor opens. You can put a new part on.
 - [ ] Climb out of the water while you are still small.

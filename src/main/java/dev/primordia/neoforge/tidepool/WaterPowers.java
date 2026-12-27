@@ -264,6 +264,13 @@ public final class WaterPowers {
         return host instanceof ServerPlayer o && TidePool.isSpawnling(o) && pvp() && !dev.primordia.neoforge.team.Teams.allied(p, o);
     }
 
+    /** Whether this Spawnling's sucker mouth is ready and would take hold of this, so running into it is no bite. */
+    static boolean wouldRide(ServerPlayer p, LivingEntity host) {
+        if (rides.get().containsKey(p.getUUID())) return true;
+        return Forms.genome(p).filter(g -> TidePoolLife.has(g, SwimParts.SUCKER)).isPresent()
+                && p.level().getGameTime() >= rideRest.get().getOrDefault(p.getUUID(), 0L) && suckable(p, host);
+    }
+
     /** Takes hold: rides a swimmer, or clings to a player. */
     public static void start(ServerPlayer p, LivingEntity host) {
         rides.get().put(p.getUUID(), new Ride(host.getUUID(), 0));
