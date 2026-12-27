@@ -1,7 +1,8 @@
 # What a place sounds like
 
 Every place has a **bed**, a 20 second loop heard all round you, and some **lives**, short sounds from something unseen 16 to
-30 blocks off, every 8 to 25 seconds. All of it is made from scratch by `tools/sounds/places.py`; nothing is recorded or
+30 blocks off, 50 to 150 seconds apart and never the same one twice running. Sky asked for it quiet, rare and not repetitive, so a
+bed is faint, is heard for 25 to 45 seconds, then rests for a minute and a half to four minutes. Each spell is pitched a little differently. All of it is made from scratch by `tools/sounds/places.py`; nothing is recorded or
 taken from another game.
 
 | Where | Bed | Heard far off |

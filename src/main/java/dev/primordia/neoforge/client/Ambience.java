@@ -49,15 +49,18 @@ import java.util.Map;
 public final class Ambience {
     private Ambience() {}
 
-    /** Ticks between looks at the world, and how much a bed's loudness may change in one tick (a full fade takes four seconds). */
+    /** Ticks between looks at the world, and how much a bed's loudness may change in one tick (a full fade takes seven seconds). */
     private static final int LOOK = 10;
-    private static final float FADE = 0.0125f;
+    private static final float FADE = 0.0022f;
     /** How far off a town's people are counted, and how far round the ground is measured, in blocks. */
     private static final int TOWN_RANGE = 32, ROUND = 16;
 
     private static final Map<Bed, Loop> PLAYING = new EnumMap<>(Bed.class);
     private static ClientLevel level;
-    private static int age, lifeAt;
+    private static int age, lifeAt, turnAt;
+    /** Whether the beds are in a spell of being heard, and the last life that was. */
+    private static boolean heard;
+    private static Life last;
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
@@ -68,20 +71,28 @@ public final class Ambience {
             level = mc.level;
             age = 0;
             lifeAt = Places.LIFE_MIN;
+            turnAt = 0;
+            heard = false;
+            last = null;
         }
         if (mc.level == null || mc.player == null || mc.isPaused() || age++ % LOOK != 0) return;
         Spot spot = spot(mc, mc.player);
         Map<Bed, Float> beds = Places.beds(spot);
+        RandomSource r = mc.level.random;
+        if (age >= turnAt) {
+            heard = !heard;
+            turnAt = age + (heard ? Mth.nextInt(r, Places.SPELL_MIN, Places.SPELL_MAX) : Mth.nextInt(r, Places.REST_MIN, Places.REST_MAX));
+        }
+        Map<Bed, Float> now = heard ? beds : Map.of();
         PLAYING.values().removeIf(l -> l.isStopped() || !mc.getSoundManager().isActive(l));
-        PLAYING.forEach((bed, loop) -> loop.want = beds.getOrDefault(bed, 0f));
-        beds.forEach((bed, loud) -> {
+        PLAYING.forEach((bed, loop) -> loop.want = now.getOrDefault(bed, 0f));
+        now.forEach((bed, loud) -> {
             if (PLAYING.containsKey(bed)) return;
             Loop loop = new Loop(event(bed.sound()), loud);
             PLAYING.put(bed, loop);
             mc.getSoundManager().play(loop);
         });
         if (age >= lifeAt) {
-            RandomSource r = mc.level.random;
             lifeAt = age + Mth.nextInt(r, Places.LIFE_MIN, Places.LIFE_MAX);
             life(mc, mc.player, spot, beds, r);
         }
@@ -95,10 +106,11 @@ public final class Ambience {
     private static void life(Minecraft mc, LocalPlayer p, Spot spot, Map<Bed, Float> beds, RandomSource r) {
         List<Life> fit = new ArrayList<>();
         beds.keySet().forEach(b -> b.lives().stream().filter(l -> Places.lively(spot, b, l)).forEach(fit::add));
-        if (fit.isEmpty()) return;
-        Life life = fit.get(r.nextInt(fit.size()));
+        Life life = Places.next(fit, last, new java.util.SplittableRandom(r.nextLong())).orElse(null);
+        last = life; // a silent turn also lets the one before it be heard again
+        if (life == null) return;
         double turn = r.nextDouble() * Math.PI * 2, far = Mth.lerp(r.nextDouble(), Places.LIFE_NEAR, Places.LIFE_FAR);
-        mc.getSoundManager().play(new SimpleSoundInstance(event(life.sound()), SoundSource.AMBIENT, 0.6f + 0.3f * r.nextFloat(), 0.92f + 0.16f * r.nextFloat(),
+        mc.getSoundManager().play(new SimpleSoundInstance(event(life.sound()), SoundSource.AMBIENT, 0.3f + 0.2f * r.nextFloat(), 0.88f + 0.24f * r.nextFloat(),
                 SoundInstance.createUnseededRandom(), p.getX() + Math.cos(turn) * far, p.getEyeY() + r.nextDouble() * 6 - 1, p.getZ() + Math.sin(turn) * far));
     }
 
@@ -152,6 +164,7 @@ public final class Ambience {
             this.want = want;
             looping = true;
             delay = 0;
+            pitch = 0.92f + 0.16f * random.nextFloat(); // a little different each spell
             volume = 0.0001f; // a sound at volume 0 is never started
             relative = true;
             attenuation = Attenuation.NONE;

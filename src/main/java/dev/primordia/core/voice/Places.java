@@ -4,6 +4,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.random.RandomGenerator;
 
 /**
  * What a place sounds like. A {@link Bed} is a long loop heard all round you (wind, insects, water); a {@link Life} is one
@@ -90,8 +92,12 @@ public final class Places {
     public static final int TOWN_FROM = 6, TOWN_FULL = 24;
     /** How loud the outdoors is with no sky overhead but not in a cave: heard through walls. */
     public static final double INDOORS = 0.25;
+    /** How loud a bed is at its loudest. Background sound should only just be noticed. */
+    public static final double LOUD = 0.3;
+    /** A bed is heard for a spell of this many ticks, then rests for much longer, so its loop is never heard often enough to know. */
+    public static final int SPELL_MIN = 500, SPELL_MAX = 900, REST_MIN = 1800, REST_MAX = 4800;
     /** Ticks between one far-off life and the next. */
-    public static final int LIFE_MIN = 160, LIFE_MAX = 500;
+    public static final int LIFE_MIN = 1000, LIFE_MAX = 3000;
     /** How far off a life is heard from, in blocks. */
     public static final double LIFE_NEAR = 16, LIFE_FAR = 30;
 
@@ -127,21 +133,27 @@ public final class Places {
         boolean sea = s.land() == Land.SEA || s.land() == Land.COAST;
         if (s.underwater()) {
             // The game has its own sound for being under water; the sea adds its life, and a pond only dulls the land.
-            if (sea) out.put(Bed.UNDERSEA, 0.6f);
-            else if (!cave(s)) out.put(open(s), 0.12f);
+            if (sea) out.put(Bed.UNDERSEA, (float) (LOUD * 0.8));
+            else if (!cave(s)) out.put(open(s), (float) (LOUD * 0.15));
             return out;
         }
         if (cave(s)) {
-            out.put(s.y() < DEEP_Y ? Bed.DEEP_CAVE : Bed.CAVE, 0.8f);
+            out.put(s.y() < DEEP_Y ? Bed.DEEP_CAVE : Bed.CAVE, (float) LOUD);
             return out;
         }
         double through = INDOORS + (1 - INDOORS) * clamp(s.sky());
         double town = clamp((s.settled() - TOWN_FROM + 1) / (double) (TOWN_FULL - TOWN_FROM + 1)) * (s.night() ? 0.35 : 1);
         Bed open = open(s);
-        double land = 0.8 * through * (1 - 0.5 * town) * (s.raining() && open.insects() ? 0.4 : 1);
+        double land = LOUD * through * (1 - 0.5 * town) * (s.raining() && open.insects() ? 0.4 : 1);
         out.put(open, (float) land);
-        if (town > 0) out.put(Bed.TOWN, (float) (0.8 * through * town));
+        if (town > 0) out.put(Bed.TOWN, (float) (LOUD * through * town));
         return out;
+    }
+
+    /** The next life to hear out of those that fit: never the one before it, so silence rather than the same sound twice running. */
+    public static Optional<Life> next(List<Life> fit, Life before, RandomGenerator r) {
+        List<Life> others = fit.stream().filter(l -> l != before).distinct().toList();
+        return others.isEmpty() ? Optional.empty() : Optional.of(others.get(r.nextInt(others.size())));
     }
 
     /** Whether a life may be heard at a spot over this bed. */
