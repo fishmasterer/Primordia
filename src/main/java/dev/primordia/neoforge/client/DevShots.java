@@ -104,13 +104,15 @@ public final class DevShots {
     static final boolean OPENING = "opening".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
     static final boolean PARTY = "party".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
+    static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=air}: the air of the home world by land and hour ({@link AirShots}). */
     static final boolean AIR = "air".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = ELEMENTS || MOMENTS || OPENING || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || AIR || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = CREATURES || ELEMENTS || MOMENTS || OPENING || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || AIR || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -214,6 +216,10 @@ public final class DevShots {
         }
         if (CROWD) {
             CrowdShots.tick(mc, tick);
+            return;
+        }
+        if (CREATURES) {
+            if (CreaturesShots.run(mc, tick)) mc.stop();
             return;
         }
         if (PARTY) {

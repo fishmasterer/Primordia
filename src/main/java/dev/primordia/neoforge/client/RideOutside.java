@@ -340,7 +340,7 @@ public final class RideOutside {
             ShipMesh.Model m = ShipMesh.without(mine.design, all);
             List<ShipMesh.Face> faces = new ArrayList<>(m.faces());
             faces.addAll(ShipMesh.windows(mine.design, all));
-            rest = new ShipMesh.Model(faces, m.tools(), m.frame(), m.seats(), m.origin(), m.jets());
+            rest = new ShipMesh.Model(faces, m.tools(), m.frame(), m.seats(), m.origin(), m.jets(), m.ramps());
             restOf = mine.design;
             restRoom = room;
         }
