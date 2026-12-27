@@ -443,9 +443,42 @@ public class CreatureEntity extends TamableAnimal {
     /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
     public void showWeapon(@Nullable dev.primordia.core.weapon.Weapon w) {
         weapon = Optional.ofNullable(w);
-        String design = w == null ? "" : w.design().code();
+        String design = w == null ? kinDesign : w.design().code();
         if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
     }
+
+    /** The look of the weapon its tribe's Armoury gave it, a design's code or ""; set again at each look at its job. */
+    private String kinDesign = "";
+
+    public void setKinDesign(String design) {
+        if (design.equals(kinDesign)) return;
+        kinDesign = design;
+        showWeapon(weapon.orElse(null));
+    }
+
+    /** Stops it where it stands, open, for {@code ticks}. A longer stun it is already in runs its course. */
+    public void stunned(int ticks) {
+        if (!isDowned() && combat.stunLeft() < ticks) combat.stun(ticks);
+    }
+
+    /** Whose copy this is, for one that only stands in for it in a fight, and the player the original belongs to. */
+    public record StandsFor(java.util.UUID id, java.util.UUID owner) {}
+
+    @Nullable private StandsFor standsFor;
+
+    /**
+     * Makes this a copy of someone for one fight, such as a hero on a battlefield. What is kept by the original's id counts for the copy too, such
+     * as the weapon it wears, and the copy's end changes none of it. Never saved, as a copy isn't.
+     */
+    public void standFor(java.util.UUID original, java.util.UUID owner) {
+        standsFor = new StandsFor(original, owner);
+        dev.primordia.neoforge.weapon.Weapons.refresh(this);
+    }
+
+    public Optional<StandsFor> standsFor() { return Optional.ofNullable(standsFor); }
+
+    /** The id others know this one by: its own, or the original's of a copy. */
+    public java.util.UUID knownAs() { return standsFor == null ? getUUID() : standsFor.id(); }
 
     /** For a weapon that is there to be seen and changes nothing about how it fights. */
     public void showWeaponOnly(dev.primordia.core.weapon.Design d) { entityData.set(WEAPON, d.code()); }
@@ -454,6 +487,12 @@ public class CreatureEntity extends TamableAnimal {
     protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
         double further = weapon.map(w -> w.stats().reach()).orElse(0.0) + slimmed();
         return further == 0 ? super.getAttackBoundingBox() : super.getAttackBoundingBox().inflate(further, 0, further);
+    }
+
+    @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        double less = weapon.map(w -> dev.primordia.neoforge.weapon.WeaponBlows.tooFar(w, target)).orElse(0.0);
+        return super.isWithinMeleeAttackRange(target) && (less == 0 || getAttackBoundingBox().inflate(-less, 0, -less).intersects(target.getHitbox()));
     }
 
     public int squadMarks() { return entityData.get(SQUAD_MARKS); }
@@ -1105,7 +1144,7 @@ public class CreatureEntity extends TamableAnimal {
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
         setBase(Attributes.ARMOR, s.defence());
         setBase(Attributes.FOLLOW_RANGE, s.perception());
-        setBase(Attributes.JUMP_STRENGTH, s.jump());
+        setBase(Attributes.JUMP_STRENGTH, CompanionRules.creatureJump(s.jump()));
         var rank = rank();
         // Nether natives start at the alpha floor: the Nether is for a body that has been rebuilt once or twice.
         if (heatproof && rank == dev.primordia.core.progress.StageGoals.Rank.NORMAL && !isTame()) {
@@ -2547,7 +2586,10 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, net.minecraft.world.damagesource.DamageSource source) {
-        return !has(Abilities.GLIDE) && super.causeFallDamage(distance, multiplier, source);
+        if (has(Abilities.GLIDE)) return false;
+        // Measured here, not as an attribute: a planet's low gravity makes every jump higher.
+        double forgiven = CompanionRules.fallForgiven(getAttributeValue(Attributes.JUMP_STRENGTH) + getJumpBoostPower(), getGravity());
+        return super.causeFallDamage((float) Math.max(0, distance - forgiven), multiplier, source);
     }
 
     // ---- orders (M4) -------------------------------------------------------------------------------------
@@ -3133,8 +3175,13 @@ public class CreatureEntity extends TamableAnimal {
         setHealth(getMaxHealth() * dev.primordia.core.nest.Recovery.WAKES_AT);
     }
 
+    /** One that is down is carried: it doesn't steer the healer under it, which would stop the healer's own walk. */
+    @Override
+    public boolean canControlVehicle() { return !isDowned() && super.canControlVehicle(); }
+
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */
     public void getUp(float healthShare) {
+        if (getVehicle() instanceof CreatureEntity) stopRiding(); // a healer was carrying it
         clearOut();
         entityData.set(DOWNED, false);
         downedTicks = 0;

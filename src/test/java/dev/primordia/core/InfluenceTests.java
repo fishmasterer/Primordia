@@ -39,7 +39,7 @@ public final class InfluenceTests {
     static RivalCity city(int level, RivalTrait trait) {
         var s = RivalCityRules.start(level);
         return new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, trait, "minecraft:overworld", 400, 64, 0, level, level,
-                s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of(), "minecraft:wheat", 0, 0, true);
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of(), "minecraft:wheat", 0, 0, true);
     }
 
     static void renown() {

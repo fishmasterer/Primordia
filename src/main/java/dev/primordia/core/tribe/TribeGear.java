@@ -29,49 +29,27 @@ import java.util.UUID;
  * @param smoked    food points kept on the Smoke Rack ({@link SmokeRules}, brief T extra)
  * @param hunts     member → kills it has made as a hunter; at {@link NamedWeapons#HUNTS} its weapon has a name
  */
-public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
+public record TribeGear(Map<String, Weapon> jobs, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
                         TribeOrder before, Map<UUID, Long> demanded, long fueled, List<Spot> pins, int smoked,
-                        Map<UUID, Integer> hunts) {
-    /** Whom a rack's weapon goes to. Set by the chief using the rack with an empty hand. */
-    public enum Arms {
-        ANY, HUNTERS, GUARDS;
-
-        public Arms next() { return values()[(ordinal() + 1) % values().length]; }
-
-        public String id() { return name().toLowerCase(Locale.ROOT); }
-
-        public static Arms parse(String s) {
-            if (s != null) for (Arms a : values()) if (a.name().equalsIgnoreCase(s)) return a;
-            return ANY;
-        }
-
-        /** Whether a member in {@code role} may take a weapon from a rack set like this, outside an alarm. */
-        public boolean serves(String role) {
-            return switch (this) {
-                case ANY -> TribeCombatRules.fighter(role);
-                case HUNTERS -> Roles.HUNTER.equals(role);
-                case GUARDS -> Roles.GUARD.equals(role);
-            };
-        }
-    }
-
+                        Map<UUID, Integer> hunts, Map<Weapon, String> designs) {
     /** A block in the world. */
     public record Spot(String dim, int x, int y, int z) {}
 
     public static final TribeGear NONE = new TribeGear(Map.of(), false, false, List.of(), false, TribeOrder.WORK, Map.of(), -1);
 
-    public TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
+    public TribeGear(Map<String, Weapon> jobs, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
                      TribeOrder before, Map<UUID, Long> demanded) {
-        this(arms, staff, freeSpear, drums, toArms, before, demanded, -1);
+        this(jobs, staff, freeSpear, drums, toArms, before, demanded, -1);
     }
 
-    public TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
+    public TribeGear(Map<String, Weapon> jobs, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
                      TribeOrder before, Map<UUID, Long> demanded, long fueled) {
-        this(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, List.of(), 0, Map.of());
+        this(jobs, staff, freeSpear, drums, toArms, before, demanded, fueled, List.of(), 0, Map.of(), Map.of());
     }
 
     public TribeGear {
-        arms = arms == null || arms.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(arms));
+        jobs = Map.copyOf(jobs == null ? Map.of() : jobs);
+        designs = Map.copyOf(designs == null ? Map.of() : designs);
         drums = List.copyOf(drums == null ? List.of() : drums);
         if (before == null) before = TribeOrder.WORK;
         demanded = Map.copyOf(demanded == null ? Map.of() : demanded);
@@ -80,59 +58,77 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
         hunts = Map.copyOf(hunts == null ? Map.of() : hunts);
     }
 
-    public Arms armsOf(Weapon w) {
-        return arms.getOrDefault(w, Arms.ANY);
+    /** The weapon a hunter or a guard takes before the chief says otherwise: a hunter keeps its distance, a guard meets a crowd. */
+    public static Weapon usual(String role) {
+        return Roles.HUNTER.equals(role) ? Weapon.SPEAR : Weapon.AXE;
     }
 
-    public TribeGear withArms(Weapon w, Arms a) {
-        Map<Weapon, Arms> m = new EnumMap<>(Weapon.class);
-        m.putAll(arms);
-        if (a == Arms.ANY) m.remove(w);
-        else m.put(w, a);
-        return new TribeGear(m, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, hunts);
+    /** The weapon the chief picked for this job. */
+    public Weapon pick(String role) {
+        return jobs.getOrDefault(role, usual(role));
+    }
+
+    public TribeGear withPick(String role, Weapon w) {
+        Map<String, Weapon> m = new HashMap<>(jobs);
+        if (w == usual(role)) m.remove(role);
+        else m.put(role, w);
+        return new TribeGear(m, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, hunts, designs);
+    }
+
+    /** The design the chief hung for this weapon; empty for a plain one, and for one with a piece this version doesn't know. */
+    public Optional<dev.primordia.core.weapon.Design> design(Weapon w) {
+        return Optional.ofNullable(designs.get(w)).flatMap(dev.primordia.core.weapon.Design::parse);
+    }
+
+    /** Hangs a design in the place of its own kind ({@link KinBlows#kindOf}). */
+    public TribeGear withDesign(dev.primordia.core.weapon.Design d) {
+        Map<Weapon, String> m = new EnumMap<>(Weapon.class);
+        m.putAll(designs);
+        m.put(KinBlows.kindOf(d), d.code());
+        return new TribeGear(jobs, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, hunts, m);
     }
 
     public TribeGear withStaff(boolean s) {
-        return new TribeGear(arms, s, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, hunts);
+        return new TribeGear(jobs, s, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, hunts, designs);
     }
 
     public TribeGear withFreeSpear(boolean f) {
-        return new TribeGear(arms, staff, f, drums, toArms, before, demanded, fueled, pins, smoked, hunts);
+        return new TribeGear(jobs, staff, f, drums, toArms, before, demanded, fueled, pins, smoked, hunts, designs);
     }
 
     public TribeGear withDrum(Spot s) {
         if (drums.contains(s)) return this;
         List<Spot> d = new java.util.ArrayList<>(drums);
         d.add(s);
-        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled, pins, smoked, hunts);
+        return new TribeGear(jobs, staff, freeSpear, d, toArms, before, demanded, fueled, pins, smoked, hunts, designs);
     }
 
     public TribeGear withoutDrum(Spot s) {
         if (!drums.contains(s)) return this;
         List<Spot> d = new java.util.ArrayList<>(drums);
         d.remove(s);
-        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled, pins, smoked, hunts);
+        return new TribeGear(jobs, staff, freeSpear, d, toArms, before, demanded, fueled, pins, smoked, hunts, designs);
     }
 
     /** The alarm struck: remember the order to go back to (not if it is already ringing). */
     public TribeGear sounded(TribeOrder now) {
         if (toArms) return this;
-        return new TribeGear(arms, staff, freeSpear, drums, true, now == TribeOrder.DEFEND ? TribeOrder.WORK : now, demanded, fueled, pins, smoked, hunts);
+        return new TribeGear(jobs, staff, freeSpear, drums, true, now == TribeOrder.DEFEND ? TribeOrder.WORK : now, demanded, fueled, pins, smoked, hunts, designs);
     }
 
     public TribeGear stoodDown() {
-        return new TribeGear(arms, staff, freeSpear, drums, false, TribeOrder.WORK, demanded, fueled, pins, smoked, hunts);
+        return new TribeGear(jobs, staff, freeSpear, drums, false, TribeOrder.WORK, demanded, fueled, pins, smoked, hunts, designs);
     }
 
     public TribeGear withDemand(UUID rival, long day) {
         Map<UUID, Long> d = new HashMap<>(demanded);
         d.put(rival, day);
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, d, fueled, pins, smoked, hunts);
+        return new TribeGear(jobs, staff, freeSpear, drums, toArms, before, d, fueled, pins, smoked, hunts, designs);
     }
 
     /** The firepit was fed at dusk on {@code day}. */
     public TribeGear withFueled(long day) {
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, day, pins, smoked, hunts);
+        return new TribeGear(jobs, staff, freeSpear, drums, toArms, before, demanded, day, pins, smoked, hunts, designs);
     }
 
     // ---- the Tribe extras: pinned fishing spots, the Smoke Rack, named weapons -----------------------------------
@@ -144,11 +140,11 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
             if (p.size() >= FishingRules.PINS) return this;
             p.add(s);
         }
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, p, smoked, hunts);
+        return new TribeGear(jobs, staff, freeSpear, drums, toArms, before, demanded, fueled, p, smoked, hunts, designs);
     }
 
     public TribeGear withSmoked(int n) {
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, n, hunts);
+        return new TribeGear(jobs, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, n, hunts, designs);
     }
 
     /** Kills this member has made as a hunter. */
@@ -160,7 +156,7 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
     public TribeGear hunted(UUID member) {
         Map<UUID, Integer> h = new HashMap<>(hunts);
         h.merge(member, 1, (a, b) -> Math.min(NamedWeapons.MAX_COUNT, a + b));
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, h);
+        return new TribeGear(jobs, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, h, designs);
     }
 
     /** Forgets the kill counts of anyone not in {@code members} (they left the tribe). */
@@ -168,7 +164,7 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
         if (members.containsAll(hunts.keySet())) return this;
         Map<UUID, Integer> h = new HashMap<>(hunts);
         h.keySet().retainAll(members);
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, h);
+        return new TribeGear(jobs, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, h, designs);
     }
 
     /** Whether the firepit burns on {@code day}: fed at this dusk or the one before (it burns through the night). */
@@ -183,25 +179,13 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
     }
 
     /**
-     * The weapon a member in {@code role} takes. {@code racks} holds each weapon the tribe owns, with how far its rack
-     * stands from the member. Outside an alarm a hunter or guard takes the nearest rack set for its job, else the
-     * nearest rack set for anyone; other jobs take none. Under the alarm everyone takes the nearest rack of any kind.
+     * The weapon a member in {@code role} takes, out of those the tribe {@code owns}: a hunter or guard the one the chief
+     * picked for its job, or the hardest hitter there is while the tribe has none of those. Other jobs take one only
+     * under the alarm.
      */
-    public Optional<Weapon> weaponFor(String role, Map<Weapon, Double> racks) {
-        if (toArms) return nearest(racks, w -> true);
-        if (!TribeCombatRules.fighter(role)) return Optional.empty();
-        Optional<Weapon> own = nearest(racks, w -> armsOf(w) != Arms.ANY && armsOf(w).serves(role));
-        return own.isPresent() ? own : nearest(racks, w -> armsOf(w) == Arms.ANY);
-    }
-
-    private static Optional<Weapon> nearest(Map<Weapon, Double> racks, java.util.function.Predicate<Weapon> ok) {
-        Weapon best = null;
-        double bd = Double.MAX_VALUE;
-        for (Weapon w : Weapon.values()) {
-            Double d = racks.get(w);
-            if (d == null || !ok.test(w)) continue;
-            if (d < bd) { bd = d; best = w; }
-        }
-        return Optional.ofNullable(best);
+    public Optional<Weapon> weaponFor(String role, java.util.Set<Weapon> owns) {
+        if (!toArms && !TribeCombatRules.fighter(role)) return Optional.empty();
+        Weapon want = pick(role);
+        return owns.contains(want) ? Optional.of(want) : owns.stream().max(java.util.Comparator.comparingDouble(w -> w.attack));
     }
 }

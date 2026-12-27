@@ -28,6 +28,11 @@ public final class ArenaRules {
     public static final List<int[]> PILLARS = List.of(new int[]{7, 1}, new int[]{2, 7}, new int[]{-7, 5},
             new int[]{-9, -3}, new int[]{-4, -9}, new int[]{5, -7});
 
+    /** Blocks a fallen pillar in the desert lies high: a step up from the sand, onto rock. */
+    public static final int FALLEN_HEIGHT = 1;
+    /** How long one lies, and how wide. */
+    private static final int FALLEN_LONG = 5, FALLEN_WIDE = 2;
+
     /** The middle, where the apex wakes, is kept clear this far out. */
     public static final int CLEAR = 4;
     /** One floor block in this many carries a tall fern in the jungle. */
@@ -44,6 +49,16 @@ public final class ArenaRules {
     /** Whether a pillar or trunk stands here. */
     public static boolean pillar(int x, int z) {
         for (int[] p : PILLARS) if (x >= p[0] && x <= p[0] + 1 && z >= p[1] && z <= p[1] + 1) return true;
+        return false;
+    }
+
+    /** Whether a fallen pillar lies here: one from each of {@link #PILLARS}, every other one across. */
+    public static boolean fallen(int x, int z) {
+        for (int i = 0; i < PILLARS.size(); i++) {
+            int[] p = PILLARS.get(i);
+            int dx = x - p[0], dz = z - p[1];
+            if (i % 2 == 0 ? dx >= 0 && dx < FALLEN_WIDE && dz >= -1 && dz < FALLEN_LONG - 1 : dz >= 0 && dz < FALLEN_WIDE && dx >= -1 && dx < FALLEN_LONG - 1) return true;
+        }
         return false;
     }
 

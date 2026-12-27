@@ -767,7 +767,21 @@ public final class SaveFormats {
             // v6 (rival armies): a city may have an {@code Army} out, and {@code Wounds} its squads took in the field. An older
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
+            .step(6, SaveFormats::squadsAreWhoTheyAre)
             .build();
+
+    /**
+     * v7 (real garrisons): a city's squads say who it has, and no longer follow a number worked out from its size. They were
+     * saved in line with that number, with everyone who was down or whose place was empty in their {@code Hurt}, so the
+     * counts beside them ({@code GuardsDown}, {@code GuardsDownUntil}, {@code Wounds}) go. A city from before squads keeps its own: the loader makes them the hurt of the squads it is given.
+     */
+    static CompoundTag squadsAreWhoTheyAre(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Cities", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            if (c.contains("Garrison")) for (String key : java.util.List.of("GuardsDown", "GuardsDownUntil", "Wounds")) c.remove(key);
+        }
+        return in;
+    }
 
     /** v5: each squad of a city's has learnt as much of what its rank takes as it had won or drilled towards the next one. */
     static CompoundTag squadsLearn(CompoundTag in) {
@@ -1128,6 +1142,9 @@ public final class SaveFormats {
     /** World data {@code primordia_city_markets} (Markets): each rival city's stock and purse, the caravans on the road and the prices each player saw. */
     public static final Migrations<CompoundTag> CITY_MARKETS = Versioned.nbt("city_markets")
             .step(0, Versioned.introduced())
+            // v2 (trade rank): optional {@code Traders}, each player's profit and the crates they bought. An older world has
+            // none, so the step changes nothing: it warns an older release before it drops them.
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
@@ -1394,7 +1411,66 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::tribeWorkAutoOff)
             .step(2, SaveFormats::tribeWorkFreeSpear)
+            .step(3, SaveFormats::tribeWorkArmoury)
             .build();
+
+    /**
+     * v4 (Tribe plan, step 6): one Armoury in place of three weapon racks, and a Drum Circle with a place for each
+     * instrument in place of three stands. The first rack that stands (or is being mended) becomes the tribe's Armoury and
+     * the first such stand its Drum Circle, if it has none yet; they keep their work orders, so every block stays where it
+     * is. The rest stay the tribe's as they were, and so does one still being raised. Whom each rack armed becomes which
+     * weapon each job takes. The jobs themselves are read as the six by {@link dev.primordia.core.job.JobFold}, since a
+     * town keeps all of them.
+     */
+    static CompoundTag tribeWorkArmoury(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            net.minecraft.nbt.ListTag huts = c.getList("Huts", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            java.util.Set<String> had = new java.util.LinkedHashSet<>();
+            for (net.minecraft.nbt.Tag h : huts)
+                if (h instanceof CompoundTag ht && (ht.getBoolean("Done") || ht.getBoolean("Repair")) && ht.getString("Kind").startsWith("rack_")) had.add(ht.getString("Kind").substring(5));
+            firstBecomes(huts, "rack_", "armoury");
+            firstBecomes(huts, "stand_", "drum_circle");
+            if (!c.contains("Gear")) continue;
+            CompoundTag gear = c.getCompound("Gear");
+            if (gear.getBoolean("FreeSpear")) had.add("spear");
+            CompoundTag arms = gear.getCompound("Arms");
+            gear.remove("Arms");
+            CompoundTag jobs = new CompoundTag();
+            pick(jobs, "hunter", "hunters", "guards", "spear", had, arms);
+            pick(jobs, "guard", "guards", "hunters", "axe", had, arms);
+            if (!jobs.isEmpty()) gear.put("Jobs", jobs);
+        }
+        return in;
+    }
+
+    /** The first standing hut whose kind begins with {@code old} becomes {@code kind}; else the first being mended. Not if there is one already. */
+    private static void firstBecomes(net.minecraft.nbt.ListTag huts, String old, String kind) {
+        CompoundTag best = null;
+        for (net.minecraft.nbt.Tag h : huts) {
+            if (!(h instanceof CompoundTag ht)) continue;
+            if (kind.equals(ht.getString("Kind"))) return;
+            if (!ht.hasUUID("Order") || !ht.getString("Kind").startsWith(old)) continue;
+            if (ht.getBoolean("Done") && (best == null || !best.getBoolean("Done")) || best == null && ht.getBoolean("Repair")) best = ht;
+        }
+        if (best != null) best.putString("Kind", kind);
+    }
+
+    /**
+     * The weapon a job takes from now on, where the chief had set a rack to arm only one of the two: one kept for this
+     * job, else one that wasn't kept for the other. Nothing is written while the usual weapon will do.
+     */
+    private static void pick(CompoundTag jobs, String job, String mine, String theirs, String usual, java.util.Set<String> had, CompoundTag arms) {
+        java.util.List<String> own = new java.util.ArrayList<>(), any = new java.util.ArrayList<>();
+        for (String w : had) {
+            String a = arms.getString(w);
+            if (a.equals(mine)) own.add(w);
+            else if (!a.equals(theirs)) any.add(w);
+        }
+        java.util.List<String> from = own.isEmpty() ? any : own;
+        if (own.isEmpty() && any.size() == had.size()) return; // no rack was set for one of the two: the hardest hitter they have, as before
+        if (!from.isEmpty() && !from.contains(usual)) jobs.putString(job, from.get(0));
+    }
 
     /**
      * v3 (tribe tools, brief T1): the spear a Watch Post gave hunters moves to its own rack. A tribe saved with a Watch

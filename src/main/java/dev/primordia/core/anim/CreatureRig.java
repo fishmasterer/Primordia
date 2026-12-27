@@ -68,7 +68,8 @@ public final class CreatureRig {
         // bodyHeight is how high the spine stands where the legs join it. A spine bent up behind the hips (say an
         // upright torso) would otherwise lift the hips off the legs, so pin the legs' mean spine point there instead.
         double legY = plan.legs().stream().mapToDouble(l -> spinePoint(genome, bodyHeight, l.leg().seg()).y()).average().orElse(bodyHeight);
-        this.anchorY = bodyHeight - legY;
+        // With no legs to hold it up, it lies on whatever hangs lowest, however its spine is bent.
+        this.anchorY = plan.legs().isEmpty() ? -lowest(genome) : bodyHeight - legY;
         double zLo = Double.MAX_VALUE, zHi = -Double.MAX_VALUE;
         for (int i = 0; i <= 16; i++) {
             double z = spinePoint(genome, bodyHeight, i / 16.0).z();
@@ -76,6 +77,13 @@ public final class CreatureRig {
             zHi = Math.max(zHi, z);
         }
         this.anchorZ = -(zLo + zHi) / 2; // a straight spine is already centred; an upright one is pulled back over the origin
+    }
+
+    /** The lowest a body reaches along its raw spine, whose tail end is at 0. */
+    private double lowest(Genome genome) {
+        double low = Double.MAX_VALUE;
+        for (int i = 0; i <= 32; i++) low = Math.min(low, spinePoint(genome, bodyHeight, i / 32.0).y() - radiusAt(i / 32.0));
+        return low;
     }
 
     public GaitPlanner.GaitPlan plan() { return plan; }
@@ -170,6 +178,18 @@ public final class CreatureRig {
     public double top() {
         double top = bodyHeight + genome.maxRadius();
         return longNeck ? Math.max(top, spinePoint(1).y() + radiusAt(1)) : top;
+    }
+
+    /** The highest any point of the resting spine and the body round it reaches, bends and all, in blocks above the ground. */
+    public double highest() {
+        double top = bodyHeight + genome.maxRadius();
+        for (int i = 0; i <= 16; i++) top = Math.max(top, spinePoint(i / 16.0).y() + radiusAt(i / 16.0));
+        return top;
+    }
+
+    /** How big a picture of it at rest has to be, in blocks, with a little room round it. */
+    public double viewSize() {
+        return Math.max(genome.spineLength() + 0.6, Math.max(bodyHeight + genome.maxRadius() * 2, highest() + 0.2) + 0.4);
     }
 
     /** Lowest and highest point of the rest spine relative to its tail, in blocks: how much bends add to height. */
@@ -358,7 +378,13 @@ public final class CreatureRig {
     /** How far the body can tilt to follow terrain, as rise over run. */
     static final double MAX_SLOPE = 0.6;
 
-    public Pose pose(Motion m, GroundHeight ground) {
+    public Pose pose(Motion m, GroundHeight ground) { return pose(m, ground, 0); }
+
+    /**
+     * @param lift how much higher than its spine alone asks for the body is held, so that nothing it wears is in the ground
+     *             ({@link dev.primordia.core.look.CreatureLook#lift}); its feet stay on the ground as far as its legs reach
+     */
+    public Pose pose(Motion m, GroundHeight ground, double lift) {
         double free = Math.max(m.airborne(), m.swim()); // 0 = feet on the ground, 1 = hanging or paddling
         // Off the ground, stop following the terrain below (it may be far away); fully let go by 80% free.
         double onGround = 1 - smooth(Math.min(1, free * 1.25));
@@ -480,7 +506,17 @@ public final class CreatureRig {
                 // A playful hop on the spot: three quick bounces.
                 + 0.7 * CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(Math.PI * 3 * life.actT())) * life.actHold(Personality.Act.HOP) * onGround
                 + hop(fight.get(FightPose.Ch.HOP)) * bodyHeight;
-        Vec3 down = new Vec3(0, hop - crouch, 0);
+        double rise = hop - crouch + lift;
+        if (n == 0 && onGround > 0) {
+            // It lies on its belly: a dip, a nod or a breath may tip it, but never press any of it into the ground.
+            double under = 0;
+            for (int i = 0; i <= 16; i++) {
+                Vec3 p = shape(tipped(spinePoint(i / 16.0), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+                under = Math.max(under, terrain.lift() + terrain.slope() * p.z() + radiusAt(i / 16.0) - p.y() - (hop - crouch));
+            }
+            rise += under * onGround;
+        }
+        Vec3 down = new Vec3(0, rise, 0);
 
         List<Vec3> spine = new ArrayList<>();
         for (int i = 0; i <= 8; i++) {
@@ -499,7 +535,7 @@ public final class CreatureRig {
             Vec3 foot = LegIK.reachedFoot(h, lifted, bone, bone);
             legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01));
         }
-        return new Pose(spine, legs, bodyHeight + terrain.lift() - crouch + hop);
+        return new Pose(spine, legs, bodyHeight + terrain.lift() + rise);
     }
 
     /** How far a fighting body goes over its planted feet, of its legs' reach. */

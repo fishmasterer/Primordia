@@ -114,6 +114,8 @@ public final class BossPhases {
         FALSE_LIGHTS(ApexMoves.LURE_REACH, Kind.FALSE_LIGHTS, Kind.HOOD),
         /** The Keeper: what Cinderback, the Stillwarden and Old Rime taught, one after another. */
         REFORGED(ApexMoves.CAP_RANGE, Kind.REFORGE, Kind.EMBERS, Kind.STILTS, Kind.HEAVY_STOMP),
+        /** Dunesting Tyrant: the ground slides into its jaws, and its sting comes after whoever got away. */
+        SINKHOLE(ApexMoves.SINK_REACH, Kind.SINKHOLE, Kind.CLAMP, Kind.STING),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

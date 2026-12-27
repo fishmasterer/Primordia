@@ -239,6 +239,19 @@ Win five tribes by music, trade or force.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
+### Diamond weapons
+
+A town lets you learn and make tier III weapons.
+
+**Set it up:** A town, a body with arms, three won weapons, the best of them of diamond, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest and press Shape weapon. Open Yours and take the diamond weapon apart.
+  - **Should happen:** A dark piece of tier III fills in part of the way, and a diamond comes back.
+- [ ] Press a dark piece of tier III, then one of tier IV.
+  - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
+- [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
+  - **Should happen:** It strikes harder than bare hands, and from a little further.
+
 ### Captives
 
 Foes you beat are taken alive: keep them, take them in, or sell them.
@@ -293,12 +306,12 @@ Build a vehicle from parts on the Workshop's pad and drive it.
 **Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
 
 - [ ] Hold the Vehicle Workshop, then place it on your town's land and use it.
-  - **Should happen:** An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from.
+  - **Should happen:** An outline shows its pad, 9 by 11 blocks. Then you look at the pad from beside it, with ready vehicles in a row below.
 - [ ] Pick the Cart and press Try it. Get off after a while.
-  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen.
-- [ ] Pick the Cart, change one part and build it.
+  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop.
+- [ ] Pick the Cart and Change it first. Add a part, then press Build it.
   - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
-- [ ] Drive it 30 blocks over road and grass and get out. Then press it twice in the Workshop's list.
+- [ ] Drive it 30 blocks over road and grass and get out. Pick it under Vehicles in the Workshop and press Tow home.
   - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
 - [ ] Use the Bone Whistle on it.
   - **Should happen:** One of your town's guards climbs aboard.
@@ -499,6 +512,23 @@ Five numbers for your town, why each moves, and work for idle builders.
   - **Should happen:** The city you hold, with the same five numbers and its governor.
 - [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
   - **Should happen:** Words such as Looks well fed, and no numbers.
+
+### The bargaining table
+
+Sit down with a chief: credits and goods one way, credits, goods, a war or an end to trade the other.
+
+**Set it up:** You by the bell of a city that likes you and trades with your enemy, with 8 crates of goods and money in your town's fund.
+
+- [ ] Use the chief, by the bell, and press Bargain.
+  - **Should happen:** A hall with a table, you on the left and the chief on the right, both alive.
+- [ ] Press Ask for, then An end to trade, and pick the city.
+  - **Should happen:** A paper lies on the table, the scales tip to the chief's side and it leans back.
+- [ ] Press Make it fair.
+  - **Should happen:** Credits lie on your side, the scales are level and the chief leans in.
+- [ ] Press Offer.
+  - **Should happen:** The chief agrees, your fund went down by that much, and those two cities stop trading.
+- [ ] Press Bargain again.
+  - **Should happen:** It has bargained enough for now and only takes a gift. After three dawns it bargains again.
 
 ### Your troops and party
 
@@ -721,9 +751,9 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
   - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
 - [ ] Press Trade, then look at what the city asks for one of its own goods and what it pays.
-  - **Should happen:** Your purse went up by what it said and the keeper has less to spend. It always asks more than it pays.
+  - **Should happen:** It paid what it said and always asks more than it pays. Point at your own name, on the right, for your trade rank.
 - [ ] Press Next dawn, then open the market again.
-  - **Should happen:** The keeper's purse is full again, and the price of what you sold has begun to climb back.
+  - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the chief, by the bell, then pick News.
@@ -736,9 +766,9 @@ Rival cities stand in groups of two or three under one ruler.
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
 - [ ] Use the chief, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, and Stand together can be asked here.
+  - **Should happen:** It is called Ruler of the civilization, and Bargain can ask it for a war.
 - [ ] Press Its other city, then use the chief there.
-  - **Should happen:** It is called Chief of its city. Point at Stand together: the ruler decides that, in the capital.
+  - **Should happen:** It is called Chief of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and click both cities.
   - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.

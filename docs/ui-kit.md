@@ -87,7 +87,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `CREATURE` | Tide Pool and Creature stages: status card, body editor, specimen and hatch screens, the journal | sea-slate, gold hairline, teal plate |
 | `TRIBE` | Tribe stage: Totem, team screen, the journal | smoked wood, lighter carved-wood cards, painted teal and red band, ochre plate |
 | `CIV` | Civilization stage: Town Hall, towns, offers, Atlas, the journal | dressed sandstone, cream cards, brass rule, navy plate |
-| `WORKSHOP` | the Vehicle Workshop's editor in the Civilization stage (`make_ui_workshop.py`) | nailed oak boards, parchment rows and buttons, a red ribbon |
+| `WORKSHOP` | the paint card of the Vehicle Workshop's editor (`make_ui_workshop.py`); the rest of it is thin | nailed oak boards, parchment buttons |
 | `VOYAGE` | the Shipyard; Voyage stage: colonies, hails | blueprint glass, cyan dashed rule, sky plate |
 | `NEST`, `NEST_EMBER`, `NEST_NIGHT` | the Nest's tabs; button faces for Evolve, and for quiet buttons on the dark panel | woven straw rim round a night-blue hollow, eggshell cards, straw gold selection |
 | `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |
@@ -208,6 +208,9 @@ HudAnim.flash("dna");                                           // milestone glo
 HudAnim.reset("dna");                                           // next value snaps (a new level starts empty)
 ```
 
+Anything drawn over the whole view, such as the dark edge under a roof at night, goes through `core.anim.Ebb` as well: a
+bar may drop at once, but an edge that did would blink out, so it fades.
+
 ## Toasts
 
 Send toasts with `Notify.Toast`, never vanilla toasts. A toast has a group: toasts of one group that arrive while one is
@@ -278,3 +281,8 @@ always play.
 - **Search:** typing anywhere looks through every page. Esc goes back.
 - **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page, some with a group open, at three sizes, then
   clicks about at random and logs what throws.
+
+## The hall of the bargaining table
+
+`client/editor/Hall` is a lamplit room with a table and two bodies sat at it, drawn on an `EditorStage` behind `client/BargainScreen`.
+`lay` puts things on the table; the balance tips the scales and moves the ruler. Words lie straight on the picture, with one short list open at most.

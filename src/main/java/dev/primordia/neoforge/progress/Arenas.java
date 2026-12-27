@@ -45,6 +45,7 @@ public final class Arenas {
         return switch (kind) {
             case JUNGLE -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
             case SNOWY -> Blocks.PACKED_ICE.defaultBlockState();
+            case DESERT -> Blocks.CUT_SANDSTONE.defaultBlockState();
             case BADLANDS -> Blocks.RED_TERRACOTTA.defaultBlockState();
         };
     }
@@ -53,9 +54,13 @@ public final class Arenas {
         return switch (kind) {
             case JUNGLE -> Blocks.ROOTED_DIRT.defaultBlockState();
             case SNOWY -> Blocks.SNOW_BLOCK.defaultBlockState();
+            case DESERT -> Blocks.SAND.defaultBlockState();
             case BADLANDS -> Blocks.COARSE_DIRT.defaultBlockState();
         };
     }
+
+    /** What holes under the floor and beside it are filled with: something that stays up. */
+    private static BlockState fill(ApexDesigns.Lair kind) { return kind == ApexDesigns.Lair.DESERT ? Blocks.SANDSTONE.defaultBlockState() : earth(kind); }
 
     /** Builds the arena on the ground round {@code site} and returns its middle: the first free block above the floor. */
     public static BlockPos build(ServerLevel level, BlockPos site) {
@@ -66,10 +71,10 @@ public final class Arenas {
         int r = ArenaRules.RADIUS;
         Kept kept = Kept.round(level, site, r + LairSites.SKIRT);
         BlockPos floor = site.atY(middleHeight(level, site, r, kept));
-        BlockState stone = ringStone(kind), earth = earth(kind);
+        BlockState stone = ringStone(kind), earth = earth(kind), fill = fill(kind);
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             if (Math.sqrt(x * x + z * z) > r + 0.5 || kept.at(x, z)) continue;
-            levelColumn(level, floor.offset(x, 0, z), earth);
+            levelColumn(level, floor.offset(x, 0, z), earth, fill);
             if (LairSites.ring(x, z, r)) {
                 if (LairSites.gap(x, z)) continue;
                 raise(level, floor.offset(x, 0, z), ArenaRules.RING_HEIGHT, LairSites.bone(x, z) ? Blocks.BONE_BLOCK.defaultBlockState() : stone);
@@ -85,8 +90,12 @@ public final class Arenas {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.ridge(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.RIDGE_HEIGHT, stone);
             }
+            case DESERT -> {
+                for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
+                    if (ArenaRules.fallen(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.FALLEN_HEIGHT, stone);
+            }
         }
-        LairSites.skirt(level, floor, r, earth, kept::at);
+        LairSites.skirt(level, floor, r, fill, kept::at);
         return floor.above();
     }
 
@@ -102,16 +111,17 @@ public final class Arenas {
     }
 
     /** Brings one column to the floor's height, keeping what the ground there is covered with. */
-    private static void levelColumn(ServerLevel level, BlockPos floor, BlockState earth) {
+    private static void levelColumn(ServerLevel level, BlockPos floor, BlockState earth, BlockState fill) {
         int ground = LairSites.ground(level, floor.getX(), floor.getZ());
         BlockState cover = level.getBlockState(floor.atY(ground));
-        if (cover.is(BlockTags.LOGS) || cover.is(BlockTags.ICE) || !cover.getFluidState().isEmpty() || !cover.isCollisionShapeFullBlock(level, floor.atY(ground))) cover = earth;
+        if (cover.is(BlockTags.LOGS) || cover.is(BlockTags.ICE) || !cover.getFluidState().isEmpty() || !cover.isCollisionShapeFullBlock(level, floor.atY(ground))
+                || earth.is(BlockTags.SAND) && !cover.is(BlockTags.SAND)) cover = earth; // the desert's apex digs, so its whole floor is sand
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, floor.getX(), floor.getZ()) - 1;
         for (int y = top; y > floor.getY(); y--)
             if (!level.getBlockState(floor.atY(y)).isAir()) level.setBlock(floor.atY(y), Blocks.AIR.defaultBlockState(), QUIET);
         for (int down = FILL; down > 0; down--) {
             BlockPos p = floor.below(down);
-            if (level.getBlockState(p).canBeReplaced()) level.setBlock(p, earth, QUIET);
+            if (level.getBlockState(p).canBeReplaced()) level.setBlock(p, fill, QUIET);
         }
         if (level.getBlockState(floor) != cover) level.setBlock(floor, cover, QUIET);
     }

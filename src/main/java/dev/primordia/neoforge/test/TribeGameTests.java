@@ -177,7 +177,7 @@ public final class TribeGameTests {
         helper.succeed();
     }
 
-    /** At a camp: a Hauler clears the ground, a Scout finds a lead at dawn, and outposts send their goods to the Totem. */
+    /** At a camp: a Hauler, now a builder with nothing to build, clears the ground, a Scout, now a guard, finds a lead at dawn, and outposts send their goods to the Totem. */
     @GameTest(template = "floor", batch = "camp_nest_roles", timeoutTicks = 900)
     public static void campKeepsTheNestsRoles(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);
@@ -187,7 +187,8 @@ public final class TribeGameTests {
         String[] roles = {dev.primordia.core.job.JobCatalogue.HAULER, dev.primordia.core.job.JobCatalogue.SCOUT};
         for (int i = 0; i < 2; i++) {
             two[i] = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2 + 2 * i, 1, 2));
-            two[i].setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            two[i].setGenome(dev.primordia.core.genome.GenomeEdits.addPart(Presets.ALL.get("starter").apply(p.getUUID()),
+                    dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_grasper").orElseThrow())); // arms, to build with
             two[i].tame(p);
             two[i].work.setPin(roles[i]);
         }
@@ -200,7 +201,9 @@ public final class TribeGameTests {
         Tribe founded = Tribes.found(p, totem, "Role Tribe").orElseThrow();
         dev.primordia.neoforge.tribe.TribeRoles.recheck(p.server, founded);
         Tribe tribe = TribeSavedData.get(p.server).get(founded.id()).orElseThrow();
-        for (int i = 0; i < 2; i++) helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.roleOf(tribe, two[i].getUUID()).equals(roles[i]), "Pack pins come along: " + roles[i]);
+        String[] now = {dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.GUARD}; // a tribe's six jobs (JobFold)
+        for (int i = 0; i < 2; i++) helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.roleOf(tribe, two[i].getUUID()).equals(now[i]), "Pack pins come along: " + roles[i]
+                + " is " + dev.primordia.neoforge.tribe.TribeRoles.roleOf(tribe, two[i].getUUID()));
 
         // An outpost with a Hauler sends what it holds to the camp, not to another home.
         var camp = net.minecraft.core.GlobalPos.of(level.dimension(), nest.getBlockPos());
@@ -776,7 +779,7 @@ public final class TribeGameTests {
         helper.assertTrue(tabs.command() && tabs.order().equals("work"), "The chief commands; the order is work");
         helper.assertTrue(tabs.roles().size() == dev.primordia.core.job.JobCatalogue.tribe(dev.primordia.core.job.JobCatalogue.BUILTIN.values()).stream()
                 .filter(d -> !d.unlock().equals("town")).count(), "One row per job, town jobs hidden: " + tabs.roles());
-        helper.assertTrue(tabs.huts().size() == dev.primordia.core.tribe.HutKind.values().length && tabs.huts().stream().anyMatch(h -> h.hut().equals("rack_spear")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("drum_circle")), "Den, Larder, Watch Post, Mender's Hut, Drum Circle and the racks: " + tabs.huts().size());
+        helper.assertTrue(tabs.huts().size() == dev.primordia.core.tribe.HutKind.PLANNED.size() && tabs.huts().stream().anyMatch(h -> h.hut().equals("armoury")) && tabs.huts().stream().noneMatch(h -> h.hut().startsWith("rack_") || h.hut().startsWith("stand_")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("drum_circle")), "Den, Larder, Watch Post, Mender's Hut, Drum Circle and the Armoury, no racks: " + tabs.huts().size());
         String role = tabs.roles().stream().filter(r -> r.unlocked()).findFirst().orElseThrow().role();
         Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.ROLE, role + ":2");
         helper.assertTrue(Tribes.tabs(p, tribe).roles().stream().anyMatch(r -> r.role().equals(role) && r.target() == 2), "The + button sets the target");
