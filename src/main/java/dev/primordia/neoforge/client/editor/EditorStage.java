@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.primordia.core.anim.EditorPops;
@@ -22,6 +23,7 @@ import dev.primordia.core.diorama.Stage;
 import dev.primordia.core.diorama.StageLight;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.Img;
+import dev.primordia.core.look.LivingSkin;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.CreatureRenderer;
 import dev.primordia.neoforge.client.NestFrame;
@@ -407,6 +409,7 @@ final class EditorStage {
                     for (int k = 0; k < 4; k++) corner(b, view, box, f, corners[k], k, look, times(light.body(seen, box.corner(corners[k]), glows), tint));
                 }
             }
+            if (pass == 1 && look.skin() != null) glints(b, view, boxes, look, light, glows, right, near);
             RenderSystem.setShaderTexture(0, pass == 0 ? CreatureRenderer.SKIN : look.atlas());
             end(b);
         }
@@ -423,6 +426,20 @@ final class EditorStage {
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
+    }
+
+    /** The light in the eyes, on the side of the brightest lamp however the creature is turned. The rich skin has none of its own. */
+    private static void glints(BufferBuilder b, Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, StageLight light, List<StageLight.Glow> glows, Vec3 right, Vec3 near) {
+        PoseStack at = new PoseStack();
+        at.mulPose(view);
+        Vec3 way = right.scale(StageLight.KEY.x()).add(Vec3.UP.scale(StageLight.KEY.y())).add(near.scale(StageLight.KEY.z()));
+        for (OrientedBox eye : boxes) {
+            var pupil = look.skin().pupil(eye);
+            if (pupil.isEmpty()) continue;
+            Vec3 n = eye.az();
+            CreatureRenderer.eyePixel(b, at.last(), eye, LivingSkin.glint(pupil, way.dot(eye.ax()), way.dot(eye.ay())), LivingSkin.WHITE_U / look.width(), (look.height() - 0.5f) / look.height(),
+                    0, 0, light.body(new Vec3(n.dot(right), n.y(), n.dot(near)), eye.center(), glows));
+        }
     }
 
     private static void corner(BufferBuilder b, Matrix4f view, OrientedBox box, int face, int corner, int k, CreatureLooks.Entry look, int argb) {
