@@ -23,6 +23,7 @@ public final class GenomeEdits {
             Map.entry("horns_ram", new double[]{0.87, 80, 1, -80}),
             Map.entry("detail_antlers", new double[]{0.9, 36, 1, 0}),
             Map.entry("horn_single", new double[]{0.98, 0, 0, 0}),
+            Map.entry("snout_barb", new double[]{0.98, 0, 0, 0}),
             Map.entry("ears_pointed", new double[]{0.88, 42, 1, 0}),
             Map.entry("ears_round", new double[]{0.88, 48, 1, 0}),
             Map.entry("ears_long", new double[]{0.88, 40, 1, 0}),
