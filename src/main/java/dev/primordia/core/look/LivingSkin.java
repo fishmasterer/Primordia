@@ -138,6 +138,35 @@ public final class LivingSkin {
         return best;
     }
 
+    /** A highlight: the eye it is in and where on its pupil. */
+    public record Glint(OrientedBox eye, Spot at) {}
+
+    /**
+     * The highlights of all eyes of a drawn body, for light from {@code way}. They sit alike in every eye: judged one by one, two eyes
+     * that look out to different sides catch the light in different corners, and seem to look two ways.
+     */
+    public List<Glint> glints(List<OrientedBox> boxes, Vec3 way) {
+        List<Glint> out = List.of();
+        Vec3 ahead = Vec3.ZERO, up = Vec3.ZERO;
+        for (OrientedBox b : boxes) {
+            List<Spot> pupil = pupil(b);
+            if (pupil.isEmpty()) continue;
+            if (out.isEmpty()) out = new ArrayList<>(4);
+            out.add(new Glint(b, pupil.get(0)));
+            ahead = ahead.add(b.az());
+            up = up.add(b.ay());
+        }
+        Vec3 side = up.cross(ahead);
+        boolean face = side.length() > 0.2; // else the eyes look straight away from each other: each has its own light
+        if (face) side = side.normalize();
+        for (int i = 0; i < out.size(); i++) {
+            OrientedBox b = out.get(i).eye;
+            double x = face ? way.dot(side) * (b.ax().dot(side) < 0 ? -1 : 1) : way.dot(b.ax()), y = way.dot(face ? up.normalize() : b.ay());
+            out.set(i, new Glint(b, glint(pupil(b), x, y)));
+        }
+        return out;
+    }
+
     private static boolean inside(Skin s, int[] sheet) {
         float u = s.uv()[20], v = s.uv()[21];
         return u >= sheet[0] && v >= sheet[1] && u < sheet[0] + sheet[2] && v < sheet[1] + sheet[3];

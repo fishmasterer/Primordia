@@ -17,7 +17,7 @@ took the place of three racks, one for each weapon. Code: `core/tribe/Weapon`, `
 | Spear | +5% attack | Thrown at 3.5 to 10 blocks for 80%, every 2.5 s. Set against a charge: a foe that runs at its holder is hit for double as it comes in reach and stops for 0.5 s, once every 8 s |
 
 - None of this ever happens to a player: stuns, sweeps and set spears are for creatures.
-- Hunters take spears and guards axes until the chief picks otherwise: the button on the Jobs tab, or using the Armoury
+- Hunters take spears and guards axes until the chief picks otherwise: the button on the Work page, or using the Armoury
   with an empty hand, which goes through the pairs. With the pick missing, a job takes the hardest hitter there is.
 - **Designs.** Used with an empty hand while the chief wears a weapon they crafted, the Armoury takes its design: a
   cutting blade makes an axe, a piercing one a spear, a blunt one a club. Kin who carry that kind show the design (if

@@ -30,7 +30,7 @@ public record OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, dou
         return new OrientedBox(center, ax, ay, az, hx, hy, hz, Paint.BASE, skin);
     }
 
-    /** BASE/ACCENT/DETAIL come from the genome's paint; WHITE is fixed (eye whites, teeth). */
+    /** BASE/ACCENT/DETAIL come from the genome's paint; WHITE is fixed (eye whites, teeth). On a box with a skin it only marks the pieces of an eye. */
     public enum Paint { BASE, ACCENT, DETAIL, WHITE }
 
     /** Corner i (0..7): bit 0 = +x side, bit 1 = +y side, bit 2 = +z side. */

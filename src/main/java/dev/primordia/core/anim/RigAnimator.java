@@ -112,9 +112,17 @@ public final class RigAnimator {
     private BodyTalk talk = BodyTalk.NONE;
     private double talked;
     private FightPose said = FightPose.NONE, prevSaid = FightPose.NONE;
+    /** The work it does with a move of its own, for how many ticks, and the pose of that as it eases in and out. */
+    private Activity toil = Activity.NONE;
+    private int toiled;
+    private FightPose toiling = FightPose.NONE, prevToiling = FightPose.NONE;
     /** The sculpted body it wears if it is an apex, or null, and where it is in a move that body makes its own way. */
     private String apex;
     private final ApexMotion.Clock apexMove = new ApexMotion.Clock();
+    /** Ticks since it died, or -1; whether that is an apex's death; and how it held itself when it came. */
+    private int dying = -1;
+    private boolean greatDeath;
+    private FightPose last = FightPose.NONE;
     private Personality personality = Personality.CURIOUS;
     private Personality.Act act = Personality.Act.NONE, queued = Personality.Act.NONE;
     private int actTick, actCount, idleTicks, nextActAt = 160;
@@ -137,6 +145,14 @@ public final class RigAnimator {
     /** Says which apex's sculpted body this is ({@link dev.primordia.core.look.ApexLook#of}), or null for any other. Call it before every tick. */
     public RigAnimator apex(String body) {
         apex = body;
+        return this;
+    }
+
+    /** Says how many ticks ago this body died, or -1 while it lives. Call it before every tick. */
+    public RigAnimator dies(int ticks, boolean apex) {
+        if (ticks >= 0 && dying < 0) last = life(0).fight();
+        dying = ticks;
+        greatDeath = apex;
         return this;
     }
 
@@ -164,6 +180,14 @@ public final class RigAnimator {
     }
 
     public BodyTalk talk() { return talk; }
+
+    /** The work it does with a move of its own, and for how many ticks. */
+    public Activity toil() { return toil; }
+
+    public int toiled() { return toiled; }
+
+    /** Whether the blow of its work landed this tick. */
+    public boolean struck() { return WorkMoves.strikes(toil, toiled); }
 
     /** For previews and tests: which blow a troop makes next, by its name in {@link FightStyle}, and to which side. */
     public void nextBlow(String id, boolean right) { fight.next(id, right); }
@@ -292,6 +316,13 @@ public final class RigAnimator {
         said = said.to(says, talk == BodyTalk.DANCE || talk == BodyTalk.PLAYFUL ? 0.45 : 0.28);
         if (talk == BodyTalk.NONE && said.faint()) said = FightPose.NONE;
 
+        Activity now = WorkMoves.has(c.activity()) ? c.activity() : Activity.NONE;
+        toiled = now == toil ? toiled + 1 : 0;
+        toil = now;
+        prevToiling = toiling;
+        toiling = toiling.to(WorkMoves.pose(toil, toiled), toil == Activity.NONE ? 0.25 : Math.min(0.9, 0.3 + 0.1 * toiled)); // eases into the first round, then keeps up
+        if (toil == Activity.NONE && toiling.faint()) toiling = FightPose.NONE;
+
         // Moves: the tell builds up to the strike (eased, so it reads as a coil), snaps out on the strike; spent and
         // stunned ease in fast and out slowly as the body gets its breath back.
         Combat cb = c.combat() == null ? Combat.NONE : c.combat();
@@ -372,13 +403,20 @@ public final class RigAnimator {
 
     /** The life layer at a frame. */
     public Life life(float pt) {
+        if (dying >= 0) {
+            double t = dying + pt;
+            FightPose p = DeathMotion.pose(apex, greatDeath, t);
+            // The blow that did it still shows; everything else it was busy with stops.
+            return new Life(lerp(pt, prevHurt, hurt), 0, 0, 0, 0, 0, 0, 0, false, 0, pose, 0, 0, Personality.Act.NONE, 0, 0, seed, t < 5 ? last.unwound().to(p, t / 5) : p, null);
+        }
         double shake = shakeTicks <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, (shakeTicks - pt) / SHAKE_TICKS));
         // A dry shake to fluff up: the same twist, shorter.
         if (act == Personality.Act.SHAKE) shake = Math.max(shake, Math.sin(Math.PI * Math.min(1, (actTick + pt) / (act.seconds * 20))) * actBlend);
         FightPose body = apex != null ? apexMove.pose(pt) : fight.pose(pt);
         if (said != FightPose.NONE || prevSaid != FightPose.NONE) body = body.plus(prevSaid.to(said, pt), 1 - body.get(FightPose.Ch.ON));
+        if (toiling != FightPose.NONE || prevToiling != FightPose.NONE) body = body.plus(prevToiling.to(toiling, pt), 1 - body.get(FightPose.Ch.ON));
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
-                lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc && talk == BodyTalk.NONE,
+                lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc && talk == BodyTalk.NONE && toil == Activity.NONE,
                 lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned),
                 act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed, body, fight.kit());
     }

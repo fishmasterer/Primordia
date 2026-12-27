@@ -195,7 +195,7 @@ public final class ClientPayloadHandlers {
     }
 
     public static void townCrews(dev.primordia.neoforge.network.TownCrewsPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> TownCrewsPage.view = msg);
+        ctx.enqueueWork(() -> TownLifeScreen.town = msg);
     }
 
     public static void campScene(dev.primordia.neoforge.network.CampScenePayload msg, IPayloadContext ctx) {

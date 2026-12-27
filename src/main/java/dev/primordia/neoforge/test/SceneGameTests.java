@@ -106,6 +106,39 @@ public final class SceneGameTests {
         });
     }
 
+    /** What a scene is about is a small thing its actors stand beside, gone when they go, and what they do can be read. */
+    @GameTest(template = "floor", batch = "scene_prop", timeoutTicks = 700)
+    public static void theyMendABarrelTheyStandBeside(GameTestHelper helper) {
+        Place w = place(helper, "Mendhold");
+        boolean[] seen = new boolean[2];
+        int[] inside = new int[1];
+        java.util.function.Supplier<List<net.minecraft.world.entity.Display.BlockDisplay>> props = () -> helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(w.at).inflate(2), d -> d.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("block_state").getString("Name").equals("minecraft:barrel"));
+        helper.runAfterDelay(60, () -> seen[0] = play(w, "primordia:mending", w.at));
+        helper.onEachTick(() -> {
+            w.hold(helper);
+            var now = TownScenes.playing(w.town.id());
+            if (now.isEmpty() || !now.get(0).begun()) return;
+            var shown = props.get();
+            helper.assertTrue(shown.size() == 1, "One barrel: " + shown.size());
+            float wide = shown.get(0).saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("transformation").getList("scale", net.minecraft.nbt.Tag.TAG_FLOAT).getFloat(0);
+            helper.assertTrue(Math.abs(wide - Scenes.PROP) < 1e-3, "and a small one: " + wide);
+            boolean in = false;
+            for (CreatureEntity c : w.kin) if (TownScenes.holds(c.getUUID())) {
+                in |= Math.hypot(c.getX() - w.at.getX() - 0.5, c.getZ() - w.at.getZ() - 0.5) < (Scenes.PROP + c.getBbWidth()) / 2 - 0.1;
+                seen[1] |= dev.primordia.neoforge.job.Activities.of(c.getUUID()).task().equals("scene.mending");
+            }
+            inside[0] = in ? inside[0] + 1 : 0; // somebody passing may shove one into it for a moment
+            helper.assertTrue(inside[0] < 20, "Nobody stands in it");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && seen[1], "It hasn't begun, or can't be read");
+            helper.assertTrue(TownScenes.playing(w.town.id()).isEmpty() && props.get().isEmpty(), "It goes on");
+            w.done(helper);
+            helper.succeed();
+        });
+    }
+
     /** A protest calls its actors away at once; one who can't get to its place ends it after ten seconds. */
     @GameTest(template = "floor", batch = "scene_ends", timeoutTicks = 500)
     public static void aSceneEndsWhenItsActorsAreCalledOrStuck(GameTestHelper helper) {

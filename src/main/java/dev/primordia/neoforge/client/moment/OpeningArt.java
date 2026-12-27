@@ -28,6 +28,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -50,8 +52,7 @@ import static dev.primordia.neoforge.client.moment.OpeningMoment.art;
 public final class OpeningArt {
     private OpeningArt() {}
 
-    private static final RenderType MOUTH = RenderType.eyes(art("ship_door")),
-            STONE = RenderType.entityCutoutNoCull(art("fallen_stone")), STONE_SEAMS = RenderType.eyes(art("fallen_stone_glow"));
+    private static final RenderType MOUTH = RenderType.eyes(art("ship_door")), BLOCKS = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
     private static final ResourceLocation[] WOMB = {art("womb_0"), art("womb_1"), art("womb_2")};
     private static final float TAU = Mth.TWO_PI;
 
@@ -125,28 +126,39 @@ public final class OpeningArt {
         if (Double.isNaN(y) || s.mine() && t >= 54.6) return;
         PoseStack ps = new PoseStack();
         ps.translate(s.place.poolX() - cam.x, y - cam.y, s.place.poolZ() - cam.z);
-        ps.mulPose(Axis.YP.rotation((float) (t * 3)));
-        ps.mulPose(Axis.XP.rotation((float) (t * 2)));
-        ps.scale(1.7f, 1.7f, 1.7f);
-        rock(buffers.getBuffer(STONE), ps.last(), 1, 1, 1);
-        rock(buffers.getBuffer(STONE_SEAMS), ps.last(), 0.45f, 1, 0.86f);
-        buffers.endBatch(STONE);
-        buffers.endBatch(STONE_SEAMS);
+        ps.mulPose(Axis.YP.rotation((float) (t * 1.6)));
+        ps.mulPose(Axis.XP.rotation((float) (t * 1.1)));
+        VertexConsumer v = buffers.getBuffer(BLOCKS);
+        for (FallenStone.Block b : FallenStone.CLUMP) {
+            TextureAtlasSprite tex = sprite(b.stuff());
+            // Lit by the sky and its own lanterns, as the ship is.
+            int light = b.stuff() == FallenStone.Stuff.LANTERN ? LightTexture.FULL_BRIGHT : LightTexture.pack(9, 15);
+            for (int f = 0; f < 6; f++) {
+                if (b.next()[f]) continue;
+                int[] n = FallenStone.WAYS[f];
+                for (int q = 0; q < 4; q++) {
+                    int[] k = SleepArt.SIDES[f][q];
+                    v.addVertex(ps.last(), (float) b.x() + k[0], (float) b.y() + k[1], (float) b.z() + k[2]).setColor(1f, 1f, 1f, 1f).setUv(tex.getU(q == 1 || q == 2 ? 1 : 0), tex.getV(q < 2 ? 1 : 0))
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(ps.last(), n[0], n[1], n[2]);
+                }
+            }
+        }
+        buffers.endBatch(BLOCKS);
+    }
+
+    private static TextureAtlasSprite sprite(FallenStone.Stuff stuff) {
+        return SleepArt.sprite(switch (stuff) {
+            case DEEPSLATE -> "cobbled_deepslate";
+            case BLACKSTONE -> "blackstone";
+            case PRISMARINE -> "dark_prismarine";
+            case LANTERN -> "sea_lantern";
+        });
     }
 
     private static float[] scaled(double[] rgb, double k) {
         float[] out = new float[3];
         for (int i = 0; i < 3; i++) out[i] = (float) Ease.clamp(rgb[i] * k);
         return out;
-    }
-
-    private static void rock(VertexConsumer v, PoseStack.Pose pose, float r, float g, float b) {
-        float[] at = FallenStone.AT, uv = FallenStone.UV, n = FallenStone.NORMAL;
-        for (int i = 0; i < FallenStone.FACES * 4; i++) {
-            int f = i / 4 * 3;
-            v.addVertex(pose, at[i * 3], at[i * 3 + 1], at[i * 3 + 2]).setColor(r, g, b, 1).setUv(uv[i * 2], uv[i * 2 + 1])
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, n[f], n[f + 1], n[f + 2]);
-        }
     }
 
     // ---- light ------------------------------------------------------------------------------------------------------
@@ -177,8 +189,9 @@ public final class OpeningArt {
         double drop = Opening.stone(t, p);
         if (!Double.isNaN(drop) && !(s.mine() && t >= 54.6)) {
             float sy = (float) (drop - cam.y), tail = (float) Math.min(ship.y() - 6 - drop, 6 + (t - Opening.DROP) * 14);
-            if (tail > 0) column(v, px, sy, pz, tail, 0.9f, 0.15f, sea, 0.8f, t);
-            glint(v, camera, new Vec3(px, sy, pz), 3, sea, 0.9f);
+            if (tail > 0) column(v, px, sy, pz, tail, 0.9f, 0.15f, sea, 0.45f, t);
+            // Faint, or it is a round ball of light and the blocks can't be seen.
+            glint(v, camera, new Vec3(px, sy, pz), 4, sea, 0.18f);
         }
         double[] rings = Opening.rings(t);
         if (rings != null && !hidden(s, t)) for (int i = 0; i < 4; i++) {

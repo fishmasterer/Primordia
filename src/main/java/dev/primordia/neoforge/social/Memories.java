@@ -22,10 +22,24 @@ public final class Memories {
         c.setMemoryOf(p, Memory.change(c.memoryOf(p), delta));
         Memory.Feeling after = Memory.feeling(c.memoryOf(p));
         if (after == before) return;
-        if (after == Memory.Feeling.TRUSTS)
-            p.displayClientMessage(Notify.text("social.memory.trusts", c.getName().getString()).withStyle(ChatFormatting.GREEN), true);
-        else if (after == Memory.Feeling.FEARS)
-            p.displayClientMessage(Notify.text("social.memory.fears", c.getName().getString()).withStyle(ChatFormatting.RED), true);
+        if (after == Memory.Feeling.TRUSTS) tell(c, p, "social.memory.trusts", ChatFormatting.GREEN);
+        else if (after == Memory.Feeling.FEARS && c.isApex()) tell(c, p, "social.memory.enraged", ChatFormatting.RED);
+        else if (after == Memory.Feeling.FEARS && shies(c, p)) tell(c, p, "social.memory.fears", ChatFormatting.RED);
+    }
+
+    private static void tell(CreatureEntity c, ServerPlayer p, String line, ChatFormatting colour) {
+        p.displayClientMessage(Notify.text(line, c.getName().getString()).withStyle(colour), true);
+    }
+
+    /** Whether a creature that has come to fear {@code p} keeps away from them or runs. The rest remember, and fight back. */
+    public static boolean shies(CreatureEntity c, ServerPlayer p) {
+        if (c.isApex() || c.isAlpha() || c.isGiant()) return false;
+        return c.isWildHerbivore() || c.dominatedBy(p) || FoodChains.panics(c);
+    }
+
+    /** It was losing to {@code p}, and runs. */
+    public static void ranFrom(CreatureEntity c, ServerPlayer p) {
+        if (!p.gameMode.isCreative()) tell(c, p, "social.memory.fears", ChatFormatting.RED);
     }
 
     /** {@code p} did something to {@code victim}: every other wild member of its herd close enough to see remembers. */

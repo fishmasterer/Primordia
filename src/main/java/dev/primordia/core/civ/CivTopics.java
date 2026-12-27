@@ -15,7 +15,7 @@ import java.util.function.Predicate;
 public enum CivTopics {
     /** A raid or siege is due. First in the order, as it can't wait for its turn. */
     WAR_MAP("war_map", Facts::warDue),
-    /** The first building stands: the Jobs page and its crews. */
+    /** The first building stands: the Work page and its crews. */
     CREWS("crews", f -> f.standing() >= 1),
     /** Another building stands, so there are numbers to read: the town sheet and what idle builders do. */
     TOWN_SHEET("town_sheet", f -> f.standing() >= 2),
