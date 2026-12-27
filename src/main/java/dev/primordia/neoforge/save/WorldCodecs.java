@@ -56,6 +56,11 @@ public final class WorldCodecs {
         return codec.lenientOptionalFieldOf(name);
     }
 
+    /** A field written only when it is something else than {@code usual}, which it reads as when missing: what came later leaves older files as they were. */
+    public static <A> MapCodec<A> unless(Codec<A> codec, String name, A usual) {
+        return codec.lenientOptionalFieldOf(name).xmap(o -> o.orElse(usual), a -> a.equals(usual) ? Optional.empty() : Optional.of(a));
+    }
+
     /** A flag written only when true (the old {@code if (b) tag.putBoolean(name, true)}). */
     public static MapCodec<Boolean> flag(String name) {
         return Codec.BOOL.lenientOptionalFieldOf(name).xmap(o -> o.orElse(false), b -> b ? Optional.of(true) : Optional.empty());
