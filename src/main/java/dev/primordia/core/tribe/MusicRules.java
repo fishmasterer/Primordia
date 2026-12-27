@@ -9,8 +9,8 @@ import java.util.Random;
  * Befriending a rival tribe by music (Tribe playtest, Dec 2026: "two ways, befriend or defeat; you collect the
  * instruments and play the ones they ask for"). The chief starts a performance at the rival's Totem; the rival
  * chief calls for an instrument, the player plays it, and so on for {@link #CALLS} calls. A performance with at most
- * {@link #MISSES_ALLOWED} misses passes, and {@link RivalRules#TRIALS_TO_WIN} passed performances befriend the rival
- * once it is friendly. A wary or hostile one must be fed that day before it listens ({@link RivalRules#listens}).
+ * {@link #MISSES_ALLOWED} misses passes, and warms the rival ({@link RivalWants#song}), which offers to join
+ * once it is warm enough. A hostile one must be fed that day before it listens ({@link RivalRules#listens}).
  * Bigger tribes want to hear more kinds of instrument, so the three instruments are worth collecting.
  *
  * <p>All numbers are invented and checked at the next play-test.
@@ -37,18 +37,13 @@ public final class MusicRules {
     /**
      * The band: kin of the chief's tribe standing within {@link #RANGE} of the rival's Totem play along (Spore's tribal
      * stage: you bring members to a rival and they play with you). Any band forgives one more miss, and a full band of
-     * {@link #BAND_FULL} makes a good performance count for two. Lead them there with the Rally order.
+     * {@link #BAND_FULL} makes a good performance worth the most ({@link RivalWants#song}). Lead them there with the Rally order.
      */
     public static final int BAND_FULL = 3;
 
     /** Misses a performance may have with this many kin playing along. */
     public static int missesAllowed(int band) {
         return MISSES_ALLOWED + (band > 0 ? 1 : 0);
-    }
-
-    /** How many performances a good one counts for with this many kin playing along. */
-    public static int worth(int band) {
-        return band >= BAND_FULL ? 2 : 1;
     }
 
     /** The instrument a new chief starts with, by its own diet: plant-eaters the flute, meat-eaters the horn, others the drum. */

@@ -88,6 +88,8 @@ public final class PrimordiaClient {
                                 ? (tint - 2 < l.trophies().size() ? l.trophies().get(tint - 2) : ClientTribes.HIDE)
                                 : tint == 1 ? l.accent() : l.base()))
                         .orElse(tint == 1 ? 0xFF7FF0E0 : tint >= 2 ? 0xFF000000 | ClientTribes.HIDE : 0xFF3C8D93), Primordia.TOTEM.get());
+        // A rival's: 0 the paint of its head, 1 its eyes, 3 and 4 the feathers over it.
+        event.register((state, level, pos, tint) -> tint == 1 ? 0xFFFFE9A8 : ClientTribes.paint(pos, tint == 4 ? 1 : 0), Primordia.RIVAL_TOTEM.get());
         // Hut paint takes the colours of the tribe whose land it stands in, live.
         event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint),
                 dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get(), dev.primordia.neoforge.tribe.TribePaint.PENNANT.get());

@@ -77,7 +77,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
     public record Wreck(int x, int z, String name, String line) {}
 
     /** The war map: rival civilizations, the sieges and raids that are due, the other members who are on, and their plans. */
-    public record War(List<Nation> nations, List<Due> due, List<Fellow> members, List<Pin> pins) {}
+    public record War(List<Nation> nations, List<Due> due, List<Fellow> members, List<Pin> pins, List<Band> bands) {}
 
     /** A rival civilization: its colour, where its ruler sits (or a city of it you have met), and a line each on what it is and how it stands to you. */
     public record Nation(String name, int colour, int x, int z, List<String> lines) {}
@@ -85,6 +85,15 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
     public record Due(int x, int z, String line) {}
 
     public record Fellow(String name, int x, int z) {}
+
+    /**
+     * A party of the town that is out.
+     *
+     * @param hero  the hero who leads it, or nobody's id for a player's own
+     * @param task  what a captain does, a key under {@code hero.task}, or ""
+     * @param yours whether this player may tell it what to do
+     */
+    public record Band(java.util.UUID hero, String name, int x, int z, int troops, String task, boolean yours) {}
 
     /** @param yours whether this player may take it down */
     public record Pin(int id, int x, int z, String text, String by, boolean yours) {}
@@ -215,6 +224,15 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
             buf.writeUtf(p.by);
             buf.writeBoolean(p.yours);
         });
+        list(b, m.war.bands, (buf, x) -> {
+            buf.writeUUID(x.hero);
+            buf.writeUtf(x.name);
+            buf.writeInt(x.x);
+            buf.writeInt(x.z);
+            buf.writeVarInt(x.troops);
+            buf.writeUtf(x.task);
+            buf.writeBoolean(x.yours);
+        });
         b.writeBoolean(m.onWar);
     }
 
@@ -240,7 +258,8 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         War war = new War(list(b, buf -> new Nation(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), list(buf, bb -> bb.readUtf(512)))),
                 list(b, buf -> new Due(buf.readInt(), buf.readInt(), buf.readUtf(512))),
                 list(b, buf -> new Fellow(buf.readUtf(), buf.readInt(), buf.readInt())),
-                list(b, buf -> new Pin(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readBoolean())));
+                list(b, buf -> new Pin(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readBoolean())),
+                list(b, buf -> new Band(buf.readUUID(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(), buf.readBoolean())));
         return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, b.readBoolean());
     }
 
