@@ -15,7 +15,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 ## Where it is
 
 - One world, `primordia:aboard`, holds the insides of all ships. `Interiors` opens it in code as the server starts, as the
-  Deep is, so old worlds have it too. It is empty, its lamps are always on, and nothing spawns there.
+  Deep is, so old worlds have it too. It is empty, its lamps are never off, and nothing spawns there.
 - A ship gets a plot when someone first goes in: a number on its record (`ShipRecord.plot`), kept in the hangar and from
   one body to the next, and never used again. Plots lie 1024 blocks apart (`Rooms`, pure), so nobody keeps another ship's inside loaded.
 - `primordia_voyage` keeps the last number given out and, for each plot, the ship's owner and where the ship was last seen.
@@ -50,8 +50,9 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Wall screens | bay door, hold, Quarters | read them; the bay door's and the hold's open the hold or say what is outside |
 | Docking Hatch | docking collar | go over to the ship you are docked to |
 | Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
-| Reactor Core, lamps | | look at |
-| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the bench opens a crafting grid |
+| Lamps | with an empty hand, sets the light of the whole room: warm, white, low, or the room's own | |
+| Reactor Core | | look at |
+| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the bench opens a crafting grid, the stove cooks and a bunk says how comfortable the ship is |
 
 The walls have a dark skirting and cornice, the ceilings are dark, and the deck differs by the kind of room: cockpit, cabin and pen,
 hold and bay, engines, and plain. `tools/art/make_ship_rooms.py` writes the textures and models. Ships from before this get the new
@@ -96,6 +97,15 @@ time someone goes in.
   it once somebody flew among them, and land made up in their own colours until then. It is for show only. A maker's ship has it too. It takes
   the wall with the clearest floor before it, and moves to another when a player puts a block there. Nothing of it is a block or saved:
   the landings are the ones the Journal has always kept, so an old save's shelf is full at once. A globe is about 350 faces, drawn up once with the wall.
+- **Pennants and plates** (`Trophies`, pure; `Shelves` on the server, `TrophyClient`): a pennant in the colours of each empire the owner's town is
+  allied with, eight at most, and boards of brass plates for the last twelve ships the owner brought down, four to a board, each with a stud in the
+  colour of whose it was. Look at one for its name, and a plate for the day too. They hang at eye height in the Hall, else the Dock, the Bridge, the
+  Galley or the Bunks, never on a doorway's edge or before a screen, and move when a player puts a block there. A pennant comes down with its
+  alliance. None of it is a block. The plates are saved with the voyage (`Beaten`), so ships beaten before there were any have none.
+- **Lamps are set for each room** (`Lamps`, `Interiors.LampBlock`): each use of a lamp goes to the next of warm, white, low and the room's own light, for all
+  lamps over cells of the same sort of room that go on to each other. The strips, walls and floor take on the colour. Low gives 11 light and not 15.
+  It is kept in the lamp's block, so it needs no save of its own; mending the rooms leaves it and a refit takes it along with its room.
+- **At the ship's night the lamps go down** by 1.8 levels more, between 12800 and 14000, and come up from 22500. Only how it looks.
 - **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
   they did. Below that a room is a quarter darker at most when it is night outside.
 - `tools/art/make_ship_trim.py` draws the parts. A big class C ship has about 7,000 faces more than bare walls, drawn up once with the walls.
@@ -185,7 +195,26 @@ fast on the next landing. Nothing is carried, so there is never a meal to stock 
 - Whoever has the Hold right may cook. A Galley that can't be walked to from the bay door cooks nothing.
 - The screen (`GalleyScreen`) is the Galley itself, as the shipmates' screen is the ship: the view stands before the stove (`MealShots`) with the dishes
   on it and on the Larder if that is beside it. Click a dish, scroll or use the arrow keys, and the hazard outside is chosen at first.
+- Three add-ons (`AddOn`, `AddOns`) make the Galley better. They are blocks, crafted from the spices of other worlds, and count anywhere in the ship's
+  rooms, once each. The **Spice Rack** (planks and any three spices) lets the last two meals count together. The **Cold Box** (iron, a chest and Frostclove)
+  makes what is eaten last for two landings. The **Stock Pot** (copper and Emberpepper) halves what a meal takes from the hold, rounded up. Models and
+  data by `tools/art/make_addons.py`.
 - The dishes are models, made by `tools/art/make_meals.py`.
+
+### Comfort
+
+What players put in the rooms makes them comfortable (`Comfort`, `Rested`). There are twelve kinds of furniture: a light, a rug, a plant, a seat, a table, a
+bed, a picture, storage, books, a fire, a banner and music. Each kind counts once, however many of it there are, so it pays to furnish and never to
+fill a room with one thing. What the ship itself comes with doesn't count. Block tags `primordia:comfort/<kind>` say what is what; paintings and item frames are pictures too.
+
+| Kinds | Rested | Healing | Hunger |
+| --- | --- | --- | --- |
+| 3 | I | 10% more | 10% slower |
+| 6 | II | 20% more | 20% slower |
+| 9 | III | 30% more | 30% slower |
+
+Sleeping a night, eating something or cooking a meal aboard leaves whoever did it Rested for half a day (10 minutes), wherever they go after. A ship's bunk says how many
+kinds there are and names one that is missing. On a prize being boarded nobody rests.
 
 ### Shipmates
 

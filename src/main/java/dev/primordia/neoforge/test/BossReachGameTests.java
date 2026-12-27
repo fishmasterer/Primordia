@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.progress.StageGoals.Rank;
 import dev.primordia.neoforge.Primordia;
@@ -127,8 +128,8 @@ public final class BossReachGameTests {
         });
     }
 
-    // Longer than the walk may take (BossReach.LEASH_WALK_TICKS), after which an alpha that got held up is put home.
-    @GameTest(template = "floor", batch = "reachLeash", timeoutTicks = 900)
+    /** Its walk may take all of LEASH_WALK_TICKS: one that something on the way holds up is put home only then. */
+    @GameTest(template = "floor", batch = "reachLeash", timeoutTicks = BossReach.LEASH_WALK_TICKS + 200)
     public static void anAlphaLedAwayGoesBackToItsHerd(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
         var nest = a.at(-20, 0, 0);
