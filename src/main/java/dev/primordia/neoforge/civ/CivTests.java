@@ -97,7 +97,7 @@ public final class CivTests {
         try {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
-                case "contest" -> contest(p);
+                case "colosseum" -> colosseum(p);
                 case "diamond" -> diamond(p);
                 case "tails" -> tails(p);
                 case "jaws" -> jaws(p);
@@ -516,12 +516,24 @@ public final class CivTests {
         return "Your tribe is ready, and you carry a Town Hall";
     }
 
-    private static String contest(ServerPlayer p) {
+    /** By the keeper of a city's colosseum, with a hero and what a fighter of a town would wear. */
+    private static String colosseum(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        byDay(p.server);
+        RivalCity c = city(p.server, t, true, CitySize.CITY);
+        relation(p.server, t, c, 50);
         claws(p);
-        if (!dev.primordia.neoforge.contest.Championships.announceNow(p)) throw new Refused("you need a tribe of your own");
-        var totem = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).ledBy(p.getUUID()).map(dev.primordia.neoforge.tribe.Tribes::totemPos).orElseThrow();
-        if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) to(p, dev.primordia.neoforge.tribe.Tribes.levelOf(p.server, dev.primordia.neoforge.tribe.Tribes.ledBy(p).orElseThrow()), totem.offset(0, 0, 3));
-        return "A championship is open. Use your Totem";
+        toCity(p, t, c);
+        ServerLevel level = p.serverLevel();
+        c = RivalCityData.get(p.server).get(c.id()).orElseThrow();
+        var arena = dev.primordia.neoforge.civ.rival.Colosseums.buildNow(level, c).orElseThrow(() -> new Refused("no ground by this city takes a colosseum. Try again in another world"));
+        dev.primordia.neoforge.contest.ColosseumFights.openNow(p.server, c);
+        int[] by = arena.spot().building().gate();
+        double[] mid = arena.spot().building().middle();
+        to(p, level, arena.at(by[0] + (int) Math.signum(by[0] - mid[0]) * 3, 1, by[1] + (int) Math.signum(by[1] - mid[1]) * 3));
+        dev.primordia.neoforge.civ.hero.HeroTools.make(p);
+        dev.primordia.neoforge.money.Money.earn(p, 500, dev.primordia.core.money.MoneyRules.GAMES);
+        return "At the colosseum of " + c.name() + ". Its keeper stands by the gate";
     }
 
     private static String diamond(ServerPlayer p) {

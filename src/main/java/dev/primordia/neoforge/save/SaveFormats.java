@@ -361,6 +361,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_colosseums} (Colosseums): where each rival city's colosseum stands outside its wall, and how much of it is built. */
+    public static final Migrations<CompoundTag> COLOSSEUMS = Versioned.nbt("colosseums")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_championships} (ChampionshipsData): the championship each city holds, how many each player has won, and when they were last paid for practice. */
+    public static final Migrations<CompoundTag> CHAMPIONSHIPS = Versioned.nbt("championships")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_contests} (ContestsData): each chief's open championship, or the day the next is announced. */
     public static final Migrations<CompoundTag> CONTESTS = Versioned.nbt("contests")
             .step(0, Versioned.introduced())

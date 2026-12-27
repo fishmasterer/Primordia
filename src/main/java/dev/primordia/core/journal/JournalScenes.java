@@ -481,6 +481,10 @@ public final class JournalScenes {
                     step("Win a battle.", "Your banner stands on the field.", you(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Choose what comes along.", "Captives first, then the spoils.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:barrel", Spot.RIGHT)),
                     step("Put a weapon on at your Nest.", "You, or a companion.", you(Spot.LEFT), item("primordia:nest", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("colosseum", List.of(
+                    step("Speak to the keeper by the gate.", "Sixteen enter. The prize is on show.", you(Spot.LEFT), kin(Spot.MID), item("primordia:war_banner", Spot.RIGHT)),
+                    step("Fight beside your side.", "Half the sides go on each round.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Win all four rounds.", "The last is one against one.", you(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
             new Scene("battles", List.of(
                     step("Form up behind the line.", "You have a minute.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),
                     step("The horn sounds.", "Now cross it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),

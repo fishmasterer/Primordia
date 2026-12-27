@@ -412,6 +412,13 @@ public final class JournalGuide {
                     "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
                     "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
+            new Page("colosseum", "The colosseum", List.of(
+                    "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate.",
+                    "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",
+                    "Sixteen enter and fight in four rounds. Sides of up to four are drawn anew each round, half of them go on, and the last round is one against one. Up to three of your heroes who are beside you enter too.",
+                    "You fight in your own body with your own weapons. Nobody dies: whoever is nearly beaten yields, and their side can still win the round for them. You have one try.",
+                    "You can bet up to 150 on yourself before each round. The bets are paid only if you win it all, and early ones pay more. The champion also gains Influence with the city.",
+                    "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat.")),
             new Page("war_map", "The war map", List.of(
                     "Use the Hall, press Your town, then War map. It is the War tab of your Atlas too. It shows the borders of each side, the cities you have met, your townsmates and crossed swords where a siege or raid is due.",
                     "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
@@ -1095,7 +1102,7 @@ public final class JournalGuide {
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "trade_agreements", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
-                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field"),
+                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field", "colosseum"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars"),
                     new Group("end", "spire", "grand_acts")),

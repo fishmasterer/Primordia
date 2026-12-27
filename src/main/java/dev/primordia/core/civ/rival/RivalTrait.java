@@ -29,7 +29,7 @@ public enum RivalTrait {
         if (!source.gain) return 1;
         return switch (this) {
             case MARTIAL -> switch (source) {
-                case SIEGE, GAMES -> 1.5;
+                case SIEGE, GAMES, CHAMPIONSHIP -> 1.5;
                 case TRADE, TRADE_BULK -> 0.5;
                 default -> 1;
             };
@@ -45,7 +45,7 @@ public enum RivalTrait {
             };
             case BUILDER -> switch (source) {
                 case TRADE_BULK, FEAST -> 1.5;
-                case SONG, GAMES, FAIR, MONUMENT, VISITOR, PREACHING -> lessRenowned ? 0.5 : 1;
+                case SONG, GAMES, CHAMPIONSHIP, FAIR, MONUMENT, VISITOR, PREACHING -> lessRenowned ? 0.5 : 1;
                 default -> 1;
             };
             case HERMIT -> source == LoyaltySource.FEAST ? 1.5 : source == LoyaltySource.UPKEEP || source == LoyaltySource.REQUEST ? 1 : 0.5;

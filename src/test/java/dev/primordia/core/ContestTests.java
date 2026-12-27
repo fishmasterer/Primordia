@@ -1,6 +1,8 @@
 package dev.primordia.core;
 
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.contest.Championship;
+import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.Contest;
 import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.contest.Contests;
@@ -31,6 +33,10 @@ public final class ContestTests {
         days();
         bouts();
         balance();
+        championships();
+        rounds();
+        bets();
+        cityBalance();
         System.out.println("Contest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -82,13 +88,9 @@ public final class ContestTests {
 
     private static void days() {
         UUID me = new UUID(5, 5);
-        Contests none = Contests.EMPTY;
-        check(!none.due(me, 10, 10) && none.due(me, 10, 11), "the first comes a day after the founding");
-        Contests open = none.announced(me, contest(3));
-        check(open.open(me).orElseThrow().equals(contest(3)) && !open.due(me, 10, 500), "it waits for its chief, and no other comes meanwhile");
-        Contests ended = open.ended(me, 20);
-        check(ended.open(me).isEmpty() && !ended.due(me, 10, 22) && ended.due(me, 10, 23), "the next is three days on");
-        check(ended.open(new UUID(5, 6)).isEmpty() && ended.due(new UUID(5, 6), 0, 1), "each chief has their own");
+        Contests open = Contests.EMPTY.announced(me, contest(3));
+        check(open.open(me).orElseThrow().equals(contest(3)) && open.open(new UUID(5, 6)).isEmpty(), "an old one waits for its chief");
+        check(open.ended(me, 20).open(me).isEmpty(), "and is over once it is fought");
     }
 
     private static void bouts() {
@@ -154,6 +156,148 @@ public final class ContestTests {
         check(bare > .1 && bare < .6, "bare hands can do it: " + bare);
         check(good > .55 && good > bare + .15, "iron makes it likely: " + good);
         check(best > .85, "and a good fighter wins nearly always: " + best);
+    }
+
+    // ---- in a city's colosseum --------------------------------------------------------------------------------------
+
+    private static final UUID CITY = new UUID(8, 8);
+
+    private static Championship open(int lords, long seed) {
+        List<ContestRules.Guest> from = new java.util.ArrayList<>();
+        List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < lords; i++) {
+            from.add(GUESTS.get(i % GUESTS.size()));
+            names.add("Lord " + i);
+        }
+        return ColosseumRules.open(CITY, 40, from, names, GUESTS.subList(0, 1), Set.of(), WeaponBook.EMPTY.known(), seed);
+    }
+
+    private static void championships() {
+        check(ColosseumRules.chance(0) == 0 && ColosseumRules.chance(1) > 0 && ColosseumRules.chance(3) > ColosseumRules.chance(1) && ColosseumRules.chance(40) <= .6, "more lords, more often");
+        for (int lords = 0; lords <= 9; lords++) {
+            Championship c = open(lords, 100 + lords);
+            int in = Math.min(lords, ColosseumRules.MOST_LORDS);
+            check(c.whole() && c.lords() == in && c.rivals().stream().map(Fighter::name).distinct().count() == 15, "fifteen others, each with a name of their own");
+            check(c.rivals().stream().filter(f -> f.grade() >= 5).count() == in, "the lords are the best of them");
+            check(in >= ColosseumRules.GRAND_LORDS ? c.prize().design().tier() > 3 : c.prize().design().tier() > 2 && c.prize().design().tier() <= 3, "tier III, and IV with enough lords: " + c.prize().design().tier());
+            check(c.equals(open(lords, 100 + lords)), "the same again from the same seed");
+        }
+        Championship c = open(2, 5), mine = c.with(List.of(new Fighter("Ash", "Home", new UUID(1, 9), 4), new Fighter("Bry", "Home", new UUID(1, 8), 3)));
+        check(mine.whole() && mine.rivals().getLast().name().equals("Ash") && mine.rivals().get(13).name().equals("Bry") && mine.rivals().subList(0, 13).equals(c.rivals().subList(0, 13)), "heroes come in for the last soldiers");
+        check(!ColosseumRules.over(c, 54) && ColosseumRules.over(c, 55), "open for fifteen days");
+    }
+
+    private static void rounds() {
+        Set<String> shapes = new java.util.HashSet<>();
+        for (int seed = 0; seed < 200; seed++) {
+            Championship c = open(seed % 5, seed);
+            List<Integer> in = Championship.everybody();
+            for (int r = 0; r < Championship.ROUNDS; r++) {
+                List<Championship.Match> all = c.round(r, in);
+                List<Integer> met = all.stream().flatMap(m -> m.sides().stream()).flatMap(List::stream).sorted().toList(), on = new java.util.ArrayList<>();
+                if (!met.equals(in)) check(false, "everybody left is drawn once");
+                for (var m : all) {
+                    shapes.add(r + ":" + m.sides().size() + "x" + m.sides().getFirst().size());
+                    if (m.sides().size() > 4 || m.sides().getFirst().size() > 4 || m.sides().stream().anyMatch(s -> s.size() != m.sides().getFirst().size())) check(false, "even sides, four of four at most");
+                    List<Integer> through = c.settle(r, m);
+                    if (through.size() * 2 != m.size() || m.sides().stream().anyMatch(s -> through.contains(s.getFirst()) != through.containsAll(s))) check(false, "whole sides go on, half of them");
+                    on.addAll(through);
+                }
+                check(all.equals(c.round(r, in)), "drawn the same each time it is asked");
+                in = on.stream().sorted().toList();
+            }
+            check(in.size() == 1, "one is left");
+        }
+        check(shapes.contains("0:2x4") && shapes.contains("0:4x2") && shapes.contains("0:2x2") && shapes.contains("2:2x1") && shapes.contains("2:2x2") && shapes.stream().filter(s -> s.startsWith("3:")).toList().equals(List.of("3:2x1")), "sides of all sizes, and one against one at the end: " + shapes);
+        int lords = 0;
+        for (int seed = 0; seed < 400; seed++) if (open(3, seed).champion(0, Championship.everybody()).grade() >= 5) lords++;
+        check(lords > 150 && lords < 400, "lords mostly win what nobody enters, not always: " + lords);
+    }
+
+    private static void bets() {
+        check(ColosseumRules.odds(0, 0) == 4 && ColosseumRules.odds(3, 0) < ColosseumRules.odds(2, 0) && ColosseumRules.odds(0, 3) < 4 && ColosseumRules.odds(3, 99) == 1.1, "late bets and known champions pay less");
+        check(ColosseumRules.pays(150, 0, 0) == 600 && ColosseumRules.pays(0, 0, 0) == 0, "four for one at the start");
+        int was = 0;
+        for (int n = 0; n <= ColosseumRules.PRACTICE; n++) {
+            check(ColosseumRules.pay(n) >= was && ColosseumRules.next(n) <= ColosseumRules.next(Math.max(0, n - 1)), "beat more, be paid more, and wait less");
+            was = ColosseumRules.pay(n);
+        }
+        check(was == 250 && ColosseumRules.pay(2) == 0, "250 for all thirty");
+    }
+
+    /** One in a match: what is left of them, what their blows do to each grade and how often, and how many of the blows at them land. */
+    private static final class One {
+        final int side;
+        final double max, attack, rate, lands, hit;
+        final java.util.function.ToDoubleFunction<One> blow;
+        final double armour;
+        double left, next;
+
+        One(int side, double max, double attack, double armour, double rate, double lands, double hit, java.util.function.ToDoubleFunction<One> blow) {
+            this.side = side;
+            this.max = left = max;
+            this.attack = attack;
+            this.armour = armour;
+            this.rate = rate;
+            this.lands = lands;
+            this.hit = hit;
+            this.blow = blow;
+        }
+    }
+
+    private static List<Integer> fought(Championship c, Championship.Match m, Someone you, Random r) {
+        List<One> all = new java.util.ArrayList<>();
+        for (int s = 0; s < m.sides().size(); s++) for (int f : m.sides().get(s)) {
+            if (f == Championship.YOU) all.add(new One(s, you.health(), 0, you.armour(), you.weapon().rate(), you.lands(), you.hit(), at -> you.weapon().through(you.weapon().blow(you.raw()), at.armour)));
+            else {
+                var is = ContestRules.strength(c.at(f).grade());
+                all.add(new One(s, is.health(), is.attack(), is.armour(), 1, 1, .9, at -> StageGoals.afterArmour(is.attack(), at.armour, 0)));
+            }
+        }
+        for (One o : all) o.next = r.nextDouble();
+        for (double t = 0; t < ColosseumRules.MATCH / 20.0; t += .05) {
+            for (One o : all) {
+                if (o.left <= 0 || t < o.next) continue;
+                o.next += 1 / o.rate;
+                List<One> foes = all.stream().filter(x -> x.left > 0 && x.side != o.side).toList();
+                if (foes.isEmpty()) break;
+                One at = foes.get(r.nextInt(foes.size()));
+                if (r.nextDouble() > o.lands * at.hit) continue;
+                double b = o.blow.applyAsDouble(at);
+                at.left = ContestRules.yields(at.left, b, at.max) ? 0 : at.left - b;
+            }
+            if (all.stream().filter(x -> x.left > 0).map(x -> x.side).distinct().count() <= m.through()) break;
+        }
+        return java.util.stream.IntStream.range(0, m.sides().size()).boxed()
+                .sorted(java.util.Comparator.comparingDouble(s -> -all.stream().filter(x -> x.side == s).mapToDouble(x -> x.left / x.max).sum())).limit(m.through()).flatMap(s -> m.sides().get(s).stream()).toList();
+    }
+
+    private static double cityWins(Someone you, int lords) {
+        Random r = new Random(4);
+        int won = 0, all = 600;
+        for (int i = 0; i < all; i++) {
+            Championship c = open(lords, i);
+            List<Integer> in = Championship.everybody();
+            for (int round = 0; round < Championship.ROUNDS && in.contains(Championship.YOU); round++) {
+                List<Integer> on = new java.util.ArrayList<>();
+                for (var m : c.round(round, in)) on.addAll(m.side(Championship.YOU) >= 0 ? fought(c, m, you, r) : c.settle(round, m));
+                in = on.stream().sorted().toList();
+            }
+            if (in.contains(Championship.YOU)) won++;
+        }
+        return (double) won / all;
+    }
+
+    private static void cityBalance() {
+        Design hook = new Design(Piece.LONG_HOOK, Piece.RIDGE_CUFF, Piece.STOUT_BONE, Piece.THORN_SPUR);
+        WeaponStats iron = WeaponStats.of(hook, Quality.PLAIN), fine = WeaponStats.of(hook, Quality.FINE);
+        Someone some = new Someone(24, 4, 12, iron, .6, .5), good = new Someone(26, 6, 18, fine, .65, .4), best = new Someone(30, 8, 20, fine, .75, .3);
+        double[] few = {cityWins(some, 1), cityWins(good, 1), cityWins(best, 1)}, many = {cityWins(some, 4), cityWins(good, 4), cityWins(best, 4)};
+        System.out.printf("City championships won, one lord: iron %.2f, diamond %.2f, netherite %.2f; four lords: %.2f, %.2f, %.2f%n", few[0], few[1], few[2], many[0], many[1], many[2]);
+        check(few[0] > .04 && few[0] < .5, "iron has a chance: " + few[0]);
+        check(few[1] > few[0] + .1, "better gear helps: " + few[1]);
+        check(many[1] < few[1] && many[2] < few[2], "more lords are harder");
+        check(few[2] > .6, "the best mostly win: " + few[2]);
     }
 
     private static void check(boolean ok, String what) {

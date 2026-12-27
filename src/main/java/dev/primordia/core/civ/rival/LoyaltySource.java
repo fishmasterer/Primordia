@@ -10,6 +10,8 @@ public enum LoyaltySource {
     FEAST("a Feast", true, Bar.SWAY),
     SONG("a Song festival", true, Bar.SWAY),
     GAMES("the Games", true, Bar.SWAY),
+    /** Winning the championship of its colosseum. */
+    CHAMPIONSHIP("a championship won there", true, Bar.SWAY),
     FAIR("a Fair", true, Bar.TRADE),
     MONUMENT("your landmark", true, Bar.SWAY),
     VISITOR("an impressed visitor", true, Bar.SWAY),

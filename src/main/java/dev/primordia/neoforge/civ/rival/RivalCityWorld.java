@@ -121,6 +121,7 @@ public final class RivalCityWorld {
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
         CityLooks.register();
+        Colosseums.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
@@ -435,46 +436,48 @@ public final class RivalCityWorld {
      * claim, and never into water.
      */
     public static void taper(ServerLevel level, Ground c, int half) {
-        int y = c.y();
         for (int dx = -half - RivalCityLayout.TAPER; dx <= half + RivalCityLayout.TAPER; dx++)
             for (int dz = -half - RivalCityLayout.TAPER; dz <= half + RivalCityLayout.TAPER; dz++) {
                 int d = Math.max(Math.abs(dx), Math.abs(dz)) - half;
-                if (d <= 0) continue;
-                int x = c.x() + dx, z = c.z() + dz;
-                if (!c.mine().test(x, z)) continue;
-                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-                BlockState s = level.getBlockState(new BlockPos(x, top, z));
-                for (int k = 0; k < 40 && top > level.getMinBuildHeight() && overGround(s); k++) s = level.getBlockState(new BlockPos(x, --top, z));
-                if (made(s)) continue; // no one's build dug out
-                boolean water = !s.getFluidState().isEmpty();
-                if (water) {
-                    // A city's edge over water gets a bank down into it instead of a sheer cliff (playtest 19 Dec):
-                    // the bank is built up from the bed where it stands above the water; open water stays open.
-                    if (!s.getFluidState().is(FluidTags.WATER)) continue;
-                    int surface = top, bed = top;
-                    while (bed > level.getMinBuildHeight() && surface - bed < 24
-                            && !level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) bed--;
-                    if (!level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) continue; // too deep
-                    int target = RivalCityLayout.taperHeight(y, bed, d);
-                    if (target <= surface) continue; // under water: leave the lake as it is
-                    for (int yy = bed + 1; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), c.under(), Block.UPDATE_CLIENTS);
-                    level.setBlock(new BlockPos(x, target, z), c.top(), Block.UPDATE_CLIENTS);
-                    clearAbove(level, x, target, z);
-                    continue;
-                }
-                int target = RivalCityLayout.taperHeight(y, top, d);
-                if (target == top) continue;
-                BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : c.top();
-                BlockState fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : c.under();
-                if (target > top) {
-                    for (int yy = top; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), fill, Block.UPDATE_CLIENTS);
-                    clearAbove(level, x, target, z);
-                } else {
-                    for (int yy = top; yy > target; yy--) level.setBlock(new BlockPos(x, yy, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    clearAbove(level, x, target, z);
-                }
-                level.setBlock(new BlockPos(x, target, z), surface, Block.UPDATE_CLIENTS);
+                if (d > 0) taper(level, c, c.y(), c.x() + dx, c.z() + dz, d, RivalCityLayout.TAPER);
             }
+    }
+
+    /** Grades one column, {@code d} blocks out from ground at height {@code y}, in a ring {@code width} wide. */
+    static void taper(ServerLevel level, Ground c, int y, int x, int z, int d, int width) {
+        if (!c.mine().test(x, z)) return;
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        BlockState s = level.getBlockState(new BlockPos(x, top, z));
+        for (int k = 0; k < 40 && top > level.getMinBuildHeight() && overGround(s); k++) s = level.getBlockState(new BlockPos(x, --top, z));
+        if (made(s)) return; // no one's build dug out
+        boolean water = !s.getFluidState().isEmpty();
+        if (water) {
+            // A city's edge over water gets a bank down into it instead of a sheer cliff (playtest 19 Dec):
+            // the bank is built up from the bed where it stands above the water; open water stays open.
+            if (!s.getFluidState().is(FluidTags.WATER)) return;
+            int surface = top, bed = top;
+            while (bed > level.getMinBuildHeight() && surface - bed < 24
+                    && !level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) bed--;
+            if (!level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) return; // too deep
+            int target = RivalCityLayout.taperHeight(y, bed, d, width);
+            if (target <= surface) return; // under water: leave the lake as it is
+            for (int yy = bed + 1; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), c.under(), Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x, target, z), c.top(), Block.UPDATE_CLIENTS);
+            clearAbove(level, x, target, z);
+            return;
+        }
+        int target = RivalCityLayout.taperHeight(y, top, d, width);
+        if (target == top) return;
+        BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : c.top();
+        BlockState fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : c.under();
+        if (target > top) {
+            for (int yy = top; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), fill, Block.UPDATE_CLIENTS);
+            clearAbove(level, x, target, z);
+        } else {
+            for (int yy = top; yy > target; yy--) level.setBlock(new BlockPos(x, yy, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            clearAbove(level, x, target, z);
+        }
+        level.setBlock(new BlockPos(x, target, z), surface, Block.UPDATE_CLIENTS);
     }
 
     /** Grades the ring round a city now (tests). */
@@ -733,7 +736,7 @@ public final class RivalCityWorld {
             net.minecraft.server.level.TicketType.create("primordia_city", java.util.Comparator.comparingLong(ChunkPos::toLong), 100);
 
     /** Loads or makes the ground {@code reach} blocks round a place, all of it asked for before any is waited for, so it is made side by side. */
-    private static void make(ServerLevel level, BlockPos at, int reach) {
+    static void make(ServerLevel level, BlockPos at, int reach) {
         ChunkPos middle = new ChunkPos(at);
         level.getChunkSource().addRegionTicket(MAKING, middle, reach / 16 + 1, middle);
         for (int x = at.getX() - reach >> 4; x <= at.getX() + reach >> 4; x++) for (int z = at.getZ() - reach >> 4; z <= at.getZ() + reach >> 4; z++) level.getChunk(x, z);
@@ -1289,6 +1292,7 @@ public final class RivalCityWorld {
         RivalActs.Data.get(server).forget(city);
         Civilizations.forget(server, city);
         CityLooks.Data.get(server).remove(city);
+        Colosseums.forget(server, city);
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
     }

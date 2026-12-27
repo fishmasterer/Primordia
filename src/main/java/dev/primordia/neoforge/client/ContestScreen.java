@@ -4,7 +4,6 @@ import dev.primordia.core.contest.Contest;
 import dev.primordia.core.contest.Fighter;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
-import dev.primordia.core.weapon.Piece;
 import dev.primordia.neoforge.client.editor.WeaponDrawing;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Hide;
@@ -17,8 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
 
 /**
  * A championship (docs/championships.md): the prize on the left, the draw on the right as names on cords that are tied together round by
@@ -78,38 +75,12 @@ public final class ContestScreen extends Screen {
         if (c == null) Tidepool.centred(g, font, tr("none"), f.cx(), f.y() + f.h() / 2 - 10, Hide.DIM, false);
         else {
             int left = f.w() * 2 / 5;
-            if (body != null) prize(g, c, body, f.x() + 14, f.y() + 24, left - 20);
+            if (body != null) PrizeCard.draw(g, font, drawing, body, c.prize(), c.quality(), f.x() + 14, f.y() + 24, left - 20, f.bottom() - FOOT - 8);
             draw(g, c, f.x() + left + 6, f.y() + 24, f.right() - 12, f.bottom() - FOOT - 8);
             foot(g, c);
         }
         for (var r : renderables) r.render(g, mx, my, pt);
     }
-
-    // ---- the prize ------------------------------------------------------------------------------------------
-
-    private void prize(GuiGraphics g, Contest c, Genome body, int x, int y, int w) {
-        int bottom = f.bottom() - FOOT - 8, words = 62, h = bottom - y - words;
-        Hide.hollow(g, x, y, w, h, false, true);
-        drawing.whole(g, body, c.prize(), x + w / 2, y + h / 2, Math.min(w, h) - 10);
-        y += h + 5;
-        g.drawString(font, Tidepool.fit(font, WeaponDrawing.title(c.prize(), c.quality()), w), x, y, Hide.GOLD, true);
-        g.drawString(font, Tidepool.fit(font, WeaponDrawing.kind(c.prize()), w),
-                x, y + 11, Hide.DIM, false);
-        WeaponCompare.Line hit = WeaponCompare.of(body, c.prize(), c.quality()).lines().getFirst();
-        double is = hit.is(), now = hit.was();
-        String hits = num(is);
-        g.drawString(font, Tidepool.fit(font, tr("damage", hits, num(now)), w), x, y + 24, hits.equals(num(now)) ? Hide.CREAM : is > now ? Hide.GOOD : Hide.BAD, false);
-        List<Piece> lessons = c.prize().pieces().stream().filter(p -> p != Piece.NO_SPUR && !ClientWeapons.book().knows(p)).toList();
-        String teaches = lessons.isEmpty() ? tr("teaches_none") : tr("teaches", lessons.stream().map(p -> Tidepool.tr("shape.piece." + p.id()).toLowerCase(Locale.ROOT)).collect(Collectors.joining(", ")));
-        int at = y + 35;
-        for (var line : font.split(Component.literal(teaches), w)) {
-            if (at > bottom - 8) break;
-            g.drawString(font, line, x, at, Hide.CREAM, false);
-            at += 10;
-        }
-    }
-
-    private static String num(double v) { return String.format(Locale.ROOT, "%.1f", v); }
 
     // ---- the draw -------------------------------------------------------------------------------------------
 
