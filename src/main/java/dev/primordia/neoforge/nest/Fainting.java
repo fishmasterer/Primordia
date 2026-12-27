@@ -152,6 +152,17 @@ public final class Fainting {
         if (p != null) Notify.alert(p, Notify.text(nest == null ? "nest.fainting.to_storage" : "nest.fainting.to_nest", name).withStyle(net.minecraft.ChatFormatting.RED));
     }
 
+    /** One of a player's stored creatures comes to grief far from anybody, such as a hero who led a party: it recovers as one that fainted does. */
+    public static void hurt(MinecraftServer server, UUID owner, UUID id) {
+        CreatureStorage storage = CreatureStorage.get(server);
+        CompoundTag tag = storage.take(owner, id);
+        if (tag == null) return;
+        ServerPlayer p = server.getPlayerList().getPlayer(owner);
+        GlobalPos nest = p != null && Nests.hasHome(p) ? p.getData(Primordia.HOME).get(0) : null;
+        if (nest != null && !stands(server, owner, nest)) nest = null;
+        storage.recover(owner, new Recovering(tag, nest, false, (int) (Recovery.TICKS / (1 + Heroes.recovers(server, owner)))));
+    }
+
     /** The owner's home Nest; for one who is away, their Nest nearest the creature. */
     @Nullable
     private static GlobalPos homeOf(MinecraftServer server, UUID owner, @Nullable ServerPlayer p, CreatureEntity c) {

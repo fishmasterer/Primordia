@@ -134,6 +134,10 @@ public final class JournalScenes {
                     step("Grow Gill slits.", "You stay under for good, and still live on land.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)),
                     step("The dark hides hunters.", "Any light helps. So do eyes for the night.", you(Spot.LEFT), item("minecraft:torch", Spot.MID), wild(Spot.RIGHT)),
                     step("Find the parts.", "Fossils in the sea, on shores, in swamps and caves.", you(Spot.LEFT), item("primordia:fossil", Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_MID)))),
+            new Scene("sea", List.of(
+                    step("Bite what grows.", "Kelp, seagrass and sea pickles, with an empty hand.", you(Spot.LEFT), item("minecraft:kelp", Spot.MID), item("minecraft:sea_pickle", Spot.RIGHT)),
+                    step("Crack a Shell Bed.", "A mouth that bites gets the meat.", you(Spot.LEFT), item("primordia:shell_bed", Spot.MID), item("primordia:shell_meat", Spot.ABOVE_MID)),
+                    step("A school balls up.", "Go for one at its edge.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("abilities", List.of(
                     step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
@@ -423,6 +427,11 @@ public final class JournalScenes {
                     step("They learn by doing.", "Six skills, each from its own work.", kin(Spot.LEFT), bar(0.6, Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Choose a talent.", "Two are offered at 50, and two at 100.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Knocked out, not lost.", "They are back after a day.", item("primordia:nest", Spot.LEFT), kin(Spot.RIGHT)))),
+            new Scene("captains", List.of(
+                    step("Give a hero some troops.", "Choose Lead a party on their page.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Give them a duty.", "Click their banner on the war map.", you(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("They fight by themselves.", "Armies and robbers, but none too strong.", kin(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Or have them govern.", "Your town, or a city it holds.", item("primordia:town_hall", Spot.LEFT), kin(Spot.MID)))),
             new Scene("recruits", List.of(
                     step("Speak to a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),

@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -47,6 +48,9 @@ public final class CampView {
     /** Somebody standing in the picture: whose body, where its feet are, which way it looks and how large it is. */
     public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale) {}
 
+    /** Something more in the picture, drawn after those who stand in it. The pose is the camera's. */
+    public interface More { void draw(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers); }
+
     /** How long the view takes from one place to the next, in milliseconds. */
     private static final long GLIDE = 750;
 
@@ -56,6 +60,7 @@ public final class CampView {
     private static List<Stands> cast = List.of();
     private static Set<Integer> left = Set.of();
     private static List<GhostBlocks.Ghost> ghost = List.of();
+    @Nullable private static More more;
 
     /** Whether the view is in the camp. */
     public static boolean on() {
@@ -67,6 +72,7 @@ public final class CampView {
         cast = List.of();
         left = Set.of();
         ghost = List.of();
+        more = null;
     }
 
     /** Moves to a shot. The first one is reached from the player's own eyes. */
@@ -99,6 +105,8 @@ public final class CampView {
 
     /** A building shown see-through. */
     public static void ghost(List<GhostBlocks.Ghost> blocks) { ghost = blocks; }
+
+    public static void more(@Nullable More what) { more = what; }
 
     /** Whether a real creature is left out of the picture. */
     static boolean without(Entity e) { return !left.isEmpty() && left.contains(e.getId()) && on(); }
@@ -140,6 +148,34 @@ public final class CampView {
         Vec3 near = a.lerp(e, Math.min(0.5, 2.5 / all));
         HitResult hit = mc.level.clip(new ClipContext(near, e, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
         return hit.getType() == HitResult.Type.MISS ? 1 : Math.max(0, a.distanceTo(hit.getLocation()) - 0.4) / all;
+    }
+
+    // ---- where there is room to stand -----------------------------------------------------------------------------------
+
+    /** The floor at a spot, near the height it was laid out at. */
+    static Vec3 floor(double[] at) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 up = new Vec3(at[0], at[1] + 2.6, at[2]);
+        BlockHitResult hit = mc.level.clip(new ClipContext(up, up.subtract(0, 6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mc.player));
+        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? vec(at) : hit.getLocation();
+    }
+
+    /** The steps aside that somebody takes whose place is taken by a wall or a drum, to the side and to the back. */
+    private static final double[][] ASIDE = {{0, 0}, {0.9, 0}, {-0.9, 0}, {0, 1.2}, {1.6, 0.6}, {-1.6, 0.6}, {0, 2.4}, {2.4, 0}, {-2.4, 0}};
+
+    /** The floor at a spot, or at the first one beside it that has room to stand on. {@code dir} is the way to the viewer. */
+    static Vec3 free(double[] at, double[] dir) {
+        for (double[] by : ASIDE) {
+            Vec3 to = floor(new double[]{at[0] + dir[1] * by[0] - dir[0] * by[1], at[1], at[2] - dir[0] * by[0] - dir[1] * by[1]});
+            if (to.y - at[1] <= 1.6 && at[1] - to.y <= 3.2 && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
+        }
+        return floor(at);
+    }
+
+    private static boolean open(Vec3 at) {
+        Minecraft mc = Minecraft.getInstance();
+        BlockPos p = BlockPos.containing(at);
+        return mc.level.getBlockState(p).getCollisionShape(mc.level, p).isEmpty();
     }
 
     // ---- between the world and the screen -------------------------------------------------------------------------------
@@ -220,6 +256,7 @@ public final class CampView {
         PoseStack pose = e.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         for (Stands s : cast) stand(mc, s, cam, pose, buffers);
+        if (more != null) more.draw(pose, cam, buffers);
         buffers.endBatch();
         if (!ghost.isEmpty()) GhostBlocks.render(pose, cam, ghost, 0.6f);
     }

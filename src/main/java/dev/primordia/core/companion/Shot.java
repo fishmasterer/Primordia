@@ -163,6 +163,8 @@ public enum Shot {
     }
 
     public static final double DRAG = 0.99, GRAVITY = 0.06;
+    /** A block of water counts as this many against how far a shot flies. */
+    public static final int WATER = 2;
 
     /** How long a lob over {@code flat} blocks hangs in the air: always long enough to walk out from under. */
     public static int lobTicks(double flat) { return (int) Math.round(Math.max(16, Math.min(LIFE_TICKS - 3, 14 + flat))); }

@@ -19,10 +19,14 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
     /** The same for a tail. */
     public static final Design FIRST_TAIL = new Design(Piece.FIN_BLADE, Piece.PLAIN_COLLAR, Piece.WHIP_TAIL, Piece.PLAIN_ROOT);
 
+    /** The same for jaws. */
+    public static final Design FIRST_JAW = new Design(Piece.NIPPERS, Piece.PLAIN_BROW, Piece.BROAD_JAW, Piece.PLAIN_HINGE);
+
     public static Design first(Family family) {
         return switch (family) {
             case CLAW -> FIRST;
             case TAIL -> FIRST_TAIL;
+            case JAW -> FIRST_JAW;
         };
     }
 

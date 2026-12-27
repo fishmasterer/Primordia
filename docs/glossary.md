@@ -109,7 +109,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
-| Weapon | What a creature wears in place of its own claws or tail tip, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
+| Weapon | What a creature wears in place of its own claws, mouth or tail tip, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. **Jaws**: Teeth, a Brow, a Jaw bone and a Hinge, for plain blows too. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
 | Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
 | Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
@@ -124,6 +124,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Hero | One of your kin or a companion with skills of their own, who follows you by name | champion, leader, character |
 | Skill (of a hero) | One of six things a hero learns by doing: Leading, Fighting, Trading, Governing, Healing, Scouting, 0 to 100 | level, stat, XP |
 | Talent | One of two things a hero can choose at 50 and at 100 in a skill, for good. The code calls it a perk (`HeroPerk`) | perk, trait |
+| Captain (hero) | A hero who leads a party of their own | lieutenant, commander |
+| Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
+| Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |

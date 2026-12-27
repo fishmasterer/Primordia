@@ -33,14 +33,15 @@ final class ShapeShots {
     private static final int STEP = 24;
     private static final String IRON = "long_hook.105/ridge_cuff.100/stout_bone.100/thorn_spur.100";
 
-    private static final String TAIL = "scythe_tail.100/ridge_collar.100/slim_tail.100/fin_root.100";
+    private static final String TAIL = "scythe_tail.100/ridge_collar.100/slim_tail.100/fin_root.100", JAWS = "fangs.100/ridge_brow.100/stout_jaw.100/disc_hinge.100";
 
     private record Shot(String name, String to, int tab, String design) {}
 
     private static final List<Shot> SHOTS = List.of(new Shot("1-blade", "SHAPE", 0, IRON), new Shot("2-knuckle", "SHAPE", 1, ""), new Shot("3-bone", "SHAPE", 2, ""), new Shot("4-spur", "SHAPE", 3, ""),
             new Shot("5-yours", "YOURS", 0, ""), new Shot("6-make", "MAKE", 0, ""), new Shot("7-made", "MADE", 0, ""), new Shot("8-learn", "LEARN", 0, ""), new Shot("9-apart", "APART", 0, ""),
             new Shot("10-try", "TRY", 0, ""), new Shot("11-blunt", "SHAPE", 0, "ram_fist.100/wrapped_cuff.100/forearm.100/disc_spur.100"),
-            new Shot("12-tail-tip", "SHAPE", 0, TAIL), new Shot("13-tail-collar", "SHAPE", 1, ""), new Shot("14-tail-try", "TRY", 0, ""), new Shot("15-tail-blunt", "SHAPE", 2, "maul_tail.100/cage_collar.100/great_tail.100/anvil_root.100"));
+            new Shot("12-tail-tip", "SHAPE", 0, TAIL), new Shot("13-tail-collar", "SHAPE", 1, ""), new Shot("14-tail-try", "TRY", 0, ""), new Shot("15-tail-blunt", "SHAPE", 2, "maul_tail.100/cage_collar.100/great_tail.100/anvil_root.100"),
+            new Shot("16-jaw-teeth", "SHAPE", 0, JAWS), new Shot("17-jaw-bone", "SHAPE", 2, "sabres.100/plate_brow.100/long_jaw.100/weight_hinge.100"), new Shot("18-jaw-try", "TRY", 0, JAWS), new Shot("19-jaw-tusks", "SHAPE", 0, "war_tusks.100/crown_brow.100/great_jaw.100/anvil_hinge.100"));
     private static final int[][] SIZES = {{1708, 960, 4}, {1920, 1080, 3}, {960, 720, 3}};
 
     static boolean run(Minecraft mc, int t) {
@@ -65,8 +66,8 @@ final class ShapeShots {
                 Weapons.forTest(server, me, b -> {
                     WeaponBook out = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, 25.0, Piece.RIDGE_CUFF, 25.0, Piece.STOUT_BONE, 25.0, Piece.THORN_SPUR, 25.0, Piece.RAM_FIST, 25.0,
                             Piece.DISC_SPUR, 25.0, Piece.BARBED_SPIKE, 11.0), 38, 120, List.of(), List.of());
-                    String[] all = {TAIL, "fang_spike.100/plain_cuff.100/short_bone.100/no_spur.100", "barbed_spike.95/horn_ring.100/slim_bone.104/no_spur.100", IRON};
-                    for (int i = 0; i < all.length; i++) out = out.with(new Weapon(new UUID(7, i), Design.parse(all[i]).orElseThrow(), i == 3 ? Quality.FINE : Quality.PLAIN, i == 1 ? p.getGameProfile().getName() : "Redcrag", i != 1, Optional.empty()));
+                    String[] all = {JAWS, TAIL, "fang_spike.100/plain_cuff.100/short_bone.100/no_spur.100", "barbed_spike.95/horn_ring.100/slim_bone.104/no_spur.100", IRON};
+                    for (int i = 0; i < all.length; i++) out = out.with(new Weapon(new UUID(7, i), Design.parse(all[i]).orElseThrow(), i == 4 ? Quality.FINE : Quality.PLAIN, i == 2 ? p.getGameProfile().getName() : "Redcrag", i != 2, Optional.empty()));
                     return out;
                 });
             });
@@ -95,7 +96,7 @@ final class ShapeShots {
             var server = mc.getSingleplayerServer();
             var me = mc.player.getUUID();
             server.execute(() -> {
-                for (int i : new int[]{0, 3}) Weapons.act(server.getPlayerList().getPlayer(me), Act.WEAR, new UUID(7, i), me, "");
+                for (int i : new int[]{0, 1}) Weapons.act(server.getPlayerList().getPlayer(me), Act.WEAR, new UUID(7, i), me, "");
             });
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }

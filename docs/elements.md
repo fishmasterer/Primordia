@@ -35,6 +35,7 @@ Creative players, spectators, players with no creature body and Spawnlings in th
 | --- | --- | --- | --- |
 | Gill slits | Gills | 120 | Ocean biomes |
 | Lung sac | Lungs | 120 | Beaches and river banks |
+| Side line | Under water, a strip at the top shows schools and big bodies within 32 blocks | 60 | Ocean biomes |
 | Slime skin | Wet lasts 2 minutes | 60 | Swamps |
 | Lidded eyes | No Glare | 60 | Under open sky at dawn |
 | Lure light | Glow: lights the dark around it, no Dark within 8 blocks, but noticed from twice as far | 80 | Caves under y 0 |
@@ -51,6 +52,10 @@ A body that glows (your own, another player's or a creature's) lights what is ro
 - **It is only drawn** (`neoforge/client/GlowLightClient`). Spawning, plants and the Dark go by the world's own light and by who glows within 8 blocks, on the server, so nothing depends on what a client drew.
 - **What it costs:** at most the 8 nearest glowing bodies within 32 blocks give light, with 12 lights between them. A light moves a whole block at a time, and only the chunk sections it lights or lit are drawn again. By day, where it wouldn't show, there is none.
 - `glowLight` in the client settings turns it off. With another renderer, such as Sodium, blocks may stay dark, but names and aim come back all the same.
+
+## Moving and shooting under water
+
+A Dash under water is a burst of swimming the way you look. Shots fly on under water, and each block of it counts as two against their reach.
 
 ## Fins
 

@@ -17,7 +17,7 @@ public record Weapon(UUID id, Design design, Quality quality, String from, boole
 
     public Piece.Family family() { return design.family(); }
 
-    /** For a claw; a tail has {@link #tail}. */
+    /** For claws and jaws; a tail has {@link #tail}. */
     public WeaponStats stats() { return WeaponStats.of(design, quality); }
 
     /** What it counts as against another player, unless the server is at war. */

@@ -73,7 +73,8 @@ public final class HabitatCodecs {
             listOrOne(Codec.STRING).optionalFieldOf("plans", List.of()).forGetter(Niche.Body::plans),
             listOrOne(Codec.STRING).optionalFieldOf("abilities", List.of()).forGetter(Niche.Body::abilities),
             Codec.STRING.optionalFieldOf("move", "walker").forGetter(Niche.Body::move),
-            Codec.DOUBLE.optionalFieldOf("scale", 0.0).forGetter(Niche.Body::maxScale)
+            Codec.DOUBLE.optionalFieldOf("scale", 0.0).forGetter(Niche.Body::maxScale),
+            listOrOne(Codec.STRING).optionalFieldOf("parts", List.of()).forGetter(Niche.Body::parts)
     ).apply(i, Niche.Body::new));
 
     public static final Codec<Niche> NICHE = RecordCodecBuilder.create(i -> i.group(

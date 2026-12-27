@@ -147,13 +147,13 @@ public final class ShapeScreen extends Screen {
 
     private double raw() { return StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1; }
 
-    /** Four numbers to show. A claw's are damage a blow, blows a second, reach and seconds before a dodge; a tail's damage a slam, seconds between slams, reach and arc. */
+    /** Four numbers to show. Claws' and jaws' are damage a blow, blows a second, reach and seconds before a dodge; a tail's damage a slam, seconds between slams, reach and arc. */
     private double[] numbers(Design d, Quality q) { return d.family() == Family.TAIL ? TailStats.of(d, q).numbers(attack()) : numbers(WeaponStats.of(d, q)); }
 
     /** What a move of the target's body goes by. */
     private double attack() { return forPlayer() ? Math.max(2, 1 + CombatRules.playerBodyAttack(raw())) : raw() + 1; }
 
-    /** A claw's, or bare hands'. */
+    /** Claws' or jaws', or bare hands'. */
     private double[] numbers(WeaponStats w) {
         double raw = raw();
         if (!(target instanceof Player p)) return new double[]{(raw + 1) * (w == null ? 1 : w.companionDamage()), 0, w == null ? 0 : w.reach(), 0};
@@ -222,7 +222,8 @@ public final class ShapeScreen extends Screen {
         addRenderableWidget(test.at(done.getX() - 4 - test.getWidth(), 7));
     }
 
-    private void tabs() {
+    /** Where they end. */
+    private int tabs() {
         int x = EDGE + 2;
         List<Hide.Press> all = new ArrayList<>();
         for (Slot s : Slot.values()) all.add(Hide.tab(slotName(s), () -> { slot = s; go(Step.SHAPE); }).on(() -> step == Step.SHAPE && slot == s));
@@ -232,19 +233,28 @@ public final class ShapeScreen extends Screen {
             addRenderableWidget(all.get(i).at(x, bandY - Hide.TAB - (on ? 6 : 4)).tall(on ? 18 : 15));
             x += all.get(i).getWidth() + 3;
         }
+        return x;
     }
 
     private String slotName(Slot s) { return tr("slot." + (design.family() == Family.CLAW ? "" : design.family().id() + ".") + s.name().toLowerCase(Locale.ROOT)); }
 
-    /** Which family to shape, at the right end of the tabs, when the body can wear more than one. */
-    private void familyTabs() {
+    /** Which family to shape, at the right end of the tabs, when the body can wear more than one. Where they don't all fit after {@code from} there is one, that goes on to the next. */
+    private void familyTabs(int from) {
         if (families.size() < 2) return;
+        List<Hide.Press> all = new ArrayList<>();
+        for (Family f : families) all.add(Hide.tab(tr("family." + f.id()), () -> shape(f)).on(() -> design.family() == f));
+        int now = families.indexOf(design.family()), wide = all.stream().mapToInt(t -> t.getWidth() + 3).sum();
+        if (from + wide > width - EDGE) {
+            Family next = families.get((now + 1) % families.size());
+            var one = Hide.tab(tr("family." + design.family().id()), () -> shape(next)).on(() -> true);
+            one.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tr("family.next", tr("family." + next.id())))));
+            all = List.of(one);
+            now = 0;
+        }
         int x = width - EDGE;
-        for (Family f : families.reversed()) {
-            var tab = Hide.tab(tr("family." + f.id()), () -> shape(f)).on(() -> design.family() == f);
-            boolean on = design.family() == f;
-            x -= tab.getWidth();
-            addRenderableWidget(tab.at(x, bandY - Hide.TAB - (on ? 6 : 4)).tall(on ? 18 : 15));
+        for (int i = all.size() - 1; i >= 0; i--) {
+            x -= all.get(i).getWidth();
+            addRenderableWidget(all.get(i).at(x, bandY - Hide.TAB - (i == now ? 6 : 4)).tall(i == now ? 18 : 15));
             x -= 3;
         }
     }
@@ -267,8 +277,7 @@ public final class ShapeScreen extends Screen {
 
     private void shapeWidgets() {
         corner();
-        tabs();
-        familyTabs();
+        familyTabs(tabs());
         int left = EDGE;
         if (slot == Slot.BLADE) {
             int y = bandY + 5, row = small ? 18 : (feet() - bandY - 5) / 3;
@@ -988,7 +997,7 @@ public final class ShapeScreen extends Screen {
         if (!code.isEmpty()) design = Design.parse(code).orElse(design);
         kind = design.blade().kind;
         if (to.equals("YOURS")) { yours(); return; }
-        if (to.equals("LEARN")) lesson = design.family() == Family.TAIL ? Piece.BARBED_STING : Piece.BARBED_SPIKE;
+        if (to.equals("LEARN")) lesson = Piece.blades(design.family(), Kind.PIERCE).get(1);
         if (to.equals("MADE") || to.equals("APART")) chosen = book().weapons().getLast().id();
         go(Step.valueOf(to));
     }

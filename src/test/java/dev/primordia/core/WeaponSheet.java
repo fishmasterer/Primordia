@@ -60,7 +60,7 @@ public final class WeaponSheet {
         CreatureRig rig = new CreatureRig(body, RealParts.PARTS);
         for (int i = 0; i < DESIGNS.size(); i++) {
             Genome shown = WeaponLook.on(body, DESIGNS.get(i), RealParts.PARTS);
-            boolean claw = DESIGNS.get(i).family() == dev.primordia.core.weapon.Piece.Family.CLAW;
+            boolean claw = DESIGNS.get(i).family() == dev.primordia.core.weapon.Piece.Family.CLAW, tail = DESIGNS.get(i).family() == dev.primordia.core.weapon.Piece.Family.TAIL;
             int on = WeaponLook.place(body, DESIGNS.get(i).family(), RealParts.PARTS);
             CreatureLook look = CreatureLook.build(shown, PARTS, rig, ART);
             CreatureLook.Mesh mesh = mesh(shown, look, rig);
@@ -70,7 +70,7 @@ public final class WeaponSheet {
                 middle = middle.add(mesh.boxes().get(b).center());
                 n++;
             }
-            LookPreview.Cam cam = LookPreview.Cam.orbit(middle.scale(1.0 / Math.max(1, n)), claw ? 112 : 60, 10, claw ? 2.6 : 3.4, i % cols * cw, i / cols * ch, cw, ch);
+            LookPreview.Cam cam = LookPreview.Cam.orbit(middle.scale(1.0 / Math.max(1, n)), tail ? 60 : claw ? 112 : 130, 10, tail ? 3.4 : claw ? 2.6 : 1.9, i % cols * cw, i / cols * ch, cw, ch);
             r.clear(0x3A2A22, 0x6B4C36, cam);
             for (int b0 = 0; b0 < mesh.boxes().size(); b0++) {
                 OrientedBox b = mesh.boxes().get(b0);
