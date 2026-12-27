@@ -79,6 +79,7 @@ final class DressPainter {
         Img to = new Img(atlas.w(), down * 2), lit = new Img(atlas.w(), down * 2);
         to.blit(atlas, 0, 0);
         lit.blit(glow, 0, 0);
+        if (dress.trait(3) > 0) p.shade(to, down);
         Map<Region, Bounds> bounds = new EnumMap<>(Region.class);
         for (int i = 0; i < boxes.size(); i++) {
             Region r = regions.get(i);
@@ -119,6 +120,22 @@ final class DressPainter {
             if (any) worn.add(key(b.skin()));
         }
         return new Dressed(to, lit, worn, down);
+    }
+
+    /** The whole hide a little darker, paler or warmer than its kin's. */
+    private void shade(Img to, int down) {
+        double[] by = switch (dress.trait(3)) {
+            case 1 -> new double[]{0.76, 0.76, 0.8};
+            case 2 -> new double[]{1.18, 1.16, 1.1};
+            default -> new double[]{1.12, 0.95, 0.76};
+        };
+        for (int y = 0; y < down; y++) for (int x = 0; x < to.w(); x++) {
+            int c = to.get(x, y);
+            if (Img.alpha(c) < 128) continue;
+            int out = c & 0xFF000000;
+            for (int i = 0; i < 3; i++) out |= (int) Math.min(255, (c >> 16 - 8 * i & 255) * by[i]) << 16 - 8 * i;
+            to.set(x, y, out);
+        }
     }
 
     private static boolean thin(OrientedBox b) { return Math.min(b.hx(), Math.min(b.hy(), b.hz())) < 0.6 / 16; }
@@ -165,9 +182,11 @@ final class DressPainter {
             double du = x + 0.5 - uv[1][0], dv = y + 0.5 - uv[1][1], s = (du * by - dv * bx) / det, t = (ax * dv - ay * du) / det;
             Vec3 q = mid.add(one.scale(s)).add(two.scale(t));
             At where = new At(r, px * (q.dot(of.x) - middle), px * (of.hi[1] - q.dot(of.y)), px * (of.hi[2] - q.dot(of.z)), wide, tall, longs, side, eye, brow);
-            int paint = paint(where);
+            int paint = paint(where), mark = paint >= 0 ? 0 : marking(where);
             if (paint >= 0) to.set(x, y, 0xFF000000 | wash(was, paint));
+            else if (mark != 0) to.set(x, y, 0xFF000000 | mix(to.get(x, y), mark > 0 != pale(was) ? 0xF4EAD2 : 0x3A2A22, 0.74));
             int over = thin ? -1 : cloth(where);
+            if (over < 0 && !thin) over = keepsake(where);
             if (over >= 0) {
                 to.set(x, y + down, 0xFF000000 | over);
                 any = true;
@@ -183,6 +202,49 @@ final class DressPainter {
         for (int sh = 0; sh <= 16; sh += 8) out |= (int) Math.max(0, Math.min(255, (paint >> sh & 255) * k * 0.88 + (hide >> sh & 255) * 0.12)) << sh;
         return out;
     }
+
+    // ---- faces ---------------------------------------------------------------------------------------------------
+
+    private static int mix(int a, int b, double k) {
+        int out = 0;
+        for (int sh = 0; sh <= 16; sh += 8) out |= (int) ((a >> sh & 255) * (1 - k) + (b >> sh & 255) * k) << sh;
+        return out;
+    }
+
+    private static boolean pale(int c) { return 0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255) > 150; }
+
+    /** The marking someone was born with, at a place: 1 for pale, -1 for dark, each the other way on a pale hide; 0 for none. */
+    private int marking(At a) {
+        if (dress.face() == 0) return 0;
+        if (a.on == Region.HEAD) return switch (dress.trait(0) + 1) {
+            case 1 -> (a.side == 'T' || a.side == 'F') && Math.abs(a.u) < Math.max(1.1, a.wide * 0.13) ? 1 : 0; // a blaze
+            case 2 -> a.u > 0.5 && a.side != 'B' && Math.hypot(a.w - a.eye, a.v - a.brow) < 3.6 ? -1 : 0; // a patch over one eye
+            case 3 -> a.side != 'T' && a.v > a.brow && Quirks.hash(31, (long) Math.floor(a.w), (long) Math.floor(a.v), a.u > 0 ? 1 : 0) < 0.24 ? -1 : 0; // freckles
+            case 4 -> a.w < a.eye - 1.5 || a.v > a.brow + 3 ? 1 : 0; // a pale muzzle
+            case 5 -> a.v < a.brow - 1.5 && a.w > a.eye - 1 ? -1 : 0; // a dark cap
+            case 6 -> a.side == 'S' && a.w > a.eye + 1 && mod(a.v, 3) < 1.2 ? -1 : 0; // striped cheeks
+            case 7 -> a.u < 0 && a.w < a.eye + 3 ? 1 : 0; // half a face pale
+            default -> 0;
+        };
+        if (a.on == Region.HIPS || a.on == Region.CHEST) return switch (dress.trait(1)) {
+            case 1 -> a.side != 'B' && a.down() < 0.7 && Quirks.hash(37, (long) Math.floor(a.w / 2), (long) Math.floor(a.round() / 2), a.u > 0 ? 1 : 0) < 0.16 ? 1 : 0; // spots
+            case 2 -> a.on == Region.HIPS && a.round() < a.wide * 0.5 + a.tall * 0.22 && a.w > 1 ? -1 : 0; // a saddle
+            case 3 -> a.on == Region.HIPS && a.side != 'B' && a.w > a.longs * 0.62 ? 1 : 0; // a pale rump
+            default -> 0;
+        };
+        return a.on == Region.TAIL && dress.trait(1) == 3 && a.w > a.longs * 0.72 ? 1 : 0;
+    }
+
+    /** Something small of their own: beads or a scarf at the neck, or a cord round the tail. 0xRRGGBB, or -1. */
+    private int keepsake(At a) {
+        int what = dress.trait(2), own = PIGMENTS[Math.floorMod(dress.face(), PIGMENTS.length)];
+        if (what == 1 && a.on == Region.NECK && Math.abs(a.w - a.longs * 0.3) < 0.9) return mod(a.round(), 2) < 1 ? own : 0xF2E9D0;
+        if (what == 2 && a.on == Region.NECK && Math.abs(a.w - a.longs * 0.3) < 1.7) return Ramp.tone(Ramp.of(own), tone(a));
+        if (what == 3 && a.on == Region.TAIL && Math.abs(a.w - a.longs * 0.35) < 1.3) return Ramp.tone(Ramp.of(own), tone(a));
+        return -1;
+    }
+
+    private static final int[] PIGMENTS = {0xB2452A, 0x3F74A8, 0xD9A02E, 0x6E8F3C, 0x7A4F9A};
 
     // ---- paint ---------------------------------------------------------------------------------------------------
 
