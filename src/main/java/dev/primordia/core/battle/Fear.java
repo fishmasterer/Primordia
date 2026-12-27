@@ -67,6 +67,11 @@ final class Fear {
         if (f.nerve <= 0 && f.group.stance != Group.Stance.RUN) f.breaking = true; // it turns at the next tick, and its neighbours after it
     }
 
+    /** A player's roar: their own who hear it take heart, those who have begun to run too. */
+    void roar(Fighter by, double far, double heart) {
+        for (Group g : by.army.groups) if (!g.broken) for (Fighter f : g.all) if (f.up() && f.off(by) < far) f.nerve = Math.min(100, f.nerve + heart);
+    }
+
     /** Five times a second: who turns to run, and who comes back. */
     void tick() {
         for (Army a : battle.armies) if (!a.timed && !a.mob) for (Group g : a.groups) for (Fighter f : g.all) {

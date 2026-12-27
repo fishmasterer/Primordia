@@ -4,7 +4,6 @@ import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
-import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.server.MinecraftServer;

@@ -41,71 +41,10 @@ def teeth_row(top=True):
 BITE = [(0, [0, 0, 0]), (0.3, [-36, 0, 0]), (0.44, [-36, 0, 0]), (0.5, [3, 0, 0]), (0.58, [0, 0, 0]), (1, [0, 0, 0])]
 
 
-def mouth_basic():
-    """An all-rounder's muzzle: a bridge that narrows to a nose with a dark nose pad, a slim jaw and two small canines."""
-    p = Part("mouth_basic")
-    p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-3.5, 0, -4], [7, 4, 5], sh(BASE))
-    p.box("socket", [-2.5, 0, -7], [5, 3, 4], snout(BASE, nostrils=False))
-    p.box("socket", [-1.5, 1.5, -7.5], [3, 2, 1], flat(NOSE))                  # nose pad
-    p.box("jaw", [-3, -2, -4], [6, 2, 5], jaw())
-    p.box("jaw", [-2, -2, -6.5], [4, 2, 3], jaw())
-    for x in (-2.5, 1.5):
-        p.box("socket", [x, -1.5, -6.8], [1, 2, 1], horn())
-    p.clip("bite", 1.0, {"jaw": BITE})
-    finish(p, "MOUTH", 0.3, "mouths", view="mouth", diet="OMNIVORE")
-
-
-def mouth_grazer():
-    """A plant eater's muzzle: broad and blunt, a soft wide lip, flared nostrils, a row of flat front teeth and a chin tuft."""
-    p = Part("mouth_grazer")
-    p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-4.5, -0.5, -7], [9, 4, 4], snout(ACCENT, nostrils=False))
-    for x in (-4, 2):
-        p.box("socket", [x, 2, -7.4], [2, 2, 1], flat(NOSE))               # nostrils
-    p.box("jaw", [-3.5, -2.5, -5.5], [7, 2, 6], jaw())
-    p.box("jaw", [-2.5, -0.8, -6], [5, 1, 1], flat_teeth())
-    p.box("jaw", [0, -6, -4.5], [0, 4, 3], pl(lambda a, b, na, nb: None if (a + b) % 2 and b < 2 or (b == 0 and a != 1)
-                                              else (MID if b > 1 else LIGHT, DETAIL)))  # chin tuft
-    p.clip("idle", 1.6, {"jaw": [(0, [0, 0, 0]), (0.2, [-6, 5, 0]), (0.45, [-4, -5, 0]), (0.7, [-6, 5, 0]), (0.95, [-4, -5, 0]),
-                                 (1.2, [-3, 3, 0]), (1.4, [0, 0, 0]), (1.6, [0, 0, 0])]})
-    finish(p, "MOUTH", 0.3, "mouths", view="mouth", diet="HERBIVORE")
-
-
 def flat_teeth():
     def o(face, x, y, fw, fh):
         return fix(TOOTH if x % 2 == 0 or face != "north" else HORN_SH)
     return sh(BASE, o)
-
-
-def mouth_fangs():
-    """A hunter's snout: long, in three narrowing steps, with tooth rows down both lips, two curved sabre fangs and two
-    lower fangs that cross them."""
-    p = Part("mouth_fangs")
-    p.bone("jaw", pivot=(0, 0, 1))
-
-    def stripe(face, x, y, fw, fh):
-        if face == "up" and x == fw // 2:
-            return grey(SHADOW, DETAIL)
-        if face in ("east", "west") and y == fh - 1:
-            return grey(DEEP)
-        if face == "down":
-            return fix(MOUTH)
-        return None
-    p.box("socket", [-3.5, 0, -4], [7, 4, 5], sh(BASE, stripe))
-    p.box("socket", [-2.5, 0, -8], [5, 3, 5], sh(BASE, stripe))
-    p.box("socket", [-1.5, 0.5, -11], [3, 2, 4], snout(BASE))
-    p.box("jaw", [-3, -2, -4], [6, 2, 5], jaw())
-    p.box("jaw", [-2, -1.5, -10], [4, 1, 7], jaw())
-    for s in (-1, 1):
-        p.box("socket", [s * 2.6, -1, -8], [0, 1, 5], teeth_row())
-        chain(p, f"fang{s}_", "socket", (s * 2, 0.5, -8.5), [(3, 1, 2, [-10, 0, 0]), (2, 1, 1, [22, 0, 0])],
-              lambda j, n: horn(), sign=-1)
-        p.box("jaw", [s * 1.5 - 0.5, -0.5, -10], [1, 2, 1], horn())
-    p.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.3, [-42, 0, 0]), (0.42, [-42, 0, 0]), (0.5, [3, 0, 0]), (0.58, [0, 0, 0]), (1, [0, 0, 0])]})
-    p.clip("idle", 0.9, {"jaw": [(0, [0, 0, 0]), (0.2, [-26, 0, 0]), (0.27, [2, 0, 0]), (0.34, [0, 0, 0]), (0.5, [-12, 0, 0]), (0.56, [1, 0, 0]), (0.62, [0, 0, 0]), (0.9, [0, 0, 0])]})  # kept from the old part
-    finish(p, "MOUTH", 0.4, "mouths", view="mouth", diet="CARNIVORE")
 
 
 def mouth_crusher():
@@ -233,14 +172,6 @@ ROLL = -80
 
 # ------------------------------------------------------------------------------------------------ head details
 # Socket: on the head's surface. +Y outward, -Z toward the snout. Bones named ear flick and lie back with mood.
-
-def detail_horns():
-    """Swept horns: a ringed root and three narrowing steps that curve back over the neck."""
-    p = Part("detail_horns")
-    p.box("socket", [-2, -0.5, -2], [4, 1, 4], sh(BASE))
-    chain(p, "horn", "socket", (0, 0, 0), [(4, 3, 3, [30, 0, 0]), (5, 2, 2, [22, 0, 0]), (4, 2, 2, [20, 0, 0]), (4, 1, 1, [18, 0, 0])], horn3)
-    finish(p, "DETAIL", 0.5, "head", 0.9, 38, True, view="head")
-
 
 def horns_ram():
     """New. Ram horns: a thick ridged horn that rises behind the eye, curls back, down and forward in five steps, and ends
@@ -383,18 +314,6 @@ def detail_crest():
     finish(p, "DETAIL", 0.5, "head", 0.92, 0, False, view="head")
 
 
-def brow_ridges():
-    """New. Brow ridges: one piece across the forehead with a hard shelf over each eye, slanting down toward the nose, and
-    a short horn at each outer end. It hoods the eyes, which turns a round, open face into a stare."""
-    p = Part("brow_ridges")
-    p.box("socket", [-1.5, -0.5, -4], [3, 1, 3], sh(BASE))
-    for s in (-1, 1):
-        p.box("socket", [s * 3 - 2.5, -1.2, -4.4], [5, 2, 3], sh(BASE, lambda f, x, y, fw, fh: grey(DEEP) if f in ("north", "down") else None),
-              rotation=[0, 0, s * 15], pivot=[s * 3, 0, -3])
-        chain(p, f"nub{s}_", "socket", (s * 5, 0.2, -2), [(2, 2, 2, [50, 0, -s * 24]), (3, 1, 1, [18, 0, 0])], lambda j, n: hornmid() if j == 0 else horn())
-    finish(p, "DETAIL", 0.3, "head", 0.97, 0, False, view="head")
-
-
 def cheek_spines():
     """New. Cheek spines: three spines fanned back from the hinge of the jaw, longest in the middle."""
     p = Part("cheek_spines")
@@ -414,6 +333,6 @@ def chin_barbels():
     finish(p, "DETAIL", 0.4, "head", 0.9, 180, False, view="head")
 
 
-ALL = [mouth_basic, mouth_grazer, mouth_fangs, mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, mouth_spitter, mouth_mandibles,
-       detail_horns, horns_ram, detail_antlers, horn_single, ears_pointed, ears_round, ears_long, ear_plates, antennae,
-       detail_frill, detail_crest, brow_ridges, cheek_spines, chin_barbels]
+ALL = [mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, mouth_spitter, mouth_mandibles,
+       horns_ram, detail_antlers, horn_single, ears_pointed, ears_round, ears_long, ear_plates, antennae,
+       detail_frill, detail_crest, cheek_spines, chin_barbels]

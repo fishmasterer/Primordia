@@ -16,6 +16,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -181,7 +182,8 @@ public final class PartyOrders {
         dev.primordia.neoforge.form.Forms.get(p).genome().ifPresent(b -> heroes.add(new PartyPayload.Hero(p.getUUID(), p.getGameProfile().getName(), b, 0)));
         Set<CreatureEntity> with = new LinkedHashSet<>(PackCommands.members(p));
         with.addAll(dev.primordia.neoforge.tribe.Party.of(p));
-        with.stream().limit(HEROES - 1).forEach(c -> hero(c).ifPresent(heroes::add));
+        heroes.addAll(HeroDesk.cards(p));
+        with.stream().filter(c -> Heroes.of(c).isEmpty()).limit(Math.max(0, HEROES - heroes.size())).forEach(c -> hero(c).ifPresent(heroes::add));
         Garrisons.leader(server, t.id()).flatMap(id -> Tribes.level(server, t.id()).map(l -> l.getEntity(id))).filter(CreatureEntity.class::isInstance)
                 .flatMap(c -> hero((CreatureEntity) c)).ifPresent(leaders::add);
         var n = new PartyPayload.Numbers(Armies.most(p, t.id()), Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),

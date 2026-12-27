@@ -214,7 +214,7 @@ public final class ElementsGameTests {
                     pet.elements().secondForTest();
                 })
                 .thenWaitUntil(() -> helper.assertTrue(pet.elements().waits(), "Its time is up, so it waits: " + pet.elements().clock()))
-                .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater() && pet.elements().clock() == 0, "Ashore, and rested"))
+                .thenWaitUntil(() -> helper.assertTrue(pet.onGround() && !pet.isInWater() && pet.elements().clock() == 0, "Ashore, and rested")) // standing: in the middle of its hop out it may yet fall back
                 .thenExecuteFor(60, () -> helper.assertTrue(pet.elements().waits() && !pet.isInWater(), "It stays there"))
                 .thenExecute(() -> {
                     pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
@@ -223,6 +223,37 @@ public final class ElementsGameTests {
                     for (int i = 0; i < 5; i++) pet.elements().secondForTest();
                     helper.assertTrue(pet.elements().clock() == 1 && !pet.elements().waits(), "Told to follow, it comes regardless");
                 })
+                .thenSucceed();
+    }
+
+    /** Left to float at the top of deep water by itself, a land companion's time runs without a break, and then it goes ashore and waits. */
+    @GameTest(template = "floor", timeoutTicks = 600)
+    public static void aFloatingCompanionTiresToo(GameTestHelper helper) {
+        shore(helper);
+        ServerPlayer owner = wearing(helper, "gill_slits");
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 2.5)));
+        CreatureEntity pet = at(helper, 5.5, 4, 2.5);
+        pet.tame(owner);
+        pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        helper.onEachTick(owner::doTick);
+        double[] last = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(pet.onGround() && !pet.isInWater(), "It stands ashore"))
+                .thenExecuteAfter(25, () -> {
+                    dunk(helper, pet);
+                    pet.elements().clock(last[0] = 0.8);
+                })
+                .thenExecuteFor(110, () -> {
+                    if (pet.elements().waits()) return;
+                    if (pet.onGround() && !pet.isInWater()) { // it climbed out by itself, where it may rest: in again
+                        dunk(helper, pet);
+                        pet.elements().clock(last[0]);
+                    }
+                    helper.assertTrue(pet.elements().clock() >= last[0], "Afloat, it gets no time back: " + pet.elements().clock() + " after " + last[0] + ", at " + helper.relativeVec(pet.position()) + (pet.onGround() ? " on the ground" : ""));
+                    last[0] = pet.elements().clock();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pet.elements().waits(), "Its time is up, so it waits: " + pet.elements().clock()))
+                .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater() && pet.onGround(), "Ashore"))
                 .thenSucceed();
     }
 

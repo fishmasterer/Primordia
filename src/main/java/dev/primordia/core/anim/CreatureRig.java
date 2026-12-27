@@ -479,7 +479,7 @@ public final class CreatureRig {
         double hop = CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(2 * Math.PI * 0.9 * t)) * life.celebrate() * onGround
                 // A playful hop on the spot: three quick bounces.
                 + 0.7 * CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(Math.PI * 3 * life.actT())) * life.actHold(Personality.Act.HOP) * onGround
-                + Math.max(0, fight.get(FightPose.Ch.HOP)) * bodyHeight;
+                + hop(fight.get(FightPose.Ch.HOP)) * bodyHeight;
         Vec3 down = new Vec3(0, hop - crouch, 0);
 
         List<Vec3> spine = new ArrayList<>();
@@ -507,6 +507,9 @@ public final class CreatureRig {
 
     /** How deep a fighting body gets down: past a sixth of its height only a quarter as far as it means to, or thick legs would fold into the ground. */
     private static double low(double sink) { return sink <= 0.17 ? sink : 0.17 + 0.25 * (sink - 0.17); }
+
+    /** Off the ground, or into it with its legs pulled in; a little below none is only the swing of a pose settling. */
+    private static double hop(double hop) { return Math.max(hop, 0) + Math.min(hop + 0.1, 0); }
 
     /** How far it rears up, likewise: what is behind its hind legs goes down as the rest goes up. */
     private static double reared(double lean) { return lean <= 0.2 ? lean : 0.2 + 0.6 * (lean - 0.2); }
@@ -544,11 +547,12 @@ public final class CreatureRig {
         return m == null ? 0 : m.life().fight(FightPose.Ch.KEEL);
     }
 
-    /** How far a body that keels over is lifted, so that its flank lies on the ground. */
+    /** How far a body that keels over is lifted, so that its flank lies on the ground, and its back if it rolls on. */
     public double flank(Motion m) {
         double widest = 0;
         for (int i = 1; i < 8; i++) widest = Math.max(widest, radiusAt(i / 8.0));
-        return widest * Math.abs(Math.sin(Math.toRadians(keel(m))));
+        double over = Math.toRadians(keel(m));
+        return widest * Math.abs(Math.sin(over)) + (bodyHeight + widest) * Math.max(0, -Math.cos(over));
     }
 
     /** The most the body may crouch, as a fraction of its standing height. */

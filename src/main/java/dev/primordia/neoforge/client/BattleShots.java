@@ -9,6 +9,8 @@ import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.client.moment.MomentPlayer;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
@@ -30,14 +32,15 @@ import java.util.UUID;
  * meet, in short films of pictures, every few seconds until one side is gone: from beside the two nearest each other, face to face
  * with an enemy, and from further off. The game runs slowly while a film is taken, so that each step of a blow is seen. With a world in {@code run/saves/primordia-old}
  * whose player leads a town with squads on the march, an enemy army is met there first ({@link MeetShots}). In between, the battle screen
- * itself: on a whole screen, half of one as in splitscreen, and the smallest there is; and last with a hundred a side.
+ * itself: on a whole screen, half of one as in splitscreen, and the smallest there is; then with a hundred a side;
+ * and last the player's own part: a brace, a fall and the view after it.
  */
 final class BattleShots {
     private BattleShots() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window. */
-    static final boolean ORDERS = "orders".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window; {@code -Pshots=wheel}: the order wheel. */
+    static final boolean WHEEL = "wheel".equals(System.getProperty("primordia.shots")), ORDERS = WHEEL || "orders".equals(System.getProperty("primordia.shots"));
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
     /** Ticks the look across the field has, with the wait before it. */
     private static final int ARRIVES = 140;
@@ -117,6 +120,9 @@ final class BattleShots {
             return;
         }
         there++;
+        // A battle is seen from behind the player's own body as they arrive. The films are from their eyes.
+        if (there == 5) shot(mc, (crowd ? "battle-crowd" : "battle") + "-00-from-behind");
+        if (there == 8) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (crowd) {
             crowd(mc, who);
             return;
@@ -133,7 +139,7 @@ final class BattleShots {
         if (there == 145) key(mc, GLFW.GLFW_KEY_TAB, true);
         if (there == 146) key(mc, GLFW.GLFW_KEY_TAB, false);
         if (there == 148 && mc.screen instanceof BattleWheelScreen w) w.padAim(0, -1);
-        if (there == 164 && mc.screen instanceof BattleWheelScreen w) w.padPlans();
+        if (there == 164 && mc.screen instanceof BattleWheelScreen w) w.padStep(-1);
         if (there == 176) key(mc, orders, false);
         if (there == 177) LOG.info("Shots: the orders key let go: screen {}, still held {}", mc.screen, PlayerFormClient.ORDERS.isDown());
         if (there == 178 || there == FIRST + EACH * 5 + 80) mc.setScreen(new BattleMapScreen());
@@ -197,18 +203,27 @@ final class BattleShots {
     private static void orders(Minecraft mc, UUID who, int key) {
         var server = mc.getSingleplayerServer();
         if (there == 5) mc.options.guiScale().set(0);
+        if (WHEEL) {
+            if (there >= 190) seven();
+            if (there == 30 || there == 110 || there == 192) mc.setScreen(new BattleWheelScreen(there != 110));
+            if (mc.screen instanceof BattleWheelScreen w) {
+                if (there == 32) w.padStep(1);
+                if (there == 36) w.padAim(1, 0.1f);
+                if (there == 112) w.padStep(-1);
+                if (there == 194) w.padMore();
+                if (there == 196) w.padAim(0.9f, -0.4f);
+            }
+            sizes(mc, there - 32, "wheel-1-pad");
+            sizes(mc, there - 114, "wheel-2-plans");
+            sizes(mc, there - 196, "wheel-3-more-seven");
+            if (there == 274) mc.stop();
+            return;
+        }
         if (there == 10) server.execute(() -> look(server.getPlayerList().getPlayer(who), VIEWS[1]));
         if (there == 30 || there == 420) key(mc, key, true);
         if (there == 50) BattleOrdersClient.press(GLFW.GLFW_KEY_1);
         sizes(mc, there - 55, "orders-1");
-        // As many sorts of troop as there can be, which no made-up army has: told as the server would.
-        if (there >= 128 && there <= 135) {
-            var rows = new ArrayList<dev.primordia.neoforge.network.FieldGroupsPayload.Row>();
-            var one = BattleOrdersClient.groups().get(0);
-            for (var sort : dev.primordia.core.civ.war.Troop.Group.values()) rows.add(new dev.primordia.neoforge.network.FieldGroupsPayload.Row(sort, 3 + sort.ordinal(), 9, 80, one.body(), one.deep(), one.shape(), false, false, one.told(),
-                    one.x() + sort.ordinal() * 6 - 18, one.y(), one.z(), sort.ordinal() == 4 ? dev.primordia.core.field.GroupMood.WAVERING : one.mood()));
-            BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 9));
-        }
+        if (there >= 128 && there <= 135) seven();
         if (there == 135) shot(mc, "orders-1-seven");
         if (there == 140) key(mc, key, false);
         if (there == 145) mc.setScreen(new BattleMapScreen());
@@ -219,6 +234,15 @@ final class BattleShots {
         if (there == 458) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
         sizes(mc, there - 460, "orders-3-fighting");
         if (there == 537) mc.stop();
+    }
+
+    /** As many sorts of troop as there can be, which no made-up army has: told as the server would. */
+    private static void seven() {
+        var rows = new ArrayList<dev.primordia.neoforge.network.FieldGroupsPayload.Row>();
+        var one = BattleOrdersClient.groups().get(0);
+        for (var sort : dev.primordia.core.civ.war.Troop.Group.values()) rows.add(new dev.primordia.neoforge.network.FieldGroupsPayload.Row(sort, 3 + sort.ordinal(), 9, 80, one.body(), one.deep(), one.shape(), false, false, one.told(),
+                one.x() + sort.ordinal() * 6 - 18, one.y(), one.z(), sort.ordinal() == 4 ? dev.primordia.core.field.GroupMood.WAVERING : one.mood()));
+        BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 9));
     }
 
     /** The window at each size for 25 ticks from {@code since} 0 on, with a picture of it. */
@@ -237,7 +261,38 @@ final class BattleShots {
             int since = there - CROWD_AT[n];
             if (since >= 0 && since < EACH) screen(mc, who, since, "battle-crowd-" + n);
         }
-        if (there > CROWD_AT[CROWD_AT.length - 1] + EACH) mc.stop();
+        own(mc, who, there - CROWD_AT[CROWD_AT.length - 1] - EACH);
+    }
+
+    /** The player's own part, last: they brace with the use button in front of an enemy, fall, watch one group and the next, and have their own eyes back. */
+    private static void own(Minecraft mc, UUID who, int at) {
+        var server = mc.getSingleplayerServer();
+        if (at == 1) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            server.execute(() -> server.getPlayerList().getPlayer(who).setGameMode(GameType.SURVIVAL));
+        }
+        if (at == 2 || at == 15) server.execute(() -> face(server.getPlayerList().getPlayer(who)));
+        if (at == 10) mc.options.keyUse.setDown(true);
+        if (at == 20) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
+        if (at >= 25 && at < 73 && at % 2 == 1) shot(mc, String.format(java.util.Locale.ROOT, "battle-own-brace-%02d", (at - 25) / 2));
+        if (at == 30) LOG.info("Shots: the use button braces: {}", EvadeClient.state.bracing());
+        if (at == 75) {
+            mc.options.keyUse.setDown(false);
+            server.execute(() -> {
+                server.tickRateManager().setTickRate(20);
+                ServerPlayer p = server.getPlayerList().getPlayer(who);
+                p.hurt(p.damageSources().genericKill(), 1000);
+            });
+        }
+        if (at == 120) shot(mc, "battle-own-fallen-1");
+        if (at == 170) shot(mc, "battle-own-fallen-2-told");
+        if (at == 175) KeyMapping.click(mc.options.keyAttack.getKey());
+        if (at == 215) shot(mc, "battle-own-fallen-3-next");
+        if (at == 220) LOG.info("Shots: the view follows a group: {}", BattleView.watches());
+        if (at == 221) mc.options.keyShift.setDown(true);
+        if (at == 224) mc.options.keyShift.setDown(false);
+        if (at == 240) shot(mc, "battle-own-fallen-4-back");
+        if (at == 245) mc.stop();
     }
 
     /** A key pressed or let go as a hand would. */

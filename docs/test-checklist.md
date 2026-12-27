@@ -256,20 +256,18 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
 - [ ] Choose Captives again away from your Hall.
   - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
 
-### After the battle
+### Loot
 
-A won fight shows what it cost, and brings captives, money and food.
+A won fight brings captives, money and food.
 
 **Set it up:** Your party of 16 stands out in the open near your town, and a small army of a rival city is 30 blocks away.
 
 - [ ] Walk up to the army's banner bearer and choose Fight.
   - **Should happen:** They fight on the spot, or on a battlefield if both sides are big enough.
 - [ ] Win. On a battlefield, leave it afterwards.
-  - **Should happen:** Back in the world a screen opens: your stacks on the left, what you won on the right.
-- [ ] Point at the rows and the numbers.
-  - **Should happen:** Each says what it means: who died, who is hurt, who can be upgraded, and where the money went.
-- [ ] Press Party there, then choose Captives.
-  - **Should happen:** The same captives are with your party.
+  - **Should happen:** A line says how much money and food was found on the fallen, and another how many captives you took.
+- [ ] Press the Party key (O), then choose Captives.
+  - **Should happen:** They are with your party, and its food has grown.
 
 ### Field battles
 
@@ -483,6 +481,23 @@ Fight three bouts at your Totem for a weapon that is on show.
 - [ ] Press Start this test again, press Enter and walk out of the ring of fire.
   - **Should happen:** You have lost, and a message says who won and when the next is.
 
+### Town sheet
+
+Five numbers for your town, why each moves, and work for idle builders.
+
+**Set it up:** A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.
+
+- [ ] Use the Hall and click each of the five numbers.
+  - **Should happen:** The right side says why it moves, and adds up to the change beside the number.
+- [ ] Click Food, then press Coin and Fields in the builders' card.
+  - **Should happen:** The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite.
+- [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
+  - **Should happen:** Security moved a fifth of the way to where it was heading.
+- [ ] Press the arrow by the town's name.
+  - **Should happen:** The city you hold, with the same five numbers and its governor.
+- [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
+  - **Should happen:** Words such as Looks well fed, and no numbers.
+
 ### Your troops and party
 
 Troops at home and on the road are stacks on one screen, as in Bannerlord.
@@ -499,6 +514,23 @@ Troops at home and on the road are stacks on one screen, as in Bannerlord.
   - **Should happen:** The Party screen opens with orders on the left: follow, camp or go home.
 - [ ] Press Next dawn.
   - **Should happen:** The party has eaten, and wages have left the town's fund.
+
+### Heroes
+
+Kin and companions with a name learn six skills and are never troops.
+
+**Set it up:** A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.
+
+- [ ] Press the Party key (O) and click the hero's navy card.
+  - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
+- [ ] Click Leading, which is gold, and choose one of the two talents.
+  - **Should happen:** The pop-up closes and Leading shows a gold mark. The other talent is gone for good.
+- [ ] At your Hall open People, pick one of your kin and press Hero, then Raise to hero.
+  - **Should happen:** Their page shows all six skills at 0. They still live in your town.
+- [ ] Press Knock out, then Heal.
+  - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
+- [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
+  - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
 
 ### Recruiting
 
@@ -639,7 +671,7 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, then open Jobs. Give one crew more blocks.
+- [ ] Use the Hall, click People, then Jobs. Give one crew more blocks.
   - **Should happen:** With Auto on, its head count goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
   - **Should happen:** Your friends who can build are listed. The crew works better with one.
@@ -724,7 +756,7 @@ The Hall's map of who holds what, where fights are due and what your town plans.
   - **Should happen:** It is pinned there with your name, and members who are on hear of it.
 - [ ] Take the plan down with its cross.
   - **Should happen:** It is gone from the map and the list.
-- [ ] Close it, use the Hall, then open Realm and War map.
+- [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
 ### Laying siege

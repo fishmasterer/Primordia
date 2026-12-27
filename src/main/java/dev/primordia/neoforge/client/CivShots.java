@@ -5,6 +5,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.neoforge.civ.Anthems;
+import dev.primordia.neoforge.civ.HallDoors;
 import dev.primordia.neoforge.civ.TownBuildings;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownsMenu;
@@ -151,16 +152,16 @@ final class CivShots {
         // The Hall and what it opens
         step(10, null, () -> { mc.setScreen(null); server(mc, p -> CivShotsWorld.look(p, 0, 0, 3, 0, 1, 0)); });
         step(30, "civ-04-hall", () -> server(mc, CivShotsWorld::openHall));
-        step(20, "civ-05-hall-mood", () -> press(mc, "Mood"));
+        step(20, "civ-05-hall-loyalty", () -> press(mc, "Loyalty"));
         step(5, null, () -> mc.setScreen(null));
         step(20, null, () -> server(mc, CivShotsWorld::openHall));
-        step(20, "civ-06-hall-look", () -> press(mc, "Look"));
+        step(20, "civ-06-hall-look", () -> TownTabs.go(HallDoors.LOOK));
         step(5, null, () -> mc.setScreen(null));
         step(20, null, () -> server(mc, CivShotsWorld::openHall));
-        step(20, "civ-07-hall-cities", () -> press(mc, "Cities"));
+        step(20, "civ-07-hall-held-city", () -> press(mc, "\u2192"));
         step(5, null, () -> mc.setScreen(null));
         step(20, null, () -> server(mc, CivShotsWorld::openHall));
-        step(40, "civ-07b-planner", () -> press(mc, "Planner"));
+        step(40, "civ-07b-planner", () -> press(mc, "Plan"));
         step(20, "civ-07c-planner-house", () -> { if (mc.screen instanceof PlannerScreen s) s.show(0, TownBuilding.HOUSE); });
         step(20, "civ-07d-planner-building", () -> { if (mc.screen instanceof PlannerScreen s) s.showBuilding(TownBuilding.MARKET); });
         step(5, null, () -> mc.setScreen(null));
@@ -254,7 +255,7 @@ final class CivShots {
         // Planning in the city the town holds, now that it stands
         step(60, null, () -> server(mc, p -> CivShotsWorld.look(p, 0, 0, 3, 0, 1, 0)));
         step(30, null, () -> server(mc, CivShotsWorld::openHall));
-        step(40, null, () -> press(mc, "Planner"));
+        step(40, null, () -> press(mc, "Plan"));
         step(20, "civ-45-planner-held-city", () -> { if (mc.screen instanceof PlannerScreen s) s.show(1, TownBuilding.HOUSE); });
         step(5, null, () -> mc.setScreen(null));
         // The big galaxy's map

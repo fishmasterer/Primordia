@@ -65,5 +65,8 @@
     [4.03, -0.03, 21.53, 4.53, 0.97, 22.03, "trim", "ramp", {"do": "slide", "on": "ramp", "axis": "z", "from": 12.0, "to": 0, "span": [0, 0.45], "ease": true}, {"do": "swing", "on": "ramp", "axis": "x", "at": [8, 1.6, 16], "from": 40, "to": -90, "span": [0.35, 1], "ease": true}],
     [4.53, -0.03, 21.53, 11.53, 0.97, 22.03, "glow", "ramp", {"do": "slide", "on": "ramp", "axis": "z", "from": 12.0, "to": 0, "span": [0, 0.45], "ease": true}, {"do": "swing", "on": "ramp", "axis": "x", "at": [8, 1.6, 16], "from": 40, "to": -90, "span": [0.35, 1], "ease": true}],
     [11.53, -0.03, 21.53, 12.03, 0.97, 22.03, "trim", "ramp", {"do": "slide", "on": "ramp", "axis": "z", "from": 12.0, "to": 0, "span": [0, 0.45], "ease": true}, {"do": "swing", "on": "ramp", "axis": "x", "at": [8, 1.6, 16], "from": 40, "to": -90, "span": [0.35, 1], "ease": true}]
+  ],
+  "joints": [
+    {"side": ["front"], "with": "open", "boxes": [[2.5, 0, 16, 4.0, 22.4, 18, "hull"], [12.0, 0, 16, 13.5, 22.4, 18, "hull"], [2.5, 22.4, 16, 13.5, 24.4, 18, "hull"], [4.0, 16, 16, 12.0, 22.4, 16.4, "engine"], [2.5, 22.9, 18, 13.5, 23.9, 18.3, "trim"], [4.0, 21.9, 17.5, 12.0, 22.4, 18, "glow"]]}
   ]
 }

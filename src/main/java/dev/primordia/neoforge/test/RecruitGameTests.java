@@ -54,7 +54,7 @@ import java.util.stream.IntStream;
 @PrefixGameTestTemplate(false)
 public class RecruitGameTests {
     /** Someone with a town and an empty party, and somebody to speak to. */
-    private record Place(ServerPlayer p, Tribe tribe, Town town, UUID species, Entity speaker) {
+    record Place(ServerPlayer p, Tribe tribe, Town town, UUID species, Entity speaker) {
         void act(boolean force, RecruitsActionPayload.Pick... picks) {
             Recruits.act(p, new RecruitsActionPayload(force, List.of(picks)));
         }
@@ -85,7 +85,7 @@ public class RecruitGameTests {
         }
     }
 
-    private static Place place(GameTestHelper helper, String name) {
+    static Place place(GameTestHelper helper, String name) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = TownGameTests.chief(helper, p);
         Stages.completeCurrent(p);
@@ -102,7 +102,7 @@ public class RecruitGameTests {
         return new RecruitsActionPayload.Pick(who, slot, o.of(who).get(slot).troop());
     }
 
-    private static void done(GameTestHelper helper, Place at, UUID... places) {
+    static void done(GameTestHelper helper, Place at, UUID... places) {
         SaveCorpusWriter.snapshot(at.p.server);
         at.speaker.discard();
         for (UUID id : places) RivalCityData.get(at.p.server).forgetCity(id);

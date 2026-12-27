@@ -4,7 +4,9 @@ import dev.primordia.core.companion.BossPhases.Signature;
 import dev.primordia.core.companion.MoveRules.Kind;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The moves an apex has that no part gives, so no two apexes fight alike. They take the place of the part moves another
@@ -13,6 +15,21 @@ import java.util.List;
  *
  * <p>Redcrag Ravager: {@link Kind#FURROW}, {@link Kind#WHIRL} and {@link Kind#DUST_KICK}, and a pillar it charges into
  * drops {@link #rubble} to hide behind.
+ *
+ * <p>Vinefang Stalker: {@link Kind#DROP}, {@link Kind#SNARE} and {@link Kind#RAKE}, and {@link Kind#FADE} before it ambushes.
+ *
+ * <p>Frostmane Colossus: {@link Kind#AVALANCHE}, {@link Kind#BOULDER} and {@link Kind#HUG}, and {@link Kind#WHITEOUT} at the end.
+ *
+ * <p>Ashen Ribwalker: {@link Kind#REAP}, {@link Kind#GRASP} and {@link Kind#SHROUD}.
+ *
+ * <p>Stillwarden: {@link Kind#STILTS}, {@link Kind#LANTERN} and {@link Kind#DUST_STEP}, and {@link Kind#BLACKOUT} at the end.
+ * Hush has no air, so its warnings are light and never a sound.
+ *
+ * <p>Undertow: {@link Kind#TAIL_WAVE} and {@link Kind#DEATH_ROLL}, and its surge ({@link WaterAndAir}) starts under water.
+ *
+ * <p>Cinderback: {@link Kind#EMBERS}, {@link Kind#LAVA_TRAIL} and {@link Kind#SHELL_DROP}, and {@link Kind#ERUPT} at the end.
+ *
+ * <p>Old Rime: {@link Kind#PLOUGH}, {@link Kind#BLAST} and {@link Kind#HEAVY_STOMP}, and {@link Kind#HERD} at the end.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -26,12 +43,175 @@ public final class ApexMoves {
     /** How far from its middle the cloud reaches, blocks. */
     public static final double DUST_RADIUS = 2.5;
 
+    // ---- Vinefang Stalker -----------------------------------------------------------------------------------
+
+    /** How far off its target may be for it to drop on them, blocks. */
+    public static final double DROP_MIN = 3, DROP_MAX = 14;
+    /** A drop, in ticks from the leap: out of sight, the spot chosen, and down it comes; it lands a few ticks later. */
+    public static final int DROP_HIDDEN = 6, DROP_AIMED = 14, DROP_FALLS = 22, DROP_LASTS = 26;
+    /** How high it leaps, and from how high it falls, blocks. */
+    public static final double DROP_HEIGHT = 8;
+    /** How long a snare holds, ticks. */
+    public static final int SNARE_TICKS = 30;
+    /** Its slashes, and the ticks between two of them: no fewer, or one still protects whoever it hit from the next. */
+    public static final int RAKES = 3, RAKE_GAP_TICKS = 10;
+    /** How far it may turn between two slashes, degrees. */
+    public static final double RAKE_TURN = 70;
+    /** How far off an ambush may start, how wide it goes round, blocks, and for how long, ticks. */
+    public static final double AMBUSH_FROM = 12, AMBUSH_ROUND = 6;
+    public static final int FADE_TICKS = 32;
+    /** Found while hidden, it is stunned this long, ticks. */
+    public static final int FOUND_TICKS = 50;
+
+    // ---- Frostmane Colossus ---------------------------------------------------------------------------------
+
+    /** How far the snow rolls past its body, blocks, and how far a tick. */
+    public static final double AVALANCHE_REACH = 6, AVALANCHE_SPEED = 0.45;
+    public static final double BOULDER_MIN = 5;
+    /** A boulder that comes back stuns it this long, ticks. */
+    public static final int BOULDER_STUN_TICKS = 40;
+    /** How long it holds on, ticks; it squeezes every so many, each for this share of its attack. */
+    public static final int HUG_TICKS = 34, SQUEEZE_TICKS = 10;
+    public static final double SQUEEZE = 0.25;
+    /** It lets go once it has lost this share of its health; blows from whoever it holds count half. */
+    public static final double HUG_BREAKS = 0.03, HELD_SHARE = 0.5;
+    /** Broken free of, it is stunned this long, ticks. */
+    public static final int HUG_STUN_TICKS = 40;
+    /** How long the blizzard blows: through both slams, ticks. How far it reaches, blocks. */
+    public static final int BLIZZARD_TICKS = 190;
+    public static final double BLIZZARD_RANGE = 24;
+
+    // ---- Ashen Ribwalker ------------------------------------------------------------------------------------
+
+    /** Closer to its body than this the long sweep passes over, blocks. */
+    public static final double REAP_INSIDE = 1.2;
+    /** How many hands come up, the ticks between two of them, and from the first glow to the grab. */
+    public static final int HANDS = 4, HAND_EVERY_TICKS = 9, HAND_RISES_TICKS = 16;
+    /** How wide one of them grabs, and how far off it calls them up, blocks. */
+    public static final double GRASP_RADIUS = 1.1, GRASP_RANGE = 16;
+    /** How long shots slide off it, ticks. */
+    public static final int SHROUD_TICKS = 100;
+
+    // ---- Stillwarden ----------------------------------------------------------------------------------------
+
+    /** How many legs come down, the ticks between two of them, and how long before one lands its spot is chosen. */
+    public static final int STILT_STABS = 3, STILT_GAP_TICKS = 11, STILT_LIT_TICKS = 9;
+    /** How far past its body a leg reaches, and how wide it hits, blocks. */
+    public static final double STILT_RANGE = 5, STILT_RADIUS = 1.2;
+    /** How far its light reaches past its body, blocks, how wide it sweeps, degrees, and how long that takes, ticks. */
+    public static final double BEAM_REACH = 10, BEAM_SWEEP = 110;
+    public static final int BEAM_TICKS = 24;
+    /** How far to each side of its middle the light burns, blocks, and for how long whoever it touched burns, ticks. */
+    public static final double BEAM_HALF_WIDTH = 0.4;
+    public static final int BURN_TICKS = 40;
+    /** How far off a step may carry it, how high it floats, blocks, and how long it is in the air, ticks. */
+    public static final double STEP_MIN = 4, STEP_MAX = 14, STEP_HEIGHT = 4;
+    public static final int STEP_TICKS = 24;
+    /** How long its lantern stays out: through both rounds of legs, ticks. How far off that is dark, blocks. */
+    public static final int DARK_TICKS = 120;
+    public static final double DARK_RANGE = 24;
+
+    // ---- Undertow -------------------------------------------------------------------------------------------
+
+    /** How far the wave rolls past its body, blocks, and how far a tick. */
+    public static final double WAVE_REACH = 11, WAVE_SPEED = 0.45;
+    /** How long it rolls with someone in its jaws, ticks. It bites down as often, and lets go as soon, as a {@link Kind#HUG}. */
+    public static final int ROLL_TICKS = 32;
+
+    // ---- Cinderback -----------------------------------------------------------------------------------------
+
+    /** How many rocks it coughs up, the ticks between two of them, and how long a spot glows before one lands. */
+    public static final int EMBERS = 7, EMBER_EVERY_TICKS = 4, EMBER_FALLS_TICKS = 26;
+    /** How wide a rock hits, how far round its target the others come down, and how far off it may be, blocks. */
+    public static final double EMBER_RADIUS = 1.3, EMBER_SCATTER = 4, EMBER_RANGE = 16;
+    /** How fast it walks its line, blocks a tick, and for how long, ticks. */
+    public static final double TRAIL_SPEED = 0.35;
+    public static final int TRAIL_TICKS = 24;
+    /** How long the line stays hot, and how often it burns whoever stands in it, ticks; for this share of its attack. */
+    public static final int HOT_TICKS = 100, HOT_EVERY_TICKS = 10;
+    public static final double HOT_HALF_WIDTH = 0.9, HOT = 0.3;
+    /** How far from its middle each ring of fire bursts, half its width, blocks, and the ticks between two of them. */
+    public static final double[] ERUPT_RINGS = {3, 7, 11};
+    public static final double ERUPT_HALF_WIDTH = 0.9;
+    public static final int ERUPT_GAP_TICKS = 10;
+
+    // ---- Old Rime -------------------------------------------------------------------------------------------
+
+    /** How fast it pushes the snow, blocks a tick, for how long, ticks, and how far to each side the wall stands, blocks. */
+    public static final double PLOUGH_SPEED = 0.4, PLOUGH_HALF_WIDTH = 2.2;
+    public static final int PLOUGH_TICKS = 24;
+    /** How long it breathes, how often that slows and how often it hurts, ticks. Each time slows one step more, up to this. */
+    public static final int BLAST_TICKS = 30, CHILL_EVERY_TICKS = 5, FROST_EVERY_TICKS = 10, CHILL_MOST = 4;
+    /** How far its stomp rolls past its body, blocks, and how far a tick. */
+    public static final double HEAVY_REACH = 5, HEAVY_SPEED = 0.6;
+    /** The lanes its herd runs in, to its right of where it faces, half the width of one, how far they run, and how far a tick, blocks. */
+    public static final double[] HERD_LANES = {-4.5, 0, 4.5};
+    public static final double HERD_HALF_WIDTH = 1.2, HERD_REACH = 18, HERD_SPEED = 0.8;
+
+    /** The part moves an apex goes without, because another is known for them or its own take their place. */
+    private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
+            NOT_STALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM),
+            NOT_COLOSSUS = EnumSet.of(Kind.CHARGE, Kind.POUNCE, Kind.STOMP, Kind.TAIL_SLAM, Kind.GORE_SWEEP, Kind.ROAR),
+            NOT_RIBWALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.STOMP, Kind.TAIL_SLAM),
+            NOT_STILLWARDEN = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.ROAR),
+            NOT_UNDERTOW = EnumSet.of(Kind.LUNGE, Kind.STOMP, Kind.TAIL_SLAM),
+            NOT_CINDERBACK = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
+            NOT_OLD_RIME = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.GORE_SWEEP, Kind.ROAR);
+
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
-        if (apex != Signature.CHARGES) return body;
-        List<Kind> all = new ArrayList<>(List.of(Kind.WHIRL, Kind.FURROW, Kind.DUST_KICK));
-        for (Kind k : body) if (k != Kind.STOMP) all.add(k); // the Colossus's
+        return switch (apex) {
+            case CHARGES -> with(body, NOT_RAVAGER, Kind.WHIRL, Kind.FURROW, Kind.DUST_KICK);
+            case AMBUSH -> with(body, NOT_STALKER, Kind.SNARE, Kind.RAKE, Kind.DROP);
+            case WHITEOUT -> with(body, NOT_COLOSSUS, Kind.HUG, Kind.AVALANCHE, Kind.BOULDER);
+            case DEATH_GLIDE -> with(body, NOT_RIBWALKER, Kind.REAP, Kind.GRASP, Kind.SHROUD);
+            case LIGHTS_OUT -> with(body, NOT_STILLWARDEN, Kind.STILTS, Kind.LANTERN, Kind.DUST_STEP);
+            case PULL_BITE -> with(body, NOT_UNDERTOW, Kind.DEATH_ROLL, Kind.TAIL_WAVE);
+            case ERUPTION -> with(body, NOT_CINDERBACK, Kind.SHELL_DROP, Kind.LAVA_TRAIL, Kind.EMBERS);
+            case HERD_MEMORY -> with(body, NOT_OLD_RIME, Kind.HEAVY_STOMP, Kind.PLOUGH, Kind.BLAST);
+            default -> body;
+        };
+    }
+
+    private static List<Kind> with(List<Kind> body, Set<Kind> not, Kind... own) {
+        List<Kind> all = new ArrayList<>(List.of(own));
+        for (Kind k : body) if (!not.contains(k)) all.add(k);
         return all;
+    }
+
+    /** Whether an apex has the charge its rank gives it. */
+    public static boolean charges(Signature apex) {
+        return switch (apex) {
+            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY -> false;
+            default -> true;
+        };
+    }
+
+    /** Whether one of these does nobody any harm by itself. */
+    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT; }
+
+    /** About how long the strike of one of these goes on, ticks. */
+    public static int lasts(Kind k) {
+        return switch (k) {
+            case FURROW -> (int) Math.ceil(FURROW_REACH / FURROW_SPEED);
+            case DROP -> DROP_LASTS;
+            case RAKE -> (RAKES - 1) * RAKE_GAP_TICKS;
+            case FADE -> FADE_TICKS;
+            case AVALANCHE -> (int) Math.ceil(AVALANCHE_REACH / AVALANCHE_SPEED);
+            case HUG -> HUG_TICKS;
+            case STILTS -> (STILT_STABS - 1) * STILT_GAP_TICKS;
+            case LANTERN -> BEAM_TICKS;
+            case DUST_STEP -> STEP_TICKS;
+            case TAIL_WAVE -> (int) Math.ceil(WAVE_REACH / WAVE_SPEED);
+            case DEATH_ROLL -> ROLL_TICKS;
+            case LAVA_TRAIL -> TRAIL_TICKS;
+            case ERUPT -> (ERUPT_RINGS.length - 1) * ERUPT_GAP_TICKS;
+            case PLOUGH -> PLOUGH_TICKS;
+            case BLAST -> BLAST_TICKS;
+            case HEAVY_STOMP -> (int) Math.ceil(HEAVY_REACH / HEAVY_SPEED);
+            case HERD -> (int) Math.ceil(HERD_REACH / HERD_SPEED);
+            default -> 1;
+        };
     }
 
     /** Ticks before a part move or one of these can be made again. */
@@ -40,6 +220,11 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH -> 200;
+            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST -> 160;
+            case REAP, STILTS, HEAVY_STOMP -> 120;
+            case SHROUD -> 300;
+            case HUG, DEATH_ROLL -> 260;
             default -> MoveRules.PART_MOVE_COOLDOWN;
         };
     }

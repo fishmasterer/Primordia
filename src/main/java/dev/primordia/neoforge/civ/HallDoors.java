@@ -26,13 +26,14 @@ public final class HallDoors {
     private HallDoors() {}
 
     /**
-     * The pages of the Hall's tabs (Town Hall design, Dec 2026), in the order the client shows them. The Hall screen draws
-     * {@link #HALL_PAGES} itself; the rest open the Totem's, the Nest's or another screen, from beside the Hall.
+     * What can be opened from the town's sheet (docs/town-sheet.md). The sheet itself shows {@link #SHEET_PAGES}, the Hall screen {@link #HALL_PAGES};
+     * the rest are the Totem's, the Nest's or another screen, opened from beside the Hall.
      */
     public static final String OVERVIEW = "overview", MOOD = "mood", LOOK = "look", CITIZENS = "citizens", ARMY = "army", TRIBE = "tribe", PLAYERS = "players",
             JOBS = "jobs", PLANNER = "planner", GOODS = "goods", ITEMS = "items", NEST = "nest", CREATURES = "creatures",
-            NESTS = "nests", CITIES = "cities", TOWNS = "towns", OFFERS = "offers", WAR_MAP = "war_map";
-    public static final java.util.Set<String> HALL_PAGES = java.util.Set.of(OVERVIEW, MOOD, LOOK, GOODS, CITIES);
+            NESTS = "nests", TOWNS = "towns", OFFERS = "offers", WAR_MAP = "war_map";
+    public static final java.util.Set<String> HALL_PAGES = java.util.Set.of(LOOK, GOODS);
+    public static final java.util.Set<String> SHEET_PAGES = java.util.Set.of(OVERVIEW, MOOD);
 
     /**
      * Which Hall a player last opened a page from, the Totem behind it, and where they stood to do it: the Hall, or a
@@ -56,6 +57,10 @@ public final class HallDoors {
 
     private static void open(ServerPlayer p, TownHallBlockEntity hall, String key, BlockPos anchor) {
         if (HALL_PAGES.contains(key)) {
+            Towns.openPage(p, hall);
+            return;
+        }
+        if (SHEET_PAGES.contains(key)) {
             Towns.openScreen(p, hall);
             return;
         }

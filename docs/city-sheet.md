@@ -1,6 +1,6 @@
 # The city sheet
 
-Every city, yours, held or rival, runs on the same four numbers. The Atlas shows them on a met city's card, and on your own
+Every city, yours, held or rival, runs on the same four numbers. For all five of the town sheet, with why they move, see `docs/town-sheet.md`. The Atlas shows them on a met city's card, and on your own
 Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game reads the squads or the voices yet.
 
 | Number | A rival or held city | Your town |
@@ -8,7 +8,7 @@ Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game re
 | Food | days its stock of food lasts | days its store lasts |
 | Order | its people's mood (`PreachRules.mood`) | its Mood; left out with moods off |
 | Garrison | its guards fit to fight, in squads, and how many are hurt | its Guards |
-| Militia | those who join a siege's rally: half the garrison (`GuardRules.militia`) | none yet, so left out |
+| Militia | those who join a siege's rally: half the garrison (`GuardRules.militia`) | on the town sheet only |
 
 Order is the mood under one name, not a third number beside mood and loyalty. A held city's loyalty is still its own thing.
 

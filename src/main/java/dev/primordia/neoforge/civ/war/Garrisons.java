@@ -6,6 +6,8 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.crew.CrewShares;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
+import dev.primordia.core.civ.sheet.SheetRules;
+import dev.primordia.core.civ.sheet.StandingWork;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
@@ -22,6 +24,7 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.civ.Crews;
 import dev.primordia.neoforge.civ.Moods;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownSheets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.money.Money;
@@ -272,7 +275,7 @@ public final class Garrisons {
     }
 
     /** The companion who drills a town's garrison. */
-    static Optional<UUID> leader(MinecraftServer server, UUID town) {
+    public static Optional<UUID> leader(MinecraftServer server, UUID town) {
         return Optional.ofNullable(Crews.of(server, town).leaders().get(group(town)));
     }
 
@@ -385,7 +388,7 @@ public final class Garrisons {
     /** How many citizens would arm: never more than there are who don't guard already. A town's Order is its mood. */
     private static int militia(MinecraftServer server, Town t, Tribe tribe) {
         int free = (int) tribe.members().stream().filter(m -> m.kin() && !m.role().equals(Roles.GUARD)).count();
-        return Math.min(free, SquadRules.militia(tribe.population(), (int) Math.round(Moods.of(server, t.id()).mood())));
+        return SheetRules.militia(tribe.population(), free, Moods.of(server, t.id()).mood(), TownSheets.gives(server, t, StandingWork.DRILL));
     }
 
     // ---- a new day --------------------------------------------------------------------------------------------------
@@ -409,6 +412,7 @@ public final class Garrisons {
         Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), RivalCities.members(server, t));
         Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, jail));
         dev.primordia.neoforge.civ.hero.Heroes.townDawn(server, t.id());
+        dev.primordia.neoforge.civ.hero.Heroes.payDawn(server, t);
         Armies.dawn(server, t, s -> pay(server, t, SquadRules.healed(s, day), unpaid, left));
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());

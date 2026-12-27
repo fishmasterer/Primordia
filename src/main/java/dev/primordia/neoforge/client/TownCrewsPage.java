@@ -117,7 +117,7 @@ final class TownCrewsPage {
     }
 
     private int y() {
-        return screen.frame().y() + TownTabs.TOP_FLAT;
+        return screen.frame().y() + TownTabs.TOP;
     }
 
     private Tidepool.Rect row(int i) {

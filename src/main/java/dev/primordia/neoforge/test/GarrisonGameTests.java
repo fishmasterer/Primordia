@@ -56,7 +56,7 @@ public final class GarrisonGameTests {
     private GarrisonGameTests() {}
 
     /** A town with this many citizens, guards first, none of them loaded unless a test spawns them. */
-    private record Place(ServerPlayer p, Tribe tribe, Town town, List<UUID> citizens) {
+    record Place(ServerPlayer p, Tribe tribe, Town town, List<UUID> citizens) {
         Garrisons.Garrison garrison() {
             return Garrisons.of(p.server, town.id());
         }
@@ -114,7 +114,7 @@ public final class GarrisonGameTests {
         return new PartyDraft.Step(PartyDraft.What.MOVE, mine, s.species(), PartyDraft.kind(s), "", n);
     }
 
-    private static Place place(GameTestHelper helper, String name, int guards, int others) {
+    static Place place(GameTestHelper helper, String name, int guards, int others) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = TownGameTests.chief(helper, p);
         Stages.completeCurrent(p);
@@ -576,9 +576,8 @@ public final class GarrisonGameTests {
         int fund0 = Money.fund(server, at.town.id()), food0 = army.food();
         AfterBattle.forTestsWon(server, ours, down);
         Party now = Armies.of(at.p).orElseThrow();
-        var told = AfterBattle.forTestsTold(at.p.getUUID()).orElseThrow();
-        helper.assertTrue(told.money() > 0 && Money.fund(server, at.town.id()) == fund0 + told.money() && now.food() == food0 + 2 * fell, "What the fallen had is theirs: " + told.money());
-        helper.assertTrue(told.lines().size() == 1 && told.lines().getFirst().left() == 12 && told.captives().size() == now.captives().size() && told.fallen() == fell, "and the screen says so");
+        int found = Money.fund(server, at.town.id()) - fund0;
+        helper.assertTrue(found > 0 && now.food() == food0 + 2 * fell, "What the fallen had is theirs: " + found);
         int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
         helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
         helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");

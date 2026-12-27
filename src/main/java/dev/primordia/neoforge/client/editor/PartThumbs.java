@@ -24,18 +24,18 @@ import java.util.List;
  * Small 3D pictures of parts for the editor's part list: each part alone, as it would sit on your body, in your
  * colours, turned three-quarters toward you. Each is built and drawn once ({@link Pictures}), and again when the body has changed.
  */
-final class PartThumbs {
+public final class PartThumbs {
     private record Thumb(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, Vec3 centre, double size) {}
 
     private final Pictures pictures = new Pictures();
 
     /** Once a frame, before the list is drawn. The body's own parts don't matter: each picture has only its own. */
-    void frame(GuiGraphics g, Genome body) {
+    public void frame(GuiGraphics g, Genome body) {
         pictures.frame(g, body.withParts(List.of()));
     }
 
     /** Draws the picture of {@code def} on {@code body}, in a square of {@code px} centred on (cx, cy). */
-    void draw(GuiGraphics g, PartDefinition def, Genome body, int cx, int cy, int px) {
+    public void draw(GuiGraphics g, PartDefinition def, Genome body, int cx, int cy, int px) {
         pictures.draw(g, def.id(), cx, cy, px, (to, x, y, size) -> paint(to, make(def, body), x, y, size));
     }
 
@@ -51,7 +51,7 @@ final class PartThumbs {
         });
     }
 
-    void close() {
+    public void close() {
         pictures.close();
     }
 

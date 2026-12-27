@@ -54,8 +54,19 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
     /** One step up for a species: from a troop to the next, what one costs, and what stops it but learning and money. */
     public record Up(UUID species, String from, String to, int price, List<String> stops) {}
 
-    /** Somebody with a name. */
-    public record Hero(UUID id, String name, Genome body, int pips) {}
+    /**
+     * Somebody with a name.
+     *
+     * @param is     what they are: "" for the player and for whoever is no hero, else a key under {@code hero}: kin or companion
+     * @param task   where a hero is or what they do, a key under {@code hero.task}
+     * @param skill  the id of a hero's best skill, or "" with none yet, and {@code level} how good they are at it
+     * @param choice whether a talent waits to be chosen
+     */
+    public record Hero(UUID id, String name, Genome body, int pips, String is, String task, String skill, int level, boolean choice) {
+        public Hero(UUID id, String name, Genome body, int pips) {
+            this(id, name, body, pips, "", "", "", 0, false);
+        }
+    }
 
     public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", new UUID(0, 0));
 
@@ -95,6 +106,11 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
             o.writeUtf(h.name);
             BODY.encode(o, h.body);
             o.writeByte(h.pips);
+            o.writeUtf(h.is);
+            o.writeUtf(h.task);
+            o.writeUtf(h.skill);
+            o.writeVarInt(h.level);
+            o.writeBoolean(h.choice);
         });
     }
 
@@ -127,7 +143,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
     }
 
     private static Hero hero(FriendlyByteBuf b) {
-        return new Hero(b.readUUID(), b.readUtf(), BODY.decode(b), b.readByte());
+        return new Hero(b.readUUID(), b.readUtf(), BODY.decode(b), b.readByte(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readBoolean());
     }
 
     @Override

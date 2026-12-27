@@ -12,6 +12,7 @@ import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.bindings.ControlifyBindings;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.HeroScreen;
 import dev.primordia.neoforge.client.PartyScreen;
 import dev.primordia.neoforge.client.RecruitsScreen;
 import dev.primordia.neoforge.client.TroopScreen;
@@ -201,11 +202,12 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(dev.primordia.neoforge.client.BattleMapScreen.class);
         pointer(GalaxyMapScreen.class);
         pointer(TownsScreen.class);
+        pointer(dev.primordia.neoforge.client.TownSheetScreen.class);
         pointer(TeamScreen.class);
         pointer(TotemScreen.class);
         pointer(PartyScreen.class);
+        pointer(HeroScreen.class);
         pointer(RecruitsScreen.class);
-        pointer(dev.primordia.neoforge.client.AfterBattleScreen.class);
         pointer(TroopScreen.class);
         pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
@@ -217,6 +219,9 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         PadKeys.names = PadNames::of;
         PadKeys.shift = () -> PadNames.of(ControlifyBindings.VMOUSE_SHIFT);
         PadKeys.type = () -> PadNames.of(ControlifyBindings.GUI_ABSTRACT_ACTION_1);
+        PadKeys.before = () -> PadNames.of(ControlifyBindings.GUI_PREV_TAB);
+        PadKeys.next = () -> PadNames.of(ControlifyBindings.GUI_NEXT_TAB);
+        PadKeys.more = () -> PadNames.of(ControlifyBindings.GUI_ABSTRACT_ACTION_2);
         PadKeys.press = () -> PadNames.of(ControlifyBindings.GUI_PRESS);
         EvadeClient.onController = () -> ControlifyApi.get().currentInputMode().isController();
         // As Controlify's own bumper does: it moves the hotbar, and the belt follows that.

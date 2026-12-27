@@ -190,7 +190,6 @@ public final class PlayerFormClient {
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();
             while (PARTY.consumeClick()) PartyScreen.ask();
-            AfterBattleScreen.openWaiting();
             while (TEST_MENU.consumeClick()) TestMenuScreen.key();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
@@ -271,8 +270,8 @@ public final class PlayerFormClient {
             if (mc.options.hideGui || mc.player == null || WalkClient.on()) return; // the builder's HUD has the screen
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
+            RecapCard.render(e.getGuiGraphics(), mc); // before the look card, which goes under it
             if (!BattleHud.on()) LookCard.render(e.getGuiGraphics(), mc); // marks there are for groups, never for one troop
-            RecapCard.render(e.getGuiGraphics(), mc);
         }
     }
 

@@ -78,6 +78,8 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void farHerds(dev.primordia.neoforge.network.FarHerdsPayload msg) { dev.primordia.neoforge.client.ground.FarHerdsClient.accept(msg); }
+
     public static void battleBodies(dev.primordia.neoforge.network.BattleBodiesPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> BattleBodiesClient.accept(msg));
     }
@@ -160,16 +162,16 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientTribes.update(msg));
     }
 
+    public static void hero(dev.primordia.neoforge.network.HeroPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> HeroScreen.got(msg));
+    }
+
     public static void townPeople(dev.primordia.neoforge.network.TownPeoplePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientState.townPeople = msg);
     }
 
     public static void party(dev.primordia.neoforge.network.PartyPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> PartyScreen.got(msg));
-    }
-
-    public static void afterBattle(dev.primordia.neoforge.network.AfterBattlePayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> AfterBattleScreen.got(msg));
     }
 
     public static void recruits(dev.primordia.neoforge.network.RecruitsPayload msg, IPayloadContext ctx) {
@@ -283,6 +285,8 @@ public final class ClientPayloadHandlers {
     public static void fieldNews(dev.primordia.neoforge.network.FieldNewsPayload msg) { BattleHud.accept(msg); }
 
     public static void fieldTally(dev.primordia.neoforge.network.FieldTallyPayload msg) { BattleHud.accept(msg); }
+
+    public static void fieldFall() { BattleView.fell(); }
 
     public static void fieldMap(dev.primordia.neoforge.network.FieldMapPayload msg) { FieldMapView.accept(msg); }
 }
