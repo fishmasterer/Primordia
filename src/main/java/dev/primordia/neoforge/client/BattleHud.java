@@ -199,11 +199,11 @@ public final class BattleHud {
         double passed = Math.min(250, now - drawnAt);
         drawnAt = now;
         try (Fine f = Fine.open(g)) {
+            BattleOrdersClient.shade(f);
             pennants(f, now, passed);
             blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
             top(f, now, passed);
-            // The order cards take the bottom while they are up.
-            if (BattleOrdersClient.cardsFrom(g.guiWidth()) > 136 * f.unit) you(f, mc);
+            if (!BattleOrdersClient.overHealth(f)) you(f, mc);
         }
         if (BattleOrdersClient.pictures) {
             spent += System.nanoTime() - began;
@@ -276,10 +276,20 @@ public final class BattleHud {
     }
 
     private static void pennant(Fine f, Pennant p, double x, double y) {
-        String side = p.ours ? Fine.US : Fine.THEM, state = p.mood == GroupMood.RUNNING ? "_running" : p.mood == GroupMood.WAVERING ? "_waver" : "";
         f.alpha(p.alpha);
-        f.sprite("pennant_" + side + "_" + p.sort.name().toLowerCase(Locale.ROOT) + state, x - 4.75, y - 18, 19, 31);
-        f.bar(3, x - 5, y - 3, 9, side, p.left);
+        f.sprite(pennant(p.ours, p.sort, p.mood), x - 4.75, y - 18, 19, 31);
+        f.bar(3, x - 5, y - 3, 9, p.ours ? Fine.US : Fine.THEM, p.left);
+    }
+
+    /** The sprite of a group's pennant, 19 by 31 dots. */
+    static String pennant(boolean ours, Troop.Group sort, GroupMood mood) {
+        return "pennant_" + (ours ? Fine.US : Fine.THEM) + "_" + sort.name().toLowerCase(Locale.ROOT) + (mood == GroupMood.RUNNING ? "_running" : mood == GroupMood.WAVERING ? "_waver" : "");
+    }
+
+    /** Whether somebody on the field wears the player's side's colour. */
+    static boolean ours(dev.primordia.neoforge.entity.CreatureEntity c) {
+        var look = TroopLooks.of(c);
+        return ours != null && look != null && look.body().side() == ours.body().side();
     }
 
     /** White on the side to guard, red and broken on the side to step away from. */

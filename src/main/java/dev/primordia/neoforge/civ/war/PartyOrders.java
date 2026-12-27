@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
@@ -12,6 +13,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.PackCommands;
@@ -154,9 +156,10 @@ public final class PartyOrders {
         with.stream().limit(HEROES - 1).forEach(c -> hero(c).ifPresent(heroes::add));
         Garrisons.leader(server, t.id()).flatMap(id -> Tribes.level(server, t.id()).map(l -> l.getEntity(id))).filter(CreatureEntity.class::isInstance)
                 .flatMap(c -> hero((CreatureEntity) c)).ifPresent(leaders::add);
-        var n = new PartyPayload.Numbers(Armies.most(server, t.id()), Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),
+        var n = new PartyPayload.Numbers(Armies.most(p, t.id()), Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),
                 party.map(Party::hungry).orElse(0), party.map(Party::spirit).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
-                Money.fund(server, t.id()), tribe == null || !apart.isEmpty() ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()));
+                Money.fund(server, t.id()), tribe == null || !apart.isEmpty() ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()),
+                Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) Heroes.gift(server, x, HeroGift.MORALE)).orElse(0));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
                 ups, List.copyOf(bodies.values()), heroes, leaders);

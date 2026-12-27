@@ -134,6 +134,45 @@ def plaque(kind):
     return f.edge("8a6a34" if kind == "hot" else LINE)
 
 
+def key(kind):
+    """A key of the keyboard with a letter on it, its flat middle laid end to end like a bar's."""
+    w, h, r = BAR, 22, RAMP[kind]
+    f = Fine(w + 2, h + 2)
+    for j in range(h):
+        cut = 1 if j in (0, h - 1) else 0
+        for i in range(cut, w - cut):
+            f.dot(i + 1, j + 1, r[1] if j > 19 else r[2] if j > 18 else r[4] if j < 1 else r[3])
+    return f.edge()
+
+
+def mouse(lit):
+    """A mouse, with the button that counts in gold."""
+    f, c, gold = Fine(18, 24), RAMP["bone"], RAMP["gold"]
+    for j in range(22):
+        for i in range(16):
+            if math.hypot(max(0, abs(i - 7.5) - 2.5), 6 - j if j < 6 else j - 15 if j > 15 else 0) > 5.8:
+                continue
+            k = c[4 if j < 2 else 1 if j > 19 else 3]
+            if j < 9 and lit == ("left" if i < 7.5 else "right"):
+                k = gold[4 if j < 2 else 2]
+            if j == 9 or j < 9 and i in (7, 8):
+                k = c[1]
+            if i in (7, 8) and 2 < j < 8:
+                k = gold[3] if lit == "wheel" else c[0]
+            f.dot(i + 1, j + 1, k)
+    return f.edge()
+
+
+def arrow():
+    """The player on a small map, looking up it."""
+    f = Fine(13, 13)
+    for j in range(10):
+        for i in range(-(j // 2), j // 2 + 1):
+            if j < 8 or abs(i) > 1:
+                f.dot(6 + i, 1 + j, RAMP["bone"][4 if i < 0 else 3])
+    return f.edge()
+
+
 def pip(kind):
     f, r = Fine(8, 8), RAMP[kind]
     for j, (a, w) in enumerate(((2, 2), (1, 4), (0, 6), (0, 6), (1, 4), (2, 2))):
@@ -206,6 +245,11 @@ def run():
         plaque(kind).save("plaque" + ("_" + kind if kind else ""))
     for kind in ("gold", "you", "off"):
         pip(kind).save("pip_" + kind)
+    key("bone").save("key")
+    key("gold").save("key_on")
+    for lit in ("left", "right", "wheel"):
+        mouse(lit).save("mouse_" + lit)
+    arrow().save("arrow")
     pin().save("pin")
     for turn in range(8):
         curve(False, turn).save(f"guard_{turn}")

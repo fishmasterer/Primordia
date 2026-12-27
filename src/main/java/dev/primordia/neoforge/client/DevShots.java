@@ -95,7 +95,7 @@ public final class DevShots {
     /** {@code -Pshots=market}: a city's Market screen ({@link MarketShots}). */
     static final boolean MARKET = "market".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
-    static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
+    static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots")) || BattleShots.ORDERS;
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=moments}: the staged moments of the Creature stage ({@link MomentShots}). */

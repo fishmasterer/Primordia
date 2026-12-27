@@ -117,6 +117,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Bout | One fight between two in a championship or at the Games. It ends when one yields, or on points | match, round, duel |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
+| Hero | One of your kin or a companion with skills of their own, who follows you by name | champion, leader, character |
+| Skill (of a hero) | One of six things a hero learns by doing: Leading, Fighting, Trading, Governing, Healing, Scouting, 0 to 100 | level, stat, XP |
+| Talent | One of two things a hero can choose at 50 and at 100 in a skill, for good. The code calls it a perk (`HeroPerk`) | perk, trait |
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |
