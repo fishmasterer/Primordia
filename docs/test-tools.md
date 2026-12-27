@@ -70,6 +70,7 @@ All start with `/primordia test`.
 | `clocks <full or empty>` | You and your pack have all your breath and wet, or none left |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `raid <nest, tribe, prowlers or town>` | That raid comes now. You get the Nest, tribe or town it needs |
+| `roam <lord or robbers>` | The nearest city's lord sets out a few steps before you, or robbers hide there by its road |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
 | `war <empire>` | War with an empire, and its war party now |
 | `land <planet> <star>` | Land on a generated planet: its number, then the star's name or number |
@@ -79,7 +80,7 @@ All start with `/primordia test`.
 | `god` | Nothing hurts you or the ship you ride, and you don't get hungry. Again to stop. It ends when you log out |
 | `heal` | Heal, feed and revive you and your companions nearby |
 | `show <guide, boss, pack, nest, world or off>` | Turn a part of the overlay on or off |
-| `clear` | Remove what these tools spawned near loaded land, and call off every raid, war party and your siege |
+| `clear` | Remove what these tools spawned near loaded land, and call off every raid, war party, lord, band of robbers and your siege |
 | `reset` | Start over as a new player. Your progress, companions nearby, Nests, tribe, town and ship go. Items and other buildings stay |
 
 Older commands the menu also uses: `/primordia help` lists them (DNA, parts, stock, finish, days, inspect, report), and

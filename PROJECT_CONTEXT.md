@@ -81,6 +81,8 @@ Rival cities stand in civilizations of two or three under one ruler (`docs/civil
 
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
 
+Lords and robbers travel the roads by themselves, each always with a purpose (`docs/roaming-parties.md`, `core/civ/roam`, `neoforge/civ/war/Roamers`, world data `primordia_roamers`). A new kind of party that travels goes there, and fights nobody sees use `core/civ/war/UnseenFight`.
+
 Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.
 Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, groups, soldiers. Pure, and it moves nobody: the game moves bodies and deals blows.
 

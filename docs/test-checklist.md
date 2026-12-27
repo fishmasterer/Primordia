@@ -239,6 +239,23 @@ Win five tribes by music, trade or force.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
+### Lords and robbers on the roads
+
+Every city's lord is out for a reason, and so are the robbers who wait for its traders.
+
+**Set it up:** A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you.
+
+- [ ] Look at the party before you.
+  - **Should happen:** A banner bearer leads a short column. The name above them says who it is and what they are doing, such as keeping the road to their other city.
+- [ ] Right-click the bearer.
+  - **Should happen:** A line above your hotbar says who leads, how many they are and what they are about.
+- [ ] Walk beside them for a while.
+  - **Should happen:** They keep to their way towards the city they named, and go round your town's land.
+- [ ] Press Robbers here, a little ahead of the lord.
+  - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
+- [ ] Fly 100 blocks away and come back.
+  - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
 ### Field battles
 
 Two armies on a field of their own, with you in the middle.

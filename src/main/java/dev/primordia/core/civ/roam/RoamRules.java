@@ -1,0 +1,205 @@
+package dev.primordia.core.civ.roam;
+
+import dev.primordia.core.civ.road.RouteLine;
+import dev.primordia.core.civ.roam.Roamer.Goal;
+
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Who is on the roads, and why (docs/roaming-parties.md). As in Bannerlord, a party weighs everything it could do, each by what it
+ * is worth and how far off it is, and does the best of them: its own needs first, then what threatens its ruler's cities, and a
+ * patrol only when nothing else asks for it. Distances in blocks, times in ticks. Every number is ours and a first guess.
+ */
+public final class RoamRules {
+    private RoamRules() {}
+
+    // ---- how many ---------------------------------------------------------------------------------------------------
+
+    /** The most parties out in a world, lords of one civilization, and bands. */
+    public static final int MOST = 10, EACH = 2, BANDS = 2;
+    /** A party thinks again this often, and one party at most sets out each time. */
+    public static final int LOOK = 10 * 20;
+    /** Days a lord stays at home between two rides, and days out after which they want to go home. */
+    public static final int REST = 1, TOUR = 4;
+    /** Cities further apart than this have no road that a lord would keep. */
+    public static final int REACH = 1500;
+    /** Troops: a lord's least and most, and a band's. */
+    public static final int LEAST = 12, FULL = 40, BAND_LEAST = 4, BAND_MOST = 8;
+
+    /** How many troops ride with the lord of a city of this level, 1 to 5; a ruler brings more. */
+    public static int troops(int cityLevel, boolean ruler) {
+        return Math.max(LEAST, Math.min(FULL, 8 + 4 * cityLevel + (ruler ? 8 : 0)));
+    }
+
+    /** What tiers so many troops are, the first for tier 1: higher ones the higher the city's level, and most always of the lowest. */
+    public static int[] tiers(int troops, int cityLevel) {
+        int top = Math.max(1, Math.min(5, cityLevel));
+        int[] out = new int[top];
+        int left = troops;
+        for (int t = top; t > 1; t--) {
+            out[t - 1] = Math.max(0, Math.min(left - 1, Math.max(1, troops / (2 + 2 * t))));
+            left -= out[t - 1];
+        }
+        out[0] = left;
+        return out;
+    }
+
+    /** A band's size, the same for the same seed. */
+    public static int band(long seed) {
+        return BAND_LEAST + (int) Math.floorMod((seed * 0x9E3779B97F4A7C15L) >>> 40, (long) (BAND_MOST - BAND_LEAST + 1));
+    }
+
+    /** Whether another lord of a civilization, or another band, may set out while these are on the roads. */
+    public static boolean room(Collection<Roamer> out, Roamer.Kind kind, Collection<UUID> civilization) {
+        if (out.size() >= MOST) return false;
+        if (kind == Roamer.Kind.BAND) return out.stream().filter(r -> !r.lord()).count() < BANDS;
+        return out.stream().filter(r -> r.lord() && civilization.contains(r.city())).count() < EACH;
+    }
+
+    // ---- what a lord does -------------------------------------------------------------------------------------------
+
+    /** Dawns of food a party carries from a city, and troops it finds there on one visit. */
+    public static final int FOOD = 3, RECRUITS = 8;
+    /** How long a visit to a city takes. */
+    public static final int STAY = 60 * 20;
+    /** A way this long halves what something at its end is worth. */
+    public static final double HALVES = 300;
+    /** What a party is already about counts this much more, so that it doesn't turn round at every look. */
+    public static final double KEEPS = 1.3;
+    /** Trouble on a road is remembered this long, and robbers are looked for where they were seen for this long. */
+    public static final int TROUBLED = 2 * 24000, FRESH = 24000;
+    /** A lord goes after robbers only with this many times their strength, and gives up after this long. */
+    public static final double HUNTS = 1.5;
+    public static final int CHASE = 90 * 20;
+    /** A lord sees robbers, and robbers a lord, this near; they fight this near, by {@link dev.primordia.core.civ.war.UnseenFight}. */
+    public static final int SEES = 64, CATCH = 12;
+    /** A lord this near a city when raiders arrive meets them; raiders come this many strong, as a full squad of Guards. */
+    public static final int DEFENDS = 80, RAIDERS = 5;
+
+    /** Something a party could do, and what it is worth to it now. */
+    public record Want(Goal goal, UUID target, double x, double z, double worth) {}
+
+    /** What the way to something takes off its worth: nothing at the door, half at {@link #HALVES} blocks. */
+    public static double near(double far) {
+        return 1 / (1 + Math.max(0, far) / HALVES);
+    }
+
+    /** Food at a city this far off: pressing with a dawn left, everything with none. */
+    public static double supply(int food, double far) {
+        return (food <= 0 ? 12 : food == 1 ? 6 : 0) * near(far);
+    }
+
+    /** New troops at a city this far off: pressing with under half of those it set out with, and with under three quarters only if little else is to do. */
+    public static double recruit(int troops, int full, double far) {
+        double left = full <= 0 ? 1 : (double) troops / full;
+        return (left < 0.5 ? 8 : left < 0.75 ? 1 : 0) * near(far);
+    }
+
+    /** Going home: only after a tour, and then more with every day. */
+    public static double home(long daysOut) {
+        return daysOut < TOUR ? 0 : 5 + (daysOut - TOUR);
+    }
+
+    /** Standing at a city raiders are coming to, if the lord can be there first; the ruler's own city matters more. */
+    public static double defend(double far, double pace, long ticksUntilTheyCome, boolean capital) {
+        if (far / Math.max(0.1, pace) * 20 > ticksUntilTheyCome + STAY) return 0;
+        return (capital ? 9 : 7) * near(far);
+    }
+
+    /**
+     * Going after robbers seen so long ago, so far off. A lord too weak for them leaves them be, one who has chased long enough gives up,
+     * and one who is slower than they run hardly tries: {@code speed} is the lord's pace over theirs.
+     */
+    public static double hunt(double own, double theirs, double far, long seenAgo, long chasedFor, double speed) {
+        if (own < theirs * HUNTS || seenAgo > FRESH || chasedFor > CHASE) return 0;
+        return 5 * near(far) * (1 - 0.5 * seenAgo / FRESH) * Math.pow(Math.max(0, Math.min(1, speed)), 4);
+    }
+
+    /** Walking beside the city's traders: only on a road that had trouble lately. */
+    public static double escort(double far, long troubleAgo) {
+        return troubleAgo > TROUBLED ? 0 : 3.5 * near(far);
+    }
+
+    /**
+     * Walking a road to be seen on it: what a lord does when nothing else asks for them. Roads not walked for days, and troubled ones,
+     * first; and a road other lords walk already counts for less with each of them, so that lords spread out.
+     */
+    public static double patrol(double far, long daysSinceWalked, long troubleAgo, int others) {
+        return (1 + 0.5 * Math.min(4, Math.max(0, daysSinceWalked)) + (troubleAgo <= TROUBLED ? 1 : 0)) * near(far) / (1 + Math.max(0, others));
+    }
+
+    /** The best of what a party could do. What it is about already counts for more; of two as good, always the same one. */
+    public static Optional<Want> best(List<Want> wants, Optional<Roamer.Purpose> now) {
+        return wants.stream().filter(w -> w.worth() > 0).max(Comparator.comparingDouble((Want w) -> w.worth() * (now.filter(p -> p.same(w.goal(), w.target())).isPresent() ? KEEPS : 1))
+                .thenComparing(w -> w.goal().ordinal(), Comparator.reverseOrder()).thenComparing(Want::target));
+    }
+
+    // ---- what robbers do --------------------------------------------------------------------------------------------
+
+    /** Robbers stay this long at most, see traders this far off, and take what traders carry this near. */
+    public static final int WAITS = 24000, SPIES = 96, TAKES = 10;
+    /** Traders with a lord this near are left alone. */
+    public static final int GUARDED = 48;
+    /** How far beside its road a band hides, and how far from there it runs before it is gone for good. */
+    public static final int BESIDE = 14, GONE = 220;
+    /** What carrying crates does to a band's pace. */
+    public static final double LADEN = 0.75;
+    /** The chance, at each look by night, that robbers come to a road with traders and no lord. */
+    public static final double COME = 0.25;
+
+    /**
+     * What a band does now. It runs from a lord who is the stronger, carries home what it has, goes for traders nobody guards,
+     * and waits otherwise.
+     *
+     * @param lordFar    how far the nearest lord stronger than it is, or more than {@link #SEES} if none
+     * @param tradersFar how far the nearest traders with no lord beside them are from where it hides, or more than {@link #SPIES}
+     */
+    public static Goal band(boolean laden, double lordFar, double tradersFar) {
+        if (lordFar <= SEES) return Goal.FLEE;
+        if (laden) return Goal.CARRY;
+        return tradersFar <= SPIES ? Goal.AMBUSH : Goal.LURK;
+    }
+
+    /** Where a band hides by a road: somewhere in its middle third, a little to one side. {@code roll} is from 0 to 1. */
+    public static double[] hideout(RouteLine line, double roll) {
+        double len = line.length(), t = len * (1 + Math.max(0, Math.min(1, roll))) / 3;
+        RouteLine.Point a = line.at(Math.max(0, t - 8)), b = line.at(Math.min(len, t + 8)), p = line.at(t);
+        double dx = b.x() - a.x(), dz = b.z() - a.z(), l = Math.max(1e-6, Math.hypot(dx, dz));
+        return new double[]{p.x() - dz / l * BESIDE, p.z() + dx / l * BESIDE};
+    }
+
+    // ---- the way ----------------------------------------------------------------------------------------------------
+
+    /** A party keeps to a road that passes this near both where it is and where it is going. */
+    public static final int ROAD = 48;
+    /** How far ahead on a road it looks for its next step. */
+    public static final int AHEAD = 24;
+    /** It has come to a place this near. */
+    public static final int THERE = 10;
+
+    /**
+     * Where to walk towards next on the way from one place to another: along this road if it serves, and otherwise straight there.
+     * From beside the road, it comes back to it further on.
+     */
+    public static double[] next(RouteLine road, double x, double z, double tx, double tz) {
+        if (!road.usable()) return new double[]{tx, tz};
+        var here = road.project(x, z);
+        var there = road.project(tx, tz);
+        double len = road.length(), from = Math.max(0, Math.min(len, here.t())), to = Math.max(0, Math.min(len, there.t()));
+        if (here.off() > ROAD || there.off() > ROAD || Math.abs(to - from) <= AHEAD) return new double[]{tx, tz};
+        double go = Math.min(Math.abs(to - from), AHEAD + Math.min(here.off(), AHEAD));
+        RouteLine.Point p = road.at(from + Math.signum(to - from) * go);
+        return new double[]{p.x(), p.z()};
+    }
+
+    /** A step away from something, as far as {@code go}. */
+    public static double[] away(double x, double z, double fx, double fz, double go) {
+        double dx = x - fx, dz = z - fz, l = Math.hypot(dx, dz);
+        if (l < 1e-6) return new double[]{x + go, z};
+        return new double[]{x + dx / l * go, z + dz / l * go};
+    }
+}

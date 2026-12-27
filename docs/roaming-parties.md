@@ -1,0 +1,70 @@
+# Lords and robbers on the roads
+
+The first part of "A living map": parties that travel the Civilization stage's roads by themselves. None of them strolls. Each always
+has a **purpose**, a goal and what it is aimed at, and its bearer says it above their head ("Dreeg of Ironwatch: keeping the road to
+Fernhaven"). Right-click the bearer for the same in a line. Talking to them, fighting them, war and peace and the World page come next.
+
+Rules: `core/civ/roam` (`Roamer`, `RoamRules`), tested by `RoamTests` in `./gradlew civTests`. In the world: `neoforge/civ/war/Roamers`,
+tested by `RoamGameTests`. Saved in `primordia_roamers`. Fights nobody sees go by the shared `core/civ/war/UnseenFight`. The server
+setting `roamingParties` turns it all off. None of the numbers is playtested.
+
+How Bannerlord does it, as far as we follow it: every option a party has gets a score in one list and the best wins; what it is doing
+already counts for more, so it doesn't dither; distance lowers every score; needs come before wishes; lords spread out; nobody chases
+what they can't catch; robbers come by night, prey on the weak, keep clear of lords and go back to their hideout with what they took.
+
+## A party is a note
+
+A party is a record with a roster of stacks (`docs/squads.md`), a place and a purpose. It walks its way every 2 seconds whether or not
+anyone is there. Bodies, a banner bearer and a short column, stand only within 56 blocks of a player and are put away beyond 80, as a
+rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can hurt them yet. With nobody on the server nothing moves.
+
+- At most **10** parties in a world: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
+  of robbers. At most one sets out every 10 seconds.
+- A lord has 8 + 4 for each level of their city troops, 8 more for a ruler, between 12 and 40, mostly of the lowest tier. They are the
+  lord's own, not taken from the city's garrison (that waits for the garrison work of release 3).
+- Parties keep to a road where one leads their way, walk straight where none does, and go round every town's land.
+
+## What a lord does
+
+Every 10 seconds, and whenever they arrive, a lord scores everything they could do (`Roamers.wants`, `RoamRules`). Each score falls with
+distance (halved at 300 blocks), and what they are about already counts 1.3 times.
+
+| Purpose | When | Worth |
+| --- | --- | --- |
+| Food | No food left: 12. One day left: 6. A lord carries 3 days and eats at dawn; with none, one troop leaves each dawn | highest |
+| Troops | Under half their full number: 8. Under three quarters: 1 | |
+| Defend | Raiders are on the road to a city of their ruler's and the lord can be there first: 9 for the ruler's own city, else 7 | |
+| Hunt | Robbers were seen on a road of their ruler's within a day, and the lord is 1.5 times as strong: 5, less the staler the sighting and much less if the lord is slower than they run. Given up after 90 seconds of chasing | |
+| Escort | Their city's traders are out on a road that had trouble in the last 2 days: 3.5 | |
+| Home | After 4 days out: 5, and 1 more each day | |
+| Patrol | Always: 1, plus 0.5 for each day since the road was last walked (up to 4), plus 1 if it had trouble. Halved for each other lord walking it already | lowest |
+
+- A lord's roads are those to the other cities of their ruler and to the city theirs trades with, within 1,500 blocks. A city with
+  neither keeps the way to its nearest neighbour. A road counts as walked when its far end is reached.
+- For food or troops a lord goes into the nearest city of their ruler's for a minute and comes out fed, with up to 8 new levies.
+- Home, they go in. Their city sends nobody for a day after.
+- Robbers a lord sees (64 blocks) are known to every lord. A lord who comes within 12 blocks of robbers and dares (`UnseenFight`)
+  fights them: robbers who lose, or of whom fewer than 4 are left, are gone, and the towns that know the lord's city hear of it.
+- **Raiders.** When a city's raiders (`docs/rivals-act.md`) arrive and a lord of the victim's ruler stands within 80 blocks of its
+  wall, they have to get past that lord first. Beaten, they take nothing, and the towns that know the city hear of it.
+
+## What robbers do
+
+- They come only by night, a 1 in 4 chance every 10 seconds while there is room, to a trade road no lord has walked today and none
+  walks now. They are 4 to 8 levies of the nearest free tribe within 1,500 blocks, or outcasts of the city itself.
+- They hide beside the middle of the road and **wait**. Traders within 96 blocks with no lord within 48 of them: they **go for them**,
+  take the day's load (`docs/city-markets.md`; nothing is left on the road, the city that waited goes without, the trader is off the
+  road until tomorrow) and **carry it** back at three quarters of their pace. At the hideout they are gone with it.
+- A stronger lord within 64 blocks: they **run**, a tenth faster than they walk.
+- A band that has taken nothing is gone after a day, and so is one driven more than 220 blocks from its hideout.
+
+## Multiplayer, saves and cost
+
+- Everything is the world's, not a player's: one file, the same parties for everybody. Messages go to the towns that know the city.
+- `primordia_roamers` (version 1) holds the parties, when each city's lord last came home, the trouble reports and when each road was
+  last walked. It touches no other file. Rival cities, garrisons and armies are read, never written.
+- One pass over at most 10 parties every 2 seconds, each looking at the others, the parties on the roads and its city's few roads.
+  Bodies: at most 5 for each party near a player.
+- On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`).
+
+Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers>`.
