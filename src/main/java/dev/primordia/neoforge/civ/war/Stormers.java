@@ -98,6 +98,15 @@ final class Stormers {
         return bodies.containsKey(e.getUUID());
     }
 
+    /** Whether they have been sent in, and whether they have given up (tests). */
+    boolean sentIn() {
+        return in;
+    }
+
+    boolean beaten() {
+        return running >= 0;
+    }
+
     int count() {
         return bodies.size();
     }
@@ -190,7 +199,7 @@ final class Stormers {
         double ours = leaders.size(), theirs = 0;
         for (ServerPlayer p : leaders) for (Party party : Armies.with(p).stream().toList()) for (Armies.Unit u : Armies.units(level.getServer(), party)) ours += u.fit() * u.squad().rank().strength();
         for (CreatureEntity f : foes) theirs += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : 1;
-        if (bodies.isEmpty() && first <= 0 || theirs <= 0) return false;
+        if (bodies.isEmpty() || theirs <= 0) return false;
         double now = ours / theirs;
         if (first <= 0) first = now;
         int inside = 0, open = 0;

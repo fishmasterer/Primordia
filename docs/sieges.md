@@ -74,6 +74,25 @@ settled as on a battlefield, and a player counts as 6 troops in what the screen 
 What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, relief from the
 city's allies after 4 minutes, and the war wagon.
 
+### How both sides fight
+
+The rules are in `AssaultLanes`, by Bannerlord's source (`bannerlord-rules/6d-assault-ai-exact.md` in the project's files). A way in is a gate, a breach, a
+ladder that stands or a siege tower. Each is worth something to both sides: 60 if it is open to walk through, 25 with a ram, 20 for a tower and 8 for a ladder.
+
+**Your troops**
+
+- A party of more than 12 takes every way in it can use, in equal groups. A smaller one takes the best. Where a gate is open or the wall is broken nobody climbs a ladder.
+- They wait 20 blocks out, and those who can shoot do, while a ram or tower with somebody on it is on its way. When the first is at the wall, a ladder stands or a gate is open, all go in at once. With nothing on its way they go at once.
+- On the way in they fight only who stands in it. They climb ladders one behind another, and ride a tower that has docked over the wall. Inside they open the gate at its winch, then keep up with their leader.
+- They give up when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / ways. So 60% with every way shut, and never with a group inside by each. They run for the banner and are a party again after 12 seconds, but not in this assault. You can go on.
+
+**The defenders**
+
+- The gates' guards go to the ways you use. 3 are set aside for each that is quiet, and the rest go by worth. When a way has too many by more than a fifth of all of them, and another too few, one moves every 5 seconds.
+- An open way with 3 or more of you there and fewer than 3 of them is lost. They take it back, one way at a time.
+- Guards on the wall come down for good when those on foot are under a third of both, or when a way within 16 blocks of them is lost.
+- A gate that was opened at its winch is shut again by a guard who stands there for 10 seconds with none of you within 8 blocks.
+
 ### Gates
 
 | What | Number |
@@ -92,7 +111,7 @@ and they are whole again for each assault.
 
 Use a ladder on the outer face of the wall, away from gates and towers. It goes up to the top, only through air. A guard on the wall
 within 24 blocks comes for it and, from 3 blocks, pushes it off in 8 seconds. Anyone at its top, or fighting that guard, stops it. A
-ladder pushed off lies at the foot of the wall. Sneak-use one to take it down yourself. Companions don't climb.
+ladder pushed off lies at the foot of the wall. Sneak-use one to take it down yourself. Your party's troops climb it, companions don't.
 
 The rungs are blocks. They are kept with the siege and taken away when the ladder falls, when the assault or the siege ends, and when
 the world closes. A rung that no siege knows takes itself away within 3 seconds of its chunk ticking.
@@ -179,6 +198,10 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 | Food for up to 300 of a store | 4 to 8 days | our cities store little |
 | Whoever falls at tier 3 dies 7 times in 10 | 1 in 4 | our garrisons are a few dozen, not hundreds |
 | Several breaches, one for each section of wall | one | a city block has one plain stretch a side of each gate, and what falls has to be put back |
+| A lane is held in force from 30 attackers and lost to 15, and 15 are set aside for a quiet one | 6, 3 and 3 | a dozen of yours are out at a time |
+| Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the square's guards are the waves |
+| Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds the three waves and the chief |
+| Beaten attackers end the assault | the players may go on | a player decides that |
 | A destroyed engine costs its side 2 men | its crew mends it in a minute between assaults | a siege here is short, and the engines are part of how a city looks |
 
 ## Saves

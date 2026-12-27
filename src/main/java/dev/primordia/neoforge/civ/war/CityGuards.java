@@ -446,6 +446,10 @@ final class CityGuards {
         d.line = GuardRules.Line.GATE;
         d.home = null;
         if (GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER) arm(e, GuardRules.Kit.BRAWLER);
+        // Off a tower with no way down, it is set down behind the wall.
+        BlockPos in = ground(level, e.position().add(-d.gate.dx * Ways.INSIDE, 0, -d.gate.dz * Ways.INSIDE));
+        var way = e.getNavigation().createPath(in, 2);
+        if (e.getY() > in.getY() + 2 && (way == null || !way.canReach())) e.teleportTo(in.getX() + 0.5, in.getY(), in.getZ() + 0.5);
     }
 
     /** Holds a way in from here, or goes for whoever has taken it. */

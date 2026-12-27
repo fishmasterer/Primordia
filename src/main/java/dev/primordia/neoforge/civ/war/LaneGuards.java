@@ -27,7 +27,7 @@ final class LaneGuards {
     private LaneGuards() {}
 
     /** Who counts as being at a way in, how far above or below it, and how far off somebody is still coming at that side. */
-    private static final double AT = 6, HEIGHT = 5, SIDE = 30;
+    private static final double AT = 6, HEIGHT = 5, SIDE = 30, BESIDE = 16;
     /** Ticks between two moves, and how long a defender needs at a winch with nobody of the besiegers near. */
     static final int LOOKS = 5 * SiegeRules.SECOND, SHUTS = 10 * SiegeRules.SECOND;
     private static final double SHUT_CLEAR = 8;
@@ -61,11 +61,14 @@ final class LaneGuards {
             stands.add(AssaultLanes.stand(w.lane().open(), w.lane().worth() > 0 || here > 0, behind, here, held));
         }
         if (stands.stream().allMatch(x -> x == Stand.UNUSED)) return; // they stay where they were posted
-        if (AssaultLanes.comeDown(foot.size(), up.size())) for (int i = 0; i < at.length; i++) {
+        for (int i = 0; i < at.length; i++) {
+            // Those on the wall come down wherever they are needed once few are left on foot, and else only right beside a way in that is lost.
             Ways.Way w = ways.all.get(i);
-            if (at[i] < AssaultLanes.TAKEN) continue;
-            CreatureEntity c = up.stream().min(Comparator.comparingDouble(e -> Sieges.flat(e.position(), w.hold()))).orElse(null);
-            if (c == null) break;
+            boolean lost = stands.get(i) == Stand.LOST;
+            if (!lost && (at[i] < AssaultLanes.TAKEN || !AssaultLanes.comeDown(foot.size(), up.size()))) continue;
+            double from = AssaultLanes.comeDown(foot.size(), up.size()) ? Double.MAX_VALUE : BESIDE;
+            CreatureEntity c = up.stream().filter(e -> Sieges.flat(e.position(), w.hold()) <= from).min(Comparator.comparingDouble(e -> Sieges.flat(e.position(), w.hold()))).orElse(null);
+            if (c == null) continue;
             up.remove(c);
             CityGuards.comeDown(level, c);
             foot.add(c);
@@ -124,6 +127,11 @@ final class LaneGuards {
             mind.shutting[i] = 0;
             Sieges.shutAgain(level, s, g, n, gate);
         }
+    }
+
+    /** Which way in a defender holds, or an empty name (tests). */
+    static String holds(Sieges.Night n, UUID guard) {
+        return n.mind.holds.getOrDefault(guard, "");
     }
 
     private static int index(Ways ways, String id) {

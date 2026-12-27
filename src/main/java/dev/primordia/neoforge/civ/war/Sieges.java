@@ -1850,6 +1850,20 @@ public final class Sieges {
         return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
     }
 
+    /** Whether the besiegers' troops have been sent in, and whether they have given up. */
+    public static boolean forTestsSentIn(UUID city) {
+        return nights.get().get(city).stormers.sentIn();
+    }
+
+    public static boolean forTestsBeaten(UUID city) {
+        return nights.get().get(city).stormers.beaten();
+    }
+
+    /** The way in that a defender holds: "gate/NORTH", "breach", "ladder/..", "tower/..", or nothing. */
+    public static String forTestsHolds(UUID city, CreatureEntity guard) {
+        return LaneGuards.holds(nights.get().get(city), guard.getUUID());
+    }
+
     /** The chief has yielded and the bell rope is held. */
     public static void forTestsWin(ServerLevel level, UUID city) {
         Siege s = Data.get(level.getServer()).on(city).orElseThrow();

@@ -5,13 +5,13 @@ import dev.primordia.core.civ.war.AssaultLanes;
 import dev.primordia.core.civ.war.AssaultLanes.Lane;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /** The ways into a besieged city in this second of its assault, for both sides ({@link AssaultLanes}): its gates, a breach, ladders and siege towers. */
 final class Ways {
@@ -36,7 +36,8 @@ final class Ways {
         Ways w = new Ways();
         if (!g.walled()) return w;
         List<VehicleEntity> rams = new ArrayList<>(), towers = new ArrayList<>();
-        for (UUID id : s.party) if (level.getEntity(id) instanceof VehicleEntity v && !v.knockedOut()) {
+        for (VehicleEntity v : level.getEntities(Vehicles.VEHICLE.get(), g.area().inflate(SiegeRules.BANNER_RANGE), v -> s.town.equals(v.town()) && !v.knockedOut() && (v.stats().ram() || v.stats().siegeTower())
+                && (s.party.contains(v.getUUID()) || v.getFirstPassenger() != null && Sieges.inParty(level, v)))) {
             if (v.stats().ram()) rams.add(v);
             if (v.stats().siegeTower()) towers.add(v);
         }

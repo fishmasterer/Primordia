@@ -42,6 +42,7 @@ import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
+import dev.primordia.core.civ.war.AssaultLanes;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.CampWork;
@@ -227,6 +228,7 @@ public final class CivTests {
         guardRules();
         siegeRules();
         assaultRules();
+        assaultLanes();
         campWork();
         squads();
         marches();
@@ -2698,6 +2700,33 @@ public final class CivTests {
         check("guards whose city likes you stand down", SiegeRules.defending(6, 50) == 4 && SiegeRules.defending(2, 100) == 0);
         check("the winner takes a fifth of the stockpile, nothing from a hermit",
                 SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
+    }
+
+    /** How both sides of an assault use the ways into a city. */
+    static void assaultLanes() {
+        System.out.println("AssaultLanes");
+        AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true), ladder = new AssaultLanes.Lane("ladder", AssaultLanes.LADDER, true, false),
+                breach = new AssaultLanes.Lane("breach", AssaultLanes.OPEN, true, false);
+        check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, ladder), 13).equals(List.of(ram, ladder)));
+        check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram, ladder), 12).equals(List.of(ram)));
+        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 13).equals(List.of(ram, breach)));
+        check("none is none", AssaultLanes.taken(List.of(shut), 13).isEmpty());
+        check("they wait while something is on its way", !AssaultLanes.goIn(false, false, true));
+        check("and go when it is there, when a way is open, or when nothing comes", AssaultLanes.goIn(true, false, true) && AssaultLanes.goIn(false, true, true) && AssaultLanes.goIn(false, false, false));
+        check("the next goes where the fewest are", AssaultLanes.fewest(new int[]{3, 1, 1}) == 1);
+        check("with every way shut they run at under 60% of the first strength", !AssaultLanes.flee(0.6, 1, 0, 0, 2) && AssaultLanes.flee(0.59, 1, 0, 0, 2));
+        check("with one open of two, under 45%", !AssaultLanes.flee(0.45, 1, 0, 1, 2) && AssaultLanes.flee(0.44, 1, 0, 1, 2));
+        check("with a group inside by each, never", !AssaultLanes.flee(0.01, 1, 2, 2, 2));
+        check("and not without a way in or a start", !AssaultLanes.flee(0.01, 1, 0, 0, 0) && !AssaultLanes.flee(0.01, 0, 0, 0, 2));
+        check("a way in is lost to three with fewer than three there", AssaultLanes.stand(true, true, 3, 3, 2) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 3, 3, 3) == AssaultLanes.Stand.FULL);
+        check("quiet, empty and in force", AssaultLanes.stand(true, true, 5, 0, 0) == AssaultLanes.Stand.TOKEN && AssaultLanes.stand(false, false, 9, 0, 0) == AssaultLanes.Stand.UNUSED && AssaultLanes.stand(false, true, 6, 0, 0) == AssaultLanes.Stand.FULL);
+        List<AssaultLanes.Lane> three = List.of(ram, ladder, breach);
+        int[] share = AssaultLanes.share(20, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
+        check("three for the quiet one and the rest by worth: " + java.util.Arrays.toString(share), java.util.Arrays.equals(share, new int[]{5, 3, 12}));
+        int[] few = AssaultLanes.share(8, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
+        check("few defenders spare less for it: " + java.util.Arrays.toString(few), few[1] <= 1 && few[0] + few[1] + few[2] == 8);
+        check("one moves when more than a fifth are wrong", AssaultLanes.move(new int[]{8, 2}, new int[]{5, 5}).filter(m -> m[0] == 0 && m[1] == 1).isPresent() && AssaultLanes.move(new int[]{7, 3}, new int[]{5, 5}).isEmpty());
+        check("archers come down when those on foot are under a third", AssaultLanes.comeDown(3, 7) && !AssaultLanes.comeDown(4, 8) && !AssaultLanes.comeDown(0, 0));
     }
 
     static void assaultRules() {

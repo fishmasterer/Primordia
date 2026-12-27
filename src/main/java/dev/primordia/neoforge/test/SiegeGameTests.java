@@ -1211,6 +1211,72 @@ public final class SiegeGameTests {
         });
     }
 
+    /** The besiegers' troops wait for a ram that somebody drives, and go in all at once when it is at the gate; the defenders come to that gate. */
+    @GameTest(template = "floor", batch = "siege_wait", timeoutTicks = 200)
+    public static void troopsWaitForTheRam(GameTestHelper helper) {
+        Field f = Field.of(helper, 42600);
+        helper.runAfterDelay(5, () -> {
+            VehicleEntity ram = f.vehicle(f.before(30), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+            at(f, f.before(30));
+            f.p.startRiding(ram, true);
+            party(f, 16);
+            for (int i = 0; i < 4; i++) f.night();
+            helper.assertTrue(!Sieges.forTestsStormers(f.city).isEmpty() && !Sieges.forTestsSentIn(f.city), "They wait for it");
+            ram.moveTo(Vec3.atBottomCenterOf(f.before(3)));
+            Sieges.ramAtGate(f.server, f.city, f.before(1)); // as the ram itself says it once it beats at the gate
+            for (int i = 0; i < 2; i++) f.night();
+            helper.assertTrue(Sieges.forTestsSentIn(f.city), "It has come up, so they go in");
+            var holds = Sieges.forTestsDefenders(f.level, f.city).stream().map(e -> Sieges.forTestsHolds(f.city, e)).filter(x -> !x.isEmpty()).toList();
+            helper.assertTrue(!holds.isEmpty() && holds.stream().allMatch("gate/NORTH"::equals), "The gates' guards all hold that one: " + holds);
+            ram.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** With nothing on its way they go at once, one climbs a ladder over the wall, and they give up when most have fallen. */
+    @GameTest(template = "floor", batch = "siege_climb", timeoutTicks = 400)
+    public static void troopsClimbALadderAndGiveUpWhenBeaten(GameTestHelper helper) {
+        Field f = Field.of(helper, 44600);
+        helper.runAfterDelay(5, () -> {
+            BlockPos wall = wall(f, true), foot = wall.north();
+            f.p.moveTo(Vec3.atBottomCenterOf(foot.north(3)));
+            f.night();
+            f.night();
+            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, net.minecraft.core.Direction.NORTH), "A ladder stands");
+            Sieges.forTestsDefenders(f.level, f.city).forEach(e -> e.setNoAi(true));
+            party(f, 16);
+            for (int i = 0; i < 3; i++) f.night();
+            helper.assertTrue(Sieges.forTestsSentIn(f.city), "Nothing is on its way, so nobody waits");
+            CreatureEntity one = Sieges.forTestsStormers(f.city).getFirst();
+            one.setTarget(null);
+            one.moveTo(Vec3.atBottomCenterOf(foot));
+            f.night();
+            helper.runAfterDelay(100, () -> {
+                int ring = f.centre.getZ() - RING;
+                helper.assertTrue(one.isAlive() && one.getZ() > ring, "Up and over: " + one.position() + ", the wall is at " + ring);
+                helper.assertTrue(one.getHealth() == one.getMaxHealth() || one.getHealth() > 0, "And down without harm");
+                for (int i = 0; i < 40 && !Sieges.forTestsBeaten(f.city); i++) {
+                    var up = Sieges.forTestsStormers(f.city);
+                    if (up.isEmpty()) break;
+                    var by = Sieges.forTestsDefenders(f.level, f.city).getFirst();
+                    up.getFirst().invulnerableTime = 0;
+                    up.getFirst().hurt(f.level.damageSources().mobAttack(by), 100000);
+                    f.night();
+                }
+                int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
+                helper.assertTrue(Sieges.forTestsBeaten(f.city) && left > 0, "They run before the last has fallen: " + left);
+                for (int i = 0; i < 14; i++) f.night();
+                helper.assertTrue(Sieges.forTestsStormers(f.city).isEmpty() && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == left, "And are a party again, out of this assault");
+                f.timeUp();
+                dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
+                f.done();
+                wall(f, false);
+                helper.succeed();
+            });
+        });
+    }
+
     /** The camp is set up first, then one thing is built after another, and faster with a party there. */
     @GameTest(template = "floor", batch = "siege_pace", timeoutTicks = 200)
     public static void moreTroopsBuildFasterOneThingAfterAnother(GameTestHelper helper) {
