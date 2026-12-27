@@ -717,6 +717,18 @@ public final class ApexMotion {
                     beat(36, LEAN, -0.2, REACH, 0.12, SINK, 0.1, ARMS, 0.6, ELBOW, 0, HEAD, 0.3),
                     over(60))));
 
+    /** Nightbellow: a hunched back, a deep throat. It fills, and empties. */
+    private static final Map<Kind, Clip> BELLOW = new EnumMap<>(Map.of(
+            // Draws a long breath with its head down, then throws it up and lets go; the roar shakes it from end to end.
+            Kind.SNUFF, new Clip(false, READY,
+                    beat(-0.7, SINK, 0.14, HEAD, 0.3, FLARE, 0.5),
+                    beat(-0.3, SINK, 0.24, LEAN, -0.1, HEAD, 0.55, FLARE, 1),
+                    beat(-0.1, SINK, 0.26, LEAN, -0.14, HEAD, 0.6, FLARE, 1),
+                    beat(0, LEAN, 0.2, REACH, 0.1, HEAD, -0.55, JAW, 1.1, FEET, 0.4),
+                    beat(6, LEAN, 0.22, REACH, 0.12, HEAD, -0.6, JAW, 1.15, TWIST, 0.06, FEET, 0.4),
+                    beat(12, LEAN, 0.2, REACH, 0.1, HEAD, -0.5, JAW, 1, TWIST, -0.06),
+                    over(24))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -739,6 +751,7 @@ public final class ApexMotion {
             case "hart" -> HART.get(k);
             case "mire" -> MIRE.get(k);
             case "mantis" -> MANTIS.get(k);
+            case "bellow" -> k == Kind.RAKE ? STALKER.get(k) : k == Kind.EMBERS ? CINDER.get(k) : BELLOW.get(k);
             default -> null;
         };
     }

@@ -233,7 +233,7 @@ final class CombatState {
                 // The aim is locked: the head glints, white or red, for whoever it is about to hit.
                 if (left == MoveRules.aimLock(kind.weight, tempo)) glint();
                 if (--left <= 0) {
-                    set(Phase.STRIKE, MoveRules.LEAP_TIMEOUT_TICKS);
+                    set(Phase.STRIKE, dev.primordia.core.companion.ApexMoves.strikeLimit(kind));
                     strike.run();
                 }
             }

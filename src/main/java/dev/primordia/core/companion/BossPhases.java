@@ -124,6 +124,8 @@ public final class BossPhases {
         DEEP_CROAK(ApexMoves.CROAK_REACH, Kind.CROAK, Kind.FLOP, Kind.TONGUE),
         /** Goldenreap: it waits for the first to move, then mows and snaps. Nobody moved: it stands there open instead. */
         HARVEST(ApexMoves.STILL_REACH, Kind.STILLNESS, Kind.MOW, Kind.SCYTHE),
+        /** Nightbellow: every light goes out, and in the dark it charges and brings the roof down. A pillar stuns it all the same. */
+        NIGHTFALL(StageGoals.CHARGE_MAX, Kind.SNUFF, Kind.CHARGE, Kind.EMBERS),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

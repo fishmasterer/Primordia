@@ -1,14 +1,19 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.ApexMoves;
+import dev.primordia.core.companion.ArenaRules;
+import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -17,7 +22,8 @@ import java.util.List;
 
 /**
  * Server side: Cinderback's own moves ({@link ApexMoves}): rocks out of its vents, a line that stays hot, its shell dropped
- * flat, and rings of fire. The fire burns whoever stands in it and never a block. Not saved.
+ * flat, and rings of fire. The fire burns whoever stands in it and never a block. The Nightbellow's rocks are cold: it shakes
+ * them out of the roof. Not saved.
  */
 final class CinderbackMoves {
     /** A rock on its way down, or a piece of the hot line. */
@@ -43,6 +49,11 @@ final class CinderbackMoves {
         this.boss = boss;
         march = new March(boss, Kind.LAVA_TRAIL, ApexMoves.TRAIL_SPEED, ApexMoves.TRAIL_TICKS);
     }
+
+    /** Whether its rocks are stones off a roof, and no fire. */
+    private boolean cold() { return boss.phase().signature() == BossPhases.Signature.NIGHTFALL; }
+
+    private ParticleOptions dust(Vec3 at) { return new BlockParticleOption(ParticleTypes.BLOCK, (at.y < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState()); }
 
     boolean strikes(Kind k) {
         switch (k) {
@@ -88,7 +99,7 @@ final class CinderbackMoves {
         }
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         switch (combat.kind()) {
-            case EMBERS, LAVA_TRAIL -> level.sendParticles(ParticleTypes.LAVA, boss.getX(), boss.getY(0.9), boss.getZ(), 4, 0.5, 0.1, 0.5, 0);
+            case EMBERS, LAVA_TRAIL -> level.sendParticles(cold() ? dust(boss.position()) : ParticleTypes.LAVA, boss.getX(), boss.getY(0.9), boss.getZ(), 4, 0.5, 0.1, 0.5, 0);
             case SHELL_DROP -> ring(level, boss.getBbWidth() / 2 + MoveRules.shape(Kind.SHELL_DROP).reach(), 20, false);
             case ERUPT -> {
                 for (double r : ApexMoves.ERUPT_RINGS) for (int s = -1; s <= 1; s += 2) ring(level, r + s * ApexMoves.ERUPT_HALF_WIDTH, (int) (r * 5), false);
@@ -118,23 +129,25 @@ final class CinderbackMoves {
         }
         double a = boss.getRandom().nextDouble() * Math.PI * 2, far = straight ? 0 : ApexMoves.EMBER_SCATTER * (0.5 + 0.5 * boss.getRandom().nextDouble());
         rocks.add(new Spot(StalkerMoves.ground(level, t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), ApexMoves.EMBER_FALLS_TICKS));
-        level.sendParticles(ParticleTypes.LAVA, boss.getX(), boss.getY() + boss.getBbHeight(), boss.getZ(), 8, 0.3, 0.2, 0.3, 0);
+        if (!cold()) level.sendParticles(ParticleTypes.LAVA, boss.getX(), boss.getY() + boss.getBbHeight(), boss.getZ(), 8, 0.3, 0.2, 0.3, 0);
         boss.playSound(PrimordiaSounds.SWING.get(), 0.9f, 0.5f);
     }
 
     /** @return whether it is down */
     private boolean falls(ServerLevel level, Spot r) {
         double wide = ApexMoves.EMBER_RADIUS;
+        ParticleOptions grit = cold() ? dust(r.at) : null;
         if (--r.left > 0) {
             for (int i = 0; i < 6; i++) {
                 double a = i * Math.PI / 3 + r.left * 0.25;
-                level.sendParticles(ParticleTypes.SMALL_FLAME, r.at.x + Math.cos(a) * wide, r.at.y + 0.1, r.at.z + Math.sin(a) * wide, 1, 0, 0, 0, 0);
+                level.sendParticles(grit != null ? grit : ParticleTypes.SMALL_FLAME, r.at.x + Math.cos(a) * wide, r.at.y + 0.1, r.at.z + Math.sin(a) * wide, 1, 0, 0, 0, 0);
             }
-            if (r.left < 9) level.sendParticles(ParticleTypes.FLAME, r.at.x, r.at.y + r.left * 1.1, r.at.z, 6, 0.2, 0.3, 0.2, 0.01);
+            if (r.left < 9) level.sendParticles(grit != null ? grit : ParticleTypes.FLAME, r.at.x, r.at.y + r.left * 1.1, r.at.z, grit != null ? 16 : 6, 0.2, 0.3, 0.2, 0.01);
+            else if (grit != null) level.sendParticles(grit, r.at.x, r.at.y + ArenaRules.HALL_LOW, r.at.z, 2, 0.4, 0.1, 0.4, 0); // it trickles first
             return false;
         }
-        for (LivingEntity e : ApexHits.spot(boss, Kind.EMBERS, r.at, wide)) e.igniteForTicks(ApexMoves.BURN_TICKS);
-        level.sendParticles(ParticleTypes.LAVA, r.at.x, r.at.y + 0.2, r.at.z, 10, 0.5, 0.1, 0.5, 0);
+        for (LivingEntity e : ApexHits.spot(boss, Kind.EMBERS, r.at, wide)) if (grit == null) e.igniteForTicks(ApexMoves.BURN_TICKS);
+        level.sendParticles(grit != null ? grit : ParticleTypes.LAVA, r.at.x, r.at.y + 0.2, r.at.z, 10, 0.5, 0.1, 0.5, 0);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, r.at.x, r.at.y + 0.3, r.at.z, 6, 0.4, 0.2, 0.4, 0.02);
         level.playSound(null, r.at.x, r.at.y, r.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 0.7f);
         return true;

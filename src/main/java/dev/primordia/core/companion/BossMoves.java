@@ -40,7 +40,7 @@ public final class BossMoves {
     /** What it closes in with or throws from a distance, best first. */
     private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.GRASP, Kind.AVALANCHE,
             Kind.DUST_STEP, Kind.LANTERN, Kind.EMBERS, Kind.STILTS, Kind.PLOUGH, Kind.LAVA_TRAIL, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.SAND_SWIM, Kind.STING, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.TAIL_WAVE, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+            Kind.SAND_SWIM, Kind.UPHEAVAL, Kind.STING, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.TAIL_WAVE, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -106,7 +106,7 @@ public final class BossMoves {
     /** How far off a shooter may be for {@code k} to answer them, blocks; 0 for a move that doesn't. */
     private static double answers(Kind k) {
         return switch (k) {
-            case BOULDER, GRASP -> ANSWER_SHOT_MAX;
+            case BOULDER, GRASP, UPHEAVAL -> ANSWER_SHOT_MAX;
             case EMBERS, DUST_STEP -> ApexMoves.EMBER_RANGE;
             case SPORES -> ApexMoves.CAP_RANGE;
             case FORGE_LINE -> ApexMoves.CRACK_REACH;
@@ -152,6 +152,7 @@ public final class BossMoves {
             case FEATHERS -> d <= ApexMoves.FEATHER_REACH;
             case FORGE_LINE -> d <= ApexMoves.CRACK_REACH;
             case SAND_SWIM -> d >= ApexMoves.SWIM_MIN && d <= ApexMoves.SWIM_MAX;
+            case UPHEAVAL -> d >= ApexMoves.HEAVE_MIN && d <= ANSWER_SHOT_MAX;
             case STING -> d <= ApexMoves.STING_REACH;
             case ROOT_ROWS -> d <= ApexMoves.ROOT_REACH;
             case LEAF_FALL -> d <= ApexMoves.LEAF_REACH;

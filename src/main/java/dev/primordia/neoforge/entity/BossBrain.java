@@ -243,7 +243,10 @@ public final class BossBrain {
     private boolean seaGiant() { return boss.isGiant() && boss.isAquatic(); }
 
     /** Whether it answers shooters with earth. */
-    boolean throwsEarth() { return runs() && !seaGiant() && boss.isGiant() && boss.phase().now() >= 2; }
+    boolean throwsEarth() { return runs() && !seaGiant() && !boss.burrows() && boss.isGiant() && boss.phase().now() >= 2; }
+
+    /** Whether it goes under the ground and comes up beneath them instead. */
+    private boolean heaves() { return runs() && boss.burrows() && boss.phase().now() >= 2; }
 
     private void make(BossMoves.Why because, Kind move, LivingEntity at) {
         begun(because, move);
@@ -294,10 +297,11 @@ public final class BossBrain {
         // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
         Kind own = boss.isApex() ? ApexMoves.charges(boss.phase().signature()) ? Kind.CHARGE : null : boss.isGiant() ? seaGiant() ? Kind.TAIL_WAVE : Kind.STOMP : null;
         if (boss.isApex()) body = ApexMoves.moves(boss.phase().signature(), body);
-        if (own == null || body.contains(own) && !throwsEarth()) return body;
+        if (own == null || body.contains(own) && !throwsEarth() && !heaves()) return body;
         var all = new ArrayList<>(body);
         if (!all.contains(own)) all.add(own);
         if (throwsEarth()) all.add(Kind.EARTH);
+        if (heaves()) all.add(Kind.UPHEAVAL);
         return all;
     }
 
@@ -313,6 +317,7 @@ public final class BossBrain {
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN, ROAR -> boss.moves().ready(k, t);
             case EARTH, BOULDER -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
             case DROP, DUST_STEP, PLOUGH, LAVA_TRAIL -> way && footed() && boss.partMoves().ready(k);
+            case UPHEAVAL -> footed() && kit.digs() && boss.partMoves().ready(k); // the ground is its way
             case SAND_SWIM -> way && footed() && kit.digs() && boss.partMoves().ready(k);
             case DUST_KICK -> way && boss.partMoves().ready(k) && boss.chargeReady(); // a charge comes out of the cloud
             default -> boss.partMoves().ready(k);

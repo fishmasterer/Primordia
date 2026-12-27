@@ -258,7 +258,11 @@ public final class MoveRules {
         /** Goldenreap: hops over you in a cloud of chaff, and cuts all round where it lands. */
         HUSK(Weight.HEAVY, Pose.CROUCH),
         /** Goldenreap: goes quite still, and strikes the first to move. If nobody does, it is left wide open. */
-        STILLNESS(Weight.HEAVY, Pose.REAR_UP);
+        STILLNESS(Weight.HEAVY, Pose.REAR_UP),
+        /** Nightbellow ({@link ApexMoves}): a roar that puts out every glow and stills every Echo for a while. Harms nobody. */
+        SNUFF(Weight.HEAVY, Pose.REAR_UP),
+        /** A worn-down Burrowing Giant's answer to a shooter: it goes under and comes up beneath them. Walk off the shaking ground. */
+        UPHEAVAL(Weight.HEAVY, Pose.CROUCH);
 
         public final Weight weight;
         public final Pose pose;
@@ -365,6 +369,7 @@ public final class MoveRules {
             case STING -> new Shape(Area.CONE, 360, ApexMoves.STING_REACH, 1.5, 0.3, 0.1, true, false);
             case CLAMP -> new Shape(Area.CONE, 90, 1.9, 0.6, 0.3, 0, false); // the second does ApexMoves.CLAMP_HARDER times as much
             case SAND_SWIM -> new Shape(Area.RING, 360, 1.1, 1.4, 0.8, 0.45, true, false);
+            case UPHEAVAL -> new Shape(Area.RING, 360, 1.2, 1.3, 0.8, 0.6, true, false);
             case TOSS -> new Shape(Area.CONE, 110, 2.0, 1.4, 0.4, 0.75, false);
             case ROOT_ROWS -> new Shape(Area.CONE, 180, ApexMoves.ROOT_REACH, 1.0, 0.2, 0.45, true, false); // each row
             case LEAF_FALL -> new Shape(Area.RING, 360, ApexMoves.LEAF_REACH, 0.4, 0, 0, true, false); // each of three cuts
@@ -376,7 +381,7 @@ public final class MoveRules {
             case MOW -> new Shape(Area.CONE, 200, 2.4, 0.9, 0.3, 0, false); // each cut, on its own side
             case HUSK -> new Shape(Area.RING, 360, 2.0, 1.0, 0.6, 0.2, true, false);
             case STILLNESS -> new Shape(Area.CONE, 360, ApexMoves.STILL_REACH, 1.8, 0.8, 0.2, true, false); // only the first to move
-            case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE, SINKHOLE, OLD_GROWTH -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
+            case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE, SINKHOLE, OLD_GROWTH, SNUFF -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -390,7 +395,7 @@ public final class MoveRules {
         return switch (k) {
             case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP,
                     STILTS, LANTERN, DUST_STEP, TAIL_WAVE, EMBERS, LAVA_TRAIL, SHELL_DROP, ERUPT, PLOUGH, BLAST, HEAVY_STOMP, HERD,
-                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK, MOW, HUSK -> true;
+                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK, MOW, HUSK, UPHEAVAL -> true;
             default -> false;
         };
     }

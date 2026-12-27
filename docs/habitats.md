@@ -185,6 +185,24 @@ again in one. A Den's Gatherers do both. Wild herds do too, with `mobGriefing` o
 Meat-eaters of the caves are as bold as others are at night, at any hour. Those with eyes notice a player who glows, or
 who stands in light of 8 or more, from twice as far. Monsters go only by a glow, as they do everywhere.
 
+### The giant and the apex of the caves
+
+A roaming giant that would come where the player is in a cave comes up as a **Burrowing Giant** in a hall 8 high, 20 to 56
+blocks away and within 16 up or down (`Giants.spawnInCave`, `Giants.hall`, numbers in `core/progress/GiantRules`). Every 25
+seconds or so it sinks into the floor, and a mound and a rumble run to another hall within 40 blocks, where it comes up
+(`Giants.UnderGoal`). From half health it goes under in a fight too, where a giant on land throws earth: it follows whoever
+stays far off and comes up beneath them, after the ground there has shaken for 16 ticks. It digs through anything the ground
+made, and stops at anything people have laid. It has 240 health where a giant on land has 300.
+
+The **Nightbellow** (`apex/caves.json`) is the apex of the lush and the dripstone caves. A lair map leads there whoever was
+born underground before any other land, and others only if they see in the dark. The map marks the spot, and a message gives
+the height of the floor, which follows from the biomes. Its lair is a hall hollowed out of the rock (`HallArena`): 14 blocks
+out, 6 to 9 high, dry, with six pillars up to the roof, four ways in, and a crack across the floor 2 wide and 3 deep, which
+people can hide in and walk out of. Columns that are claimed or built on stay as they are. It has the numbers of every other
+apex. It rakes, brings stones down off the roof and charges, and a pillar stuns it. Below a third of its health its roar comes
+first: everyone within 24 blocks gets Minecraft's Darkness for 5 seconds, and then it charges and brings down the roof. While
+anyone has Darkness, from whatever source, a body's own glow lifts nothing and Echo is quiet. Eyes made for the dark see on.
+
 ### Burrowing
 
 A body with claws that dig (the Dig ability) tunnels through soft ground while its player holds the Burrow key, B

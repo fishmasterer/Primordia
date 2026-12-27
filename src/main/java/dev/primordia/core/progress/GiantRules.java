@@ -93,6 +93,22 @@ public final class GiantRules {
     /** Where on its loop, as an angle round the middle, it heads next from here. */
     public static double next(double dx, double dz) { return Math.atan2(dz, dx) + LOOP_STEP; }
 
+    // ---- the Burrowing Giant -------------------------------------------------------------------------------
+
+    /** The niche whose species it is a giant of. */
+    public static final String DIGGERS = "grub_diggers";
+    /** Its claws give fewer openings than another giant's jaws, and nobody can strike it while it is under, so it has less to wear down. */
+    public static final double CAVE_HEALTH = 240;
+    /** It comes up only in a hall this high, with a floor this far round it that is nearly level, blocks. */
+    public static final int HALL_HIGH = 8, HALL_ROUND = 3;
+    /** A new one comes up this far from a player who is underground, and no further above or below them than this, blocks. */
+    public static final int CAVE_MIN = 20, CAVE_MAX = 56, CAVE_UP = 16;
+    /** Left alone it goes under about this often (ticks), and comes up this far off, blocks. */
+    public static final int UNDER_EVERY = 500, UNDER_MIN = 8, UNDER_MAX = 40;
+    /** Going under and coming up take this long, ticks, and it covers this many blocks a tick between them. */
+    public static final int UNDER_SINKS = 20, UNDER_RISES = 20;
+    public static final double UNDER_SPEED = 0.5;
+
     // ---- reward --------------------------------------------------------------------------------------------
 
     /** DNA for felling a giant (on top of the normal kill DNA), every time: they are rare. */
