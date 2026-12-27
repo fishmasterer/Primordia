@@ -259,7 +259,7 @@ public final class JournalGuide {
             new Page("rival_music", "Music for a rival tribe", List.of(
                     "A friendly or wary rival listens at once. A hostile one must be fed that day first. Then use its Totem with a Hide Drum. Big tribes also want the Reed Flute and Tusk Horn.",
                     "The chief plays a short beat, then you play it back: [key:ability1] drum, [key:ability2] flute, [key:ability3] horn. Press as each note lands on the ring. Two together: press both. Three notes in four will do.",
-                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, and a third of that after the first each day. You may fail one call, or two if kin play along. Fail the song and you get one more try that day.",
+                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, a third of that the second and third time each day. Then it has heard enough. You may fail one call, or two with kin. Fail the song and you get one more try that day.",
                     "Your very first performance opens with three slow lessons that can't fail. If something hits you, the song only pauses and that call starts again.",
                     "Use an instrument on your own Totem to practise. Pass 3 of the 4 songs and you are Rehearsed that day: your gatherers work faster, and your next performance forgives one more slip.")),
             new Page("rival_trade", "Trading with a rival tribe", List.of(
