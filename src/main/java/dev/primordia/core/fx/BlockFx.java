@@ -9,13 +9,22 @@ import java.util.Random;
 final class BlockFx {
     private BlockFx() {}
 
-    static final int LIES_TICKS = 30, BURST_TICKS = 46, SPLASH_TICKS = 70, FURROW_ENDS = 46, SLASH_TICKS = 9;
-    private static final double PIXEL = 1 / 16.0, FALLS = 0.028;
+    static final int BURST_TICKS = 46, SPLASH_TICKS = 70, FURROW_ENDS = 46;
+    static final double PIXEL = 1 / 16.0;
+    private static final double FALLS = 0.028;
+
+    static double ease(double u) {
+        u = Math.max(0, Math.min(1, u));
+        return 1 - (1 - u) * (1 - u);
+    }
+
+    /** The game's yaw in degrees as an angle here: 0 is +z and it grows towards +x. */
+    static double turn(double yaw) { return -Math.toRadians(yaw); }
 
     /** To the pixel, as everything the game is made of. */
-    private static double pixels(double v) { return Math.round(v * 16) * PIXEL; }
+    static double pixels(double v) { return Math.round(v * 16) * PIXEL; }
 
-    private static double hash(int a, int b) {
+    static double hash(int a, int b) {
         int n = a * 374761393 + b * 668265263;
         n = (n ^ n >>> 13) * 1274126177;
         return ((n ^ n >>> 16) & 0xFFFF) / 65536.0;
@@ -26,7 +35,7 @@ final class BlockFx {
     /** What a block of the ground does: how far it is out of its place, blocks, by how far off its middle is and which way. */
     interface Lifts { double at(double dx, double dz, double own); }
 
-    /** Every block of the ground within {@code r} that is lifted, straight up out of its place. */
+    /** Every block of the ground, or of what covers it, within {@code r} that is lifted, straight up out of its place. */
     static void lifted(FxPen pen, double x, double y, double z, double r, double tone, Lifts lifts) {
         int x0 = (int) Math.floor(x + pen.wx - r), x1 = (int) Math.floor(x + pen.wx + r), z0 = (int) Math.floor(z + pen.wz - r), z1 = (int) Math.floor(z + pen.wz + r);
         for (int cx = x0; cx <= x1; cx++) for (int cz = z0; cz <= z1; cz++) {
@@ -34,7 +43,7 @@ final class BlockFx {
             if (up < PIXEL / 2) continue;
             FxPen.Ground g = pen.ground(cx, cz, y);
             if (g == null) continue;
-            pen.box(g.block(), mx, y + g.up() + up - 0.5, mz, 0.998, 1, 0.998, 0, 0, 0, tone, false);
+            pen.box(pen.dye.covers() ? pen.dye.tone(0) : g.block(), mx, y + g.up() + up - 0.5, mz, 0.998, 1, 0.998, 0, 0, 0, tone, false);
         }
     }
 
@@ -93,7 +102,7 @@ final class BlockFx {
     /** Hangs over a round of {@code r} blocks for so long: a great many grains of dust that roll over each other, so thick that they hide what is in it. */
     static void cloud(FxPen pen, double x, double y, double z, double r, double lasts, double age, int seed) {
         Random n = new Random(seed * 7L + 1);
-        double out = r * (0.3 + 0.7 * EarthFx.ease(age / 10));
+        double out = r * (0.3 + 0.7 * ease(age / 10));
         for (int i = 0; i < 60 + r * r * 56; i++) {
             double own = n.nextDouble(), far = Math.sqrt((i * 0.618) % 1), heap = 0.75 + 0.25 * Math.sin(i % 7 * 2.1), a = i * 2.39996 + age * (0.012 + 0.012 * own), h = 0.1 + (2.9 - 1.3 * far) * heap * n.nextDouble(), size = 3 * PIXEL + 4 * PIXEL * n.nextDouble();
             double in = Math.min(1, (age - own * 4) / 5), ends = Math.min(1, (lasts - age - own * 18) / 10);
@@ -108,7 +117,7 @@ final class BlockFx {
 
     /** A wave through the ground: each block of it jumps as the front goes by, and throws pieces up. A stone in its way stops it. */
     static void wave(FxPen pen, double x, double y, double z, double r0, double r1, double ticks, double yaw, double angle, double high, double age, int seed) {
-        double wide = angle <= 0 || angle >= 360 ? 2 * Math.PI : Math.toRadians(angle), aim = EarthFx.turn(yaw);
+        double wide = angle <= 0 || angle >= 360 ? 2 * Math.PI : Math.toRadians(angle), aim = turn(yaw);
         lifted(pen, x, y, z, r1 + 0.5, 1, (dx, dz, own) -> {
             double d = Math.hypot(dx, dz), a = Math.atan2(dx, dz), t = age - (d - r0) / (r1 - r0) * ticks;
             if (d < r0 - 0.4 || d > r1 + 0.3 || t <= 0 || t >= 7 || Math.abs(Math.IEEEremainder(a - aim, 2 * Math.PI)) > wide / 2 || shut(pen, a, d)) return 0;
@@ -125,7 +134,7 @@ final class BlockFx {
 
     /** Two rows of slabs that stand up along a line, further the nearer they are to where it began, and shake. */
     static void crack(FxPen pen, double x, double y, double z, double yaw, double near, double far, double wide, double age) {
-        double a = EarthFx.turn(yaw), sx = Math.sin(a), sz = Math.cos(a), shown = near + (far - near) * Math.min(1, age / 9);
+        double a = turn(yaw), sx = Math.sin(a), sz = Math.cos(a), shown = near + (far - near) * Math.min(1, age / 9);
         int i = 0;
         for (double s = near + 0.2; s < shown; s += 0.46, i++) {
             double own = hash(i, 5), up = pixels((0.10 + 0.13 * own) * Math.min(1, (shown - s) / 1.5) + 0.03 * Math.sin(age * 1.3 + i * 2)), off = wide * (0.14 + 0.08 * own);
@@ -149,7 +158,7 @@ final class BlockFx {
      * two banks with a dark bed between them, until it sinks back.
      */
     static void furrow(FxPen pen, double x, double y, double z, double yaw, double near, double far, double speed, double age, int seed) {
-        double a = EarthFx.turn(yaw), sx = Math.sin(a), sz = Math.cos(a), over = Math.max(0, age - (far - near) / speed), stays = Math.min(1, (FURROW_ENDS - over) / 14);
+        double a = turn(yaw), sx = Math.sin(a), sz = Math.cos(a), over = Math.max(0, age - (far - near) / speed), stays = Math.min(1, (FURROW_ENDS - over) / 14);
         Random n = new Random(seed * 5L + 9);
         int i = 0;
         for (double s = near + 0.25; s < far; s += 0.5, i++) {
@@ -157,7 +166,7 @@ final class BlockFx {
             if (t <= -2) continue;
             for (int side = -1; side <= 1; side += 2) {
                 // Up high as it passes, then down to the bank it leaves.
-                double go = Math.max(0, (t + 2) / 5), rise = go < 1 ? 0.95 * Math.sin(go * Math.PI * 0.62) : 0.95 * Math.sin(0.62 * Math.PI) - 0.55 * EarthFx.ease((go - 1) / 1.2), off = 0.42 + 0.3 * Math.min(1, go);
+                double go = Math.max(0, (t + 2) / 5), rise = go < 1 ? 0.95 * Math.sin(go * Math.PI * 0.62) : 0.95 * Math.sin(0.62 * Math.PI) - 0.55 * ease((go - 1) / 1.2), off = 0.42 + 0.3 * Math.min(1, go);
                 double up = rise * (0.7 + 0.45 * ((own * 7 + side) % 1 + 1) % 1) * stays, tip = 0.5 + 0.5 * Math.min(1, go);
                 pen.box(pen.dye.block(i * 2 + side), x + sx * s + sz * off * side, y + up - big * 0.42, z + sz * s - sx * off * side, big, big, big, a + side * Math.PI / 2 + (own - 0.5) * 0.7, -tip * (0.7 + 0.5 * own), i, 1, false);
             }
@@ -172,11 +181,11 @@ final class BlockFx {
 
     /** Where a blow will reach: the blocks along its edge work loose, and grit jumps inside it. */
     static void reach(FxPen pen, double x, double y, double z, double r, double yaw, double angle, double inner, double age) {
-        double wide = angle <= 0 || angle >= 360 ? 2 * Math.PI : Math.toRadians(angle), aim = EarthFx.turn(yaw), in = Math.min(1, age / 5);
-        lifted(pen, x, y, z, r, 1, (dx, dz, own) -> {
+        double wide = angle <= 0 || angle >= 360 ? 2 * Math.PI : Math.toRadians(angle), aim = turn(yaw), in = Math.min(1, age / 5);
+        lifted(pen, x, y, z, r, 0.74 + 0.12 * Math.sin(age * 0.7), (dx, dz, own) -> {
             double d = Math.hypot(dx, dz), off = Math.abs(Math.IEEEremainder(Math.atan2(dx, dz) - aim, 2 * Math.PI));
             boolean edge = d <= r && d > r - 1.05 || inner > 0.7 && d >= inner && d < inner + 1;
-            return !edge || off > wide / 2 ? 0 : in * pixels(0.10 + 0.11 * own + 0.08 * Math.sin(age * 0.9 + own * 6.28));
+            return !edge || off > wide / 2 ? 0 : in * pixels(0.17 + 0.13 * own + 0.08 * Math.sin(age * 0.9 + own * 6.28));
         });
         for (int i = 0; i < r * 6; i++) {
             double u = (age * 0.07 + i * 0.37) % 1, far = inner + (r - inner) * Math.sqrt((i * 0.618) % 1), a = aim + ((i * 0.38197) % 1 - 0.5) * wide;
@@ -184,27 +193,98 @@ final class BlockFx {
         }
     }
 
-    // ---- blades ---------------------------------------------------------------------------------------------
+    // ---- what waits, swims and sinks ------------------------------------------------------------------------
 
-    /** The way a blade went, as a crescent of small solid pieces that are thickest behind its tip. {@link BladeFx#slash} tells what the numbers are. */
-    static void slash(FxPen pen, boolean claws, double x, double y, double z, double yaw, double r, double from, double to, double tilt, double high, double wide, double age) {
-        double head = EarthFx.ease(Math.min(1, (age + 0.6) / 3.2)), tail = Math.max(0, Math.min(1, (age - 1.6) / (SLASH_TICKS - 2.2))), aim = EarthFx.turn(yaw);
-        if (tail >= head) return;
-        double c = Math.cos(Math.toRadians(tilt)), q = Math.sin(Math.toRadians(tilt)), fx = Math.sin(aim), fz = Math.cos(aim), sx = Math.cos(aim), sz = -Math.sin(aim);
-        double step = 2 * PIXEL, length = Math.toRadians(Math.abs(to - from)) * r;
-        int rows = Math.max(3, (int) Math.round(wide / step * 0.45)), n = (int) Math.ceil(length / (3 * PIXEL));
+    /** The ground in half blocks as far as {@code r}, darker or of another block, a pixel high: a shadow, a stain, or light that lies there. */
+    static void plates(FxPen pen, String block, double x, double y, double z, double r, double tone, double full) {
+        int x0 = (int) Math.floor((x + pen.wx - r) * 2), x1 = (int) Math.floor((x + pen.wx + r) * 2), z0 = (int) Math.floor((z + pen.wz - r) * 2), z1 = (int) Math.floor((z + pen.wz + r) * 2);
+        for (int cx = x0; cx <= x1; cx++) for (int cz = z0; cz <= z1; cz++) {
+            double mx = (cx + 0.5) / 2 - pen.wx, mz = (cz + 0.5) / 2 - pen.wz;
+            if (Math.hypot(mx - x, mz - z) > r - 0.1 || hash(cx, cz) > full) continue;
+            FxPen.Ground g = pen.ground(Math.floorDiv(cx, 2), Math.floorDiv(cz, 2), y);
+            if (g != null) pen.box(block == null ? g.block() : block, mx, y + g.up() + PIXEL / 4, mz, 0.5, PIXEL, 0.5, 0, 0, cx * 3 + cz, tone, false);
+        }
+    }
+
+    /** Something comes down here: its shadow grows, {@code u} of the way, and the edge of what it will strike works loose. */
+    static void target(FxPen pen, double x, double y, double z, double r, double u, double age) {
+        plates(pen, null, x, y, z, r * (0.4 + 0.6 * u), 0.5 - 0.2 * u, 1);
+        reach(pen, x, y, z, r, 0, 0, 0, age);
+    }
+
+    /** Something swims just under the ground, {@code r} blocks to the side: the blocks over its back rise and settle as it goes by. */
+    static void mound(FxPen pen, double x, double y, double z, double r, double age) {
+        double in = ease(age / 5), far = r * 1.5 + 0.3;
+        lifted(pen, x, y, z, far, 1, (dx, dz, own) -> in * (0.95 - 0.95 * Math.pow(Math.hypot(dx, dz) / far, 2)) * (0.8 + 0.3 * own) + 0.05 * Math.sin(age * 0.9 + own * 6));
+        for (int i = 0; i < 22; i++) {
+            double t = age + i * 0.8, u = t % 17.6, a = i * 2.4 + Math.floor(t / 17.6) * 1.7, own = hash(i, (int) (t / 17.6));
+            if (age > u) thrown(pen, pen.dye.block(i), x + Math.sin(a) * r * 0.8, y + 0.4 * in, z + Math.cos(a) * r * 0.8, Math.sin(a) * 0.07, 0.10 + 0.14 * own, Math.cos(a) * 0.07, 0.14 + 0.2 * own, u, 1, i);
+        }
+    }
+
+    /** The ground runs round and down towards the middle, over {@code r} blocks: arms of it, darker the further in they are. */
+    static void vortex(FxPen pen, double x, double y, double z, double r, double age) {
+        double in = Math.min(1, age / 8), size = r * (0.4 + 0.6 * ease(age / 10));
+        plates(pen, null, x, y, z, size * 0.45, 0.32, 1);
+        plates(pen, null, x, y, z, size, 0.62, 0.55);
+        int each = (int) Math.ceil(size * 3.2);
+        for (int k = 0; k < 5; k++) for (int i = 0; i < each; i++) {
+            double u = (i + age * 0.10 % 1) / each, far = size * (1 - u), a = k * 2 * Math.PI / 5 + age * 0.045 + 3.2 * u * u + 0.9 * u, s = (0.52 - 0.3 * u) * in * Math.min(1, u * each);
+            pen.box(pen.dye.block(k * 31 + i), x + Math.sin(a) * far, y + s * 0.18, z + Math.cos(a) * far, s, s * 0.6, s * 1.1, a + 1.2, 0.12 * Math.sin(age * 0.4 + i), i, 1 - 0.5 * u, false);
+        }
+        for (int i = 0; i < r * 7; i++) {
+            double u = (age * 0.028 + i * 0.618) % 1, a = i * 2.39996 + age * 0.055 + 2.6 * u, far = r * (1 - u), s = (2 + i % 3) * PIXEL * in;
+            pen.cube(pen.dye.block(i), x + Math.sin(a) * far, y + s / 2 + 0.25 * Math.abs(Math.sin(age * 0.35 + i)), z + Math.cos(a) * far, s, a, age * 0.2, i, false);
+        }
+    }
+
+    // ---- shapes ---------------------------------------------------------------------------------------------
+
+    /** A bar from one spot to another, cut into pieces no longer than a block. */
+    static void rod(FxPen pen, String block, double ax, double ay, double az, double bx, double by, double bz, double wide, double high, int cut) {
+        double dx = bx - ax, dy = by - ay, dz = bz - az, flat = Math.hypot(dx, dz), far = Math.sqrt(flat * flat + dy * dy);
+        if (far < 0.02) return;
+        int n = (int) Math.ceil(far);
         for (int i = 0; i < n; i++) {
             double u = (i + 0.5) / n;
-            if (u < tail || u > head) continue;
-            // Whole at its tip, and torn into flakes the further behind it is.
-            double w = (u - tail) / (head - tail), thick = Math.min(1, 4 * (1 - w)) * Math.pow(w, 0.7), a = Math.toRadians(from + (to - from) * u);
-            for (int k = 0; k < rows; k++) {
-                double in = (k + 0.5) / rows, own = hash(i, k);
-                if (claws ? k % 3 == 2 : in > thick) continue;
-                if (own > 0.25 + 1.5 * w - 0.3 * in) continue;
-                double loose = (1 - w) * (own - 0.3) * 0.5, at = r - k * step * (claws ? 1.6 : 1.05) + loose, side = Math.sin(a) * at, on = Math.cos(a) * at;
-                pen.box(pen.dye.tone(k == 0 ? 0 : in < 0.6 ? 1 : 2), x + fx * on + sx * side * c, y + high + side * q + loose * 0.6, z + fz * on + sz * side * c, 3 * PIXEL * (0.6 + 0.45 * w), PIXEL * (1 + 1.5 * thick), step, aim + a, loose * 4, i + k, 1, true);
-            }
+            pen.box(block, ax + dx * u, ay + dy * u, az + dz * u, wide, high, far / n, Math.atan2(dx, dz), -Math.atan2(dy, flat), cut + i, 1, pen.dye.bright());
+        }
+    }
+
+    /** As round as blocks get. */
+    static void ball(FxPen pen, String block, double x, double y, double z, double size, double yaw, double pitch, boolean bright) {
+        double s = size * 0.68;
+        pen.box(block, x, y, z, size, s, s, yaw, pitch, 1, 1, bright);
+        pen.box(block, x, y, z, s, size, s, yaw, pitch, 2, 1, bright);
+        pen.box(block, x, y, z, s, s, size, yaw, pitch, 3, 1, bright);
+        pen.box(block, x, y, z, size * 0.86, size * 0.86, s * 0.72, yaw, pitch, 4, 1, bright);
+        pen.box(block, x, y, z, s * 0.72, size * 0.86, size * 0.86, yaw, pitch, 5, 1, bright);
+    }
+
+    /** A ring of short bars with gaps between them. */
+    static void halo(FxPen pen, double x, double y, double z, double r, double thick, double turn) {
+        int n = Math.max(6, (int) Math.round(r * 5));
+        for (int i = 0; i < n; i++) {
+            double a = turn + i * 2 * Math.PI / n;
+            pen.box(pen.dye.tone(i % 3 == 0 ? 1 : 0), x + Math.sin(a) * r, y + thick / 2, z + Math.cos(a) * r, 2 * Math.PI * r / n * 0.62, thick, thick, a, 0, i, 1, pen.dye.bright());
+        }
+    }
+
+    /** One small light. */
+    static void light(FxPen pen, double x, double y, double z, double size, int i, double age) { pen.cube(pen.dye.tone(i % 3 == 0 ? 1 : 0), x, y, z, size, i + age * 0.1, i * 0.7 + age * 0.07, i, pen.dye.bright()); }
+
+    /** A root, a vine or a spike of ice: thick where it leaves the ground and bent over at its end. {@code up} of it is out. */
+    static void spike(FxPen pen, double x, double y, double z, double high, double wide, double way, double bend, double up, int i) {
+        int n = Math.max(3, (int) Math.round(high / 0.34));
+        double each = high / n, h = y - (1 - up) * high, px = x, pz = z;
+        if (up <= 0) return;
+        for (int k = 0; k < n; k++) {
+            double u = (double) k / n, tip = bend * u, w = Math.max(2 * PIXEL, wide * (1 - 0.8 * u));
+            double sx = Math.sin(way) * Math.sin(tip), sz = Math.cos(way) * Math.sin(tip), sy = Math.cos(tip);
+            if (h + each > y) pen.box(pen.dye.block(i), px + sx * each / 2, h + sy * each / 2, pz + sz * each / 2, w, each * 1.12, w, way, tip, i + k, 1 - 0.18 * hash(i, 3), false);
+            px += sx * each;
+            pz += sz * each;
+            h += sy * each;
         }
     }
 }

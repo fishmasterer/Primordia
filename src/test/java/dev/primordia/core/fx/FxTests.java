@@ -1,38 +1,38 @@
 package dev.primordia.core.fx;
 
-import javax.imageio.ImageIO;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 
-/** The apexes' drawn effects: every sheet is there, and every age of every effect can be drawn. Run by CoreTests. */
+/** The apexes' drawn effects: every age of every effect can be drawn, out of blocks the game has. Run by CoreTests. */
 public final class FxTests {
     private FxTests() {}
 
     private static final class Look extends FxPen {
-        final Set<FxSheet> used = EnumSet.noneOf(FxSheet.class);
-        boolean sound = true, faceUp = true;
+        final Set<String> used = new HashSet<>();
+        final float[][] box = new float[6][];
+        boolean sound = true, outward = true;
         int most, now;
 
         @Override
-        protected void quad(FxSheet sheet, Dye dye, float[] p, float u0, float v0, float u1, float v1, int argb, boolean ground) {
-            used.add(sheet);
-            most = Math.max(most, ++now);
-            for (float f : p) sound &= Float.isFinite(f) && Math.abs(f) < 40;
-            for (float f : new float[]{u0, v0, u1, v1}) sound &= f >= -1e-4 && f <= 1.0001;
-            // What lies on the ground is drawn from above only, so it has to be wound that way.
-            float up = 0;
-            for (int i = 0; i < 4; i++) up += p[i * 3 + 2] * p[(i + 1) % 4 * 3] - p[i * 3] * p[(i + 1) % 4 * 3 + 2];
-            if (ground) faceUp &= up >= -1e-4;
-        }
-
-        @Override
         protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
-            most = Math.max(most, ++now);
+            used.add(block);
             for (float f : p) sound &= Float.isFinite(f) && Math.abs(f) < 40;
             for (float f : new float[]{u0, v0, u1, v1}) sound &= f >= 0 && f <= 1;
             sound &= argb >>> 24 == 255;
+            box[now++ % 6] = p;
+            most = Math.max(most, now);
+            if (now % 6 == 0) for (int s = 0; s < 6; s += 2) outward &= out(box[s], box[s + 1]) && out(box[s + 1], box[s]);
+        }
+
+        /** Whether this side faces away from the one opposite, or it would not be drawn. */
+        private static boolean out(float[] p, float[] other) {
+            float[] a = new float[3], b = new float[3], to = new float[3];
+            for (int i = 0; i < 3; i++) {
+                a[i] = p[3 + i] - p[i];
+                b[i] = p[6 + i] - p[3 + i];
+                for (int k = 0; k < 4; k++) to[i] += p[3 * k + i] - other[3 * k + i];
+            }
+            return (a[1] * b[2] - a[2] * b[1]) * to[0] + (a[2] * b[0] - a[0] * b[2]) * to[1] + (a[0] * b[1] - a[1] * b[0]) * to[2] > 0;
         }
     }
 
@@ -75,12 +75,8 @@ public final class FxTests {
         return java.util.Arrays.copyOf(v, ApexFx.MOST);
     }
 
-    public static void run(java.util.function.BiConsumer<String, Boolean> check) throws IOException {
-        for (FxSheet s : FxSheet.values()) for (Dye d : s.dyes.isEmpty() ? java.util.List.of(Dye.MUD) : s.dyes) {
-            var im = ImageIO.read(Path.of("src/main/resources/assets/primordia/textures/fx/" + s.file(d) + ".png").toFile());
-            check.accept("the " + s.file(d) + " sheet holds " + s.frames + " frames", im != null && im.getWidth() % s.frames == 0);
-        }
-        Set<FxSheet> used = EnumSet.noneOf(FxSheet.class);
+    public static void run(java.util.function.BiConsumer<String, Boolean> check) {
+        Set<String> used = new HashSet<>();
         double[] wall = new double[48];
         java.util.Arrays.fill(wall, 5);
         for (ApexFx e : ApexFx.values()) {
@@ -93,10 +89,14 @@ public final class FxTests {
             }
             used.addAll(look.used);
             check.accept(e + " can be drawn at any age", look.sound && look.most > 0 && lasts > 0);
-            check.accept(e + " lies on the ground with its face up", look.faceUp);
+            check.accept(e + " is seen from outside", look.outward);
             check.accept(e + " is no great load: " + look.most, look.most < 4500);
         }
-        check.accept("every sheet is used, all but " + EnumSet.complementOf(EnumSet.copyOf(used)), used.size() == FxSheet.values().length);
+        for (Dye d : Dye.values()) for (int i = 0; i < 8; i++) {
+            used.add(d.block(i));
+            used.add(d.tone(i));
+        }
+        check.accept("all of them are the game's own blocks: " + used, used.stream().allMatch(b -> b.startsWith("block/")));
         String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper", "sun"};
         for (String b : bodies) check.accept("a death of its own is seen: " + b, !DeathFx.of(b, 1.1).isEmpty() && dev.primordia.core.anim.DeathMotion.ticks(b, true) > 60);
         for (String b : bodies) for (var c : DeathFx.of(b, 1.1)) {

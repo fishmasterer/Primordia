@@ -5,11 +5,11 @@ package dev.primordia.core.fx;
  * draws it; a picture made outside the game goes through here as well. Yaws and angles are the game's, in degrees.
  */
 public enum ApexFx {
-    // The ground: any of Dye.GROUND.
+    // The ground.
     /** Where a blow will reach. v: r, yaw, angle (0 all round), inner r. */
     REACH(-1, (p, x, y, z, v, t, s) -> BlockFx.reach(p, x, y, z, v[0], v[1], v[2], v[3], t)),
     /** Something will come down here. v: r, ticks. */
-    TARGET(-1, (p, x, y, z, v, t, s) -> EarthFx.target(p, x, y, z, v[0], Math.min(1, t / v[1]), t)),
+    TARGET(-1, (p, x, y, z, v, t, s) -> BlockFx.target(p, x, y, z, v[0], Math.min(1, t / v[1]), t)),
     /** v: r of the body that lands or leaves, how far it flies. */
     SPLASH(BlockFx.SPLASH_TICKS, (p, x, y, z, v, t, s) -> BlockFx.splash(p, x, y, z, v[0], v[1], t, s)),
     /** v: size. */
@@ -23,21 +23,21 @@ public enum ApexFx {
     /** v: yaw, near, far, blocks a tick. */
     FURROW(v -> (v[2] - v[1]) / v[3] + BlockFx.FURROW_ENDS, (p, x, y, z, v, t, s) -> BlockFx.furrow(p, x, y, z, v[0], v[1], v[2], v[3], t, s)),
     /** v: r. */
-    MOUND(-1, (p, x, y, z, v, t, s) -> EarthFx.mound(p, x, y, z, v[0], t)),
+    MOUND(-1, (p, x, y, z, v, t, s) -> BlockFx.mound(p, x, y, z, v[0], t)),
     /** v: r. */
-    VORTEX(-1, (p, x, y, z, v, t, s) -> EarthFx.vortex(p, x, y, z, v[0], t)),
+    VORTEX(-1, (p, x, y, z, v, t, s) -> BlockFx.vortex(p, x, y, z, v[0], t)),
 
-    // Blades: any of Dye.LIGHT.
+    // Blades.
     /** v: yaw, r, from, to, tilt, high, wide. */
-    SLASH(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BlockFx.slash(p, false, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
+    SLASH(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.slash(p, false, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
     /** The same. */
-    CLAWS(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BlockFx.slash(p, true, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
+    CLAWS(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.slash(p, true, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
     /** v: to where it came from. */
     DASH(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.dash(p, x, y, z, v[0], v[1], v[2], t)),
     EYES(-1, (p, x, y, z, v, t, s) -> BladeFx.eyes(p, x, y, z, t)),
     WATCHED(-1, (p, x, y, z, v, t, s) -> BladeFx.watched(p, x, y, z, t)),
 
-    // Leaves: any of Dye.LEAVES.
+    // Leaves.
     /** v: size. */
     LEAF_BURST(LeafFx.BURST_TICKS, (p, x, y, z, v, t, s) -> LeafFx.burst(p, x, y, z, v[0], t, s)),
     /** v: r, high. */
@@ -51,7 +51,7 @@ public enum ApexFx {
     /** v: to where. Light. */
     STREAM(-1, (p, x, y, z, v, t, s) -> LeafFx.stream(p, x, y, z, v[0], v[1], v[2], t)),
 
-    // Out of the ground: any of Dye.WOOD.
+    // Out of the ground.
     /** v: yaw it lies across, half its length, where its gap is, how wide that is (0: not known yet). */
     ROW_CRACKS(-1, (p, x, y, z, v, t, s) -> LeafFx.rowCracks(p, x, y, z, v[0], v[1], v[2], v[3], t)),
     ROOT_ROW(LeafFx.ROOT_TICKS + 14, (p, x, y, z, v, t, s) -> LeafFx.rootRow(p, x, y, z, v[0], v[1], v[2], v[3], t, s)),
@@ -78,7 +78,7 @@ public enum ApexFx {
     /** v: size. */
     SPARKS(FireFx.SPARK_TICKS, (p, x, y, z, v, t, s) -> FireFx.sparks(p, x, y, z, v[0], t, s)),
 
-    // Light: any of Dye.LIGHT, and those along a line GOLD, SOUL or GREEN.
+    // Light.
     /** v: r, from how high it falls. */
     SPOT(-1, (p, x, y, z, v, t, s) -> GleamFx.spot(p, x, y, z, v[0], v[1], t)),
     /** v: r. */
@@ -125,11 +125,11 @@ public enum ApexFx {
     /** v: 1 if it harms. */
     POP(MireFx.POP_TICKS, (p, x, y, z, v, t, s) -> MireFx.pop(p, x, y, z, t, v[0] > 0, s)),
     /** v: how wide, yaw, ticks its leap takes. */
-    MIRE_SHADOW(-1, (p, x, y, z, v, t, s) -> MireFx.shadow(p, x, y, z, v[0], EarthFx.turn(v[1]), Math.min(1, t / v[2]), t)),
+    MIRE_SHADOW(-1, (p, x, y, z, v, t, s) -> BlockFx.target(p, x, y, z, v[0], Math.min(1, t / v[2]), t)),
     /** v: r. */
-    CROAK_EDGE(-1, (p, x, y, z, v, t, s) -> MireFx.croakEdge(p, x, y, z, v[0], t)),
+    CROAK_EDGE(-1, (p, x, y, z, v, t, s) -> BlockFx.reach(p, x, y, z, v[0], 0, 0, 0, t)),
     /** v: from r, to r. */
-    CROAK(MireFx.WAVE_TICKS, (p, x, y, z, v, t, s) -> MireFx.croak(p, x, y, z, v[0], v[1], t, s));
+    CROAK(36, (p, x, y, z, v, t, s) -> BlockFx.wave(p, x, y, z, v[0], v[1], 12, 0, 0, 0.9, t, s));
 
     private interface Drawn { void draw(FxPen pen, double x, double y, double z, float[] v, double age, int seed); }
 

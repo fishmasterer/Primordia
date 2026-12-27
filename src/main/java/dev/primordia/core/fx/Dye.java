@@ -1,38 +1,37 @@
 package dev.primordia.core.fx;
 
-import java.util.Locale;
-
-/** What an effect is made of. Sheets that come in several colours are drawn once for each ({@code tools/art/make_apex_fx.py}). */
+/** What an effect is made of. */
 public enum Dye {
     MUD, EARTH, CLAY, SAND, SNOW, DUST, WATER, MAGMA, ASH,
     LEAF, RED_LEAF, STRAW, FEATHER,
     ROOT, VINE, ICE,
     STEEL, GOLD, SOUL, BLOOD, GREEN, FIRE;
 
-    static final Dye[] GROUND = {MUD, EARTH, CLAY, SAND, SNOW, DUST, WATER, MAGMA, ASH}, LEAVES = {LEAF, RED_LEAF, STRAW, FEATHER}, WOOD = {ROOT, VINE, ICE},
-            LIGHT = {STEEL, GOLD, SOUL, BLOOD, GREEN, FIRE};
-
-    final String file = "_" + name().toLowerCase(Locale.ROOT);
-
-    /** The game's own blocks it is broken out of, commonest first. */
+    /** The game's own blocks it is broken out of, commonest first; of what shines, from its hottest to its darkest. */
     private String[] blocks() {
         return switch (this) {
             case MUD -> new String[]{"mud", "mud", "packed_mud"};
-            case EARTH, ROOT -> new String[]{"dirt", "dirt", "coarse_dirt", "rooted_dirt"};
+            case EARTH -> new String[]{"dirt", "dirt", "coarse_dirt", "rooted_dirt"};
             case CLAY -> new String[]{"red_sand", "red_sand", "orange_terracotta", "terracotta"};
-            case SAND, STRAW -> new String[]{"sand", "sand", "sandstone_top"};
-            case SNOW, FEATHER -> new String[]{"snow", "snow", "powder_snow"};
+            case SAND -> new String[]{"sand", "sand", "sandstone_top"};
+            case SNOW -> new String[]{"snow", "snow", "powder_snow"};
             case DUST -> new String[]{"stone", "cobblestone", "andesite"};
             case WATER -> new String[]{"blue_ice", "packed_ice", "light_blue_concrete_powder"};
-            case MAGMA, FIRE -> new String[]{"magma", "blackstone", "magma"};
+            case MAGMA -> new String[]{"magma", "blackstone", "magma"};
             case ASH -> new String[]{"gray_concrete_powder", "basalt_side", "black_concrete_powder"};
-            case LEAF, VINE, GREEN -> new String[]{"moss_block", "green_concrete_powder"};
-            case RED_LEAF -> new String[]{"orange_concrete_powder", "red_concrete_powder"};
+            case LEAF -> new String[]{"azalea_leaves", "moss_block", "azalea_leaves"};
+            case RED_LEAF -> new String[]{"orange_wool", "red_wool", "orange_concrete_powder"};
+            case STRAW -> new String[]{"hay_block_side", "hay_block_top"};
+            case FEATHER -> new String[]{"white_wool", "calcite"};
+            case ROOT -> new String[]{"oak_log", "spruce_log"};
+            case VINE -> new String[]{"moss_block", "jungle_log"};
             case ICE -> new String[]{"packed_ice", "blue_ice"};
             case STEEL -> new String[]{"quartz_block_top", "iron_block", "light_gray_concrete"};
-            case GOLD -> new String[]{"gold_block", "yellow_concrete"};
-            case SOUL -> new String[]{"diamond_block", "cyan_concrete"};
+            case GOLD -> new String[]{"gold_block", "ochre_froglight_side", "raw_gold_block"};
+            case SOUL -> new String[]{"sea_lantern", "diamond_block", "warped_wart_block"};
             case BLOOD -> new String[]{"redstone_block", "red_concrete"};
+            case GREEN -> new String[]{"lime_concrete_powder", "verdant_froglight_side", "green_concrete_powder"};
+            case FIRE -> new String[]{"ochre_froglight_side", "shroomlight", "orange_wool", "red_wool"};
         };
     }
 
@@ -44,6 +43,12 @@ public enum Dye {
 
     /** The first of them, and the {@code n}th after it. */
     String tone(int n) { return "block/" + blocks()[Math.min(n, blocks().length - 1)]; }
+
+    /** How many frames that move a block's texture has, one under the other. */
+    static int frames(String block) { return switch (block) { case "block/magma" -> 3; case "block/sea_lantern" -> 5; default -> 1; }; }
+
+    /** It lies over the ground, so that it is this and not the ground that is lifted. */
+    boolean covers() { return this == WATER || this == SNOW || this == MAGMA; }
 
     /** It gives light of its own. */
     public boolean bright() { return this == GOLD || this == SOUL || this == GREEN || this == FIRE || this == MAGMA; }
