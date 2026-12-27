@@ -1,5 +1,5 @@
 {
- "model": "primordia:parts/abyssal_ribbons",
+ "model": "primordia:parts/cilia",
  "slot": "detail",
  "socket": "surface",
  "complexity": 6,

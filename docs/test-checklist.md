@@ -33,6 +33,23 @@ A strong lord besieges an enemy city, takes it, and it belongs to their side.
 - [ ] Once it is taken, press Open the war map.
   - **Should happen:** The city is listed with the other side now.
 
+### Weapons for your troops
+
+Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.
+
+**Set it up:** A town with a Barracks and a dozen troops. You stand at its Hall with five won weapons.
+
+- [ ] Press the Party key (O), click a row of the garrison, then its +.
+  - **Should happen:** A small panel lists your weapons with the experience each gives.
+- [ ] Click two weapons, then Give.
+  - **Should happen:** The panel said how many could be upgraded, and that many now have a gold arrow.
+- [ ] Press Cancel and look at Yours in the Shape view.
+  - **Should happen:** You still have all your weapons.
+- [ ] Do it again and press Done.
+  - **Should happen:** The weapons are gone, and the troops keep what they learned.
+- [ ] Take some troops with you, walk 100 blocks away and open the Party screen. Try it, then press Camp and try again.
+  - **Should happen:** There is a + on your own row only while you camp.
+
 ### Vehicles of your own
 
 A Field Workshop builds vehicles that are yours and not your town's.
@@ -231,6 +248,21 @@ A huge creature that wanders in and roams for days.
   - **Should happen:** It falls over. After that it roars, and its stomp lands twice.
 - [ ] Beat it.
   - **Should happen:** It leaves DNA, a part sample and bones.
+
+### Finds below
+
+Places to come upon on the sea floor and in the caves, with something for each player once.
+
+**Set it up:** A creature body, inside a hollow with crystal in it.
+
+- [ ] Right-click the three brightest crystals.
+  - **Should happen:** 10 DNA for each, and it goes dull for you alone.
+- [ ] Press Bone pit. Dig the four ribs, then the skull.
+  - **Should happen:** 5 DNA for each rib. The skull gives a part, or 25 DNA.
+- [ ] Press Painted wall, and right-click the middle of the painting.
+  - **Should happen:** It tells an old tale and gives 20 DNA.
+- [ ] Swim out over the sea, 10 blocks deep or more, and press Warm chimneys.
+  - **Should happen:** Bubbles rise from them. The warm water heals you, and three crusts give DNA.
 
 ### Wild events
 

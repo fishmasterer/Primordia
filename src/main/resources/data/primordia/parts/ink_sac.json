@@ -1,5 +1,5 @@
 {
- "model": "primordia:parts/acid_sac",
+ "model": "primordia:parts/ink_sac",
  "slot": "detail",
  "socket": "surface",
  "complexity": 8,

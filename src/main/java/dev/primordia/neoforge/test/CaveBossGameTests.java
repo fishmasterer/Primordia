@@ -67,6 +67,7 @@ public final class CaveBossGameTests {
         Arena a = rock(helper);
         a.fill(-CAVE, 0, -CAVE, CAVE, TALL - 1, CAVE, Blocks.AIR);
         a.fill(-CAVE, -1, -CAVE, CAVE, -1, CAVE, floor);
+        TestLight.settle(a.level(), a.at(-ROCK, 0, -ROCK), a.at(ROCK, 0, ROCK));
         return a;
     }
 

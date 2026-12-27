@@ -1,5 +1,5 @@
 {
- "model": "primordia:parts/chin_barbels",
+ "model": "primordia:parts/spark_gland",
  "slot": "detail",
  "socket": "surface",
  "complexity": 8,

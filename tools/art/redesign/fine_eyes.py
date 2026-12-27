@@ -24,7 +24,8 @@ def eyes_cluster():
     living_eye(s.p, (-2.5, -2, -1.6), (4, 3, 1), iris=3)
 
     def bead(s, u, v, w, h, d):
-        flat(lambda s, q: s.fixed(*q, PUPIL))(s, u, v, w, h, d); x, y = faces(u, v, w, h, d)["north"][:2]; s.fixed(x, y, GLINT)
+        flat(lambda s, q: s.fixed(*q, PUPIL))(s, u, v, w, h, d); x, y = faces(u, v, w, h, d)["north"][:2]
+        if w > 1: s.fixed(x, y, GLINT)                                  # the smallest are one pixel: a light on them would be all of them
     s.bone("beads", "socket")
     for k, (at, n) in enumerate((((0.2, 1.9, -1.4), 2), ((2.2, 0.2, -1.3), 2), ((-1.8, 2.2, -1.3), 1), ((2.3, -1.9, -1.2), 1))): s.p.box("beads", list(at), [n, n, 1], bead, uv=[33, 3 * k])
     s.box("socket", (-2.8, -2.4, -0.8), (7, 5, 2)); s.box("socket", (-2.4, 2, -0.7), (5, 2, 2))
