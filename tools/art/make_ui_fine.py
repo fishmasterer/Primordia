@@ -173,6 +173,37 @@ def arrow():
     return f.edge()
 
 
+def spot():
+    """A gold ring with a warm middle, behind what is pointed at on the order wheel."""
+    f, m, gold = Fine(50, 50), 24.5, RAMP["gold"]
+    for y in range(50):
+        for x in range(50):
+            q = math.hypot(x - m, y - m)
+            if q > 23.5:
+                continue
+            lit = -((x - m) * .5 + (y - m)) / 23.5
+            f.dot(x, y, gold[4 if lit > .55 else 3 if lit > -.1 else 2 if lit > -.75 else 1] if q > 21.2 else LINE if q > 20.2 else gold[0])
+    return f.edge()
+
+
+def plans():
+    """A rolled-out plan: a hide with a line of blue, a line of red and an arrow between."""
+    f, bone = Fine(30, 26), RAMP["bone"]
+    f.box(3, 3, 24, 19, bone[3])
+    f.box(3, 20, 24, 2, bone[2])
+    for x in (1, 25):
+        f.box(x, 2, 4, 22, bone[3])
+        f.box(x + 3, 2, 1, 22, bone[1])
+        f.box(x, 2, 4, 1, bone[4])
+        f.box(x, 23, 4, 1, bone[1])
+    f.box(8, 5, 14, 3, RAMP["them"][2])
+    f.box(8, 16, 14, 3, RAMP["us"][2])
+    for j, w in enumerate((1, 2, 3)):
+        f.box(15 - w, 9 + j, w * 2, 1, bone[0])
+    f.box(14, 12, 2, 3, bone[0])
+    return f.edge()
+
+
 def pip(kind):
     f, r = Fine(8, 8), RAMP[kind]
     for j, (a, w) in enumerate(((2, 2), (1, 4), (0, 6), (0, 6), (1, 4), (2, 2))):
@@ -250,6 +281,8 @@ def run():
     for lit in ("left", "right", "wheel"):
         mouse(lit).save("mouse_" + lit)
     arrow().save("arrow")
+    spot().save("spot")
+    plans().save("plans")
     pin().save("pin")
     for turn in range(8):
         curve(False, turn).save(f"guard_{turn}")

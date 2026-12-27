@@ -139,7 +139,8 @@ under the crosshair (Attack only when an enemy is looked at), a small map top ri
 how many stand and what it is doing. In a narrow window with many sorts only the one picked says what it is doing. `./gradlew runClient -Pshots=orders`
 takes pictures of it and of the map at three sizes, also with all seven sorts.
 
-Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, the outer one what. It has the
+Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, by their pennants, the outer one what.
+`-Pshots=wheel` takes pictures of it. It has the
 orders without a key: advance, go round left or right, wait in reserve (22 blocks behind the front of their zone), and under Plans what all the captains
 are to do (`FieldCommand.PLANS`, the three simple ones first), which hands every group back to them. Let go to give the order. On a controller the orders
 button opens it, with the orders that need a place added, given where you look.

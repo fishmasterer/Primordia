@@ -35,8 +35,8 @@ final class BattleShots {
     private BattleShots() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window. */
-    static final boolean ORDERS = "orders".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window; {@code -Pshots=wheel}: the order wheel. */
+    static final boolean WHEEL = "wheel".equals(System.getProperty("primordia.shots")), ORDERS = WHEEL || "orders".equals(System.getProperty("primordia.shots"));
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
     /** Ticks after a film's place is looked for that it starts. */
     private static final int STARTS = 30;
@@ -183,6 +183,19 @@ final class BattleShots {
     private static void orders(Minecraft mc, UUID who, int key) {
         var server = mc.getSingleplayerServer();
         if (there == 5) mc.options.guiScale().set(0);
+        if (WHEEL) {
+            if (there == 30 || there == 110) mc.setScreen(new BattleWheelScreen(there == 30));
+            if (mc.screen instanceof BattleWheelScreen w) {
+                if (there == 32) w.padAim(0.7f, -0.7f);
+                if (there == 34) w.padAim(0, 0);
+                if (there == 36) w.padAim(1, 0.1f);
+                if (there == 112) w.padPlans();
+            }
+            sizes(mc, there - 32, "wheel-1-pad");
+            sizes(mc, there - 114, "wheel-2-plans");
+            if (there == 192) mc.stop();
+            return;
+        }
         if (there == 10) server.execute(() -> look(server.getPlayerList().getPlayer(who), VIEWS[1]));
         if (there == 30 || there == 420) key(mc, key, true);
         if (there == 50) BattleOrdersClient.press(GLFW.GLFW_KEY_1);

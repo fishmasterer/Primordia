@@ -5,6 +5,8 @@ import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.WhistleRules;
 import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.GroupMood;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
@@ -24,14 +26,14 @@ import java.util.Locale;
  * A controller has only this, so there it holds the orders with a place too, given where the player looks.
  */
 public class BattleWheelScreen extends Screen implements PadWheel {
-    private static final int INNER = 36, OUTER = 78, DEAD = 14, SPLIT = 56, DISC = OUTER + 16;
-    private static final int DISC_INK = 0x70070D10, LABEL = 0xA0070D10, ON_INK = 0xFF20180A;
+    /** Fine pixels from the middle: to who, to what they are told, to where pointing begins, and to where it goes from who to what. */
+    private static final int INNER = 38, OUTER = 82, DEAD = 14, SPLIT = 60;
     private static final float PUSH = 0.5f;
     /** A shorter press leaves the wheel open for clicks. */
     private static final long TAP_MILLIS = 250;
 
     /** Who is told: {@code bits} sorts of troop, or with 0 the captains. */
-    private record Who(int bits, String name, String mark) {}
+    private record Who(int bits, String name) {}
 
     /** What they are told: a word, or for the captains the number of a plan. */
     private record What(FieldCommand.Say say, int plan, String name) {}
@@ -47,10 +49,10 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     public BattleWheelScreen(boolean pad) {
         super(Component.translatable("key.primordia.orders"));
         this.pad = pad;
-        who.add(new Who(FieldCommand.ALL, Tidepool.tr("battle.wheel.all"), "0"));
+        who.add(new Who(FieldCommand.ALL, Tidepool.tr("battle.wheel.all")));
         for (Troop.Group s : BattleOrdersClient.groups().stream().map(FieldGroupsPayload.Row::sort).distinct().sorted().toList())
-            who.add(new Who(1 << s.ordinal(), Tidepool.tr("battle.group." + s.name().toLowerCase(Locale.ROOT)), String.valueOf(s.ordinal() + 1)));
-        who.add(new Who(0, Tidepool.tr("battle.wheel.plans"), ""));
+            who.add(new Who(1 << s.ordinal(), Tidepool.tr("battle.group." + s.name().toLowerCase(Locale.ROOT))));
+        who.add(new Who(0, Tidepool.tr("battle.wheel.plans")));
         for (int i = 0; i < who.size(); i++) if (who.get(i).bits == BattleOrdersClient.picked()) at = i;
     }
 
@@ -111,7 +113,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
         lastY = mouseY;
         if (first && stick) return;
         stick = false;
-        double dx = mouseX - width / 2.0, dy = mouseY - height / 2.0, far = Math.hypot(dx, dy);
+        double dx = Fine.from(mouseX - width / 2.0), dy = Fine.from(mouseY - height / 2.0), far = Math.hypot(dx, dy);
         order = -1;
         if (far >= SPLIT) order = WhistleRules.wedge(dx, dy, orders().size(), DEAD);
         else if (far >= DEAD) at = WhistleRules.wedge(dx, dy, who.size(), DEAD);
@@ -192,41 +194,42 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         point(mouseX, mouseY);
-        int cx = width / 2, cy = height / 2;
-        disc(g, cx, cy, DISC, DISC_INK);
-        for (int i = 0; i < who.size(); i++) {
-            double a = 2 * Math.PI * i / who.size();
-            int x = cx + (int) Math.round(Math.sin(a) * INNER), y = cy - (int) Math.round(Math.cos(a) * INNER);
-            boolean on = i == at || at < 0 && (who.get(i).bits & BattleOrdersClient.picked()) != 0 && who.get(i).bits != FieldCommand.ALL;
-            disc(g, x, y, 9, on ? Tidepool.GILT : 0xFF0B1A1E);
-            if (who.get(i).bits == 0) Tidepool.glyph(g, "wheel_posts", x - 8, y - 8);
-            else Tidepool.centred(g, font, who.get(i).mark, x, y - 4, on ? ON_INK : Tidepool.TEXT, false);
-        }
-        List<What> orders = orders();
-        for (int i = 0; i < orders.size(); i++) label(g, orders.get(i), 2 * Math.PI * i / orders.size(), cx, cy, i == order);
-        String name = at >= 0 ? who.get(at).name : Tidepool.tr("battle.wheel.picked");
-        Tidepool.centred(g, font, Tidepool.fit(font, name, 2 * INNER - 20), cx, cy - 4, Tidepool.GILT, true);
-        String hint = Tidepool.tr(plans() ? "battle.wheel.hint_plans" : "battle.wheel.hint");
-        int hy = Math.min(height - 12, cy + DISC + 22), hw = font.width(hint) / 2 + 4;
-        g.fill(cx - hw, hy - 3, cx + hw, hy + 10, 0xD0070D10);
-        Tidepool.centred(g, font, hint, cx, hy, Tidepool.TEXT, true);
-    }
-
-    private static void disc(GuiGraphics g, int x, int y, int r, int colour) {
-        for (int dy = -r; dy <= r; dy++) {
-            int half = (int) Math.round(Math.sqrt(r * r - dy * dy));
-            g.fill(x - half, y + dy, x + half, y + dy + 1, colour);
+        try (Fine f = Fine.open(g)) {
+            double cx = f.w / 2, cy = f.h / 2;
+            f.patch(cx, cy, 165, 118, 0x9C0E0806);
+            for (int i = 0; i < who.size(); i++) {
+                double a = 2 * Math.PI * i / who.size();
+                boolean on = i == at || at < 0 && (who.get(i).bits & BattleOrdersClient.picked()) != 0 && who.get(i).bits != FieldCommand.ALL;
+                mark(f, who.get(i).bits, cx + Math.sin(a) * INNER, cy - Math.cos(a) * INNER, on);
+            }
+            f.say(Component.literal(Tidepool.fit(font, at >= 0 ? who.get(at).name : Tidepool.tr("battle.wheel.picked"), 2 * INNER - 22)), cx, cy - 4, Fine.NEWS, 0.5);
+            List<What> orders = orders();
+            for (int i = 0; i < orders.size(); i++) if (i != order) words(f, orders.get(i), 2 * Math.PI * i / orders.size(), cx, cy, false);
+            if (order >= 0 && order < orders.size()) words(f, orders.get(order), 2 * Math.PI * order / orders.size(), cx, cy, true); // over its neighbours
+            f.say(Component.literal(Tidepool.tr(plans() ? "battle.wheel.hint_plans" : "battle.wheel.hint")), cx, Math.min(f.h - 28, cy + OUTER + 24), 0xD0BD96, 0.5);
         }
     }
 
-    /** An order's words on a plate: beside the ring at the sides, on it above and below. The plan being followed is marked. */
-    private void label(GuiGraphics g, What what, double a, int cx, int cy, boolean on) {
-        double sin = Math.sin(a), cos = Math.cos(a);
-        int x = cx + (int) Math.round(sin * OUTER), y = cy - (int) Math.round(cos * OUTER), w = font.width(what.name);
-        int lx = Math.max(4, Math.min(width - w - 4, Math.abs(sin) < 0.2 ? x - w / 2 : sin > 0 ? x - 10 : x + 10 - w));
-        g.fill(lx - 4, y - 7, lx + w + 4, y + 7, on ? Tidepool.GILT : LABEL);
+    /** Who can be told: everyone is your side's own face, a sort of troop its pennant, and the captains a plan. */
+    private static void mark(Fine f, int bits, double x, double y, boolean on) {
+        if (on) f.sprite("spot", x - 12.5, y - 12.5, 50, 52);
+        if (bits == 0) f.sprite("plans", x - 7.5, y - 6.5, 30, 28);
+        else if (bits != FieldCommand.ALL) f.sprite(BattleHud.pennant(true, Troop.Group.values()[Integer.numberOfTrailingZeros(bits)], GroupMood.STEADY), x - 4.75, y - 7.5, 19, 31);
+        else if (BattleHud.face() != null) f.medal(BattleHud.face(), x - Fine.MEDAL / 2.0 - 1, y - Fine.MEDAL / 2.0 - 1, false);
+    }
+
+    /** An order's words: beside the ring at the sides, on it above and below. The plan being followed is underlined. */
+    private void words(Fine f, What what, double a, double cx, double cy, boolean on) {
+        double sin = Math.sin(a), x = cx + sin * OUTER, y = cy - Math.cos(a) * OUTER;
+        int w = font.width(what.name);
+        double left = Math.clamp(Math.abs(sin) < 0.2 ? x - w / 2.0 : sin > 0 ? x - 10 : x + 10 - w, 8, Math.max(8, f.w - w - 8));
+        Component text = Component.literal(what.name);
+        if (on) {
+            f.chosen(text, left + w / 2.0, y - Fine.PLAQUE_H / 2.0);
+            return;
+        }
         boolean now = what.say == FieldCommand.Say.PLAN && what.plan == BattleOrdersClient.plan();
-        if (now && !on) g.renderOutline(lx - 5, y - 8, w + 10, 16, Tidepool.GILT);
-        g.drawString(font, what.name, lx, y - 4, on ? ON_INK : Tidepool.TEXT, false);
+        f.say(text, left, y - 4, now ? Fine.NEWS : 0xFFFAEA, 0);
+        if (now) f.rule(left, y + 6, w);
     }
 }

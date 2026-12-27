@@ -207,6 +207,41 @@ public final class Fine implements AutoCloseable {
         g.pose().popPose();
     }
 
+    /** A soft dark patch, deepest in its middle, for words over the world to stand on. */
+    public void patch(double x, double y, double wide, double high, int argb) {
+        var to = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        var pose = g.pose().last().pose();
+        int sides = 48, rings = 6, a = argb >>> 24;
+        for (int r = 0; r < rings; r++) {
+            double in = r / (double) rings, out = (r + 1) / (double) rings;
+            int c = fade(a, in) << 24 | argb & 0xFFFFFF, d = fade(a, out) << 24 | argb & 0xFFFFFF;
+            for (int i = 0; i < sides; i++) {
+                double p = -2 * Math.PI * i / sides, q = -2 * Math.PI * (i + 1) / sides;
+                double[][] at = {{in, p}, {out, p}, {out, q}, {in, q}};
+                for (int k = 0; k < 4; k++)
+                    to.addVertex(pose, (float) (x + Math.cos(at[k][1]) * at[k][0] * wide), (float) (y + Math.sin(at[k][1]) * at[k][0] * high), 0).setColor(k == 0 || k == 3 ? c : d);
+            }
+        }
+        g.flush();
+    }
+
+    /** Nearly even in the middle, and nothing at the edge. */
+    private static int fade(int alpha, double out) {
+        double k = 1 - out * out;
+        return (int) Math.round(alpha * k * k);
+    }
+
+    /** Dark words on the bone button's face, their middle at {@code x}. */
+    public void chosen(Component text, double x, double y) {
+        Font font = Tidepool.font();
+        int wide = font.width(text) + 14;
+        double left = Math.round(x - wide / 2.0);
+        plaque("hot", left, y, wide);
+        g.setColor(1, 1, 1, 1);
+        text(font, text, left + 7.5, y + 3, 0xFF33200F);
+        g.setColor(1, 1, 1, alpha);
+    }
+
     /** A row of small round pips, {@code lit} of {@code of} in a colour. Returns its width. */
     public double pips(int lit, int of, String colour, double x, double y) {
         for (int i = 0; i < of; i++) sprite("pip_" + (i < lit ? colour : OFF), x + i * 5, y, 8, 10);
