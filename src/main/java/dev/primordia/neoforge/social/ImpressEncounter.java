@@ -62,7 +62,12 @@ public final class ImpressEncounter {
     private long touchesUntil;
     private final Map<UUID, Long> snubbedUntil = new HashMap<>();
 
+    private long startedAt;
+
     public boolean active() { return player != null; }
+
+    /** When it began. */
+    public long startedAt() { return startedAt; }
 
     public boolean isWith(Player p) { return p.getUUID().equals(player); }
 
@@ -153,6 +158,9 @@ public final class ImpressEncounter {
             if (c.tickCount % 10 != 0) return;
             for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, c.getBoundingBox().inflate(SocialRules.RANGE))) {
                 if (!Social.inStance(p) || p.isSpectator() || p.distanceTo(c) > SocialRules.RANGE) continue;
+                // One at a time: whoever is befriending one, or helping with it, is left alone by the others.
+                if (Social.wooed(p).isPresent() || Social.restsFrom(p, now)) continue;
+                if (mayStart(c, p, now) && !chosen(c, p, now)) continue;
                 if (tryStart(c, p, now, c.tickCount % 100 == 0, false) != Opening.REFUSED) return;
             }
             return;
@@ -202,6 +210,31 @@ public final class ImpressEncounter {
             }
             nextWish(c, now);
         }
+    }
+
+    /** Whether it would take an interest in this player by itself, as far as can be told without asking it ({@link #tryStart}). */
+    private static boolean mayStart(CreatureEntity c, ServerPlayer p, long now) {
+        return !c.isTame() && c.genome().isPresent() && c.isAlive() && !c.impress().active() && !spokenTo(c) && !c.isBattling()
+                && !dev.primordia.neoforge.tribe.RivalCamps.unwonMember(c) && !dev.primordia.neoforge.civ.CityFolk.is(c)
+                && !(c.isKnockedOut() && c.outForOthers(p)) && !dev.primordia.neoforge.home.HomeFindWork.refusesImpress(p, c)
+                && (c.isKnockedOut() || c.impress().snubbedUntil.getOrDefault(p.getUUID(), 0L) <= now)
+                && (c.isKnockedOut() || Social.band(p, c) != dev.primordia.core.social.Reputation.Band.HOSTILE)
+                && !c.wasImpressedBy(p.getUUID()) && !(c.isApex() && (c.guards(p) || !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)));
+    }
+
+    /** Whether it is this one, of all that would, that takes an interest: the one the player looks at, or else the nearest. */
+    private static boolean chosen(CreatureEntity c, ServerPlayer p, long now) {
+        double mine = notice(c, p);
+        for (CreatureEntity o : c.level().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(SocialRules.RANGE), o -> o != c && o.distanceTo(p) <= SocialRules.RANGE)) {
+            double its = notice(o, p);
+            if ((its < mine || its == mine && o.getId() < c.getId()) && mayStart(o, p, now)) return false;
+        }
+        return true;
+    }
+
+    private static double notice(CreatureEntity c, ServerPlayer p) {
+        Vec3 to = c.getBoundingBox().getCenter().subtract(p.getEyePosition());
+        return SocialRules.notice(c.distanceTo(p), to.normalize().dot(p.getLookAngle()));
     }
 
     /** What came of a player's approach: an encounter started, the creature joined at once, or it turned them away. */
@@ -284,11 +317,16 @@ public final class ImpressEncounter {
             say(p, c.getName().getString() + " is busy with someone else.");
             return Opening.REFUSED;
         }
-        return tryStart(c, p, level.getGameTime(), true, true);
+        Opening o = tryStart(c, p, level.getGameTime(), true, true);
+        // You turned to this one yourself: the one before it is left in peace.
+        if (o == Opening.STARTED) for (CreatureEntity other : level.getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(SocialRules.RANGE * 2), x -> x != c && x.impress().isWith(p)))
+            other.impress().end(other);
+        return o;
     }
 
     private void start(CreatureEntity c, ServerPlayer p, long now) {
         player = p.getUUID();
+        startedAt = now;
         rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.speciesName());
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
@@ -480,6 +518,7 @@ public final class ImpressEncounter {
     private void succeed(CreatureEntity c, ServerPlayer p) {
         boolean out = c.isKnockedOut();
         end(c);
+        Social.rest(p.getUUID(), c.level().getGameTime() + SocialRules.NEXT_AFTER_WON);
         Social.impressed(p, c);
         c.befriendBy(p);
         if (c.isKnockedOut()) c.comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
@@ -488,7 +527,7 @@ public final class ImpressEncounter {
         Net.near(p, new BodyTalkPayload(p.getId(), BodyTalk.TOUCH.ordinal(), BodyTalk.TOUCH_TICKS));
         if (!out && !c.isApex()) {
             touches = p.getUUID();
-            touchesUntil = c.level().getGameTime() + BodyTalk.TOUCH_TICKS;
+            touchesUntil = c.level().getGameTime() + BodyTalk.TOUCH_TICKS + BACK_TICKS;
         }
         String land = c.level().getBiome(c.blockPosition()).unwrapKey().map(k -> k.location().toLanguageKey("biome")).orElse("");
         boolean yours = c.isTame() && c.isOwnedBy(p);
@@ -513,7 +552,14 @@ public final class ImpressEncounter {
         return p.getUUID().equals(namedBy) && c.isTame() && c.isOwnedBy(p) && c.level().getGameTime() < nameUntil;
     }
 
-    /** It comes up to whoever it has just come to trust, to touch heads. Server tick, for a tame one too. */
+    /** After the touch it steps back for at most this long, to this far from edge to edge: head against head you can't see it to name it. */
+    private static final int BACK_TICKS = 40;
+    private static final double BACK_TO = 2;
+
+    /** Whether it is still at that. */
+    boolean touching(CreatureEntity c) { return touches != null && c.level().getGameTime() <= touchesUntil && c.getTarget() == null; }
+
+    /** It comes up to whoever it has just come to trust, touches heads and steps back ({@link TouchGoal}). */
     public void touch(CreatureEntity c) {
         if (touches == null) return;
         Player p = c.level().getPlayerByUUID(touches);
@@ -523,13 +569,22 @@ public final class ImpressEncounter {
             return;
         }
         c.getLookControl().setLookAt(p);
-        if (c.distanceTo(p) - (c.getBbWidth() + p.getBbWidth()) / 2 > 0.35) c.getMoveControl().setWantedPosition(p.getX(), p.getY(), p.getZ(), 0.8);
+        double gap = c.distanceTo(p) - (c.getBbWidth() + p.getBbWidth()) / 2;
+        if (c.level().getGameTime() >= touchesUntil - BACK_TICKS) {
+            if (c.talk() == BodyTalk.TOUCH) c.talk(BodyTalk.NONE, 0);
+            c.getNavigation().stop();
+            if (gap < BACK_TO) c.getMoveControl().strafe(-0.6f, 0); // facing you all the while
+            else touches = null;
+            return;
+        }
+        if (gap > 0.35) c.getMoveControl().setWantedPosition(p.getX(), p.getY(), p.getZ(), 0.8);
         else c.getNavigation().stop();
     }
 
     /** Ends the encounter (also when the creature is attacked). */
     public void end(CreatureEntity c) {
         boolean was = active();
+        if (was) Social.rest(player, c.level().getGameTime() + SocialRules.NEXT_AFTER_LOST);
         player = null;
         wish = null;
         watching = shy = stepping = hurt = false;
