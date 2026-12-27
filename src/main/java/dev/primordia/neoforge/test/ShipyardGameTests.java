@@ -910,8 +910,11 @@ public final class ShipyardGameTests {
         helper.succeed();
     }
 
-    /** A ship that comes down on a small deck over lower ground: its ramp opens once, stays open, lies on that ground and holds a player. */
-    @GameTest(template = "floor", batch = "shipyard_ramp", timeoutTicks = 200, skyAccess = true)
+    /**
+     * A ship that comes down on a small deck over lower ground stands dead still, with nobody aboard, with its pilot aboard and
+     * after they got off. Its ramp opens once, stays open, lies on that ground and holds a player.
+     */
+    @GameTest(template = "floor", batch = "shipyard_ramp", timeoutTicks = 300, skyAccess = true)
     public static void aLandedShipsRampOpensOnceAndHoldsAPlayer(GameTestHelper helper) {
         Yard y = new Yard(helper);
         // Clear of the town: a deck five blocks wide, a block over the ground round it, which has a slab here and there.
@@ -932,19 +935,36 @@ public final class ShipyardGameTests {
         y.ship.setOnGround(false);
         int[] ticks = {0, 0};
         float[] was = {-1};
+        net.minecraft.world.phys.Vec3[] stood = {null};
         helper.onEachTick(() -> {
             if (ticks[0] < 0) return;
             try {
-                if (++ticks[0] > 150) helper.fail("Its ramp never opened: " + y.ship.ramp(1) + ", " + y.ship.position().subtract(deck.getCenter()));
+                if (++ticks[0] > 260) helper.fail("Its ramp never opened: " + y.ship.ramp(1) + ", " + y.ship.position().subtract(deck.getCenter()));
                 if (was[0] < 0) {
                     // It is shut on the way down, and starts to open as the ship lands.
-                    if (y.ship.landed() && y.ship.getY() < deck.getY() + 1.01) was[0] = 1;
+                    if (y.ship.landed() && y.ship.getY() < deck.getY() + 1.01) {
+                        was[0] = 1;
+                        stood[0] = y.ship.position();
+                    }
                     return;
                 }
                 float now = y.ship.ramp(1);
                 helper.assertTrue(y.ship.onGround() && y.ship.landed() && now <= was[0], "It stands, and its ramp only opens: " + was[0] + " to " + now);
                 was[0] = now;
-                if (now > 0 || ++ticks[1] < 40) return; // and then stays open
+                helper.assertTrue(y.ship.position().equals(stood[0]) && y.ship.getYRot() == 0, "It stands still: " + y.ship.position().subtract(stood[0]) + ", turned " + y.ship.getYRot());
+                if (now > 0) return;
+                int t = ++ticks[1]; // and then it stays open
+                if (t == 40) {
+                    helper.assertTrue(y.p.startRiding(y.ship, true) && y.ship.getControllingPassenger() == y.p, "Its pilot gets in");
+                    y.p.connection.resetPosition();
+                }
+                if (t >= 40 && t < 80) {
+                    // As their game does: every tick it says where the ship is.
+                    y.p.connection.tick();
+                    fly(y, 0);
+                }
+                if (t == 80) y.p.stopRiding();
+                if (t < 110) return;
                 var ramps = y.ship.model().ramps();
                 var lies = y.ship.lies();
                 helper.assertTrue(!ramps.isEmpty() && lies.size() == ramps.size(), "It has a ramp, and it lies somewhere");

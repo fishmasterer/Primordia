@@ -1728,8 +1728,10 @@ public class ShipEntity extends LivingEntity implements Decked {
         Entity eye = getControllingPassenger();
         anim.tell(ShipAnim.On.AIM, eye == null ? 0 : net.minecraft.util.Mth.wrapDegrees(eye.getYHeadRot() - getYRot()) / 180.0);
         anim.tell(ShipAnim.On.TILT, eye == null ? 0 : (eye.getXRot() + nose) / 90.0);
-        if (onGround() && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
-        down = onGround();
+        // It sinks on its legs once for each landing, and not for one that comes into view parked.
+        boolean stands = onGround() || landed();
+        if (stands && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
+        down = stands;
         sideWas = g[0];
         upWas = g[1];
         alongWas = g[2];
@@ -1739,7 +1741,7 @@ public class ShipEntity extends LivingEntity implements Decked {
     /** Raises the nose in a climb and leans into a turn, each a little at a time. Near the ground it levels itself. */
     private void tip() {
         double up = getY() - yo, along = Math.hypot(getX() - xo, getZ() - zo);
-        boolean flies = !onGround() && docked() == 0;
+        boolean flies = !onGround() && !landed() && docked() == 0;
         noseWas = nose;
         bankWas = bank;
         double[] n = SteerRules.roll(nose, noseMoves, flies ? Math.toDegrees(Math.atan2(up, Math.max(0.15, along))) * (high ? 0.4 : 0.12) : 0);
