@@ -159,6 +159,11 @@ public final class BurstPanels {
         return -1;
     }
 
+    /** One of the panels that are burst in a plot, if any is: always the same one while it is. */
+    static Optional<BlockPos> first(int plot) {
+        return burst.get().getOrDefault(plot, Map.of()).values().stream().findFirst();
+    }
+
     /** Where the panel of a system stands burst in a plot, for tests. */
     public static Optional<BlockPos> forTestsAt(MinecraftServer server, int plot, PowerSystem sys) {
         look(server, plot);

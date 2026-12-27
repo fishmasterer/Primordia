@@ -625,6 +625,11 @@ public final class Voids {
             return corsair() || p != null && EmpireFleets.fights(this, p);
         }
 
+        /** Whether it is after this very ship: it hunts its pilot, or goes for it as a ship under escort. */
+        boolean hunts(ShipEntity ship, ServerPlayer pilot) {
+            return pilot.getUUID().equals(prey) || ship.getUUID().equals(quarry);
+        }
+
         /** Once a second for an empire's ship: the nearest ship it has a quarrel with, a pilot's or one of their fleet. */
         private void acquire(ServerLevel sl) {
             prey = null;
@@ -929,10 +934,10 @@ public final class Voids {
 
         /** An AI ship mends a knocked pip only once it has been quiet a while (4.2). */
         @Override
-        void mendKnocks(boolean engineRoom, boolean station) {
+        void mendKnocks(boolean engineRoom, boolean station, int crew) {
             if (adrift()) delayKnocks(20); // adrift, nothing mends until its time is up
             else if (tickCount - lastHit < dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) delayKnocks(20);
-            else super.mendKnocks(engineRoom, station);
+            else super.mendKnocks(engineRoom, station, crew);
         }
 
         /** Its mind: a stance every two seconds, pips to what the stance wants, a raised shield that refills, a run. */
@@ -1173,7 +1178,8 @@ public final class Voids {
         }
         var firsts = PlanetLife.firsts(pilot, here.get().getKey());
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
-                ship.getBoundingBox().inflate(VoidRules.SCANNER_RANGE * ship.powered().range()), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
+                ship.getBoundingBox().inflate(VoidRules.SCANNER_RANGE * ship.powered().range()
+                        * dev.primordia.core.voyage.ship.CrewWork.sees(Berths.pips(ship, dev.primordia.core.voyage.ship.CrewWork.Job.LOOKOUT))), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
             String species = c.genome().get().id().toString();
             if (firsts.contains(SurveyRules.SPECIES + species) || PlanetLife.isApex(c)) continue;
             if (!PlanetLife.species(level, here.get().getValue()).stream().anyMatch(g -> g.id().toString().equals(species))) continue;

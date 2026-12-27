@@ -45,7 +45,7 @@ public final class LookCard {
     static final long REFRESH_MS = 1000, ASK_GAP_MS = 250;
     @org.jetbrains.annotations.Nullable private static dev.primordia.neoforge.network.LookInfoPayload info;
     private static int askedFor = -1;
-    private static long askedAt = Long.MIN_VALUE;
+    private static long askedAt = Long.MIN_VALUE / 2; // half, or the time since then overflows and nothing is ever asked
 
     /** The server's answer about a creature: kept while the card shows that creature. */
     public static void info(dev.primordia.neoforge.network.LookInfoPayload msg) {
@@ -103,7 +103,8 @@ public final class LookCard {
             if (!c.givenName().isEmpty()) lines.add(Component.literal(c.speciesName()).withStyle(st -> st.withColor(Tidepool.SAND & 0xFFFFFF)));
             fightLines(c, known, lines);
             // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
-            if (known != null || !c.isTame() || c.isOwnedBy(mc.player) || c.belonging() != dev.primordia.core.tribe.Belonging.NONE)
+            // Nothing in a ship's rooms is told to be wild before the server has said it is no shipmate.
+            if (known != null || !c.isTame() && !dev.primordia.neoforge.voyage.Interiors.is(mc.level) || c.isOwnedBy(mc.player) || c.belonging() != dev.primordia.core.tribe.Belonging.NONE)
                 lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
             else if (known != null && known.rival().isEmpty() && !known.role().isEmpty()) lines.add(doing(roleName(known.role()), known));
@@ -173,6 +174,9 @@ public final class LookCard {
             // A rival city's folk: "Fenreach · Market keeper · friendly" (playtest 19 Dec: they read "Wild").
             line = Component.translatable("primordia.look." + known.rival(), known.owner(),
                     Component.translatable("primordia.look.city_role." + (known.role().isEmpty() ? "citizen" : known.role())));
+        } else if (known != null && known.rival().equals("crew")) {
+            // One that crews a ship: "Sky's shipmate · Cook".
+            line = Component.translatable("primordia.look.crew", known.owner(), Component.translatable("primordia.ui.voyage.mates.job." + known.role()));
         } else if (known != null && !known.rival().isEmpty()) line = Component.translatable("primordia.look.rival." + known.rival());
         // Your own tribe's kin say so too, not "Your companion" (playtest, 22 Dec 2026: "own tribe kin don't have labels").
         else if (known != null && !known.tribe().isEmpty()) line = Component.translatable(c.isTame() && c.isOwnedBy(mc.player) ? "primordia.look.kin_yours" : "primordia.look.kin");
@@ -270,7 +274,7 @@ public final class LookCard {
         }
 
         static Style of(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
-            if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_"))) return TRIBE;
+            if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_") || known.rival().equals("crew"))) return TRIBE;
             if (known == null && c.belonging() != dev.primordia.core.tribe.Belonging.NONE) return TRIBE;
             if (c.isTame()) return c.isOwnedBy(mc.player) ? YOURS : OWNED;
             return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;

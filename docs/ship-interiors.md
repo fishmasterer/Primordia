@@ -120,8 +120,8 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 
 | Room | Cap | Opens | Pieces | What it does |
 | --- | --- | --- | --- | --- |
-| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for crew. The Ship's Nest says the ship's name and where it is; it becomes the ship's home with crew later |
-| Bunk room | 2 | the pad | two bunks | 2 bunks for crew each |
+| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for shipmates. The Ship's Nest opens their screen ("Shipmates", below) |
+| Bunk room | 2 | the pad | two bunks | 2 bunks for shipmates each |
 | Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation |
 | Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
 | Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
@@ -137,7 +137,45 @@ Galley, a Bunk room and a Workshop in that order, each put where it can be walke
 | --- | --- | --- |
 | No ship interior: the ship is one object with an inventory | rooms that each serve one of Spore's loops | a room informs, carries, mends or seats; it never acts at a distance, and never does a loop for the player |
 | Nothing mends a ship in flight but a Repair pack (`cSPEnergyRepairToolStrategy`) | the Workshop mends 1% for an iron ingot every 3 seconds, only after 30 seconds unhit, never past 60% and never a crippled ship | a slow patch after a scrape; a dock is still the only way back from a beating |
-| No food aboard | the Galley's 20% | a small comfort for living aboard; the crew's meals come with the Ship's Nest |
+| No food aboard | the Galley's 20% | a small comfort for living aboard; shipmates eat from the Larder |
+
+### Shipmates
+
+Two to six of a player's own creatures crew the ship (`CrewWork`, pure; `Berths`; `AboardBodies`): one to a bunk, up to 2, 4 or 6 by the
+ship's class. Use the Ship's Nest in the Quarters to bring one aboard, change its job or send it home (`ShipmatesScreen`). They never fly,
+trade or explore, and a player at a station always takes the place of the creature there.
+
+**How it is saved.** One that comes aboard goes into its owner's storage (`CreatureStorage`) as at any Nest and stays there. The ship keeps
+only a note (`RoomStore.Berth`): which creature, whose, its job and the day it last ate. A note counts only while that creature is in that
+storage. So a ship can't lose, hurt or double one, and an old save has no notes and nobody aboard.
+
+| Job | Skill it takes | Where | What it does with one, two and three pips |
+| --- | --- | --- | --- |
+| Engineer | Builder | Engine Board, else the Engine Console or the reactor | what is knocked out mends 1.5, 2 and 2.5 times as fast; a player at the engine station does better and takes its place |
+| Gunner | the better of Guard and Hunter | Gunner's Desk, else the Dashboard | with a pilot, no player at the guns and nothing marked, the turrets fire back at whoever is after the ship or its pilot, waiting 2, 1.5 and 1.25 times as long between volleys as a player's. It never fires first |
+| Loader | Hauler | Ship Hold | 1, 2 and 4 stacks a second of what a player with the Hold right throws down within 6 blocks of the landed ship go into the hold |
+| Cook | Gatherer | Stove; needs a Galley | keeps 16 plain meals in the Larder from the hold, if its owner has the Hold right, and food eaten aboard fills 5, 10 and 15% more |
+| Lookout | Scout | Chart Table, else the Dashboard | the scanner reads 1.15, 1.3 and 1.5 times as far, and a hostile ship within 96, 128 and 160 blocks is called out once |
+| Medic | Healer | Medic's Station; needs a Sick bay | the Sick bay mends 1.25, 1.5 and 1.75 health at a time |
+
+One creature has each job. A creature is as good at it as at the same work at a Nest, long service there included (`docs/nest.md`).
+Each eats one plain meal from the Larder on a day someone is aboard. A hungry one works as if it had one pip, and nothing worse.
+
+**What walks the rooms** is a likeness, there only while a player is inside. It is never saved, can't be hurt, led, pushed or carried, and Use
+says who it is. In the morning they stand at the stove, by day at their stations, in the evening by a bench, a table or a window, at night by
+their bunks. For 20 seconds after the ship is hit they run to their stations, and the engineer to a burst panel. `CrewPaths` finds
+the way over decks, stairs and ladders, round what players have put there, and nobody stops right before the bay door.
+
+| What happens | The shipmates |
+| --- | --- |
+| the ship is crippled, towed, swapped into the hangar | their notes wait with the ship; they are in storage |
+| it is scrapped | the notes go with it; they don't keep it from being scrapped |
+| a refit leaves fewer bunks, or no Galley or Sick bay | the last to come go home; whoever had that room's job is off duty |
+| one is taken out of storage at a Nest, let go, or brought aboard another ship | it is off this ship |
+| the right to bring creatures aboard is taken back, or its owner leaves the team | it goes home |
+| nobody is aboard | nothing is eaten and nobody works |
+
+`ShipmateGameTests` checks these, and `ShipyardTests.shipmates` walks every starter ship.
 
 ### Who may furnish, and storage aboard
 

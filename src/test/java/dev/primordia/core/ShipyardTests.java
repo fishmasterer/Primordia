@@ -17,6 +17,8 @@ import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.Moves;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Combat;
+import dev.primordia.core.voyage.ship.CrewPaths;
+import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
@@ -108,6 +110,7 @@ public final class ShipyardTests {
             records();
             rooms();
             furniture();
+            shipmates();
             doorStates();
             doorways();
             livingRooms();
@@ -1831,6 +1834,59 @@ public final class ShipyardTests {
 
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
     /** Where furniture goes in a refit: every place in a room is the same place again, however the room is turned. */
+    static void shipmates() {
+        check("two, four and six by class, one to a bunk", CrewWork.places(ShipClass.A, 2) == 2 && CrewWork.places(ShipClass.A, 6) == 2 && CrewWork.places(ShipClass.B, 6) == 4
+                && CrewWork.places(ShipClass.C, 6) == 6 && CrewWork.places(ShipClass.C, 2) == 2 && CrewWork.places(ShipClass.C, 0) == 0);
+        check("jobs by what the ship has", CrewWork.open(List.of(), 0).equals(List.of(CrewWork.Job.ENGINEER, CrewWork.Job.LOADER, CrewWork.Job.LOOKOUT))
+                && CrewWork.open(List.of(RoomKind.GALLEY, RoomKind.SICK_BAY), 1).size() == CrewWork.Job.values().length);
+        java.util.Map<String, dev.primordia.core.nest.NestRoles.Rating> r = new java.util.HashMap<>();
+        for (String role : dev.primordia.core.nest.NestRoles.ALL) r.put(role, new dev.primordia.core.nest.NestRoles.Rating(role, 0.6, 1));
+        r.put(dev.primordia.core.sim.Roles.HUNTER, new dev.primordia.core.nest.NestRoles.Rating(dev.primordia.core.sim.Roles.HUNTER, 1, 3));
+        r.put(dev.primordia.core.sim.Roles.BUILDER, new dev.primordia.core.nest.NestRoles.Rating(dev.primordia.core.sim.Roles.BUILDER, 1, 0));
+        List<CrewWork.Job> all = List.of(CrewWork.Job.values());
+        check("the better of a guard and a hunter is the gunner's", CrewWork.pips(CrewWork.Job.GUNNER, r) == 3 && CrewWork.best(all, r).orElseThrow() == CrewWork.Job.GUNNER);
+        check("what its body can't do is never offered", CrewWork.pips(CrewWork.Job.ENGINEER, r) == 0 && CrewWork.next(java.util.Optional.empty(), all, List.of(), r).orElseThrow() == CrewWork.Job.GUNNER);
+        List<java.util.Optional<CrewWork.Job>> round = new java.util.ArrayList<>();
+        java.util.Optional<CrewWork.Job> at = java.util.Optional.empty();
+        for (int i = 0; i < 6; i++) round.add(at = CrewWork.next(at, all, List.of(CrewWork.Job.COOK), r));
+        check("the button goes round the free jobs and off duty", round.equals(List.of(java.util.Optional.of(CrewWork.Job.GUNNER), java.util.Optional.of(CrewWork.Job.LOADER), java.util.Optional.of(CrewWork.Job.LOOKOUT),
+                java.util.Optional.of(CrewWork.Job.MEDIC), java.util.Optional.empty(), java.util.Optional.of(CrewWork.Job.GUNNER))));
+        check("hungry is one pip, never none", CrewWork.works(3, false) == 1 && CrewWork.works(3, true) == 3 && CrewWork.works(0, false) == 0);
+        boolean more = true, none = CrewWork.mends(0) == 0 && CrewWork.volley(0) == 1 && CrewWork.carries(0) == 0 && CrewWork.fills(0) == 0 && CrewWork.sees(0) == 1 && CrewWork.calls(0) == 0 && CrewWork.heals(0) == 1;
+        for (int p = 1; p < 3; p++) more &= CrewWork.mends(p + 1) > CrewWork.mends(p) && CrewWork.volley(p + 1) < CrewWork.volley(p) && CrewWork.carries(p + 1) > CrewWork.carries(p)
+                && CrewWork.fills(p + 1) > CrewWork.fills(p) && CrewWork.sees(p + 1) > CrewWork.sees(p) && CrewWork.calls(p + 1) > CrewWork.calls(p) && CrewWork.heals(p + 1) > CrewWork.heals(p);
+        check("nobody changes nothing, and every pip helps", none && more);
+        check("a player at the guns or the engines does better than any creature", CrewWork.volley(3) > 1 && CrewWork.mends(3) < Combat.STATION_MENDS * 20 - 20);
+        check("the day aboard", CrewWork.hour(0) == CrewWork.Hour.EAT && CrewWork.hour(6000) == CrewWork.Hour.WORK && CrewWork.hour(12500) == CrewWork.Hour.REST && CrewWork.hour(18000) == CrewWork.Hour.SLEEP
+                && CrewWork.hour(23900) == CrewWork.Hour.EAT && CrewWork.hour(24000L * 7 + 6000) == CrewWork.Hour.WORK);
+        // Everywhere a player can stand in a ship, a shipmate can walk to: every job, bunk and stove of every starter with rooms to live in.
+        for (Hull h : Hull.values()) {
+            ShipLayout l = ShipLayout.starter(h);
+            for (String room : List.of("quarters", "dome_galley", "sick_bay", "iron_engine_room", "chart_room", "gunnery")) l = withRoom(l, room);
+            Rooms.Shell shell = Rooms.of(l);
+            if (shell.entry() == null) continue;
+            Rooms.Spot door = new Rooms.Spot((int) Math.floor(shell.entry().x()), (int) Math.floor(shell.entry().y()), (int) Math.floor(shell.entry().z()));
+            var reach = CrewPaths.from(shell, door, s -> true);
+            List<String> far = new java.util.ArrayList<>();
+            for (Rooms.Piece p : List.of(Rooms.Piece.HELM, Rooms.Piece.CONSOLE, Rooms.Piece.BAY, Rooms.Piece.STOVE, Rooms.Piece.BUNK, Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD, Rooms.Piece.CHART_TABLE, Rooms.Piece.GUN_DESK, Rooms.Piece.NEST))
+                for (Rooms.Spot s : shell.all(p)) {
+                    var by = CrewPaths.beside(shell, reach.keySet(), s, List.of());
+                    if (by.isEmpty() || Math.abs(by.get().x() - s.x()) + Math.abs(by.get().z() - s.z()) > 3 || Math.abs(by.get().y() - s.y()) > 3) far.add(p + " " + s + " from " + by);
+                }
+            check("a shipmate gets to every station of a " + h + ": " + far, far.isEmpty() && reach.size() > 20);
+            boolean steps = true;
+            for (Rooms.Spot s : reach.keySet()) {
+                Rooms.Spot was = door;
+                for (Rooms.Spot n : CrewPaths.way(reach, s)) {
+                    steps &= Math.abs(n.x() - was.x()) + Math.abs(n.z() - was.z()) <= 1 && Math.abs(n.y() - was.y()) <= 1 && CrewPaths.stands(shell, n, x -> true);
+                    was = n;
+                }
+                steps &= was.equals(s);
+            }
+            check("one step at a time, never through a wall, in a " + h, steps);
+        }
+    }
+
     static void furniture() {
         for (int turn = 0; turn < 4; turn++) for (boolean flip : new boolean[]{false, true}) {
             Placed p = new Placed("galley", 3, 1, 5, turn, flip), q = new Placed("dome_galley", 3, 1, 5, turn, flip);

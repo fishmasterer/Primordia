@@ -1,0 +1,342 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.CrewRights;
+import dev.primordia.core.voyage.ship.CrewWork.Job;
+import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipClass;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.nest.CreatureStorage;
+import dev.primordia.neoforge.voyage.AboardBodies;
+import dev.primordia.neoforge.voyage.Berths;
+import dev.primordia.neoforge.voyage.Hangars;
+import dev.primordia.neoforge.voyage.Interiors;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.SickBays;
+import dev.primordia.neoforge.voyage.Turrets;
+import dev.primordia.neoforge.voyage.Voyage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Creatures that crew a ship ({@code docs/ship-interiors.md}, "Shipmates"): never lost, never two of one, and what each job does. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public class ShipmateGameTests {
+    private ShipmateGameTests() {}
+
+    /** Practised at everything, so that a creature can have any job. */
+    private static final Map<String, Integer> DAYS = Map.of(Roles.GUARD, 40, Roles.GATHERER, 40, Roles.BUILDER, 40, JobCatalogue.HAULER, 40, JobCatalogue.SCOUT, 40, JobCatalogue.HEALER, 40);
+
+    /** A creature of a player's, packed into their storage. */
+    private static UUID stored(GameTestHelper helper, ServerPlayer p, String name) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        c.setGenome(NestWorkGameTests.worker(p.getUUID()));
+        c.tame(p);
+        c.setNoAi(true);
+        c.setGivenName(name);
+        c.work.setDays(DAYS);
+        UUID id = c.getUUID();
+        helper.assertTrue(CreatureStorage.store(p, c, true), name + " goes to storage");
+        return id;
+    }
+
+    static ShipLayout with(ShipLayout d, String module, Rooms.Piece piece) {
+        int had = Rooms.of(d).all(piece).size();
+        for (int y = 0; y < ShipClass.C.high; y++) for (int z = 0; z < ShipClass.C.length; z++) for (int x = 0; x < ShipClass.C.wide; x++) {
+            if (d.at(x, y, z).isPresent()) continue;
+            ShipLayout more = d.place(new ShipLayout.Placed(module, x, y, z));
+            if (more.modules().size() > d.modules().size() && Rooms.of(more).all(piece).size() > had) return more;
+        }
+        throw new IllegalStateException("Nowhere for a " + module);
+    }
+
+    private static ShipLayout home() {
+        return with(with(ShipLayout.starter(Hull.DART), "quarters", Rooms.Piece.NEST), "galley", Rooms.Piece.STOVE);
+    }
+
+    private static int plot(ServerPlayer p) {
+        return Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().plot();
+    }
+
+    private static boolean has(ServerPlayer p, UUID id) {
+        return CreatureStorage.get(p.server).of(p.getUUID()).stream().filter(t -> t.getUUID("UUID").equals(id)).count() == 1;
+    }
+
+    private static List<UUID> crew(ServerPlayer p, int plot) {
+        Berths.forTestsForget(plot);
+        return Berths.mates(p.server, plot).stream().map(Berths.Mate::id).toList();
+    }
+
+    /** They come aboard from storage and stay there all the while; saved with the ship; and every way out of the ship leaves the creature where it was, once. */
+    @GameTest(template = "floor", batch = "shipmates_safe", timeoutTicks = 200, skyAccess = true)
+    public static void aShipmateIsNeverLostWithItsShip(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p, guest = TestPlayers.mock(helper);
+        try {
+            y.ship.discard();
+            ShipLayout home = home();
+            ShipEntity s = ShipTools.forTestsShip(p, y.level, y.pad.above(), home.withName("Tern"));
+            s.setNoGravity(true);
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = plot(p);
+            UUID pip = stored(helper, p, "Pip"), moss = stored(helper, p, "Moss"), third = stored(helper, p, "Fern");
+            helper.assertTrue(Berths.forTestsAdd(p, pip).isEmpty() && Berths.forTestsAdd(p, moss).isEmpty(), "Two come aboard");
+            helper.assertTrue(Berths.forTestsAdd(p, third).filter("voyage.mate.full"::equals).isPresent(), "A small ship takes two");
+            helper.assertTrue(Berths.forTestsAdd(p, pip).isPresent() && Berths.forTestsAdd(p, UUID.randomUUID()).isPresent(), "Nobody twice, and nobody who isn't theirs");
+            helper.assertTrue(has(p, pip) && has(p, moss) && CreatureStorage.get(p.server).size(p.getUUID()) == 3, "They are still in storage, once");
+            var jobs = Berths.mates(p.server, plot).stream().map(Berths.Mate::job).toList();
+            helper.assertTrue(jobs.get(0).isPresent() && jobs.get(1).isPresent() && !jobs.get(0).equals(jobs.get(1)), "Each has a job of its own: " + jobs);
+
+            // Saved with the ship.
+            Voyage.Data again = Voyage.forTestsReload(p.server);
+            helper.assertTrue(again.rooms(plot).berths().size() == 2 && again.rooms(plot).berths().equals(Voyage.Data.get(p.server).rooms(plot).berths()), "Saved: " + again.rooms(plot).berths());
+
+            // What walks the rooms is a likeness: one of each, never saved, and nothing hurts it.
+            helper.assertTrue(AboardBodies.forTestsIn(plot).size() == 2, "Two likenesses");
+            for (CreatureEntity b : AboardBodies.forTestsIn(plot)) {
+                helper.assertTrue(!b.shouldBeSaved() && !b.getUUID().equals(pip) && !b.getUUID().equals(moss) && !b.isTame(), "A likeness, never saved");
+                helper.assertTrue(!b.hurt(b.damageSources().playerAttack(p), 100) && !b.canBeLeashed() && !b.isPushable(), "Nothing hurts, leads or pushes it");
+                Interiors.forTestsSecond(p);
+                p.teleportTo((ServerLevel) p.level(), b.getX(), b.getY(), b.getZ(), 0, 0);
+                var known = dev.primordia.neoforge.network.LookQueryPayload.answer(p, b.getId()).orElseThrow();
+                helper.assertTrue(known.rival().equals("crew") && !known.role().isEmpty(), "The look card says who it is: " + known);
+                helper.assertTrue(b.mobInteract(p, InteractionHand.MAIN_HAND).consumesAction() && b.isAlive() && !b.isTame(), "Use only says hello");
+            }
+            Berths.forTestsSecond(p.server, plot);
+            helper.assertTrue(AboardBodies.forTestsIn(plot).size() == 2, "And there are never more");
+
+            // Others: theirs come aboard only while they may, and nobody else sends mine home.
+            Hangars.setCrew(p, CrewRights.MINE.withCrew(CrewRights.Access.NAMED).with(guest.getUUID(), "guest"));
+            helper.assertTrue(Berths.forTestsHome(p, moss).isEmpty() && crew(p, plot).equals(List.of(pip)) && has(p, moss), "Moss goes home to storage");
+            UUID theirs = stored(helper, guest, "Bracken");
+            Vec3 at = p.position();
+            guest.teleportTo((ServerLevel) p.level(), at.x, at.y, at.z, 0, 0);
+            helper.assertTrue(Berths.forTestsAdd(guest, theirs).isEmpty() && crew(p, plot).size() == 2, "A named guest's creature comes aboard");
+            helper.assertTrue(Berths.forTestsHome(guest, pip).isPresent(), "A guest doesn't send the owner's home");
+            Hangars.setCrew(p, CrewRights.MINE);
+            helper.assertTrue(crew(p, plot).equals(List.of(pip)) && has(guest, theirs), "The right taken back, theirs is home, and still theirs");
+
+            // Taken out of storage at a Nest, it is off the ship.
+            helper.assertTrue(Berths.forTestsAdd(p, moss).isEmpty(), "Moss again");
+            CreatureEntity out = CreatureStorage.release(p, moss, y.level, y.pad);
+            helper.assertTrue(out != null && crew(p, plot).equals(List.of(pip)), "One let out of storage no longer crews the ship");
+            out.discard();
+
+            // Fewer bunks: the last to come go home.
+            helper.assertTrue(Berths.forTestsAdd(p, third).isEmpty() && crew(p, plot).size() == 2, "Fern comes");
+            Voyage.Data d = Voyage.Data.get(p.server);
+            ShipLayout bare = ShipLayout.starter(Hull.DART).withName("Tern");
+            d.putShip(d.ship(p.getUUID()).orElseThrow().withDesign(bare));
+            helper.assertTrue(crew(p, plot).isEmpty() && has(p, pip) && has(p, third), "A ship without bunks has nobody, and both are in storage");
+            d.putShip(d.ship(p.getUUID()).orElseThrow().withDesign(home.withName("Tern")));
+            helper.assertTrue(Berths.forTestsAdd(p, pip).isEmpty(), "Pip comes back");
+
+            // Crippled, it is all as it was; empty of players nobody walks there, and it can be scrapped.
+            s.hurt(y.level.damageSources().generic(), 10000);
+            helper.assertTrue(s.crippled() && crew(p, plot).equals(List.of(pip)) && has(p, pip), "A crippled ship keeps its crew");
+            guest.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 6.5, 0, 0);
+            Interiors.leave(p, true);
+            helper.assertTrue(Interiors.forTestsLeftInside(p.server, plot).isEmpty(), "Shipmates don't keep a ship from being scrapped: " + Interiors.forTestsLeftInside(p.server, plot));
+            Berths.forTestsSecond(p.server, plot);
+            helper.assertTrue(AboardBodies.forTestsIn(plot).isEmpty(), "Nobody walks an empty ship");
+            helper.assertTrue(has(p, pip) && has(p, third) && CreatureStorage.get(p.server).size(p.getUUID()) == 2, "Everyone is in storage, once");
+            s.discard();
+        } finally {
+            guest.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 6.5, 0, 0);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Meals from the Larder, which the cook fills; the medic, the engineer and the loader; and a player at a station takes the creature's place. */
+    @GameTest(template = "floor", batch = "shipmates_work", timeoutTicks = 200, skyAccess = true)
+    public static void shipmatesDoTheirJobs(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        List<ItemEntity> thrown = new ArrayList<>();
+        try {
+            y.ship.discard();
+            ShipEntity s = ShipTools.forTestsShip(p, y.level, y.pad.above(), with(home(), "sick_bay", Rooms.Piece.MEDIC).withName("Tern"));
+            s.setNoGravity(true);
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = plot(p);
+            UUID pip = stored(helper, p, "Pip"), moss = stored(helper, p, "Moss");
+            helper.assertTrue(Berths.forTestsAdd(p, pip).isEmpty() && Berths.forTestsAdd(p, moss).isEmpty(), "Two aboard");
+            Berths.forTestsJob(p.server, plot, pip, "cook");
+            Berths.forTestsJob(p.server, plot, moss, "medic");
+            int cook = Berths.pips(s, Job.COOK), medic = Berths.pips(s, Job.MEDIC);
+            helper.assertTrue(cook > 1 && medic > 1 && Berths.pips(s, Job.LOADER) == 0, "Practised hands: " + cook + ", " + medic);
+            Berths.forTestsJob(p.server, plot, moss, "cook");
+            helper.assertTrue(Berths.mates(p.server, plot).get(1).job().isEmpty() && Berths.pips(s, Job.COOK) == cook, "One cook");
+            Berths.forTestsJob(p.server, plot, moss, "medic");
+
+            // A new day with nothing to eat: each works as the least would, and nothing worse. Then the cook brings food from the hold.
+            Berths.forTestsHungry(p.server, plot);
+            helper.assertTrue(Berths.pips(s, Job.COOK) == 1 && Berths.pips(s, Job.MEDIC) == 1, "Hungry, but at work");
+            s.bay().setItem(0, new ItemStack(Items.GOLDEN_APPLE, 5));
+            s.bay().setItem(1, new ItemStack(Items.BREAD, 40));
+            Berths.forTestsSecond(p.server, plot);
+            var larder = Voyage.Data.get(p.server).rooms(plot).larder();
+            int bread = larder.stream().filter(i -> i.is(Items.BREAD)).mapToInt(ItemStack::getCount).sum();
+            helper.assertTrue(bread == 16 && s.bay().getItem(1).getCount() == 24 && s.bay().getItem(0).getCount() == 5, "The cook fills the Larder with plain food: " + bread);
+            Berths.forTestsSecond(p.server, plot);
+            bread = larder.stream().filter(i -> i.is(Items.BREAD)).mapToInt(ItemStack::getCount).sum() + s.bay().getItem(1).getCount();
+            helper.assertTrue(bread == 38 && Berths.pips(s, Job.COOK) == cook, "Two meals are eaten, and they work as well as they can: " + bread);
+            Berths.forTestsSecond(p.server, plot);
+            helper.assertTrue(larder.stream().filter(i -> i.is(Items.BREAD)).mapToInt(ItemStack::getCount).sum() + s.bay().getItem(1).getCount() == 38, "One meal a day");
+
+            p.setHealth(10);
+            SickBays.forTestsForget(p);
+            SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() > 11, "The medic mends more than the Sick bay alone: " + p.getHealth());
+
+            // The engineer mends what is knocked out, until a player sits down there.
+            Berths.forTestsJob(p.server, plot, moss, "engineer");
+            helper.assertTrue(Berths.pips(s, Job.ENGINEER) > 1, "An engineer");
+            s.knock(PowerSystem.ENGINES);
+            helper.assertTrue(s.knocked(PowerSystem.ENGINES) > 0, "Knocked out");
+            if (s.stationSeat() >= 0 && s.works(s.stationSeat())) {
+                helper.assertTrue(p.startRiding(s, true), "Aboard");
+                helper.assertTrue(s.takeSeat(p, s.stationSeat()), "In the engineer's seat");
+                helper.assertTrue(Berths.pips(s, Job.ENGINEER) == 0, "A player at the engine station takes its place");
+                p.stopRiding();
+                helper.assertTrue(Berths.pips(s, Job.ENGINEER) > 1, "And it goes back to work after them");
+            }
+
+            // The loader stows what whoever may open the hold throws down by the landed ship, and nothing else.
+            Berths.forTestsJob(p.server, plot, pip, "loader");
+            s.setOnGround(true);
+            Vec3 by = s.position().add(s.getBbWidth() / 2 + 1.5, 0.3, 0);
+            for (int i = 0; i < 2; i++) {
+                ItemEntity e = new ItemEntity(y.level, by.x, by.y, by.z, new ItemStack(i == 0 ? Items.COBBLESTONE : Items.DIRT, 20), 0, 0, 0);
+                if (i == 0) e.setThrower(p);
+                y.level.addFreshEntity(e);
+                thrown.add(e);
+            }
+            Berths.forTestsSecond(p.server, plot);
+            int stones = 0, dirt = 0;
+            for (int i = 0; i < s.bay().getContainerSize(); i++) {
+                if (s.bay().getItem(i).is(Items.COBBLESTONE)) stones += s.bay().getItem(i).getCount();
+                if (s.bay().getItem(i).is(Items.DIRT)) dirt += s.bay().getItem(i).getCount();
+            }
+            helper.assertTrue(stones == 20 && dirt == 0 && thrown.get(0).isRemoved() && thrown.get(1).isAlive(), "What was thrown is in the hold: " + stones + ", " + dirt);
+            Interiors.leave(p, true);
+            s.bay().clearContent();
+            s.discard();
+        } finally {
+            thrown.forEach(ItemEntity::discard);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** They walk to their stations over the deck, round what a player has put there, and run to them when the ship is hit. */
+    @GameTest(template = "floor", batch = "shipmates_walk", timeoutTicks = 200, skyAccess = true)
+    public static void shipmatesWalkToTheirStations(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        y.ship.discard();
+        ShipEntity s = ShipTools.forTestsShip(p, y.level, y.pad.above(), home().withName("Tern"));
+        s.setNoGravity(true);
+        helper.assertTrue(Interiors.enter(p, s), "In");
+        int plot = plot(p);
+        UUID pip = stored(helper, p, "Pip");
+        helper.assertTrue(Berths.forTestsAdd(p, pip).isEmpty(), "Aboard");
+        Berths.forTestsJob(p.server, plot, pip, "cook");
+        CreatureEntity b = AboardBodies.forTestsIn(plot).iterator().next();
+        ServerLevel in = (ServerLevel) p.level();
+        try {
+            s.forTestsHit(); // everyone to their stations, whatever the hour
+            walk(helper, p, b, plot, Rooms.Piece.STOVE);
+            BlockPos stove = AboardBodies.forTestsPiece(b).orElseThrow();
+            helper.assertTrue(b.position().distanceTo(Vec3.atBottomCenterOf(stove)) < 4, "The cook stands by the stove");
+            Berths.forTestsJob(p.server, plot, pip, "lookout");
+            Vec3 was = b.position();
+            walk(helper, p, b, plot, Rooms.Piece.DASH);
+            helper.assertTrue(b.position().distanceTo(was) > 3, "As lookout it walks to the cockpit: " + b.aboard().forTestsSays());
+
+            // A player's block where it stands, and one in its way: it goes round them, and never through.
+            BlockPos on = b.blockPosition();
+            in.setBlockAndUpdate(on, Blocks.STONE.defaultBlockState());
+            Berths.forTestsSecond(p.server, plot);
+            for (int i = 0; i < 60; i++) b.tick();
+            helper.assertTrue(!b.blockPosition().equals(on), "It makes way for a block: " + b.aboard().forTestsSays());
+            in.setBlockAndUpdate(on, Blocks.AIR.defaultBlockState());
+
+            Interiors.leave(p, true);
+            Berths.forTestsSecond(p.server, plot);
+            helper.assertTrue(b.isRemoved(), "Gone when nobody is inside");
+            s.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Runs a likeness until it stands at a piece; on the way it takes small steps and is never in a wall. */
+    private static void walk(GameTestHelper helper, ServerPlayer p, CreatureEntity b, int plot, Rooms.Piece to) {
+        Berths.forTestsSecond(p.server, plot);
+        for (int i = 0; i < 400; i++) {
+            if (AboardBodies.forTestsPiece(b).filter(at -> Interiors.pieceAt(p.server, at) == to).isPresent()) return;
+            Vec3 was = b.position();
+            b.tick(); // nothing ticks round a player who is only made up
+            helper.assertTrue(b.position().distanceTo(was) < 0.5 && Interiors.forTestsInRoom(p.server, b.position()), "A step in a room, at " + b.position() + ": " + b.aboard().forTestsSays());
+        }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("Never got to a " + to + ": " + b.aboard().forTestsSays());
+    }
+
+    /** With a pilot and nobody at the guns, the gunner has the turrets fire back at who is after the ship, never at who isn't. */
+    @GameTest(template = "floor", batch = "shipmates_guns", timeoutTicks = 200, skyAccess = true)
+    public static void theGunnerFiresBack(GameTestHelper helper) {
+        ShipLayout armed = with(ShipToolsGameTests.withTurret(ShipToolsGameTests.dart(ShipPart.PULSE_CANNON)), "quarters", Rooms.Piece.NEST);
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, armed);
+        Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(80, 1, 0)));
+        try {
+            r.p.stopRiding();
+            helper.assertTrue(Interiors.enter(r.p, r.ship), "In");
+            UUID pip = stored(helper, r.p, "Pip");
+            helper.assertTrue(Berths.forTestsAdd(r.p, pip).isEmpty(), "Aboard");
+            Berths.forTestsJob(r.p.server, plot(r.p), pip, "gunner");
+            Interiors.leave(r.p, true);
+            helper.assertTrue(r.p.startRiding(r.ship, true) && r.ship.getControllingPassenger() == r.p, "At the helm");
+            r.ship.positionRider(r.p);
+            Mob husk = r.spawn(EntityType.HUSK, 3, 8, 16);
+            husk.setNoGravity(true);
+            helper.assertTrue(!Turrets.forTestsVolley(r.ship) && husk.getHealth() == husk.getMaxHealth(), "It never starts a fight");
+            husk.setTarget(r.p);
+            helper.assertTrue(husk.getTarget() == r.p && Turrets.forTestsVolley(r.ship) && husk.getHealth() < husk.getMaxHealth(), "It fires back at one that is after the pilot");
+            Berths.forTestsJob(r.p.server, plot(r.p), pip, "");
+            husk.invulnerableTime = 0;
+            Turrets.forTestsForget(r.ship);
+            helper.assertTrue(!Turrets.forTestsVolley(r.ship), "Off duty, it doesn't");
+        } finally {
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+}
