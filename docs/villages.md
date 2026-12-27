@@ -71,7 +71,9 @@ A player whose town isn't the city's friend may raid one (`neoforge/tribe/Villag
 **From Bannerlord:** the shape of the sum, the people fighting first, nothing given until it has mended (8 to 17 days there), 2 security a day. **Ours:** how fast it is, as our
 days are 20 minutes; a raid that is broken off starts from nothing again; no war is declared by it, since a town and a city have none.
 
-Not here yet: raids by lords, and lords who come to help; carts that can be seen on the road, and the tribes of castles.
+**Lords raid them too** in a war between rivals, and lords of the other side come to help: `docs/wars.md`.
+
+Not here yet: lords who come to help against a player's raid; carts that can be seen on the road, and the tribes of castles.
 
 ## Try it
 

@@ -370,11 +370,12 @@ public class MarketScreen extends Screen {
     private List<String> rankLines() {
         List<String> out = new ArrayList<>(List.of(Tidepool.tr("market.rank", rank())));
         for (int r = 1; r <= Math.min(rank(), TradeRank.NEWS); r++) out.add("+ " + Tidepool.tr("market.rank." + r));
+        if (rank() >= TradeRank.BEST) out.add("+ " + Tidepool.tr("market.rank." + TradeRank.BEST));
         if (rank() > 0) out.add("+ " + Tidepool.tr("market.rank.each", cut(rank()), WorkshopRules.most(rank())));
         int next = TradeRank.next(rank());
         if (next > 0) {
             out.add(Tidepool.tr("market.rank.next", Tidepool.number(market.profit()), Tidepool.number(next), rank() + 1));
-            if (rank() < TradeRank.NEWS) out.add(Tidepool.tr("market.rank." + (rank() + 1)));
+            if (rank() < TradeRank.NEWS || rank() + 1 == TradeRank.BEST) out.add(Tidepool.tr("market.rank." + (rank() + 1)));
             out.add(Tidepool.tr("market.rank.each", cut(rank() + 1), WorkshopRules.most(rank() + 1)));
         }
         return out;
