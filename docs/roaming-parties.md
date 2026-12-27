@@ -22,6 +22,7 @@ rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can
   of robbers. At most one sets out every 10 seconds.
 - A lord has 8 + 4 for each level of their city troops, 8 more for a ruler, between 12 and 40, mostly of the lowest tier. They are the
   lord's own, not taken from the city's garrison (that waits for the garrison work of release 3).
+- Only cities whose people walk on dry land send a lord: water, underground and air cities have none yet.
 - Parties keep to a road where one leads their way, walk straight where none does, and go round every town's land.
 
 ## What a lord does
@@ -33,8 +34,8 @@ distance (halved at 300 blocks), and what they are about already counts 1.3 time
 | --- | --- | --- |
 | Food | No food left: 12. One day left: 6. A lord carries 3 days and eats at dawn; with none, one troop leaves each dawn | highest |
 | Troops | Under half their full number: 8. Under three quarters: 1 | |
-| Defend | Raiders are on the road to a city of their ruler's and the lord can be there first: 9 for the ruler's own city, else 7 | |
-| Hunt | Robbers were seen on a road of their ruler's within a day, and the lord is 1.5 times as strong: 5, less the staler the sighting and much less if the lord is slower than they run. Given up after 90 seconds of chasing | |
+| Defend | Raiders are on the road to a city of their ruler's and the lord can be there before them: 9 for the ruler's own city, else 7 | |
+| Hunt | Robbers were seen on a road of their ruler's within a day, and the lord is 1.5 times as strong: 10 while they are in sight, else 5 and less the staler the sighting; down to half if the lord is slower than they run. Given up after 90 seconds of chasing | |
 | Escort | Their city's traders are out on a road that had trouble in the last 2 days: 3.5 | |
 | Home | After 4 days out: 5, and 1 more each day | |
 | Patrol | Always: 1, plus 0.5 for each day since the road was last walked (up to 4), plus 1 if it had trouble. Halved for each other lord walking it already | lowest |
@@ -43,7 +44,8 @@ distance (halved at 300 blocks), and what they are about already counts 1.3 time
   neither keeps the way to its nearest neighbour. A road counts as walked when its far end is reached.
 - For food or troops a lord goes into the nearest city of their ruler's for a minute and comes out fed, with up to 8 new levies.
 - Home, they go in. Their city sends nobody for a day after.
-- Robbers a lord sees (64 blocks) are known to every lord. A lord who comes within 12 blocks of robbers and dares (`UnseenFight`)
+- A lord who sees robbers (64 blocks) thinks again at that step, not at the next look, so nobody walks past them: only hunger and a
+  city to defend come first. Robbers a lord sees are known to every lord. A lord who comes within 12 blocks of robbers and dares (`UnseenFight`)
   fights them: robbers who lose, or of whom fewer than 4 are left, are gone, and the towns that know the lord's city hear of it.
 - **Raiders.** When a city's raiders (`docs/rivals-act.md`) arrive and a lord of the victim's ruler stands within 80 blocks of its
   wall, they have to get past that lord first. Beaten, they take nothing, and the towns that know the city hear of it.
@@ -55,6 +57,7 @@ distance (halved at 300 blocks), and what they are about already counts 1.3 time
 - They hide beside the middle of the road and **wait**. Traders within 96 blocks with no lord within 48 of them: they **go for them**,
   take the day's load (`docs/city-markets.md`; nothing is left on the road, the city that waited goes without, the trader is off the
   road until tomorrow) and **carry it** back at three quarters of their pace. At the hideout they are gone with it.
+- They leave alone traders bound for a city a town holds while nobody of that town is on.
 - A stronger lord within 64 blocks: they **run**, a tenth faster than they walk.
 - A band that has taken nothing is gone after a day, and so is one driven more than 220 blocks from its hideout.
 
@@ -65,6 +68,17 @@ distance (halved at 300 blocks), and what they are about already counts 1.3 time
   last walked. It touches no other file. Rival cities, garrisons and armies are read, never written.
 - One pass over at most 10 parties every 2 seconds, each looking at the others, the parties on the roads and its city's few roads.
   Bodies: at most 5 for each party near a player.
+- A party, a stack or a report that can't be read is left out alone, and the file is backed up first. A body is never saved; one
+  that was, by a crash, is dropped when it loads (`Armies`).
 - On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`).
 
 Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers>`.
+
+## Against Bannerlord
+
+Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
+On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
+there is war; tours of 4 days with 3 days of food, so that ten parties take turns; robbers wait by one road; no town patrols yet.
+Still to follow, before civilizations fight: distance measured in the usual gap between neighbouring cities and not a flat 300 blocks;
+friends nearby counting for both sides of a fight; lords running from what is stronger; defending weighed by strength; and recruits
+taken from the city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.

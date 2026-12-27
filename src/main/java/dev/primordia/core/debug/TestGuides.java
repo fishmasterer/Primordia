@@ -184,6 +184,7 @@ public final class TestGuides {
                             step("Press Robbers here, a little ahead of the lord.", "Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone."),
                             step("Fly 100 blocks away and come back.", "The party is gone while nobody is near and stands on its road again when you return, further along.")),
                     List.of(new Shortcut("Lord here", "test roam lord", "The nearest city's lord sets out before you"), new Shortcut("Robbers here", "test roam robbers", "Robbers hide before you, by the nearest city's road"),
+                            new Shortcut("Why that?", "test roam scores", "Lists everything the nearest lord could do and what each is worth"),
                             CITY, new Shortcut("Send them home", "test clear", "Takes every lord and robber off the roads"))),
             new Guide("siege", "Laying siege", WAR, NEXT, "Take a city by force: camp, assault, square, chief.",
                     "Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.",

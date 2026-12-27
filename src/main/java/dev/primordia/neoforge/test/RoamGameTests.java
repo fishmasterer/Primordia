@@ -182,6 +182,8 @@ public final class RoamGameTests {
             helper.assertTrue(lord.purpose().same(Goal.HUNT, band.id()), "A lord goes after robbers they can beat and catch: " + lord.purpose());
             ticks(at, 1);
             helper.assertTrue(at.get(band).purpose().goal() == Goal.FLEE || at.get(band).purpose().goal() == Goal.CARRY, "Robbers never stand against a lord: " + at.get(band).purpose());
+            int[] torn = Roamers.forTestsTorn(at.server);
+            helper.assertTrue(torn[3] >= 2 && torn[5] >= 1 && torn[0] == torn[3] && torn[1] == torn[4] && torn[2] == torn[5], "A party, a stack or a report that can't be read is lost alone: " + java.util.Arrays.toString(torn));
             ticks(at, 60);
             helper.assertTrue(!at.out(band), "Caught or away, they are gone");
             helper.assertTrue(at.get(lord).purpose().goal() != Goal.HUNT, "And the lord has something else to do: " + at.get(lord).purpose());
@@ -248,6 +250,11 @@ public final class RoamGameTests {
             helper.assertTrue(Roamers.walksFor(bearer).filter(lord.id()::equals).isPresent() && bearer.isInvulnerable(), "And is that party's");
         }).thenIdle(40).thenExecute(() -> {
             CreatureEntity bearer = Roamers.bearer(lord.id()).orElseThrow();
+            // A body that was saved after all, by a crash, never comes back into the world.
+            CreatureEntity stray = Primordia.CREATURE.get().create(helper.getLevel());
+            stray.load(bearer.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            stray.setUUID(UUID.randomUUID());
+            helper.assertTrue(!helper.getLevel().addFreshEntity(stray), "A saved copy of a body is dropped when it loads");
             helper.assertTrue(bearer.getX() > by.getX() + 10 && Math.abs(at.get(lord).x() - bearer.getX()) < 8, "It walks on, and the party is where its bearer is: " + (bearer.getX() - by.getX()));
             // Far from everyone, nobody is left standing.
             Roamers.forTestsPut(at.server, at.get(lord).at(at.a.x() + 30, at.a.z()));

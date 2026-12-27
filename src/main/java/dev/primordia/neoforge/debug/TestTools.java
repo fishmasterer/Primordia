@@ -120,7 +120,7 @@ public final class TestTools {
             new String[]{"test badge <badge|all> [tier]", "earn a badge (tier 1 to 3)"},
             new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
             new String[]{"test raid <nest|tribe|prowlers|town>", "that raid comes now"},
-            new String[]{"test roam <lord|robbers>", "the nearest city's lord sets out before you, or robbers hide by its road"},
+            new String[]{"test roam <lord|robbers|scores>", "the nearest city's lord sets out before you, robbers hide by its road, or what the nearest lord weighs"},
             new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
             new String[]{"test land <planet> <star>", "land on a star's generated planet, by its number and the star's name or number"},
             new String[]{"test star <star>", "take the ship you pilot to a star"},
