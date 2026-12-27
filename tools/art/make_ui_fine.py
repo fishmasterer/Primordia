@@ -290,6 +290,31 @@ def pip(kind):
     return f.edge()
 
 
+def strand(kind):
+    """One full turn of the DNA strand: two threads winding round each other with rungs between. Laid end to end by Fine.strand."""
+    n, h, amp, mid = 60, 13, 5, 6
+    r = {"on": RAMP["you"], "off": ["1b1411", "2a2420", "3a322c", "4a4038", "5a5048"], "glow": ["ffffff"] * 5}[kind]
+    rung = {"on": ("2fa596", "c9a24a"), "off": ("2a2420", "2a2420"), "glow": ("ffffff", "ffffff")}[kind]
+    core = Fine(n * 3, h)  # three turns, so that the edge is right where one meets the next
+    for x in range(n * 3):
+        turn = x / 30 * math.pi
+        a, b = mid + rnd(amp * math.sin(turn)), mid - rnd(amp * math.sin(turn))
+        if x % 6 == 3 and abs(math.sin(turn)) > .45:
+            for y in range(min(a, b), max(a, b)):
+                core.dot(x, y, rung[y >= mid])
+        front, back = (a, b) if math.cos(turn) > 0 else (b, a)
+        for y, c in ((back, r[2]), (back + 1, r[1]), (front, r[4]), (front + 1, r[3])):
+            core.dot(x, y, c)
+    f = Fine(n * 3, h + 2)
+    f.im.paste(core.im, (0, 1))
+    if kind != "glow":
+        f.edge()
+    out = Fine(n, h)
+    out.im = f.im.crop((n, 0, n * 2, h + 2))
+    out.w, out.h = n, h + 2
+    return out
+
+
 def pin():
     f = Fine(11, 17)
     for j in range(15):
@@ -367,6 +392,10 @@ def run():
             slices(n, lit)
     plans().save("plans")
     pin().save("pin")
+    for kind in ("on", "off", "glow"):
+        s = strand(kind).im
+        s.save(OUT / f"strand_{kind}.png")
+        assert s.size == (60, 15), s.size
     feather(True).save("feather")
     feather(False).save("feather_off")
     for turn in range(8):

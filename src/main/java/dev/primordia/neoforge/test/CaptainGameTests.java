@@ -209,6 +209,8 @@ public final class CaptainGameTests {
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, at.town.id()) > fund, "Their town has what was found on the fallen");
         int took = at.party().orElseThrow().captives().size(), missing = there - RivalCityData.get(server).get(weak.id()).orElseThrow().roster().garrison().stream().mapToInt(Squad::size).sum();
         helper.assertTrue(took <= 7 && took <= missing, "Whoever they took is missing there: " + took + " of " + missing);
+        Armies.fought(server, at.party().orElseThrow(), Armies.Outcome.WON);
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinStories.of(server, at.id()).deeds().stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.WON_BATTLE), "A battle won is told of them");
 
         RivalCity strong = at.foes(200);
         Armies.forTestsPut(server, at.party().orElseThrow().at(x, z));
@@ -344,6 +346,9 @@ public final class CaptainGameTests {
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, town).asked()), "nor the town, unless they live in it");
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) == 0 && Heroes.income(server, at.town, city.id()) == 0, "Nothing before");
         helper.assertTrue(Duties.give(at.p, at.id(), there) && Heroes.governorOf(server, at.town, city.id()).orElseThrow().id().equals(at.id()), "They govern it");
+        var told = dev.primordia.neoforge.civ.hero.HeroDesk.view(at.p, at.id()).orElseThrow().story();
+        helper.assertTrue(told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.GOVERNED && d.about().equals(city.name()))
+                && told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.BECAME_HERO), "and their page tells of it: " + told);
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) > 0 && Heroes.income(server, at.town, city.id()) > 0, "It has something of it");
         helper.assertTrue(Heroes.loyalty(server, at.town, town) == 0 && Heroes.income(server, at.town, town) == 0, "and nowhere else");
         helper.assertTrue(at.hero.isRemoved(), "They are away there");

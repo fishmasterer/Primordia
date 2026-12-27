@@ -197,8 +197,11 @@ public final class Opening {
         return new Shell(1 - soft(64.9, 65.6, t), in(CRACK, 65.5, t), 0.6 + 0.9 * Math.exp(-Math.abs(t - CRACK) * 3));
     }
 
-    /** How strongly the world's name shows. */
-    public static double title(double t) { return soft(67, 68, t) * (1 - soft(69.2, END, t)); }
+    /** When the logo begins to put itself together ({@link Logo}). */
+    public static final double TITLE = 66.5;
+
+    /** How strongly the logo shows. */
+    public static double title(double t) { return t < TITLE ? 0 : 1 - soft(69.4, END, t); }
 
     /** How high a human's eyes are. */
     private static final double EYE = 1.62;

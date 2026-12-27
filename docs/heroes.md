@@ -53,7 +53,7 @@ At 50 and at 100 a skill offers two talents (`HeroPerk` in code; players never r
 
 `client/HeroScreen`, one panel over the screen it was opened from: click a navy card on the Party screen, Hero on a citizen's page, or
 Playhouse on the Recruits screen. It has their skills, what they do and what they wear, and no tabs. A gold skill opens a pop-up of its
-two talents. The same page makes a companion a hero, raises kin and hires. The server's side is `HeroDesk`. Pictures:
+two talents, and Story one of the deeds told of them (`KinStories`, the same as on the page of a kin). The same page makes a companion a hero, raises kin and hires. The server's side is `HeroDesk`. Pictures:
 `./gradlew runClient -Pshots=party`.
 
 ## Trading

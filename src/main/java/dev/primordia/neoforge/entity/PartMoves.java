@@ -7,6 +7,8 @@ import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -270,10 +272,34 @@ final class PartMoves {
             case QUAKE -> c.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
             default -> {}
         }
+        if (c.isApex() && cuts(k)) return;
         if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.RAKE || k == Kind.REAP || k == Kind.TAIL_SLAM || dev.primordia.core.companion.WeaponRules.MELEE.contains(k))) {
             double yaw = Math.toRadians(c.combat().lockedYaw() + (k == Kind.TAIL_SLAM ? 180 : 0)), d = c.getBbWidth() / 2 + 1;
             sl.sendParticles(Motes.CLAW.type(), c.getX() - Math.sin(yaw) * d, c.getY(0.4), c.getZ() + Math.cos(yaw) * d, 1, 0, 0, 0, 0);
         }
+    }
+
+    /** How often its claws have struck: from one side and then the other. */
+    private int swipes;
+
+    /** An apex's blows are drawn. */
+    private boolean cuts(Kind k) {
+        double reach = MoveRules.shape(k).reach();
+        switch (k) {
+            case GORE_SWEEP -> ApexShow.slash(c, ApexFx.SLASH, Dye.STEEL, reach, 75, -75, 14, 0.4, 1);
+            case DOUBLE_SWIPE, RAKE -> {
+                int side = ++swipes % 2 == 0 ? 1 : -1;
+                ApexShow.slash(c, ApexFx.CLAWS, Dye.STEEL, reach, 60 * side, -60 * side, 28 * side, 0.45, 1.1);
+            }
+            case WHIRL -> ApexShow.slash(c, ApexFx.SLASH, Dye.STEEL, reach, -175, 175, 0, 0.3, 1.2);
+            case SNARE -> ApexShow.slash(c, ApexFx.SLASH, Dye.GREEN, reach, 175, -175, 0, 0.12, 0.8);
+            case TAIL_SLAM -> {
+                double yaw = Math.toRadians(c.combat().lockedYaw() + 180), d = c.getBbWidth() / 2 + reach * 0.6;
+                ApexShow.once(c, ApexFx.SPLASH, ApexShow.ground(c), c.position().add(-Math.sin(yaw) * d, 0, Math.cos(yaw) * d), 1.1, 2.6);
+            }
+            default -> { return false; }
+        }
+        return true;
     }
 
     /**
@@ -296,6 +322,10 @@ final class PartMoves {
     private void ringMarks() {
         if (c.tickCount % 3 != 0 || !(c.level() instanceof ServerLevel sl)) return;
         double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
+        if (c.isApex()) {
+            ApexShow.lasts(c, 15, ApexFx.REACH, ApexShow.ground(c), c.position(), r, 0, 0, 0);
+            return;
+        }
         for (int i = 0; i < 20; i++) {
             double a = i * Math.PI * 2 / 20;
             double far = r * ringTo(Math.cos(a) * r, Math.sin(a) * r);
@@ -314,6 +344,11 @@ final class PartMoves {
 
     private void stompDust() {
         if (!(c.level() instanceof ServerLevel sl)) return;
+        if (c.isApex()) {
+            double body = c.getBbWidth() / 2;
+            ApexShow.once(c, ApexFx.WAVE, ApexShow.ground(c), c.position(), body * 0.8, body + MoveRules.shape(Kind.STOMP).reach(), 6, 0, 0, 0.9);
+            return;
+        }
         var ground = c.getBlockStateOn();
         var dust = new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.DIRT.defaultBlockState() : ground);
         double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();

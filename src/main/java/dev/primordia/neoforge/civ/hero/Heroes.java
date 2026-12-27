@@ -17,6 +17,7 @@ import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.tribe.KinStory;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -35,6 +36,7 @@ import dev.primordia.neoforge.save.SaveBackups;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.tribe.KinStories;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
@@ -234,6 +236,7 @@ public final class Heroes {
         c.nameIfKept();
         Hero h = Hero.named(c.getUUID(), owner, kind, c.getName().getString());
         Data.get(server).update(b -> b.with(h));
+        KinStories.tell(server, h.id(), KinStory.Kind.BECAME_HERO, "");
         return h;
     }
 
@@ -400,7 +403,10 @@ public final class Heroes {
 
     /** A party won a fight. */
     public static void won(MinecraftServer server, Party party) {
-        for (Hero h : with(server, party)) learn(server, h.id(), HeroSkill.LEADING, HeroRules.DAY / 2);
+        for (Hero h : with(server, party)) {
+            learn(server, h.id(), HeroSkill.LEADING, HeroRules.DAY / 2);
+            KinStories.tell(server, h.id(), KinStory.Kind.WON_BATTLE, "");
+        }
     }
 
     /** A player traded for this many credits with those who go with them looking on. */

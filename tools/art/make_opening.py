@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The pictures of the ship opening (docs/opening.md): the ship's door, the stone it drops, the walls inside the ship and
-the broken stone round your view. Writes textures/moment/*.png. The ship itself is one of the game's own; the stone's shape
-is core/moment/FallenStone.java."""
+"""The pictures of the ship opening (docs/opening.md): the ship's door, the walls inside the ship and the
+broken stone round your view. Writes textures/moment/*.png. The ship itself is one of the game's own, and from outside the
+stone it drops is made of the game's blocks (core/moment/FallenStone.java)."""
 import math, os
 import numpy as np
 from PIL import Image, ImageFilter
@@ -28,48 +28,6 @@ def save(name, rgb, a=None):
     if rgb.ndim == 2: rgb = np.stack([rgb] * 3, -1)
     a = np.ones(rgb.shape[:2]) if a is None else a
     Image.fromarray((np.dstack([rgb, a]).clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(f'{OUT}/{name}.png')
-
-
-def halo(gl, r):
-    """Light spilling out of the seams onto the stone; it goes on round the hull, so the picture's sides meet."""
-    w = gl.shape[1]
-    im = Image.fromarray((np.concatenate([gl, gl, gl], 1).clip(0, 1) * 255).astype(np.uint8))
-    return np.asarray(im.filter(ImageFilter.GaussianBlur(r)), float)[:, w:2 * w] / 255
-
-
-def skin(name, w, h, gores, plates, off, seed, seamw, veins, spread):
-    """Charcoal stone in overlapping plates, with grooves between the gores that glow. Across: round the hull. Down: along it."""
-    y, x = np.mgrid[0:h, 0:w]
-    gw = w / gores
-    g = np.floor(x / gw).astype(int)
-    gf = (x + .5) / gw - g
-    ds = np.minimum(gf, 1 - gf) * gw
-    p = (y / h) * plates + np.array([off(k) for k in range(gores)])[g]
-    pf, pi = p - np.floor(p), np.floor(p).astype(int)
-    v = .190 + .035 * h2(g, pi, seed) + .030 * (h2(x // 4, y // 4, seed + 1) - .5) + .030 * (h2(x, y, seed + 2) - .5) + .018 * (h2(x // 11, y // 7, seed + 3) - .5)
-    v += .085 * (pf > .95) + .03 * ((pf > .88) & (pf <= .95))
-    v -= .07 * (pf < .05)
-    v *= np.clip(.45 + ds / 6, .45, 1)
-    v += .035 * (np.abs(gf - .5) < .03)
-    c = np.stack([v * 1.0, v * .985, v * 1.13], -1)
-    fl = h2(x // 2, y // 2, seed + 9) > .9965
-    c[fl] = c[fl] * .6 + np.array([.10, .24, .23])
-    gl = np.zeros((h, w))
-    gl[ds < seamw] = .75
-    gl[ds < seamw * .5] = 1
-    r = np.random.default_rng(seed)
-    for _ in range(veins):  # thin cracks running off the seams
-        k, sd = r.integers(gores), r.choice([-1, 1])
-        cx, cy = k * gw + sd * seamw, r.uniform(.1, .9) * h
-        a = (0 if sd > 0 else math.pi) + r.normal() * .5
-        for s in range(int(r.integers(8, int(gw * .55) + 9))):
-            cx += math.cos(a)
-            cy += math.sin(a)
-            if s % 4 == 0: a += r.normal() * .5
-            i, j = int(cy), int(cx) % w
-            if 0 <= i < h: gl[i, j] = max(gl[i, j], .62 * (1 - s / (gw * .6 + 9)))
-    save(name, c * (1 - .6 * (gl[..., None] > .5)))
-    save(name + '_glow', np.maximum(gl, halo(gl, spread) * .55))
 
 
 def core(w=48):
@@ -131,7 +89,6 @@ def shell():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    skin('fallen_stone', 80, 56, 5, 2, lambda k: k * .4 % 1, 11, 1.3, 14, 2)
     core()
     for i, reach in enumerate((1, 8, 30)): womb(f'womb_{i}', reach)
     shell()

@@ -16,8 +16,8 @@ final class SiegeShots {
     static SiegeCamp.Open siege() {
         String catapult = made(CampWork.CATAPULT), ram = made(CampWork.RAM);
         return new SiegeCamp.Open(BlockPos.ZERO, "Stonewick", "Frostgate", List.of(new SiegeCamp.Plot("Catapult", catapult, 0, 0, true), new SiegeCamp.Plot("Ram", ram, 0, 0, false),
-                new SiegeCamp.Plot("Ladders", "", 900, 2400, false)), 3, 4, List.of(made(CampWork.TOWER)), true, 140, "", 0,
-                new SiegeCamp.State(2, true, 62, 35, 3, 6, 5, 31, 15, 2, 25, 44, 48, 6, 6, 68));
+                new SiegeCamp.Plot("Ladders", "", 900, 2400, false)), 3, 4, List.of(made(CampWork.TOWER)), true, 140, "", 0, 160,
+                new SiegeCamp.State(2, true, 62, 35, 3, 6, 31, 15, 2, true, 44, 48, 6, 6, 68));
     }
 
     private static String made(CampWork w) {

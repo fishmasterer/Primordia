@@ -101,6 +101,15 @@ public final class LivingSkinTests {
             var pupil = m.skin.pupil(eyes.get(0));
             LivingSkin.Spot right = LivingSkin.glint(pupil, 1, 0.2), left = LivingSkin.glint(pupil, -1, 0.2);
             check(g.name() + ": the highlight goes to the side the light is on", right.x() > left.x());
+            // Two eyes that look out to two sides still catch the light alike: on the same side and as high up.
+            var mesh = m.mesh(FaceInput.NONE);
+            for (Vec3 way : List.of(new Vec3(1, 1, 0.3), new Vec3(-1, 0.4, 1), new Vec3(0.2, 1, -1))) {
+                var lit = m.skin.glints(mesh.boxes(), way);
+                check(g.name() + ": every open eye has a highlight", lit.size() == eyes.size());
+                Vec3 across = mesh.head().x();
+                for (var a : lit) for (var b : lit) if (a.eye().hx() == b.eye().hx()) check(g.name() + ": the eyes catch the light alike",
+                        Math.abs(a.at().y() - b.at().y()) < 1e-6 && Math.abs(a.at().x() * Math.signum(a.eye().ax().dot(across)) - b.at().x() * Math.signum(b.eye().ax().dot(across))) < 0.3);
+            }
         }
         System.out.println("Living skin tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

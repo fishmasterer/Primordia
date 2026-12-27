@@ -332,6 +332,18 @@ public final class Hangars {
         return c.mayFurnish(who, owner, together(server, owner, who));
     }
 
+    /** Whether a player may have creatures of their own crew a ship whose owner this is, and set the crew's jobs. */
+    public static boolean mayCrew(MinecraftServer server, UUID who, UUID owner) {
+        CrewRights c = Voyage.Data.get(server).ship(owner).map(ShipRecord::crew).orElse(CrewRights.MINE);
+        return c.mayCrew(who, owner, together(server, owner, who));
+    }
+
+    /** Whether a player, here or not, may open the hold of a ship whose owner this is. */
+    static boolean mayHold(MinecraftServer server, UUID who, UUID owner) {
+        CrewRights c = Voyage.Data.get(server).ship(owner).map(ShipRecord::crew).orElse(CrewRights.MINE);
+        return c.mayHold(who, owner, together(server, owner, who));
+    }
+
     /** Whether a player may open a ship's hold: its owner, and whoever the owner lets. */
     public static boolean mayHold(ServerPlayer p, ShipEntity ship) {
         UUID owner = ship.owner();
