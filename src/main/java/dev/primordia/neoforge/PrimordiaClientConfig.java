@@ -26,6 +26,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue PLACE_SOUND;
     public static final ModConfigSpec.BooleanValue WALK_DARK;
     public static final ModConfigSpec.BooleanValue HAZARD_EDGES;
+    public static final ModConfigSpec.BooleanValue GLOW_LIGHT;
     public static final ModConfigSpec.BooleanValue PLANET_COMPASS;
 
     public static final ModConfigSpec.EnumValue<CreatureGraphics> CREATURE_GRAPHICS;
@@ -85,6 +86,8 @@ public final class PrimordiaClientConfig {
                 .define("walkDarkYard", true);
         HAZARD_EDGES = b.comment("On a planet that harms you, let the hazard close in from the edge of the screen: frost, heat, the dark. Off: only the row over the food bar.")
                 .define("hazardEdges", true);
+        GLOW_LIGHT = b.comment("Bodies that glow, such as one with a Lure light, light up the dark around them. The light is only drawn: nothing spawns or grows by it.",
+                "Off: they still keep the dark from hiding names and spoiling your aim.").define("glowLight", true);
         PLANET_COMPASS = b.comment("Show the compass strip at the top of the screen while you walk a planet.").define("planetCompass", true);
         POOL_VIEW = b.comment("As a Spawnling, see only a short way through murky water in a narrow view, both widening as you grow, and rise into bright light when you crawl out.",
                 "Off: the game's own water and view.").define("spawnlingView", true);

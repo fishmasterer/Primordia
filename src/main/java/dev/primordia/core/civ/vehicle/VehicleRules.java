@@ -27,7 +27,7 @@ public final class VehicleRules {
     /** Each vehicle costs this much money a day, like a Claim Post (section 9.4). */
     public static final int UPKEEP_MONEY = 50;
     /** Saved designs per team (section 14.2's blueprint cap). */
-    public static final int BOOK_SIZE = 24;
+    public static final int BOOK_SIZE = 200;
     /** The most item slots a hold can have (a double chest). */
     public static final int MAX_HOLD = 54;
 

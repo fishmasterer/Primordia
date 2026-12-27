@@ -55,18 +55,25 @@ public final class CreaturePortrait {
     /** The same for a body drawn as a troop's is. */
     public static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,
                             boolean floor, FaceInput face) {
-        draw(g, genome, rig, body, x0, y0, x1, y1, yaw, pitch, floor, face, false);
+        draw(g, genome, rig, body, x0, y0, x1, y1, yaw, pitch, floor, face, false, true);
     }
 
     /** The same from the {@link #FRONT}, its head and shoulders as large as the box lets them be: for the small pictures in lists, where its tail may be cut off. */
     public static void fill(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, FaceInput face) {
-        draw(g, genome, rig, body, x0, y0, x1, y1, FRONT, 10, false, face, true);
+        draw(g, genome, rig, body, x0, y0, x1, y1, FRONT, 10, false, face, true, true);
     }
 
-    /** How far the front of a body reaches on a picture: its middle, and its width and height, in blocks. */
-    private record Reach(float x, float y, float w, float h) {
+    /** The same over the whole of a picture of its own, which cuts it off by itself ({@link FaceStills}). */
+    static void still(GuiGraphics g, FaceStills.Who who, int size) {
+        draw(g, who.genome(), who.rig(), who.body(), 0, 0, size, size, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);
+    }
+
+    /** How far the front of a body reaches on a picture: its middle, its width and height, and how high its face is, in blocks. */
+    private record Reach(float x, float y, float w, float h, float face) {
         /** How much of a body's length counts as its front. */
         static final float FRONT_PART = 0.6f;
+        /** How much of it is taken for the face. */
+        static final float FACE_PART = 0.2f;
     }
 
     /** Kept, so that a body that breathes doesn't make its picture grow and shrink. */
@@ -93,7 +100,10 @@ public final class CreaturePortrait {
             top = Math.min(top, at.y);
             bottom = Math.max(bottom, at.y);
         }
-        return boxes.isEmpty() ? new Reach(0, 0, 1, 1) : new Reach((left + right) / 2, (top + bottom) / 2, Math.max(0.1f, right - left), Math.max(0.1f, bottom - top));
+        double nose = to - (to - from) * Reach.FACE_PART;
+        float face = (float) boxes.stream().filter(b -> across.applyAsDouble(b) >= nose)
+                .mapToDouble(b -> ps.last().pose().transformPosition(new org.joml.Vector3f((float) b.center().x(), (float) b.center().y(), (float) b.center().z())).y).average().orElse(0);
+        return boxes.isEmpty() ? new Reach(0, 0, 1, 1, 0) : new Reach((left + right) / 2, (top + bottom) / 2, Math.max(0.1f, right - left), Math.max(0.1f, bottom - top), face);
     }
 
     private static void turn(PoseStack ps, float scale, float yaw, float pitch) {
@@ -105,7 +115,7 @@ public final class CreaturePortrait {
     }
 
     private static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,
-                             boolean floor, FaceInput face, boolean fill) {
+                             boolean floor, FaceInput face, boolean fill, boolean cut) {
         double time = Util.getNanos() / 1e9;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
@@ -122,6 +132,15 @@ public final class CreaturePortrait {
             scale = Math.min((x1 - x0) / front.w(), (y1 - y0) / front.h()) * 0.96f;
             cx = (x0 + x1) / 2f - front.x() * scale;
             feetY = (y0 + y1) / 2f - front.y() * scale;
+            if (!cut) { // a picture of its own is small, so it stands closer: the face stays in, and chest and feet run off the edge
+                scale = (x1 - x0) * 0.94f * 2 / (front.w() + front.h());
+                boolean tall = front.h() > front.w();
+                cx = tall ? (x0 + x1) / 2f - front.x() * scale : x1 - (x1 - x0) * 0.04f - (front.x() + front.w() / 2) * scale;
+                if (tall) { // the face in the middle, but no empty room above the body or below it
+                    float edge = (y1 - y0) * 0.04f, highest = y1 - edge - (front.y() + front.h() / 2) * scale, lowest = y0 + edge - (front.y() - front.h() / 2) * scale;
+                    feetY = Math.clamp((y0 + y1) / 2f - front.face() * scale, highest, lowest);
+                }
+            }
         }
         if (floor) {
             int dw = Math.min(x1 - x0 - 4, (int) (scale * genome.spineLength() * 1.1 + 12));
@@ -129,7 +148,7 @@ public final class CreaturePortrait {
             g.blitSprite(Tidepool.sprite("floor_disc"), (int) cx - dw / 2, (int) feetY - dh / 2, dw, dh);
         }
 
-        g.enableScissor(x0, y0, x1, y1);
+        if (cut) g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(cx, feetY, 150);
@@ -140,6 +159,6 @@ public final class CreaturePortrait {
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
-        g.disableScissor();
+        if (cut) g.disableScissor();
     }
 }

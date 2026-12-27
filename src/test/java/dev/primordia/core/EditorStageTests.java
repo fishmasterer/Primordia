@@ -6,9 +6,11 @@ import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.diorama.Backdrop;
+import dev.primordia.core.diorama.Country;
 import dev.primordia.core.diorama.Daylight;
 import dev.primordia.core.diorama.Diorama;
 import dev.primordia.core.diorama.GroundShadow;
+import dev.primordia.core.diorama.NestBed;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.diorama.Stage;
 import dev.primordia.core.diorama.StageLight;
@@ -31,6 +33,9 @@ final class EditorStageTests {
 
     static void run(Collection<PartDefinition> parts) {
         countryStandsRound();
+        wideCountryRunsToTheHorizon();
+        shoreHasTheSeaBehind();
+        nestHoldsTheCreature();
         lightHasThreeLamps();
         shadowFallsAwayFromTheSun();
         nothingHidesTheCreature();
@@ -59,6 +64,50 @@ final class EditorStageTests {
         check("the settings don't all look alike", skies.size() > 8);
         check("a planet's ground is the block underfoot", Diorama.of(Setting.PLAINS, "primordia:moss", 8, 5).ground().stream().anyMatch(f -> f.block().id().equals("primordia:moss")));
         check("a bigger creature gets more room, within limits", Stage.radius(1) >= 5 && Stage.radius(4) > Stage.radius(1) && Stage.radius(50) <= 14);
+    }
+
+    private static void wideCountryRunsToTheHorizon() {
+        Set<String> known = Diorama.blockIds();
+        known.addAll(Set.of("coarse_dirt", "sand", "dead_bush", "short_grass", "grass_block", "oak_log", "oak_leaves", "cobblestone"));
+        for (Setting s : Setting.values()) for (int clear : new int[]{8, 20}) {
+            Country c = Country.land(s, "", clear, 5, 7);
+            boolean level = true, open = true, high = false;
+            for (int x = -clear; x < clear; x++) for (int z = -clear; z < clear; z++) if (Math.hypot(x, z) < clear - 1) level &= c.firm(x, z);
+            for (int x = -Country.RADIUS; x < Country.RADIUS; x++) for (int z = -Country.RADIUS; z < Country.RADIUS; z++) high |= c.height(x, z) > 1;
+            for (Diorama.Prop p : c.props()) open &= p.tall() < 2 || Math.hypot(p.x(), p.z()) > clear;
+            check(s + ": wide country is level round the creature", level);
+            check(s + ": nothing tall stands between it and the viewer", open);
+            check(s + ": there are hills farther off", high);
+            check(s + ": something tall stands in it", c.props().stream().anyMatch(p -> p.tall() > 1));
+            check(s + ": it is made of the slice's blocks", c.ground().stream().allMatch(f -> known.contains(f.block().id())) && c.props().stream().allMatch(p -> p.blocks().stream().allMatch(b -> known.contains(b.id()))));
+            for (int[] w : c.pool()) if (c.height(w[0], w[1]) >= 0) check(s + ": water lies under the ground's level", false);
+            check(s + ": the same country each time", Country.land(s, "", clear, 5, 7).props().equals(c.props()));
+        }
+        check("a planet's wide ground is the block underfoot", Country.land(Setting.PLAINS, "primordia:moss", 12, 0, 5).ground().stream().anyMatch(f -> f.block().id().equals("primordia:moss")));
+        check("a plant behind the creature shows, one in front doesn't, nor one at the viewer's eye", Country.shown(-5, 0, 1, 9) == 1 && Country.shown(4, 0, 1, 9) == 0 && Country.shown(9, 1, 1, 9) == 0 && Country.shown(3, 6, 1, 9) == 1);
+    }
+
+    private static void shoreHasTheSeaBehind() {
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4, x = Math.cos(a), z = Math.sin(a);
+            Country c = Country.shore(Setting.SEA, "", 12, 2, x, z, 5);
+            check("the creature stands on the beach", c.firm(0, 0) && c.firm(-1, -1));
+            check("the sea is on the side asked for, and dry land on the other", c.height((int) (x * 20), (int) (z * 20)) < 0 && c.height((int) (-x * 20), (int) (-z * 20)) >= 0);
+            check("the sea is water", c.liquid().equals("water"));
+            check("it goes on past the blocks", c.far().stream().anyMatch(f -> f.sea() && f.x() * x + f.z() * z > 200) && c.far().stream().noneMatch(f -> f.sea() && f.x() * x + f.z() * z < -200));
+        }
+    }
+
+    private static void nestHoldsTheCreature() {
+        for (double size : new double[]{0.5, 2, 5, 12}) {
+            double r = NestBed.radius(size);
+            check("a Nest has room for the creature", r > size / 2 + 0.5);
+            Vec3 back = new Vec3(0.6, 0, -0.8), right = new Vec3(0.8, 0, 0.6);
+            var bed = NestBed.of(r, back, 3);
+            check("its twigs lie in a ring", bed.stream().filter(p -> !p.block().equals("bone_block") && p.box().hy() > 0.02).allMatch(p -> Math.abs(Math.hypot(p.box().center().x(), p.box().center().z()) - r) < r * 0.4));
+            var eggs = bed.stream().filter(p -> p.block().equals("bone_block")).toList();
+            check("its eggs lie inside, at the far left", !eggs.isEmpty() && eggs.stream().allMatch(p -> p.box().center().dot(back) > 0 && p.box().center().dot(right) < 0 && Math.hypot(p.box().center().x(), p.box().center().z()) < r));
+        }
     }
 
     private static int bright(int argb) { return (argb >> 16 & 255) + (argb >> 8 & 255) + (argb & 255); }

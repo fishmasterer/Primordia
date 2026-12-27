@@ -2,11 +2,15 @@ package dev.primordia.neoforge.civ;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.CrewShares;
 import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.civ.crew.Specialty;
+import dev.primordia.core.civ.folk.Comfort;
+import dev.primordia.core.civ.folk.Newcomers;
 import dev.primordia.core.job.AutoCounts;
 import dev.primordia.core.job.DayRoutine;
 import dev.primordia.core.sim.Roles;
@@ -25,6 +29,7 @@ import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -396,13 +401,23 @@ public final class Crews {
             if (!m.kin() && level != null && level.getEntity(m.id()) instanceof CreatureEntity c)
                 friends.add(new TownCrewsPayload.Friend(m.id(), c.genome(),
                         RoleSkills.JOBS.stream().filter(j -> TribeRoles.canDo(server, t, c, j)).toList()));
+        Townsfolk.Of folk = Townsfolk.of(server, t.id());
+        List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
+        var wards = TownWards.of(server, t.id());
         List<Homes.House> houses = Homes.of(server, t.id());
-        List<HouseNames.Name> names = Households.names(server, t.id(), houses);
+        List<HouseNames.Name> names = Townsfolk.names(server, t.id(), houses);
         List<TownCrewsPayload.Home> homes = new ArrayList<>();
         for (int i = 0; i < houses.size(); i++) {
             Homes.House h = houses.get(i);
-            homes.add(new TownCrewsPayload.Home(h.plot(), names.get(i).word(), names.get(i).nth(), h.places(), h.living().stream().map(TribeMember::id).toList(), FamilyViews.home(server, t.id(), h)));
+            int at = h.building().level();
+            homes.add(new TownCrewsPayload.Home(h.plot(), names.get(i).word(), names.get(i).nth(), h.places(),
+                    h.living().stream().map(m -> new TownCrewsPayload.Lodger(m.id(), folk.person(m.id()).city().map(UUID::toString).orElse(""), folk.person(m.id()).skill().good())).toList(),
+                    new TownCrewsPayload.Quality(at, at < BuildingLevels.MAX ? TownEffects.citizens(at + 1) : 0, Comfort.of(placed, h.building().plot(), wards).orElse(""))));
         }
-        return new TownCrewsPayload(true, crews, friends, homes, Households.of(server, t.id()).coming().size(), FamilyViews.kinds(server, t));
+        List<TownCrewsPayload.Kind> kinds = new ArrayList<>(List.of(new TownCrewsPayload.Kind("", "", Tribes.body(server, t.id()))));
+        t.members().stream().map(m -> folk.person(m.id()).city()).flatMap(Optional::stream).distinct()
+                .forEach(c -> kinds.add(new TownCrewsPayload.Kind(c.toString(), RivalCityData.get(server).get(c).map(x -> x.name()).orElse(""), Townsfolk.body(server, c))));
+        TownCrewsPayload.Next next = TownSavedData.get(server).get(t.id()).map(x -> new TownCrewsPayload.Next(folk.coming(), Arrivals.expected(server, x), Arrivals.stop(server, x).map(Newcomers.Stop::id).orElse(""))).orElse(TownCrewsPayload.Next.NONE);
+        return new TownCrewsPayload(true, crews, friends, homes, next, kinds);
     }
 }

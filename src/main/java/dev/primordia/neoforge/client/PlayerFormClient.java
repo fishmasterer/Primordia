@@ -248,6 +248,7 @@ public final class PlayerFormClient {
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
             ClientWeapons.clear();
+            ClientContest.clear();
             ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             ClientState.rivalMoods = dev.primordia.neoforge.network.RivalMoodsPayload.EMPTY;
             dev.primordia.neoforge.form.Forms.localDowned = false;
@@ -255,6 +256,7 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.species.ClientGenomes.clear();
             dev.primordia.neoforge.client.CreatureMeshes.clear();
             dev.primordia.neoforge.client.ui.HudAnim.clear();
+            dev.primordia.neoforge.client.ui.FaceStills.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             ClientNews.clear();
             PoolMeetings.clear();
@@ -268,7 +270,7 @@ public final class PlayerFormClient {
             if (mc.options.hideGui || mc.player == null || WalkClient.on()) return; // the builder's HUD has the screen
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
-            LookCard.render(e.getGuiGraphics(), mc);
+            if (!BattleHud.on()) LookCard.render(e.getGuiGraphics(), mc); // marks there are for groups, never for one troop
             RecapCard.render(e.getGuiGraphics(), mc);
         }
     }

@@ -91,6 +91,17 @@ public final class Backdrop {
 
     public static Img land(Setting s, Daylight h) { return land(s, h, s.horizon, s.hills); }
 
+    /**
+     * The colour far things fade into: that of the sky at the horizon, or over open sea a little greyer than the sky, so
+     * the line where the sea ends shows.
+     *
+     * @param low the sky's own daytime colour at the horizon
+     */
+    public static int haze(Setting s, Daylight h, int low, boolean sea) {
+        int haze = horizon(s, h, low);
+        return sea ? mix(haze, h == Daylight.NIGHT ? 0x101C30 : 0x4F7F92, 0.42) : haze;
+    }
+
     /** The skyline: three rows of it, each nearer one darker, over the haze of the plain. Clear above; its two ends meet. */
     public static Img land(Setting s, Daylight h, int low, int hills) {
         Img out = new Img(LAND_W, LAND_H);

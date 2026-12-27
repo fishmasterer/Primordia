@@ -37,16 +37,40 @@ Creative players, spectators, players with no creature body and Spawnlings in th
 | Lung sac | Lungs | 120 | Beaches and river banks |
 | Slime skin | Wet lasts 2 minutes | 60 | Swamps |
 | Lidded eyes | No Glare | 60 | Under open sky at dawn |
-| Lure light | Glow: no Dark within 8 blocks, but noticed from twice as far | 80 | Caves under y 0 |
+| Lure light | Glow: lights the dark around it, no Dark within 8 blocks, but noticed from twice as far | 80 | Caves under y 0 |
 | Antennae | Echo: creatures within 24 blocks are outlined through rock for 3 seconds, every 20 seconds | as before | as before |
 
 They have no tiers: a body has gills or it hasn't. They cost more than other parts of their size on purpose, as being at home in two elements is worth saving up for.
 
 The editor says where a body is "At home in", and warns when a change takes away the organ you are breathing with.
 
+## Glow light
+
+A body that glows (your own, another player's or a creature's) lights what is round it: 11 at the body, evenly down to 4 at 8 blocks, where the Dark ends, and nothing from about 12.5 (`core/dwell/GlowLight`). A torch is 14. It is the same under water. Night eyes still see further, as they brighten the whole view.
+
+- **It is only drawn** (`neoforge/client/GlowLightClient`). Spawning, plants and the Dark go by the world's own light and by who glows within 8 blocks, on the server, so nothing depends on what a client drew.
+- **What it costs:** at most the 8 nearest glowing bodies within 32 blocks give light. A light moves a whole block at a time, and only the chunk sections it lights or lit are drawn again. By day, where it wouldn't show, there is none.
+- `glowLight` in the client settings turns it off. With another renderer, such as Sodium, blocks may stay dark, but names and aim come back all the same.
+
 ## Fins
 
 A fin used to mean its owner never drowns. Now it gives speed and two minutes of breath, and only gills take the limit away. A player whose body already swims when this first loads is given Gill slits for nothing, once (`greeted` in `primordia:elements`).
+
+## Creatures (`neoforge/entity/CreatureElements`)
+
+- Every creature has the same clocks, by the place it was born to and its parts. A creature's fins no longer keep it from drowning either, only from drowning soon. Wild waders go in and out of the water as they please.
+- **Wildlife keeps to where it can stay.** A land hunter lets go of whoever has been in deep water for 2 seconds, unless it can still bite them. A school lets go of whoever walks up the beach, and neither runs from danger into the other's place.
+- **A companion follows its owner out of its place** until its clock has run out, then goes back to the edge and waits until its owner comes back. The order to follow sends it in regardless.
+- **Out of the water with no lungs** a creature dries out and is hurt. One that lives at a Nest, in a tribe or in a town is looked after and has no clock, nor does an apex or a giant. Once there are Reef Nests, that should hold only for a Nest in a place it can stay, or one it lived at before.
+- **A companion is spared.** Neither the dry nor the water takes it below a quarter of its health, so an order to follow can't kill it.
+- **An egg is born to its parents' place**, the mother's if they differ. She is the one who lays it.
+- Reach has two readings. `Body.atHome` (the editor) wants nothing to be hard on the body, so caves need eyes for the dark. `Body.canStay` (creatures) counts the clocks only, as the dark and the glare stop nobody.
+
+## Seeing it
+
+`./gradlew runClient -Pshots=elements` takes a picture of each hardship and each screen (`ElementsShots`).
+
+The Journal has a page, "Sea, land and deep", and a species' page says where it lives. The Test menu has a guide of the same name, and buttons on its Set up page that set where your species is born and fill or empty the clocks.
 
 ## Settings
 
@@ -57,4 +81,5 @@ A fin used to mean its owner never drowns. Now it gives speed and two minutes of
 
 - `primordia:form` v2 has the optional `born`. The step to v2 changes nothing; it is there so that an older game warns before it drops the field.
 - `primordia:elements` holds how dried out a player is and whether it was given its free gills. Without it: not at all, and not yet.
+- A creature's record has `elements` with its `clock`, beside `dwelling`. An egg has `born`, written only when it isn't land. Without either: rested, and of the land.
 - `born` goes to clients with the body (`SyncFormPayload`). Dryness, Dark and Glare go to their own player only (`ElementsPayload`).

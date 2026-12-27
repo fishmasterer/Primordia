@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.folk.Newcomers;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.neoforge.civ.war.Garrisons;
@@ -50,9 +51,7 @@ public final class HallNeeds {
             for (var r : tabs.roles())
                 if (r.unlocked() && r.count() == 0 && MISSED.contains(r.role())) out.add(line(HallDoors.JOBS, "jobs.missing." + r.role(), ""));
         });
-        if (Families.wanted(p.server, town) > 0) out.add(line(HallDoors.CITIZENS, "town.needs.house", ""));
-        int favours = Favours.waiting(p.server, town);
-        if (favours > 0) out.add(line(HallDoors.CITIZENS, "town.needs.favours", String.valueOf(favours)));
+        Arrivals.stop(p.server, town).filter(s -> s != Newcomers.Stop.OFF).ifPresent(s -> out.add(line(s == Newcomers.Stop.MOOD ? HallDoors.MOOD : s == Newcomers.Stop.HOUSES || s == Newcomers.Stop.FULL ? HallDoors.PLANNER : HallDoors.CITIZENS, "town.needs.nobody." + s.id(), "")));
         if (offers > 0) out.add(line(HallDoors.OFFERS, "town.needs.offers", String.valueOf(offers)));
         growth.stream().filter(c -> !c.met()).findFirst().ifPresent(c -> out.add(line(HallDoors.PLANNER, "town.needs.grow", c.label())));
         return out.size() > MAX + 4 ? List.copyOf(out.subList(0, MAX + 4)) : out;

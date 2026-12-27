@@ -91,6 +91,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
+| Newcomer | Someone who comes to live in a town by themselves, in an empty House | family, settler, immigrant |
+| Comfortable (of a House) | With something pleasant near: a Garden, Fountain, Market, Playhouse or Temple | happy, luxury |
+| Skilled | Gifted at a job after five days of it | trained, veteran |
 | Wind-up | The warning a creature gives before a strike: a pose and a sound | tell, telegraph, cast |
 | Glint | The flash on a creature's head just before it strikes: white can be stopped, red can't | flash, alert |
 | Evade | The player's own defence, on one key: tap it to sidestep, hold it to brace, hold it just in time to parry | dodge, guard, block |
@@ -110,6 +113,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
 | Carving skill | How well you make weapons, 20 to 100: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
+| Championship | A contest at your Totem: three bouts in a row for one weapon that is on show from the start. The other seven are fighters, and whoever is beaten yields | tournament, arena, Games |
+| Bout | One fight between two in a championship or at the Games. It ends when one yields, or on points | match, round, duel |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |

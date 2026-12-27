@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ShipRamp;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
@@ -99,6 +100,7 @@ public final class ShipyardTests {
             ranksOpenStronger();
             walking();
             moving();
+            ramps();
             shown();
             records();
             rooms();
@@ -1007,6 +1009,48 @@ public final class ShipyardTests {
                     : v.kind() == ModuleKind.REACTOR ? ShipAnim.On.LOAD : id.endsWith("_retro") ? ShipAnim.On.BRAKE : null;
             if (on != null) check(id + " shows its " + on, java.util.stream.Stream.concat(v.boxes().stream(), v.joints().stream().flatMap(j -> j.boxes().stream()))
                     .anyMatch(b -> b.anims().stream().anyMatch(a -> a.on() == on)));
+        });
+    }
+
+    /** A ramp comes down onto the ground there is, bumps, holes and a deck's edge too, and holds whoever walks up it from there. */
+    static void ramps() {
+        record Ground(String name, java.util.function.DoubleUnaryOperator high) {}
+        List<Ground> grounds = List.of(new Ground("flat ground", d -> 0), new Ground("ground a block down", d -> -1), new Ground("a slab up", d -> 0.5),
+                new Ground("a deck's edge", d -> d < 1.6 ? 0 : -1), new Ground("a bank", d -> d < 1.6 ? 0 : 1), new Ground("a bump", d -> d > 0.9 && d < 1.9 ? 0.5 : 0));
+        java.util.Map<String, ShipLayout> ships = new java.util.TreeMap<>();
+        for (Hull h : Hull.values()) ships.put(h.id, ShipLayout.starter(h));
+        for (String code : List.of(COPIED, MORE_COPIED.get(0))) ships.put(ShipLayout.decode(code).orElseThrow().name(), ShipLayout.decode(code).orElseThrow());
+        ships.forEach((name, l) -> {
+            ShipMesh.Model m = ShipMesh.model(l);
+            check("the " + name + " has a ramp for each bay door", m.ramps().size() == l.of(ModuleKind.BAY_DOOR).size() && !m.ramps().isEmpty());
+            for (Ground g : grounds) for (ShipRamp r : m.ramps()) {
+                ShipRamp.Lie lie = r.on(g.high());
+                String what = "the " + name + "'s ramp on " + g.name() + ", " + lie;
+                // One without leaves can't run out past an edge: it rests on that, its foot a small step over the ground.
+                check(what + ": its foot is on it", lie.gap() <= (r.most() > r.shut() ? ShipRamp.REST : 0.3) && lie.gap() > -0.3);
+                // It is drawn where it is walked on.
+                float low = 1e9f;
+                for (ShipMesh.Face f : ShipMesh.laid(m, m.ramps().stream().map(x -> x.on(g.high())).toList()).faces()) if (f.box().moves() == ShipMesh.Moves.RAMP) for (float[] c : f.corners()) {
+                    float[] at = c.clone();
+                    ShipAnim.Moment.STILL.place(f.motions(), at);
+                    low = Math.min(low, at[1] / 16);
+                }
+                check(what + ": it is drawn there: " + low, Math.abs(low - Math.min(r.hinge()[1], g.high().applyAsDouble(lie.reach()))) < 0.45);
+                // Up it from the ground before it, a tick's walk at a time, and at rest on it.
+                List<double[]> steps = r.steps(lie);
+                double[] at = r.spot(lie.reach() + 0.6, 0.5);
+                at[1] = g.high().applyAsDouble(lie.reach() + 0.6);
+                boolean on = false, held = true;
+                for (int i = 0; i < 60 && (at[0] - r.hinge()[0]) * r.out()[0] + (at[2] - r.hinge()[2]) * r.out()[2] > 0.4; i++) {
+                    HullWalk.Step s = HullWalk.walk(steps, at, new double[]{-0.2 * r.out()[0], on ? -0.08 : 0, -0.2 * r.out()[2]}, 0.3, 1.8, 0.6, true);
+                    on |= s.ground();
+                    held &= !on || s.ground();
+                    at = s.at();
+                }
+                check(what + ": you walk up it to the door: " + java.util.Arrays.toString(at), on && held && Math.abs(at[1] - r.hinge()[1]) < 0.75);
+                HullWalk.Step rest = HullWalk.walk(steps, at, new double[]{0, -0.08, 0}, 0.3, 1.8, 0.6, true);
+                check(what + ": and stand there", rest.ground() && Math.abs(rest.at()[1] - at[1]) < 0.05);
+            }
         });
     }
 

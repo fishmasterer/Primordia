@@ -247,9 +247,9 @@ public final class CivilizationGameTests {
             helper.assertFalse(Demands.canDemand(server, a, t), "Nor under a treaty");
             data.put(data.standing(a.id(), t.id(), 0).withTreaty(false));
 
-            // The day decides the answer, so ask until each has been heard.
+            // The day and the ids, new each run, decide the answer, so ask until each has been heard: 60 days were at times too few.
             boolean paid = false, refused = false;
-            for (int i = 0; i < 60 && !(paid && refused); i++) {
+            for (int i = 0; i < 400 && !(paid && refused); i++) {
                 setRelation(helper, a, t, 0);
                 setRelation(helper, b, t, 0);
                 int fund = Money.fund(server, t.id()), sum = Demands.tribute(server, a), ofB = relation(helper, b, t);
