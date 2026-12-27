@@ -553,8 +553,11 @@ public final class GarrisonGameTests {
         Place at = place(helper, "Spoilwick", 0, 0);
         UUID foes = meet(helper, at, 12, 40, 600);
         var server = at.p.server;
-        dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(Presets.ALL.get("starter").apply(UUID.randomUUID()),
-                dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+        // Any kind of weapon can lie among the spoils, so its body can wear every one.
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        for (String part : List.of("primordia:arm_claw", "primordia:detail_tail_club")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).orElseThrow());
+        dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(body));
+        helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)).size() == dev.primordia.core.weapon.Piece.Family.values().length, "It can wear any weapon: " + dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)));
         FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
                 theirs = dev.primordia.neoforge.civ.field.Meetings.forTestsFoes(server, foes).orElseThrow();
         List<Captured.Down> down = new ArrayList<>();
@@ -581,6 +584,9 @@ public final class GarrisonGameTests {
         var weapons = dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID());
         helper.assertTrue(!arms || weapons.wornBy(at.p.getUUID()).isEmpty() && weapons.weapons().size() == 1, "and the weapon comes home, on nobody");
         if (arms) {
+            // This is open country, where a Nest of the world's own may stand.
+            for (var q : net.minecraft.core.BlockPos.betweenClosed(at.p.blockPosition().offset(-dev.primordia.neoforge.entity.NestBlock.EDIT_RANGE, -3, -dev.primordia.neoforge.entity.NestBlock.EDIT_RANGE), at.p.blockPosition().offset(dev.primordia.neoforge.entity.NestBlock.EDIT_RANGE, 3, dev.primordia.neoforge.entity.NestBlock.EDIT_RANGE)))
+                if (helper.getLevel().getBlockState(q).is(dev.primordia.neoforge.Primordia.NEST.get())) helper.getLevel().setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             helper.assertFalse(dev.primordia.neoforge.weapon.Weapons.act(at.p, dev.primordia.neoforge.network.WeaponActPayload.Act.WEAR, weapons.weapons().getFirst().id(), at.p.getUUID(), ""), "It isn't put on out here");
             var here = at.p.blockPosition();
             var was = helper.getLevel().getBlockState(here);
@@ -635,7 +641,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(field.spoils().best(12).food()), "has the best that can be carried: " + found);
         int want = Math.min(6, fell), got = now.captives().size();
         helper.assertTrue(got == want && now.roster().size() == 12, "As many as twelve can guard: " + got + " of " + fell);
-        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");
+        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like: " + now.captives().all().stacks());
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         var after = rivals.get(city.id()).orElseThrow();
         helper.assertTrue(after.roster().size() == city.roster().size() - got && after.roster().away(today + 2) == city.roster().away(today) - got && after.guards(today) == city.guards(today), "Their city has lost them, and the others mend: " + after.roster().size());

@@ -8,6 +8,7 @@ import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.network.HeroPayload;
 import dev.primordia.neoforge.network.PartyPayload;
@@ -112,9 +113,11 @@ final class PartyShots {
             case 550 -> DevShots.shot(mc, "hero-3-talents");
             case 555 -> HeroScreen.forShots(hero(HeroPayload.About.HIRE), null);
             case 575 -> DevShots.shot(mc, "hero-4-hire");
+            case 580 -> HeroScreen.forShotsStory(hero(HeroPayload.About.HERO));
+            case 600 -> DevShots.shot(mc, "hero-5-story");
             default -> {}
         }
-        return tick > 590;
+        return tick > 615;
     }
 
     static void size(Minecraft mc, int w, int h, int scale) {
@@ -165,7 +168,8 @@ final class PartyShots {
         boolean hire = about == HeroPayload.About.HIRE;
         List<Integer> points = java.util.stream.Stream.of(52, 34, 8, 0, 61, 41).map(l -> HeroRules.pointsFor(l) + 40).toList();
         return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", "", 0, 20, hire ? 470 : 0, points,
-                hire ? List.of() : List.of("wound_binder"), List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY));
+                hire ? List.of() : List.of("wound_binder"), List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY),
+                hire ? List.of() : List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)));
     }
 
     private static RecruitsPayload recruits() {

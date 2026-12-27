@@ -16,7 +16,7 @@ import java.util.Map;
  * @param blowShare        the share of a besieger's own blow that a gate takes
  * @param laddersCost      materials an order of ladders costs
  * @param laddersMade      ladders in one order
- * @param laddersSeconds   seconds the camp takes over them; the next three are the engines'
+ * @param laddersSeconds   seconds nine troops take over them; the next three are the engines'
  * @param campRange        blocks from the War Banner within which a member keeps the camp at work
  * @param hitLoses         the share of an engine's whole build time that a hit on it costs
  * @param onFootSeconds    seconds the camp has to stand before the town may attack with no engine at all
@@ -27,17 +27,17 @@ import java.util.Map;
  * @param largeBody        a large body's blows on a captain, times this
  * @param awaySeconds      seconds the square may be empty of besiegers before the wave's beaten guards get up
  * @param awayBack         the share of them that does
- * @param wallPalisade     what a palisade takes from the camp's catapults before nobody can stand on it
+ * @param wallPalisade     what a palisade takes from the camp's catapults before it breaks open
  * @param wallStone        the same of a stone wall
  * @param bombardSeconds   seconds between two stones of each catapult in the camp
- * @param sally            how many times as strong as the besiegers in the camp a garrison has to be to come out
+ * @param sally            how many times as strong as the besiegers in the camp a garrison has to be to come out; less will do while friends fight them
  */
 public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow, int ramEvery, double catapultBlow, double blowShare,
                           int laddersCost, int laddersMade, int laddersSeconds, int ramSeconds, int towerSeconds, int catapultSeconds,
                           int campRange, double hitLoses, int onFootSeconds, int assaultMinutes, int pushSeconds, int pushReach,
                           double captainHealth, double largeBody, int awaySeconds, double awayBack,
                           double wallPalisade, double wallStone, int bombardSeconds, double sally) {
-    public static final SiegeTuning USUAL = new SiegeTuning(200, 400, 20, 2, 40, 0.25, 10, 2, 60, 180, 300, 240, 32, 0.25, 120, 15, 8, 3, 1.5, 1.5, 30, 0.5, 400, 800, 60, 1.5);
+    public static final SiegeTuning USUAL = new SiegeTuning(200, 400, 20, 2, 40, 0.25, 10, 2, 60, 180, 240, 240, 32, 0.25, 120, 15, 8, 3, 1.5, 1.5, 30, 0.5, 400, 800, 60, 2);
     private static volatile SiegeTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */

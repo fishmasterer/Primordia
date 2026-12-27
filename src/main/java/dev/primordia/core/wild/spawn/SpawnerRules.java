@@ -55,6 +55,14 @@ public final class SpawnerRules {
             };
         }
 
+        /** The most herds go to the layer the player is in, and the others get few each. */
+        public Config in(Niche.Context layer) {
+            int most = Math.max(land, Math.max(water, cave)), few = Math.min(land, Math.min(water, cave));
+            Niche.Context at = group(layer);
+            return new Config(at == Niche.Context.WATER || at == Niche.Context.CAVE ? few : most, at == Niche.Context.WATER ? most : few, air,
+                    at == Niche.Context.CAVE ? most : few, hardLimit, density);
+        }
+
         public Config withDensity(double d) { return new Config(land, water, air, cave, hardLimit, d); }
     }
 

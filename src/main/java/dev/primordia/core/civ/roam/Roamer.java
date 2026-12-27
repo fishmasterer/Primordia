@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A party on the roads that is no player's (docs/roaming-parties.md): a rival city's lord with their troops, or a band of robbers.
+ * A party on the roads that is no player's (docs/roaming-parties.md): a rival city's lord with their troops, a band of robbers, or a city's caravan and its guards.
  * It is a place and a list of numbers; bodies walk for it only while somebody is near. It is never out without a
  * {@link Purpose}. Immutable; its rules are {@link RoamRules}.
  *
@@ -22,7 +22,8 @@ import java.util.UUID;
  */
 public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, Purpose purpose, String dim, double x, double z, double hx, double hz,
                      int food, long setOut, long inside, long until, Optional<Loot> loot) {
-    public enum Kind { LORD, BAND }
+    /** Saved by name: add at the end, never rename. */
+    public enum Kind { LORD, BAND, CARAVAN }
 
     /** Why a party is on the road. Saved by name: add at the end, never rename. */
     public enum Goal {
@@ -47,7 +48,9 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         /** Robbers carry what they took back to where they hide. */
         CARRY,
         /** Robbers run from a lord. */
-        FLEE;
+        FLEE,
+        /** A caravan goes to a city to trade. */
+        TRADE;
 
         public static Optional<Goal> byId(String id) {
             for (Goal g : values()) if (g.name().equalsIgnoreCase(id)) return Optional.of(g);
@@ -109,6 +112,14 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
 
     public boolean lord() {
         return kind == Kind.LORD;
+    }
+
+    public boolean band() {
+        return kind == Kind.BAND;
+    }
+
+    public boolean caravan() {
+        return kind == Kind.CARAVAN;
     }
 
     public boolean inside(long now) {

@@ -239,9 +239,25 @@ and nothing is saved. Numbers: `core/tidepool/PoolSenses`.
   held for 2 seconds; then come the title, its music and the Journal's lines, and the recap card after them. The sea slides down the view and drops run off it, three
   heaves of the new legs move the camera (as far as Distortion Effects allows), and the mod's own HUD waits for the breath.
 
-## Crawling out
+## Leaving the pool
 
-At full size, two seconds on dry ground crawls you ashore. Side fins become paddle legs; a body without side fins grows a pair of stout legs. The mouth follows what the
+At full size there are three ways out (`WayOut`). Each takes two seconds of holding sneak where it is, and decides the
+element the species is born to ([dwelling](dwellings.md)).
+
+| Way | Where | Body |
+| --- | --- | --- |
+| Shore | dry ground under the sky | fins become legs, born to land |
+| Sea | the seabed, 14 or more blocks under the surface and as deep to three sides, so a shaft doesn't count | the swimmer as it is, one generation on, born to water |
+| Sink | the floor of a cave | legs, Antennae and a Lure light, born underground |
+
+**The sink** (`SinkCave`) is dug when a Spawnling in the pool grows to full size: a lit hole at the deepest point, 14
+blocks down, to a cave half under water with a dry ledge, and a tunnel from there to a bigger cave (within 24 blocks) or
+to the sky (within 48). It is dug whole or not at all, only out of natural rock and earth and never in another's claim, so
+some pools have none; any cave the player finds works as well. A pool that has one never gets a second.
+
+### Crawling ashore
+
+Two seconds on dry ground crawls you ashore. Side fins become paddle legs; a body without side fins grows a pair of stout legs. The mouth follows what the
 Spawnling ate: a swim mouth of that diet is kept, otherwise it becomes the grazer, fangs or basic mouth. Everything
 else carries over, and a chat line spells out what did (legs from fins, the mouth kept or changed, how many other
 parts came across), so the carry-over is seen (cell-stage research, point 3). The land body becomes the species' founder body, and the stage moves to creature.
@@ -250,8 +266,9 @@ parts came across), so the carry-over is seen (cell-stage research, point 3). Th
 
 A creature-stage player can go back to the sea. The Nest screen's **New Generation** card (click twice to confirm)
 lays their body as an egg in the pool by their own Nest, and they hatch as a fed Spawnling of the same species, one
-generation on, with the species' colours. They grow up through the Tide Pool as usual and, at full size, crawl ashore
-back into their own body. If what they ate points to a different diet, its mouth becomes the plain mouth of that diet
+generation on, with the species' colours. They grow up through the Tide Pool as usual and, at full size, leave by any of the
+three ways back into their own body. Another way than last time changes the element the species is born to, and adds
+what the body lacks to live there (legs, a tail fin, or the sink's two parts). If what they ate points to a different diet, its mouth becomes the plain mouth of that diet
 (and is unlocked). They keep their level, goals, DNA and unlocks, and earn the usual Tide Pool DNA. Their pack waits
 in the Nest (or stays put if the Nest is full), since Spawnlings can't lead one. If the pool is gone when they
 respawn, they go straight back to their own body. The species record stays a land species with its land body

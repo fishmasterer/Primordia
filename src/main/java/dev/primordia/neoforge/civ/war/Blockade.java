@@ -39,9 +39,11 @@ final class Blockade {
         if (manned) s.manned += Sieges.SECOND;
         Sieges.Data.get(server).setDirty();
         if (manned) bombard(server, level, s, c, t);
-        // A camp has the time to set itself up that an assault on foot takes, and a garrison comes out once a day.
-        if (!manned || s.camp < SiegeTuning.now().onFootSeconds() * SiegeRules.SECOND || s.camp / Sieges.SECOND * Sieges.SECOND % LOOKS != 0 || s.sallyDay == WorldClock.day(server)) return;
-        if (comesOut(level, s, c) && sally(level, s, c, t)) s.sallyDay = WorldClock.day(server);
+        if (Breaches.open(server, level, s, Sieges.Geo.of(server, c))) Sieges.tell(server, t, Notify.text("civ.siege.walls_down", c.name(), s.breach.gate().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
+        // A camp has the time to set itself up that an assault on foot takes. From then on the city looks at it six times a day, and at once when its friends fight there.
+        long now = WorldClock.now(server) / Sieges.SECOND;
+        if (!manned || AssaultRules.wait(0, s.camp) > 0 || now % RELIEF_LOOKS != 0) return;
+        if ((now % LOOKS == 0 || relief(level, s, c)) && comesOut(level, s, c)) sally(level, s, c, t);
     }
 
     // ---- the catapults ---------------------------------------------------------------------------------------------
@@ -74,13 +76,12 @@ final class Blockade {
                 if (now >= 1) Sieges.tell(server, t, Notify.text("civ.siege.gate_down", gate.name().toLowerCase(java.util.Locale.ROOT), c.name()).withStyle(ChatFormatting.GOLD));
             } else if (s.walls < 1) {
                 s.walls = BlockadeRules.struckWalls(s.walls, stone);
-                if (s.walls >= 1) Sieges.tell(server, t, Notify.text("civ.siege.walls_down", c.name()).withStyle(ChatFormatting.GOLD));
             } else return;
             lands(level, g, gate, atGate);
         }
     }
 
-    /** A stone is thrown and comes down on the wall or the gate: seen and heard, and no block of it breaks. */
+    /** A stone is thrown and comes down on the wall or the gate: seen and heard. The wall only breaks once all its strength is gone ({@link Breaches}). */
     private static void lands(ServerLevel level, Sieges.Geo g, SiegeRules.Gate gate, boolean atGate) {
         int along = atGate ? 0 : (level.random.nextBoolean() ? 1 : -1) * (8 + level.random.nextInt(6));
         Vec3 at = g.face(gate, 1).add(gate.dx == 0 ? along : 0, atGate ? 1.5 : 4, gate.dz == 0 ? along : 0);
@@ -95,17 +96,29 @@ final class Blockade {
 
     /** What a player in the camp is worth beside their troops, as a stack's strength is told. */
     private static final double PLAYER = 6;
-    /** How often a city looks at the camp, in ticks, and how far from the banner its friends count. */
-    private static final int LOOKS = 200, FRIENDS = 64;
+    /** How often a city looks at the camp, in seconds: every 4 hours of its day, as in Bannerlord. While friends fight there, every 10 seconds. */
+    private static final int LOOKS = 200, RELIEF_LOOKS = 10;
+    /** How far from the banner its friends count. */
+    private static final int FRIENDS = 64;
 
-    /** What the besiegers' troops in the camp are worth: the parties of the town's players there. */
+    /** The towns whose people count as besiegers: the one whose siege it is, and its allies. */
+    private static java.util.Set<UUID> sides(MinecraftServer server, Sieges.Siege s) {
+        java.util.Set<UUID> out = new java.util.HashSet<>();
+        out.add(s.town);
+        for (Town ally : dev.primordia.neoforge.civ.Diplomacy.allies(server, s.town)) out.add(ally.id());
+        return out;
+    }
+
+    /** What the besiegers' troops in the camp are worth: the parties of players there from the town and its allies. */
     private static double troops(ServerLevel level, Sieges.Siege s) {
-        return level.players().stream().filter(p -> SiegeCamp.inCamp(s, p)).flatMap(p -> Armies.with(p).stream()).filter(a -> a.town().equals(s.town)).distinct()
+        java.util.Set<UUID> sides = sides(level.getServer(), s);
+        return level.players().stream().filter(p -> SiegeCamp.inCamp(s, p)).flatMap(p -> Armies.with(p).stream()).filter(a -> sides.contains(a.town())).distinct()
                 .flatMap(a -> Armies.units(level.getServer(), a).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
     }
 
     private static long players(ServerLevel level, Sieges.Siege s) {
-        return level.players().stream().filter(x -> SiegeCamp.inCamp(s, x) && RivalCities.townOf(level.getServer(), x.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count();
+        java.util.Set<UUID> sides = sides(level.getServer(), s);
+        return level.players().stream().filter(x -> SiegeCamp.inCamp(s, x) && RivalCities.townOf(level.getServer(), x.getUUID()).filter(t -> sides.contains(t.id())).isPresent()).count();
     }
 
     /** What the besiegers in the camp are worth now, players and all. */
@@ -113,33 +126,31 @@ final class Blockade {
         return troops(level, s) + PLAYER * players(level, s);
     }
 
-    /** How surely the garrison comes out now. Only somebody with troops can meet it, so nobody else has to. The city counts a player as one Guard: it can't tell how well they fight. */
-    static double chance(ServerLevel level, Sieges.Siege s, RivalCity c) {
+    /** The armies of the city's friends near the camp. */
+    private static java.util.List<RivalArmies.Army> friends(ServerLevel level, Sieges.Siege s, RivalCity c) {
+        return RivalArmies.near(level, s.banner.getX(), s.banner.getZ(), FRIENDS).stream().filter(a -> Civilizations.together(level.getServer(), c.id(), a.city())).toList();
+    }
+
+    /** Whether friends of the city are fighting the besiegers now. */
+    private static boolean relief(ServerLevel level, Sieges.Siege s, RivalCity c) {
+        return friends(level, s, c).stream().anyMatch(a -> RivalArmies.held(a.id()));
+    }
+
+    /** Whether the garrison comes out as it looks at the camp. Only somebody with troops can meet it, so nobody else has to. The city counts a player as one Guard: it can't tell how well they fight. */
+    static boolean comesOut(ServerLevel level, Sieges.Siege s, RivalCity c) {
         MinecraftServer server = level.getServer();
         double ours = troops(level, s);
-        if (ours <= 0 || c.roster().army().isPresent()) return 0;
-        double friends = 0;
-        boolean relief = false;
-        for (RivalArmies.Army a : RivalArmies.near(level, s.banner.getX(), s.banner.getZ(), FRIENDS)) {
-            if (!Civilizations.together(server, c.id(), a.city())) continue;
-            friends += RivalArmies.units(server, a.id()).stream().mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
-            relief |= RivalArmies.held(a.id());
-        }
-        return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, ours + players(level, s), s.food, c.trait(), relief);
+        if (ours <= 0 || c.roster().army().isPresent()) return false;
+        double friends = friends(level, s, c).stream().flatMap(a -> RivalArmies.units(server, a.id()).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
+        return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, ours + players(level, s), relief(level, s, c));
     }
 
-    /** Whether it comes out as it looks at the camp. A last try is made or not once a day. */
-    private static boolean comesOut(ServerLevel level, Sieges.Siege s, RivalCity c) {
-        double sure = chance(level, s, c);
-        return sure >= 1 || sure > 0 && BlockadeRules.tries(c.id().getLeastSignificantBits(), WorldClock.day(level.getServer())) < sure;
-    }
-
-    /** All of the garrison but a few sets out for the War Banner. Whoever leads a party there meets it as they meet any army. */
+    /** The whole garrison sets out for the War Banner. Whoever leads a party there meets it as they meet any army. */
     static boolean sally(ServerLevel level, Sieges.Siege s, RivalCity c, Town t) {
         MinecraftServer server = level.getServer();
         Sieges.Geo g = Sieges.Geo.of(server, c);
         Vec3 out = g.face(gate(s, g), 4);
-        s.sally = RivalArmies.sally(server, c, t, BlockadeRules.goes(c.guards(WorldClock.day(server))), out.x, out.z).orElse(null);
+        s.sally = RivalArmies.sally(server, c, t, c.guards(WorldClock.day(server)), out.x, out.z).orElse(null);
         Sieges.Data.get(server).setDirty();
         if (s.sally == null) return false;
         level.playSound(null, BlockPos.containing(out), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 0.8f);

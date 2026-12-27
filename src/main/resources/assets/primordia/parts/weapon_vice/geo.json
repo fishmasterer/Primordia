@@ -1,0 +1,218 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_vice",
+    "texture_width": 32,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      -14,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "teeth_0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "teeth_up",
+     "parent": "teeth_0",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.9,
+        -1.0,
+        0.2
+       ],
+       "size": [
+        2.2,
+        1.6,
+        2.2
+       ],
+       "uv": [
+        24,
+        8
+       ]
+      },
+      {
+       "origin": [
+        0.6999999999999997,
+        -1.0,
+        0.2
+       ],
+       "size": [
+        2.2,
+        1.6,
+        2.2
+       ],
+       "uv": [
+        0,
+        15
+       ]
+      },
+      {
+       "origin": [
+        -3.8,
+        -1.6,
+        -2.4
+       ],
+       "size": [
+        7.6,
+        4.4,
+        3.6
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -2.4,
+        2.4,
+        -2
+       ],
+       "size": [
+        4.8,
+        1,
+        2.6
+       ],
+       "uv": [
+        8,
+        15
+       ]
+      }
+     ]
+    },
+    {
+     "name": "teeth_low",
+     "parent": "jaw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.9,
+        -0.9,
+        0.4
+       ],
+       "size": [
+        2.2,
+        1.2,
+        2.2
+       ],
+       "uv": [
+        22,
+        15
+       ]
+      },
+      {
+       "origin": [
+        0.6999999999999997,
+        -0.9,
+        0.4
+       ],
+       "size": [
+        2.2,
+        1.2,
+        2.2
+       ],
+       "uv": [
+        0,
+        18
+       ]
+      },
+      {
+       "origin": [
+        -4.2,
+        -4,
+        -2.2
+       ],
+       "size": [
+        8.4,
+        3.6,
+        4
+       ],
+       "uv": [
+        0,
+        8
+       ]
+      },
+      {
+       "origin": [
+        -3.2,
+        -0.6,
+        -1.6
+       ],
+       "size": [
+        1.6,
+        1,
+        1.6
+       ],
+       "uv": [
+        8,
+        18
+       ]
+      },
+      {
+       "origin": [
+        1.5999999999999999,
+        -0.6,
+        -1.6
+       ],
+       "size": [
+        1.6,
+        1,
+        1.6
+       ],
+       "uv": [
+        14,
+        18
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

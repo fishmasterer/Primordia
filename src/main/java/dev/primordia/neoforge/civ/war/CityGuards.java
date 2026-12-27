@@ -111,9 +111,7 @@ final class CityGuards {
         n.pool.addAll(CityTroops.defenders(server, c, guards)); // those hired are nobody's troops
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) sally(level, s, c, g, n);
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) guards = Math.max(0, guards - SiegeRules.SALLY); // they went out
-        GuardRules.Split whole = GuardRules.split(guards, g.walled());
-        int still = Storm.on(server, s) ? BlockadeRules.onWall(whole.wall(), s.walls) : whole.wall(); // nobody stands on a wall that is shot to pieces
-        GuardRules.Split split = new GuardRules.Split(still, whole.gate(), whole.square() + whole.wall() - still);
+        GuardRules.Split split = GuardRules.split(guards, g.walled());
         SiegeRules.Gate[] gates = SiegeRules.Gate.values();
         // Watchers on the wall posts: tower tops first, then the gatehouse roofs, a second round a block over.
         java.util.List<int[]> posts = dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(g.size());
@@ -132,8 +130,10 @@ final class CityGuards {
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top); // one that can't shoot holds the top as a Warden
         }
         for (int i = 0; i < split.gate(); i++) {
-            SiegeRules.Gate gate = gates[i % 4];
-            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, ground(level, g.face(gate, -2)));
+            // A breach is held as a gate is, and first of all.
+            boolean gap = s.breach != null && i % 5 == 0;
+            SiegeRules.Gate gate = gap ? s.breach.gate() : gates[(s.breach == null ? i : i - 1 - i / 5) % 4];
+            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, ground(level, gap ? s.breach.face(-2) : g.face(gate, -2)));
         }
         for (int i = 0; i < split.square(); i++) {
             SiegeRules.Gate gate = gates[i % 4];

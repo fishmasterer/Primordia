@@ -11,9 +11,9 @@ rules: they are fought at night, a gate has a meter that fills with time, and th
 ## The road to a city
 
 1. **Declare.** Plant a War Banner by day within 64 blocks of a gate.
-2. **Camp.** Build ladders and engines, and duel with the city's own. Then it is one of three ends: assault, starve them out, or meet a sally.
+2. **Camp.** Build ladders and engines, and duel with the city's own. Then assault it at once, or first let hunger, your catapults and a beaten sally wear it down.
 3. **Assault.** The leader or a steward sounds it at the banner, day or night. It lasts 15 minutes.
-4. **The wall.** Beat a gate down, climb over, or ride a siege tower to the winch.
+4. **The wall.** Beat a gate down, climb over, ride a siege tower to the winch, or walk in through a breach.
 5. **The square.** Three waves hold it.
 6. **The chief.** It makes its last stand by the bell (`docs/rival-chiefs.md`). Beat it, hold the bell rope for 5 seconds, and the city joins as Occupied.
 7. **What becomes of it.** See "When you win".
@@ -30,12 +30,15 @@ blueprints, or one you brought.
 | --- | --- | --- | --- |
 | Ladders (2) | 10 materials | nothing | 1 minute |
 | Ram | 36 | 8 iron, 12 sticks | 3 minutes |
-| Siege tower | 76 | 10 iron, 4 sticks, 8 ladders | 5 minutes |
+| Siege tower | 76 | 10 iron, 4 sticks, 8 ladders | 4 minutes |
 | Catapult | 36 | 12 sticks, 8 redstone, 6 string | 4 minutes |
 
 - An engine costs what it does at a Vehicle Workshop, with its wood taken from the stockpile. It needs a Workshop, paid upkeep and room
   under the town's vehicle limit. Ladders need none of that.
-- Work on an order goes on only while a member of the town is within 32 blocks. A blueprint is assembled as before, with nobody near.
+- **The camp first, then one thing after another**, in the order they were given. The camp stands after 2 minutes.
+- **More troops build faster.** The times are for nine. The pace is the square root of the besiegers' fit troops in the camp / 9, players counted as one each, so 36
+  are twice as fast. It never falls under a half, or a leader alone would wait 9 minutes for a ram.
+- Work goes on only while a member of the town, or a party of its, is within 32 blocks. That holds for blueprints too.
 - A frame grows on each plot. The city's engines shoot at it when they have no vehicle to aim at; each hit costs a quarter of the work.
 - The assault can be sounded once ladders or a vehicle are ready, or after 2 minutes of camp to go on foot.
 - If the siege is called off, what was unfinished is paid back. "Lift siege" on the screen calls it off: click it twice. The banner drops.
@@ -43,7 +46,7 @@ blueprints, or one you brought.
 ### The siege screen
 
 `client/SiegeCampScreen`, opened at the War Banner. The city is in the middle with its walls, gate, food and defenders; the four plots stand under it, and the
-three ways to win on the right, each with what it promises. Build opens a list in the same place. There are no tabs.
+assault, hunger and a sally on the right, each with how it stands. Build opens a list in the same place. There are no tabs.
 
 ## While the camp stands
 
@@ -53,15 +56,12 @@ Numbers: `BlockadeRules` and `SiegeTuning`.
 | --- | --- |
 | A catapult at the camp, finished | throws a stone every minute while a member of the town is near. They go at the nearest gate and the walls in turn |
 | Health of a palisade wall, a stone wall | 400, 800. A stone does 40 |
-| Mending | none while the siege is on. Once it is lifted all wear is gone, as it is kept with the siege, so a city that was hit is not open for good. Its dead stay dead |
-| A worn wall | carries fewer guards: at half, half of them wait in the square instead. It never breaks open |
+| A breach | with nothing left of the walls, a stretch 5 wide falls beside that gate, 12 blocks from its middle on the camp's side. It is a way in like an open gate, and the first of the gates' guards stand behind it |
+| Mending | none while the siege is on. As it ends the breach closes, block by block as it was, but the walls stay weak and get back 4% a day. Gates are whole again. The city's dead stay dead |
 | Food | 4 days, and up to 1 more for each level with a full store: 4 for a village, 8 for a great city |
 | Shut in | a day counts when somebody was at the camp for half of it or more. The city eats a day, earns nothing, builds nothing and hires nobody. Any other day gives one back |
-| Food is gone | a tenth of the garrison, at least one, falls out each dawn, the least trained first. After the second such dawn, or with nobody left to fight, the city opens its gates |
-| A sally | the city looks at the camp every 10 seconds, by day and night, once the camp has stood for 2 minutes. It comes out when it and its friends within 64 blocks are 1.5 times as strong as everyone in the camp at that moment, a player counting as one Guard. 1.2 is enough while those friends are fighting, and a Martial city needs 0.25 less. Below that never, but for an even chance on its last day of food. All but 2 go, at most once a day, never with fewer than 4 at home, and only if somebody with troops is there to meet them |
-
-That is a judgement and no throw of the dice, as in Bannerlord, so sending troops away is what brings a garrison out. There it takes 2 times (1.5 with relief) and hunger plays no part; the lower
-figures and the last try are ours. So is the city that opens its gates when it starves: there a besieger has to storm what is left.
+| Food is gone | a tenth of the whole garrison, the hurt counted, falls out each dawn, the least trained first and at least one, so nobody is left after about ten. Nobody who is hurt gets up before there is food again: two days after the siege ends or carts get in. The gates stay shut, so an assault still has to end it, even with nobody left |
+| A sally | the city looks at the camp every 200 seconds (4 hours of its day), once the camp has stood for 2 minutes, and every 10 seconds while friends of it fight there. All of the garrison comes out when it and its friends within 64 blocks are more than 2 times as strong as everyone in the camp at that moment, allies of the town included, or 1.5 times while those friends are fighting. Otherwise nobody does. A player counts as one Guard, and it only comes if somebody with troops is there to meet it |
 
 A sally is fought at the banner. If it breaks the banner the siege is over. Beaten off, those who fell are gone from the garrison.
 
@@ -121,13 +121,13 @@ the world closes. A rung that no siege knows takes itself away within 3 seconds 
 ## When you win
 
 A city's stores are left alone until its new holder has said what becomes of it. The one who took it is asked at once (`CityTakenScreen`), or as they open the
-Party screen there. Whoever hasn't said by the next dawn has shown mercy. A city that starved is asked for in the same way.
+Party screen there. Whoever hasn't said by the next dawn has shown mercy.
 
 | | Of its stockpile | Its market keeper's purse | Loyalty | What it thinks of you | Level |
 | --- | --- | --- | --- | --- | --- |
 | Mercy | nothing | no | no change | no change | no change |
-| Pillage | a fifth | all | -10 | -15 | no change |
-| Devastate | two fifths | all | -20 | -30 | one lower |
+| Pillage | a fifth | all | -15 | -15 | no change |
+| Devastate | two fifths | all | -30 | -30 | one lower |
 
 It is for whoever led the siege to say, and for nobody else in the town: whoever sounded the last assault, or planted the banner. It is asked only of a rival city, never of
 another player's town. A Hermit city's stores can't be found, so only its purse can. The money goes to the town's fund, the rest to its stockpile.
@@ -156,22 +156,38 @@ for the besiegers, for whoever holds the city and for anyone else (`core/civ/war
 Land someone else has claimed that reaches into those 24 blocks (a Nest, a Totem, an outpost, a town) stays theirs: whoever may build there
 still may, and their water and pistons work. TNT and flight are stopped over it as well.
 
-Walls and gates never broke before and don't now. The War Banner keeps its own rules, and what the siege itself puts up (ladders,
+A breach is the siege's own and is put back (`Breaches`): what stood there is written to the disk before the first block goes. Nothing else of a wall or gate breaks. Whatever somebody in Creative set down in the gap is dropped with what it holds.
+On a server the wear is the city's, not one town's: walls that one town breached stay weak for up to 25 days, and another town may use that. The War Banner keeps its own rules, and what the siege itself puts up (ladders,
 engines, gates) asks nobody. Doors, chests and bells work. Players in Creative are let be. A village has no wall, so a pearl works
 there. A tribute siege of a town's Hall has no banner and no lock: that land is the defender's own.
 
 ## Where the numbers come from
 
-Spore's cities are taken by vehicles alone, and have no gates, ladders or waves. The four plots, ladders and a gate with health follow
-Mount & Blade II: Bannerlord. Every number here is ours, and none has been playtested.
+Spore's cities are taken by vehicles alone, and have no gates, ladders or waves. The siege follows Mount & Blade II: Bannerlord, by its source
+(`bannerlord-rules/2-garrisons-and-sieges.md` in the project's files). None of it has been playtested.
+
+**Taken as they are:** when a garrison comes out and that all of it does, how often it looks, a tenth a day lost to hunger and gates that stay shut, camp first and one engine at a time, the square root
+of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16, 16), walls that can be breached and mend 4% a day, and the loyalty lost.
+
+**Different, and why:**
+
+| Theirs | Ours | Why |
+| --- | --- | --- |
+| A camp takes about 4 times a ram's work, and a siege about 8 days | 2 minutes, and minutes for an engine | a day is 20 minutes that somebody plays through |
+| No least pace | half | so that a player without troops can besiege at all |
+| Food for up to 300 of a store | 4 to 8 days | our cities store little |
+| Whoever falls at tier 3 dies 7 times in 10 | 1 in 4 | our garrisons are a few dozen, not hundreds |
+| Several breaches, one for each section of wall | one | a city block has one plain stretch a side of each gate, and what falls has to be put back |
+| A destroyed engine costs its side 2 men | its crew mends it in a minute between assaults | a siege here is short, and the engines are part of how a city looks |
 
 ## Saves
 
 `SaveFormats.SIEGES` v2 gives each vehicle a camp was assembling a plot. A gate's meter was a share from 0 to 1 and still is, now of its
-health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay`, `Sally` and `Led`.
+health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay`, `Sally` and `Led`. v4 adds `Breach` (its gate, its middle and every block that stood there) and,
+beside the sieges, `Worn`: what a city's walls lacked as its last siege ended, and the day. `SallyDay` is gone.
 A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes on as an assault with 15 minutes left.
 
 ## Not built yet
 
-Breaches in the walls, a levy of citizens and agreeing on terms. A siege of a player's town that starves it, and a player's town that is taken, come later.
+A levy of citizens and agreeing on terms. A siege of a player's town that starves it, and a player's town that is taken, come later.
 Troops of a city that is not yours can't be upgraded by you, and its governor is not one of your heroes.
