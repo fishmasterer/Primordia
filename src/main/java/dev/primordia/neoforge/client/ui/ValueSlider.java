@@ -1,4 +1,4 @@
-package dev.primordia.neoforge.client.editor;
+package dev.primordia.neoforge.client.ui;
 
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.network.chat.Component;
@@ -43,6 +43,11 @@ public class ValueSlider extends AbstractSliderButton {
         setTooltipDelay(java.time.Duration.ofMillis(700));
         return this;
     }
+
+    String label() { return label; }
+
+    /** The value as it is written beside the label. */
+    String shown() { return format.apply(real()); }
 
     public double real() {
         return min + value * (max - min);

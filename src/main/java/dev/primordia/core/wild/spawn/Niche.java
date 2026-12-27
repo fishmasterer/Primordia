@@ -33,9 +33,9 @@ public record Niche(String id, int slot, Context context, Bucket bucket, int wei
         return new Niche(id, s, context, bucket, weight, herdMin, herdMax, times, weather, where, rhythm, body);
     }
 
-    /** Where a spawn point is looked for. */
+    /** Where a spawn point is looked for. A {@code CAVE} spot is a floor deep under the ground; a flooded cave is {@code WATER} without sky. */
     public enum Context {
-        LAND, WATER, SURFACE, AIR;
+        LAND, WATER, SURFACE, AIR, CAVE;
 
         public String id() { return name().toLowerCase(Locale.ROOT); }
     }

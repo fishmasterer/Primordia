@@ -49,6 +49,22 @@ public final class ShipPowerClient {
 
     private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A, KNOCKED = 0xFFE05A4A;
     private static final int COLUMN = 21, WIDE = PowerSystem.values().length * COLUMN + 7;
+    /** For the Controlify bridge: aboard a ship; at its helm; and where its power is shared out. */
+    public static boolean aboard() {
+        Player p = Minecraft.getInstance().player;
+        return p != null && p.getVehicle() instanceof ShipEntity;
+    }
+
+    public static boolean pilot() {
+        Player p = Minecraft.getInstance().player;
+        return p != null && p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p;
+    }
+
+    public static boolean engineer() {
+        Player p = Minecraft.getInstance().player;
+        return p != null && p.getVehicle() instanceof ShipEntity s && s.engineer(p);
+    }
+
     /** The keys are named for this long after you sit down, in milliseconds. */
     private static final long HINT = 12000;
 

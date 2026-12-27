@@ -162,7 +162,7 @@ public class StatusScreen extends Screen {
             ActiveAbility a = ActiveAbility.slot(i, p.abilities()).orElse(null);
             if (a == null || !a.availableWith(p.abilities())) continue;
             any = true;
-            plate(g, ax, ry, glyph(i, p.abilities()), PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
+            plate(g, ax, ry, glyph(i, p.abilities()), PadKeys.cap(PlayerFormClient.ABILITY[i]));
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
                 int abilityLv = Math.max(1, p.level(a.requires));
                 var hot = i == ShotClient.KEY ? dev.primordia.core.companion.Shot.of(p.abilities()).orElse(null) : null;
@@ -176,7 +176,7 @@ public class StatusScreen extends Screen {
         var style = ClientState.style();
         if (style != StageGoals.Style.NONE) {
             any = true;
-            plate(g, ax, ry, "ability_style", PlayerFormClient.STYLE_ABILITY.getTranslatedKeyMessage().getString());
+            plate(g, ax, ry, "ability_style", PadKeys.cap(PlayerFormClient.STYLE_ABILITY));
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
                 tip = List.of(style.ability, style.effect, Tidepool.tr("status.style", style.displayName));
             }

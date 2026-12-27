@@ -110,7 +110,7 @@ public final class SaveCorpusWriter {
             out.add("wild");
             var ctx = mark.context;
             if (ctx == dev.primordia.core.wild.spawn.Niche.Context.AIR) out.add("wild-flying");
-            else if (ctx != dev.primordia.core.wild.spawn.Niche.Context.LAND) out.add("wild-swimming");
+            else if (mark.aquatic()) out.add("wild-swimming");
         }
         if (c.isTame() && c.groupOwner().isEmpty()) out.add("pack");
         if (c.order() == dev.primordia.core.companion.Order.NEST) out.add("nest-resident");

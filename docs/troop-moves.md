@@ -1,0 +1,44 @@
+# How troops move in a fight
+
+Every troop fights with the parts its line grows. A part has a **way of fighting** (`FightStyle`), and a troop's parts together give
+it a **kit** (`FightStyle.Kit`): how it stands and guards, its blows, its shots, and how big it does all of it.
+
+| Part | Stands ready | Strikes | On its guard |
+| --- | --- | --- | --- |
+| Shield | low, the shield spread | rams it forward and up | low, the shield tipped over its face |
+| Horn | head down, horn level | draws back, thrusts, tosses up | turns the horn across |
+| Tusk | scrapes the ground | dips to one side and rips up | lowers its head |
+| Jaws | mouth ajar, looking about | gapes as it rears, snaps and wrenches | half open, turned aside |
+| Tail club | side-on, tail swaying | whirls right round and brings the club over | turns its flank |
+| Pincers | opening and shutting | opens wide, clamps and drags back | shut before it |
+| Hackles | stalks low, back bristling | crouches and leaps | arches up |
+| Hump | scrapes the ground | puts its shoulder in | shoulder first |
+| Crest | tall, crest up | pecks and is off to the side | leans away |
+
+| Part | Shoots |
+| --- | --- |
+| Quills | turns its flank, rattles them and flicks its hips |
+| Throat sac | fills it as the head goes back, spits it empty |
+| Trunk | holds it out, very still, and is thrown back |
+| Vents | bows until they point at the foe, and shakes |
+
+A troop with more than one of these takes them in turn, and every other blow is to the other side. One with no such part fights by its
+role. Each tier moves a little bigger, and the rare lines with a mantle bigger again.
+
+## Timing
+
+The fight has the timing, never the animation. `FieldBattle` tells how long a blow is warned of (`Phase.TELL`); 62% of that is drawing
+back, the rest is the blow, and the pose of the hit is reached in the tick it lands. Nothing here changes when a blow can be dodged.
+A shot is drawn back for 10 ticks before it flies, taken from the wait since the last one. `Phase.GUARD` is shown while a troop is on
+its guard, and is sent again as `FightMoves.JOLT` or `JOLT_AGAIN` when it takes a blow.
+
+## Where it is
+
+- `FightPose`: a pose, as numbers that are shares of the body's size, so that every species does the same thing.
+- `FightStyle`: the poses. **To add a part**, add a style with its six poses and name the part in `marks`.
+- `FightMoves`: plays them, on each client, from the synced phase. `CreatureRig` moves body and legs, `CreatureLook` head and tail,
+  `TroopMotion` the bones of the parts, and the renderer turns the whole body (`CreatureRig.spin`).
+- Far off, one shared drawing for each key (`MeshLod.fightframe`) stands for everyone who looks alike.
+
+`./gradlew troopMoveTests` checks the timing, and that on every kind of body no part covers an eye, sinks into the ground or comes
+loose. `./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul"` draws the moves.

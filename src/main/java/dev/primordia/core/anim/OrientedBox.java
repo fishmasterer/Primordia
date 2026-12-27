@@ -12,6 +12,14 @@ import java.util.List;
 public record OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz, Paint paint,
                           dev.primordia.core.look.Skin skin) {
     /** A box tinted by its paint over the plain creature skin (parts that have no hand-built art yet). */
+    /** This box turned about the upright axis through the origin, then raised: a body walking about, on ground that stays. */
+    public OrientedBox turned(double radians, double up) {
+        double c = Math.cos(radians), s = Math.sin(radians);
+        return new OrientedBox(spin(center, c, s).add(new Vec3(0, up, 0)), spin(ax, c, s), spin(ay, c, s), spin(az, c, s), hx, hy, hz, paint, skin);
+    }
+
+    private static Vec3 spin(Vec3 v, double c, double s) { return new Vec3(v.x() * c + v.z() * s, v.y(), v.z() * c - v.x() * s); }
+
     public OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz, Paint paint) {
         this(center, ax, ay, az, hx, hy, hz, paint, null);
     }

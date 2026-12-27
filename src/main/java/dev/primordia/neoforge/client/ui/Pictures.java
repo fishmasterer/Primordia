@@ -39,7 +39,7 @@ public final class Pictures implements AutoCloseable {
     private record Tile(int slot, Object with) {}
 
     /** Pixels along the texture and along one picture in it. */
-    private static final int SIDE = 1024, TILE = 64, ROW = SIDE / TILE;
+    private static final int SIDE = 2048, TILE = 128, ROW = SIDE / TILE;
     /** The share of its tile a picture fills: a model that is turned can reach past its square. */
     private static final float FILL = 0.75f;
     /** Time a frame may spend making pictures, and how long a change has to be over before they are made again. */

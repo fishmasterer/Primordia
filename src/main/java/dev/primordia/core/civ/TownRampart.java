@@ -290,6 +290,12 @@ public final class TownRampart {
         return size == CitySize.VILLAGE ? LANE_HALF : k.look() == CityKit.Look.MERCHANT ? STALL_GATE_HALF : GATE_HALF;
     }
 
+    /** How far to either side of its road a gate reaches, its roofs' eaves and stalls included. */
+    static int gateReach(CityKit k, CitySize size) {
+        boolean stone = size != CitySize.VILLAGE && (CityBuilder.stoneWall(k, size) || k.look() == CityKit.Look.BUILDER); // a Builder's inner gates are stone
+        return Math.max(gateHalf(k, size), stone ? GATE_HALF + 1 : 0);
+    }
+
     /** The line a size's outer wall takes. */
     public static Line outer(CityKit k, CitySize size, Land land) {
         int r = TownWall.ring(size);

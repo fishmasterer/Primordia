@@ -12,7 +12,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * A wild school's life (step 5 of the wild spawning design): it stays in the water, swims loosely after its leader
+ * Life in the water, for a wild school and for an owned swimmer that is in the water with nothing else to do. A wild school's life (step 5 of the wild spawning design): it stays in the water, swims loosely after its leader
  * the way vanilla fish follow a school leader, keeps to its depth (surface niches in the top two blocks), settles
  * low at night, and a member washed onto a beach walks back in. Fights and fleeing come first.
  */
@@ -28,8 +28,8 @@ public final class WaterLifeGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
-    static boolean applies(CreatureEntity c) {
-        return c.isAlive() && c.isAquatic() && c.getTarget() == null && !c.isDowned() && !c.isPassenger() && !c.isLeashed()
+    public static boolean applies(CreatureEntity c) {
+        return c.isAlive() && c.livesInWater() && (c.isAquatic() || c.isInWater() && c.isWithinRestriction()) && !c.isOrderedToSit() && c.getTarget() == null && !c.isDowned() && !c.isPassenger() && !c.isLeashed()
                 && !c.isNoAi() && !c.impress().active();
     }
 
@@ -93,7 +93,8 @@ public final class WaterLifeGoal extends Goal {
             if (surface) y = top - c.getRandom().nextInt(Math.min(2, top - bottom + 1)); // the top two blocks
             else if (night) y = bottom; // settle near the bottom at night
             else y = bottom + c.getRandom().nextInt(Math.max(1, top - bottom)); // anywhere below the surface
-            return new BlockPos(x, y, z);
+            BlockPos to = new BlockPos(x, y, z);
+            if (c.isWithinRestriction(to)) return to; // one that lives at a Nest or a camp keeps near it
         }
         return null;
     }

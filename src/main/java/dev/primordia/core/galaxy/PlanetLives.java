@@ -74,7 +74,7 @@ public final class PlanetLives {
         List<Niche> fit = new ArrayList<>();
         for (Niche n : habitat) {
             boolean water = n.context() == Niche.Context.WATER || n.context() == Niche.Context.SURFACE;
-            if (n.context() == Niche.Context.AIR || water && !recipe.sea()) continue;
+            if (n.context() == Niche.Context.AIR || n.context() == Niche.Context.CAVE || water && !recipe.sea()) continue;
             fit.add(n.withGround(List.of()));
         }
         SplittableRandom r = new SplittableRandom(recipe.seed() ^ 0x510E527FADE682D1L);

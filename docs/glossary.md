@@ -478,6 +478,11 @@ heavy move, journal, team and camera are on the action wheel. Wheels point with 
 or A; B closes. In a ship's crew seat d-pad left swaps the tool belt and your own hotbar instead (`swap_belt`), and the
 bumpers pick a tool (`belt_back` is the left one there); either bumper goes round the whole belt. Evade takes the left bumper from
 Controlify's "previous slot", so on foot the right bumper goes round the hotbar. Chat moves to Controlify's own radial menu (d-pad right), where it already is.
+At a ship's helm or its engine station the d-pad shares out power instead: left goes to the next system, up and down give and take a
+pip. The pilot also has X boost and B mark, holds the left bumper to look around without steering, and the action wheel cuts the throttle, docks, goes inside, changes seat and swaps the belt.
+In the Shipyard's Walk mode X turns the module, B flips it, d-pad up is the next of its kind, d-pad down the mirror, d-pad left picks up
+what you look at, the bumpers change slot, Y opens the list, and the action wheel has the dark yard.
+While a controller is in use every hint names its button. Splitscreen: `docs/controllers.md`.
 
 ## Sound palette
 

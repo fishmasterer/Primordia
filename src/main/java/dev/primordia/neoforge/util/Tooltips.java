@@ -5,7 +5,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * One style for every Primordia item tooltip: a gold headline for what this particular stack is, a short grey summary
@@ -27,6 +29,9 @@ public final class Tooltips {
     public static final int WIDTH = 42;
     /** Whether Shift is held. Set by the client; on a server (no tooltips) it is always false. */
     public static BooleanSupplier shiftDown = () -> false;
+
+    /** The controller button that stands in for Shift, while one is in use. Set by the client. */
+    public static Supplier<Optional<String>> shiftButton = Optional::empty;
 
     private final List<Component> lines;
     private final boolean expanded;
@@ -67,7 +72,7 @@ public final class Tooltips {
 
     /** Ends the tooltip: adds the "Shift for more" hint if anything was held back. */
     public void done() {
-        if (hidden) lines.add(Notify.text("tooltip.shift_for_more").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        if (hidden) lines.add(shiftButton.get().map(b -> Notify.text("tooltip.hold_for_more", b)).orElseGet(() -> Notify.text("tooltip.shift_for_more")).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }
 
     private Tooltips add(Component text, ChatFormatting colour) {

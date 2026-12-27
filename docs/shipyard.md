@@ -342,7 +342,7 @@ land; one player still can't land two hits within half a second.
 
 ### Aimed fire (B1 step 3)
 
-The pilot's mark key (`key.primordia.mark`, V; on a controller the same binding in the crew context) marks the ship on
+The pilot's mark key (`key.primordia.mark`, V; on a controller B, at the helm) marks the ship on
 their line. Pressed again with that ship marked, it steps the aim: Hull, Engines, Weapons, Shield, Drive. The action
 bar names the aim and the pilot sees a ring at that system's module. The mark lives in one place, `voyage/Marks`, by
 the pilot's ship, and turrets will fire at it too (P4b). Aimed at a system, a hit that gets past the shield always takes
@@ -387,7 +387,7 @@ passage** or **Nothing**. Cargo for passage pays its whole strongbox, split even
 the ship (reason `ship_terms`), and
 drops half of its cargo in cases only the taker's town may open for a while (W's case rule). Then it leaves, and
 nothing can hit it for 30 seconds while it climbs away. Terms pay once. The buttons run `/terms <ship> take|leave`,
-which any player may use. Chat buttons can't be clicked with a controller; opening the offer from a key goes to B2.
+which any player may use. On a controller, chat buttons need the pointer (View, with chat open); opening the offer from a key goes to B2.
 The server option `boarding` (default on) is read by B2; off, an adrift ship only offers
 terms.
 
