@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:banners",
+    "primordia:species_banner",
+    "primordia:tribe_pennant",
+    "primordia:war_banner"
+  ]
+}

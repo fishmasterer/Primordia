@@ -1016,6 +1016,7 @@ public final class Voids {
                     dropMoney(sl, this, kind, step(), by);
                     if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
+                    Shelves.beat(by, this, corsair() ? "" : empire);
                 }
             }
             super.die(source);

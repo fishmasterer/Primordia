@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.voyage.ship.FindShelf;
+import dev.primordia.core.voyage.ship.Trophies;
 import dev.primordia.core.voyage.ship.FlightRules;
 import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
@@ -1838,6 +1839,10 @@ public final class ShipyardTests {
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
     /** Where furniture goes in a refit: every place in a room is the same place again, however the room is turned. */
     static void shipmates() {
+        var few = java.util.Arrays.asList(dev.primordia.core.voyage.ship.Comfort.Kind.values()).subList(0, 2);
+        check("comfort by kinds", dev.primordia.core.voyage.ship.Comfort.level(2) == 0 && dev.primordia.core.voyage.ship.Comfort.level(3) == 1 && dev.primordia.core.voyage.ship.Comfort.level(6) == 2
+                && dev.primordia.core.voyage.ship.Comfort.level(dev.primordia.core.voyage.ship.Comfort.Kind.values().length) == 3 && dev.primordia.core.voyage.ship.Comfort.heals(0) == 1 && dev.primordia.core.voyage.ship.Comfort.hungers(0) == 1);
+        check("what is missing is suggested", dev.primordia.core.voyage.ship.Comfort.missing(few, 1).equals(List.of(dev.primordia.core.voyage.ship.Comfort.Kind.values()[2])));
         check("two, four and six by class, one to a bunk", CrewWork.places(ShipClass.A, 2) == 2 && CrewWork.places(ShipClass.A, 6) == 2 && CrewWork.places(ShipClass.B, 6) == 4
                 && CrewWork.places(ShipClass.C, 6) == 6 && CrewWork.places(ShipClass.C, 2) == 2 && CrewWork.places(ShipClass.C, 0) == 0);
         check("jobs by what the ship has", CrewWork.open(List.of(), 0).equals(List.of(CrewWork.Job.ENGINEER, CrewWork.Job.LOADER, CrewWork.Job.LOOKOUT))
@@ -2209,6 +2214,8 @@ public final class ShipyardTests {
                 }
             };
             shelf(h, shell, v);
+            trophies(h, shell, v);
+            lamps(h, shell);
             for (var e : shell.pieces().entrySet()) {
                 Rooms.Spot s = e.getKey();
                 int up = Math.floorMod(s.y(), Rooms.UP);
@@ -2253,6 +2260,47 @@ public final class ShipyardTests {
             if (up == RoomTrim.LOW) check(h + "'s low shelf is under another", all.subList(0, i).contains(new FindShelf.Niche(new Rooms.Spot(s.x(), s.y() + 1, s.z()), side)));
             check(h + "'s shelf holds each niche once", all.indexOf(all.get(i)) == i);
         }
+    }
+
+    /** The lamps' settings come round again, every one leaves enough light, and the night comes and goes slowly. */
+    private static void lamps(Hull h, Rooms.Shell shell) {
+        for (Rooms.Spot s : shell.all(Rooms.Piece.LIGHT)) for (int x = 1; x < Rooms.ACROSS; x++) for (int z = 1; z < Rooms.ACROSS; z++)
+            check(h + "'s lamp is over its cell", dev.primordia.core.voyage.ship.Lamps.over(s.x() - 3 + x, s.y() - Rooms.UP, s.z() - 2 + z).equals(s));
+        var l = dev.primordia.core.voyage.ship.Lamps.ROOM;
+        for (int i = 0; i < 4; i++) {
+            check(l + " is light enough for crops", l.light >= 9);
+            l = l.next();
+        }
+        check("the lamps' settings come round", l == dev.primordia.core.voyage.ship.Lamps.ROOM);
+        float was = 0;
+        for (long t = 0; t <= 24000; t += 50) {
+            float now = dev.primordia.core.voyage.ship.Lamps.night(t);
+            check("the lamps go down slowly at " + t, now >= 0 && now <= 1 && Math.abs(now - was) < 0.05);
+            was = now;
+        }
+        check("day is bright and night is not", dev.primordia.core.voyage.ship.Lamps.night(6000) == 0 && dev.primordia.core.voyage.ship.Lamps.night(18000) == 1 && dev.primordia.core.voyage.ship.Lamps.night(42000) == 1);
+    }
+
+    /** Pennants and plates: on bare walls at eye height, each wall once, never the shelf's, and the newest plates of many. */
+    private static void trophies(Hull h, Rooms.Shell shell, RoomTrim.View v) {
+        List<Trophies.Thing> allies = new ArrayList<>(), beaten = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            allies.add(new Trophies.Thing(true, "ally " + i, i, 0));
+            beaten.add(new Trophies.Thing(false, "ship " + i, i, i));
+        }
+        List<Trophies.Hung> all = Trophies.of(v, shell.all(Rooms.Piece.WALL), allies, beaten).hung();
+        check(h + " has nothing to show at first", Trophies.of(v, shell.all(Rooms.Piece.WALL), List.of(), List.of()) == Trophies.NONE);
+        check(h + " shows some, and not too many: " + all.size(), !all.isEmpty() && all.size() <= Trophies.MOST);
+        check(h + " shows the newest plates first of all", all.getFirst().things().equals(beaten.subList(20 - Trophies.PLATES, 20 - Trophies.PLATES + Trophies.EACH)));
+        check(h + "'s walls hold one each", all.stream().map(t -> t.at() + " " + t.side()).distinct().count() == all.size());
+        List<FindShelf.Niche> shelf = FindShelf.niches(v, shell.all(Rooms.Piece.WALL), 99);
+        for (Trophies.Hung t : all) {
+            Rooms.Spot s = t.at();
+            check(h + "'s trophies are at eye height and seen", Math.floorMod(s.y(), Rooms.UP) == RoomTrim.MID && shell.at(s.x(), s.y(), s.z()) == Rooms.Piece.WALL
+                    && shell.at(s.x() + t.side().x, s.y(), s.z() + t.side().z) == Rooms.Piece.FREE && !v.shows(s.x(), s.y(), s.z(), t.side()));
+            check(h + "'s trophies leave the shelf alone", !shelf.contains(new FindShelf.Niche(s, t.side())));
+        }
+        check("the top plate is the first", Trophies.plate(0.9) == 0 && Trophies.plate(0.1) == 3 && Trophies.plate(1) == 0 && Trophies.plate(0) == 3);
     }
 
     /** The globes: each spot of a niche's face is one's, and home is blue and green in front. */
