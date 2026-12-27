@@ -352,7 +352,13 @@ public final class GarrisonGameTests {
         at.fund(wage + 1);
         at.eat(1000);
         int food = TribeSavedData.get(server).get(at.town.id()).orElseThrow().food();
+        var old = Garrisons.write(at.town.id(), at.garrison()); // as it was saved before garrisons had morale: what is saved is only what recent events add to 50
+        old.remove("Spirit");
+        Garrisons.Garrison was = Garrisons.read(old);
+        int morale = dev.primordia.core.civ.war.RosterRules.sum(dev.primordia.core.civ.war.RosterRules.reasons(was.roster(), 24, was.hungry(), was.spirit()));
+        helper.assertTrue(was.equals(at.garrison()) && morale == 50, "A garrison of an older save rests at 50: " + morale);
         Garrisons.dawn(server, at.town);
+        helper.assertTrue(at.garrison().roster().size() == 24, "and nobody leaves it at the next dawn");
         helper.assertTrue(Money.fund(server, at.town.id()) == 1 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == food - 24, "24 are paid, and eat one each");
         Garrisons.dawn(server, at.town);
         helper.assertTrue(Money.fund(server, at.town.id()) == 1 && Garrisons.unpaid(server, at.town.id()) == 19, "Nothing is taken when it isn't enough, and the Hall says so");

@@ -1343,7 +1343,7 @@
   "primordia.msg.civ.garrison.full": "The garrison is full: %s troops. Raise a Barracks for more.",
   "primordia.msg.civ.garrison.hungry": "%s's store is empty, and its garrison of %s has nothing to eat. One in ten falls ill each day.",
   "primordia.msg.civ.garrison.restless": "%s grows restless, and may soon rebel. %s troops there who can fight keep it from that.",
-  "primordia.msg.civ.garrison.left": "%s: %s troops have left, for want of pay or food.",
+  "primordia.msg.civ.garrison.left": "%s: %s troops have left, for want of pay or food. More go each day until the town pays and feeds them.",
   "primordia.msg.civ.garrison.converted": "%s of the citizens who served in %s's squads are troops now, with the same rank and experience. See the Party screen.",
   "primordia.ui.town.needs.room": "The garrison has room for %s more (Party)",
   "primordia.ui.army.tier.1": "Tier I",
