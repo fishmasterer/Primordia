@@ -127,11 +127,51 @@ public enum Piece {
     HOOK_HINGE(Family.JAW, "Hook hinge", Slot.SPUR, 3, .7, 0),
     WEIGHT_HINGE(Family.JAW, "Weight hinge", Slot.SPUR, 3, 1.0, 0),
     TWIN_HINGE(Family.JAW, "Twin hinge", Slot.SPUR, 4, 1.3, 0),
-    ANVIL_HINGE(Family.JAW, "Anvil hinge", Slot.SPUR, 4, 1.6, 0);
+    ANVIL_HINGE(Family.JAW, "Anvil hinge", Slot.SPUR, 4, 1.6, 0),
+
+    SPLINTERS(Family.SHOOTER, "Splinters", Slot.BLADE, 1, 1.0, 0.45, Kind.CUT),
+    SHARD_FAN(Family.SHOOTER, "Shard fan", Slot.BLADE, 2, 1.5, 0.6, Kind.CUT),
+    RAZOR_FAN(Family.SHOOTER, "Razor fan", Slot.BLADE, 3, 2.0, 0.75, Kind.CUT),
+    BLADE_STORM(Family.SHOOTER, "Blade storm", Slot.BLADE, 4, 2.6, 0.85, Kind.CUT),
+    THORN_DART(Family.SHOOTER, "Thorn dart", Slot.BLADE, 1, 0.8, 0.5, Kind.PIERCE),
+    BARBED_DART(Family.SHOOTER, "Barbed dart", Slot.BLADE, 2, 1.2, 0.7, Kind.PIERCE),
+    LONG_DART(Family.SHOOTER, "Long dart", Slot.BLADE, 3, 1.6, 0.95, Kind.PIERCE),
+    HARPOON(Family.SHOOTER, "Harpoon", Slot.BLADE, 4, 2.2, 1.05, Kind.PIERCE),
+    PELLET(Family.SHOOTER, "Pellet", Slot.BLADE, 1, 1.8, 0.35, Kind.BLUNT),
+    KNUCKLE_SHOT(Family.SHOOTER, "Knuckle shot", Slot.BLADE, 2, 2.2, 0.4, Kind.BLUNT),
+    RAM_SHOT(Family.SHOOTER, "Ram shot", Slot.BLADE, 3, 2.8, 0.5, Kind.BLUNT),
+    WRECKER(Family.SHOOTER, "Wrecker", Slot.BLADE, 4, 3.4, 0.6, Kind.BLUNT),
+
+    PLAIN_MUZZLE(Family.SHOOTER, "Plain muzzle", Slot.KNUCKLE, 1, 0.4, 0.2),
+    WRAPPED_MUZZLE(Family.SHOOTER, "Wrapped muzzle", Slot.KNUCKLE, 1, 0.5, 0.3),
+    RING_MUZZLE(Family.SHOOTER, "Ring muzzle", Slot.KNUCKLE, 2, 0.5, 0.4),
+    RIDGE_MUZZLE(Family.SHOOTER, "Ridge muzzle", Slot.KNUCKLE, 2, 0.7, 0.5),
+    FLARED_MUZZLE(Family.SHOOTER, "Flared muzzle", Slot.KNUCKLE, 3, 0.8, 0.8),
+    PLATE_MUZZLE(Family.SHOOTER, "Plate muzzle", Slot.KNUCKLE, 3, 1.3, 1.0),
+    CAGE_MUZZLE(Family.SHOOTER, "Cage muzzle", Slot.KNUCKLE, 4, 0.9, 0.95),
+    CROWN_MUZZLE(Family.SHOOTER, "Crown muzzle", Slot.KNUCKLE, 4, 1.2, 1.1),
+
+    SHORT_BARREL(Family.SHOOTER, "Short barrel", Slot.BONE, 1, 0.5, 0.35),
+    REED_BARREL(Family.SHOOTER, "Reed barrel", Slot.BONE, 1, 0.7, 0.45),
+    SLIM_BARREL(Family.SHOOTER, "Slim barrel", Slot.BONE, 2, 0.6, 0.5),
+    STOUT_BARREL(Family.SHOOTER, "Stout barrel", Slot.BONE, 2, 1.2, 0.45),
+    BRACED_BARREL(Family.SHOOTER, "Braced barrel", Slot.BONE, 3, 1.1, 0.55),
+    LONG_BARREL(Family.SHOOTER, "Long barrel", Slot.BONE, 3, 0.9, 0.65),
+    HOLLOW_BARREL(Family.SHOOTER, "Hollow barrel", Slot.BONE, 4, 0.5, 0.6),
+    GREAT_BARREL(Family.SHOOTER, "Great barrel", Slot.BONE, 4, 1.4, 0.75),
+
+    PLAIN_SAC(Family.SHOOTER, "Plain sac", Slot.SPUR, 1, 0.1, 0),
+    SMALL_SAC(Family.SHOOTER, "Small sac", Slot.SPUR, 1, 0.3, 0),
+    RIBBED_SAC(Family.SHOOTER, "Ribbed sac", Slot.SPUR, 2, 0.4, 0),
+    ROUND_SAC(Family.SHOOTER, "Round sac", Slot.SPUR, 2, 0.6, 0),
+    HOOKED_SAC(Family.SHOOTER, "Hooked sac", Slot.SPUR, 3, 0.7, 0),
+    HEAVY_SAC(Family.SHOOTER, "Heavy sac", Slot.SPUR, 3, 1.0, 0),
+    TWIN_SAC(Family.SHOOTER, "Twin sac", Slot.SPUR, 4, 1.3, 0),
+    GREAT_SAC(Family.SHOOTER, "Great sac", Slot.SPUR, 4, 1.6, 0);
 
     /** The kinds of weapon. Each is worn on its own part of the body, and pieces of two never go together. */
     public enum Family {
-        CLAW(Way.BLOW), TAIL(Way.HEAVY), JAW(Way.BLOW);
+        CLAW(Way.BLOW), TAIL(Way.HEAVY), JAW(Way.BLOW), SHOOTER(Way.SHOT);
 
         /** The one of the body's moves it takes the place of. */
         public final Way way;
@@ -141,10 +181,10 @@ public enum Piece {
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    /** A way of attacking. A player wears one weapon for each: claws or jaws, and a tail. */
-    public enum Way { BLOW, HEAVY }
+    /** A way of attacking. A player wears one weapon for each: claws or jaws, a tail, and a shooter. */
+    public enum Way { BLOW, HEAVY, SHOT }
 
-    /** Where a piece sits (named for a claw's: a tail has its tip, collar, tail bones and root there, and jaws their teeth, brow guard, jaw bone and hinge), and {@code weight}, what it counts for in a weapon's tier, out of 200. */
+    /** Where a piece sits (named for a claw's: a tail has its tip, collar, tail bones and root there, and jaws their teeth, brow guard, jaw bone and hinge, and a shooter its dart, muzzle, barrel and sac), and {@code weight}, what it counts for in a weapon's tier, out of 200. */
     public enum Slot {
         BLADE("Blade", 100), KNUCKLE("Knuckle", 20), BONE("Bone", 60), SPUR("Spur", 20);
 

@@ -175,8 +175,7 @@ public final class NestChores {
                 return;
             }
             c.getNavigation().stop();
-            c.getLookControl().setLookAt(Vec3.atCenterOf(target));
-            c.setActivity(Activity.WORK);
+            c.workAt(Vec3.atCenterOf(target), chore == Tending.Chore.KINDLE ? Activity.KINDLE : Activity.POUR);
             if (++work < 20) return; // a second's work
             if (chore == Tending.Chore.KINDLE) Chores.kindle(level, target);
             else Chores.water(level, target);
@@ -281,8 +280,7 @@ public final class NestChores {
                 return;
             }
             c.getNavigation().stop();
-            c.getLookControl().setLookAt(Vec3.atCenterOf(crafter));
-            c.setActivity(Activity.WORK);
+            c.workAt(Vec3.atCenterOf(crafter), Activity.CRAFT);
             // The pace is the audit's, not sped up by a Thriving Nest: redstone stays the better tool.
             if (++work < Tending.craftTicks(pips(c, role))) return;
             work = 0;

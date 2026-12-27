@@ -4,6 +4,9 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.FireRule;
 import dev.primordia.core.companion.Shot;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.ShooterStats;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,6 +51,12 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     @Nullable private FireRule rule;
     /** Shared by the quills of one fan, so all of them can land on the same body. */
     @Nullable private Set<UUID> volley;
+    /** The crafted shooter it came from; null for a shot of the body's own. */
+    @Nullable private Weapon made;
+    /** A lump has knocked its one troop out. */
+    private boolean spent;
+    /** In {@link #WEAPON}, for a crafted shooter's: this and its tier. */
+    private static final int MADE = 64;
 
     public SpitGlob(EntityType<? extends SpitGlob> type, Level level) {
         super(type, level);
@@ -63,6 +72,59 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     }
 
     public Shot shot() { return getType() == Primordia.BOLT.get() ? Shot.values()[entityData.get(WEAPON)] : getType() == Primordia.QUILL.get() ? Shot.QUILLS : getType() == Primordia.ACID.get() ? Shot.ACID : Shot.SPIT; }
+
+    /** The tier of the crafted shooter it came from, or 0. Both sides know it. */
+    public int madeTier() { return Math.max(0, entityData.get(WEAPON) - MADE); }
+
+    /** The crafted shooter it came from; only the server knows. */
+    public java.util.Optional<Weapon> made() { return java.util.Optional.ofNullable(made); }
+
+    /** Whether it knocks out the troop it would have killed: a crafted lump, from close by. */
+    public boolean knocksOut() { return made != null && made.design().blade().kind == Piece.Kind.BLUNT && flown() <= ShooterStats.KNOCKS_OUT; }
+
+    /** Uses up its one knock-out; false if it has. */
+    public boolean spend() {
+        boolean may = !spent;
+        spent = true;
+        return may;
+    }
+
+    /**
+     * Looses a crafted shooter's darts at a point: splinters in a fan, one dart, or a lump in an arc onto it.
+     *
+     * @param each what each does, all told
+     * @param rule how they fly for a player, or null for a creature
+     */
+    static void launch(LivingEntity by, Weapon made, Vec3 at, double each, @Nullable FireRule rule) {
+        ShooterStats is = made.shooter();
+        boolean lump = is.kind() == Piece.Kind.BLUNT;
+        Vec3 dir = at.subtract(by.getEyePosition()).normalize(), start = by.getEyePosition().add(0, -0.1, 0).add(dir.scale(0.2 + by.getBbWidth() * 0.5));
+        Set<UUID> volley = is.count() > 1 ? new HashSet<>() : null;
+        for (int i = 0; i < is.count(); i++) {
+            SpitGlob g = new SpitGlob(lump ? Primordia.ACID.get() : Primordia.QUILL.get(), by.level());
+            g.setOwner(by);
+            g.entityData.set(WEAPON, (byte) (MADE + made.design().blade().tier));
+            g.follows = by instanceof net.minecraft.server.level.ServerPlayer p && PlayerShots.strain(p).heat() > 0;
+            g.made = made;
+            g.rule = rule;
+            g.damage = (float) each;
+            g.volley = volley;
+            g.setPos(start);
+            g.from = start;
+            if (lump) g.setDeltaMovement(lob(start, at));
+            else {
+                Vec3 v = dir.yRot((float) Math.toRadians((i - (is.count() - 1) / 2.0) * is.fan()));
+                g.shoot(v.x, v.y, v.z, (float) (rule != null ? rule.speed() : Shot.QUILL_SPEED), 0);
+            }
+            by.level().addFreshEntity(g);
+        }
+    }
+
+    /** A creature's, at a target: at the pace and with the attack of the part it has the shooter on. */
+    public static void launchAt(LivingEntity by, LivingEntity target, Shot part, Weapon made, double attack) {
+        ShooterStats is = made.shooter();
+        launch(by, made, is.kind() == Piece.Kind.BLUNT ? target.position() : target.position().add(0, target.getBbHeight() * 0.5, 0), Math.max(Shot.MIN_DAMAGE, attack) * is.creature(part), null);
+    }
 
     /** Looses {@code shot} from {@code by}'s mouth or back at a point: a glob or quills straight at it, acid in an arc onto it. */
     public static void launch(LivingEntity by, Shot shot, Vec3 at, double attack) { launch(by, shot, at, attack, null); }
@@ -170,10 +232,18 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     }
 
     @Override
-    protected double getDefaultGravity() { return getType() == Primordia.BOLT.get() ? 0 : getType() == Primordia.QUILL.get() ? 0.02 : Shot.GRAVITY; }
+    protected double getDefaultGravity() { return getType() == Primordia.BOLT.get() ? 0 : getType() == Primordia.QUILL.get() ? madeTier() > 0 ? 0 : 0.02 : Shot.GRAVITY; }
 
     @Override
-    public ItemStack getItem() { return new ItemStack(Items.SLIME_BALL); }
+    public ItemStack getItem() {
+        return new ItemStack(switch (madeTier()) {
+            case 0 -> Items.SLIME_BALL;
+            case 1 -> Items.BONE_BLOCK;
+            case 2 -> Items.IRON_BLOCK;
+            case 3 -> Items.DIAMOND_BLOCK;
+            default -> Items.NETHERITE_BLOCK;
+        });
+    }
 
     @Override
     public void tick() {
@@ -183,6 +253,8 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         if (from == null) from = position();
         if (rule != null) {
             if (tickCount >= FireRule.LIFE_TICKS || shot() != Shot.ACID && flown() > rule.reach()) discard();
+        } else if (made != null) {
+            if (tickCount >= FireRule.LIFE_TICKS || shot() != Shot.ACID && flown() > made.shooter().rule().reach()) discard();
         } else if (tickCount >= Shot.LIFE_TICKS || (shot() == Shot.QUILLS || shot().fromSpace() || wet > 0) && flown() > shot().range + 2) discard();
     }
 
@@ -311,6 +383,7 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
                 owner.setLastHurtMob(living);
             }
         } else if (rapid == null) target.invulnerableTime = spared;
+        burst(level, owner, target);
         splash(level);
         discard();
     }
@@ -318,7 +391,27 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (result.getType() == HitResult.Type.BLOCK && level() instanceof ServerLevel level) splash(level);
+        if (result.getType() == HitResult.Type.BLOCK && level() instanceof ServerLevel level) {
+            if (getOwner() instanceof LivingEntity owner) burst(level, owner, null);
+            splash(level);
+        }
+    }
+
+    /** A lump's splash: everything round where it lands but what it struck takes a share of it. */
+    private void burst(ServerLevel level, LivingEntity owner, @Nullable Entity struck) {
+        double r = made == null ? 0 : made.shooter().splash();
+        if (r <= 0) return;
+        level.sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), 12, r * 0.4, 0.2, r * 0.4, 0.02);
+        float power = (float) (damage * ShooterStats.SPLASH * (rule != null ? rule.left(flown()) : shot().left(flown())));
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e != struck && e != owner && e.isAlive() && !e.isSpectator()
+                && mayHit(owner, e) && e.getBoundingBox().distanceToSqr(position()) <= r * r)) {
+            float share = share(e, shot(), from == null ? owner.position() : from);
+            if (share <= 0) continue;
+            int spared = e.invulnerableTime;
+            e.invulnerableTime = 0;
+            e.hurt(damageSources().spit(this, owner), power * share);
+            e.invulnerableTime = spared;
+        }
     }
 
     private void splash(ServerLevel level) {
@@ -332,6 +425,10 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         }
         if (s == Shot.QUILLS) {
             level.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 4, 0.1, 0.1, 0.1, 0.05);
+            return;
+        }
+        if (made != null) {
+            level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 0.7f, 0.7f);
             return;
         }
         if (s == Shot.ACID && getOwner() instanceof LivingEntity by) AcidPools.spill(level, position(), by, pool);

@@ -98,6 +98,7 @@ public final class CivTests {
                 case "diamond" -> diamond(p);
                 case "tails" -> tails(p);
                 case "jaws" -> jaws(p);
+                case "shooters" -> shooters(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -539,6 +540,19 @@ public final class CivTests {
         if (!dev.primordia.neoforge.weapon.Weapons.fits(dev.primordia.neoforge.form.Forms.genome(p), dev.primordia.core.weapon.Piece.Family.JAW)) throw new Refused("your body needs a mouth that doesn't shoot");
         won(p, dev.primordia.core.weapon.Piece.Family.JAW, 2);
         return "You have a won pair of jaws and two won pairs of claws";
+    }
+
+    private static String shooters(ServerPlayer p) {
+        claws(p);
+        give(p, net.minecraft.world.item.Items.BONE, 32);
+        var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(Optional.of(body), dev.primordia.core.weapon.Piece.Family.SHOOTER)) {
+            var with = Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:acid_sac").orElseThrow()));
+            if (!dev.primordia.neoforge.weapon.Weapons.fits(with, dev.primordia.core.weapon.Piece.Family.SHOOTER)) throw new Refused("take the Space part your body shoots from off first");
+            dev.primordia.neoforge.form.Forms.set(p, with);
+        }
+        won(p, dev.primordia.core.weapon.Piece.Family.SHOOTER, 2);
+        return "You have a won shooter and two won pairs of claws";
     }
 
     private static String tails(ServerPlayer p) {

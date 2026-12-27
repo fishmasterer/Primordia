@@ -7,6 +7,8 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.companion.FireRule;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.diorama.Daylight;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
@@ -21,6 +23,7 @@ import dev.primordia.core.weapon.Piece.Kind;
 import dev.primordia.core.weapon.Piece.Slot;
 import dev.primordia.core.weapon.Piece.Way;
 import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.ShooterStats;
 import dev.primordia.core.weapon.TailStats;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
@@ -147,8 +150,23 @@ public final class ShapeScreen extends Screen {
 
     private double raw() { return StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1; }
 
-    /** Four numbers to show. Claws' and jaws' are damage a blow, blows a second, reach and seconds before a dodge; a tail's damage a slam, seconds between slams, reach and arc. */
-    private double[] numbers(Design d, Quality q) { return d.family() == Family.TAIL ? TailStats.of(d, q).numbers(attack()) : numbers(WeaponStats.of(d, q)); }
+    /** Four numbers to show. Claws' and jaws' are damage a blow, blows a second, reach and seconds before a dodge; a tail's damage a slam, seconds between slams, reach and arc; a shooter's damage a shot, shots before it overheats, reach and degrees off. */
+    private double[] numbers(Design d, Quality q) {
+        return switch (d.family()) {
+            case TAIL -> TailStats.of(d, q).numbers(attack());
+            case SHOOTER -> shots(ShooterStats.of(d, q));
+            case CLAW, JAW -> numbers(WeaponStats.of(d, q));
+        };
+    }
+
+    /** What the target shoots with, or would. */
+    private Shot shot() { return Shot.of(StatCalculator.profile(body, PartDataLoader.INSTANCE).abilities()).filter(s -> !s.fromSpace()).orElse(Shot.QUILLS); }
+
+    /** A shooter's, or the body's own shot's. A creature keeps the pace of the part it shoots from. */
+    private double[] shots(ShooterStats s) {
+        if (forPlayer()) return s == null ? ShooterStats.plain(shot(), attack()) : s.numbers(attack());
+        return s == null ? new double[]{shot().hit(attack()) * shot().count, 0, shot().range, 0} : new double[]{attack() * s.creature(shot()) * s.count(), 0, Math.min(shot().range, s.rule().reach()), 0};
+    }
 
     /** What a move of the target's body goes by. */
     private double attack() { return forPlayer() ? Math.max(2, 1 + CombatRules.playerBodyAttack(raw())) : raw() + 1; }
@@ -165,7 +183,7 @@ public final class ShapeScreen extends Screen {
     /** What the target fights with now: the weapon of this family it wears, or its own body. */
     private double[] numbersNow(Family f) {
         Weapon worn = book().wornBy(target.getUUID(), f.way).orElse(null);
-        return worn != null ? numbers(worn.design(), worn.quality()) : f == Family.TAIL ? TailStats.plain(attack()) : numbers(null);
+        return worn != null ? numbers(worn.design(), worn.quality()) : f == Family.TAIL ? TailStats.plain(attack()) : f == Family.SHOOTER ? shots(null) : numbers(null);
     }
 
     /** Whether all four numbers mean something: a companion bites at its own pace. */
@@ -557,15 +575,15 @@ public final class ShapeScreen extends Screen {
         if (heel == null) heel = arm.end(Slot.BONE, -.3, -1);
         int right = width - 92, y = Math.max(34, low - 74);
         if (tip != null) string(g, WeaponDrawing.at(view, tip), right - 3, y + 12);
-        number(g, right, y, is[0], was[0], true, "damage");
-        boolean tail = shown().family() == Family.TAIL;
+        boolean tail = tailed(), shoots = shooting();
+        number(g, right, y, is[0], was[0], true, shoots ? "damage_shot" : "damage");
         if (four()) {
             int at = Math.max(EDGE + bigWidth(WeaponDrawing.title(shown()), 2) + 14, width / 2 - 70);
             boolean above = at + 110 < width - 90;
             int dx = above ? at : EDGE + 1, dy = above ? 8 : 40;
             if (above && knuckle != null) string(g, WeaponDrawing.at(view, knuckle), dx + 40, dy + 22);
-            number(g, dx, dy, is[3], was[3], tail, tail ? "arc" : "dodge");
-            String pace = tail ? "recharge" : "rate";
+            number(g, dx, dy, is[3], was[3], tail, tail ? "arc" : shoots ? "stray" : "dodge");
+            String pace = tail ? "recharge" : shoots ? "shots" : "rate";
             if (heel != null) string(g, WeaponDrawing.at(view, heel), EDGE + 9 + bigWidth(num(is[1]), 2) + font.width(tr(pace)), low - 36);
             number(g, EDGE + 1, low - 46, is[1], was[1], !tail, pace);
         }
@@ -573,7 +591,7 @@ public final class ShapeScreen extends Screen {
         double most = Math.max(is[2], was[2]);
         int x0 = width / 4, x1 = width * 3 / 4, y1 = bandY - Hide.TAB - 9;
         if (most <= 0) return;
-        double floor = Math.max(0, was[2] - 2), span = Math.max(.1, was[2] + WeaponStats.MAX_REACH - floor);
+        double floor = shoots ? 0 : Math.max(0, was[2] - 2), span = shoots ? Math.max(42, most) : Math.max(.1, was[2] + WeaponStats.MAX_REACH - floor);
         int end = x0 + (int) ((x1 - x0) * (is[2] - floor) / span), knot = x0 + (int) ((x1 - x0) * (was[2] - floor) / span);
         cord(g, x0, Math.min(end, knot), y1, 0xFFF0D8A0);
         if (end != knot) cord(g, Math.min(end, knot), Math.max(end, knot), y1, end > knot ? Hide.GOOD : Hide.BAD);
@@ -586,8 +604,8 @@ public final class ShapeScreen extends Screen {
     }
 
     private void numbersRow(GuiGraphics g, double[] is, double[] was, int y) {
-        boolean tail = shown().family() == Family.TAIL;
-        String[] keys = {"damage", tail ? "recharge_short" : "rate_short", "reach_short", tail ? "arc_short" : "dodge_short"};
+        boolean tail = tailed(), shoots = shooting();
+        String[] keys = {shoots ? "damage_shot" : "damage", tail ? "recharge_short" : shoots ? "shots_short" : "rate_short", "reach_short", tail ? "arc_short" : shoots ? "stray_short" : "dodge_short"};
         int n = four() ? 4 : 2, w = (width - 2 * EDGE) / n;
         for (int i = 0, k = 0; i < 4; i++) {
             if (!four() && (i & 1) == 1) continue;
@@ -709,22 +727,41 @@ public final class ShapeScreen extends Screen {
 
     private boolean tailed() { return shown().family() == Family.TAIL; }
 
-    private double rate() { return tailed() ? 1 / shownNumbers()[1] : forPlayer() ? shownNumbers()[1] : 1; }
+    private boolean shooting() { return shown().family() == Family.SHOOTER; }
+
+    private double rate() { return shooting() ? 1 / between() : tailed() ? 1 / shownNumbers()[1] : forPlayer() ? shownNumbers()[1] : 1; }
 
     /** How far into its first wait it begins: a tail's is long, so its first slam comes after a second. */
     private double early() { return tailed() ? 1 - rate() : .5; }
 
+    /** Seconds a shot takes to the post. */
+    private static final double FLIGHT = .12;
+
     /** Seconds a swing takes to land, and as many after. */
     private double swings() { return tailed() ? .4 : .15; }
 
-    /** Blows landed since it began, and seconds into this one. */
+    /** Seconds from one shot to the next. */
+    private double between() { return forPlayer() ? ShooterStats.of(shown(), shownQuality()).seconds() : shot().cooldownTicks / 20.0; }
+
+    /** Blows landed since it began, seconds since the last, and until the next. A player's shooter overheats and cools as it would. */
     private double[] blows() {
-        double t = (Util.getMillis() - tryFrom) / 1000.0 * rate();
-        return new double[]{Math.floor(t + early()), (t + early()) % 1 / rate()};
+        double t = (Util.getMillis() - tryFrom) / 1000.0;
+        if (!shooting()) {
+            double at = t * rate() + early(), since = at % 1 / rate();
+            return new double[]{Math.floor(at), since, 1 / rate() - since};
+        }
+        FireRule rule = ShooterStats.of(shown(), shownQuality()).rule();
+        int shots = forPlayer() ? rule.shots() : 1;
+        double each = between(), round = forPlayer() ? shots * each + rule.coolTicks() / 20.0 : each, u = t - .5;
+        if (u < 0) return new double[]{0, 9, -u};
+        double rounds = Math.floor(u / round), in = u - rounds * round;
+        int k = Math.min(shots - 1, (int) (in / each));
+        return new double[]{rounds * shots + k + 1, in - k * each, k < shots - 1 ? (k + 1) * each - in : round - in};
     }
 
     private double hit() {
-        return shown().blade().kind.through(shownNumbers()[0], ARMOUR[armour]);
+        int darts = shooting() ? ShooterStats.of(shown(), shownQuality()).count() : 1;
+        return darts * shown().blade().kind.through(shownNumbers()[0] / darts, ARMOUR[armour]);
     }
 
     private void post(GuiGraphics g) {
@@ -736,7 +773,7 @@ public final class ShapeScreen extends Screen {
         if (tryRig == null) tryRig = new CreatureRig(arm.genome(), WeaponDrawing.PARTS);
         double[] blow = blows();
         // The swing lands half way through, on the beat.
-        double toNext = 1 / rate() - blow[1], in = swings(), swing = blow[1] < in ? .5 + blow[1] / in / 2 : toNext < in ? .5 - toNext / in / 2 : 0;
+        double toNext = blow[2], in = swings(), swing = blow[1] < in ? .5 + blow[1] / in / 2 : toNext < in ? .5 - toNext / in / 2 : 0;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, Util.getMillis() / 1000.0, 0, 0);
         List<OrientedBox> all = new ArrayList<>(BodyMesher.build(arm.genome(), WeaponDrawing.PARTS, tryRig, tryRig.pose(motion, CreatureRig.FLAT), motion, swing, arm.look().look(), FaceInput.NONE));
         boolean tail = tailed();
@@ -745,10 +782,14 @@ public final class ShapeScreen extends Screen {
             front = Math.max(front, tail ? -b.center().z() : b.center().z());
             tall = Math.max(tall, b.center().y());
         }
-        double size = Math.max(2, Math.max(tall * 1.5, body.spineLength() + 1.6)), shake = blow[1] < .12 ? .03 * Math.sin(blow[1] * 90) : 0, h = Math.max(1.3, tall * 1.25);
+        double away = shooting() ? 2 : .4, size = Math.max(2, Math.max(tall * 1.5, body.spineLength() + 1.2 + away)), shake = blow[1] < .12 ? .03 * Math.sin(blow[1] * 90) : 0, h = Math.max(1.3, tall * 1.25);
         List<OrientedBox> post = new ArrayList<>();
         Vec3 ax = new Vec3(1, 0, 0), ay = Vec3.UP, az = new Vec3(0, 0, 1);
-        double pz = (front + .4) * (tail ? -1 : 1) + shake;
+        double pz = (front + away) * (tail ? -1 : 1) + shake;
+        if (shooting() && toNext < FLIGHT) { // what it shot, on its way
+            double z = pz - away * toNext / FLIGHT;
+            post.add(new OrientedBox(new Vec3(0, h * .5, z), ax, ay, az, .05, .05, .14, OrientedBox.Paint.WHITE));
+        }
         post.add(new OrientedBox(new Vec3(0, h / 2, pz), ax, ay, az, .2, h / 2, .2, OrientedBox.Paint.BASE));
         post.add(new OrientedBox(new Vec3(0, h * .5, pz), ax, ay, az, .27, h * .22, .27, OrientedBox.Paint.ACCENT));
         for (double y : new double[]{.36, .64}) post.add(new OrientedBox(new Vec3(0, h * y, pz), ax, ay, az, .28, .03, .28, OrientedBox.Paint.DETAIL));
@@ -784,7 +825,7 @@ public final class ShapeScreen extends Screen {
         String total = Integer.toString((int) Math.round(n * hit()));
         big(g, total, EDGE + 2, bandY + 12, Hide.GOOD, 2, 200);
         int x = EDGE + 8 + bigWidth(total, 2);
-        g.drawString(font, tr("from_blows", n), x, bandY + 10, Hide.CREAM, false);
+        g.drawString(font, tr(shooting() ? "from_shots" : "from_blows", n), x, bandY + 10, Hide.CREAM, false);
         g.drawString(font, tr("in_seconds", num((Util.getMillis() - tryFrom) / 1000.0)), x, bandY + 21, Hide.DIM, false);
         String s = tr("armour_on");
         g.drawString(font, s, width - EDGE - font.width(s), bandY + 8, Hide.DIM, false);

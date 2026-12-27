@@ -286,6 +286,21 @@ Crafted jaws for your plain blow, which hold on to what they bite.
 - [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
   - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
 
+### Shooters
+
+A crafted weapon for a part that shoots, in three kinds.
+
+**Set it up:** A tribe, a body with arms and a part that shoots, a won shooter, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Shooter. Pick a dart, a muzzle, a barrel and a sac.
+  - **Should happen:** The shooter changes as you pick, and so do its damage, reach, shots and how far off it goes.
+- [ ] Press Try it.
+  - **Should happen:** Your creature shoots the post, stops while it is too hot, and goes on.
+- [ ] Make a cut, a pierce and a blunt shooter. Wear each in turn and shoot.
+  - **Should happen:** Cut scatters splinters. Pierce is one dart that flies far. Blunt lobs a lump that also hurts whatever stands near.
+- [ ] Keep shooting.
+  - **Should happen:** It overheats after as many shots as the Shape view said.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.

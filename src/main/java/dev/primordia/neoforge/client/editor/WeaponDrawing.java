@@ -46,7 +46,7 @@ public final class WeaponDrawing {
 
     /** Where a weapon is looked at from: outside and a little above, with the body at the left and what strikes at the right. */
     private record Eye(Vec3 into, Vec3 right, Vec3 up) {
-        static final Eye CLAW = of(112), TAIL = of(-68), JAW = of(122);
+        static final Eye CLAW = of(112), TAIL = of(-68), JAW = of(122), SHOOTER = of(112);
 
         static Eye of(double degrees) {
             double yaw = Math.toRadians(degrees), pitch = Math.toRadians(10);
@@ -59,6 +59,7 @@ public final class WeaponDrawing {
                 case CLAW -> CLAW;
                 case TAIL -> TAIL;
                 case JAW -> JAW;
+                case SHOOTER -> SHOOTER;
             };
         }
     }
@@ -107,10 +108,12 @@ public final class WeaponDrawing {
 
     /** A body to draw weapons on: the first of these with arms, or else a plain one that has them. What a weapon of another family goes on is added as it is drawn. */
     public static Genome holder(Stream<Genome> bodies) {
-        return bodies.filter(g -> WeaponLook.place(g, Family.CLAW, PartDataLoader.INSTANCE) >= 0).findFirst().orElseGet(() -> {
-            if (plain == null) plain = GenomeEdits.addPart(Presets.ALL.get("starter").apply(new UUID(0, 0)), PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow());
-            return plain;
-        });
+        return bodies.filter(g -> WeaponLook.place(g, Family.CLAW, PartDataLoader.INSTANCE) >= 0).findFirst().orElseGet(WeaponDrawing::plain);
+    }
+
+    private static Genome plain() {
+        if (plain == null) plain = GenomeEdits.addPart(Presets.ALL.get("starter").apply(new UUID(0, 0)), PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow());
+        return plain;
     }
 
     /** The body, with a part for a weapon of this family to be drawn on if it has none. */
@@ -120,7 +123,9 @@ public final class WeaponDrawing {
             case CLAW -> "primordia:arm_claw";
             case TAIL -> "primordia:tail_blade";
             case JAW -> "primordia:mouth_basic";
-        }).map(d -> GenomeEdits.addPart(body, d)).orElse(body);
+            case SHOOTER -> "primordia:mouth_spitter";
+        }).map(d -> GenomeEdits.addPart(body, d)).filter(g -> WeaponLook.place(g, family, PartDataLoader.INSTANCE) >= 0)
+                .orElseGet(() -> body.equals(plain()) ? body : ready(plain(), family)); // a body with a Space part to shoot from never takes a shooter
     }
 
     static Arm arm(Genome of, Design d) {
