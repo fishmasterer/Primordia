@@ -137,6 +137,28 @@ public final class VoyagePayloads {
     }
 
     /**
+     * Server → client: who crews the ship someone is in and who else could ({@link Berths#open}). {@code Crew} and {@code Could} are rows
+     * with Id, Name, Body, Job and Pips.
+     */
+    public record Shipmates(CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<Shipmates> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "shipmates"));
+        public static final StreamCodec<ByteBuf, Shipmates> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, Shipmates::tag, Shipmates::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): add, give, home or list, whom to list (a job's id, or {@link Berths#ANYONE}) and the page of them. */
+    public record MateAct(String act, java.util.UUID who, String list, int page) implements CustomPacketPayload {
+        public static final Type<MateAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "shipmate_act"));
+        public static final StreamCodec<ByteBuf, MateAct> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(16), MateAct::act,
+                net.minecraft.core.UUIDUtil.STREAM_CODEC, MateAct::who, ByteBufCodecs.stringUtf8(16), MateAct::list, ByteBufCodecs.VAR_INT, MateAct::page, MateAct::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
      * Server → client: what a landing deck still wants, shown in the world for a while: ghosts where a plate can be laid, and
      * red outlines where something is in the way or the land isn't the town's ({@link Decks}).
      */

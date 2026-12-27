@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.RoomKind;
 import dev.primordia.core.voyage.ship.SickBay;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -48,7 +49,7 @@ public final class SickBays {
         long now = who.level().getGameTime();
         int unhurt = seconds(now, hurt.get().get(who.getUUID())), since = seconds(now, mended.get().get(who.getUUID()));
         if (!SickBay.mends(who.getHealth(), who.getMaxHealth(), unhurt, (ship.tickCount - ship.lastHit) / 20, since)) return;
-        who.heal(SickBay.HEAL);
+        who.heal(SickBay.HEAL * CrewWork.heals(Berths.pips(ship, CrewWork.Job.MEDIC)));
         mended.get().put(who.getUUID(), now);
     }
 
