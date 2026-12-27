@@ -57,20 +57,6 @@ public final class PoolSenses {
         return step <= shown ? step : Math.min(step, shown + 1.0 / WIDEN_TICKS);
     }
 
-    /**
-     * How bright the surface calls, 0 to 1: nothing until step 3, then stronger to full size, for one looking up from
-     * shallow water. {@code up} is -1 (straight down) to 1 (straight up), {@code depth} the blocks of water overhead.
-     */
-    public static double surface(double shown, double up, double depth) {
-        double near = Math.max(0, Math.min(1, (shown - 3) / 2));
-        double look = Math.max(0, Math.min(1, 0.35 + 0.65 * up));
-        double shallow = Math.max(0, 1 - depth / SURFACE_DEPTH);
-        return near * look * shallow;
-    }
-
-    /** Water overhead that hides the surface's light, in blocks. */
-    public static final int SURFACE_DEPTH = 12;
-
     // ---- meeting ----------------------------------------------------------------------------------------------
 
     /** Kinds that are met: everything but a Linkworm's segments, which come with their head. */

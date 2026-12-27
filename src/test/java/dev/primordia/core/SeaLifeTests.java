@@ -6,10 +6,12 @@ import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.PoolLight;
 import dev.primordia.core.tidepool.PoolSenses;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.MicroSwimmers.Role;
 import dev.primordia.core.tidepool.SeaFlora;
+import dev.primordia.core.tidepool.SeaSculpt;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.TidePoolRules;
 
@@ -32,8 +34,10 @@ public final class SeaLifeTests {
         rollsFollowTheStep();
         feedingSpotsReward();
         floraIsStableAndVaried();
+        floraIsBuiltAsShapes();
         plantEatersCanDefendThemselves();
         theViewGrowsWithYou();
+        theWaterClearsAndIsLit();
         thePoolIsHeard();
         everyKindYouMeetIsExplained();
         crawlingOutTakesABreath();
@@ -56,8 +60,34 @@ public final class SeaLifeTests {
         for (int i = 0; i < PoolSenses.WIDEN_TICKS + 1; i++) v = PoolSenses.widen(v, 1);
         check("the view eases to a new step and stops there", v == 1 && PoolSenses.widen(0, 1) < 0.1);
         check("a new hatchling's view closes at once", PoolSenses.widen(5, 0) == 0);
-        check("the surface calls only near full size, looking up, in the shallows", PoolSenses.surface(2, 1, 0) == 0 && PoolSenses.surface(5, 1, 0) == 1
-                && PoolSenses.surface(5, -1, 0) == 0 && PoolSenses.surface(5, 1, PoolSenses.SURFACE_DEPTH) == 0 && PoolSenses.surface(4, 1, 2) < PoolSenses.surface(5, 1, 2));
+    }
+
+    static void theWaterClearsAndIsLit() {
+        PoolLight.Water young = PoolLight.water(0, 1, 1, 0x3F76E4), grown = PoolLight.water(1, 1, 1, 0x3F76E4), night = PoolLight.water(0, 0, 1, 0x3F76E4), cave = PoolLight.water(1, 1, 0, 0x3F76E4);
+        check("a hatchling's murk is green, a grown Spawnling's water blue", young.level()[1] >= young.level()[2] * 0.95 && grown.level()[2] > grown.level()[1]);
+        check("night and caves are darker than day", sum(night.level()) < sum(young.level()) * 0.6 && sum(cave.level()) < sum(night.level()));
+        check("it is lighter above and darker below", sum(PoolLight.murk(young, 1, 0, 1)) > sum(young.level()) && sum(PoolLight.murk(young, -1, 0, 1)) < sum(young.level()));
+        check("the horizon is the colour far land fades to", java.util.Arrays.equals(PoolLight.murk(young, 0, 1, 1), young.level()));
+        check("the sky shows overhead only", PoolLight.window(1) == 1 && PoolLight.window(0.2) == 0);
+        byte[] net = PoolLight.net(0);
+        long lit = 0, seam = 0, inside = 0;
+        for (int i = 0; i < PoolLight.NET; i++) {
+            for (int k = 0; k < PoolLight.NET; k++) lit += net[i * PoolLight.NET + k] & 255;
+            seam += Math.abs((net[i * PoolLight.NET] & 255) - (net[i * PoolLight.NET + PoolLight.NET - 1] & 255));
+            inside += Math.abs((net[i * PoolLight.NET + 20] & 255) - (net[i * PoolLight.NET + 21] & 255));
+        }
+        double mean = lit / 255.0 / net.length;
+        check("the net of light is lines on a dark ground (" + mean + ")", mean > 0.02 && mean < 0.5);
+        check("the net repeats without a seam (" + seam + ", " + inside + ")", seam < inside * 3 + 400);
+        check("the net's last picture leads back to the first", java.util.Arrays.equals(net, PoolLight.net(PoolLight.FRAMES)));
+        int shafts = 0;
+        for (int x = 0; x < 40; x++) for (int z = 0; z < 40; z++) if (PoolLight.shaft(x, z) != null) shafts++;
+        check("some cells have a shaft of sun, most don't (" + shafts + ")", shafts > 500 && shafts < 1100);
+        check("light goes down", PoolLight.slant(0.2)[1] < 0 && PoolLight.slant(0.8)[1] < 0);
+    }
+
+    private static float sum(float[] c) {
+        return c[0] + c[1] + c[2];
     }
 
     static void thePoolIsHeard() {
@@ -201,15 +231,42 @@ public final class SeaLifeTests {
                 for (SeaFlora.Tuft f : t) {
                     kinds.add(f.kind());
                     inBlock &= f.dx() >= 0 && f.dx() <= 1 && f.dz() >= 0 && f.dz() <= 1;
-                    sized &= f.height() >= f.kind().minHeight && f.height() <= f.kind().maxHeight && f.height() < 0.5;
+                    sized &= f.height() >= f.kind().minHeight && f.height() <= f.kind().maxHeight && f.height() < 1;
                 }
             }
         double share = grown / (double) total;
         check("most of the seabed grows something (" + Math.round(share * 100) + "%)", share > 0.6 && share < 0.8);
-        check("all four kinds of flora grow", kinds.size() == SeaFlora.Kind.values().length);
+        check("every kind of flora grows", kinds.size() == SeaFlora.Kind.values().length);
         check("tufts sit on their own block and only vents are bare", inBlock);
         check("tufts are Spawnling-sized", sized);
         check("a few vents bubble (" + vents + " of " + total + ")", vents > total / 100 && vents < total / 15);
+    }
+
+    static void floraIsBuiltAsShapes() {
+        int fine = 0, plain = 0;
+        boolean whole = true, near = true, still = true;
+        for (int x = 0; x < 16; x++)
+            for (int z = 0; z < 16; z++)
+                for (SeaFlora.Tuft t : SeaFlora.tufts(x, 50, z)) {
+                    SeaSculpt a = new SeaSculpt(), b = new SeaSculpt();
+                    a.tuft(t, 0, 0, 0, 0, true);
+                    b.tuft(t, 0, 0, 0, 0, false);
+                    fine += a.faces();
+                    plain += b.faces();
+                    float[] c = a.corners();
+                    for (int i = 0; i < c.length; i += SeaSculpt.STRIDE) {
+                        for (int k = 0; k < SeaSculpt.STRIDE; k++) whole &= Float.isFinite(c[i + k]);
+                        near &= Math.abs(c[i]) < 1.2 && Math.abs(c[i + 2]) < 1.2 && c[i + 1] > -0.1 && c[i + 1] < 1.3;
+                        if (t.kind() == SeaFlora.Kind.ROCK) still &= c[i + 9] == 0;
+                    }
+                    SeaSculpt again = new SeaSculpt();
+                    again.tuft(t, 0, 0, 0, 0, true);
+                    whole &= java.util.Arrays.equals(c, again.corners());
+                }
+        check("every tuft is a whole shape, the same each time", whole);
+        check("a tuft stays by its foot", near);
+        check("stones don't sway", still);
+        check("far tufts are much simpler (" + fine / 256 + " and " + plain / 256 + " faces a block)", plain * 2 < fine && fine / 256 < 500);
     }
 
     static void plantEatersCanDefendThemselves() {

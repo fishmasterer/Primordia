@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.tidepool.FeedingSpots;
+import dev.primordia.core.tidepool.PoolLight;
 import dev.primordia.core.tidepool.PoolSenses;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
@@ -16,9 +17,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -30,7 +32,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * The view from inside a Spawnling ({@link PoolSenses}): a narrow look into close murk that widens with every growth
- * step, daylight above as it nears full size, and the moment it crawls out, when the eyes rise to land height in
+ * step, and the moment it crawls out, when the eyes rise to land height in
  * dazzling light. Drawn for the Spawnling alone; anyone else in the same water sees the ordinary sea.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
@@ -40,8 +42,9 @@ public final class PoolView {
     /** The growth step the view has eased to, now and a tick ago; -1 while not a Spawnling. */
     private static double shown = -1, shownWas = -1;
     private static double clarity;
-    /** Blocks of water over the eyes, eased, and how light the sky is. */
-    private static double depth = PoolSenses.SURFACE_DEPTH, day;
+    /** How light the sky is, how much of it reaches the eyes (eased, both 0 to 1), and the water's colours by them. */
+    private static double day, open;
+    private static PoolLight.Water water = PoolLight.water(0, 1, 1, 0x3F76E4);
     /** The Spawnling's last eye height and step, and the ticks since it crawled out (-1: it hasn't just now). */
     private static float eyeWas;
     private static int stepWas = -1, out = -1;
@@ -92,24 +95,37 @@ public final class PoolView {
         eyeWas = p.getEyeHeight();
         if (p.tickCount % 10 == 0 || shownWas < 0)
             clarity = ClientForms.self().map(f -> PoolSenses.clarity(FeedingSpots.senseRange(f.genome))).orElse(0.0);
-        depth += (overhead(p) - depth) * 0.1;
-        day = p.clientLevel.getSkyDarken(1);
+        day = Mth.clamp((p.clientLevel.getSkyDarken(1) - 0.2) / 0.8, 0, 1);
+        double sky = p.clientLevel.getBrightness(LightLayer.SKY, BlockPos.containing(p.getEyePosition())) / 15.0;
+        // Water dims the sky a level a block: ten blocks down is still open sea.
+        double reaches = Mth.clamp(sky * 3, 0, 1);
+        open = shownWas < 0 ? reaches : open + (reaches - open) * 0.1;
+        water = PoolLight.water(PoolSenses.grown(shown), day, open, p.clientLevel.getBiome(p.blockPosition()).value().getWaterColor());
     }
 
-    /** Blocks of water between the eyes and open air, up to where the surface's light no longer shows. */
-    private static double overhead(LocalPlayer p) {
-        BlockPos eye = BlockPos.containing(p.getEyePosition());
-        BlockPos.MutableBlockPos at = eye.mutable();
-        for (int i = 0; i < PoolSenses.SURFACE_DEPTH; i++, at.move(0, 1, 0))
-            if (!p.level().getFluidState(at).is(FluidTags.WATER)) return p.level().canSeeSky(at) ? i : PoolSenses.SURFACE_DEPTH;
-        return PoolSenses.SURFACE_DEPTH;
+    /** The water's colours round this client's Spawnling. */
+    static PoolLight.Water water() {
+        return water;
+    }
+
+    /** How much brighter than the game's own light these eyes see the water round them, 0 to 1; 0 for anyone but a Spawnling under water. */
+    public static float sight() {
+        Minecraft mc = Minecraft.getInstance();
+        if (shown < 0 || !on() || mc.player == null || !mc.player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || mc.player.hasEffect(MobEffects.CONDUIT_POWER)) return 0;
+        return (float) (open * (0.18 + 0.27 * day));
+    }
+
+    /** How strongly the sun shines into the water here, 0 to 1: a little at night, for the moon. */
+    static double sun() {
+        return open * (0.12 + 0.88 * day);
     }
 
     private static double shown(double partial) {
         return Mth.lerp(partial, shownWas, shown);
     }
 
-    private static boolean inPool(Camera camera) {
+    /** Whether this camera looks through a Spawnling's eyes, under water. */
+    static boolean inPool(Camera camera) {
         return shown >= 0 && camera.getFluidInCamera() == FogType.WATER && on() && spawnling(Minecraft.getInstance()) != null;
     }
 
@@ -128,20 +144,14 @@ public final class PoolView {
         e.setCanceled(true);
     }
 
-    /** Green and thick for a hatchling, clearing to the water's own colour; near full size the surface shines from above. */
+    /** Green and thick for a hatchling, clearing to blue ({@link PoolLight}): one colour, which {@link PoolWater} shades up and down. */
     @SubscribeEvent
     public static void fogColour(ViewportEvent.ComputeFogColor e) {
         if (!inPool(e.getCamera())) return;
-        double s = shown(e.getPartialTick());
-        float r = e.getRed(), g = e.getGreen(), b = e.getBlue();
-        float most = Math.max(r, Math.max(g, b)), green = (float) (0.6 * (1 - PoolSenses.grown(s)));
-        r = Mth.lerp(green, r, most * 0.12f);
-        g = Mth.lerp(green, g, most * 0.36f);
-        b = Mth.lerp(green, b, most * 0.36f);
-        float light = (float) (0.6 * PoolSenses.surface(s, -Math.sin(Math.toRadians(e.getCamera().getXRot())), depth) * day);
-        e.setRed(Mth.lerp(light, r, 0.70f));
-        e.setGreen(Mth.lerp(light, g, 0.93f));
-        e.setBlue(Mth.lerp(light, b, 0.96f));
+        float[] c = water.level();
+        e.setRed(c[0]);
+        e.setGreen(c[1]);
+        e.setBlue(c[2]);
     }
 
     /** The narrow view, as far as the player's own FOV Effects setting lets it change. */

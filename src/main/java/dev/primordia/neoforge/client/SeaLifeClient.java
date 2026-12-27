@@ -41,6 +41,13 @@ public final class SeaLifeClient {
 
     static final ResourceLocation FLORA = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/misc/sea_flora.png");
 
+    /** The first kinds have a flat card each in the picture, for a sea without shapes. */
+    private static final int CARDS = 4;
+
+    private static boolean shapes() {
+        return PoolGarden.ready() && PoolWater.rich();
+    }
+
     /** A tuft placed in the world, with its packed light. */
     record Placed(SeaFlora.Tuft tuft, float x, float y, float z, int light) {}
 
@@ -61,6 +68,7 @@ public final class SeaLifeClient {
         if (!active(mc) || mc.isPaused()) {
             GARDEN.clear();
             VENTS.clear();
+            PoolGarden.clear();
             gardenCentre = null;
             return;
         }
@@ -103,6 +111,8 @@ public final class SeaLifeClient {
         VENTS.clear();
         gardenCentre = centre;
         gardenAge = 0;
+        boolean shapes = shapes();
+        List<PoolGarden.Plot> plots = new ArrayList<>();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int r = SeaFlora.RANGE, ry = SeaFlora.RANGE_Y;
         for (int dx = -r; dx <= r; dx++)
@@ -111,22 +121,33 @@ public final class SeaLifeClient {
                 for (int dy = -ry; dy <= 1; dy++) {
                     m.set(centre.getX() + dx, centre.getY() + dy, centre.getZ() + dz);
                     BlockState s = level.getBlockState(m);
+                    if (shapes && s.isFaceSturdy(level, m, net.minecraft.core.Direction.UP) && level.getFluidState(m.above()).is(FluidTags.WATER)) {
+                        PoolGarden.Plot plot = PoolGarden.plot(level, m, s);
+                        if (plot != null) plots.add(plot);
+                    }
                     if (!seabed(level, m, s)) continue;
                     int light = LevelRenderer.getLightColor(level, m.above());
-                    for (SeaFlora.Tuft t : SeaFlora.tufts(m.getX(), m.getY(), m.getZ()))
+                    if (!shapes) for (SeaFlora.Tuft t : SeaFlora.tufts(m.getX(), m.getY(), m.getZ()))
                         GARDEN.add(new Placed(t, (float) (m.getX() + t.dx()), m.getY() + 1, (float) (m.getZ() + t.dz()), light));
                     if (SeaFlora.vent(m.getX(), m.getY(), m.getZ())) VENTS.add(m.immutable());
                 }
             }
+        if (shapes) PoolGarden.update(plots, centre);
+        else PoolGarden.clear();
     }
 
     // ---- the garden ------------------------------------------------------------------------------------------
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || GARDEN.isEmpty()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (!active(mc)) return;
+        if (GARDEN.isEmpty()) {
+            float at = (mc.player.tickCount + e.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
+            PoolGarden.draw(e, at, (float) (0.9 * (1 - mc.level.getSkyDarken(1)) / 0.8));
+            return;
+        }
         Vec3 cam = e.getCamera().getPosition();
         PoseStack ps = e.getPoseStack();
         float time = (mc.player.tickCount + e.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
@@ -135,12 +156,13 @@ public final class SeaLifeClient {
         VertexConsumer vc = buffers.getBuffer(type);
         ps.pushPose();
         Matrix4f mat = ps.last().pose();
-        int n = SeaFlora.Kind.values().length;
+        int n = CARDS;
         for (Placed p : GARDEN) {
             SeaFlora.Tuft t = p.tuft();
+            if (t.kind().ordinal() >= CARDS) continue;
             float x = (float) (p.x() - cam.x), y = (float) (p.y() - cam.y), z = (float) (p.z() - cam.z);
             if (x * x + y * y + z * z > SeaFlora.RANGE * SeaFlora.RANGE) continue;
-            float h = (float) t.height(), w = h * (t.kind() == SeaFlora.Kind.FROND ? 0.7f : 0.9f);
+            float h = (float) Math.min(0.32, t.height()), w = h * (t.kind() == SeaFlora.Kind.FROND ? 0.7f : 0.9f);
             // Fronds sway most, sponges barely.
             float sway = (float) Math.sin(time * 1.3 + t.phase()) * h * (t.kind() == SeaFlora.Kind.FROND ? 0.25f : 0.08f);
             float u0 = (float) t.kind().ordinal() / n, u1 = u0 + 1f / n;
