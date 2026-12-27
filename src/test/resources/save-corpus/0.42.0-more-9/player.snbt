@@ -13,23 +13,23 @@
             }
         },
         unlocked: [
+            "primordia:mouth_basic",
             "primordia:ears_pointed",
             "primordia:leg_stout",
             "primordia:soul_howl",
             "primordia:ears_long",
             "primordia:eyes_basic",
-            "primordia:ears_round",
-            "primordia:mouth_basic"
+            "primordia:ears_round"
         ]
     },
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "f35b9ea2-9e71-4806-a7c0-7afe4481fddc",
+                    author: "7bd19950-87ac-4b69-9065-f1a643998cca",
                     format: 1,
-                    id: "062c64a5-14e5-4b24-a0aa-29e0e8355ff2",
-                    name: "Starter",
+                    id: "f050d5f5-a14c-4e4c-ab43-e207a6b16a82",
+                    name: "test-mock-player",
                     parts: [
                         {
                             angle: 90.0d,
@@ -74,42 +74,90 @@
                         ]
                     }
                 }
+            },
+            {
+                body: {
+                    author: "7bd19950-87ac-4b69-9065-f1a643998cca",
+                    evolution: {
+                        dnaSpent: 210,
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "f050d5f5-a14c-4e4c-ab43-e207a6b16a82",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_fast",
+                            seg: 0.5d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
             }
         ],
         book_given: 1b,
         chronicle: [
             {
-                detail: "sample",
-                kind: "part",
-                subject: "primordia:spikes_back"
+                detail: "discover/evolve",
+                kind: "milestone",
+                subject: "New Look"
             },
             {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:spikes_back_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:spikes_back_3"
+                detail: "2",
+                kind: "evolved",
+                subject: "test-mock-player"
             }
         ],
         data_version: 3,
         dna_by_source: {
-            samples: 4
+            instincts: 25
         },
         extras: {
             unread: [
-                "chronicle",
-                "part:primordia:spikes_back_3",
-                "part:primordia:spikes_back_2",
-                "part:primordia:spikes_back"
+                "chronicle"
             ]
-        },
-        parts: {
-            "primordia:spikes_back": "sample",
-            "primordia:spikes_back_2": "refined",
-            "primordia:spikes_back_3": "refined"
         }
     }
 }

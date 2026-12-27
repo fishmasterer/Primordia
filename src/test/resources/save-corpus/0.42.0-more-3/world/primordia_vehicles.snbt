@@ -1,0 +1,35 @@
+{
+    DataVersion: 6,
+    Garages: [],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Harvests: 0b,
+                    Id: [I; -1895389655, 1349602153, -1819853224, 1745866371],
+                    Name: "First"
+                },
+                {
+                    Harvests: 0b,
+                    Id: [I; -1227217880, -290371270, -2049031764, 780296318],
+                    Name: "Stray",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697458, -60, 7758879]
+                    },
+                    Tow: {
+                        At: 0L,
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697458, -20, 7758879]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1933680414, 1743864719, -2022090600, 551281334],
+            Wrecks: []
+        }
+    ]
+}

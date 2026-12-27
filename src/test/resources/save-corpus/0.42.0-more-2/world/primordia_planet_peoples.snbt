@@ -11,7 +11,7 @@
                     {
                         book: {
                             tribute: {
-                                "town:a2a9ca94-72fc-426a-ae77-61b1f68338c0": {
+                                "town:946394bd-fa78-4c4c-a281-0561b016293e": {
                                     left: 2147483647,
                                     paid: 0L
                                 }
@@ -22,7 +22,7 @@
                         garrison: 12,
                         index: 0,
                         memories: {
-                            "town:a2a9ca94-72fc-426a-ae77-61b1f68338c0": [
+                            "town:946394bd-fa78-4c4c-a281-0561b016293e": [
                                 {
                                     by: "",
                                     day: 0L,

@@ -1,7 +1,7 @@
 {
     DataVersion: 1,
     Towns: {
-        804b0525-3ff1-44da-92d8-263750d297b8: {
+        35249925-a963-45de-8360-3bb9f00d2633: {
             Goal: {
                 Day: 10L,
                 Got: 15,
@@ -11,7 +11,7 @@
                 Target: 15
             },
             Leaders: {
-                "crew/hunter": "bc5bc3df-6353-4a2e-94dd-382a0a060294"
+                "crew/hunter": "a37d6450-1875-467f-8fac-f5ab0437bf77"
             },
             Shares: {},
             Standings: {

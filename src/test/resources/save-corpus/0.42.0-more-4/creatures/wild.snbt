@@ -1,6 +1,6 @@
 {
     AbsorptionAmount: 0.0f,
-    Age: 0,
+    Age: -22402,
     Air: 300s,
     ArmorDropChances: [
         0.085f,
@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Drupid"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,145 +32,203 @@
         {},
         {}
     ],
-    Health: 39.6f,
+    Health: 15.4f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.15499110139252695d,
-        0.17525916688543677d,
-        0.15499110139252695d
+        0.0d,
+        0.0d,
+        0.0d
     ],
     NeoForgeData: {},
-    NoGravity: 1b,
     OnGround: 0b,
-    PersistenceRequired: 1b,
+    PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697482.648400566d,
-        -57.10582059456523d,
-        7759125.351599434d
+        -13.5d,
+        70.0d,
+        28.5d
     ],
     PrimordiaCreature: {
-        colour_variant: -1,
+        colour_variant: 1224,
         data_version: 2,
-        dwelling: "air",
         genome: {
-            author: "c5b74762-1b4a-4910-90a7-df8f7e559bcf",
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.75d,
+                head_tall: 0.8d
+            },
             format: 1,
-            id: "3f4cbabc-3d28-4b1a-943c-774b2c00cf64",
-            name: "Starter",
+            id: "efd449cd-74fa-67a9-6fbc-b9c7a78396e5",
+            name: "Drupid",
+            paint: {
+                accent: "#F4EEE0",
+                base: "#D9CDB8",
+                detail: "#8A2F4A",
+                pattern: "calm"
+            },
             parts: [
                 {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.25d
+                    part: "primordia:kit_crawler",
+                    scale: 0.8336693063957552d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 0.955332944358538d
+                    }
                 },
                 {
                     angle: 90.0d,
                     mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.75d
+                    part: "primordia:leg_crawler",
+                    scale: 0.8336693063957552d,
+                    seg: 0.2d,
+                    shape: {
+                        length: 1.117896986103679d,
+                        width: 1.0053584081716525d
+                    }
                 },
                 {
-                    part: "primordia:mouth_basic",
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_crawler",
+                    scale: 0.8336693063957552d,
+                    seg: 0.44d,
+                    shape: {
+                        length: 1.117896986103679d,
+                        width: 1.0053584081716525d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_crawler",
+                    scale: 0.8336693063957552d,
+                    seg: 0.66d,
+                    shape: {
+                        length: 1.117896986103679d,
+                        width: 1.0053584081716525d
+                    }
+                },
+                {
+                    part: "primordia:mouth_siphon",
+                    scale: 0.6669354451166042d,
                     seg: 1.0d
                 },
                 {
-                    angle: 30.0d,
+                    angle: 50.0d,
                     mirror: 1b,
-                    part: "primordia:eyes_basic",
+                    part: "primordia:eyes_beads",
+                    scale: 0.8336693063957552d,
                     seg: 0.95d
                 },
                 {
-                    angle: 75.0d,
-                    mirror: 1b,
-                    part: "primordia:wing_membrane",
-                    scale: 0.8d,
-                    seg: 0.6d
+                    part: "primordia:mycel_lures",
+                    seg: 0.5d
                 }
             ],
             spine: {
-                length: 1.2d,
+                length: 1.4172378208727838d,
                 segments: [
                     {
-                        radius: 0.25d,
+                        radius: 0.01d,
                         t: 0.0d
                     },
                     {
-                        pitch: -5.0d,
-                        radius: 0.4d,
-                        t: 0.5d
+                        radius: 0.23892952593011907d,
+                        t: 0.12d
                     },
                     {
-                        pitch: 10.0d,
-                        radius: 0.25d,
+                        pitch: 4.0d,
+                        radius: 0.27078679605413497d,
+                        t: 0.35d
+                    },
+                    {
+                        radius: 0.23892952593011907d,
+                        t: 0.6d
+                    },
+                    {
+                        pitch: -6.0d,
+                        radius: 0.12742908049606352d,
+                        t: 0.8d
+                    },
+                    {
+                        radius: 0.16673386127915105d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: -6.0d,
+                        radius: 0.16673386127915105d,
                         t: 1.0d
                     }
                 ]
             }
         },
+        grow_ticks: 22402,
         order: "follow",
         wild: {
             mark: {
-                Context: "air",
-                Herd: 9494L,
-                Niche: "test_gliders",
-                Rhythm: "diurnal",
-                SpawnedAt: 16652L
+                Context: "land",
+                Herd: -5127223745455843257L,
+                Niche: "native_0",
+                Rhythm: "restless",
+                SpawnedAt: 14979L
             }
         }
     },
     Rotation: [
-        -45.0f,
+        289.2472f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 691040728, -930199881, -1458078811, 1125965590],
+    UUID: [I; -1857464223, 1388593777, -1146665303, 1369839146],
     attributes: [
         {
-            base: 16.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.6d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 4.0d,
+            base: 6.0d,
             id: "minecraft:generic.armor"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 18.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: -0.04952161447607963d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
+            base: 0.44000000000000006d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 0.27999999999999997d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.42d,
+            id: "minecraft:generic.jump_strength"
         },
         {
-            base: 39.6d,
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 15.400000000000002d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            base: 1.0d,
+            id: "minecraft:generic.attack_damage"
         }
     ],
-    id: "primordia:creature"
+    id: "primordia:creature",
+    "neoforge:spawn_type": "NATURAL"
 }

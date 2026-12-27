@@ -1,7 +1,7 @@
 {
     AbsorptionAmount: 0.0f,
     Age: 0,
-    Air: 300s,
+    Air: 296s,
     ArmorDropChances: [
         0.085f,
         0.085f,
@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Jouliath"',
+    CustomName: '"Louth"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -46,18 +46,18 @@
     NeoForgeData: {},
     NoAI: 1b,
     OnGround: 0b,
-    Owner: [I; -568377693, -863157357, -1304828922, 165842466],
+    Owner: [I; 251918844, -1852291111, -1572477943, -2023353974],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697520.5d,
-        19.0d,
-        7759115.5d
+        -7697500.5d,
+        20.0d,
+        7758824.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:rabbit",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 114078L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:mutton",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 39268L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
@@ -65,9 +65,9 @@
             clock: 0.03333333333333333d
         },
         genome: {
-            author: "de1f3ea3-cc8d-4393-b239-e40609e28e22",
+            author: "0f03f9fc-9198-47d9-a245-e4098766118a",
             format: 1,
-            id: "5328afad-c39e-46dc-80f1-ae8fe19ceddb",
+            id: "fe150374-88ac-4a98-90ab-fd7e79b61536",
             name: "Starter",
             parts: [
                 {
@@ -115,53 +115,21 @@
         },
         order: "follow"
     },
-    PrimordiaGivenName: "Jouliath",
+    PrimordiaGivenName: "Louth",
     Rotation: [
-        0.72489583f,
+        5.4625754f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -2127525052, -1827124632, -1865515178, -869065417],
+    UUID: [I; 290832040, -2036513243, -2098649611, -967947516],
     attributes: [
         {
-            base: 1.0d,
-            id: "minecraft:generic.knockback_resistance"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 1000.0d,
-            id: "minecraft:generic.max_health"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
-        },
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
         },
         {
             base: 0.24d,
@@ -170,6 +138,38 @@
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 1000.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

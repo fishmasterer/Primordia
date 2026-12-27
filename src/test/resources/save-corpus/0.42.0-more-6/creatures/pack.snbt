@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Dreeg"',
+    CustomName: '"Starter"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 51.48f,
+    Health: 39.6f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -45,25 +45,24 @@
     ],
     NeoForgeData: {},
     OnGround: 1b,
-    Owner: [I; 1967977097, -1123268108, -1588565230, 1738900946],
+    Owner: [I; -524162252, 1806453129, -1666528290, 1642776419],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697441.5d,
+        -7697453.5d,
         -60.0d,
-        7765021.5d
+        7765073.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:apple",
-            times: [L; 0L, -4611686018427387904L, 20L, 0L, 43174L, 0L, 0L, -9223372036854775808L, 0L]
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "754cf289-bd0c-49f4-a150-6b1267a585d2",
+            author: "e0c1eb34-6bac-4989-9caa-cbde61eac763",
             format: 1,
-            id: "840260e2-9412-41a8-be8d-9f4c35da5c27",
+            id: "6cdd090d-7ed0-4627-bcf3-64859ca9c90e",
             name: "Starter",
             parts: [
                 {
@@ -115,18 +114,16 @@
                 ]
             }
         },
-        kept_at: -2115857263733129276L,
-        moult_day: 0L,
+        kept_at: -2115860562267799612L,
         nest: {
             role: "builder"
         },
         order: "nest",
         work: {
             job: "builder",
-            post: [I; -7697444, -60, 7765019]
+            post: [I; -7697456, -60, 7765071]
         }
     },
-    PrimordiaGivenName: "Dreeg",
     Rotation: [
         0.0f,
         0.0f
@@ -135,61 +132,47 @@
     Tags: [
         "primordia_test"
     ],
-    UUID: [I; -1692194621, -1401336082, -1287670857, -419975687],
+    UUID: [I; -10715295, 728647015, -1115250491, 902335778],
     attributes: [
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 39.6d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.3d,
-                    id: "primordia:owner_level",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.attack_damage",
-            modifiers: [
-                {
-                    amount: 0.3d,
-                    id: "primordia:owner_level",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
         {
             base: 12.0d,
             id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
         },
         {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
             base: 4.0d,
-            id: "minecraft:generic.armor"
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

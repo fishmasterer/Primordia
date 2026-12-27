@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '{"translate":"primordia.siege.captain","with":["Mulen"],"color":"gold","bold":true}',
+    CustomName: '{"translate":"primordia.siege.captain","with":["Soujoor"],"color":"gold","bold":true}',
     CustomNameVisible: 1b,
     DeathTime: 0s,
     FallDistance: 0.0f,
@@ -35,47 +35,47 @@
     ],
     Health: 1.0f,
     HurtByTimestamp: 0,
-    HurtTime: 2s,
+    HurtTime: 7s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -0.004644034952706079d,
+        -0.10027206616375206d,
         -0.0784000015258789d,
-        -0.026305528550593038d
+        0.2476662945217072d
     ],
     NeoForgeData: {
-        PrimordiaCity: [I; 1712104118, 1719107069, 618012436, 279626202],
+        PrimordiaCity: [I; -1825741142, -698727211, -1293927779, -1190809198],
         PrimordiaCityRole: "guard"
     },
     OnGround: 1b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7685519.4159616195d,
+        -7685470.107230781d,
         -60.0d,
-        7758880.9217331605d
+        7758954.999825457d
     ],
     PrimordiaCreature: {
-        colour_variant: 960,
+        colour_variant: 173,
         combat: {
-            downed_ticks: 1192
+            downed_ticks: 1197
         },
         data_version: 2,
         genome: {
             author: "00000000-0000-0000-0000-000000000000",
             build: {
-                depth: 0.7955866344706483d,
-                head_tall: 0.8819006786193275d,
-                head_wide: 1.2427322553697868d
+                depth: 0.8941500359644956d,
+                head_tall: 0.9427226320726932d,
+                head_wide: 0.9560026941135529d
             },
             format: 1,
-            id: "c476e938-8223-2fc4-2328-37a10e5416ea",
-            name: "Hoba",
+            id: "b771dcea-119e-f3a6-fae3-a6e02e1d2cb0",
+            name: "Yardax",
             paint: {
-                accent: "#F3E7C8",
-                base: "#B98A52",
-                detail: "#5E3A1E",
+                accent: "#6A5A48",
+                base: "#2A2420",
+                detail: "#8A2A1E",
                 pattern: "calm"
             },
             parts: [
@@ -83,64 +83,76 @@
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 1.0870760277955964d,
+                    scale: 0.8323267692621068d,
                     seg: 0.75d,
                     shape: {
-                        length: 1.1406745878800282d
+                        length: 1.4503924249893183d
                     }
                 },
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 1.1134608307061116d,
+                    scale: 0.7851260104209873d,
                     seg: 0.25d,
                     shape: {
-                        length: 1.1136449220343407d
+                        length: 1.4503924249893183d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8866049912360132d,
+                    seg: 0.5d,
+                    shape: {
+                        length: 1.3985935250277803d
                     }
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 1.1271106284498995d,
+                    scale: 0.9259296512211472d,
                     seg: 1.0d,
                     shape: {
-                        length: 0.9608840174994001d,
-                        width: 0.9548326243523922d
+                        length: 0.9053570457266501d,
+                        width: 0.848038398937462d
                     }
                 },
                 {
-                    angle: 319.8105132206465d,
+                    angle: 20.992973605923112d,
                     mirror: 1b,
-                    part: "primordia:eyes_slit",
-                    scale: 1.1155259203189094d,
-                    seg: 0.95d,
+                    part: "primordia:eyes_basic",
+                    scale: 0.9300956048574345d,
+                    seg: 0.92d,
                     shape: {
                         width: 1.3d
                     }
                 },
                 {
                     part: "primordia:detail_crest",
-                    scale: 1.131370886186453d,
+                    scale: 0.8790545676473442d,
                     seg: 0.92d
                 },
                 {
                     angle: 100.0d,
                     mirror: 1b,
                     part: "primordia:arm_grasper",
-                    scale: 1.0412962638503074d,
+                    scale: 0.8031857621140432d,
                     seg: 0.75d
                 },
                 {
-                    part: "primordia:brow_ridges",
-                    scale: 0.9382501803484796d,
-                    seg: 0.97d
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:antennae",
+                    scale: 0.7232226999751288d,
+                    seg: 0.93d
                 },
                 {
-                    part: "primordia:kit_home_sabrecat",
-                    scale: 0.9734785910287199d,
+                    part: "primordia:kit_home_skitter",
+                    scale: 0.8245408227558134d,
                     seg: 0.5d,
                     shape: {
-                        width: 1.1579877146887856d
+                        width: 1.3742901993078869d
                     }
                 },
                 {
@@ -149,106 +161,65 @@
                 }
             ],
             spine: {
-                length: 1.9956311116088756d,
+                length: 0.9069949050313948d,
                 segments: [
                     {
-                        pitch: 2.32485139717323d,
-                        radius: 0.05073961851352494d,
+                        pitch: -15.960698763259764d,
+                        radius: 0.3016975586360267d,
                         t: 0.0d
                     },
                     {
-                        pitch: 4.074581481831145d,
-                        radius: 0.10824770240555132d,
-                        t: 0.2d
+                        pitch: 2.8924040859800275d,
+                        radius: 0.43060018122417887d,
+                        t: 0.25d
                     },
                     {
-                        pitch: 1.261094493739951d,
-                        radius: 0.2322650776016263d,
-                        t: 0.4d
+                        pitch: -3.2593050638595837d,
+                        radius: 0.28778773895902876d,
+                        t: 0.5d
                     },
                     {
-                        pitch: 0.801324738947045d,
-                        radius: 0.3381828746771419d,
-                        t: 0.6d
+                        pitch: 0.5476491228696263d,
+                        radius: 0.2168811105363289d,
+                        t: 0.75d
                     },
                     {
-                        pitch: 1.6161801635994966d,
-                        radius: 0.3094632934610622d,
-                        t: 0.8d
-                    },
-                    {
-                        pitch: 5.090200460639186d,
-                        radius: 0.20919680822264744d,
+                        pitch: 2.4867784649129403d,
+                        radius: 0.23995395465162814d,
                         t: 0.9d
                     },
                     {
-                        pitch: 5.090200460639186d,
-                        radius: 0.1686982085812888d,
+                        pitch: 2.4867784649129403d,
+                        radius: 0.23035671733587787d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        group_owner: "settlement:660ca2b6-6677-7dfd-24d6-1f1410aac1da",
+        group_owner: "settlement:932d66aa-d65a-44d5-b2e0-3a9db905b192",
         order: "follow",
         wild: {
             memory: {
-                22a80377-fe85-461b-900d-8387c2b7276f: -60
+                4e99011a-6f6d-42c0-8302-a9e3e1664ef1: -60
             }
         }
     },
     Rotation: [
-        153.75107f,
+        70.46309f,
         0.0f
     ],
     Sitting: 0b,
     Tags: [
         "primordia_raider"
     ],
-    UUID: [I; 1274743805, 2135311679, -1595526053, 1039561039],
+    UUID: [I; 820612194, -429700543, -1797627581, 112600586],
     attributes: [
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 39.6d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.6116451222275949d,
-                    id: "primordia:guard_kit_health",
-                    operation: "add_multiplied_base"
-                },
-                {
-                    amount: 0.5d,
-                    id: "primordia:captain_health",
-                    operation: "add_multiplied_total"
-                }
-            ]
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
         {
             base: 4.0d,
             id: "minecraft:generic.attack_damage",
             modifiers: [
                 {
-                    amount: -0.1404559348119493d,
+                    amount: -0.12364390799173408d,
                     id: "primordia:guard_kit_damage",
                     operation: "add_multiplied_base"
                 },
@@ -260,7 +231,11 @@
             ]
         },
         {
-            base: 0.24d,
+            base: 8.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.26d,
             id: "minecraft:generic.movement_speed",
             modifiers: [
                 {
@@ -271,19 +246,51 @@
             ]
         },
         {
-            base: 16.0d,
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 20.0d,
             id: "minecraft:generic.follow_range",
             modifiers: [
                 {
-                    amount: 0.033376448993582275d,
+                    amount: 0.01262362680921848d,
                     id: "minecraft:random_spawn_bonus",
                     operation: "add_multiplied_base"
                 }
             ]
         },
         {
-            base: 8.0d,
-            id: "minecraft:generic.armor"
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.5399999999999999d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 48.400000000000006d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.6431676725154984d,
+                    id: "primordia:guard_kit_health",
+                    operation: "add_multiplied_base"
+                },
+                {
+                    amount: 0.5d,
+                    id: "primordia:captain_health",
+                    operation: "add_multiplied_total"
+                }
+            ]
         }
     ],
     id: "primordia:creature",

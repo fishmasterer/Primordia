@@ -16,36 +16,36 @@
             lineage: [
                 {
                     body: {
-                        author: "30712932-9907-492d-bf8e-c6a04b43d5fd",
+                        author: "acca8c2b-76b9-43a2-8f17-738580a466e9",
                         evolution: {
                             generation: 2
                         },
                         format: 1,
-                        id: "aeba7498-623d-471c-916a-5731a02cea4f",
+                        id: "9e483d72-2681-4d6c-ba28-5c5a3fd43fc9",
                         name: "test-mock-player",
                         paint: {
-                            accent: "#AEF47A",
-                            base: "#9F403F",
-                            detail: "#372121",
-                            pattern: "stripes"
+                            accent: "#F0EEBA",
+                            base: "#893070",
+                            detail: "#1D1119",
+                            pattern: "gradient"
                         },
                         parts: [
                             {
                                 part: "primordia:fin_tail",
-                                scale: 0.9104610571681346d,
+                                scale: 1.0344530874930709d,
                                 seg: 0.0d
                             },
                             {
                                 part: "primordia:mouth_basic",
-                                scale: 0.9331054019908005d,
+                                scale: 0.9072476710606103d,
                                 seg: 1.0d
                             },
                             {
-                                angle: 44.39243332367816d,
+                                angle: 44.8906787180015d,
                                 mirror: 1b,
                                 part: "primordia:eyes_basic",
-                                scale: 1.2378277204927144d,
-                                seg: 0.8275575966715268d
+                                scale: 1.0645653904508623d,
+                                seg: 0.9019145204912118d
                             },
                             {
                                 angle: 90.0d,
@@ -73,18 +73,18 @@
                             }
                         ],
                         spine: {
-                            length: 0.697119611766521d,
+                            length: 0.636531699191244d,
                             segments: [
                                 {
-                                    radius: 0.118d,
+                                    radius: 0.138d,
                                     t: 0.0d
                                 },
                                 {
-                                    radius: 0.185d,
+                                    radius: 0.285d,
                                     t: 0.5d
                                 },
                                 {
-                                    radius: 0.281d,
+                                    radius: 0.228d,
                                     t: 1.0d
                                 }
                             ]
@@ -98,6 +98,7 @@
             ]
         },
         unlocked: [
+            "primordia:ears_long",
             "primordia:eyes_basic",
             "primordia:mouth_basic",
             "primordia:lure_light",
@@ -105,44 +106,43 @@
             "primordia:ears_round",
             "primordia:fin_tail",
             "primordia:antennae",
-            "primordia:leg_stout",
-            "primordia:ears_long"
+            "primordia:leg_stout"
         ]
     },
     "primordia:form": {
         born: "underground",
         data_version: 2,
         founder: {
-            author: "30712932-9907-492d-bf8e-c6a04b43d5fd",
+            author: "acca8c2b-76b9-43a2-8f17-738580a466e9",
             evolution: {
                 generation: 2
             },
             format: 1,
-            id: "aeba7498-623d-471c-916a-5731a02cea4f",
+            id: "9e483d72-2681-4d6c-ba28-5c5a3fd43fc9",
             name: "test-mock-player",
             paint: {
-                accent: "#AEF47A",
-                base: "#9F403F",
-                detail: "#372121",
-                pattern: "stripes"
+                accent: "#F0EEBA",
+                base: "#893070",
+                detail: "#1D1119",
+                pattern: "gradient"
             },
             parts: [
                 {
                     part: "primordia:fin_tail",
-                    scale: 0.9104610571681346d,
+                    scale: 1.0344530874930709d,
                     seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 0.9331054019908005d,
+                    scale: 0.9072476710606103d,
                     seg: 1.0d
                 },
                 {
-                    angle: 44.39243332367816d,
+                    angle: 44.8906787180015d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 1.2378277204927144d,
-                    seg: 0.8275575966715268d
+                    scale: 1.0645653904508623d,
+                    seg: 0.9019145204912118d
                 },
                 {
                     angle: 90.0d,
@@ -170,54 +170,54 @@
                 }
             ],
             spine: {
-                length: 0.697119611766521d,
+                length: 0.636531699191244d,
                 segments: [
                     {
-                        radius: 0.118d,
+                        radius: 0.138d,
                         t: 0.0d
                     },
                     {
-                        radius: 0.185d,
+                        radius: 0.285d,
                         t: 0.5d
                     },
                     {
-                        radius: 0.281d,
+                        radius: 0.228d,
                         t: 1.0d
                     }
                 ]
             }
         },
         genome: {
-            author: "30712932-9907-492d-bf8e-c6a04b43d5fd",
+            author: "acca8c2b-76b9-43a2-8f17-738580a466e9",
             evolution: {
                 generation: 2
             },
             format: 1,
-            id: "aeba7498-623d-471c-916a-5731a02cea4f",
+            id: "9e483d72-2681-4d6c-ba28-5c5a3fd43fc9",
             name: "test-mock-player",
             paint: {
-                accent: "#AEF47A",
-                base: "#9F403F",
-                detail: "#372121",
-                pattern: "stripes"
+                accent: "#F0EEBA",
+                base: "#893070",
+                detail: "#1D1119",
+                pattern: "gradient"
             },
             parts: [
                 {
                     part: "primordia:fin_tail",
-                    scale: 0.9104610571681346d,
+                    scale: 1.0344530874930709d,
                     seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 0.9331054019908005d,
+                    scale: 0.9072476710606103d,
                     seg: 1.0d
                 },
                 {
-                    angle: 44.39243332367816d,
+                    angle: 44.8906787180015d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 1.2378277204927144d,
-                    seg: 0.8275575966715268d
+                    scale: 1.0645653904508623d,
+                    seg: 0.9019145204912118d
                 },
                 {
                     angle: 90.0d,
@@ -245,24 +245,24 @@
                 }
             ],
             spine: {
-                length: 0.697119611766521d,
+                length: 0.636531699191244d,
                 segments: [
                     {
-                        radius: 0.118d,
+                        radius: 0.138d,
                         t: 0.0d
                     },
                     {
-                        radius: 0.185d,
+                        radius: 0.285d,
                         t: 0.5d
                     },
                     {
-                        radius: 0.281d,
+                        radius: 0.228d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        species: "aeba7498-623d-471c-916a-5731a02cea4f",
+        species: "9e483d72-2681-4d6c-ba28-5c5a3fd43fc9",
         stage: "creature"
     },
     "primordia:journal": {
@@ -274,17 +274,14 @@
                 subject: "Grazer"
             },
             {
-                day: 3L,
                 kind: "fell",
                 subject: "Wolfish"
             },
             {
-                day: 3L,
                 kind: "fell",
                 subject: "cause:other"
             },
             {
-                day: 3L,
                 detail: "Grazer",
                 kind: "lost",
                 subject: "Pip"
@@ -327,7 +324,7 @@
         offers: 2,
         pool: {
             dimension: "minecraft:overworld",
-            pos: [I; -7697447, -59, 7758734]
+            pos: [I; -7697507, -59, 7758734]
         }
     }
 }

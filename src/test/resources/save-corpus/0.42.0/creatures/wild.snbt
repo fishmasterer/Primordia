@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Alpha Zirkin"',
+    CustomName: '"Giant Lumdun"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,8 +32,8 @@
         {},
         {}
     ],
-    Health: 33.0f,
-    HurtByTimestamp: 0,
+    Health: 459.90015f,
+    HurtByTimestamp: 450,
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
@@ -41,39 +41,41 @@
     Motion: [
         0.0d,
         0.0d,
-        0.0d
+        -0.0065615703693361945d
     ],
-    NeoForgeData: {},
+    NeoForgeData: {
+        PrimordiaGiantBorn: 7523L,
+        PrimordiaGiantLoop: -2115861112048766972L
+    },
     OnGround: 0b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697518.5d,
-        -58.0d,
-        7759306.5d
+        -7697462.310944287d,
+        4.221419025681545d,
+        7758933.267631184d
     ],
     PrimordiaCreature: {
-        colour_variant: 1286,
+        colour_variant: -1,
         combat: {
-            alpha_part: "primordia:head_dome",
-            rank: 1
+            rank: 3
         },
         data_version: 2,
         dwelling: "water",
         genome: {
             author: "00000000-0000-0000-0000-000000000000",
             build: {
-                depth: 0.8155456320562207d,
-                head_tall: 0.8453471773516397d,
-                head_wide: 1.055604108114148d
+                depth: 0.8223205776265109d,
+                head_tall: 0.8755581642505651d,
+                head_wide: 1.0988421707763218d
             },
             format: 1,
-            id: "b223cadd-0b9e-71cb-c5df-7f68a3082f79",
-            name: "Zirkin",
+            id: "11bce91a-1111-bfc3-4b7e-73e31ced5d54",
+            name: "Lumdun",
             paint: {
-                accent: "#B89F84",
-                base: "#3B302A",
-                detail: "#17120F",
+                accent: "#F1DDB8",
+                base: "#A3542A",
+                detail: "#F4EEDF",
                 pattern: "calm"
             },
             parts: [
@@ -81,80 +83,95 @@
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 0.6986177893500533d,
+                    scale: 0.8942654016087854d,
                     seg: 0.75d,
                     shape: {
-                        length: 1.3311999983069556d
+                        length: 1.3866129649757637d
                     }
                 },
                 {
-                    part: "primordia:mouth_basic",
-                    scale: 0.7930219391270101d,
-                    seg: 1.0d,
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.9980938713880314d,
+                    seg: 0.25d,
                     shape: {
-                        length: 1.0324930168399673d,
-                        width: 0.9792214790457677d
+                        length: 1.2423681134075637d
                     }
                 },
                 {
-                    angle: 355.40131068878264d,
+                    angle: 36.74100344794175d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 0.6773395733363414d,
+                    scale: 0.9667561766786767d,
                     seg: 0.92d,
                     shape: {
-                        width: 0.7d
+                        length: 0.7d
                     }
+                },
+                {
+                    part: "primordia:detail_crest",
+                    scale: 1.0252937823390806d,
+                    seg: 0.92d
+                },
+                {
+                    angle: 180.0d,
+                    part: "primordia:chin_barbels",
+                    scale: 1.041006941229768d,
+                    seg: 0.9d
                 },
                 {
                     part: "primordia:kit_home_otter",
-                    scale: 0.6356749478677944d,
+                    scale: 1.037107687884167d,
                     seg: 0.5d,
                     shape: {
-                        width: 1.220655333838476d
+                        width: 1.1389849175342146d
                     }
                 },
                 {
+                    part: "primordia:head_dome",
+                    seg: 0.9d
+                },
+                {
                     part: "primordia:fin_tail",
-                    scale: 0.75d,
                     seg: 0.0d
                 },
                 {
-                    part: "primordia:head_dome",
-                    seg: 0.92d
+                    part: "primordia:mouth_filter",
+                    seg: 1.0d
                 }
             ],
             spine: {
-                length: 1.3031336431289786d,
+                length: 2.126070760162542d,
                 segments: [
                     {
-                        pitch: 0.5127414654130051d,
-                        radius: 0.05948503980827992d,
+                        pitch: 1.5985321682313325d,
+                        radius: 0.08093835459233156d,
                         t: 0.0d
                     },
                     {
-                        pitch: 2.7091405234628487d,
-                        radius: 0.1349957200886129d,
+                        pitch: 1.0085288358756452d,
+                        radius: 0.21968307442786184d,
                         t: 0.25d
                     },
                     {
-                        pitch: -0.026532841454185885d,
-                        radius: 0.18622560376855643d,
+                        pitch: 3.889206966150674d,
+                        radius: 0.28350000344612347d,
                         t: 0.5d
                     },
                     {
-                        pitch: 1.4827479105112342d,
-                        radius: 0.1815785083389025d,
+                        pitch: 2.800506993527909d,
+                        radius: 0.2638973741821704d,
                         t: 0.75d
                     },
                     {
-                        pitch: -0.44285918241088584d,
-                        radius: 0.1294278221547493d,
+                        pitch: -1.5401122977927413d,
+                        radius: 0.2218697814705216d,
                         t: 0.9d
                     },
                     {
-                        pitch: -0.44285918241088584d,
-                        radius: 0.11851075771657699d,
+                        pitch: -1.5401122977927413d,
+                        radius: 0.18939566273462016d,
                         t: 1.0d
                     }
                 ]
@@ -164,77 +181,88 @@
         wild: {
             mark: {
                 Amphibious: 1b,
-                Context: "water",
-                Herd: 9191L,
-                Niche: "test_school",
-                Rhythm: "diurnal",
-                SpawnedAt: 86074L
+                Context: "surface",
+                Herd: 7029136717084968353L,
+                Niche: "drifters",
+                Rhythm: "restless",
+                SpawnedAt: 7523L
+            },
+            memory: {
+                2b67f142-2028-4399-bc84-12a9c851f967: -100,
+                d2508782-dde2-47e5-9d80-3d35871d8517: -30
             }
         }
     },
     Rotation: [
-        203.78926f,
+        174.17896f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 359270061, 618483428, -1550218983, -222161369],
+    UUID: [I; -1666635992, 483477275, -1234065675, 517599917],
     attributes: [
         {
-            base: 0.3d,
-            id: "minecraft:generic.knockback_resistance"
+            base: 0.01d,
+            id: "minecraft:generic.attack_damage"
         },
         {
-            base: 0.45999999999999996d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 33.0d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 4.0d,
+            base: 12.0d,
             id: "minecraft:generic.armor"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
+            base: 1.5d,
+            id: "minecraft:generic.step_height"
+        },
+        {
+            base: 0.26d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 1.25d,
+            base: 2.5d,
             id: "minecraft:generic.scale"
+        },
+        {
+            base: 20.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.armor_toughness"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range",
+            base: 1.0d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 270.0d,
+            id: "minecraft:generic.max_health",
             modifiers: [
                 {
-                    amount: 0.04440245784545857d,
-                    id: "minecraft:random_spawn_bonus",
+                    amount: 0.8d,
+                    id: "primordia:boss_players",
                     operation: "add_multiplied_base"
                 }
             ]
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.step_height"
-        },
-        {
-            base: 0.25d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
         }
     ],
-    id: "primordia:creature",
-    "neoforge:spawn_type": "NATURAL"
+    id: "primordia:creature"
 }

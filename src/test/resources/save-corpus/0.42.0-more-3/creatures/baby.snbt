@@ -1,6 +1,6 @@
 {
     AbsorptionAmount: 0.0f,
-    Age: -1150,
+    Age: -1180,
     Air: 300s,
     ArmorDropChances: [
         0.085f,
@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Riachok"',
+    CustomName: '"test-mock-player"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -48,21 +48,21 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697517.5d,
+        -7697480.5d,
         -60.0d,
-        7758802.5d
+        7758855.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:cod",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 93018L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:melon_slice",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 26101L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "bf0ce755-3b5b-49df-98ec-a5f006411ca9",
+            author: "6329b68c-c3ce-49be-bc51-874492c1894f",
             format: 1,
-            id: "8ea07ce4-6572-48d1-be80-8dd29bc3e466",
+            id: "325201cc-01b8-4a48-8b4b-51ee42b72728",
             name: "test-mock-player",
             parts: [
                 {
@@ -108,50 +108,25 @@
                 ]
             }
         },
-        group_owner: "settlement:37eb17e9-a826-433e-b09d-375cba375859",
+        group_owner: "settlement:99513ffa-1e22-4bae-9753-d76711b103fd",
         grow_ticks: 1200,
         order: "follow"
     },
     PrimordiaDress: 1074820,
-    PrimordiaGivenName: "Riachok",
     Rotation: [
-        166.96704f,
-        0.0f
+        274.38232f,
+        -26.682455f
     ],
     Sitting: 0b,
-    UUID: [I; 1586797241, 1394624517, -1106890580, -2105621762],
+    UUID: [I; -2027442586, 1955611965, -1217770065, 627658450],
     attributes: [
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 9.0d,
-            id: "minecraft:generic.max_health"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
-        },
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
         },
         {
             base: 0.24d,
@@ -160,6 +135,30 @@
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 9.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

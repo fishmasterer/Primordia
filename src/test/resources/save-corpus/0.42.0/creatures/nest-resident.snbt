@@ -20,7 +20,7 @@
     CanPickUpLoot: 0b,
     CustomName: '"Skitter"',
     DeathTime: 0s,
-    FallDistance: 0.0f,
+    FallDistance: 0.0784f,
     FallFlying: 0b,
     Fire: -1s,
     ForcedAge: 0,
@@ -32,38 +32,38 @@
         {},
         {}
     ],
-    Health: 77.44f,
+    Health: 62.92f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -5.784508742766478E-5d,
-        0.04609639859247167d,
-        -0.018631376675758374d
+        0.0d,
+        -0.1552320045166016d,
+        0.0d
     ],
     NeoForgeData: {},
     OnGround: 0b,
-    Owner: [I; 1967977097, -1123268108, -1588565230, 1738900946],
+    Owner: [I; -524162252, 1806453129, -1666528290, 1642776419],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697443.488222873d,
-        -60.31675088428672d,
-        7765021.312898282d
+        -7697455.5d,
+        -60.07840000152588d,
+        7765073.5d
     ],
     PrimordiaCreature: {
         bond: {
             favourite: "minecraft:chicken",
-            times: [L; 0L, -4611686018427387904L, 20L, 0L, 50543L, 0L, 0L, -9223372036854775808L, 0L]
+            times: [L; 0L, -4611686018427387904L, 20L, 0L, 51403L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "754cf289-bd0c-49f4-a150-6b1267a585d2",
+            author: "e0c1eb34-6bac-4989-9caa-cbde61eac763",
             format: 1,
-            id: "5a483e75-6b57-41d8-8fe6-d7a746eb1498",
+            id: "195e2cda-42e8-4c46-8e03-06f678508ca1",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -125,75 +125,75 @@
                 ]
             }
         },
-        kept_at: -2115857263733129276L,
+        kept_at: -2115860562267799612L,
         nest: {
             role: "hunter"
         },
         order: "nest"
     },
     Rotation: [
-        179.18802f,
+        0.0f,
         0.0f
     ],
     Sitting: 0b,
     Tags: [
         "primordia_test"
     ],
-    UUID: [I; 1895755446, 1593001056, -1464063706, 1972691497],
+    UUID: [I; 1630758978, -529970259, -2121303312, 1677817647],
     attributes: [
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.5399999999999999d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 48.400000000000006d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.6d,
-                    id: "primordia:owner_level",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 7.0d,
-            id: "minecraft:generic.attack_damage",
-            modifiers: [
-                {
-                    amount: 0.6d,
-                    id: "primordia:owner_level",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
         {
             base: 9.0d,
             id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 0.26d,
             id: "minecraft:generic.movement_speed"
         },
         {
-            base: 6.0d,
-            id: "minecraft:generic.armor"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.5399999999999999d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 48.400000000000006d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.3d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 7.0d,
+            id: "minecraft:generic.attack_damage",
+            modifiers: [
+                {
+                    amount: 0.3d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
         }
     ],
     id: "primordia:creature"

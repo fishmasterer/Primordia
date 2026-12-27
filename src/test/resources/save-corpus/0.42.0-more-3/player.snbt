@@ -17,9 +17,9 @@
         bodies: [
             {
                 body: {
-                    author: "619f0a84-166d-4f2a-8cc2-029c3cceb874",
+                    author: "bab49afd-7dc8-4d9e-be43-3714d35d05d4",
                     format: 1,
-                    id: "ef1fe085-c736-42a7-ac26-7fc166436e0c",
+                    id: "6b48a84e-125c-446b-9a84-ea4c21167451",
                     name: "Starter",
                     parts: [
                         {
@@ -70,12 +70,12 @@
         book_given: 1b,
         chronicle: [
             {
-                detail: "1c1ae138-4af4-45a8-92b5-8095532aae88",
+                detail: "d1008a4e-228f-4daa-b2b4-db48cb087213",
                 kind: "met",
                 subject: "Skitter"
             },
             {
-                detail: "1c1ae138-4af4-45a8-92b5-8095532aae88",
+                detail: "d1008a4e-228f-4daa-b2b4-db48cb087213",
                 kind: "befriended",
                 subject: "Skitter"
             },
@@ -85,7 +85,7 @@
                 subject: "Friend of the Wild"
             },
             {
-                detail: "1c1ae138-4af4-45a8-92b5-8095532aae88",
+                detail: "d1008a4e-228f-4daa-b2b4-db48cb087213",
                 kind: "allied",
                 subject: "Skitter"
             },
@@ -95,7 +95,7 @@
                 subject: "primordia:mouth_crusher"
             },
             {
-                detail: "1c1ae138-4af4-45a8-92b5-8095532aae88",
+                detail: "d1008a4e-228f-4daa-b2b4-db48cb087213",
                 kind: "hunted",
                 subject: "Skitter"
             }
@@ -103,9 +103,8 @@
         data_version: 3,
         dna_by_source: {
             impressing: 57,
-            instincts: 25,
             new_species: 5,
-            other: 70
+            other: 40
         },
         extras: {
             tallies: {
@@ -113,7 +112,7 @@
             },
             unread: [
                 "chronicle",
-                "species:1c1ae138-4af4-45a8-92b5-8095532aae88",
+                "species:d1008a4e-228f-4daa-b2b4-db48cb087213",
                 "part:primordia:mouth_crusher"
             ]
         },
@@ -121,16 +120,12 @@
             "primordia:mouth_crusher": "sample"
         },
         species: {
-            1c1ae138-4af4-45a8-92b5-8095532aae88: {
+            d1008a4e-228f-4daa-b2b4-db48cb087213: {
                 befriended: 3,
                 bond: "ALLIED",
                 hunted: 5,
                 name: "Skitter",
-                pieces: {
-                    "primordia:leg_stout": "given",
-                    "primordia:mouth_crusher": "given"
-                },
-                study: 47
+                study: 15
             }
         }
     }

@@ -6,24 +6,24 @@
             Place: {
                 Hills: 0.0d,
                 Land: "MEADOW",
-                Seed: -7673959801238095538L,
+                Seed: -4216124396508929219L,
                 Water: 0b,
                 Woods: 0.0d
             },
             X: -30069,
-            Z: 30307
+            Z: 30308
         },
         {
             Dim: "minecraft:overworld",
             Place: {
                 Hills: 0.0d,
                 Land: "MEADOW",
-                Seed: -9147543959315319877L,
+                Seed: -3909193580990416979L,
                 Water: 0b,
                 Woods: 0.0d
             },
             X: -30069,
-            Z: 30309
+            Z: 30332
         }
     ]
 }

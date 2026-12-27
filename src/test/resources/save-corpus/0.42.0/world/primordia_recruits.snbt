@@ -1,21 +1,32 @@
 {
     DataVersion: 1,
-    Beaten: [
-        {
-            By: [I; 621827402, 354438463, -2030055539, -1337940164],
-            Day: 0L,
-            Id: [I; 263455958, -899333469, -1484157736, 1414321906]
-        }
-    ],
+    Beaten: [],
     Called: [],
     Places: [
         {
             Day: 0L,
             Forced: -1L,
-            Place: [I; 304364, -1984806078, -1650887678, -131905825],
+            Place: [I; -1218945917, 1715355849, -1592931025, 2008854644],
             Voices: [
                 {
                     Id: "chief",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
                     Slots: [
                         {
                             Age: 2,
@@ -30,30 +41,13 @@
                             Troop: "platebearers"
                         }
                     ]
-                },
-                {
-                    Id: "captain",
-                    Slots: [
-                        {
-                            Age: 2,
-                            Troop: "meadow_levy"
-                        },
-                        {
-                            Age: 0,
-                            Troop: "domehead"
-                        },
-                        {
-                            Age: 1,
-                            Troop: "domehead"
-                        }
-                    ]
                 }
             ]
         },
         {
             Day: 0L,
             Forced: 0L,
-            Place: [I; 216966322, 1452363585, -1173278533, -1337206418],
+            Place: [I; -92542379, 1954368296, -1642292473, 966858153],
             Voices: [
                 {
                     Id: "chief",
@@ -94,7 +88,7 @@
         {
             Day: 0L,
             Forced: -1L,
-            Place: [I; -351794697, -1209711087, -1910904262, 986155448],
+            Place: [I; -1953740086, -3585484, -1346699136, 164746704],
             Voices: [
                 {
                     Id: "chief",
@@ -118,15 +112,15 @@
                     Slots: [
                         {
                             Age: 2,
-                            Troop: "meadow_levy"
+                            Troop: "shellbacks"
                         },
                         {
                             Age: 0,
-                            Troop: "domehead"
+                            Troop: "platebearers"
                         },
                         {
                             Age: 1,
-                            Troop: "domehead"
+                            Troop: "platebearers"
                         }
                     ]
                 },

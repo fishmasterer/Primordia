@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '{"text":"Raider raid leader","color":"gold"}',
+    CustomName: '"Starter"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 39.6f,
+    Health: 1000.0f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -40,29 +40,32 @@
     LeftHanded: 0b,
     Motion: [
         0.0d,
-        -0.0784000015258789d,
+        0.0d,
         0.0d
     ],
     NeoForgeData: {},
-    OnGround: 1b,
-    Owner: [I; 1441325181, 1387874506, -2069298311, -1535881224],
-    PersistenceRequired: 1b,
+    NoAI: 1b,
+    NoGravity: 1b,
+    OnGround: 0b,
+    Owner: [I; 233666824, 97799116, -1449400973, 42859512],
+    PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697482.5d,
-        -60.0d,
-        7758899.5d
+        -7697524.5d,
+        29.0d,
+        7758733.5d
     ],
     PrimordiaCreature: {
         bond: {
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 29965L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "6b8ea877-4bbb-47b2-b085-8c4159a6e2a2",
+            author: "0ded7908-05d4-4bcc-a99b-e573028dfbf8",
             format: 1,
-            id: "37429229-08ca-43c0-8609-fcdb3094f5b5",
+            id: "0de9ed3b-8cee-4d3b-bbe6-0920dc8f44c4",
             name: "Starter",
             parts: [
                 {
@@ -111,63 +114,59 @@
         order: "follow"
     },
     Rotation: [
-        340.17697f,
+        6.1739616f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -2086154815, 446972767, -1298372861, 371728489],
-    active_effects: [
-        {
-            duration: 3796,
-            id: "minecraft:glowing",
-            "neoforge:cures": [
-                "protected_by_totem",
-                "milk"
-            ],
-            show_icon: 0b,
-            show_particles: 0b
-        }
-    ],
+    UUID: [I; -1226597345, 915295538, -1818622083, 512918936],
     attributes: [
         {
             base: 12.0d,
             id: "minecraft:generic.follow_range"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
             base: 4.0d,
             id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
         },
         {
-            base: 39.6d,
-            id: "minecraft:generic.max_health"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 1000.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

@@ -1,17 +1,17 @@
 {
     "primordia:evolution": {
         data_version: 2,
-        dna: 5550,
+        dna: 5050,
         growth: [
-            "city:dfd90f61-af1d-200b-c817-e5b50acbd500",
-            "city:7e10891b-2e76-de63-7f21-3692a2cb1238",
-            "city:dfd90f61-af2c-624e-9fdd-096fd482b87f",
-            "city:dfd90f61-af0d-ddc8-f052-c1fa4114f181",
-            "city:7e10891b-2e58-59dd-cf96-ef1d0f5d4b3a",
-            "city:7e10891b-2e67-9c20-a75c-12d7d9142eb9",
-            "city:1c4802d4-ada2-d5f2-aedb-1c3fdda5a4f3"
+            "city:8ff3e66e-5f70-3884-5236-c0c1db7172ed",
+            "city:5384f2fb-60ea-829d-6b73-8a370897a2fa",
+            "city:f1bc6cb4-e044-40f5-227c-db14a096e032",
+            "city:5384f2fb-60f9-c4e0-4338-adf1d24e8679",
+            "city:f1bc6cb4-e025-bc6f-72f2-939f0d291934",
+            "city:f1bc6cb4-e034-feb2-4ab7-b759d6dffcb3",
+            "city:5384f2fb-60db-405a-93ae-667c3ee0bf7b"
         ],
-        lifetime_dna: 5450,
+        lifetime_dna: 4950,
         stages: {
             completed: [
                 "creature",
@@ -30,9 +30,9 @@
                 },
                 {
                     body: {
-                        author: "a240a752-3073-4912-af28-4631d9bb4d69",
+                        author: "35b1c4ba-7525-4df6-8e5b-52bf0072c7b3",
                         format: 1,
-                        id: "07c7f026-2179-4697-b3a3-6360b8eee2a1",
+                        id: "3b642308-d208-4978-8d75-bab57042c818",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -85,27 +85,28 @@
             ]
         },
         unlocked: [
+            "primordia:tail_blade_4",
+            "primordia:mouth_basic",
+            "primordia:leg_stout",
+            "primordia:mouth_basic_4",
+            "primordia:ears_pointed",
+            "primordia:leg_stout_4",
+            "primordia:arm_grasper_4",
             "primordia:ears_long",
             "primordia:horn_single_4",
-            "primordia:arm_grasper_4",
-            "primordia:mouth_basic_4",
-            "primordia:leg_stout",
+            "primordia:eyes_basic",
+            "primordia:brow_ridges_4",
             "primordia:detail_crest_4",
-            "primordia:tail_fins_4",
-            "primordia:leg_stout_4",
-            "primordia:ears_round",
-            "primordia:ears_pointed",
-            "primordia:mouth_basic",
-            "primordia:eyes_basic"
+            "primordia:ears_round"
         ]
     },
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "d879d224-d191-45ea-bb44-66c86a32da08",
+                    author: "2d014c7f-7e07-45d1-b861-c9d1e01ec3ba",
                     format: 1,
-                    id: "5c3325c3-b0b3-480e-bc35-0bb89a533aef",
+                    id: "a967c433-9bd0-4bbb-8ffe-6de6693ad38f",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -158,13 +159,13 @@
             {
                 detail: "fossil",
                 kind: "part",
-                subject: "primordia:arm_grasper"
+                subject: "primordia:eyes_lidded"
             }
         ],
         data_version: 3,
         dna_by_source: {
             defending: 50,
-            fossils: 18
+            fossils: 25
         },
         extras: {
             tallies: {
@@ -173,11 +174,11 @@
             },
             unread: [
                 "chronicle",
-                "part:primordia:arm_grasper"
+                "part:primordia:eyes_lidded"
             ]
         },
         parts: {
-            "primordia:arm_grasper": "fossil"
+            "primordia:eyes_lidded": "fossil"
         }
     }
 }

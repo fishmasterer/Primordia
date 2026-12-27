@@ -1,6 +1,6 @@
 {
     AbsorptionAmount: 0.0f,
-    Age: -23992,
+    Age: -1180,
     Air: 300s,
     ArmorDropChances: [
         0.085f,
@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Rekresh"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 19.8f,
+    Health: 6.0f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -48,119 +48,147 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697467.5d,
-        -58.0d,
-        7758881.5d
+        -7697460.28477054d,
+        -60.0d,
+        7765072.180903137d
     ],
     PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:beetroot",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 74106L, 0L, 0L, -9223372036854775808L, 0L]
+        },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "30843a74-0b71-49f8-9a7a-1c7604f9f127",
+            author: "e0c1eb34-6bac-4989-9caa-cbde61eac763",
+            evolution: {
+                generation: 2
+            },
             format: 1,
-            id: "ab702616-abd8-469b-a024-005e4740bd28",
-            name: "Starter",
+            id: "db49b498-3bd2-4246-adac-ee67e45bb20e",
+            name: "test-mock-player",
+            paint: {
+                accent: "#6AFDE7",
+                base: "#7DC955",
+                detail: "#1F2A19",
+                pattern: "belly"
+            },
             parts: [
                 {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.25d
-                },
-                {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.75d
+                    part: "primordia:fin_tail",
+                    scale: 1.0751568923065158d,
+                    seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
+                    scale: 0.9376631742228387d,
                     seg: 1.0d
                 },
                 {
-                    angle: 30.0d,
+                    angle: 50.85068149242858d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    seg: 0.95d
+                    scale: 1.0349365554848815d,
+                    seg: 0.8814903222850163d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:detail_tail_club",
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:acid_sac",
+                    seg: 0.62d
                 }
             ],
             spine: {
-                length: 1.2d,
+                length: 0.9222732012992058d,
                 segments: [
                     {
-                        radius: 0.25d,
+                        radius: 0.098d,
                         t: 0.0d
                     },
                     {
-                        pitch: -5.0d,
-                        radius: 0.4d,
+                        radius: 0.203d,
                         t: 0.5d
                     },
                     {
-                        pitch: 10.0d,
-                        radius: 0.25d,
+                        radius: 0.118d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        order: "follow",
-        wild: {
-            mark: {
-                Context: "land",
-                Herd: 6101L,
-                Niche: "test",
-                Rhythm: "diurnal",
-                SpawnedAt: 9252L
-            }
-        }
+        group_owner: "settlement:0e61e7c9-f87c-4bda-8523-f3dc858e03d5",
+        grow_ticks: 1200,
+        order: "follow"
     },
+    PrimordiaGivenName: "Rekresh",
     Rotation: [
-        3.0859947f,
+        81.301125f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -602325385, -1858580724, -1778885901, 1744781164],
+    UUID: [I; 1554861838, -1572256427, -2001244571, -1528341545],
     attributes: [
         {
-            base: 12.0d,
+            base: 13.0d,
             id: "minecraft:generic.follow_range"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 4.0d,
+            base: 5.0d,
             id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.27d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         },
         {
-            base: 19.8d,
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 8.0d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            base: 12.0d,
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

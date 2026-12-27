@@ -5,17 +5,29 @@
     CordonDay: {},
     CordonFirsts: [],
     FirstSales: {},
-    Glut: {
-        "primordia:hush|frostclove": [L; 2L, 0L]
-    },
-    LastDawn: 1L,
+    Glut: {},
+    LastDawn: 0L,
     News: [
         {
             A: "primordia:korrund",
-            B: "",
-            Day: 1L,
-            Kind: "STAR_SETTLED",
-            Planet: "#72"
+            B: "primordia:realm_5",
+            Day: 0L,
+            Kind: "WAR",
+            Planet: ""
+        },
+        {
+            A: "primordia:korrund",
+            B: "primordia:realm_5",
+            Day: 0L,
+            Kind: "RAID",
+            Planet: "#191"
+        },
+        {
+            A: "primordia:korrund",
+            B: "primordia:realm_5",
+            Day: 0L,
+            Kind: "RAID_HELD",
+            Planet: "#191"
         }
     ],
     Owners: {
@@ -34,5 +46,7 @@
         }
     },
     Stock: {},
-    Stores: {}
+    Stores: {
+        "d1eaa63e-0a87-4578-9c69-7b96daed0b56|primordia:galaxy/gametest-sanctuary948/0": [L; 0L, 0L]
+    }
 }

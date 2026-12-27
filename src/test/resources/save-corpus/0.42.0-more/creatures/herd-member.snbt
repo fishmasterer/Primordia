@@ -33,24 +33,24 @@
         {}
     ],
     Health: 15.72f,
-    HurtByTimestamp: 2,
-    HurtTime: 8s,
+    HurtByTimestamp: 5,
+    HurtTime: 5s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -0.12961815992287617d,
+        -0.02109812841231652d,
         -0.0784000015258789d,
-        -0.25923631984575235d
+        -0.04219625682463304d
     ],
     NeoForgeData: {},
     OnGround: 1b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697444.798962293d,
+        -7697469.037993233d,
         20.0d,
-        7758862.902075415d
+        7758849.424013535d
     ],
     PrimordiaCreature: {
         colour_variant: -1,
@@ -177,62 +177,62 @@
         },
         order: "follow",
         wild: {
-            herd_nest: -2115867434240905196L,
+            herd_nest: -2115874031310725100L,
             memory: {
-                d93a7c25-305c-4c11-b478-1d5097a4e0f7: -30
+                5662202a-5018-4315-8d9b-70e3accb5eb9: -30
             }
         }
     },
     Rotation: [
-        2.4407039f,
-        -2.0489419f
+        5.1330957f,
+        -1.7681342f
     ],
     Sitting: 0b,
-    UUID: [I; 434098749, 346965576, -1896867472, 208260702],
+    UUID: [I; -1429880290, -885110489, -1336718803, 897760688],
     attributes: [
         {
-            base: 19.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 10.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.3d,
-            id: "minecraft:generic.knockback_resistance"
-        },
-        {
-            base: 0.6d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 6.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
             base: 1.25d,
             id: "minecraft:generic.scale"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 0.6d,
+            id: "minecraft:generic.jump_strength"
         },
         {
-            base: 0.31d,
-            id: "minecraft:generic.movement_speed"
+            base: 19.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.3d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 10.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 33.0d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            base: 0.31d,
+            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature"

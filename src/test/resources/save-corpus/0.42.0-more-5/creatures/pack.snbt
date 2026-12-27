@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Brabrian"',
+    CustomName: '"Babeen"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -34,7 +34,7 @@
     ],
     Health: 1.0f,
     HurtByTimestamp: 0,
-    HurtTime: 2s,
+    HurtTime: 7s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
@@ -46,18 +46,18 @@
     NeoForgeData: {},
     NoAI: 1b,
     OnGround: 0b,
-    Owner: [I; 1533004019, 54608033, -1723387875, 1434371008],
+    Owner: [I; -315613352, -1546957164, -1306634884, -1736026543],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697516.5d,
+        -7697504.5d,
         -59.0d,
         7758711.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:salmon",
-            times: [L; 0L, -4611686018427387904L, 100L, 0L, 24932L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 100L, 0L, 24399L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         combat: {
@@ -65,9 +65,9 @@
         },
         data_version: 2,
         genome: {
-            author: "5b5fc8f3-0341-40a1-9947-301d557ec3c0",
+            author: "ed301f58-a3cb-4e94-b21e-557c98865651",
             format: 1,
-            id: "91aa9d7b-e48f-4466-9cad-2f7bcc48bad9",
+            id: "97d64152-59ec-46e9-aefa-99c799ad19ed",
             name: "Starter",
             parts: [
                 {
@@ -119,15 +119,16 @@
                 ]
             }
         },
+        moult_day: 0L,
         order: "follow"
     },
-    PrimordiaGivenName: "Brabrian",
+    PrimordiaGivenName: "Babeen",
     Rotation: [
-        2.9605715f,
+        1.0931228f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -695746895, 46026121, -2132494617, 509791],
+    UUID: [I; 704318349, -1357821485, -1793360271, -143483573],
     attributes: [
         {
             base: 12.0d,
@@ -135,39 +136,39 @@
         },
         {
             base: 4.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 4.0d,
             id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
         },
         {
-            base: 39.6d,
-            id: "minecraft:generic.max_health"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

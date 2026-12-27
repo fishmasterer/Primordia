@@ -7,28 +7,28 @@
             creature: {
                 goals: {
                     alpha_species: [
-                        "e195f18b-2970-f318-a7d4-90305beee8bc"
+                        "5622cea3-c9c2-30f9-ba42-99e0951f00fe"
                     ]
                 }
             }
         },
         unlocked: [
+            "primordia:mouth_basic",
             "primordia:ears_pointed",
             "primordia:leg_stout",
             "primordia:acid_sac",
             "primordia:ears_long",
             "primordia:eyes_basic",
-            "primordia:ears_round",
-            "primordia:mouth_basic"
+            "primordia:ears_round"
         ]
     },
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "f6718ecb-b97c-4b20-a200-aacf604efad2",
+                    author: "7def1b6a-4d27-4e19-93da-45ca3ea06079",
                     format: 1,
-                    id: "e53d5d2b-4efd-49f9-be74-6a7e41d279aa",
+                    id: "e072542f-baf7-43b3-ac42-68d04abf9c24",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -52,67 +52,6 @@
                             mirror: 1b,
                             part: "primordia:eyes_basic",
                             seg: 0.95d
-                        }
-                    ],
-                    spine: {
-                        length: 1.2d,
-                        segments: [
-                            {
-                                radius: 0.25d,
-                                t: 0.0d
-                            },
-                            {
-                                pitch: -5.0d,
-                                radius: 0.4d,
-                                t: 0.5d
-                            },
-                            {
-                                pitch: 10.0d,
-                                radius: 0.25d,
-                                t: 1.0d
-                            }
-                        ]
-                    }
-                }
-            },
-            {
-                body: {
-                    author: "f6718ecb-b97c-4b20-a200-aacf604efad2",
-                    evolution: {
-                        dnaSpent: 210,
-                        generation: 2
-                    },
-                    format: 1,
-                    id: "e53d5d2b-4efd-49f9-be74-6a7e41d279aa",
-                    name: "test-mock-player",
-                    parts: [
-                        {
-                            angle: 90.0d,
-                            mirror: 1b,
-                            part: "primordia:leg_stout",
-                            seg: 0.25d
-                        },
-                        {
-                            angle: 90.0d,
-                            mirror: 1b,
-                            part: "primordia:leg_stout",
-                            seg: 0.75d
-                        },
-                        {
-                            part: "primordia:mouth_basic",
-                            seg: 1.0d
-                        },
-                        {
-                            angle: 30.0d,
-                            mirror: 1b,
-                            part: "primordia:eyes_basic",
-                            seg: 0.95d
-                        },
-                        {
-                            angle: 90.0d,
-                            mirror: 1b,
-                            part: "primordia:leg_fast",
-                            seg: 0.5d
                         }
                     ],
                     spine: {
@@ -140,21 +79,92 @@
         book_given: 1b,
         chronicle: [
             {
-                detail: "discover/evolve",
-                kind: "milestone",
-                subject: "New Look"
+                detail: "e195f18b-2970-f318-a7d4-90305beee8bc",
+                kind: "met",
+                subject: "Velelvin"
             },
             {
-                detail: "2",
-                kind: "evolved",
-                subject: "test-mock-player"
+                detail: "e195f18b-2970-f318-a7d4-90305beee8bc",
+                kind: "befriended",
+                subject: "Velelvin"
+            },
+            {
+                detail: "discover/befriend",
+                kind: "milestone",
+                subject: "Friend of the Wild"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:leg_stout_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:leg_stout_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:mouth_basic_2"
+            },
+            {
+                detail: "other",
+                kind: "part",
+                subject: "primordia:antennae"
+            },
+            {
+                detail: "other",
+                kind: "part",
+                subject: "primordia:tail_blade"
+            },
+            {
+                detail: "other",
+                kind: "part",
+                subject: "primordia:kit_home_critter"
             }
         ],
         data_version: 3,
+        dna_by_source: {
+            impressing: 8,
+            new_species: 5,
+            other: 20
+        },
         extras: {
+            tallies: {
+                born_friends: 1
+            },
             unread: [
-                "chronicle"
+                "part:primordia:mouth_basic_2",
+                "part:primordia:tail_blade",
+                "chronicle",
+                "part:primordia:leg_stout_3",
+                "part:primordia:leg_stout_2",
+                "part:primordia:antennae",
+                "species:e195f18b-2970-f318-a7d4-90305beee8bc",
+                "part:primordia:kit_home_critter"
             ]
+        },
+        learned: [
+            "prompt:greet"
+        ],
+        parts: {
+            "primordia:antennae": "other",
+            "primordia:kit_home_critter": "other",
+            "primordia:leg_stout_2": "refined",
+            "primordia:leg_stout_3": "refined",
+            "primordia:mouth_basic_2": "refined",
+            "primordia:tail_blade": "other"
+        },
+        species: {
+            e195f18b-2970-f318-a7d4-90305beee8bc: {
+                befriended: 1,
+                name: "Velelvin",
+                pieces: {
+                    "primordia:eyes_basic": "given"
+                },
+                study: 3
+            }
         }
     }
 }

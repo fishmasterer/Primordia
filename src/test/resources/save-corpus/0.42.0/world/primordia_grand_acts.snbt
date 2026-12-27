@@ -1,7 +1,7 @@
 {
     DataVersion: 1,
     Towns: {
-        bbdade97-3eb5-497f-88d8-acc6ad2b0ad2: {
+        141ca936-d064-4abc-bd7f-8840814fe7af: {
             Past: {},
             Ready: {},
             Running: [],
@@ -11,18 +11,32 @@
             VoteFrom: 0L,
             Waiting: []
         },
-        eb48f3f4-f208-4431-8101-eee0156a0930: {
-            Past: {
-                754cf289-bd0c-49f4-a150-6b1267a585d2: [
-                    "FORAGER",
-                    "ADAPTIVE"
-                ]
-            },
+        ad2977fb-7140-418c-acb1-0cacab8a18fb: {
+            Past: {},
             Ready: {},
             Running: [],
             Told: [
-                "dead_calm",
-                "fat_purse"
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        },
+        b8939982-a512-4ab9-926a-8940ca447702: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        },
+        f1a4f165-4e57-4d5d-8550-806345f53e58: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
             ],
             VoteFrom: 0L,
             Waiting: []

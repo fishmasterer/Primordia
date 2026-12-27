@@ -7,114 +7,12 @@
             Food: 0,
             Form: "nest",
             Level: 1,
-            Living: [],
-            Owner: [I; 920760980, -243382229, -1415628672, 1528929531],
-            Pos: -2115857813514735675L,
-            ResidentCap: 2,
-            Yard: {
-                Closed: 1b,
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                Forage: "minecraft:cod",
-                MealDay: -1L,
-                Visitors: [
-                    [I; 2020005319, -1266072345, -1449877629, -756118877]
-                ],
-                Watched: 2920
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; -1864898098, -1518779096, -1166743322, 822747683],
-            Pos: -2115854514979852347L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                Forage: "minecraft:cod",
-                MealDay: -1L,
-                Watched: 2920
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; 2137103833, -1647295139, -1701455063, -1354495950],
-            Pos: -2115871282531909691L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                MealDay: -1L,
-                Watched: 9720
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; 815295242, -413253418, -2056674845, 1817099119],
-            Pos: -2115875130822348859L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                MealDay: -1L,
-                Watched: 8160
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
             Living: [
                 {
                     Body: {
-                        author: "8b52deaf-20cd-4dea-8cef-90d98d728247",
+                        author: "1e0bc06e-1d35-4987-a1c0-94a80a8cd1d2",
                         format: 1,
-                        id: "9e697464-19e3-466d-921d-c71d76436b9e",
+                        id: "1300d1d5-a687-45df-b427-1ad91eeca55a",
                         name: "Starter",
                         parts: [
                             {
@@ -144,6 +42,11 @@
                                 mirror: 1b,
                                 part: "primordia:arm_grasper",
                                 seg: 0.8d
+                            },
+                            {
+                                mirror: 1b,
+                                part: "primordia:mouth_spitter",
+                                seg: 0.5d
                             }
                         ],
                         spine: {
@@ -166,15 +69,18 @@
                             ]
                         }
                     },
-                    Id: [I; 1356265791, -1872277607, -1943219966, -604673861],
+                    Days: {
+                        hauler: 1
+                    },
+                    Id: [I; 1743462443, 1547717045, -1959719367, -1192571330],
                     Name: "Louth",
                     Pinned: 1b,
                     Role: "hauler",
                     Working: "hauler"
                 }
             ],
-            Owner: [I; -1957503313, 550325738, -1930456871, -1921875385],
-            Pos: -2115877604723396667L,
+            Owner: [I; 504086638, 490031495, -1581214552, 177000914],
+            Pos: -2115864410584023099L,
             ResidentCap: 2,
             Yard: {
                 Deeds: {
@@ -186,52 +92,11 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
-                MealDay: -1L,
-                Watched: 1680
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; 1745250967, 1407796235, -1465688437, -1371223163],
-            Pos: -2115874306188460091L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                }
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "camp",
-            Level: 1,
-            Living: [],
-            Owner: [I; 305835022, 243616006, -1606487449, -562705776],
-            Pos: -2115871007653576763L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                }
+                MealDay: 2L,
+                Unfed: [
+                    [I; 1743462443, 1547717045, -1959719367, -1192571330]
+                ],
+                Watched: 40
             }
         }
     ]

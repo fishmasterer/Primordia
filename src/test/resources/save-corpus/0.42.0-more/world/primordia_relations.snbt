@@ -4,106 +4,192 @@
         {
             Members: [
                 {
-                    Id: "af626a86-f192-422c-ae08-906fc808d0f3",
+                    Id: "fa7cf3e9-82dd-4698-9e72-a95f5258521a",
                     Value: 50
                 },
                 {
-                    Id: "d371a9c8-1359-413c-9043-ae25560e6d3e",
-                    Value: 50
-                },
-                {
-                    Id: "95f2fc98-6bcf-4827-8dca-12df1ad0f75b",
+                    Id: "a60e6bb7-fc3f-4e46-b8a8-92998b3f02fe",
                     Value: 50
                 }
             ],
-            Team: "team:e18e41e5-bbb6-4d36-b163-faa1a62c7aa9"
+            Team: "team:d1808642-b002-4f03-a080-6ab8976578bf"
+        },
+        {
+            Members: [
+                {
+                    Id: "981f7639-bf06-4c95-8607-ffa12a509459",
+                    Value: 50
+                },
+                {
+                    Id: "03d3d6d5-3684-4eaf-a0df-5a5ab0d6e265",
+                    Value: 50
+                }
+            ],
+            Team: "team:2860fa75-e9db-4c3b-b842-961f0b2f4d40"
         }
     ],
     Relations: [
         {
-            A: "city:0004a4ec-89b2-4342-9d99-7402f82346df",
-            B: "town:db324e5e-47bb-419b-b366-0a25a1f4a1e6",
-            Meter: 40,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "city:0ceea4b2-5691-4f41-ba11-30bbb04bd96e",
-            B: "town:db324e5e-47bb-419b-b366-0a25a1f4a1e6",
-            Meter: 25,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "city:15776282-3b6a-d550-b204-3296d1eb1fa9",
-            B: "town:5345ea67-4c3d-40b0-808f-c38bf838265f",
-            Meter: 4,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "city:3ccdc7ab-3032-18c1-a287-173af89863ee",
-            B: "town:a71f6989-a6b7-4b1f-b466-cac4e172f27a",
-            Meter: -40,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "city:40c988fa-87e2-c742-2220-75142ee73083",
-            B: "town:3be57808-14e6-487e-93d0-dab382edf0b4",
-            Meter: 4,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "city:eb0809f7-b7e5-4611-8e19-ea3a3ac789b8",
-            B: "town:db324e5e-47bb-419b-b366-0a25a1f4a1e6",
-            Meter: 48,
-            Stance: "NEUTRAL"
-        },
-        {
             A: "empire:primordia/gloam",
-            B: "town:8355dc26-1927-422d-9a21-816879accbfa",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
             Meter: -100,
             Stance: "WAR"
         },
         {
-            A: "player:119561c7-1acb-439b-8fcd-5cf049e09e33",
-            B: "species:249f0198-7da6-4ab7-b11a-1a33de7d1edc",
-            Meter: -3,
+            A: "empire:primordia/korrund",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -10,
             Stance: "NEUTRAL"
         },
         {
-            A: "player:1ddd2e4e-566f-47c1-9e36-fb874806a095",
-            B: "species:9a935c0a-1c11-a3bd-3c06-d9a608e6c7be",
-            Meter: -33,
+            A: "empire:primordia/lumen",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -5,
             Stance: "NEUTRAL"
         },
         {
-            A: "player:27894e9f-ef36-46b2-a51f-8f155d0ca47c",
-            B: "species:8a928937-191c-e0ef-0115-68b4ecff5a80",
-            Meter: -9,
+            A: "empire:primordia/realm_1",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
             Stance: "NEUTRAL"
         },
         {
-            A: "player:2e312af3-c3b4-47d6-8cf0-71878a897f0c",
-            B: "species:8dbe1de1-ab43-ad06-83f0-01531e33c921",
-            Meter: -27,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "player:5ee89269-7fb0-41b3-9594-ac19c89df30c",
-            B: "species:249f0198-7da6-4ab7-b11a-1a33de7d1edc",
-            Meter: -3,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "player:98368a67-1362-4813-a137-9e548b747bdd",
-            B: "species:93646338-a5fe-502d-4686-7aaadc80dc7f",
-            Meter: -3,
-            Stance: "NEUTRAL"
-        },
-        {
-            A: "tribe:1d9c5ef5-ffc5-4933-8f6e-3010c8f06392",
-            B: "tribe:a3a7e688-c2ac-464d-b07e-985732afb3ee",
+            A: "empire:primordia/realm_10",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
             Meter: 5,
-            Since: 1638L,
-            Stance: "ALLIED"
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_11",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_12",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_13",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_14",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_15",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 15,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_16",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -5,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_17",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_18",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_19",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -5,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_2",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 5,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_20",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_21",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 5,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_3",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_4",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_5",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -5,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_6",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_7",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 15,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_8",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/realm_9",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/tessellate",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 0,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "empire:primordia/vashti",
+            B: "town:68cf98b9-4c0c-4828-8cc8-ea8f7eb77913",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:3e60e552-b61c-4a23-9ca3-8ff4db49402a",
+            B: "species:b57c402d-1195-559d-feaf-aed6728ebee9",
+            Meter: -3,
+            Stance: "NEUTRAL"
         }
     ]
 }

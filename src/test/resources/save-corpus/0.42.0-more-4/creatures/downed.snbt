@@ -34,26 +34,26 @@
     ],
     Health: 1.0f,
     HurtByTimestamp: 0,
-    HurtTime: 4s,
+    HurtTime: 10s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
         0.0d,
-        -0.0784000015258789d,
+        0.0d,
         0.0d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 12715L,
+        PrimordiaPracticeAt: 11440L,
         PrimordiaServedDay: 0L
     },
     OnGround: 0b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697458.5d,
-        -58.6009761833395d,
-        7758984.5d
+        -7697481.5d,
+        -59.0d,
+        7759022.5d
     ],
     PrimordiaCreature: {
         bond: {
@@ -61,13 +61,13 @@
         },
         colour_variant: -1,
         combat: {
-            downed_ticks: 1194
+            downed_ticks: 1200
         },
         data_version: 2,
         genome: {
-            author: "1ef157c0-f098-4060-bfbe-ac97aeb814b8",
+            author: "31a2a2c0-0ce3-45e4-b3a3-f8d509b602af",
             format: 1,
-            id: "50b20c82-a028-46b2-8d0c-1b68a5a7defc",
+            id: "5032c3db-16bc-4d59-a052-b23b5f4f9b4c",
             name: "Starter",
             parts: [
                 {
@@ -113,57 +113,53 @@
                 ]
             }
         },
-        group_owner: "settlement:9f0a369f-9e71-4344-bb6c-d61b8ed939f5",
+        group_owner: "settlement:bac84854-c351-4174-bd6d-1171c0a07bb4",
         order: "follow",
         tribe_tool: "tribe_spear"
     },
     PrimordiaDress: 3168517,
     Rotation: [
-        4.006877f,
+        1.7656224f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -233631762, 1929530239, -1497969727, 2134561025],
+    UUID: [I; -1400728978, -1836889696, -1804584688, 348839665],
     attributes: [
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
         {
             base: 2.0d,
             id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
         },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.scale"
         },
         {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         },
         {
             base: 18.0d,
             id: "minecraft:generic.max_health"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
         }
     ],
     id: "primordia:creature"

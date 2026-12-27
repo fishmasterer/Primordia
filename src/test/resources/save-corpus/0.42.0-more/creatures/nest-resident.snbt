@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Biath"',
+    CustomName: '"Piabiath"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -39,31 +39,31 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -0.059234120840069196d,
+        0.0d,
         -0.0784000015258789d,
-        -0.03267475314122077d
+        0.0d
     ],
     NeoForgeData: {},
     OnGround: 1b,
-    Owner: [I; -91838872, 642337590, -1858310384, 1362324543],
+    Owner: [I; 2082762709, 994987723, -1960947649, 1108071792],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697459.029746897d,
+        -7697446.169093774d,
         -60.0d,
-        7758712.763275194d
+        7758712.503377539d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:melon_slice",
-            times: [L; 0L, -4611686018427387904L, 240L, 0L, 25196L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:porkchop",
+            times: [L; 0L, -4611686018427387904L, 260L, 0L, 18618L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "fa86a668-2649-4b36-913c-6f1051336c3f",
+            author: "7c246fd5-3b4e-4ecb-8b1e-503f420bd570",
             format: 1,
-            id: "4f54b1c3-6f58-434d-b7ee-471949fbb78e",
+            id: "724dfa7d-7b71-4f7c-8836-7b08e7db3667",
             name: "Starter",
             parts: [
                 {
@@ -115,7 +115,7 @@
                 ]
             }
         },
-        kept_at: -2115861112049672251L,
+        kept_at: -2115857813514788923L,
         moult_day: 0L,
         nest: {
             pin: "hauler",
@@ -126,64 +126,64 @@
             carried: [
                 {
                     count: 1,
-                    id: "minecraft:apple"
+                    id: "minecraft:oak_log"
                 },
                 {
                     count: 1,
-                    id: "minecraft:oak_log"
+                    id: "minecraft:apple"
                 }
             ],
             job: "hauler",
-            post: [I; -7697458, -59, 7758709]
+            post: [I; -7697446, -59, 7758709]
         }
     },
-    PrimordiaGivenName: "Biath",
+    PrimordiaGivenName: "Piabiath",
     Rotation: [
-        119.17534f,
+        90.35521f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -257282433, 2141012776, -1776589569, 1346600404],
+    UUID: [I; -1769707670, -1833941081, -2055570984, 1155016224],
     attributes: [
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 39.6d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
         {
             base: 4.0d,
             id: "minecraft:generic.attack_damage"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
         }
     ],
     id: "primordia:creature"

@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Droubreeg"',
+    CustomName: '"Liapoug"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -33,8 +33,8 @@
         {}
     ],
     Health: 995.62305f,
-    HurtByTimestamp: 33,
-    HurtTime: 5s,
+    HurtByTimestamp: 34,
+    HurtTime: 1s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
@@ -46,25 +46,25 @@
     NeoForgeData: {},
     NoAI: 1b,
     OnGround: 1b,
-    Owner: [I; -1943801640, 1048071170, -1991435189, 69632005],
+    Owner: [I; -1375518152, -444317265, -2145028286, -1471567969],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697448.5d,
+        -7697520.5d,
         20.0d,
-        7759036.5d
+        7759101.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:rabbit",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 78501L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:beef",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 45979L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "8c23f0d8-3e78-4c02-894d-1c4b04268005",
+            author: "ae034238-e584-41af-8025-7742a849a79f",
             format: 1,
-            id: "a16adc1b-2499-438b-b348-dc75ebd57361",
+            id: "48317b22-ab62-47a2-ba78-13e814092938",
             name: "Starter",
             parts: [
                 {
@@ -112,18 +112,18 @@
         },
         order: "follow"
     },
-    PrimordiaGivenName: "Droubreeg",
+    PrimordiaGivenName: "Liapoug",
     Rotation: [
-        5.16603f,
+        5.987064f,
         0.0f
     ],
     Sitting: 0b,
-    TicksFrozen: 30,
-    UUID: [I; -893617092, 274417385, -1746332519, 575454744],
+    TicksFrozen: 47,
+    UUID: [I; -1404943698, -1240840522, -1963999029, -662005978],
     active_effects: [
         {
-            amplifier: 1b,
-            duration: 35,
+            amplifier: 2b,
+            duration: 36,
             id: "minecraft:slowness",
             "neoforge:cures": [
                 "milk",
@@ -134,59 +134,59 @@
     ],
     attributes: [
         {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 1000.0d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
             base: 2.0d,
             id: "minecraft:generic.attack_damage"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed",
             modifiers: [
                 {
-                    amount: -0.30000001192092896d,
+                    amount: -0.45000001788139343d,
                     id: "minecraft:effect.slowness",
                     operation: "add_multiplied_total"
                 }
             ]
         },
         {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
             base: 1.0d,
             id: "minecraft:generic.knockback_resistance"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1000.0d,
+            id: "minecraft:generic.max_health"
         }
     ],
     id: "primordia:creature"

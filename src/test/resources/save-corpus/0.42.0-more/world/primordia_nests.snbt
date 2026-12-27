@@ -4,43 +4,15 @@
         {
             Biome: "minecraft:plains",
             Dim: "minecraft:overworld",
-            Food: 0,
+            Food: 4,
             Form: "nest",
             Level: 1,
-            Living: [],
-            Owner: [I; 815061961, -1457897124, -1927619551, 1082323266],
-            Pos: -2115871007654268987L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                Land: {
-                    builder: {
-                        "minecraft:cobblestone": 2
-                    }
-                },
-                MealDay: 2L
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 6,
-            Form: "nest",
-            Level: 2,
             Living: [
                 {
                     Body: {
-                        author: "4fd67f11-8724-4c52-a475-a36d68440f65",
+                        author: "7c246fd5-3b4e-4ecb-8b1e-503f420bd570",
                         format: 1,
-                        id: "fb2d8d1f-03a9-456e-b288-5abe0d07fd1b",
+                        id: "724dfa7d-7b71-4f7c-8836-7b08e7db3667",
                         name: "Starter",
                         parts: [
                             {
@@ -92,54 +64,15 @@
                             ]
                         }
                     },
-                    Days: {
-                        gatherer: 1
-                    },
-                    Id: [I; 390625297, -487240058, -1468896927, -953012477],
-                    Name: "Jath",
+                    Id: [I; -1769707670, -1833941081, -2055570984, 1155016224],
+                    Name: "Piabiath",
                     Pinned: 1b,
-                    Role: "gatherer",
-                    Working: "gatherer"
+                    Role: "hauler",
+                    Working: "hauler"
                 }
             ],
-            Owner: [I; 1339457297, -2027664302, -1535794323, 1749290853],
-            Pos: -2115877604723769403L,
-            ResidentCap: 3,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                Land: {
-                    gatherer: {
-                        "minecraft:wheat": 3
-                    }
-                },
-                MealDay: 2L,
-                Morning: {
-                    food: 18
-                },
-                Served: {
-                    17487811-e2f5-4e86-a872-6961c7322f03: {
-                        gatherer: 3
-                    }
-                }
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; -1089673387, 995838431, -1729321488, 104930473],
-            Pos: -2115878154479534139L,
+            Owner: [I; 2082762709, 994987723, -1960947649, 1108071792],
+            Pos: -2115857813514788923L,
             ResidentCap: 2,
             Yard: {
                 Deeds: {
@@ -151,121 +84,26 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
-                Land: {
-                    gatherer: {
-                        "minecraft:wheat": 3
-                    }
-                },
-                MealDay: 2L
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 70,
-            Form: "nest",
-            Level: 4,
-            Living: [
-                {
-                    Body: {
-                        author: "f07896a1-140d-4ad4-89bc-0b5f427fe4f1",
-                        format: 1,
-                        id: "d2899724-16a3-45ba-89d6-60ed787c2e14",
-                        name: "Starter",
-                        parts: [
-                            {
-                                angle: 90.0d,
-                                mirror: 1b,
-                                part: "primordia:leg_stout",
-                                seg: 0.25d
-                            },
-                            {
-                                angle: 90.0d,
-                                mirror: 1b,
-                                part: "primordia:leg_stout",
-                                seg: 0.75d
-                            },
-                            {
-                                part: "primordia:mouth_basic",
-                                seg: 1.0d
-                            },
-                            {
-                                angle: 30.0d,
-                                mirror: 1b,
-                                part: "primordia:eyes_basic",
-                                seg: 0.95d
-                            },
-                            {
-                                angle: 90.0d,
-                                mirror: 1b,
-                                part: "primordia:arm_grasper",
-                                seg: 0.8d
-                            }
-                        ],
-                        spine: {
-                            length: 1.2d,
-                            segments: [
-                                {
-                                    radius: 0.25d,
-                                    t: 0.0d
-                                },
-                                {
-                                    pitch: -5.0d,
-                                    radius: 0.4d,
-                                    t: 0.5d
-                                },
-                                {
-                                    pitch: 10.0d,
-                                    radius: 0.25d,
-                                    t: 1.0d
-                                }
-                            ]
-                        }
-                    },
-                    Days: {
-                        scout: 2
-                    },
-                    Id: [I; 97683138, -693681224, -1214871645, -1860289197],
-                    Name: "Starter",
-                    Pinned: 1b,
-                    Role: "scout",
-                    Working: "scout"
-                }
-            ],
-            Owner: [I; -260532575, 336415444, -1984165025, 1115677937],
-            Pos: -2115857813514149947L,
-            ResidentCap: 5,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 1,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                Followed: 1b,
-                MealDay: 2L,
+                MealDay: 0L,
                 Served: {
-                    05d286c2-d6a7-43b8-b796-87a3911e3d53: {
-                        scout: 3
+                    9684676a-92b0-47a7-857a-79d844d82620: {
+                        hauler: 1
                     }
                 },
-                Told: [
-                    "FOSSIL|-7697406|-59|7758865|"
+                Unfed: [
+                    [I; -1769707670, -1833941081, -2055570984, 1155016224]
                 ]
             }
         },
         {
             Biome: "minecraft:plains",
             Dim: "minecraft:overworld",
-            Food: 0,
+            Food: 80,
             Form: "nest",
             Level: 1,
             Living: [],
-            Owner: [I; -747525688, 324616508, -1874612699, 1443786046],
-            Pos: -2115868533752475707L,
+            Owner: [I; -1246052893, -1402581049, -1390739362, 1138049503],
+            Pos: -2115863585950765115L,
             ResidentCap: 2,
             Yard: {
                 Deeds: {
@@ -277,10 +115,41 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
-                MealDay: 2L,
-                Visitors: [
-                    [I; -1352504698, -242073044, -1375170449, -938946317],
-                    [I; -1779237736, 1808746535, -1916136737, 449902427]
+                MealDay: 0L
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 3,
+            Living: [],
+            Owner: [I; -1701296710, 859652465, -1758683872, -1784285805],
+            Pos: -2115871007653470267L,
+            ResidentCap: 4,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                MealDay: 0L,
+                Morning: {
+                    "minecraft:oak_log": 12
+                },
+                Store: [
+                    {
+                        Item: {
+                            count: 12,
+                            id: "minecraft:oak_log"
+                        },
+                        Slot: 0b
+                    }
                 ]
             }
         }

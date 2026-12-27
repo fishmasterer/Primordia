@@ -1,8 +1,9 @@
 {
     DataVersion: 7,
     Atlas: {
-        e5473e9c-01d9-4c84-9f72-2ce8e10359d1: [
-            "60142985-ec9d-43ce-9345-9b570f8509c2"
+        007ee5e2-4e2d-4e46-b5c6-467d9832f609: [
+            "2643b086-b2d4-4e5e-bc29-86b53e5576b0",
+            "1334cf77-fdea-4e2f-b23f-4c5943972531"
         ]
     },
     Charters: {},
@@ -12,51 +13,51 @@
             Buildings: [
                 "house"
             ],
-            Citizens: 12,
+            Citizens: 20,
             Colour: 0,
             Dim: "minecraft:overworld",
             Garrison: [
                 {
-                    Home: "city/60142985-ec9d-43ce-9345-9b570f8509c2",
+                    Home: "city/2643b086-b2d4-4e5e-bc29-86b53e5576b0",
                     Hurt: [L;],
-                    Id: [I; 382341620, -1145946380, -1568985308, 983398431],
+                    Id: [I; -487568849, 236731276, -1098640657, -1736306935],
                     Rank: "GUARD",
-                    Size: 4,
-                    Species: [I; -1675063007, 493899425, -1869668274, 1603064256],
+                    Size: 5,
+                    Species: [I; -1633023531, -1216789467, -1745528710, -754788522],
                     Unpaid: 0,
                     Xp: 0
                 }
             ],
             GuardBonus: 0,
-            Id: [I; 1611934085, -325237810, -1824154793, 260377026],
+            Id: [I; 641970310, -1294709154, -1138129227, 1045788336],
             LastDay: 9223372036854775807L,
             LastDefeat: -1L,
             Level: 2,
             Met: 1b,
-            Name: "Grabholt",
-            Pos: [I; -7637483, -59, 7759073],
+            Name: "Fernhaven",
+            Pos: [I; -7637435, -59, 7758865],
             RingLevel: 2,
             Speciality: "minecraft:wheat",
-            Species: [I; -1675063007, 493899425, -1869668274, 1603064256],
+            Species: [I; -1633023531, -1216789467, -1745528710, -754788522],
             StockFOOD: 500L,
             StockFUEL: 0L,
-            StockMATERIALS: 120L,
-            StockWEALTH: 6L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 4L,
             Trait: "BUILDER",
             Voices: [
                 {
                     OfChief: 0,
                     Role: "chief",
                     Tempers: [
-                        "loyal",
-                        "fierce"
+                        "generous",
+                        "loyal"
                     ]
                 },
                 {
                     OfChief: 0,
                     Role: "keeper",
                     Tempers: [
-                        "gentle",
+                        "fierce",
                         "generous"
                     ]
                 },
@@ -64,16 +65,90 @@
                     OfChief: 0,
                     Role: "captain",
                     Tempers: [
-                        "sly",
-                        "generous"
+                        "loyal",
+                        "fierce"
                     ]
                 },
                 {
                     OfChief: 0,
                     Role: "speaker",
                     Tempers: [
-                        "gentle",
+                        "grasping",
                         "sly"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 20,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/1334cf77-fdea-4e2f-b23f-4c5943972531",
+                    Hurt: [L;],
+                    Id: [I; 1674767223, 473576263, -1950488710, 1108372214],
+                    Rank: "GUARD",
+                    Size: 5,
+                    Species: [I; -2121345374, -1065205136, -2102958788, -265793081],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 322228087, -34976209, -1304474535, 1133978929],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Oldmoor",
+            Pos: [I; -7637235, -59, 7758865],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -2121345374, -1065205136, -2102958788, -265793081],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 4L,
+            Trait: "MERCHANT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "gentle",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
                     ]
                 }
             ],
@@ -84,134 +159,51 @@
         }
     ],
     MetTowns: {
-        04f8cf75-e0ca-4360-b742-2fb9400d63fe: [
-            "3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6",
-            "8355dc26-1927-422d-9a21-816879accbfa"
+        141ca936-d064-4abc-bd7f-8840814fe7af: [
+            "c5986418-1d61-44a1-b5fa-5daa174a9596",
+            "14364dcd-c9b5-4edc-b04f-057b7c44ec08",
+            "64e312b9-6c9a-4ea7-aa2d-1645a475e64c",
+            "66542226-e8e8-424d-baf8-9a6423d5a5f5",
+            "4a8256d8-0426-4ba6-b326-883499fada7b",
+            "36e22b59-b379-4063-b8d4-88245567adf7"
         ],
-        149e3de5-c746-4eae-b8f9-2bfd46ae6026: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894"
+        14364dcd-c9b5-4edc-b04f-057b7c44ec08: [
+            "c5986418-1d61-44a1-b5fa-5daa174a9596",
+            "64e312b9-6c9a-4ea7-aa2d-1645a475e64c",
+            "66542226-e8e8-424d-baf8-9a6423d5a5f5",
+            "4a8256d8-0426-4ba6-b326-883499fada7b"
         ],
-        18ce391b-3a4b-4b8e-a26b-8629cd3d6e17: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
+        36e22b59-b379-4063-b8d4-88245567adf7: [
+            "c5986418-1d61-44a1-b5fa-5daa174a9596",
+            "14364dcd-c9b5-4edc-b04f-057b7c44ec08",
+            "64e312b9-6c9a-4ea7-aa2d-1645a475e64c",
+            "66542226-e8e8-424d-baf8-9a6423d5a5f5",
+            "4a8256d8-0426-4ba6-b326-883499fada7b"
         ],
-        2c08d424-b18b-4db3-ba9a-e39c09f5ed01: [
-            "3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6",
-            "8355dc26-1927-422d-9a21-816879accbfa",
-            "04f8cf75-e0ca-4360-b742-2fb9400d63fe"
+        4a8256d8-0426-4ba6-b326-883499fada7b: [
+            "c5986418-1d61-44a1-b5fa-5daa174a9596",
+            "14364dcd-c9b5-4edc-b04f-057b7c44ec08",
+            "64e312b9-6c9a-4ea7-aa2d-1645a475e64c",
+            "66542226-e8e8-424d-baf8-9a6423d5a5f5"
         ],
-        3aaed71b-a182-425b-9501-21bc550c09eb: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
+        64e312b9-6c9a-4ea7-aa2d-1645a475e64c: [
+            "c5986418-1d61-44a1-b5fa-5daa174a9596",
+            "14364dcd-c9b5-4edc-b04f-057b7c44ec08",
+            "66542226-e8e8-424d-baf8-9a6423d5a5f5",
+            "4a8256d8-0426-4ba6-b326-883499fada7b"
         ],
-        3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6: [
-            "8355dc26-1927-422d-9a21-816879accbfa",
-            "04f8cf75-e0ca-4360-b742-2fb9400d63fe"
+        66542226-e8e8-424d-baf8-9a6423d5a5f5: [
+            "c5986418-1d61-44a1-b5fa-5daa174a9596",
+            "14364dcd-c9b5-4edc-b04f-057b7c44ec08",
+            "64e312b9-6c9a-4ea7-aa2d-1645a475e64c",
+            "4a8256d8-0426-4ba6-b326-883499fada7b"
         ],
-        47664830-07b4-48a1-84bb-6e0faa4f16e8: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
-        ],
-        4fc2ec1c-f057-4d8e-875f-44fab4abe894: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
-        ],
-        5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
-        ],
-        5e6e2f2e-0318-4700-82ca-53b7c1599f3c: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
-        ],
-        8355dc26-1927-422d-9a21-816879accbfa: [
-            "3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6",
-            "04f8cf75-e0ca-4360-b742-2fb9400d63fe"
-        ],
-        869296c7-653f-41d6-8cdd-abb9c0513102: [],
-        9dc273af-7205-41f4-8dd8-176e86c5e280: [],
-        a58634f3-1e35-4ad7-b05d-fe1f6a579ed6: [
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
-        ],
-        b74dad94-b27e-4d26-9b6d-46e75d15ad00: [],
-        c49070b3-1db5-4bb1-a303-d269eebdd56f: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "c4d7b97f-776d-4245-8342-06b9a94f9437",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
-        ],
-        c4d7b97f-776d-4245-8342-06b9a94f9437: [
-            "2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
-            "3aaed71b-a182-425b-9501-21bc550c09eb",
-            "18ce391b-3a4b-4b8e-a26b-8629cd3d6e17",
-            "5cbb5f79-ca4b-42b9-b9ab-6ad93f8d89c6",
-            "5e6e2f2e-0318-4700-82ca-53b7c1599f3c",
-            "47664830-07b4-48a1-84bb-6e0faa4f16e8",
-            "c49070b3-1db5-4bb1-a303-d269eebdd56f",
-            "4fc2ec1c-f057-4d8e-875f-44fab4abe894",
-            "149e3de5-c746-4eae-b8f9-2bfd46ae6026"
+        b0aa65df-e045-486c-8911-7d7a4defccda: [],
+        c5986418-1d61-44a1-b5fa-5daa174a9596: [
+            "14364dcd-c9b5-4edc-b04f-057b7c44ec08",
+            "64e312b9-6c9a-4ea7-aa2d-1645a475e64c",
+            "66542226-e8e8-424d-baf8-9a6423d5a5f5",
+            "4a8256d8-0426-4ba6-b326-883499fada7b"
         ]
     },
     MopUp: {},
@@ -221,9 +213,66 @@
     Standings: [
         {
             Attacked: 0b,
-            City: [I; 1611934085, -325237810, -1824154793, 260377026],
+            City: [I; 641970310, -1294709154, -1138129227, 1045788336],
             CutSince: -1L,
-            Events: [],
+            Events: [
+                {
+                    Amount: 20,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: -20,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: 0,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            ForceBar: 0,
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                dealings: {
+                    bargained: 1
+                },
+                embargo: {
+                    1334cf77-fdea-4e2f-b23f-4c5943972531: 5
+                }
+            },
+            SwayBar: 0,
+            Town: [I; 8316386, 1311592006, -1245297027, -1741490679],
+            TradeBar: 0,
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; 322228087, -34976209, -1304474535, 1133978929],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -40,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: -5,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
             ForceBar: 0,
             LastDecay: 0L,
             LastGain: 0L,
@@ -233,7 +282,7 @@
             NoVisitorsUntil: -1L,
             Progress: {},
             SwayBar: 0,
-            Town: [I; -448315748, 31018116, -1619907352, -519874095],
+            Town: [I; 8316386, 1311592006, -1245297027, -1741490679],
             TradeBar: 0,
             Treaty: 0b
         }

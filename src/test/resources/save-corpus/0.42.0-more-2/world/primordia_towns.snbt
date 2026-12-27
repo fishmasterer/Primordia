@@ -3,62 +3,130 @@
     Buildings: [
         {
             Done: 1b,
-            Ex: 0,
-            Ez: 1,
-            From: "primordia:town_form/house_oak/v3",
-            Kind: "house",
+            Ex: 1,
+            Ez: 0,
+            Kind: "workshop",
             Level: 1,
-            Order: [I; 503526727, 1798784867, -1287322249, -1648093225],
-            Quarter: "SOUTH_EAST",
-            Town: [I; -1423654104, -1947645803, -1873349554, -172254383]
-        }
-    ],
-    Dress: [
+            Order: [I; -332328061, 1381780519, -1204758981, -841496227],
+            Quarter: "NORTH_EAST",
+            Town: [I; -839385966, 1283934416, -1984676106, -1292370940]
+        },
         {
-            Colour: "",
-            Land: "desert",
-            Redress: 1b,
-            Town: [I; -1423654104, -1947645803, -1873349554, -172254383]
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "workshop",
+            Level: 1,
+            Order: [I; 168533471, -1926870780, -1654190940, 2145884674],
+            Quarter: "NORTH_EAST",
+            Town: [I; 1537032019, -414627754, -1632031541, 1417842238]
         }
     ],
     Ledgers: [
         {
             Cap: 1000L,
             Day: -1L,
-            Materials: 170L,
+            Materials: 0L,
             MaterialsOver: 0,
             MaterialsToday: 0,
             MoneyOver: 0,
             MoneyToday: 0,
-            Town: [I; -1423654104, -1947645803, -1873349554, -172254383],
+            Town: [I; -619407173, -1503313781, -1626835113, -619219677],
             Wealth: 0L
         }
     ],
     Looks: {},
-    Moods: [],
-    OnlineDays: {},
-    Posts: [],
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 38.839999999999996d,
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; -175585102, 1254377822, -2065836565, -360005714],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            },
+            Walls: 0b
+        }
+    ],
+    OnlineDays: {
+        f588c8b2-4ac4-495e-84dd-d5ebea8abfae: 1L
+    },
+    Posts: [
+        {
+            Dim: "minecraft:overworld",
+            Id: [I; 352846886, -548846344, -1076571532, 673118933],
+            Kind: "crossing",
+            LastVisit: 0L,
+            OwnChunk: 1b,
+            Pos: [I; -7697481, -54, 7758776],
+            Town: [I; -839385966, 1283934416, -1984676106, -1292370940]
+        }
+    ],
+    Sheets: [
+        {
+            Food: {},
+            Security: 20.0d,
+            Town: [I; -175585102, 1254377822, -2065836565, -360005714],
+            Work: "fields"
+        }
+    ],
     Towns: [
         {
             CitizensAtFounding: 0,
             Dim: "minecraft:overworld",
             FoundedDay: 0L,
-            Hall: [I; -7697459, -59, 7758709],
-            Id: [I; -1508540317, 976044374, -1573399383, 171352059],
-            Leader: [I; -958482002, -2098574412, -1193352741, 1202535145],
+            Hall: [I; -7684882, -58, 7758749],
+            Id: [I; -619407173, -1503313781, -1626835113, -619219677],
+            Leader: [I; -2034374077, 1070417603, -1469608801, 1191711421],
             Level: 0,
-            Name: "Cinderholt",
+            Name: "Lookmere",
             Style: "MERCANTILE"
         },
         {
             CitizensAtFounding: 0,
             Dim: "minecraft:overworld",
             FoundedDay: 0L,
-            Hall: [I; -7674270, -58, 7759035],
-            Id: [I; -1423654104, -1947645803, -1873349554, -172254383],
-            Leader: [I; 1927350055, 783828502, -1186094513, 1838744374],
+            Hall: [I; -7697495, -59, 7758774],
+            Id: [I; -175585102, 1254377822, -2065836565, -360005714],
+            Leader: [I; -1712670956, 40192831, -1421923827, 1121489493],
             Level: 0,
-            Name: "Lookmere",
+            Name: "Truehold",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 14,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697483, -59, 7758774],
+            Id: [I; -839385966, 1283934416, -1984676106, -1292370940],
+            Leader: [I; 167049394, 1643333227, -1764680789, -322600572],
+            Level: 0,
+            Name: "Wheelby",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 14,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697483, -59, 7759074],
+            Id: [I; 1537032019, -414627754, -1632031541, 1417842238],
+            Leader: [I; 123493127, -606584672, -1729086432, -1307061787],
+            Level: 0,
+            Name: "Oakmere",
             Style: "MERCANTILE"
         }
     ],

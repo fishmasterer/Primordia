@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Joun"',
+    CustomName: '"Starter"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,44 +32,42 @@
         {},
         {}
     ],
-    Health: 16.621998f,
+    Health: 18.0f,
     HurtByTimestamp: 0,
-    HurtTime: 8s,
+    HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -0.1554303614033788d,
-        0.19128033396326094d,
-        -0.12385714722925899d
+        0.0d,
+        0.0d,
+        0.0d
     ],
     NeoForgeData: {
-        PrimordiaPractice: {
-            guard: 2L
-        },
-        PrimordiaPracticeAt: 1800L,
+        PrimordiaPracticeAt: 18739L,
         PrimordiaServedDay: 0L
     },
+    NoAI: 1b,
     OnGround: 0b,
-    Owner: [I; -1602864211, -715961067, -1817010646, 813559350],
+    Owner: [I; -848916920, 561659968, -1382873613, 1281282847],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697506.98362781d,
-        -59.36401598435307d,
-        7758773.114613513d
+        -7697456.5d,
+        -59.0d,
+        7758917.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:chicken",
-            times: [L; 0L, -4611686018427387904L, 60L, 0L, 20651L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:porkchop",
+            times: [L; 0L, -4611686018427387904L, 20L, 0L, 40111L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "a0763bad-d553-4d15-93b2-9e2a307dee36",
+            author: "cd668e48-217a-4040-ad93-05f34c5ed31f",
             format: 1,
-            id: "52236ffe-e299-4e33-9201-e9d145b6a174",
+            id: "0bf02733-1f97-48d5-8582-4741d669d57f",
             name: "Starter",
             parts: [
                 {
@@ -93,6 +91,12 @@
                     mirror: 1b,
                     part: "primordia:eyes_basic",
                     seg: 0.95d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    seg: 0.75d
                 }
             ],
             spine: {
@@ -115,71 +119,31 @@
                 ]
             }
         },
-        group_owner: "settlement:5311b9b1-4e43-479f-aae7-17d26fddeb23",
-        moult_day: 0L,
+        group_owner: "settlement:9c3a4379-a23e-4d1b-a983-835fdb3a202f",
+        moult_day: 1L,
+        nest: {
+            pin: "scout"
+        },
         order: "follow",
         work: {
             job: "guard",
-            post: [I; -7697505, -59, 7758776]
+            post: [I; -7697460, -58, 7758916]
         }
     },
-    PrimordiaGivenName: "Joun",
     Rotation: [
-        2.9121664f,
-        -35.343998f
+        5.2790956f,
+        0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 117686752, 633685180, -1480633632, -1613487364],
+    UUID: [I; 1292605358, -1208922700, -1301962084, 445939823],
     attributes: [
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 18.0d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.04570550347600255d,
-                    id: "primordia:guard_kit_health",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage",
-            modifiers: [
-                {
-                    amount: 0.04570550347600255d,
-                    id: "primordia:guard_kit_damage",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
         {
             base: 12.0d,
             id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 0.24d,
@@ -187,19 +151,31 @@
         },
         {
             base: 0.0d,
-            id: "primordia:gathering"
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 0.0d,
-            id: "primordia:hardiness"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
-            base: 0.0d,
-            id: "primordia:charisma"
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
         },
         {
             base: 4.0d,
-            id: "minecraft:generic.armor"
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

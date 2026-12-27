@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Chiaseth"',
+    CustomName: '"Posiaz"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -44,58 +44,61 @@
         0.0d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 44742L,
+        PrimordiaPractice: {
+            hunter: 600L
+        },
+        PrimordiaPracticeAt: 59683L,
         PrimordiaServedDay: 1L
     },
     OnGround: 1b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697447.5d,
-        -60.0625d,
-        7765061.5d
+        -7697460.5d,
+        -60.0d,
+        7765114.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:salmon",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 63807L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:carrot",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 67769L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         combat: {
-            downed_ticks: 974
+            downed_ticks: 877
         },
         data_version: 2,
         genome: {
-            author: "754cf289-bd0c-49f4-a150-6b1267a585d2",
+            author: "e0c1eb34-6bac-4989-9caa-cbde61eac763",
             evolution: {
                 generation: 2
             },
             format: 1,
-            id: "1424af15-d76f-4358-b4d4-851c648cdc65",
+            id: "db49b498-3bd2-4246-adac-ee67e45bb20e",
             name: "test-mock-player",
             paint: {
-                accent: "#CB79E6",
-                base: "#414FC5",
-                detail: "#171927",
-                pattern: "stripes"
+                accent: "#6AFDE7",
+                base: "#7DC955",
+                detail: "#1F2A19",
+                pattern: "belly"
             },
             parts: [
                 {
                     part: "primordia:fin_tail",
-                    scale: 1.0974586977026082d,
+                    scale: 1.0751568923065158d,
                     seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 1.127703525560847d,
+                    scale: 0.9376631742228387d,
                     seg: 1.0d
                 },
                 {
-                    angle: 40.90735200965887d,
+                    angle: 50.85068149242858d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 0.9949104880264453d,
-                    seg: 0.906121173918293d
+                    scale: 1.0349365554848815d,
+                    seg: 0.8814903222850163d
                 },
                 {
                     angle: 90.0d,
@@ -120,76 +123,80 @@
                 {
                     part: "primordia:detail_tail_club",
                     seg: 0.0d
+                },
+                {
+                    part: "primordia:acid_sac",
+                    seg: 0.62d
                 }
             ],
             spine: {
-                length: 0.6470987814082568d,
+                length: 0.9222732012992058d,
                 segments: [
                     {
-                        radius: 0.142d,
+                        radius: 0.098d,
                         t: 0.0d
                     },
                     {
-                        radius: 0.281d,
+                        radius: 0.203d,
                         t: 0.5d
                     },
                     {
-                        radius: 0.216d,
+                        radius: 0.118d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        group_owner: "settlement:eb48f3f4-f208-4431-8101-eee0156a0930",
+        group_owner: "settlement:0e61e7c9-f87c-4bda-8523-f3dc858e03d5",
         order: "follow"
     },
-    PrimordiaGivenName: "Chiaseth",
+    PrimordiaGivenName: "Posiaz",
     Rotation: [
-        46.40106f,
+        20.153196f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 2129931904, 1306674701, -1359159058, 226206478],
+    UUID: [I; 1538999750, -2075833310, -1691354346, -688399249],
     attributes: [
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            base: 13.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
+            base: 5.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.27d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 18.0d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 11.0d,
-            id: "minecraft:generic.attack_damage"
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 16.0d,
+            id: "minecraft:generic.max_health"
         },
         {
             base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 0.26d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 5.0d,
-            id: "minecraft:generic.armor"
+            id: "minecraft:generic.attack_damage"
         }
     ],
     id: "primordia:creature"

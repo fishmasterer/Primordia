@@ -3,10 +3,10 @@
     Age: 0,
     Air: 300s,
     ArmorDropChances: [
-        0.0f,
-        0.0f,
-        0.0f,
-        0.0f
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
     ],
     ArmorItems: [
         {},
@@ -18,169 +18,214 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Nybo"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
-    Fire: -1s,
+    Fire: 0s,
     ForcedAge: 0,
     HandDropChances: [
-        0.0f,
-        0.0f
+        0.085f,
+        0.085f
     ],
     HandItems: [
         {},
         {}
     ],
     Health: 1.0f,
-    HurtByTimestamp: 743,
-    HurtTime: 3s,
+    HurtByTimestamp: 0,
+    HurtTime: 2s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.38292341958746445d,
-        0.13414628953461036d,
-        -0.07464157761027461d
+        0.0d,
+        0.0d,
+        0.340305214103657d
     ],
     NeoForgeData: {
         PrimordiaBattle: 1,
         PrimordiaBattleHealer: 0b,
-        PrimordiaBattleMade: 1b,
-        PrimordiaOut: 1200,
-        PrimordiaTroop: 1b
+        PrimordiaBattleMade: 0b,
+        PrimordiaOut: 1
     },
+    NoAI: 1b,
     OnGround: 0b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697521.887583098d,
-        -56.64731181341552d,
-        7758913.84706928d
+        -7697445.5d,
+        -59.0d,
+        7758946.5d
     ],
     PrimordiaCreature: {
-        colour_variant: -1,
+        colour_variant: 221,
         data_version: 2,
         genome: {
-            author: "6a0f20e5-1926-43cd-b3a9-a9ed60fe3234",
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8096650395526916d,
+                head_tall: 0.875433492229996d,
+                head_wide: 1.0532968461412717d
+            },
             format: 1,
-            id: "9fb7be34-2551-4211-a28f-fb74699ee3a3",
-            name: "Starter",
+            id: "b57c402d-1195-559d-feaf-aed6728ebee9",
+            name: "Nybo",
+            paint: {
+                accent: "#F3E7C8",
+                base: "#B98A52",
+                detail: "#5E3A1E",
+                pattern: "calm"
+            },
             parts: [
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    seg: 0.25d
+                    scale: 0.834286690007084d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.1147247236943254d
+                    }
                 },
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    seg: 0.75d
+                    scale: 0.7495996126281776d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 1.2406623273714337d
+                    }
                 },
                 {
                     part: "primordia:mouth_basic",
-                    seg: 1.0d
+                    scale: 0.6871229372714683d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 0.845086006932745d,
+                        width: 0.9913568047068906d
+                    }
                 },
                 {
-                    angle: 30.0d,
+                    angle: 330.60303252141716d,
                     mirror: 1b,
-                    part: "primordia:eyes_basic",
+                    part: "primordia:eyes_slit",
+                    scale: 0.5789933424123523d,
                     seg: 0.95d
+                },
+                {
+                    part: "primordia:kit_home_sabrecat",
+                    scale: 0.7555399553515625d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 1.0477092752765247d
+                    }
                 }
             ],
             spine: {
-                length: 1.2d,
+                length: 1.5488569084707031d,
                 segments: [
                     {
-                        radius: 0.25d,
+                        pitch: 9.82640745840817d,
+                        radius: 0.03764098814175655d,
                         t: 0.0d
                     },
                     {
-                        pitch: -5.0d,
-                        radius: 0.4d,
-                        t: 0.5d
+                        pitch: 3.5210421631672135d,
+                        radius: 0.08679728847720641d,
+                        t: 0.2d
                     },
                     {
-                        pitch: 10.0d,
-                        radius: 0.25d,
+                        pitch: -1.5985694247642916d,
+                        radius: 0.15157920923508322d,
+                        t: 0.4d
+                    },
+                    {
+                        pitch: -5.021981331844048d,
+                        radius: 0.23747586571915297d,
+                        t: 0.6d
+                    },
+                    {
+                        pitch: 1.233562032695942d,
+                        radius: 0.2195837725742954d,
+                        t: 0.8d
+                    },
+                    {
+                        pitch: 7.464308633016303d,
+                        radius: 0.19083016978086678d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 7.464308633016303d,
+                        radius: 0.20004617315970272d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        group_owner: "settlement:061f5d2c-6e62-4fb8-b01d-9de0b884958d",
-        order: "follow"
+        order: "follow",
+        wild: {
+            memory: {
+                a6ba65b7-a07b-4085-a171-23888c5ebdb2: -30
+            }
+        }
     },
     Rotation: [
-        311.28668f,
+        0.75295854f,
         0.0f
     ],
     Sitting: 0b,
-    Tags: [
-        "primordia_raider"
-    ],
-    UUID: [I; -1292008615, 1987137414, -1748699634, -743633517],
+    UUID: [I; -790167850, 1452097936, -1636243048, -867792336],
     attributes: [
         {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            base: 1.0d,
+            id: "minecraft:generic.scale"
         },
         {
             base: 0.49999999999999994d,
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 18.0d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: -0.18999999999999995d,
-                    id: "primordia:guard_kit_health",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage",
+            base: 14.0d,
+            id: "minecraft:generic.follow_range",
             modifiers: [
                 {
-                    amount: -0.18999999999999995d,
-                    id: "primordia:guard_kit_damage",
+                    amount: 0.06196280912768332d,
+                    id: "minecraft:random_spawn_bonus",
                     operation: "add_multiplied_base"
                 }
             ]
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
         }
     ],
-    id: "primordia:creature"
+    id: "primordia:creature",
+    "neoforge:spawn_type": "NATURAL"
 }

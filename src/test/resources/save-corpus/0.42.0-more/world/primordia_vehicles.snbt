@@ -1,29 +1,31 @@
 {
-    DataVersion: 5,
+    DataVersion: 6,
     Garages: [
         {
             Designs: [
                 {
                     Author: "test-mock-player",
-                    By: [I; -441989082, 894583602, -1545185003, -623423148],
-                    Code: "v2|Ram|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    By: [I; -1465794773, -289650753, -1431362051, 1656901614],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
                     Created: 0L,
-                    Id: [I; -1127073462, -294565968, -1120793650, -13934713],
+                    Id: [I; -2118198131, 599870120, -1124669540, -672348983],
                     Locked: 0b,
-                    Name: "Ram",
+                    Name: "Hauler",
                     Updated: 0L
                 }
             ],
-            Player: [I; -441989082, 894583602, -1545185003, -623423148]
+            Player: [I; -1465794773, -289650753, -1431362051, 1656901614]
         }
     ],
+    Posts: [],
     Towns: [
         {
             Builds: [],
             Fleet: [],
             Lost: [],
+            Own: 1b,
             Shelf: [],
-            Town: [I; 1209935158, 859459500, -1882718248, -1624877148],
+            Town: [I; -1534684592, 1260340565, -1188999655, -293563406],
             Wrecks: []
         },
         {
@@ -31,35 +33,88 @@
             Fleet: [],
             Lost: [],
             Shelf: [],
-            Town: [I; 179159899, 1947356790, -1789946080, -320139224],
+            Town: [I; 1295228034, 1846823058, -1133156980, 1154403276],
             Wrecks: []
         },
         {
             Builds: [],
             Fleet: [
                 {
+                    Design: [I; -2118198131, 599870120, -1124669540, -672348983],
                     Harvests: 0b,
-                    Id: [I; 736335195, -866365459, -1860240964, 694025631],
-                    Name: "First",
+                    Id: [I; 1226981537, -1144436916, -1510193107, 1048919480],
+                    Name: "Hauler",
                     Seen: {
                         Dim: "minecraft:overworld",
-                        Pos: [I; -7697518, -20, 7758834]
-                    }
-                },
-                {
-                    Harvests: 0b,
-                    Id: [I; -824026042, 1884375080, -1088638943, -948909674],
-                    Name: "Stray",
-                    Tow: {
-                        At: 0L,
-                        Dim: "minecraft:overworld",
-                        Pos: [I; -7697518, -20, 7758840]
+                        Pos: [I; -7697482, -20, 7758860]
                     }
                 }
             ],
+            Lost: [
+                {
+                    Cargo: [
+                        "40 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Design: [I; -2118198131, 599870120, -1124669540, -672348983],
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; 1226981537, -1144436916, -1510193107, 1048919480],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697482, -20, 7758860]
+                }
+            ],
+            Shelf: [],
+            Town: [I; -1680373925, -994817178, -1390769324, -315233031],
+            Wrecks: [
+                {
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Dim: "minecraft:overworld",
+                    Home: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697482, -20, 7758866]
+                    },
+                    Id: [I; 2120635043, -1990701538, -1271219824, 196938419],
+                    Items: [
+                        {
+                            count: 40,
+                            id: "minecraft:wheat"
+                        },
+                        {
+                            count: 10,
+                            id: "minecraft:oak_planks"
+                        },
+                        {
+                            count: 4,
+                            id: "minecraft:stick"
+                        },
+                        {
+                            count: 1,
+                            id: "minecraft:chest"
+                        }
+                    ],
+                    Pos: [I; -7697482, -20, 7758860],
+                    Since: 11640L,
+                    Until: 179640L,
+                    Vehicle: [I; 1226981537, -1144436916, -1510193107, 1048919480],
+                    Y: -20.0d,
+                    Yaw: 180.0f
+                }
+            ]
+        },
+        {
+            Builds: [],
+            Fleet: [],
             Lost: [],
             Shelf: [],
-            Town: [I; 1737217322, 52513299, -2039505508, 1707516406],
+            Town: [I; -107003088, -305836075, -2044316855, -558535182],
             Wrecks: []
         }
     ]

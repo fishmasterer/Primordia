@@ -8,9 +8,9 @@
         lifetime_dna: 4965,
         stages: {
             completed: [
-                "tribe",
                 "creature",
-                "civilization"
+                "civilization",
+                "tribe"
             ],
             creature: {
                 goals: {
@@ -25,9 +25,9 @@
                 },
                 {
                     body: {
-                        author: "0ab73671-a5ad-4879-9fa4-c7d87a97ca4e",
+                        author: "1389e8da-1091-4491-9449-20699074011d",
                         format: 1,
-                        id: "2e28f8a9-0287-4445-b751-5263d01fc0ba",
+                        id: "f286cc83-b30e-405a-a06a-1b35ea33a347",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -92,10 +92,10 @@
         bodies: [
             {
                 body: {
-                    author: "e97390ed-106a-4484-941d-7fea7a231cbc",
+                    author: "8c53f8c5-82a5-4a26-a713-f430a0ef4571",
                     format: 1,
-                    id: "d273e7f2-7ab2-4135-ab34-b27a783354a1",
-                    name: "test-mock-player",
+                    id: "bfea21df-4324-4dc2-acbd-12064c3a556f",
+                    name: "Starter",
                     parts: [
                         {
                             angle: 90.0d,
@@ -143,38 +143,14 @@
             }
         ],
         book_given: 1b,
-        chronicle: [
-            {
-                detail: "early",
-                kind: "met",
-                subject: "Early"
-            },
-            {
-                detail: "later",
-                kind: "met",
-                subject: "Later"
-            }
-        ],
         data_version: 3,
-        extras: {
-            unread: [
-                "species:early",
-                "species:later",
-                "chronicle"
-            ]
+        dna_by_source: {
+            exploring: 15,
+            instincts: 25
         },
-        learned: [
-            "prompt:fresh_species"
-        ],
-        species: {
-            early: {
-                name: "Early",
-                study: 0
-            },
-            later: {
-                name: "Later",
-                study: 0
-            }
-        }
+        seen: [
+            "b2588b16-a500-409d-905a-c4403c5c26b2",
+            "79f36aa9-ee90-46c7-9061-9abf36aaef72"
+        ]
     }
 }

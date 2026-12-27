@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Yeeseen"',
+    CustomName: '"Leejian"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 77.44f,
+    Health: 63.36f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -41,65 +41,58 @@
     Motion: [
         0.0d,
         -0.0784000015258789d,
-        -0.01296766484335672d
+        0.0d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 44742L,
+        PrimordiaPractice: {
+            builder: 640L
+        },
+        PrimordiaPracticeAt: 59723L,
         PrimordiaServedDay: 1L
     },
     OnGround: 1b,
-    Owner: [I; 1967977097, -1123268108, -1588565230, 1738900946],
+    Owner: [I; -524162252, 1806453129, -1666528290, 1642776419],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697445.492617379d,
+        -7697451.146895208d,
         -60.0d,
-        7765012.138707068d
+        7765096.056552309d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:porkchop",
-            times: [L; 0L, -4611686018427387904L, 220L, 0L, 72580L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:beetroot",
+            times: [L; 0L, -4611686018427387904L, 440L, 0L, 71220L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "754cf289-bd0c-49f4-a150-6b1267a585d2",
+            author: "e0c1eb34-6bac-4989-9caa-cbde61eac763",
             format: 1,
-            id: "d6c92334-8ef3-4b28-82c9-9c34ac9c2eb0",
-            name: "Skitter",
-            paint: {
-                accent: "#A040C0",
-                base: "#2E2A44",
-                detail: "#101018",
-                pattern: "spots"
-            },
+            id: "2396e97d-3171-4a71-b563-fed369f51875",
+            name: "Starter",
             parts: [
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.15d
+                    seg: 0.25d
                 },
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.5d
+                    seg: 0.75d
                 },
                 {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.85d
-                },
-                {
-                    part: "primordia:mouth_crusher",
-                    scale: 0.9d,
+                    part: "primordia:mouth_basic",
                     seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
                 },
                 {
                     angle: 90.0d,
@@ -109,7 +102,7 @@
                 }
             ],
             spine: {
-                length: 1.8d,
+                length: 1.2d,
                 segments: [
                     {
                         radius: 0.25d,
@@ -132,35 +125,63 @@
         order: "follow",
         work: {
             job: "builder",
-            post: [I; -7697449, -60, 7765019]
+            post: [I; -7697461, -60, 7765071]
         }
     },
-    PrimordiaGivenName: "Yeeseen",
+    PrimordiaGivenName: "Leejian",
     Rotation: [
-        179.51117f,
+        23.37796f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -723726037, -1554626688, -1771347401, 1054384233],
+    UUID: [I; 1422762643, 1023036178, -1581057850, 1431264928],
     attributes: [
         {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
             base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.5399999999999999d,
-            id: "minecraft:generic.jump_strength"
+            id: "primordia:gathering"
         },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 48.400000000000006d,
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:charisma"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 39.6d,
             id: "minecraft:generic.max_health",
             modifiers: [
                 {
@@ -171,15 +192,7 @@
             ]
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 7.0d,
+            base: 4.0d,
             id: "minecraft:generic.attack_damage",
             modifiers: [
                 {
@@ -188,26 +201,6 @@
                     operation: "add_multiplied_base"
                 }
             ]
-        },
-        {
-            base: 0.0d,
-            id: "primordia:charisma"
-        },
-        {
-            base: 9.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 0.26d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:gathering"
-        },
-        {
-            base: 6.0d,
-            id: "minecraft:generic.armor"
         }
     ],
     id: "primordia:creature"

@@ -5,9 +5,9 @@
         lifetime_dna: 4950,
         stages: {
             completed: [
+                "civilization",
                 "tribe",
-                "creature",
-                "civilization"
+                "creature"
             ],
             creature: {
                 goals: {
@@ -16,16 +16,16 @@
             },
             lineage: [
                 {
-                    day: 1L,
+                    day: 3L,
                     detail: "Hatched on land",
                     mark: "LANDBORN",
                     stage: "tide_pool"
                 },
                 {
                     body: {
-                        author: "c08be8d6-e7ac-4a9c-9889-f6a93f6f4b32",
+                        author: "b698b950-4674-4c8f-9b6a-be4e222d155b",
                         format: 1,
-                        id: "4983add9-dec1-4cbb-8edd-bb8c7a0ebed0",
+                        id: "7b5d02fa-d4f0-4afc-a81f-e380bb540d9a",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -71,7 +71,7 @@
                             ]
                         }
                     },
-                    day: 1L,
+                    day: 3L,
                     detail: "0 friendly acts, 0 hunts",
                     mark: "ADAPTIVE",
                     stage: "creature"
@@ -79,22 +79,22 @@
             ]
         },
         unlocked: [
+            "primordia:leg_stout",
             "primordia:mouth_basic",
             "primordia:ears_pointed",
             "primordia:eyes_basic",
             "primordia:ears_long",
-            "primordia:ears_round",
-            "primordia:leg_stout"
+            "primordia:ears_round"
         ]
     },
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "86f21256-b68c-43db-8a85-45846d903722",
+                    author: "8011ebbb-4ba4-488e-ab29-31c3ae81bfb3",
                     format: 1,
-                    id: "004ff7b3-bb64-42d6-93af-e82053465b94",
-                    name: "Starter",
+                    id: "2715aaa4-4771-4cfb-9272-6726e85a38bc",
+                    name: "test-mock-player",
                     parts: [
                         {
                             angle: 90.0d,
@@ -144,33 +144,36 @@
         book_given: 1b,
         chronicle: [
             {
-                detail: "discover/kinship",
-                kind: "milestone",
-                subject: "Kindred Spirits"
+                detail: "early",
+                kind: "met",
+                subject: "Early"
             },
             {
-                kind: "fell",
-                subject: "cause:other"
+                detail: "later",
+                kind: "met",
+                subject: "Later"
             }
         ],
         data_version: 3,
-        dna_by_source: {
-            exploring: 15,
-            instincts: 25
-        },
         extras: {
-            tallies: {
-                deaths: 1
-            },
             unread: [
+                "species:early",
+                "species:later",
                 "chronicle"
             ]
         },
         learned: [
-            "page:downed"
+            "prompt:fresh_species"
         ],
-        seen: [
-            "e195f18b-2970-f318-a7d4-90305beee8bc"
-        ]
+        species: {
+            early: {
+                name: "Early",
+                study: 0
+            },
+            later: {
+                name: "Later",
+                study: 0
+            }
+        }
     }
 }

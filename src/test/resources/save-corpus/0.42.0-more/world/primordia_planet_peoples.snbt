@@ -1,7 +1,7 @@
 {
     DataVersion: 4,
     peoples: {
-        "primordia:galaxy/gametest-people-dealings/0": {
+        "primordia:galaxy/gametest-people-built/0": {
             allies: [],
             bonds: [
                 {
@@ -12,14 +12,14 @@
             ],
             camps: [
                 {
-                    built: 0b,
+                    built: 1b,
                     chief_down_until: 0L,
                     food: 18,
                     hungry: 0,
                     huts: 5,
                     index: 0,
                     life: {
-                        harm: 0,
+                        harm: 1,
                         need: {
                             item: "",
                             kind: "NONE",
@@ -31,14 +31,24 @@
                         },
                         young: 0
                     },
-                    name: "Jug",
+                    name: "Nur",
                     population: 9,
                     room: 9,
                     teams: {
                         crew: [],
                         feared: [],
                         lifted: [],
-                        memories: {},
+                        memories: {
+                            "player:142ccc03-d954-4761-b6f2-0c41bb375d7c": [
+                                {
+                                    by: "",
+                                    day: 0L,
+                                    kind: "harm",
+                                    times: 1,
+                                    value: -3.0d
+                                }
+                            ]
+                        },
                         met: {},
                         rewarded: {},
                         seen: []
@@ -69,7 +79,7 @@
                         },
                         young: 0
                     },
-                    name: "Geedrug",
+                    name: "Shebrur",
                     population: 10,
                     room: 10,
                     teams: {
@@ -89,7 +99,7 @@
                 }
             ],
             day: -1L,
-            planet: "primordia:galaxy/gametest-people-dealings/0",
+            planet: "primordia:galaxy/gametest-people-built/0",
             seed: 77L,
             uplift: {
                 away: 0,

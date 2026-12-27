@@ -1,0 +1,238 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Chout"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 1.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {
+        PrimordiaPractice: {
+            hauler: 600L
+        },
+        PrimordiaPracticeAt: 59683L,
+        PrimordiaServedDay: 1L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697461.5d,
+        -60.0d,
+        7765113.5d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:beef",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 72439L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        combat: {
+            downed_ticks: 877
+        },
+        data_version: 2,
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 1.1636321953619144d,
+                head_tall: 1.0941647018213925d,
+                head_wide: 0.9479877057470746d
+            },
+            format: 1,
+            id: "db8543d2-e8d4-8dbf-26cb-b4e94545db8f",
+            name: "Thalkin",
+            paint: {
+                accent: "#F3E7C8",
+                base: "#B98A52",
+                detail: "#5E3A1E",
+                pattern: "calm"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 1.0663776020419118d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 0.85d,
+                        width: 0.85d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 1.0604049550584824d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 0.85d,
+                        width: 0.85d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.9841251532554228d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 1.0083767064064197d,
+                        width: 0.9743026882738521d
+                    }
+                },
+                {
+                    angle: 46.884982314017634d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.0189431188098301d,
+                    seg: 0.92d
+                },
+                {
+                    part: "primordia:detail_crest",
+                    scale: 1.0777838650879326d,
+                    seg: 0.92d
+                },
+                {
+                    part: "primordia:kit_home_tallneck",
+                    scale: 1.0895506561693502d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 1.019174760875392d
+                    }
+                },
+                {
+                    part: "primordia:head_dome",
+                    seg: 0.62d
+                }
+            ],
+            spine: {
+                length: 2.3970114435725707d,
+                segments: [
+                    {
+                        pitch: -0.7013015280688473d,
+                        radius: 0.09566888398875696d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 1.1282616509598613d,
+                        radius: 0.3276524895271035d,
+                        t: 0.2d
+                    },
+                    {
+                        pitch: -0.8510519066790856d,
+                        radius: 0.5108035635529911d,
+                        t: 0.4d
+                    },
+                    {
+                        pitch: 17.518101568710534d,
+                        radius: 0.39750004433177005d,
+                        t: 0.6d
+                    },
+                    {
+                        pitch: 47.59615919440823d,
+                        radius: 0.16177015067754916d,
+                        t: 0.8d
+                    },
+                    {
+                        pitch: 63.258265100341006d,
+                        radius: 0.33045818345185785d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 63.258265100341006d,
+                        radius: 0.3198766434280221d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:0e61e7c9-f87c-4bda-8523-f3dc858e03d5",
+        order: "follow"
+    },
+    PrimordiaGivenName: "Chout",
+    Rotation: [
+        217.64592f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; 1496749394, 1941393083, -2068335780, 2071456665],
+    attributes: [
+        {
+            base: 14.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        }
+    ],
+    id: "primordia:creature"
+}

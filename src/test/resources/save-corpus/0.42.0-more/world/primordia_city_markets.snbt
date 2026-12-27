@@ -1,9 +1,9 @@
 {
     DataVersion: 2,
     Cities: {
-        4c773f2f-1434-238a-1750-7faf7f16a26b: {
+        2413bb98-dbdf-8639-8623-b60a3b887ec6: {
             Bought: {
-                "4487f9c7-b654-4336-97fa-08b9c024973b minecraft:clay_ball": [L; 5L, 0L]
+                "95cf1691-516a-4ea7-aa1a-7979ca566c85 minecraft:clay_ball": [L; 5L, 0L]
             },
             Day: 0L,
             Land: [
@@ -15,10 +15,10 @@
             Stock: {
                 "minecraft:clay_ball": 3.0d,
                 "minecraft:coal": 6.0d,
-                "minecraft:cobblestone": 6.0d,
+                "minecraft:cobblestone": 1.7780335102448381d,
                 "minecraft:cod": 6.0d,
-                "minecraft:copper_ingot": 1.7780335102448381d,
-                "minecraft:glass": 1.7780335102448381d,
+                "minecraft:copper_ingot": 6.0d,
+                "minecraft:glass": 6.0d,
                 "minecraft:honeycomb": 6.0d,
                 "minecraft:iron_ingot": 6.0d,
                 "minecraft:leather": 11.205853653348441d,
@@ -28,7 +28,7 @@
                 "minecraft:sand": 6.0d,
                 "minecraft:spruce_log": 6.0d,
                 "minecraft:string": 6.0d,
-                "minecraft:sugar_cane": 6.0d,
+                "minecraft:sugar_cane": 1.7780335102448381d,
                 "minecraft:wheat": 11.205853653348441d,
                 "minecraft:white_wool": 11.205853653348441d
             },
@@ -36,70 +36,7 @@
                 "minecraft:clay_ball": 5.0d
             }
         },
-        540c5d3a-1de3-1cfe-fd5e-0270b2cd48ef: {
-            Bought: {},
-            Day: 0L,
-            Land: [
-                "minecraft:wheat",
-                "minecraft:leather",
-                "minecraft:white_wool"
-            ],
-            Purse: 0,
-            Stock: {
-                "minecraft:clay_ball": 4.0d,
-                "minecraft:coal": 4.0d,
-                "minecraft:cobblestone": 1.1853556734965587d,
-                "minecraft:cod": 4.0d,
-                "minecraft:copper_ingot": 4.0d,
-                "minecraft:glass": 4.0d,
-                "minecraft:honeycomb": 1.1853556734965587d,
-                "minecraft:iron_ingot": 4.0d,
-                "minecraft:leather": 7.470569102232294d,
-                "minecraft:oak_log": 1.1853556734965587d,
-                "minecraft:pumpkin": 4.0d,
-                "minecraft:redstone": 4.0d,
-                "minecraft:sand": 4.0d,
-                "minecraft:spruce_log": 4.0d,
-                "minecraft:string": 4.0d,
-                "minecraft:sugar_cane": 4.0d,
-                "minecraft:wheat": 12.247852570160749d,
-                "minecraft:white_wool": 7.470569102232294d
-            }
-        },
-        55fa1923-5e2a-f5e3-add6-9b9112f2ffb8: {
-            Bought: {},
-            Day: 0L,
-            Land: [
-                "minecraft:wheat",
-                "minecraft:leather",
-                "minecraft:white_wool"
-            ],
-            Purse: 115,
-            Stock: {
-                "minecraft:clay_ball": 18.371778855241125d,
-                "minecraft:coal": 6.0d,
-                "minecraft:cobblestone": 6.0d,
-                "minecraft:cod": 6.0d,
-                "minecraft:copper_ingot": 6.0d,
-                "minecraft:glass": 6.0d,
-                "minecraft:honeycomb": 6.0d,
-                "minecraft:iron_ingot": 6.0d,
-                "minecraft:leather": 4.0d,
-                "minecraft:oak_log": 6.0d,
-                "minecraft:pumpkin": 6.0d,
-                "minecraft:redstone": 6.0d,
-                "minecraft:sand": 1.7780335102448381d,
-                "minecraft:spruce_log": 6.0d,
-                "minecraft:string": 6.0d,
-                "minecraft:sugar_cane": 6.0d,
-                "minecraft:wheat": 0.0d,
-                "minecraft:white_wool": 11.205853653348441d
-            },
-            Supply: {
-                "minecraft:leather": 2.0d
-            }
-        },
-        5a1451fd-445a-4f49-a511-5a0f391148c4: {
+        44f6987a-0e5f-4721-be1b-2c0550c15a3d: {
             Bought: {},
             Day: 0L,
             Land: [
@@ -129,7 +66,37 @@
                 "minecraft:white_wool": 14.941138204464588d
             }
         },
-        99fff00d-227c-8731-f6c3-8ddd6291b31e: {
+        b75e6b0f-c411-8921-bd2d-62d1701b1bce: {
+            Bought: {},
+            Day: 0L,
+            Land: [
+                "minecraft:wheat",
+                "minecraft:leather",
+                "minecraft:white_wool"
+            ],
+            Purse: 0,
+            Stock: {
+                "minecraft:clay_ball": 4.0d,
+                "minecraft:coal": 1.1853556734965587d,
+                "minecraft:cobblestone": 4.0d,
+                "minecraft:cod": 4.0d,
+                "minecraft:copper_ingot": 1.1853556734965587d,
+                "minecraft:glass": 4.0d,
+                "minecraft:honeycomb": 4.0d,
+                "minecraft:iron_ingot": 4.0d,
+                "minecraft:leather": 12.247852570160749d,
+                "minecraft:oak_log": 4.0d,
+                "minecraft:pumpkin": 4.0d,
+                "minecraft:redstone": 4.0d,
+                "minecraft:sand": 1.1853556734965587d,
+                "minecraft:spruce_log": 4.0d,
+                "minecraft:string": 4.0d,
+                "minecraft:sugar_cane": 4.0d,
+                "minecraft:wheat": 7.470569102232294d,
+                "minecraft:white_wool": 7.470569102232294d
+            }
+        },
+        bf6db630-84f7-6b97-4f80-a5029cc3d77c: {
             Bought: {},
             Day: 0L,
             Land: [
@@ -163,7 +130,7 @@
                 "minecraft:sand": 1.7780335102448381d
             }
         },
-        e487373c-85cb-2df4-cedb-c03c9229d51d: {
+        dfd17115-79e7-9b0d-7042-e7ae4d90e42a: {
             Bought: {},
             Day: 0L,
             Land: [
@@ -171,41 +138,44 @@
                 "minecraft:leather",
                 "minecraft:white_wool"
             ],
-            Purse: 1200,
+            Purse: 115,
             Stock: {
-                "minecraft:clay_ball": 9.0d,
-                "minecraft:coal": 9.0d,
-                "minecraft:cobblestone": 2.667050265367257d,
-                "minecraft:cod": 9.0d,
-                "minecraft:copper_ingot": 9.0d,
-                "minecraft:glass": 9.0d,
-                "minecraft:honeycomb": 9.0d,
-                "minecraft:iron_ingot": 9.0d,
-                "minecraft:leather": 27.557668282861684d,
-                "minecraft:oak_log": 2.667050265367257d,
-                "minecraft:pumpkin": 9.0d,
-                "minecraft:redstone": 9.0d,
-                "minecraft:sand": 9.0d,
-                "minecraft:spruce_log": 2.667050265367257d,
-                "minecraft:string": 9.0d,
-                "minecraft:sugar_cane": 9.0d,
-                "minecraft:wheat": 16.808780480022662d,
-                "minecraft:white_wool": 16.808780480022662d
+                "minecraft:clay_ball": 18.371778855241125d,
+                "minecraft:coal": 6.0d,
+                "minecraft:cobblestone": 6.0d,
+                "minecraft:cod": 6.0d,
+                "minecraft:copper_ingot": 6.0d,
+                "minecraft:glass": 6.0d,
+                "minecraft:honeycomb": 6.0d,
+                "minecraft:iron_ingot": 6.0d,
+                "minecraft:leather": 4.0d,
+                "minecraft:oak_log": 6.0d,
+                "minecraft:pumpkin": 6.0d,
+                "minecraft:redstone": 6.0d,
+                "minecraft:sand": 1.7780335102448381d,
+                "minecraft:spruce_log": 6.0d,
+                "minecraft:string": 6.0d,
+                "minecraft:sugar_cane": 6.0d,
+                "minecraft:wheat": 0.0d,
+                "minecraft:white_wool": 11.205853653348441d
+            },
+            Supply: {
+                "minecraft:leather": 2.0d
             }
         }
     },
     Loads: [],
     Seen: {
-        bca3bb55-17db-4b58-b66e-d2d48a967442: {
-            4c773f2f-1434-238a-1750-7faf7f16a26b: {
+        2c827e03-7f76-472b-b184-00e931808250: {
+            2413bb98-dbdf-8639-8623-b60a3b887ec6: {
                 Day: 0L,
                 Pays: {
                     "minecraft:clay_ball": 70,
                     "minecraft:coal": 88,
-                    "minecraft:cobblestone": 44,
+                    "minecraft:cobblestone": 89,
                     "minecraft:cod": 73,
-                    "minecraft:copper_ingot": 207,
-                    "minecraft:glass": 164,
+                    "minecraft:copper_ingot": 103,
+                    "minecraft:glass": 81,
                     "minecraft:honeycomb": 118,
                     "minecraft:iron_ingot": 147,
                     "minecraft:leather": 77,
@@ -215,7 +185,7 @@
                     "minecraft:sand": 52,
                     "minecraft:spruce_log": 73,
                     "minecraft:string": 67,
-                    "minecraft:sugar_cane": 59,
+                    "minecraft:sugar_cane": 118,
                     "minecraft:wheat": 46,
                     "minecraft:white_wool": 56
                 }
@@ -223,7 +193,7 @@
         }
     },
     Traders: {
-        bca3bb55-17db-4b58-b66e-d2d48a967442: {
+        2c827e03-7f76-472b-b184-00e931808250: {
             Lots: {
                 "minecraft:clay_ball": {
                     Crates: 2,
@@ -232,7 +202,7 @@
             },
             Profit: 0.0d
         },
-        bced1235-c5f5-40e2-b7c3-a124e1de1db1: {
+        53c8c500-2605-496d-824a-006d5482bc66: {
             Lots: {},
             Profit: 60.0d
         }

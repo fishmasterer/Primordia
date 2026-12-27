@@ -1,7 +1,7 @@
 {
     DataVersion: 9,
     Boards: {
-        "d1ba8408-7603-4e6c-ad8a-c36819cc1d0c|primordia:tessellate": {
+        "b40f0b6c-76d6-4280-a937-07d7176ce83d|primordia:tessellate": {
             Done: 0,
             Open: [
                 {
@@ -19,11 +19,11 @@
         }
     },
     Contacts: {
-        "d1ba8408-7603-4e6c-ad8a-c36819cc1d0c|primordia:lumen": {
+        "b40f0b6c-76d6-4280-a937-07d7176ce83d|primordia:lumen": {
             Day: 0L,
             Player: "test-mock-player"
         },
-        "d1ba8408-7603-4e6c-ad8a-c36819cc1d0c|primordia:tessellate": {
+        "b40f0b6c-76d6-4280-a937-07d7176ce83d|primordia:tessellate": {
             Day: 0L,
             Player: "test-mock-player"
         },
@@ -34,15 +34,11 @@
         "primordia:tessellate": {
             Day: 0L,
             Player: "test-mock-player"
-        },
-        "primordia:vashti": {
-            Day: 0L,
-            Player: "test-mock-player"
         }
     },
     Dealt: {
-        "d1ba8408-7603-4e6c-ad8a-c36819cc1d0c|primordia:lumen": 0L,
-        "d1ba8408-7603-4e6c-ad8a-c36819cc1d0c|primordia:tessellate": 0L
+        "b40f0b6c-76d6-4280-a937-07d7176ce83d|primordia:lumen": 0L,
+        "b40f0b6c-76d6-4280-a937-07d7176ce83d|primordia:tessellate": 0L
     },
     Demands: {},
     Embassies: [],
@@ -62,7 +58,6 @@
         170: "primordia:vashti",
         172: "primordia:realm_4",
         174: "primordia:realm_5",
-        18: "primordia:realm_3",
         185: "primordia:realm_12",
         191: "primordia:realm_5",
         193: "primordia:realm_10",
@@ -103,9 +98,6 @@
         98: "primordia:tessellate"
     },
     Lent: [],
-    Marks: {
-        "captures|a2a9ca94-72fc-426a-ae77-61b1f68338c0|primordia:realm_3": 1L
-    },
     Means: {
         "primordia:tessellate": {
             Arms: 4,
@@ -117,45 +109,10 @@
             Travel: 1.4d,
             TurretDamage: 6,
             TurretHealth: 30
-        },
-        "primordia:vashti": {
-            Arms: 2,
-            Bombers: 2,
-            Fighters: 4,
-            Quirk: "generous",
-            SueChance: 0.30000000000000004d,
-            SueSum: 15000,
-            Travel: 1.2d,
-            TurretDamage: 4,
-            TurretHealth: 20
         }
     },
     Memories: {
-        "a2a9ca94-72fc-426a-ae77-61b1f68338c0|primordia:realm_3": {
-            Rows: [
-                {
-                    Day: 0L,
-                    Kind: "old_grudge",
-                    Times: 1,
-                    Value: -60.0d
-                },
-                {
-                    By: "test-mock-player",
-                    Day: 0L,
-                    Kind: "city_razed",
-                    Times: 1,
-                    Value: -20.0d
-                },
-                {
-                    Day: 0L,
-                    Kind: "took_star",
-                    Times: 1,
-                    Value: -10.0d
-                }
-            ],
-            Synced: -90
-        },
-        "d1ba8408-7603-4e6c-ad8a-c36819cc1d0c|primordia:lumen": {
+        "b40f0b6c-76d6-4280-a937-07d7176ce83d|primordia:lumen": {
             Rows: [
                 {
                     Day: 0L,
@@ -173,7 +130,7 @@
             ],
             Synced: 61
         },
-        "d1ba8408-7603-4e6c-ad8a-c36819cc1d0c|primordia:tessellate": {
+        "b40f0b6c-76d6-4280-a937-07d7176ce83d|primordia:tessellate": {
             Rows: [
                 {
                     Day: 0L,
@@ -188,7 +145,6 @@
     Offers: {},
     Pacts: {},
     Raided: {},
-    Raised: [I; 18],
     ShipLost: {},
     StarGifts: [],
     Wins: {}

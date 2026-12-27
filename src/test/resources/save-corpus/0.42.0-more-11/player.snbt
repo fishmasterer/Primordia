@@ -3,9 +3,9 @@
         bodies: [
             {
                 body: {
-                    author: "0de3c2ce-ab85-4976-8ba6-e82129d6d6cd",
+                    author: "89bea470-26db-4cd2-b859-8a54c4eb08a1",
                     format: 1,
-                    id: "8cf75117-0384-4c46-9f65-94021ffa430c",
+                    id: "957fa654-e9c3-4977-b2d6-fd6e2459a939",
                     name: "Starter",
                     parts: [
                         {
@@ -54,9 +54,39 @@
             }
         ],
         book_given: 1b,
+        chronicle: [
+            {
+                detail: "sample",
+                kind: "part",
+                subject: "primordia:spikes_back"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:spikes_back_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:spikes_back_3"
+            }
+        ],
         data_version: 3,
         dna_by_source: {
-            feeding: 3
+            samples: 4
+        },
+        extras: {
+            unread: [
+                "part:primordia:spikes_back",
+                "chronicle",
+                "part:primordia:spikes_back_3",
+                "part:primordia:spikes_back_2"
+            ]
+        },
+        parts: {
+            "primordia:spikes_back": "sample",
+            "primordia:spikes_back_2": "refined",
+            "primordia:spikes_back_3": "refined"
         }
     }
 }

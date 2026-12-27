@@ -15,7 +15,7 @@
             hazards: [
                 "no_air"
             ],
-            id: "primordia:galaxy/gametest-river79015/0",
+            id: "primordia:galaxy/gametest-kindle64730/0",
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",
@@ -113,12 +113,12 @@
                 ]
             },
             sea_level: -64,
-            seed: 55L,
+            seed: 61L,
             sky_color: 0
         },
         {
             archetype: "cratered_moon",
-            fluid: "minecraft:water",
+            fluid: "minecraft:air",
             fog_color: 1052696,
             gravity: 0.3d,
             ground: {
@@ -130,7 +130,7 @@
             hazards: [
                 "no_air"
             ],
-            id: "primordia:galaxy/gametest-wet79015/0",
+            id: "primordia:galaxy/gametest-kindle264730/0",
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",
@@ -227,8 +227,8 @@
                     }
                 ]
             },
-            sea_level: 98,
-            seed: 56L,
+            sea_level: -64,
+            seed: 62L,
             sky_color: 0
         }
     ]

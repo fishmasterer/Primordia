@@ -3,9 +3,9 @@
         bodies: [
             {
                 body: {
-                    author: "764bdefd-d06b-4a09-8f89-d09e46b8f5f4",
+                    author: "eaea7701-111f-4f61-8496-ebbbb2ac834e",
                     format: 1,
-                    id: "c9e27f9a-b50a-48aa-ad60-38cd9c62bf7a",
+                    id: "fa19b801-9612-4d78-b495-819ece25cb89",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -50,32 +50,38 @@
                             }
                         ]
                     }
-                }
+                },
+                day: 3L
             }
         ],
         book_given: 1b,
         chronicle: [
             {
+                day: 3L,
                 detail: "stages/ready",
                 kind: "milestone",
                 subject: "Your Kind Is Ready"
             },
             {
+                day: 3L,
                 detail: "Landborn",
                 kind: "stage",
                 subject: "tide_pool"
             },
             {
+                day: 3L,
                 detail: "Adaptive",
                 kind: "stage",
                 subject: "creature"
             },
             {
+                day: 3L,
                 detail: "stages/united",
                 kind: "milestone",
                 subject: "The Tribe Stands"
             },
             {
+                day: 3L,
                 detail: "town",
                 kind: "founded",
                 subject: "Slipway"

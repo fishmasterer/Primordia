@@ -1,120 +1,100 @@
 {
     DataVersion: 1,
-    Intake: {},
+    Intake: {
+        eba6bbad-ae58-408e-8c5e-88e46724ffbc: [L; 0L, 12L]
+    },
     MilestonesPaid: {},
     Tribes: [
         {
-            Chief: [I; 90840094, -113161573, -1626440387, 885865479],
-            Copy: {
-                Abilities: [],
-                Diet: "OMNIVORE",
-                Style: "KINDRED"
-            },
-            Dens: 0,
-            Dim: "minecraft:overworld",
-            FinishedHuts: 0,
-            Food: 15,
-            FoundedDay: 0L,
-            FreeHatched: 0,
-            Id: [I; 1319598033, 2048541288, -1171694613, -694755898],
-            JoinCounter: 0L,
-            Larders: 0,
-            Members: [],
-            Name: "Camp Test Tribe",
-            NextFreeHatch: 2000L,
-            Peak: 0,
-            StarvingDays: 0,
-            Totem: [I; -7697484, -59, 7759020]
-        },
-        {
-            Chief: [I; 1967977097, -1123268108, -1588565230, 1738900946],
+            Chief: [I; -932349915, -1570814732, -2090387035, 557639566],
             Copy: {
                 Abilities: [
-                    "primordia:swim"
+                    "primordia:bite"
                 ],
                 Body: {
-                    author: "754cf289-bd0c-49f4-a150-6b1267a585d2",
-                    evolution: {
-                        generation: 2
-                    },
+                    author: "c86d7825-a25f-44f4-8367-39a5213ce78e",
                     format: 1,
-                    id: "1424af15-d76f-4358-b4d4-851c648cdc65",
-                    name: "test-mock-player",
+                    id: "76dbfefe-9a0a-438b-9a23-f9556eb1ed6a",
+                    name: "Skitter",
                     paint: {
-                        accent: "#CB79E6",
-                        base: "#414FC5",
-                        detail: "#171927",
-                        pattern: "stripes"
+                        accent: "#A040C0",
+                        base: "#2E2A44",
+                        detail: "#101018",
+                        pattern: "spots"
                     },
                     parts: [
                         {
-                            part: "primordia:fin_tail",
-                            scale: 1.0974586977026082d,
-                            seg: 0.0d
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.15d
                         },
                         {
-                            part: "primordia:mouth_basic",
-                            scale: 1.127703525560847d,
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.5d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.85d
+                        },
+                        {
+                            part: "primordia:mouth_crusher",
+                            scale: 0.9d,
                             seg: 1.0d
-                        },
-                        {
-                            angle: 40.90735200965887d,
-                            mirror: 1b,
-                            part: "primordia:eyes_basic",
-                            scale: 0.9949104880264453d,
-                            seg: 0.906121173918293d
-                        },
-                        {
-                            angle: 90.0d,
-                            mirror: 1b,
-                            part: "primordia:leg_stout",
-                            scale: 0.8d,
-                            seg: 0.3d
-                        },
-                        {
-                            angle: 90.0d,
-                            mirror: 1b,
-                            part: "primordia:leg_stout",
-                            scale: 0.8d,
-                            seg: 0.7d
                         }
                     ],
                     spine: {
-                        length: 0.6470987814082568d,
+                        length: 1.8d,
                         segments: [
                             {
-                                radius: 0.142d,
+                                radius: 0.25d,
                                 t: 0.0d
                             },
                             {
-                                radius: 0.281d,
+                                pitch: -5.0d,
+                                radius: 0.4d,
                                 t: 0.5d
                             },
                             {
-                                radius: 0.216d,
+                                pitch: 10.0d,
+                                radius: 0.25d,
                                 t: 1.0d
                             }
                         ]
                     }
                 },
-                Diet: "OMNIVORE",
+                Diet: "CARNIVORE",
                 Style: "NONE"
             },
             Dens: 0,
             Dim: "minecraft:overworld",
             FinishedHuts: 0,
-            Food: 300,
+            Food: 0,
             FoundedDay: 0L,
-            FreeHatched: 0,
-            Id: [I; -347540492, -234339279, -2130579744, 359270704],
-            JoinCounter: 0L,
+            FreeHatched: 4,
+            Id: [I; -721122146, 1437353221, -1982355582, 317162084],
+            JoinCounter: 1L,
             Larders: 0,
-            Members: [],
+            Members: [
+                {
+                    Id: [I; 1500951819, -630505161, -1832390180, -552158634],
+                    Joined: 1L,
+                    Kind: "KIN",
+                    Role: "idle"
+                }
+            ],
             Name: "test-mock-player Tribe",
-            NextFreeHatch: 34538L,
-            Peak: 0,
+            NextFreeHatch: 9223372036854775807L,
+            Peak: 1,
             StarvingDays: 0,
-            Totem: [I; -7697449, -60, 7765019]
+            Totem: [I; -7697493, -59, 7759010]
         }
     ],
     Version: 1

@@ -1,7 +1,12 @@
 {
     DataVersion: 9,
     Boards: {},
-    Contacts: {},
+    Contacts: {
+        "primordia:vashti": {
+            Day: 0L,
+            Player: "test-mock-player"
+        }
+    },
     Dealt: {},
     Demands: {},
     Embassies: [],
@@ -75,135 +80,135 @@
         }
     },
     Memories: {
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:gloam": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:gloam": {
             Fit: 0,
             Rows: [],
             Synced: -100
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:korrund": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:korrund": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:lumen": {
-            Fit: -5,
-            Rows: [],
-            Synced: -5
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_1": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:lumen": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_10": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_1": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_10": {
+            Fit: 4,
+            Rows: [],
+            Synced: 9
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_11": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_12": {
+            Fit: 0,
+            Rows: [],
+            Synced: 10
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_13": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_14": {
+            Fit: 0,
+            Rows: [],
+            Synced: -10
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_15": {
             Fit: 0,
             Rows: [],
             Synced: 5
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_11": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_16": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_12": {
-            Fit: 10,
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_17": {
+            Fit: 0,
             Rows: [],
-            Synced: 20
+            Synced: 10
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_13": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_18": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_14": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_19": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_2": {
+            Fit: 4,
+            Rows: [],
+            Synced: 9
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_20": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_15": {
-            Fit: 10,
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_21": {
+            Fit: 4,
             Rows: [],
-            Synced: 15
+            Synced: 9
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_16": {
-            Fit: -5,
-            Rows: [],
-            Synced: -5
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_17": {
-            Fit: 10,
-            Rows: [],
-            Synced: 20
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_18": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_3": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_19": {
-            Fit: -5,
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_4": {
+            Fit: 0,
             Rows: [],
-            Synced: -5
+            Synced: 10
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_2": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_5": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_6": {
+            Fit: 0,
+            Rows: [],
+            Synced: -10
+        },
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_7": {
             Fit: 0,
             Rows: [],
             Synced: 5
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_20": {
-            Fit: 0,
-            Rows: [],
-            Synced: -10
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_21": {
-            Fit: 0,
-            Rows: [],
-            Synced: 5
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_3": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_8": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_4": {
-            Fit: 10,
-            Rows: [],
-            Synced: 20
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_5": {
-            Fit: -5,
-            Rows: [],
-            Synced: -5
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_6": {
-            Fit: 0,
-            Rows: [],
-            Synced: -10
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_7": {
-            Fit: 10,
-            Rows: [],
-            Synced: 15
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_8": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:realm_9": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:realm_9": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:tessellate": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:tessellate": {
+        "4f089794-3da3-4e3e-88c2-5c689bf83964|primordia:vashti": {
             Fit: 0,
             Rows: [],
-            Synced: 0
-        },
-        "48462a7e-445e-421e-a5a6-29155a311d00|primordia:vashti": {
-            Fit: 10,
-            Rows: [],
-            Synced: 20
+            Synced: 10
         }
     },
     Offers: {},

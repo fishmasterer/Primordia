@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Boun"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -40,34 +40,35 @@
     LeftHanded: 0b,
     Motion: [
         0.0d,
-        0.0d,
+        -0.0784000015258789d,
         0.0d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 5692L,
+        PrimordiaPractice: {
+            builder: 261L
+        },
+        PrimordiaPracticeAt: 9000L,
         PrimordiaServedDay: 0L
     },
-    NoAI: 1b,
-    OnGround: 0b,
-    Owner: [I; -1474139253, -339195924, -1408561820, 568523686],
+    OnGround: 1b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697516.5d,
-        -59.0d,
-        7758904.5d
+        -7697513.7902438305d,
+        -19.0d,
+        7758985.269225993d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:salmon",
-            times: [L; 0L, -4611686018427387904L, 20L, 0L, 25387L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 33670L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "a8226b8b-ebc8-47ec-ac0b-0d6421e2fba6",
+            author: "460d61a9-1289-42ee-8401-b14ebd770340",
             format: 1,
-            id: "c9dd00ff-9e40-4032-8f82-43e1f058793f",
+            id: "6120cfd7-83d8-434a-86b9-58133f817901",
             name: "Starter",
             parts: [
                 {
@@ -91,12 +92,6 @@
                     mirror: 1b,
                     part: "primordia:eyes_basic",
                     seg: 0.95d
-                },
-                {
-                    angle: 100.0d,
-                    mirror: 1b,
-                    part: "primordia:arm_grasper",
-                    seg: 0.75d
                 }
             ],
             spine: {
@@ -119,62 +114,62 @@
                 ]
             }
         },
-        group_owner: "settlement:cb2b78bb-679c-4669-8d4d-267d61599780",
-        nest: {
-            pin: "scout"
-        },
+        group_owner: "settlement:8dfa7ee6-ad44-4495-b040-bfea712748da",
         order: "follow",
+        tribe_tool: "tribe_mallet",
         work: {
-            job: "guard",
-            post: [I; -7697520, -58, 7758903]
+            job: "builder",
+            post: [I; -7697517, -19, 7758984]
         }
     },
+    PrimordiaDress: 4217093,
+    PrimordiaGivenName: "Boun",
     Rotation: [
-        0.533044f,
-        0.0f
+        308.48685f,
+        -17.316328f
     ],
     Sitting: 0b,
-    UUID: [I; -1458113954, -1688647582, -1377225926, -1584617978],
+    UUID: [I; -451422362, -1201975838, -1278674374, 1028344462],
     attributes: [
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 18.0d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 4.0d,
+            base: 2.0d,
             id: "minecraft:generic.attack_damage"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
         }
     ],
     id: "primordia:creature"
