@@ -27,7 +27,7 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
     /** The most a body adds to a bare hand grows by this for each tier of its weapon above the first. */
     private static final double CAP_STEP = .5;
     /** Between players, unless the server is at war, no weapon counts for more than this. */
-    public static final double PLAYER_TIER = 2;
+    public static final int PLAYER_TIER = 2;
 
     private record Raw(double swing, double length, double weight) {
         static Raw of(Design d) {
@@ -59,8 +59,11 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
     /** What a blow of a player's body is multiplied by with it on. */
     public double over(double raw) { return blow(raw) / (1 + CombatRules.playerBodyAttack(raw)); }
 
-    /** The share of a blow that counts against another player where weapons are held to {@link #PLAYER_TIER}. */
-    public double playerShare(double raw) { return (1 + bodyAttack(raw, Math.min(tier, PLAYER_TIER))) / (1 + bodyAttack(raw, tier)); }
+    /**
+     * The share of a blow that counts against another player where weapons are held to {@link #PLAYER_TIER}. {@code held} is the weapon with its
+     * pieces held to that ({@link Weapon#heldStats}). Neither one blow nor a second of them does more than that weapon's.
+     */
+    public double playerShare(double raw, WeaponStats held) { return Math.min(1, held.blow(raw) / blow(raw) * Math.min(1, held.rate / rate)); }
 
     /** {@link CombatRules#playerBodyAttack}, with a cap that rises with the weapon's tier. */
     private static double bodyAttack(double raw, double tier) {
@@ -75,7 +78,7 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
     public double companionDamage() { return damage * speed * (1 + CAP_STEP * (tier - 1) / (1 + CombatRules.BODY_ATTACK_CAP)); }
 
     /** {@link #playerShare} of a companion's blow. */
-    public double companionPlayerShare() { return new WeaponStats(kind, rate, speed, reach, damage, handling, weight, Math.min(tier, PLAYER_TIER)).companionDamage() / companionDamage(); }
+    public double companionPlayerShare(WeaponStats held) { return Math.min(1, held.companionDamage() / companionDamage()); }
 
     /** Seconds after a blow before the wearer can dodge. */
     public double dodgeAfter() { return .7 - .5 * handling; }

@@ -95,6 +95,7 @@ public final class CivTests {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
                 case "contest" -> contest(p);
+                case "diamond" -> diamond(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -483,6 +484,14 @@ public final class CivTests {
         var totem = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).ledBy(p.getUUID()).map(dev.primordia.neoforge.tribe.Tribes::totemPos).orElseThrow();
         if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) to(p, dev.primordia.neoforge.tribe.Tribes.levelOf(p.server, dev.primordia.neoforge.tribe.Tribes.ledBy(p).orElseThrow()), totem.offset(0, 0, 3));
         return "A championship is open. Use your Totem";
+    }
+
+    private static String diamond(ServerPlayer p) {
+        Town t = anyTown(p);
+        claws(p);
+        give(p, net.minecraft.world.item.Items.DIAMOND, 8);
+        dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), dev.primordia.core.weapon.CarvingRules.TOWN_TIER, "Redcrag");
+        return ready(p, t) + ". One of your three won weapons is of diamond";
     }
 
     private static String claws(ServerPlayer p) {
