@@ -157,6 +157,7 @@ public final class TestToolsGameTests {
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
             // The founding step is the player's: the next setup finds a tribe and goes on from there.
             helper.assertTrue(Towns.ledBy(p).isPresent() != g.id().equals("founding"), g.id() + " leaves the player with a town, but for founding");
+            if (g.id().equals("planner")) helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layFor(p.server, Towns.ledBy(p).orElseThrow(), 1) == 0, "The town's wall is finished");
         }).thenIdle(20);
         run.thenExecute(() -> {
             helper.assertTrue(Towns.ledBy(p).orElseThrow().great(), "It grew into a Great City: " + dev.primordia.core.civ.CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, Towns.ledBy(p).orElseThrow())));
