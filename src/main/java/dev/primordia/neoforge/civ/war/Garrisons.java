@@ -91,23 +91,27 @@ public final class Garrisons {
      * @param hungry dawns in a row the town's store had too little for them
      * @param jail   the captives in its Barracks, who are none of its troops
      */
-    public record Garrison(Roster roster, Set<UUID> gone, int hungry, Captives jail) {
-        static final Garrison NONE = new Garrison(Roster.NONE, Set.of(), 0, Captives.NONE);
+    public record Garrison(Roster roster, Set<UUID> gone, int hungry, double spirit, Captives jail) {
+        static final Garrison NONE = new Garrison(Roster.NONE, Set.of(), 0, 0, Captives.NONE);
 
         public Garrison {
             gone = Set.copyOf(gone);
         }
 
         public Garrison with(Roster r) {
-            return new Garrison(r, gone, hungry, jail);
+            return new Garrison(r, gone, hungry, spirit, jail);
         }
 
         Garrison withGone(Set<UUID> g) {
-            return new Garrison(roster, g, hungry, jail);
+            return new Garrison(roster, g, hungry, spirit, jail);
         }
 
         Garrison with(Captives c) {
-            return new Garrison(roster, gone, hungry, c);
+            return new Garrison(roster, gone, hungry, spirit, c);
+        }
+
+        Garrison withSpirit(double n) {
+            return new Garrison(roster, gone, hungry, n, jail);
         }
     }
 
@@ -163,12 +167,13 @@ public final class Garrisons {
         t.put("Stacks", SquadNbt.writeAll(g.roster().stacks()));
         t.put("Gone", ids(g.gone()));
         t.putInt("Hungry", g.hungry());
+        SquadNbt.writeSpirit(t, g.spirit());
         SquadNbt.writeCaptives(t, g.jail());
         return t;
     }
 
     public static Garrison read(CompoundTag t) {
-        return new Garrison(roster(t, "Stacks", t.hasUUID("Town") ? t.getUUID("Town") : new UUID(0, 0)), ids(t, "Gone"), Math.max(0, t.getInt("Hungry")), SquadNbt.readCaptives(t));
+        return new Garrison(roster(t, "Stacks", t.hasUUID("Town") ? t.getUUID("Town") : new UUID(0, 0)), ids(t, "Gone"), Math.max(0, t.getInt("Hungry")), t.getDouble("Spirit"), SquadNbt.readCaptives(t));
     }
 
     /** The stacks in a tag. One that has lost who it is or where from is of this town, and keeps its rank, its size and all it has learnt. */
@@ -402,19 +407,22 @@ public final class Garrisons {
         int drill = level(server, t.id()) == 0 ? 0 : SquadRules.drillADay(level(server, t.id()), goodLeader(server, t.id()));
         int[] unpaid = {0}, left = {0};
         int mouths = g.roster().size() + g.jail().size(), eats = RosterRules.eats(mouths), hungry = mouths == 0 || Tribes.takeFood(server, t.id(), eats) == eats ? 0 : g.hungry() + 1;
-        Roster now = g.roster().each(was -> {
-            Squad s = RosterRules.leaves(was, hungry);
-            left[0] += was.size() - s.size();
-            Squad paid = pay(server, t, SquadRules.healed(s, day), unpaid, left), drilled = SquadRules.drilled(paid, paid.fit(day), drill);
-            tellReady(server, t, s, drilled);
+        Random luck = new Random(server.overworld().getRandom().nextLong());
+        Roster fed = hungry > 0 ? RosterRules.starved(g.roster(), RosterRules.STARVED_HOME, day + 1) : g.roster().each(s -> SquadRules.healed(s, day));
+        Roster paid = RosterRules.beds(fed, day, luck).each(was -> {
+            Squad s = pay(server, t, was, unpaid), drilled = SquadRules.drilled(s, s.fit(day), drill);
+            tellReady(server, t, was, drilled);
             return drilled;
         });
+        double spirit = RosterRules.dawn(g.spirit(), RosterRules.unpaid(g.roster()), RosterRules.unpaid(paid), hungry);
+        Roster now = stays(paid, hungry, spirit, luck);
+        left[0] += paid.size() - now.size();
         Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), RivalCities.members(server, t));
-        Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, jail));
+        Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, spirit, jail));
         payHeld(server, t);
         dev.primordia.neoforge.civ.hero.Heroes.townDawn(server, t.id());
         dev.primordia.neoforge.civ.hero.Heroes.payDawn(server, t);
-        Armies.dawn(server, t, s -> pay(server, t, SquadRules.healed(s, day), unpaid, left));
+        Armies.dawn(server, t, s -> pay(server, t, s, unpaid));
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());
         else if (unpaid[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), unpaid[0]);
@@ -422,24 +430,22 @@ public final class Garrisons {
         DawnRaids.dawn(server, t);
     }
 
-    /** The town's fund pays the garrisons of the cities it holds too. */
-    public static void payHeld(MinecraftServer server, Town t) {
-        HeldCities.dawn(server, t, (s, went) -> {
-            int[] without = {0}, gone = {0};
-            Squad after = pay(server, t, s, without, gone);
-            went[0] += without[0];
-            went[1] += gone[0];
-            return after;
-        });
+    /** Those of a garrison who are still there after a dawn: some leave when morale is very low, and more when any of them weren't paid. */
+    static Roster stays(Roster r, int hungry, double spirit, Random luck) {
+        Roster stay = RosterRules.disheartened(r, RosterRules.sum(RosterRules.reasons(r, r.size(), hungry, spirit)), luck);
+        return RosterRules.unpaid(r) == 0 ? stay : RosterRules.gone(stay, RosterRules.UNPAID_GARRISON);
     }
 
-    /** A stack after its wage was asked of the town's fund: paid, or a day longer without, when some may leave. */
-    private static Squad pay(MinecraftServer server, Town t, Squad s, int[] unpaid, int[] left) {
+    /** The town's fund pays the garrisons of the cities it holds too. */
+    public static void payHeld(MinecraftServer server, Town t) {
+        HeldCities.dawn(server, t, (s, went) -> pay(server, t, s, went));
+    }
+
+    /** A stack after its wage was asked of the town's fund: paid, or a day longer without. */
+    private static Squad pay(MinecraftServer server, Town t, Squad s, int[] unpaid) {
         if (Money.charge(server, t.id(), CivTuning.money(SquadRules.wage(s)), MoneyRules.WAGES)) return SquadRules.paid(s);
-        Squad without = SquadRules.unpaid(s), stay = RosterRules.leaves(without, without.unpaid());
         unpaid[0] += s.size();
-        left[0] += s.size() - stay.size();
-        return stay;
+        return SquadRules.unpaid(s);
     }
 
     /** Forgets the bodies of species nobody has troops of any more. */
@@ -478,9 +484,10 @@ public final class Garrisons {
     }
 
     /** A town's fight is over, won or lost: its troops have learnt from every blow they struck, and the fallen are dead or hurt. */
-    static void fought(MinecraftServer server, Town t, int raiders, boolean seen) {
+    static void fought(MinecraftServer server, Town t, boolean won, int raiders, boolean seen) {
         // Raiders are worth half a Guard each, as in a raid nobody sees.
-        settle(server, t, SquadRules.worth(defence(server, t).strength(), raiders / 2.0), seen);
+        double ours = defence(server, t).strength(), theirs = raiders / 2.0;
+        settle(server, t, SquadRules.worth(ours, theirs), seen, won ? pride(server, t, ours, theirs) : RosterRules.LOST);
     }
 
     /** The same for a raid nobody was home to see: who fell comes from how strong the town is. Returns whether it held. */
@@ -512,10 +519,18 @@ public final class Garrisons {
     static void raid(MinecraftServer server, Town t, double foes) {
         double ours = strength(server, t.id());
         unseen(server, t, ours, (int) Math.round(foes * 2)); // two raiders to a Guard, as in a raid on the town
-        settle(server, t, SquadRules.worth(ours, foes), false);
+        settle(server, t, SquadRules.worth(ours, foes), false, ours >= foes ? pride(server, t, ours, foes) : RosterRules.LOST);
     }
 
-    private static void settle(MinecraftServer server, Town t, double worth, boolean seen) {
+    /** What a win over foes of this strength adds to a garrison's morale. Its troops count by their tier; what is there besides, and the foes, are told only in Guards. */
+    private static double pride(MinecraftServer server, Town t, double ours, double theirs) {
+        long day = day(server, t.id());
+        List<Squad> stacks = of(server, t.id()).roster().stacks();
+        double troops = stacks.stream().mapToDouble(s -> s.fit(day) * SquadRules.power(s.rank().tier())).sum(), guard = SquadRules.power(2);
+        return RosterRules.won(troops + Math.max(0, ours - SquadRules.strength(stacks, day)) * guard, theirs * guard, RosterRules.AT_A_PLACE);
+    }
+
+    private static void settle(MinecraftServer server, Town t, double worth, boolean seen, double pride) {
         Map<UUID, Double> learnt = Objects.requireNonNullElse(LEARNT.get().remove(t.id()), Map.of());
         Map<UUID, Integer> fell = Muster.settle(server, t.id());
         Garrison g = of(server, t.id());
@@ -529,7 +544,7 @@ public final class Garrisons {
             tellReady(server, t, s, now);
             after.add(now);
         }
-        Data.get(server).put(t.id(), g.with(new Roster(after)));
+        Data.get(server).put(t.id(), g.with(RosterRules.beds(new Roster(after), day, new Random(server.overworld().getRandom().nextLong()))).withSpirit(RosterRules.spirit(g.spirit(), pride)));
         int all = down.stream().mapToInt(Integer::intValue).sum(), dead = gone.stream().mapToInt(Integer::intValue).sum();
         if (all > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", dead == 0 ? "civ.garrison.hurt" : "civ.garrison.lost", t.name(), all - dead, dead);
     }
@@ -557,7 +572,7 @@ public final class Garrisons {
         for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.setSquadMarks(marks(tribe, m, c));
         boolean alarm = GuardPosts.alarmed(server, t.id());
         Muster.count(t.id());
-        if (!alarm && (Muster.anyFell(t.id()) || LEARNT.get().containsKey(t.id()))) settle(server, t, SquadTuning.now().weakFoe(), true); // a skirmish or a rival tribe's raid: they learn a little
+        if (!alarm && (Muster.anyFell(t.id()) || LEARNT.get().containsKey(t.id()))) settle(server, t, SquadTuning.now().weakFoe(), true, 0); // a skirmish or a rival tribe's raid: they learn a little
         Muster.keep(level, t, alarm);
         Set<UUID> armed = MILITIA.get().get(t.id());
         if (alarm && armed == null) {
@@ -743,6 +758,6 @@ public final class Garrisons {
     }
 
     public static void forTestsFought(MinecraftServer server, Town t) {
-        fought(server, t, 100, true);
+        fought(server, t, false, 100, true);
     }
 }

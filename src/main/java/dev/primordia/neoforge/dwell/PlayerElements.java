@@ -144,6 +144,8 @@ public final class PlayerElements {
         if (!level.dimensionType().hasSkyLight() || p.hasEffect(MobEffects.NIGHT_VISION)) return Elements.Sense.CLEAR;
         BlockPos eyes = BlockPos.containing(p.getEyePosition());
         Elements.Body body = body(p);
+        // Minecraft's own Darkness, such as the Nightbellow's roar brings, puts out every light, and a body's own glow with them.
+        if (p.hasEffect(MobEffects.DARKNESS)) return body.snuffed().sense(0, false, false);
         int light = level.getMaxLocalRawBrightness(eyes);
         boolean sun = !body.bearsGlare() && level.isDay() && !level.isRaining() && level.canSeeSky(eyes);
         return body.sense(light, light < Elements.DARK_BELOW && !body.seesInDark() && glowNear(p), sun);

@@ -684,6 +684,11 @@ public final class TownScenes {
         return display(level, state, at, ticks, yields, 1);
     }
 
+    /** A small block set down for a moment, only to be seen: its middle is at {@code at}, on the ground. */
+    public static void setDown(ServerLevel level, BlockState state, Vec3 at, int ticks, double size) {
+        display(level, state, at.subtract(size / 2, 0, size / 2), ticks, false, size);
+    }
+
     private static Entity display(ServerLevel level, BlockState state, Vec3 at, int ticks, boolean yields, double size) {
         Display.BlockDisplay d = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level) {
             private int left = ticks;

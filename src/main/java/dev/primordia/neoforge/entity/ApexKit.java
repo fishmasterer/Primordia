@@ -53,6 +53,7 @@ public final class ApexKit {
     private final HartMoves hart;
     private final MireMoves mire;
     private final ReapMoves reap;
+    private final BellowMoves bellow;
     private final SunMoves sun;
 
     ApexKit(CreatureEntity boss) {
@@ -71,6 +72,7 @@ public final class ApexKit {
         hart = new HartMoves(boss);
         mire = new MireMoves(boss);
         reap = new ReapMoves(boss);
+        bellow = new BellowMoves(boss);
         sun = new SunMoves(boss);
     }
 
@@ -99,7 +101,7 @@ public final class ApexKit {
             default -> {
                 return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k) || stillwarden.strikes(k) || undertow.strikes(k)
                         || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k)
-                        || dunesting.strikes(k) || hart.strikes(k) || mire.strikes(k) || reap.strikes(k) || sun.strikes(k);
+                        || dunesting.strikes(k) || hart.strikes(k) || mire.strikes(k) || reap.strikes(k) || bellow.strikes(k) || sun.strikes(k);
             }
         }
         return true;
@@ -127,6 +129,7 @@ public final class ApexKit {
         hart.tick(level);
         mire.tick(level);
         reap.tick(level);
+        bellow.tick();
         sun.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(combat.kind());
     }
@@ -152,8 +155,14 @@ public final class ApexKit {
     /** How many of its bubbles drift about. */
     public int bubbles() { return mire.bubbles(); }
 
-    /** Whether the ground under it is loose enough to dive into. */
+    /** Whether the ground under it is loose enough for it to dive into. */
     boolean digs() { return dunesting.digs(); }
+
+    /** Whether a Burrowing Giant stays above ground for now. */
+    public boolean keptAbove() { return dunesting.kept(); }
+
+    /** It has struck someone. */
+    void struck() { dunesting.struck(); }
 
     /** Whether shots slide off it. */
     boolean shrouded() { return ribwalker.shrouded(); }

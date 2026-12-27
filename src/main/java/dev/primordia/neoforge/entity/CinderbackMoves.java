@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.ApexMoves;
+import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
@@ -18,7 +19,8 @@ import java.util.List;
 
 /**
  * Server side: Cinderback's own moves ({@link ApexMoves}): rocks out of its vents, a line that stays hot, its shell dropped
- * flat, and rings of fire. The fire burns whoever stands in it and never a block. Not saved.
+ * flat, and rings of fire. The fire burns whoever stands in it and never a block. The Nightbellow's
+ * rocks are cold: it shakes them out of the roof. Not saved.
  */
 final class CinderbackMoves {
     /** A rock on its way down, or a piece of the hot line. */
@@ -46,6 +48,9 @@ final class CinderbackMoves {
         line = new BurningGround(boss, ApexMoves.HOT_HALF_WIDTH, ApexMoves.HOT_TICKS, ApexMoves.HOT_EVERY_TICKS, ApexMoves.HOT);
         march = new March(boss, Kind.LAVA_TRAIL, ApexMoves.TRAIL_SPEED, ApexMoves.TRAIL_TICKS);
     }
+
+    /** Whether its rocks are stones off a roof, and no fire. */
+    private boolean cold() { return boss.phase().signature() == BossPhases.Signature.NIGHTFALL; }
 
     boolean strikes(Kind k) {
         switch (k) {
@@ -90,7 +95,7 @@ final class CinderbackMoves {
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         switch (combat.kind()) {
             case EMBERS, LAVA_TRAIL -> {
-                if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, Dye.MAGMA, boss.position().add(0, boss.getBbHeight() * 0.85, 0), 0.8);
+                if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, cold() ? Dye.DUST : Dye.MAGMA, boss.position().add(0, boss.getBbHeight() * 0.85, 0), 0.8);
             }
             case SHELL_DROP -> ApexShow.lasts(boss, 0, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + MoveRules.shape(Kind.SHELL_DROP).reach(), 0, 0, 0);
             case ERUPT -> {
@@ -118,8 +123,8 @@ final class CinderbackMoves {
         double a = boss.getRandom().nextDouble() * Math.PI * 2, far = straight ? 0 : ApexMoves.EMBER_SCATTER * (0.5 + 0.5 * boss.getRandom().nextDouble());
         Spot rock = new Spot(StalkerMoves.ground(level, t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), ApexMoves.EMBER_FALLS_TICKS);
         rocks.add(rock);
-        ApexShow.once(boss, ApexFx.EMBER, Dye.FIRE, rock.at, ApexMoves.EMBER_RADIUS, ApexMoves.EMBER_FALLS_TICKS);
-        ApexShow.once(boss, ApexFx.BURST, Dye.MAGMA, boss.position().add(0, boss.getBbHeight() * 0.9, 0), 1);
+        ApexShow.once(boss, ApexFx.EMBER, cold() ? Dye.DUST : Dye.FIRE, rock.at, ApexMoves.EMBER_RADIUS, ApexMoves.EMBER_FALLS_TICKS);
+        if (!cold()) ApexShow.once(boss, ApexFx.BURST, Dye.MAGMA, boss.position().add(0, boss.getBbHeight() * 0.9, 0), 1);
         boss.playSound(PrimordiaSounds.SWING.get(), 0.9f, 0.5f);
     }
 
@@ -127,9 +132,9 @@ final class CinderbackMoves {
     private boolean falls(ServerLevel level, Spot r) {
         double wide = ApexMoves.EMBER_RADIUS;
         if (--r.left > 0) return false;
-        for (LivingEntity e : ApexHits.spot(boss, Kind.EMBERS, r.at, wide)) e.igniteForTicks(ApexMoves.BURN_TICKS);
-        ApexShow.once(boss, ApexFx.SPLASH, Dye.MAGMA, r.at, wide * 0.7, wide * 1.8);
-        ApexShow.once(boss, ApexFx.PATCH, Dye.FIRE, r.at, wide * 0.6, 30);
+        for (LivingEntity e : ApexHits.spot(boss, Kind.EMBERS, r.at, wide)) if (!cold()) e.igniteForTicks(ApexMoves.BURN_TICKS);
+        ApexShow.once(boss, ApexFx.SPLASH, cold() ? Dye.DUST : Dye.MAGMA, r.at, wide * 0.7, wide * 1.8);
+        if (!cold()) ApexShow.once(boss, ApexFx.PATCH, Dye.FIRE, r.at, wide * 0.6, 30);
         level.playSound(null, r.at.x, r.at.y, r.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 0.7f);
         return true;
     }

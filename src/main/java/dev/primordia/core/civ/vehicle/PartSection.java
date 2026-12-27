@@ -7,7 +7,7 @@ import java.util.Set;
 /** What sorts of part a list of the editor has, in the order they stand on its shelf, so that parts that do the same job are side by side. */
 public enum PartSection {
     BEDS, DECKS, TIMBER, IRON,
-    SEATS, CABINS,
+    SEATS, CABINS, ROOMS,
     PLATES,
     WHEELS, TRACKS, RAILS, LEGS,
     HULLS, OARS, SAILS, PADDLES,
@@ -16,7 +16,7 @@ public enum PartSection {
     RAMS, CATAPULTS, BOLTS, TOWERS,
     LOADS,
     MASTS, MUSIC,
-    RIGS, BORES,
+    RIGS, BORES, PAVERS,
     FLAGS, BEASTS, FITTINGS, SHAPES,
     FLAMES, LAMPS;
 
@@ -33,7 +33,7 @@ public enum PartSection {
     public static PartSection of(String id, VehiclePartSpec s) {
         return switch (list(s)) {
             case BODY -> s.bed() ? BEDS : s.deck() ? DECKS : id.contains("iron") ? IRON : TIMBER;
-            case SEATS -> id.endsWith("_iron") || id.endsWith("_timber") ? CABINS : SEATS;
+            case SEATS -> s.seats() == 0 ? ROOMS : id.endsWith("_iron") || id.endsWith("_timber") ? CABINS : SEATS;
             case ARMOUR -> PLATES;
             case WHEELS -> s.step() ? LEGS : s.rail() ? RAILS : id.contains("track") ? TRACKS : WHEELS;
             case BOAT -> s.floats() > 0 ? HULLS : s.row() ? OARS : s.driven() ? PADDLES : SAILS;
@@ -47,7 +47,7 @@ public enum PartSection {
             };
             case TRADE -> LOADS;
             case SWAY -> s.voice() > 0 ? MUSIC : MASTS;
-            case HARVEST -> s.bore() ? BORES : RIGS;
+            case HARVEST -> s.bore() ? BORES : s.work() == Work.PAVE ? PAVERS : RIGS;
             case LIGHTS -> id.equals("v_torch") || id.equals("v_lantern") || id.startsWith("v_candle") ? FLAMES : LAMPS;
             case LOOKS -> CLOTH.contains(id) ? FLAGS : ANIMAL.contains(id) ? BEASTS : PLAIN.contains(id) ? SHAPES : FITTINGS;
         };

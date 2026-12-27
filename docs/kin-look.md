@@ -36,6 +36,8 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 - **Cloaks** (`core/anim/Cloak`) are the one cloth that moves: cut once for each body, then laid over its back and hung round its flanks in
   84 thin pieces that sway as it walks. Seen from far away it is 16 pieces that hang still. A governor wears none; a ruler at the bell does.
   Look at them, and what they cost a frame, with `-Pshots=lords`.
+- **A leader's own look** (`Dress.leader`) comes from one number: shade of hide, markings, build, size, and horns, a scar over one eye or
+  neither. It travels in the dress, so nothing else is sent. An heir (`Dress.heir`) keeps the hide and the back of who came before.
 - **Cost.** A new set of clothes takes about 15 ms to paint, so they are made one at a time, a few frames apart; everyone keeps
   what they had on until then.
 
@@ -69,7 +71,7 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 
 ## Kin at work
 
-Every job done in one place has a move of its own (`WorkMoves`), so that it can be told from afar: fishing (with a second one for the catch), harvesting, hammering, hewing, drumming, crafting, watering, seeing to a fire, healing, lifting a load, drill, and waving a sign.
+Every job done in one place has a move of its own (`WorkMoves`), so that it can be told from afar: fishing (with a second one for the catch), harvesting, hammering, hewing, drumming, crafting, watering, seeing to a fire, healing, lifting a load, drill, waving a sign, handing goods over, and laying a road.
 A move is a loop of poses laid over the walk. It lands on one tick, when the client throws up the splash or the bits (`WorkFx`). A tool is tipped by the pose (`TOOL`), and one in a hand is aimed the way the body faces (`AIM`).
 The server only sets the `Activity` (`CreatureEntity.workAt`). Whoever picks something up waits a moment while it bends down (`CreatureEntity.lift`).
 `KinWorkFilm` in the tests draws them with no game running, and `./gradlew workMoveTests` checks that they loop and never snap.

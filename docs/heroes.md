@@ -36,7 +36,7 @@ Six, 0 to 100, and each grows only by doing it. Level = the root of points / 5. 
 | Fighting | Blows at something that fights | 20% more damage of their own |
 | Trading | Trades while they are with the player | 10% off recruits |
 | Governing | Leading a crew or the garrison of the town | 2 loyalty a day in the place they govern |
-| Healing | Being a town's Healer, and hurt troops in the party at dawn | 20% more of the hurt mend each dawn |
+| Healing | Being a town's Healer, and hurt troops in the party at dawn | A fifth more of the hurt mend each dawn |
 | Scouting | The way they walk with the player | 10% more pace |
 
 At 50 and at 100 a skill offers two talents (`HeroPerk` in code; players never read "perk"), of which one can be had, for good.
