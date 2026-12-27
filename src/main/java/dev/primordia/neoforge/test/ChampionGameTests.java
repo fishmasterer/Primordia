@@ -212,8 +212,8 @@ public final class ChampionGameTests {
     public static void musicWinsARivalWithNoFight(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
-            // One performance a day each, as a tribe without the Show for a full band's double (TribeRules.performanceCap) needs.
-            for (int round = 0; round < RivalRules.TRIALS_TO_WIN; round++) {
+            // Songs alone warm it to 90, a full one and then thirds of one, and it joins when the chief says yes.
+            for (int round = 0; round < 40 && !c.record().offers(Rivals.meter(c.p.server, c.record())); round++) {
                 RivalMusic.forTestsRested(c.p.server, c.rival);
                 RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, 4);
                 RivalMusic.forTestsBand(c.rival, MusicRules.BAND_FULL);
@@ -222,6 +222,8 @@ public final class ChampionGameTests {
                     peaceful(helper, chief, "a tune");
                 }
             }
+            helper.assertFalse(c.record().won(), "It waits for a yes");
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsAccept(c.p.server, c.rival), "It offers to join");
             won(c, chief);
             c.done(chief);
         });
@@ -257,10 +259,15 @@ public final class ChampionGameTests {
             for (CreatureEntity e : c.guards()) helper.assertFalse(e.attacksOnSight(c.p), "Its guards don't hunt you");
             helper.assertFalse(chief.attacksOnSight(c.p), "Nor does it");
             for (int i = 0; !c.record().pactReady(); i++) {
-                helper.assertTrue(i < RivalRules.TRADE_GOAL && Rivals.deliver(c.p.server, c.rival, true), "Deal " + i + " is filled");
+                helper.assertTrue(i < RivalRules.PACT_POINTS && Rivals.deliver(c.p.server, c.rival, true), "Deal " + i + " is filled");
                 peaceful(helper, chief, "a deal");
             }
+            int before = Rivals.meter(c.p.server, c.record());
             helper.assertTrue(Rivals.sealPact(c.p.server, c.rival), "The pact is sealed");
+            helper.assertTrue(Rivals.meter(c.p.server, c.record()) == before + dev.primordia.core.tribe.RivalWants.PACT && !c.record().won(), "It warms the rival, and wins nothing by itself");
+            for (int i = 0; i < 40 && !c.record().offers(Rivals.meter(c.p.server, c.record())); i++) Rivals.deliver(c.p.server, c.rival, true);
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsAccept(c.p.server, c.rival), "More deals, and it offers to join");
+            helper.assertTrue(c.record().wonBy().orElseThrow() == dev.primordia.core.tribe.RivalTribe.Route.TRADE, "as a trade friend");
             won(c, chief);
             helper.getLevel().setDayTime(was);
             c.done(chief);

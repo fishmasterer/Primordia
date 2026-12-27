@@ -75,9 +75,23 @@ public final class PlayerShots {
         Net.send(p, new StrainPayload(s));
     }
 
+    /** Whether they have shot lately: the part is still warm. */
+    static boolean shooting(ServerPlayer p) { return strain(p).at(p.level().getGameTime()) > 0; }
+
+    /** What a crafted tail's slam costs someone who shoots: this much of full heat. */
+    static final double SLAM_HEAT = .25;
+
+    static void slammed(ServerPlayer p) {
+        long now = p.level().getGameTime();
+        heated(p, strain(p).warmed(SLAM_HEAT, strain(p).coolTicks(), now));
+    }
+
     /** A shot left or was lost: it cost its heat, and may have been one too many. */
     private static void heated(ServerPlayer p, Shot s, long now) {
-        Strain after = strain(p).shot(s, now, dev.primordia.core.part.PartTiers.cooldownShare(ActiveAbilities.level(p, ActiveAbility.SPIT.on(Forms.abilities(p)))));
+        heated(p, strain(p).shot(s, now, dev.primordia.core.part.PartTiers.cooldownShare(ActiveAbilities.level(p, ActiveAbility.SPIT.on(Forms.abilities(p))))));
+    }
+
+    private static void heated(ServerPlayer p, Strain after) {
         heat(p, after);
         if (!after.overheated()) return;
         p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), PrimordiaSounds.SHOT_OVERHEAT.get(), SoundSource.PLAYERS, 0.8f, 1);

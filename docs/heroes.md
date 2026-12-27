@@ -95,12 +95,18 @@ party then walks home by itself and joins the garrison, more than it has room fo
   They go for whoever is a tenth weaker, if that one is slower or is coming to what they keep: nobody chases what they can't catch. They run
   from whoever is stronger, from about 60 blocks and sooner the stronger it is, to the town, a held city or a stronger friend within 400 blocks,
   or straight away. One who goes with a player stays with them. A stronger army that gets within 12 blocks catches them, but not within 96 of the Hall.
-- **Fights** are for all who are within 24 blocks on either side. The winner takes what was on the fallen: money for the town, food, and captives, as many
+- **Who may catch them.** Only a rival city's army, and only while their own player is on. Another player's captain or party never fights them unseen: a
+  fight between the forces of two players always needs a player there.
+- **Fights** are for all who are within 24 blocks on either side: armies of cities hostile to the town, and captains of the same town whose players are
+  on. A party that a player leads is never drawn in or counted. Between equals both sides lose about the same, so an even fight is no cheap win. The winner takes what was on the fallen: money for the town, food, and captives, as many
   as they can guard.
 - **Going home.** One who guards or patrols goes home by themselves with a day's food left, with a third hurt, with fewer than half of those they set
   out with (`Hero.setOut`), or with as many captives as they can guard while the Jail has room. At home the hurt are well at the next dawn, the captives
   go to the Jail, and troops of the garrison take the places of the dead, though half of what the garrison may hold always stays. Then they go back.
-- **Not as there:** a fight is over at once, where Bannerlord's go on in rounds that others can join or break off.
+- **Not as there, for now:** a fight is over at once, where Bannerlord's go on in rounds that others can join or break off, and Leading does nothing in it.
+- **Not as there, on purpose:** a chase is worth little after 180 seconds (theirs lasts 18 hours, 900 seconds of our day), as our roads are shorter. Half
+  of the knocked out are caught, as in a fight a player sees. A player's own party near by counts when a captain thinks of running, as somebody to run
+  to, but not when they think of attacking, for it doesn't join a fight nobody sees.
 - **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together, and fight in it (below).
 - **Robbers.** A patrol strong enough drives off those who come for a caravan on its road, and wins back one that was held. An escort does the
   same for a trader within 64 blocks.

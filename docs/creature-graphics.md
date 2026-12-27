@@ -111,9 +111,9 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
 
 ## Finer parts
 
-Sky, 27 Dec 2026: "why cant our creatures and parts look as good as the apexes?" The first parts of the answer are drawn by
-`tools/art/redesign/fine.py`: three mouths, the round eyes, two legs, horns, brow ridges, the back ridge, the cowl, the tail blade and
-five home bodies (`kit_home_stalker`, `_newt`, `_glypto`, `_critter`, `_tallneck`).
+Sky, 27 Dec 2026: "why cant our creatures and parts look as good as the apexes?" The answer is drawn by
+`tools/art/redesign/fine.py` and the `fine_` files beside it: ten mouths, the basic eyes, nine legs, all 24 bodies of the home
+planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, tail blade, tail fan and holding paw.
 
 - **Finer**: `"primordia:grain": 1.5` in a part's `geo.json` says its numbers count the sheet's pixels, at one and a half to a pixel of
   the body. `GeoModel.Cube.size` is the size in the world and `px` the size on the sheet. A part without it is drawn as ever.
@@ -122,6 +122,9 @@ five home bodies (`kit_home_stalker`, `_newt`, `_glypto`, `_critter`, `_tallneck
 - **Shadows** of reds, oranges and browns go to a deeper brown, not to wine (`Ramp`).
 - **Wild species** have their muzzle, legs and tail end sized to their body (`WildDesigns.fitted`), which changes no stat. Creatures
   that are already in a world keep the shape they were made with.
+- **Head pieces** (horns, frills, crests) stand on the skull: `CreatureLook.onHide` passes over hair painted on flat planes.
+- **What Sky turned down** (27 Dec 2026): sticks and bars that run out past a fan, thin fingers, stacked slabs at an ankle, a sail with a
+  comb for an edge, and a crest that lies flat and is the same colour as the fur. A frill stands up and is paler than the body.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
 ## Standing on the ground

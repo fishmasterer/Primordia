@@ -9,12 +9,20 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.work.Building;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.AbstractBannerBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -40,11 +48,15 @@ final class CampSigns {
         int turns = RivalCampBuilder.turns(r);
         BlockPos fire = RivalLife.fire(r).below(CampPlan.TOTEM[1]); // the plan counts from the ground under it
 
+        RivalTotemBlock.carve(level, r); // one saved before the heads gets its own
+        BlockPos hearth = fire.above();
+        if (level.isLoaded(hearth)) CampLand.burn(level, hearth, CampLand.dark(level));
+
         String colour = mood == RivalRules.Mood.FRIENDLY ? CityKit.nearestColour(TribeView.colour(tribe.get())) : CampPlan.colour(r.index());
         BlockPos flag = at(fire, CampPlan.turned(CampPlan.GUEST_FLAG, turns));
         // Only a flag that hangs there is changed: one that was taken down stays down.
         if (level.isLoaded(flag) && level.getBlockState(flag).getBlock() instanceof AbstractBannerBlock)
-            put(level, flag, CampPlan.turn("minecraft:" + colour + "_wall_banner[facing=south]", turns));
+            fly(level, flag, CampPlan.turn("minecraft:" + colour + "_wall_banner[facing=south]", turns), mood == RivalRules.Mood.FRIENDLY ? tribe.get() : null);
 
         BlockPos middle = at(fire, CampPlan.turned(CampPlan.GAP.get(1), turns));
         boolean shut = mood == RivalRules.Mood.HOSTILE && !fighting(r, people) && level.getEntitiesOfClass(CreatureEntity.class,
@@ -59,12 +71,28 @@ final class CampSigns {
         }
     }
 
+    /** Hangs the flag: the camp's own plain, a guest's with its second colour as a mark, as its own huts fly it. */
+    private static void fly(ServerLevel level, BlockPos at, String banner, @Nullable Tribe guest) {
+        put(level, at, banner);
+        if (!(level.getBlockEntity(at) instanceof BannerBlockEntity flag)) return;
+        BannerPatternLayers marks = BannerPatternLayers.EMPTY;
+        if (guest != null) marks = new BannerPatternLayers.Builder().add(level.registryAccess().registryOrThrow(Registries.BANNER_PATTERN).getHolderOrThrow(BannerPatterns.CIRCLE_MIDDLE),
+                DyeColor.byName(CityKit.nearestColour(TribeView.accent(guest)), DyeColor.WHITE)).build();
+        if (flag.getPatterns().equals(marks)) return;
+        ItemStack cloth = new ItemStack(level.getBlockState(at).getBlock());
+        cloth.set(DataComponents.BANNER_PATTERNS, marks);
+        flag.applyComponentsFromItemStack(cloth);
+        flag.setChanged();
+        level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), Block.UPDATE_CLIENTS);
+    }
+
     private static boolean fighting(RivalTribe r, List<CreatureEntity> people) {
         return r.raid().guardsDefeated() > 0 || people.stream().anyMatch(c -> c.getTarget() != null);
     }
 
     private static BlockPos at(BlockPos fire, CampPlan.Pos p) { return fire.offset(p.x(), p.y(), p.z()); }
 
+    /** Puts this there unless there is one already. */
     private static void put(ServerLevel level, BlockPos at, String block) {
         Optional<BlockState> s = Building.stateOf(block);
         if (s.isPresent() && !level.getBlockState(at).is(s.get().getBlock())) level.setBlock(at, s.get(), Block.UPDATE_CLIENTS);
