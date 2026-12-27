@@ -236,8 +236,7 @@ public class CreaturesScreen extends Screen {
         NestFrame.camp = view.shell().camp();
         pages.clear();
         if (NestFrame.town()) {
-            int wide = Math.min(width - 12, 392);
-            for (var b : TownTabs.buttons(font, 6, 4 - TownTabs.ROW_Y, wide, dev.primordia.neoforge.civ.HallDoors.CREATURES, k -> false)) addRenderableWidget(b);
+            pages.add(addRenderableWidget(FinePress.word("\u2039 " + Tidepool.tr("town.back"), () -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.OVERVIEW))));
         } else {
             for (int t : NestFrame.tabs()) {
                 boolean here = t == NestFrame.TAB_CREATURES;
@@ -261,7 +260,7 @@ public class CreaturesScreen extends Screen {
 
     /** Where what is about the picked creature begins, under the row of the Nest's other pages. */
     private double top() {
-        return NestFrame.town() ? Fine.from(4 + TownTabs.PAGE_Y - TownTabs.ROW_Y + TownTabs.PAGE_H) + 8 : 24;
+        return 24;
     }
 
     /** Puts the words where they go: what can be done depends on the creature that is picked. */

@@ -239,7 +239,7 @@ public final class FoundationSystemsTests {
         var body = List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM);
         var ravager = ApexMoves.moves(Signature.CHARGES, body);
         check("the Ravager ploughs, whirls and kicks up dust instead of stomping", ravager.containsAll(List.of(Kind.FURROW, Kind.WHIRL, Kind.DUST_KICK, Kind.GORE_SWEEP, Kind.TAIL_SLAM))
-                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s != Signature.CHARGES && s != Signature.AMBUSH && s != Signature.WHITEOUT && s != Signature.DEATH_GLIDE).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
+                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s == Signature.HEAVIEST).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
         var arms = List.of(Kind.SNAP, Kind.POUNCE, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE, Kind.QUILL_FAN, Kind.TAIL_SLAM);
         var stalker = ApexMoves.moves(Signature.AMBUSH, arms);
         var colossus = ApexMoves.moves(Signature.WHITEOUT, arms);
@@ -263,6 +263,42 @@ public final class FoundationSystemsTests {
         check("shot at, it shrouds itself, and then sends hands", BossMoves.answer(ribwalker, 15, k -> true) == Kind.SHROUD && BossMoves.answer(ribwalker, 15, k -> k != Kind.SHROUD && k != Kind.QUILL_FAN) == Kind.GRASP);
         check("the reap cuts at its tip and passes over anyone close", MoveRules.hits(Kind.REAP, 0, 0, 3.5, 0, 0.8, 0.3, true) && !MoveRules.hits(Kind.REAP, 0, 0, 1.6, 0, 0.8, 0.3, true));
         check("walking on leaves a hand behind", ApexMoves.HAND_RISES_TICKS * 0.215 > ApexMoves.GRASP_RADIUS + 0.3);
+        // The four of the planets that walk or swim.
+        var warden = ApexMoves.moves(Signature.LIGHTS_OUT, arms);
+        var undertow = ApexMoves.moves(Signature.PULL_BITE, List.of(Kind.SNAP, Kind.CHARGE));
+        var cinder = ApexMoves.moves(Signature.ERUPTION, List.of(Kind.SNAP, Kind.CRUNCH));
+        var rime = ApexMoves.moves(Signature.HERD_MEMORY, List.of(Kind.SNAP, Kind.STOMP, Kind.GORE_SWEEP, Kind.ROAR));
+        check("each planet's apex has three attacks of its own", warden.containsAll(List.of(Kind.STILTS, Kind.LANTERN, Kind.DUST_STEP)) && undertow.equals(List.of(Kind.DEATH_ROLL, Kind.TAIL_WAVE, Kind.SNAP, Kind.CHARGE))
+                && cinder.equals(List.of(Kind.SHELL_DROP, Kind.LAVA_TRAIL, Kind.EMBERS, Kind.SNAP, Kind.CRUNCH)) && rime.equals(List.of(Kind.HEAVY_STOMP, Kind.PLOUGH, Kind.BLAST, Kind.SNAP)));
+        check("of those only Undertow charges, and that is its surge", ApexMoves.charges(Signature.PULL_BITE) && !ApexMoves.charges(Signature.LIGHTS_OUT) && !ApexMoves.charges(Signature.ERUPTION) && !ApexMoves.charges(Signature.HERD_MEMORY));
+        check("each has something for a target ten blocks off", BossMoves.next(fight(warden, -1, 1, false, false, 10, null), k -> true).move() == Kind.DUST_STEP && BossMoves.next(fight(undertow, -1, 1, false, false, 10, null), k -> true).move() == Kind.CHARGE
+                && BossMoves.next(fight(cinder, -1, 1, false, false, 10, null), k -> true).move() == Kind.EMBERS && BossMoves.next(fight(rime, -1, 1, false, false, 9, null), k -> true).move() == Kind.PLOUGH);
+        check("each clears a crowd in its own way", BossMoves.next(fight(cinder, -1, 3, true, false, 2, null), k -> true).move() == Kind.SHELL_DROP && BossMoves.next(fight(rime, -1, 3, true, false, 2, null), k -> true).move() == Kind.HEAVY_STOMP
+                && BossMoves.next(fight(undertow, -1, 3, true, false, 2, null), k -> true).move() == Kind.TAIL_WAVE);
+        double walk = 0.215;
+        check("a walk clears a lit spot, a rock and the step", ApexMoves.STILT_LIT_TICKS * walk > ApexMoves.STILT_RADIUS + 0.3 && ApexMoves.EMBER_FALLS_TICKS * walk > ApexMoves.EMBER_RADIUS + 0.3
+                && ApexMoves.STEP_TICKS * walk > MoveRules.shape(Kind.DUST_STEP).reach() + 1);
+        check("the next leg is chosen after the last has landed", ApexMoves.STILT_LIT_TICKS < ApexMoves.STILT_GAP_TICKS);
+        check("the dark lasts through both rounds of legs", ApexMoves.DARK_TICKS >= 2 * (MoveRules.duration(Kind.STILTS, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true) + ApexMoves.lasts(Kind.STILTS)));
+        boolean gaps = true;
+        for (int i = 1; i < 3; i++) gaps &= ApexMoves.ERUPT_RINGS[i] - ApexMoves.ERUPT_RINGS[i - 1] - 2 * ApexMoves.ERUPT_HALF_WIDTH >= 1.6 && ApexMoves.HERD_LANES[i] - ApexMoves.HERD_LANES[i - 1] - 2 * ApexMoves.HERD_HALF_WIDTH >= 1.6;
+        check("there is room for a player between two rings of fire and between two lanes", gaps);
+        check("its rings can't be jumped but the heavy stomp can, early", !dev.primordia.core.companion.EvadeRules.hopClears(Kind.ERUPT) && dev.primordia.core.companion.EvadeRules.hopClears(Kind.HEAVY_STOMP) && dev.primordia.core.companion.EvadeRules.hopClears(Kind.SHELL_DROP));
+        // The last three of the planets.
+        var gloam = ApexMoves.moves(Signature.FALSE_LIGHTS, List.of(Kind.SNAP));
+        var highwing = ApexMoves.moves(Signature.STORMCIRCLE, List.of(Kind.SNAP, Kind.CHARGE));
+        var keeper = ApexMoves.moves(Signature.REFORGED, List.of(Kind.SNAP, Kind.CRUNCH, Kind.STOMP, Kind.DOUBLE_SWIPE));
+        check("Gloamjaw, Highwing and the Keeper have attacks of their own too", gloam.equals(List.of(Kind.HOOD, Kind.SPORES, Kind.LURE, Kind.SNAP)) && highwing.equals(List.of(Kind.FEATHERS, Kind.GALE, Kind.SNAP, Kind.CHARGE))
+                && keeper.equals(List.of(Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.SNAP)) && ApexMoves.charges(Signature.STORMCIRCLE) && !ApexMoves.charges(Signature.FALSE_LIGHTS) && !ApexMoves.charges(Signature.REFORGED));
+        check("the Keeper ends with a move each of three others", Signature.REFORGED.moves(keeper).stream().skip(1).noneMatch(keeper::contains) && cinder.contains(Kind.EMBERS) && warden.contains(Kind.STILTS) && rime.contains(Kind.HEAVY_STOMP));
+        check("from ten blocks off they lure, dive and send fire", BossMoves.next(fight(gloam, -1, 1, false, false, 10, null), k -> true).move() == Kind.LURE && BossMoves.next(fight(highwing, -1, 1, false, false, 10, null), k -> true).move() == Kind.CHARGE
+                && BossMoves.next(fight(keeper, -1, 1, false, false, 10, null), k -> true).move() == Kind.FORGE_LINE);
+        check("a crowd is blown away, or steamed", BossMoves.next(fight(highwing, -1, 3, true, false, 2, null), k -> true).move() == Kind.GALE && BossMoves.next(fight(keeper, -1, 3, true, false, 2, null), k -> true).move() == Kind.QUENCH);
+        check("someone shooting gets caps or fire back", BossMoves.answer(gloam, 13, k -> true) == Kind.SPORES && BossMoves.answer(keeper, 12, k -> true) == Kind.FORGE_LINE && BossMoves.answer(keeper, 16, k -> true) == Kind.CHARGE);
+        check("a step aside clears the hood's strike and not its reach", MoveRules.hits(Kind.HOOD, 0, 0, 5.5, 0, 0.8, 0.3, true) && !MoveRules.hits(Kind.HOOD, 0, 1.7, 3, 0, 0.8, 0.3, true));
+        check("the caps leave a way out", ApexMoves.CAP_ARMS_TICKS * walk > ApexMoves.CAP_TREAD + 0.6 && ApexMoves.CAP_SCATTER * 0.6 * 2 * Math.sin(Math.PI / (ApexMoves.CAPS - 1)) > 2 * ApexMoves.CAP_TREAD + 0.6);
+        check("no two blows, gusts or cuts come while the last still protects", Math.min(ApexMoves.LAST_BEAT_TICKS, Math.min(ApexMoves.GUST_GAP_TICKS, ApexMoves.FEATHER_STICKS_TICKS)) > 10 && ApexMoves.LAST_BEAT_TICKS > MoveRules.AIM_LOCK_HEAVY);
+        check("the bend shows in time to walk off it", ApexMoves.CRACK_SHOWS / ApexMoves.CRACK_SPEED * walk > ApexMoves.CRACK_HALF_WIDTH + 0.3);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

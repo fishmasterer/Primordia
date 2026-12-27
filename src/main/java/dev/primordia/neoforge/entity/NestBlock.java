@@ -300,7 +300,8 @@ public class NestBlock extends BaseEntityBlock {
         if (sp.distanceToSqr(pos.getCenter()) > 8 * 8 && !dev.primordia.neoforge.civ.HallDoors.covers(sp, pos)) return;
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
         // Going from Stores to another tab: that one is a container, and is closed first.
-        if (sp.containerMenu instanceof dev.primordia.neoforge.nest.NestStoresMenu) sp.closeContainer();
+        if (sp.containerMenu instanceof dev.primordia.neoforge.nest.NestStoresMenu
+                || sp.containerMenu != sp.inventoryMenu && sp.containerMenu.getClass() == net.minecraft.world.inventory.ChestMenu.class) sp.closeContainer();
         switch (action) {
             case dev.primordia.neoforge.network.NestActionPayload.EVOLVE -> Primordia.openSelfEditor(sp);
             case dev.primordia.neoforge.network.NestActionPayload.CALL_OUT -> {

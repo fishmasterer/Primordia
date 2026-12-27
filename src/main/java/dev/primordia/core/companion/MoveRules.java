@@ -178,7 +178,55 @@ public final class MoveRules {
         /** Ashen Ribwalker: hands of soul fire come up where you stand, one after another. Keep moving. */
         GRASP(Weight.HEAVY, Pose.REAR_UP),
         /** Ashen Ribwalker: wraps itself in its rags, and shots slide off for a while. Harms nobody. */
-        SHROUD(Weight.LIGHT, Pose.REAR_BACK);
+        SHROUD(Weight.LIGHT, Pose.REAR_BACK),
+        /** Stillwarden: three legs come down one after another, each on a spot it lights first. Keep moving, or brace. */
+        STILTS(Weight.HEAVY, Pose.REAR_UP),
+        /** Stillwarden: its lantern sweeps a line of burning light from one side to the other. Be behind it, or behind a stone. */
+        LANTERN(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Stillwarden: one long weightless step that ends in a ring of dust. Walk out from under it, or jump. */
+        DUST_STEP(Weight.HEAVY, Pose.CROUCH),
+        /** Stillwarden: its lantern goes out, and only flashes show where its legs land. Harms nobody. */
+        BLACKOUT(Weight.LIGHT, Pose.HEAD_LOW),
+        /** Undertow: its tail slaps up a wave that rolls out ahead. Stand on dry land, or jump it where there is no water. */
+        TAIL_WAVE(Weight.HEAVY, Pose.TAIL_HIGH),
+        /** Undertow: a bite that holds on and rolls until it is hurt enough to let go. */
+        DEATH_ROLL(Weight.HEAVY, Pose.REAR_BACK),
+        /** Cinderback: its vents cough up burning rocks. Each spot glows before one lands on it. */
+        EMBERS(Weight.HEAVY, Pose.REAR_UP),
+        /** Cinderback: walks a line that stays hot behind it for a while. Brace it, or step aside; don't cross. */
+        LAVA_TRAIL(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Cinderback: pulls in its legs and drops flat, and the ground jumps. So should you. */
+        SHELL_DROP(Weight.HEAVY, Pose.REAR_UP),
+        /** Cinderback: seals its vents, swells, and bursts in three rings of fire. Stand between two of them. */
+        ERUPT(Weight.SIGNATURE, Pose.CROUCH),
+        /** Old Rime: pushes a wall of snow ahead of it as it walks. Go round it, not back. */
+        PLOUGH(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Old Rime: freezing breath that slows whoever stands in it more and more. Get out of its cone. */
+        BLAST(Weight.HEAVY, Pose.REAR_BACK),
+        /** Old Rime: a stomp so heavy that nobody can jump once it has landed. Jump early. */
+        HEAVY_STOMP(Weight.HEAVY, Pose.REAR_UP),
+        /** Old Rime: trumpets, and three mammoths of ice run past it in lanes. Stand between two of them. */
+        HERD(Weight.SIGNATURE, Pose.REAR_UP),
+        /** Gloamjaw ({@link ApexMoves}): its light draws in whoever looks at it, and then it bites. Look away. */
+        LURE(Weight.HEAVY, Pose.REAR_UP),
+        /** Gloamjaw: spits glowing caps that lie about and burst under whoever treads on them. */
+        SPORES(Weight.HEAVY, Pose.REAR_BACK),
+        /** Gloamjaw: its hood opens, and it strikes far ahead in a narrow line. One step aside is enough. */
+        HOOD(Weight.HEAVY, Pose.REAR_BACK),
+        /** Gloamjaw: gone, and three lights hang round you. The one that sways is on its head: hit that. Harms nobody. */
+        FALSE_LIGHTS(Weight.LIGHT, Pose.HEAD_LOW),
+        /** Highwing: three beats of its wings, each a gust that throws you back. Brace, or stand behind an arch. */
+        GALE(Weight.HEAVY, Pose.REAR_UP),
+        /** Highwing: a fan of feathers that stick in the ground, and then fly back to it. Dodge them twice. */
+        FEATHERS(Weight.HEAVY, Pose.REAR_BACK),
+        /** The Keeper: three hammer blows to a steady beat. Back off, or parry one to end it. */
+        HAMMERS(Weight.HEAVY, Pose.REAR_UP),
+        /** The Keeper: fire runs along a crack in the floor, and the crack bends once, towards you. */
+        FORGE_LINE(Weight.HEAVY, Pose.REAR_UP),
+        /** The Keeper: plunges its hot hammers into the ground, and steam hides everything for a while. */
+        QUENCH(Weight.HEAVY, Pose.HEAD_LOW),
+        /** The Keeper: beats its hammers white hot, to fight as three other apexes do. Harms nobody. */
+        REFORGE(Weight.LIGHT, Pose.REAR_UP);
 
         public final Weight weight;
         public final Pose pose;
@@ -261,7 +309,28 @@ public final class MoveRules {
             case REAP -> new Shape(Area.CONE, 200, 4.0, 1.7, 1.0, 0.1, true, false);
             case GRASP -> new Shape(Area.CONE, SNAP_CONE, ApexMoves.GRASP_RADIUS, 0.8, 0.2, 0.3, true, false);
             case SHROUD -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
-            case FADE, WHITEOUT -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
+            case STILTS -> new Shape(Area.CONE, 360, ApexMoves.STILT_RANGE, 0.7, 0.3, 0, false); // each of three
+            case LANTERN -> new Shape(Area.CONE, ApexMoves.BEAM_SWEEP, ApexMoves.BEAM_REACH, 0.9, 0.2, 0, true, false);
+            case DUST_STEP -> new Shape(Area.RING, 360, 3.0, 1.2, 0.8, 0.3, true, false);
+            case TAIL_WAVE -> new Shape(Area.CONE, 140, ApexMoves.WAVE_REACH, 1.1, 1.5, 0.3, true, false);
+            case DEATH_ROLL -> new Shape(Area.CONE, 80, 1.5, 0.5, 0, 0, true, false);
+            case EMBERS -> new Shape(Area.CONE, SNAP_CONE, ApexMoves.EMBER_RADIUS, 0.8, 0.4, 0.15, true, false);
+            case LAVA_TRAIL -> new Shape(Area.CONE, 100, 0.8, 0.9, 1.0, 0.1, false);
+            case SHELL_DROP -> new Shape(Area.RING, 360, 4.0, 1.4, 1.0, 0.35, true, false);
+            case ERUPT -> new Shape(Area.RING, 360, ApexMoves.ERUPT_RINGS[ApexMoves.ERUPT_RINGS.length - 1], 1.4, 0.4, 0.35, true, false);
+            case PLOUGH -> new Shape(Area.CONE, 120, 1.6, 0.9, 0, 0, true, false);
+            case BLAST -> new Shape(Area.CONE, 60, 7.0, 0.25, 0, 0, true, false); // three times to whoever stands in it all along
+            case HEAVY_STOMP -> new Shape(Area.RING, 360, ApexMoves.HEAVY_REACH, 1.5, 0.8, 0.3, true, false);
+            case HERD -> new Shape(Area.LINE, 0, ApexMoves.HERD_REACH, 1.3, 1.6, 0.3, true, false);
+            case LURE -> new Shape(Area.CONE, 90, 1.6, 1.2, 0.4, 0, false);
+            case SPORES -> new Shape(Area.CONE, SNAP_CONE, ApexMoves.CAP_RADIUS, 0.7, 0.4, 0.2, true, false);
+            case HOOD -> new Shape(Area.CONE, 24, ApexMoves.HOOD_REACH, 1.6, 0.8, 0.1, true);
+            case GALE -> new Shape(Area.CONE, 110, ApexMoves.GALE_REACH, 0.3, 0, 0, false); // each of three
+            case FEATHERS -> new Shape(Area.CONE, ApexMoves.FEATHER_FAN, ApexMoves.FEATHER_REACH, 0.7, 0.2, 0, false); // out, and back
+            case HAMMERS -> new Shape(Area.CONE, 90, 2.0, 0.7, 0.3, 0, false); // each of three
+            case FORGE_LINE -> new Shape(Area.LINE, 0, ApexMoves.CRACK_REACH, 1.2, 0.4, 0.35, true, false);
+            case QUENCH -> new Shape(Area.RING, 360, 3.0, 1.0, 1.2, 0.2, false);
+            case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -273,7 +342,9 @@ public final class MoveRules {
     /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
     public static boolean wide(Kind k) {
         return switch (k) {
-            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP -> true;
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP,
+                    STILTS, LANTERN, DUST_STEP, TAIL_WAVE, EMBERS, LAVA_TRAIL, SHELL_DROP, ERUPT, PLOUGH, BLAST, HEAVY_STOMP, HERD,
+                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH -> true;
             default -> false;
         };
     }
@@ -333,7 +404,9 @@ public final class MoveRules {
 
     /** Part moves made from melee range (the charge is made from further off). */
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
-            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP);
+            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP,
+            Kind.STILTS, Kind.LANTERN, Kind.TAIL_WAVE, Kind.DEATH_ROLL, Kind.LAVA_TRAIL, Kind.SHELL_DROP, Kind.PLOUGH, Kind.BLAST, Kind.HEAVY_STOMP,
+            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

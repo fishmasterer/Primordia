@@ -1,0 +1,341 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.primordia.core.civ.hero.HeroPerk;
+import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.neoforge.client.ui.FocusCard;
+import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.network.HeroActionPayload;
+import dev.primordia.neoforge.network.HeroActionPayload.Action;
+import dev.primordia.neoforge.network.HeroPayload;
+import dev.primordia.neoforge.network.HeroPayload.About;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.opengl.GL11;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * One hero (docs/heroes.md): a single panel over the screen it was opened from, with who they are, what they do and wear, and
+ * their six skills. A skill that offers a talent is gold, and clicking it asks which of the two. The same panel shows somebody who
+ * could become a hero, with the button that makes them one.
+ */
+public final class HeroScreen extends Screen {
+    private static final Theme T = Theme.CIV;
+    private static final int W = 304, H = 192, SKILL = 20;
+
+    private HeroPayload view;
+    /** What it was opened over, and goes back to. */
+    @Nullable private final Screen under;
+    /** The skill whose talents are to be chosen from now, and at which level. */
+    @Nullable private HeroSkill choosing;
+    private int choosingAt;
+    private boolean sure, changed;
+    private final List<Hover> hovers = new ArrayList<>();
+
+    private record Hover(Tidepool.Rect at, Supplier<List<String>> lines) {}
+
+    private HeroScreen(HeroPayload view, @Nullable Screen under) {
+        super(Component.literal(view.name()));
+        this.view = view;
+        this.under = under;
+    }
+
+    // ---- opening it --------------------------------------------------------------------------------------------------
+
+    /** Asks the server for the page of a hero, a companion or one of the player's kin. */
+    static void ask(UUID id) {
+        send(Action.ASK, id, "");
+    }
+
+    static void askPlayhouse() {
+        send(Action.PLAYHOUSE, HeroActionPayload.NOBODY, "");
+    }
+
+    private static void send(Action a, UUID id, String perk) {
+        PacketDistributor.sendToServer(new HeroActionPayload(a, id, perk));
+    }
+
+    static void got(HeroPayload msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof HeroScreen s) {
+            s.view = msg;
+            s.choosing = null;
+            s.sure = false;
+            s.rebuildWidgets();
+        } else mc.setScreen(new HeroScreen(msg, mc.screen));
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(under);
+        if (changed && under instanceof PartyScreen) PartyScreen.ask();
+        if (changed && under instanceof RecruitsScreen) RecruitsScreen.again();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void resize(Minecraft mc, int w, int h) {
+        if (under != null) under.resize(mc, w, h);
+        super.resize(mc, w, h);
+    }
+
+    // ---- where things are --------------------------------------------------------------------------------------------
+
+    private Tidepool.Rect frame() {
+        return Tidepool.frame(width, height, W, H);
+    }
+
+    private Tidepool.Rect who() {
+        Tidepool.Rect f = frame();
+        return new Tidepool.Rect(f.x() + 9, f.y() + 24, 104, f.h() - 24 - 34);
+    }
+
+    private Tidepool.Rect skill(int i) {
+        Tidepool.Rect f = frame(), l = who();
+        return new Tidepool.Rect(l.right() + 6, l.y() + 13 + i * SKILL, f.right() - 9 - l.right() - 6, SKILL - 2);
+    }
+
+    private Tidepool.Rect popup() {
+        Tidepool.Rect f = frame();
+        return new Tidepool.Rect(f.cx() - 134, f.y() + f.h() / 2 - 52, 268, 104);
+    }
+
+    private Tidepool.Rect talent(int i) {
+        Tidepool.Rect p = popup();
+        return new Tidepool.Rect(p.x() + 8 + i * 128, p.y() + 22, 124, 52);
+    }
+
+    // ---- widgets -----------------------------------------------------------------------------------------------------
+
+    private int level(HeroSkill s) {
+        return HeroRules.level(view.points().get(s.ordinal()));
+    }
+
+    @Nullable
+    private HeroPerk had(HeroSkill s, int at) {
+        return HeroPerk.pair(s, at).stream().filter(p -> view.perks().contains(p.id())).findFirst().orElse(null);
+    }
+
+    /** The lowest level at which a skill offers a talent that isn't chosen yet, or 0. */
+    private int open(HeroSkill s) {
+        if (view.about() != About.HERO) return 0;
+        return HeroRules.CHOICES.stream().filter(at -> level(s) >= at && had(s, at) == null).findFirst().orElse(0);
+    }
+
+    @Override
+    protected void init() {
+        this.font = Tidepool.font();
+        if (choosing != null) {
+            List<HeroPerk> two = HeroPerk.pair(choosing, choosingAt);
+            for (int i = 0; i < two.size(); i++) {
+                HeroPerk k = two.get(i);
+                addRenderableWidget(new FocusCard(talent(i), Component.literal(name(k)), () -> decide(Action.PERK, k.id())));
+            }
+            Tidepool.Rect p = popup();
+            addRenderableWidget(TidepoolButton.of(tr("later"), b -> {
+                choosing = null;
+                rebuildWidgets();
+            }, p.cx() - 30, p.bottom() - 24, 60, 18).theme(T));
+            return;
+        }
+        for (HeroSkill s : HeroSkill.values()) if (open(s) > 0) addRenderableWidget(new FocusCard(skill(s.ordinal()), Component.literal(name(s)), () -> {
+            choosing = s;
+            choosingAt = open(s);
+            rebuildWidgets();
+        }));
+        Tidepool.Rect f = frame();
+        int y = f.bottom() - 27;
+        addRenderableWidget(TidepoolButton.of(tr("back"), b -> onClose(), f.right() - 9 - 54, y, 54, 18).theme(T));
+        if (view.about() == About.HERO) {
+            addRenderableWidget(TidepoolButton.of(tr(sure ? "dismiss.sure" : "dismiss"), b -> {
+                if (sure) {
+                    decide(Action.DISMISS, "");
+                    return;
+                }
+                sure = true;
+                rebuildWidgets();
+            }, f.x() + 9, y, 104, 18).theme(T));
+        } else {
+            var b = addRenderableWidget(TidepoolButton.of(tr(key(view.about())), z -> decide(Action.valueOf(view.about().name()), ""), f.right() - 9 - 54 - 4 - 104, y, 104, 18).theme(T)).primary();
+            b.active = view.why().isEmpty();
+        }
+    }
+
+    private void decide(Action a, String perk) {
+        changed = true;
+        send(a, view.id(), perk);
+    }
+
+    private static Component tr(String key) {
+        return Component.translatable("primordia.ui.hero." + key);
+    }
+
+    private static String key(Enum<?> e) {
+        return e.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static String name(HeroSkill s) {
+        return Tidepool.tr("hero.skill." + s.id());
+    }
+
+    private static String name(HeroPerk p) {
+        return Tidepool.tr("hero.talent." + p.id());
+    }
+
+    private static String does(HeroPerk p) {
+        return Tidepool.tr("hero.talent." + p.id() + ".does");
+    }
+
+    // ---- drawing -----------------------------------------------------------------------------------------------------
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float partialTick) {
+        if (under != null) {
+            under.render(g, -1, -1, partialTick);
+            above(g);
+        }
+        Tidepool.scrim(g, width, height);
+    }
+
+    /** What is drawn from now on lies over what was, the bodies in it too. */
+    private static void above(GuiGraphics g) {
+        g.flush();
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        renderBackground(g, mx, my, partialTick);
+        hovers.clear();
+        boolean picks = choosing != null;
+        Tidepool.Rect f = frame();
+        T.panel(g, f);
+        T.titlePlate(g, font, Tidepool.fitTitle(font, view.name(), f.w() - 60), f.cx(), f.y() + 4);
+        who(g);
+        Tidepool.Rect first = skill(0);
+        T.heading(g, font, Tidepool.tr("hero.skills"), first.x(), first.y() - 13, first.w());
+        for (HeroSkill s : HeroSkill.values()) skill(g, s, !picks && skill(s.ordinal()).contains(mx, my) || focused(s));
+        if (!view.why().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("hero.stop." + view.why()), f.x() + 9, f.bottom() - 31, f.w() - 18 - 54 - 4 - 104 - 6, PartyKit.BAD);
+        if (picks) {
+            above(g);
+            Tidepool.scrim(g, width, height);
+            choose(g, mx, my);
+        }
+        for (Renderable r : renderables) r.render(g, mx, my, partialTick);
+        if (!picks) for (Hover h : hovers) if (h.at().contains(mx, my)) T.tooltip(g, font, h.lines().get().stream().filter(s -> !s.isEmpty()).toList(), mx, my, width, height);
+    }
+
+    private boolean focused(HeroSkill s) {
+        return choosing == null && getFocused() instanceof FocusCard c && c.getY() == skill(s.ordinal()).y();
+    }
+
+    /** Their face, what they are, what they do, what they are paid, and what they wear. */
+    private void who(GuiGraphics g) {
+        Tidepool.Rect r = who();
+        g.fill(r.x(), r.y(), r.right(), r.bottom(), PartyKit.BRASS);
+        g.fill(r.x() + 1, r.y() + 1, r.right() - 1, r.bottom() - 1, PartyKit.NAVY);
+        Tidepool.Rect face = new Tidepool.Rect(r.x() + 4, r.y() + 4, r.w() - 8, 58);
+        g.fill(face.x(), face.y(), face.right(), face.bottom(), PartyKit.CREAM);
+        if (view.body().isPresent()) TroopLooks.portrait(g, view.body().get(), null, view.colour(), face.x(), face.y(), face.w(), face.h());
+        int y = face.bottom() + 5, x = r.x() + 5, w = r.w() - 10;
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr(view.kin() ? "hero.kin" : "hero.companion"), w), x, y, 0xFFFFE7A3, false);
+        String task = Tidepool.tr("hero.task." + view.task(), view.hours());
+        g.drawString(font, Tidepool.fit(font, task, w), x, y + 11, 0xFFD5DDEA, false);
+        hovers.add(new Hover(new Tidepool.Rect(r.x(), face.bottom(), r.w(), 27), () -> List.of(task, Tidepool.tr("hero.task." + view.task() + ".more"))));
+        int ox = r.x() + (r.w() - 4 * 20 + 2) / 2, oy = r.bottom() - 22;
+        for (int i = 0; i < view.outfit().size(); i++) {
+            ItemStack s = view.outfit().get(i);
+            Tidepool.Rect slot = new Tidepool.Rect(ox + i * 20, oy, 18, 18);
+            g.fill(slot.x(), slot.y(), slot.right(), slot.bottom(), 0xFF1D3355);
+            if (!s.isEmpty()) g.renderItem(s, slot.x() + 1, slot.y() + 1);
+            hovers.add(new Hover(slot, () -> List.of(s.isEmpty() ? Tidepool.tr("hero.outfit.none") : s.getHoverName().getString(), s.isEmpty() ? Tidepool.tr("hero.outfit.how") : "")));
+        }
+        if (view.pay() > 0) {
+            String pay = Tidepool.tr(view.price() > 0 ? "hero.price" : "hero.pay", Tidepool.number(view.price() > 0 ? view.price() : view.pay()));
+            g.drawString(font, Tidepool.fit(font, pay, w), x, y + 22, 0xFFD5DDEA, false);
+            hovers.add(new Hover(new Tidepool.Rect(r.x(), y + 21, r.w(), 10), () -> List.of(pay, Tidepool.tr("hero.pay.more", Tidepool.number(view.pay()), HeroRules.PATIENCE))));
+        }
+    }
+
+    private void skill(GuiGraphics g, HeroSkill s, boolean lit) {
+        Tidepool.Rect r = skill(s.ordinal());
+        int level = level(s), points = view.points().get(s.ordinal()), open = open(s);
+        if (lit && open > 0) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
+        else T.card(g, r.x(), r.y(), r.w(), r.h());
+        if (open > 0) g.fill(r.x() + 2, r.y() + 2, r.right() - 2, r.bottom() - 2, lit ? 0xFFFFDF8E : PartyKit.BRASS);
+        g.drawString(font, Tidepool.fit(font, name(s), 62), r.x() + 5, r.y() + 5, T.cardHead(), false);
+        Tidepool.right(g, font, String.valueOf(level), r.x() + 86, r.y() + 5, T.text(), false);
+        int right = r.right() - 5;
+        if (open > 0) {
+            String say = Tidepool.tr("hero.choose");
+            Tidepool.right(g, font, say, right, r.y() + 5, T.cardHead(), false);
+            right -= font.width(say) + 5;
+        } else for (int i = HeroRules.CHOICES.size() - 1; i >= 0; i--) {
+            PartyKit.pip(g, right - 2, r.y() + 9, had(s, HeroRules.CHOICES.get(i)) != null ? PartyKit.BRASS : 0xFFCBB98F);
+            right -= 7;
+        }
+        if (right - r.x() - 94 > 8) T.bar(g, r.x() + 91, r.y() + 6, right - r.x() - 94, HeroRules.progress(points), PartyKit.ADDED);
+        hovers.add(new Hover(r, () -> about(s, level, points)));
+    }
+
+    private List<String> about(HeroSkill s, int level, int points) {
+        List<String> out = new ArrayList<>(List.of(name(s) + " " + level, Tidepool.tr("hero.skill." + s.id() + ".grows"), Tidepool.tr("hero.skill." + s.id() + ".gives", amount(s, level))));
+        if (level < HeroRules.TOP) out.add("\u00a77" + Tidepool.tr("hero.next", Tidepool.number(points), Tidepool.number(HeroRules.pointsFor(level + 1))));
+        for (int at : HeroRules.CHOICES) {
+            HeroPerk k = had(s, at);
+            out.add(k != null ? "\u00a7a" + name(k) + ": " + does(k) : "\u00a77" + Tidepool.tr("hero.talent.at", at));
+        }
+        return out;
+    }
+
+    /** What a skill gives now, as the player reads it: a count, or hundredths. */
+    private static String amount(HeroSkill s, int level) {
+        double n = s.atTop * level / HeroRules.TOP;
+        return s.atTop < 1 ? Math.round(n * 100) + "%" : s == HeroSkill.LEADING ? String.valueOf((int) n) : String.format(java.util.Locale.ROOT, "%.1f", n);
+    }
+
+    /** The pop-up: two talents, of which one can be had. */
+    private void choose(GuiGraphics g, int mx, int my) {
+        Tidepool.Rect p = popup();
+        T.panel(g, p);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("hero.pick", name(choosing), choosingAt), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
+        List<HeroPerk> two = HeroPerk.pair(choosing, choosingAt);
+        for (int i = 0; i < two.size(); i++) {
+            Tidepool.Rect r = talent(i);
+            int at = i;
+            boolean lit = r.contains(mx, my) || getFocused() instanceof FocusCard c && c.getX() == talent(at).x();
+            if (lit) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
+            else T.card(g, r.x(), r.y(), r.w(), r.h());
+            g.drawString(font, Tidepool.fit(font, name(two.get(i)), r.w() - 12), r.x() + 6, r.y() + 6, T.cardHead(), false);
+            NestFrame.wrapped(g, font, does(two.get(i)), r.x() + 6, r.y() + 18, r.w() - 12, T.text());
+        }
+    }
+
+    // ---- for pictures ------------------------------------------------------------------------------------------------
+
+    /** Opens it over what is open now, with this in it, and with the choice of a skill's talent if one is given. */
+    static void forShots(HeroPayload msg, @Nullable HeroSkill choose) {
+        Minecraft mc = Minecraft.getInstance();
+        HeroScreen s = new HeroScreen(msg, mc.screen instanceof HeroScreen h ? h.under : mc.screen);
+        s.choosing = choose;
+        s.choosingAt = choose == null ? 0 : s.open(choose);
+        mc.setScreen(s);
+    }
+}

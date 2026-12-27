@@ -38,6 +38,7 @@ public final class VehicleClient {
 
     public static void open(WorkshopPayloads.Open msg) {
         Minecraft mc = Minecraft.getInstance();
+        if (!msg.pad().blocked().isEmpty() && msg.pad().on().isEmpty()) PadPreview.show(msg.pos());
         if (mc.screen instanceof VehicleEditorScreen s && s.pos().equals(msg.pos())) s.refresh(msg);
         else if (msg.says().isEmpty()) mc.setScreen(new VehicleEditorScreen(msg));
     }

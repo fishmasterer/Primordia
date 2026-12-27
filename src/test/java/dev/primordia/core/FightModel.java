@@ -457,7 +457,12 @@ public final class FightModel {
             case "snowy" -> Signature.WHITEOUT;
             case "soul_sand" -> Signature.DEATH_GLIDE;
             case "selke" -> Signature.PULL_BITE;
-            case "loft" -> Signature.DIVE_RAKE;
+            case "loft" -> Signature.STORMCIRCLE;
+            case "verdance" -> Signature.FALSE_LIGHTS;
+            case "kiln" -> Signature.REFORGED;
+            case "hush" -> Signature.LIGHTS_OUT;
+            case "scald" -> Signature.ERUPTION;
+            case "brumal" -> Signature.HERD_MEMORY;
             default -> Signature.HEAVIEST;
         };
         return new Boss(design, Plan.APEX, hide, body.sides(), dev.primordia.core.companion.ApexMoves.moves(sign, dev.primordia.core.companion.ApexMoves.charges(sign) ? with(body.moves(), Kind.CHARGE) : body.moves()), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);

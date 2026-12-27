@@ -4,7 +4,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 
 /** Whether Iris draws with a shader pack now, asked through its public API without needing it installed. */
-final class ShaderPack {
+public final class ShaderPack {
     private ShaderPack() {}
 
     private static final MethodHandle ON = find("isShaderPackInUse"), SHADOW = find("isRenderingShadowPass");
@@ -18,7 +18,7 @@ final class ShaderPack {
         }
     }
 
-    static boolean on() { return ask(ON); }
+    public static boolean on() { return ask(ON); }
 
     /** Bodies are being drawn once more, as the sun sees them. */
     static boolean shadowPass() { return ask(SHADOW); }

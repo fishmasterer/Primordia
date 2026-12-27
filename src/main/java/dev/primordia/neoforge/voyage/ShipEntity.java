@@ -710,7 +710,7 @@ public class ShipEntity extends LivingEntity implements Decked {
             return InteractionResult.CONSUME;
         }
         if (player.isSecondaryUseActive()) {
-            if (sp.getUUID().equals(owner)) openBay(sp);
+            if (Hangars.mayHold(sp, this)) openBay(sp);
             else if (Hangars.openFor(sp, this)) return InteractionResult.CONSUME;
             else Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             return InteractionResult.CONSUME;
@@ -780,7 +780,7 @@ public class ShipEntity extends LivingEntity implements Decked {
 
             @Override
             public boolean stillValid(Player who) {
-                return isAlive() && (distanceToHull(who.position()) < 64 || Interiors.within(who, ShipEntity.this)) && itemSlots() == open;
+                return isAlive() && (distanceToHull(who.position()) < 64 || Interiors.within(who, ShipEntity.this)) && itemSlots() == open && who instanceof ServerPlayer sp && Hangars.mayHold(sp, ShipEntity.this);
             }
         }, Notify.text("voyage.ship.bay", design.name())));
     }

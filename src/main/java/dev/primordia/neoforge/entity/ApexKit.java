@@ -45,12 +45,26 @@ public final class ApexKit {
     private final StalkerMoves stalker;
     private final ColossusMoves colossus;
     private final RibwalkerMoves ribwalker;
+    private final StillwardenMoves stillwarden;
+    private final UndertowMoves undertow;
+    private final CinderbackMoves cinderback;
+    private final OldRimeMoves oldRime;
+    private final GloamjawMoves gloamjaw;
+    private final HighwingMoves highwing;
+    private final KeeperMoves keeper;
 
     ApexKit(CreatureEntity boss) {
         this.boss = boss;
         stalker = new StalkerMoves(boss);
         colossus = new ColossusMoves(boss);
         ribwalker = new RibwalkerMoves(boss);
+        stillwarden = new StillwardenMoves(boss);
+        undertow = new UndertowMoves(boss);
+        cinderback = new CinderbackMoves(boss);
+        oldRime = new OldRimeMoves(boss);
+        gloamjaw = new GloamjawMoves(boss);
+        highwing = new HighwingMoves(boss);
+        keeper = new KeeperMoves(boss);
     }
 
     /** Runs the strike of {@code k} if that is one of these. */
@@ -69,7 +83,10 @@ public final class ApexKit {
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.8f);
                 boss.combat().strikeDone();
             }
-            default -> { return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k); }
+            default -> {
+                return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k) || stillwarden.strikes(k) || undertow.strikes(k)
+                        || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k);
+            }
         }
         return true;
     }
@@ -86,6 +103,13 @@ public final class ApexKit {
         stalker.tick(level);
         colossus.tick(level);
         ribwalker.tick(level);
+        stillwarden.tick(level);
+        undertow.tick(level);
+        cinderback.tick(level);
+        oldRime.tick(level);
+        gloamjaw.tick(level);
+        highwing.tick(level);
+        keeper.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
     }
 
@@ -93,6 +117,8 @@ public final class ApexKit {
     void hurt(DamageSource source, float amount) {
         stalker.hurt(source);
         colossus.hurt(source, amount);
+        undertow.hurt(source, amount);
+        gloamjaw.hurt(source);
     }
 
     /** Whether shots slide off it. */

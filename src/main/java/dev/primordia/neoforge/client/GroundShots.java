@@ -53,6 +53,7 @@ final class GroundShots {
             new Scene("eyes", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 3, 9500, "clear", 2.4, 1.3, false),
             new Scene("eyes_night", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 3, 13500, "clear", 4.5, 1.2, false),
             new Scene("effects", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 4, 5000, "clear", 5.5, 3, false),
+            new Scene("worn", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 3, 8000, "clear", 12, 9, false),
             new Scene("crowd", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.SHORT_GRASS.defaultBlockState(), 40, 9500, "clear", 13, 6, false))
             .filter(s -> System.getenv("SHOT_ONLY") == null || List.of(System.getenv("SHOT_ONLY").split(",")).contains(s.name())).toList();
 
@@ -100,6 +101,8 @@ final class GroundShots {
                 server.overworld().sendParticles(each[i].type(), w.getX(), w.getY(i < 2 ? 0.6 : 1.3), w.getZ(), i == 0 ? 14 : i == 1 ? 1 : 3, 0.3, 0.2, 0.3, 0);
             }
         });
+        if (s.name.equals("worn") && t == 80) server.execute(() -> walkers.get(2).kill());
+        if (s.name.equals("worn") && t == 196) server.execute(() -> CivShotsWorld.view(server.getPlayerList().getPlayer(mc.player.getUUID()), x + 1, Y + 3.5, 7, x - 4, Y, 0));
         if (t == 199) server.execute(() -> server.tickRateManager().setFrozen(true));
         if (t == 206) {
             LOG.info("Shots: ground {} rich, {} microseconds a frame for {} bodies, {} frames a second", s.name, java.util.Arrays.toString(Grounding.cost()), walkers.size(), mc.getFps());
@@ -133,6 +136,11 @@ final class GroundShots {
             if (pool) level.setBlock(at, Blocks.WATER.defaultBlockState(), 2);
             if (pool) level.setBlock(at.below(), s.ground, 2);
             if (s.plants != null && random.nextInt(100) < 55) level.setBlock(at.above(step ? 2 : 1), s.plants, 2);
+        }
+        if (s.name.equals("worn")) {
+            for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) if (dx * dx + dz * dz < 26) level.setBlock(new BlockPos(x + 15 + dx, Y - 1, 8 + dz), Blocks.WATER.defaultBlockState(), 2);
+            for (int[] tree : new int[][]{{-3, 5}, {-14, 8}, {-20, 1}}) for (int y = 0; y < 5; y++) level.setBlock(new BlockPos(x + tree[0], Y + y, tree[1]), Blocks.OAK_LOG.defaultBlockState(), 2);
+            level.setBlock(new BlockPos(x - 11, Y, -1), dev.primordia.neoforge.wild.HerdNests.HERD_NEST.get().defaultBlockState(), 2);
         }
         var commands = level.getServer().getCommands();
         var source = level.getServer().createCommandSourceStack().withSuppressedOutput();

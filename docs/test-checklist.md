@@ -258,17 +258,19 @@ Two armies on a field of their own, with you in the middle.
 
 ### Vehicles
 
-Build a vehicle from parts and drive it.
+Build a vehicle from parts on the Workshop's pad and drive it.
 
 **Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
 
-- [ ] Place the Vehicle Workshop on your town's land and use it.
-  - **Should happen:** The builder opens with ready vehicles to start from.
+- [ ] Hold the Vehicle Workshop, then place it on your town's land and use it.
+  - **Should happen:** An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from.
+- [ ] Pick the Cart and press Try it. Get off after a while.
+  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen.
 - [ ] Pick the Cart, change one part and build it.
-  - **Should happen:** What it costs leaves your bags, and the cart stands by the Workshop.
-- [ ] Get in and drive it over a road, then over grass.
-  - **Should happen:** It steers well, and is faster on the road.
-- [ ] Get out, and use the Bone Whistle on it.
+  - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
+- [ ] Drive it 30 blocks over road and grass and get out. Then press it twice in the Workshop's list.
+  - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
+- [ ] Use the Bone Whistle on it.
   - **Should happen:** One of your town's guards climbs aboard.
 
 ### First flights
@@ -451,6 +453,23 @@ Fight three bouts at your Totem for a weapon that is on show.
 - [ ] Press Start this test again, press Enter and walk out of the ring of fire.
   - **Should happen:** You have lost, and a message says who won and when the next is.
 
+### Town sheet
+
+Five numbers for your town, why each moves, and work for idle builders.
+
+**Set it up:** A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.
+
+- [ ] Use the Hall and click each of the five numbers.
+  - **Should happen:** The right side says why it moves, and adds up to the change beside the number.
+- [ ] Click Food, then press Coin and Fields in the builders' card.
+  - **Should happen:** The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite.
+- [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
+  - **Should happen:** Security moved a fifth of the way to where it was heading.
+- [ ] Press the arrow by the town's name.
+  - **Should happen:** The city you hold, with the same five numbers and its governor.
+- [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
+  - **Should happen:** Words such as Looks well fed, and no numbers.
+
 ### Your troops and party
 
 Troops at home and on the road are stacks on one screen, as in Bannerlord.
@@ -467,6 +486,23 @@ Troops at home and on the road are stacks on one screen, as in Bannerlord.
   - **Should happen:** The Party screen opens with orders on the left: follow, camp or go home.
 - [ ] Press Next dawn.
   - **Should happen:** The party has eaten, and wages have left the town's fund.
+
+### Heroes
+
+Kin and companions with a name learn six skills and are never troops.
+
+**Set it up:** A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.
+
+- [ ] Press the Party key (O) and click the hero's navy card.
+  - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
+- [ ] Click Leading, which is gold, and choose one of the two talents.
+  - **Should happen:** The pop-up closes and Leading shows a gold mark. The other talent is gone for good.
+- [ ] At your Hall open People, pick one of your kin and press Hero, then Raise to hero.
+  - **Should happen:** Their page shows all six skills at 0. They still live in your town.
+- [ ] Press Knock out, then Heal.
+  - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
+- [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
+  - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
 
 ### Recruiting
 
@@ -607,7 +643,7 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, then open Jobs. Give one crew more blocks.
+- [ ] Use the Hall, click People, then Jobs. Give one crew more blocks.
   - **Should happen:** With Auto on, its head count goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
   - **Should happen:** Your friends who can build are listed. The crew works better with one.
@@ -692,7 +728,7 @@ The Hall's map of who holds what, where fights are due and what your town plans.
   - **Should happen:** It is pinned there with your name, and members who are on hear of it.
 - [ ] Take the plan down with its cross.
   - **Should happen:** It is gone from the map and the list.
-- [ ] Close it, use the Hall, then open Realm and War map.
+- [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
 ### Laying siege

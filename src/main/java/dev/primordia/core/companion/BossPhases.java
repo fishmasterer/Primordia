@@ -102,8 +102,18 @@ public final class BossPhases {
         DEATH_GLIDE(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE, Kind.POUNCE),
         /** Undertow: a pull that draws everyone in, then a bite. */
         PULL_BITE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.SNAP),
-        /** Highwing: a dive, then its talons. */
-        DIVE_RAKE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.DOUBLE_SWIPE),
+        /** Highwing: three dives in a row, and then it lies worn out. An arch it hits ends it. */
+        STORMCIRCLE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE),
+        /** Stillwarden: its lantern goes dark, and flashes for each of the legs that come down, twice over. */
+        LIGHTS_OUT(ApexMoves.STILT_RANGE, Kind.BLACKOUT, Kind.STILTS, Kind.STILTS),
+        /** Cinderback: seals its vents and bursts, and lies open afterwards. */
+        ERUPTION(ApexMoves.ERUPT_RINGS[2], Kind.ERUPT),
+        /** Old Rime: its herd runs past in lanes, and then it does. */
+        HERD_MEMORY(StageGoals.CHARGE_MAX, Kind.HERD, Kind.CHARGE),
+        /** Gloamjaw: three lights in the dark, and it strikes from under the one that sways. */
+        FALSE_LIGHTS(ApexMoves.LURE_REACH, Kind.FALSE_LIGHTS, Kind.HOOD),
+        /** The Keeper: what Cinderback, the Stillwarden and Old Rime taught, one after another. */
+        REFORGED(ApexMoves.CAP_RANGE, Kind.REFORGE, Kind.EMBERS, Kind.STILTS, Kind.HEAVY_STOMP),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

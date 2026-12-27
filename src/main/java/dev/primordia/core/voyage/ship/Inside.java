@@ -30,11 +30,23 @@ public enum Inside {
 
     /** What is fixed to a wall or hangs from a ceiling. It takes no room: what players place goes before it as before a bare wall. */
     public enum Detail {
-        NONE, SCREEN, LOCKER, PIPES,
+        NONE,
+        /** A door to the ship's hold, but in a ship of plain parts, which shows none. */
+        LOCKER,
+        PIPES,
+        /** A shelf of the crew's things, and a framed picture: where a room has nothing to tell. For looks. */
+        SHELF, PICTURE,
+        /** The wall screens, two blocks wide, each once in a ship and in the room it is about ({@link #live}). */
+        OUTSIDE, CARGO, JOURNEY,
         /** The rim of a hatch on the block beside it: on its right as one looks at the wall from its room, or on its left. */
         RIM_RIGHT, RIM_LEFT;
 
         public final String id = name().toLowerCase(Locale.ROOT);
+
+        /** Whether it is a screen that shows something. */
+        public boolean live() {
+            return this == OUTSIDE || this == CARGO || this == JOURNEY;
+        }
     }
 
     /**

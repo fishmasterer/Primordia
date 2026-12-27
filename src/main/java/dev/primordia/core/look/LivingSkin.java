@@ -148,6 +148,8 @@ public final class LivingSkin {
     /** A box as numbers, for the many questions whether a point lies in it. */
     private static final class Solid {
         final double cx, cy, cz, xx, xy, xz, yx, yy, yz, zx, zy, zz, hx, hy, hz, round;
+        /** Where it is along the sides of the face now looked at, and how near a point there must be for it to matter. */
+        double atS, atT, wideS, wideT;
 
         Solid(OrientedBox b) {
             Vec3 c = b.center(), x = b.ax(), y = b.ay(), z = b.az();
@@ -157,6 +159,11 @@ public final class LivingSkin {
             zx = z.x(); zy = z.y(); zz = z.z();
             hx = b.hx(); hy = b.hy(); hz = b.hz();
             round = Math.sqrt(hx * hx + hy * hy + hz * hz);
+        }
+
+        /** How far it reaches from its middle along a way. */
+        double along(Vec3 n) {
+            return Math.abs(xx * n.x() + xy * n.y() + xz * n.z()) * hx + Math.abs(yx * n.x() + yy * n.y() + yz * n.z()) * hy + Math.abs(zx * n.x() + zy * n.y() + zz * n.z()) * hz;
         }
 
         boolean holds(double x, double y, double z) {
@@ -184,7 +191,7 @@ public final class LivingSkin {
         // Texels that several boxes share (a pair of legs) take the lightest shade any of them would; -1: none has asked yet.
         byte[] shade = new byte[from.argb().length];
         java.util.Arrays.fill(shade, (byte) -1);
-        Solid[] near = new Solid[solids.size()];
+        Solid[] near = new Solid[solids.size()], ahead = new Solid[solids.size()], row = new Solid[solids.size()], here = new Solid[solids.size()];
         for (int i = 0; i < n; i++) {
             OrientedBox b = boxes.get(i);
             if (b.skin() == null || eye[i]) continue;
@@ -195,7 +202,7 @@ public final class LivingSkin {
                 double dx = o.cx - b.center().x(), dy = o.cy - b.center().y(), dz = o.cz - b.center().z(), far = round + o.round;
                 if (whose.get(s) != i && dx * dx + dy * dy + dz * dz < far * far) near[close++] = o;
             }
-            for (int f = 0; f < 6; f++) face(shade, from, b, f, near, close);
+            for (int f = 0; f < 6; f++) face(shade, from, b, f, near, close, ahead, row, here);
         }
         for (int i = 0; i < shade.length; i++) {
             if (shade[i] <= 0) continue;
@@ -206,31 +213,53 @@ public final class LivingSkin {
         }
     }
 
-    private static void face(byte[] shade, Img img, OrientedBox b, int f, Solid[] near, int close) {
+    private static void face(byte[] shade, Img img, OrientedBox b, int f, Solid[] around, int many, Solid[] near, Solid[] mine, Solid[] here) {
         float[] uv = b.skin().uv();
         double u0 = uv[f * 4], v0 = uv[f * 4 + 1], u1 = uv[f * 4 + 2], v1 = uv[f * 4 + 3];
         if (Math.abs(u1 - u0) < 0.5 || Math.abs(v1 - v0) < 0.5) return;
         Vec3 n = b.faceNormal(f), s = f < 2 ? b.az() : b.ax(), t = f < 4 && f > 1 ? b.az() : b.ay(), c = b.center();
-        for (int y = (int) Math.floor(Math.min(v0, v1) + 0.01); y < Math.max(v0, v1) - 0.01; y++) for (int x = (int) Math.floor(Math.min(u0, u1) + 0.01); x < Math.max(u0, u1) - 0.01; x++) {
-            if (x < 0 || y < 0 || x >= img.w() || y >= img.h() || Img.alpha(img.get(x, y)) < 128) continue;
-            int at = y * img.w() + x;
-            if (shade[at] == 0) continue; // it can't get lighter
-            double a = 1 - 2 * clamp((x + 0.5 - u0) / (u1 - u0)), d = 1 - 2 * clamp((y + 0.5 - v0) / (v1 - v0)), px, py, pz;
-            switch (f) { // Skin.at the other way round
-                case 5 -> { px = a; py = d; pz = 1; }
-                case 4 -> { px = -a; py = d; pz = -1; }
-                case 1 -> { px = 1; py = d; pz = -a; }
-                case 0 -> { px = -1; py = d; pz = a; }
-                case 3 -> { px = a; py = 1; pz = -d; }
-                default -> { px = a; py = -1; pz = d; }
+        // Only what comes within reach of this face: of the boxes round a body most lie to its other sides.
+        double hn = f < 2 ? b.hx() : f < 4 ? b.hy() : b.hz(), hs = f < 2 ? b.hz() : b.hx(), ht = f < 4 && f > 1 ? b.hz() : b.hy();
+        int close = 0;
+        for (int i = 0; i < many; i++) {
+            Solid o = around[i];
+            double dx = o.cx - c.x(), dy = o.cy - c.y(), dz = o.cz - c.z(), out = dx * n.x() + dy * n.y() + dz * n.z() - hn, wide = o.along(n);
+            if (out + wide <= 0 || out - wide >= REACH) continue;
+            o.atS = dx * s.x() + dy * s.y() + dz * s.z();
+            o.atT = dx * t.x() + dy * t.y() + dz * t.z();
+            o.wideS = REACH + o.along(s);
+            o.wideT = REACH + o.along(t);
+            if (Math.abs(o.atS) < hs + o.wideS && Math.abs(o.atT) < ht + o.wideT) near[close++] = o;
+        }
+        for (int y = (int) Math.floor(Math.min(v0, v1) + 0.01); y < Math.max(v0, v1) - 0.01; y++) {
+            // A row of the picture runs along s: what is out of its reach is left out once for all of it.
+            double d = 1 - 2 * clamp((y + 0.5 - v0) / (v1 - v0)), atT = f == 3 ? -d * b.hz() : f == 2 ? d * b.hz() : d * b.hy();
+            int row = 0;
+            for (int i = 0; i < close; i++) if (Math.abs(near[i].atT - atT) < near[i].wideT) mine[row++] = near[i];
+            for (int x = (int) Math.floor(Math.min(u0, u1) + 0.01); x < Math.max(u0, u1) - 0.01; x++) {
+                if (x < 0 || y < 0 || x >= img.w() || y >= img.h() || Img.alpha(img.get(x, y)) < 128) continue;
+                int at = y * img.w() + x;
+                if (shade[at] == 0) continue; // it can't get lighter
+                double a = 1 - 2 * clamp((x + 0.5 - u0) / (u1 - u0)), px, py, pz;
+                switch (f) { // Skin.at the other way round
+                    case 5 -> { px = a; py = d; pz = 1; }
+                    case 4 -> { px = -a; py = d; pz = -1; }
+                    case 1 -> { px = 1; py = d; pz = -a; }
+                    case 0 -> { px = -1; py = d; pz = a; }
+                    case 3 -> { px = a; py = 1; pz = -d; }
+                    default -> { px = a; py = -1; pz = d; }
+                }
+                px *= b.hx();
+                py *= b.hy();
+                pz *= b.hz();
+                double wx = c.x() + b.ax().x() * px + b.ay().x() * py + b.az().x() * pz, wy = c.y() + b.ax().y() * px + b.ay().y() * py + b.az().y() * pz,
+                        wz = c.z() + b.ax().z() * px + b.ay().z() * py + b.az().z() * pz;
+                double atS = f < 2 ? pz : px;
+                int by = 0;
+                for (int i = 0; i < row; i++) if (Math.abs(mine[i].atS - atS) < mine[i].wideS) here[by++] = mine[i];
+                byte k = (byte) shade(here, by, wx, wy, wz, n, s, t);
+                if (k >= 0 && (shade[at] < 0 || k < shade[at])) shade[at] = k;
             }
-            px *= b.hx();
-            py *= b.hy();
-            pz *= b.hz();
-            double wx = c.x() + b.ax().x() * px + b.ay().x() * py + b.az().x() * pz, wy = c.y() + b.ax().y() * px + b.ay().y() * py + b.az().y() * pz,
-                    wz = c.z() + b.ax().z() * px + b.ay().z() * py + b.az().z() * pz;
-            byte k = (byte) shade(near, close, wx, wy, wz, n, s, t);
-            if (k >= 0 && (shade[at] < 0 || k < shade[at])) shade[at] = k;
         }
     }
 
