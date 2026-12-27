@@ -4,6 +4,7 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.companion.WaterAndAir;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -19,6 +20,8 @@ import java.util.Set;
  * before a surge ({@link ApexRush} runs that) so that only its sail shows. Not saved.
  */
 final class UndertowMoves {
+    private static final int RISES_TICKS = 8;
+
     private final CreatureEntity boss;
     private final Grip jaws;
     /** How far the wave has rolled past its body, or negative; whom it has reached, and whether it runs through water. */
@@ -79,10 +82,13 @@ final class UndertowMoves {
         boss.combat().strikeDone();
     }
 
-    /** Under as far as the water goes, and a wake where its sail cuts the surface. */
+    /** Under until its back is level with the water, and a wake where its sail cuts the surface. */
     private void sinks(ServerLevel level) {
         double deep = boss.getFluidHeight(FluidTags.WATER);
-        boss.setDeltaMovement(boss.getDeltaMovement().multiply(0.5, 0, 0.5).add(0, boss.onGround() ? 0 : -0.12, 0));
+        // Up again just before it goes, or it would run into the step from the deep to the shallows.
+        boolean comes = boss.combat().ticksLeft() <= RISES_TICKS;
+        double by = comes ? deep > WaterAndAir.SURGE_DRAUGHT ? 0.18 : 0 : deep < boss.getBbHeight() && !boss.onGround() ? -0.12 : 0;
+        boss.setDeltaMovement(boss.getDeltaMovement().multiply(0.5, 0, 0.5).add(0, by, 0));
         if (boss.tickCount % 2 == 0) level.sendParticles(ParticleTypes.SPLASH, boss.getX(), boss.getY() + deep + 0.1, boss.getZ(), 6, 0.5, 0, 0.5, 0.05);
         if (boss.tickCount % 4 == 0) level.sendParticles(ParticleTypes.BUBBLE, boss.getX(), boss.getY() + deep * 0.7, boss.getZ(), 6, 0.7, 0.2, 0.7, 0.02);
     }

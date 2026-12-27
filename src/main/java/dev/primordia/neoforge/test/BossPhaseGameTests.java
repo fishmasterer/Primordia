@@ -1029,6 +1029,7 @@ public final class BossPhaseGameTests {
     public static void anApexWithOnlyJawsDoesNotOnlySnap(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
         CreatureEntity boss = design(a, ApexDesigns.SELKE);
+        helper.onEachTick(() -> boss.spendMoves(Kind.TAIL_WAVE, Kind.DEATH_ROLL)); // all it has left is its jaws
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 3);
         BossBrainGameTests.hit(boss, foe, 5);
         var w = new Watch(helper, boss);
