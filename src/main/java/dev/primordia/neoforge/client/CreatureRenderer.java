@@ -53,6 +53,21 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         return dev.primordia.neoforge.client.ground.Grounding.shadows() ? 0 : super.getShadowRadius(entity);
     }
 
+    /** A blow throws a troop back from its place for a moment. */
+    @Override
+    public net.minecraft.world.phys.Vec3 getRenderOffset(CreatureEntity entity, float partialTick) {
+        return super.getRenderOffset(entity, partialTick).add(entity.shoved(partialTick));
+    }
+
+    /** Red for as long as it is hurt; a troop on a battlefield only as the blow lands, and not where it lies dead. */
+    private static int overlay(CreatureEntity e, float pale) {
+        boolean red = e.squadMarks() != 0 && dev.primordia.neoforge.civ.field.FieldLevel.is(e.level().dimension()) ? e.hurtTime > e.hurtDuration - RED && e.deathTime == 0 : e.hurtTime > 0 || e.deathTime > 0;
+        return net.minecraft.client.renderer.texture.OverlayTexture.pack(net.minecraft.client.renderer.texture.OverlayTexture.u(pale), net.minecraft.client.renderer.texture.OverlayTexture.v(red));
+    }
+
+    /** Ticks a troop is red for. */
+    private static final int RED = 3;
+
     @Override
     public void render(CreatureEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight) {
@@ -78,7 +93,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         VehicleFeel.sit(entity, poseStack, partialTick);
         renderBody(entity, genome, rig, species, entity.lodCache(), entity.liesStill(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
                 entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
-                poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, entity.paleness(partialTick)));
+                poseStack, buffers, packedLight, overlay(entity, entity.paleness(partialTick)));
         poseStack.popPose();
         if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);
     }
@@ -228,7 +243,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground);
-            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed));
+            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying()));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
             else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);

@@ -23,7 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Draws the knocked-out troops lying on a battlefield ({@code BattleBodies}). Each has a creature to draw it with that is never
+ * Draws the dead and the knocked-out troops lying on a battlefield ({@code BattleBodies}). Each has a creature to draw it with that is never
  * put in the level, so it has no hitbox and no tick, and its mesh is built once.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
@@ -31,8 +31,8 @@ public final class BattleBodiesClient {
     private BattleBodiesClient() {}
 
     /** At most this many are drawn, the nearest. */
-    private static final int DRAWN = 60;
-    /** A slow blue swirl turns over those this near, in blocks. */
+    private static final int DRAWN = 100;
+    /** A slow blue swirl turns over those of the knocked out this near, in blocks. */
     private static final double SWIRL_NEAR = 24;
     private static final DustParticleOptions SWIRL = new DustParticleOptions(new Vector3f(0.42f, 0.70f, 1f), 0.6f);
 
@@ -57,16 +57,28 @@ public final class BattleBodiesClient {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
         c.setId(b.id());
-        c.lieStill();
-        if (level.getEntity(b.id()) instanceof CreatureEntity was) c.fallsAs(was); // it went down just now, in sight
         c.getEntityData().assignValues(b.looks().packedItems());
+        if (level.getEntity(b.id()) instanceof CreatureEntity was) { // it went down just now, in sight
+            if (c.isDeadOrDying() && was.isDeadOrDying() && was.squadMarks() != 0) { // the dead lie just as they fell, each in its own way
+                was.lieStill();
+                place(was, b);
+                return was;
+            }
+            c.fallsAs(was);
+        }
+        c.lieStill();
+        if (c.isDeadOrDying()) c.liesDead();
         var scale = c.getAttribute(Attributes.SCALE);
         if (scale != null) scale.setBaseValue(b.scale());
         EquipmentSlot[] slots = EquipmentSlot.values();
         for (int i = 0; i < slots.length && i < b.worn().size(); i++) c.setItemSlot(slots[i], b.worn().get(i));
+        place(c, b);
+        return c;
+    }
+
+    private static void place(CreatureEntity c, BattleBodiesPayload.Body b) {
         c.moveTo(b.x(), b.y(), b.z(), b.yaw(), 0);
         c.yBodyRot = c.yBodyRotO = c.yHeadRot = c.yHeadRotO = b.yaw();
-        return c;
     }
 
     private static void forget() {
@@ -95,6 +107,7 @@ public final class BattleBodiesClient {
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         for (CreatureEntity c : nearest) {
             if (c.distanceToSqr(eye) > SWIRL_NEAR * SWIRL_NEAR) break; // nearest first
+            if (c.isDeadOrDying()) continue;
             double turn = time / 9.0 + c.getId(), out = 0.2 + 0.3 * c.getBbWidth();
             level.addParticle(SWIRL, c.getX() + Math.cos(turn) * out, c.getY() + c.getBbWidth() + 0.35, c.getZ() + Math.sin(turn) * out, 0, 0, 0);
         }
