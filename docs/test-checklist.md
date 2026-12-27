@@ -451,6 +451,23 @@ Fight three bouts at your Totem for a weapon that is on show.
 - [ ] Press Start this test again, press Enter and walk out of the ring of fire.
   - **Should happen:** You have lost, and a message says who won and when the next is.
 
+### Town sheet
+
+Five numbers for your town, why each moves, and work for idle builders.
+
+**Set it up:** A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.
+
+- [ ] Use the Hall and click each of the five numbers.
+  - **Should happen:** The right side says why it moves, and adds up to the change beside the number.
+- [ ] Click Food, then press Coin and Fields in the builders' card.
+  - **Should happen:** The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite.
+- [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
+  - **Should happen:** Security moved a fifth of the way to where it was heading.
+- [ ] Press the arrow by the town's name.
+  - **Should happen:** The city you hold, with the same five numbers and its governor.
+- [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
+  - **Should happen:** Words such as Looks well fed, and no numbers.
+
 ### Your troops and party
 
 Troops at home and on the road are stacks on one screen, as in Bannerlord.
@@ -624,7 +641,7 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, then open Jobs. Give one crew more blocks.
+- [ ] Use the Hall, click People, then Jobs. Give one crew more blocks.
   - **Should happen:** With Auto on, its head count goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
   - **Should happen:** Your friends who can build are listed. The crew works better with one.
@@ -709,7 +726,7 @@ The Hall's map of who holds what, where fights are due and what your town plans.
   - **Should happen:** It is pinned there with your name, and members who are on hear of it.
 - [ ] Take the plan down with its cross.
   - **Should happen:** It is gone from the map and the list.
-- [ ] Close it, use the Hall, then open Realm and War map.
+- [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
 ### Laying siege

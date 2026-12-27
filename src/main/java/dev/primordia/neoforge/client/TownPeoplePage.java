@@ -148,7 +148,7 @@ final class TownPeoplePage {
 
     private int x() { return screen.frame().x() + 12; }
 
-    private int y() { return screen.frame().y() + TownTabs.TOP_PAGED; }
+    private int y() { return screen.frame().y() + TownTabs.TOP; }
 
     private int right() { return screen.frame().right() - 12; }
 

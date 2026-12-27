@@ -10,6 +10,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.network.TotemActionPayload;
+import java.util.ArrayList;
+import java.util.function.IntConsumer;
 import java.util.List;
 
 /**
@@ -30,15 +34,19 @@ public final class NestFrame {
     static final int TOWN_CUT = 19;
     static final int CARD_TITLE = 0xFF4A2616, RUST = 0xFFB83248, GOOD = 0xFF3E7A34, HEALTH = 0xFFD0553F, FAINT = 0xFF56707A,
             MOSS = 0xFF7BB661, BERRY = 0xFFE0566E, ALERT_TEXT = 0xFFF4B6C0, SOFT = 0xFFB9CBCD;
-    static final int TAB_NEST = 0, TAB_WORK = 1, TAB_CREATURES = 2, TAB_STORES = 3, TAB_NESTS = 4, TAB_TRIBE = 5;
-    private static final String[] TAB_KEY = {"nest", "work", "creatures", "stores", "nests", "tribe"};
+    static final int TAB_NEST = 0, TAB_WORK = 1, TAB_CREATURES = 2, TAB_STORES = 3, TAB_NESTS = 4;
+    /** The Totem's own tabs, in the order {@link TotemScreen} numbers them. */
+    static final int TAB_TRIBE = 5, TAB_MEMBERS = 6, TAB_JOBS = 7, TAB_HUTS = 8, TAB_RIVALS = 9;
+    private static final String[] TAB_KEY = {"nest.tab.nest", "nest.tab.work", "nest.tab.creatures", "nest.tab.stores", "nest.tab.nests",
+            "tribe.tab.tribe", "tribe.tab.members", "tribe.tab.roles", "tribe.tab.huts", "tribe.tab.rivals"};
     private static final int[] TAB_ACTION = {NestActionPayload.BACK, NestActionPayload.WORK, NestActionPayload.CREATURES,
-            NestActionPayload.STORES, NestActionPayload.NESTS, NestActionPayload.TRIBE};
-    /** A camp's work and stores are the Totem's own tabs, one click away on Tribe. */
-    private static final int[] TABS = {TAB_NEST, TAB_WORK, TAB_CREATURES, TAB_STORES, TAB_NESTS}, CAMP_TABS = {TAB_NEST, TAB_CREATURES, TAB_NESTS, TAB_TRIBE};
+            NestActionPayload.STORES, NestActionPayload.NESTS};
+    /** At a camp the Totem and its Nest share one row, the same on all nine. Its work is the Totem's Jobs, and its stores are the Totem's. */
+    private static final int[] TABS = {TAB_NEST, TAB_WORK, TAB_CREATURES, TAB_STORES, TAB_NESTS}, CAMP_TABS = {TAB_TRIBE, TAB_MEMBERS, TAB_JOBS, TAB_HUTS, TAB_RIVALS,
+            TAB_NEST, TAB_CREATURES, TAB_STORES, TAB_NESTS};
     /**
      * The open screen is a camp's: the Nest has grown into a founded Totem's foot, so the frame wears the Totem's carved
-     * wood and a Tribe tab goes back to the Totem's own tabs. Set by the screen as it opens.
+     * wood and the Totem's row of tabs. Set by the screen as it opens.
      */
     static boolean camp;
 
@@ -95,14 +103,56 @@ public final class NestFrame {
         };
     }
 
-    /** The town's tabs and pages, for a Nest tab opened from the Hall; none otherwise. */
-    static List<dev.primordia.neoforge.client.ui.TidepoolButton> townButtons(Font font, Tidepool.Rect f, int selected) {
-        return town() ? TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, townKey(selected), k -> false) : List.of();
+    /** The camp's tabs as buttons, or the way back to the town's sheet for a page opened from it; none for a Nest of your own, whose tabs are drawn. */
+    static List<TidepoolButton> buttons(Font font, Tidepool.Rect f, int selected, BlockPos nest) {
+        return town() ? List.of(TownTabs.back(f.x() + 12, f.y()))
+                : camp ? campButtons(font, f, selected, t -> go(t, nest)) : List.of();
+    }
+
+    /** The one row the Totem and its Nest share. Each tab is as wide as its name, sharing what is left of the row. */
+    static List<TidepoolButton> campButtons(Font font, Tidepool.Rect f, int selected, IntConsumer go) {
+        int names = 0, n = CAMP_TABS.length, x = f.x() + 12;
+        for (int t : CAMP_TABS) names += font.width(tabName(t));
+        int pad = Math.max(2, Math.min(14, (f.w() - 24 - names - (n - 1) * 2) / n));
+        List<TidepoolButton> out = new ArrayList<>();
+        for (int t : CAMP_TABS) {
+            int w = font.width(tabName(t)) + pad;
+            var b = TidepoolButton.of(Component.literal(tabName(t)), z -> go.accept(t), x, f.y() + 18, w, 15).theme(Theme.TRIBE);
+            b.active = t != selected;
+            out.add(b);
+            x += w + 2;
+        }
+        return out;
+    }
+
+    /** Opens another of the tabs. */
+    static void go(int tab, BlockPos nest) {
+        if (tab >= TAB_TRIBE) {
+            asked = tab;
+            askedAt = net.minecraft.Util.getMillis();
+            PacketDistributor.sendToServer(new NestActionPayload(nest, NestActionPayload.TRIBE));
+        } else if (camp && tab == TAB_STORES) {
+            totem = nest.above();
+            PacketDistributor.sendToServer(new TotemActionPayload(totem, TotemActionPayload.STORES, ""));
+        } else PacketDistributor.sendToServer(new NestActionPayload(nest, TAB_ACTION[tab]));
+    }
+
+    /** The Totem whose stores were asked for last: their container isn't told where it stands. */
+    static BlockPos totem;
+    /** The Totem's tab asked for from one of the Nest's, and when. An old one is forgotten, as the Totem may have said no. */
+    private static int asked = -1;
+    private static long askedAt;
+
+    /** The Totem's tab to open on, once; -1 when none was asked for. */
+    static int takeAsked() {
+        int a = net.minecraft.Util.getMillis() - askedAt < 3000 ? asked : -1;
+        asked = -1;
+        return a;
     }
 
     /** Where a tab's content starts, below the frame's top. */
     static int top() {
-        return town() ? TownTabs.TOP_PAGED : TOP;
+        return town() ? TownTabs.TOP : TOP;
     }
 
     static int[] tabs() {
@@ -121,7 +171,7 @@ public final class NestFrame {
     }
 
     static String tabName(int tab) {
-        return Tidepool.tr("nest.tab." + TAB_KEY[tab]);
+        return Tidepool.tr(TAB_KEY[tab]);
     }
 
     private static Tidepool.Rect tab(Font font, Tidepool.Rect f, int tab) {
@@ -135,24 +185,20 @@ public final class NestFrame {
 
     /** Opens the tab under the mouse, if there is one other than {@code selected}. True if a tab was clicked. */
     static boolean clickTab(Font font, Tidepool.Rect f, double mx, double my, int selected, BlockPos nest) {
-        if (town()) return false; // the town's tabs are buttons
+        if (camp) return false; // a town's tabs and a camp's are buttons
         for (int t : tabs()) {
             if (t == selected || !tab(font, f, t).contains(mx, my)) continue;
             Tidepool.click();
-            PacketDistributor.sendToServer(new NestActionPayload(nest, TAB_ACTION[t]));
+            go(t, nest);
             return true;
         }
         return false;
     }
 
-    /** Opens another of the Nest's tabs. */
-    static void go(int tab, BlockPos nest) {
-        PacketDistributor.sendToServer(new NestActionPayload(nest, TAB_ACTION[tab]));
-    }
-
     static Tidepool.Rect makeHome(Tidepool.Rect f) {
-        if (town()) return new Tidepool.Rect(f.right() - 12 - MAKE_HOME_W, f.y() + TownTabs.PAGE_Y - 1, MAKE_HOME_W, TownTabs.PAGE_H + 2); // beside the pages
-        return new Tidepool.Rect(f.right() - 10 - MAKE_HOME_W, f.y() + 17, MAKE_HOME_W, MAKE_HOME_H);
+        if (town()) return new Tidepool.Rect(f.right() - 12 - MAKE_HOME_W, f.y() + TownTabs.ROW_Y, MAKE_HOME_W, TownTabs.ROW_H); // beside the pages
+        // The camp's row is full, so there it is beside the title.
+        return new Tidepool.Rect(f.right() - 10 - MAKE_HOME_W, f.y() + (camp ? 1 : 17), MAKE_HOME_W, MAKE_HOME_H);
     }
 
     /** What Make Home does, under the mouse: the same words on every tab. */
@@ -165,16 +211,16 @@ public final class NestFrame {
         Theme F = frameTheme();
         shadow(g, f.x() + 1, f.y() + 1, f.w(), f.h());
         F.panel(g, f);
-        F.titlePlate(g, font, Tidepool.fitTitle(font, town() && !TownTabs.name().isEmpty() ? TownTabs.name() : title(owner), 150), f.cx(), f.y() + (town() ? 4 : 3));
-        for (int t : town() ? new int[0] : tabs()) {
+        F.titlePlate(g, font, Tidepool.fitTitle(font, town() ? TownTabs.pageLabel(townKey(selected)) : title(owner), 150), f.cx(), f.y() + (town() ? 4 : 3));
+        for (int t : camp ? new int[0] : tabs()) {
             Tidepool.Rect r = tab(font, f, t);
             boolean on = t == selected, lit = on || r.contains(mouseX, mouseY);
             F.tab(g, r.x(), r.y(), r.w(), r.h(), lit);
-            Tidepool.centred(g, font, tabName(t), r.cx(), r.y() + 4, lit ? F.cardText() : camp ? F.text() : SOFT, false);
+            Tidepool.centred(g, font, tabName(t), r.cx(), r.y() + 4, lit ? F.cardText() : SOFT, false);
         }
         if (home) {
             String s = Tidepool.tr("nest.is_home");
-            int x = f.right() - 12 - font.width(s), y = f.y() + (town() ? TownTabs.PAGE_Y - 3 : 17);
+            int x = f.right() - 12 - font.width(s), y = f.y() + (town() ? TownTabs.ROW_Y : camp ? 1 : 17);
             Tidepool.glyph(g, "nest_home", x - 19, y);
             g.drawString(font, s, x, y + 5, F.head(), false);
         }

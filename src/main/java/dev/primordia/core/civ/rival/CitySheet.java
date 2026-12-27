@@ -70,12 +70,12 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
                 "  Go there, or become Friendly, to learn its numbers. Ask three of its people and they stay on the card longer");
     }
 
-    String food() {
+    public String food() {
         if (foodDays <= 0) return "starving";
         return foodDays < MoodValue.FOOD_LOW_DAYS.get() ? "hungry" : foodDays >= MoodValue.FOOD_GOOD_DAYS.get() ? "well fed" : "fed";
     }
 
-    String strength() {
+    public String strength() {
         return garrison >= STRONG ? "strong" : garrison >= FAIR ? "fair" : "weak";
     }
 }

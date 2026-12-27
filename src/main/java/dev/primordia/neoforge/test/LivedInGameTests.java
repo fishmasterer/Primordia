@@ -1,0 +1,279 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ship.CrewRights;
+import dev.primordia.core.voyage.ship.Inside;
+import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipBoards;
+import dev.primordia.core.voyage.ship.ShipClass;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.Side;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.voyage.Boards;
+import dev.primordia.neoforge.voyage.Hangars;
+import dev.primordia.neoforge.voyage.Interiors;
+import dev.primordia.neoforge.voyage.Perch;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.Tops;
+import dev.primordia.neoforge.voyage.Voyage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What a ship's rooms are for: lockers that open the hold, benches to sit on, tables that hold things, and what the screens tell. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public class LivedInGameTests {
+    private LivedInGameTests() {}
+
+    /** A ship with these modules added to a Dart, and its owner inside. */
+    private static final class Home {
+        final ShipyardGameTests.Yard y;
+        final ServerPlayer p;
+        final ShipEntity ship;
+        final int plot;
+        final Rooms.Shell shell;
+        final ServerLevel in;
+
+        Home(GameTestHelper helper, String... modules) {
+            y = new ShipyardGameTests.Yard(helper);
+            p = y.p;
+            y.ship.discard();
+            ShipLayout l = ShipLayout.starter(Hull.DART);
+            for (String m : modules) l = with(l, m);
+            ship = ShipTools.forTestsShip(p, y.level, y.pad.above(), l.withName("Curlew"));
+            ship.setOnGround(true);
+            helper.assertTrue(Interiors.enter(p, ship), "In");
+            plot = record().plot();
+            shell = Rooms.of(ship.design());
+            in = p.serverLevel();
+        }
+
+        ShipRecord record() {
+            return Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow();
+        }
+
+        BlockPos at(Rooms.Spot s) {
+            Rooms.Corner c = Rooms.corner(plot);
+            return new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z());
+        }
+
+        BlockPos piece(Rooms.Piece piece) {
+            return at(shell.all(piece).stream().min(java.util.Comparator.comparing(Rooms.Spot::toString)).orElseThrow(() -> new AssertionError("No " + piece)));
+        }
+
+        /** Right-clicks a block from the room, with what is in hand. */
+        void use(ServerPlayer who, BlockPos at, Direction face) {
+            who.closeContainer();
+            who.gameMode.useItemOn(who, in, who.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5)), face, at, false));
+        }
+
+        void cleanUp() {
+            p.closeContainer();
+            p.stopRiding();
+            if (Interiors.plotOf(p) > 0) Interiors.leave(p, true);
+            ship.bay().clearContent();
+            ship.discard();
+            y.cleanUp();
+        }
+    }
+
+    private static ShipLayout with(ShipLayout d, String module) {
+        int rooms = Rooms.of(d).rooms();
+        for (int y = 0; y < ShipClass.C.high; y++) for (int z = 0; z < ShipClass.C.length; z++) for (int x = 0; x < ShipClass.C.wide; x++) {
+            if (d.at(x, y, z).isPresent()) continue;
+            ShipLayout more = d.place(new ShipLayout.Placed(module, x, y, z));
+            if (more.modules().size() > d.modules().size() && Rooms.of(more).rooms() > rooms) return more;
+        }
+        throw new IllegalStateException("Nowhere for a " + module);
+    }
+
+    /** Every locker is a door to the one hold: the Galley's shows its food, others all of it, and it is the owner's to share. */
+    @GameTest(template = "floor", batch = "lived_lockers", timeoutTicks = 100, skyAccess = true)
+    public static void lockersOpenTheHoldAsTheirRoomSeesIt(GameTestHelper helper) {
+        Home h = new Home(helper, "hold", "dome_galley");
+        ServerPlayer p = h.p, guest = TestPlayers.mock(helper);
+        try {
+            var bay = h.ship.bay();
+            bay.setItem(0, new ItemStack(Items.IRON_INGOT, 30));
+            bay.setItem(4, new ItemStack(Items.BREAD, 9));
+            // A locker in the Galley's wall, clicked from the Galley.
+            Rooms.Spot wall = h.shell.looks().entrySet().stream().filter(e -> e.getValue().detail() == Inside.Detail.LOCKER && e.getValue().style() != Inside.PLAIN && h.shell.at(e.getKey().x(), e.getKey().y(), e.getKey().z()) instanceof Rooms.Piece q
+                            && (q == Rooms.Piece.WALL || q == Rooms.Piece.WALL_LOW)).map(java.util.Map.Entry::getKey)
+                    .filter(s -> {
+                        Side f = h.shell.looks().get(s).facing();
+                        return h.shell.kind(s.x() + f.x, s.y(), s.z() + f.z).filter(k -> k == dev.primordia.core.voyage.ship.RoomKind.GALLEY).isPresent();
+                    }).findFirst().orElseThrow(() -> new AssertionError("The Galley has a locker"));
+            Side f = h.shell.looks().get(wall).facing();
+            Direction face = Direction.getNearest(f.x, 0, f.z);
+            h.use(p, h.at(wall), face);
+            var menu = p.containerMenu;
+            helper.assertTrue(menu != p.inventoryMenu && menu.slots.get(0).getItem().is(Items.BREAD), "The Galley's locker opens on the food");
+            helper.assertTrue(java.util.stream.IntStream.range(0, menu.slots.size() - 36).noneMatch(i -> menu.slots.get(i).getItem().is(Items.IRON_INGOT)), "And the iron isn't shown there");
+            helper.assertTrue(!menu.slots.get(1).mayPlace(new ItemStack(Items.IRON_INGOT)) && menu.slots.get(1).mayPlace(new ItemStack(Items.APPLE)), "Only food goes in here");
+            menu.slots.get(0).remove(4);
+            helper.assertTrue(bay.getItem(4).getCount() == 5, "What is taken is taken from the hold");
+            menu.slots.get(1).set(new ItemStack(Items.APPLE, 3));
+            helper.assertTrue(bay.countItem(Items.APPLE) == 3 && bay.countItem(Items.IRON_INGOT) == 30, "What is put in is in the hold, over nothing else");
+            p.getInventory().clearContent();
+            menu.clicked(0, 0, ClickType.QUICK_MOVE, p);
+            helper.assertTrue(bay.countItem(Items.BREAD) == 0 && p.getInventory().countItem(Items.BREAD) == 5, "A stack moves over once");
+            // The slot behind the bread is filled with something else from outside: the locker must not hand it out as food.
+            bay.setItem(4, new ItemStack(Items.DIAMOND, 2));
+            helper.assertTrue(menu.slots.get(0).getItem().isEmpty() && !menu.slots.get(0).mayPlace(new ItemStack(Items.BREAD)), "What isn't food is neither seen nor covered");
+            p.closeContainer();
+            helper.assertTrue(bay.countItem(Items.DIAMOND) == 2 && bay.countItem(Items.APPLE) == 3 && bay.countItem(Items.IRON_INGOT) == 30, "Closing it leaves the hold as it was");
+            h.use(p, h.at(wall), face.getOpposite());
+            helper.assertTrue(p.containerMenu == p.inventoryMenu, "From behind, a wall is only a wall");
+
+            guest.teleportTo(h.in, p.getX(), p.getY(), p.getZ(), 0, 0);
+            guest.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            h.use(guest, h.at(wall), face);
+            helper.assertTrue(guest.containerMenu == guest.inventoryMenu, "A guest opens no locker");
+            Hangars.setCrew(p, CrewRights.MINE.withHold(CrewRights.Access.NAMED).with(guest.getUUID(), "guest"));
+            h.use(guest, h.at(wall), face);
+            helper.assertTrue(guest.containerMenu != guest.inventoryMenu && guest.containerMenu.stillValid(guest), "Once the owner lets them, they do");
+            helper.assertTrue(Hangars.mayHold(guest, h.ship) && Voyage.forTestsReload(p.server).ship(p.getUUID()).orElseThrow().crew().hold() == CrewRights.Access.NAMED, "And that is saved");
+            Hangars.setCrew(p, CrewRights.MINE);
+            helper.assertTrue(!guest.containerMenu.stillValid(guest), "A right taken back shuts it");
+            guest.closeContainer();
+            Interiors.forTestsUse(p, Rooms.Piece.BAY);
+            helper.assertTrue(p.containerMenu.slots.get(0).getItem().is(Items.IRON_INGOT), "The hold itself shows everything");
+        } finally {
+            guest.teleportTo(h.y.level, h.y.pad.getX() + 0.5, h.y.pad.getY() + 1, h.y.pad.getZ() + 6.5, 0, 0);
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A bench seats one at a time and nobody is taken for lost while they sit; getting up leaves nothing behind. */
+    @GameTest(template = "floor", batch = "lived_bench", timeoutTicks = 100, skyAccess = true)
+    public static void aBenchIsSatOn(GameTestHelper helper) {
+        Home h = new Home(helper, MODULE_COUCH);
+        ServerPlayer p = h.p;
+        BlockPos couch = h.piece(Rooms.Piece.COUCH);
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.use(p, couch, Direction.UP);
+        helper.assertTrue(p.getVehicle() instanceof Perch, "Sitting on the bench");
+        Perch perch = (Perch) p.getVehicle();
+        Interiors.forTestsSecond(p);
+        helper.assertTrue(p.getVehicle() == perch && perch.blockPosition().equals(couch), "And left there");
+        helper.runAfterDelay(5, () -> {
+            try {
+                helper.assertTrue(p.getVehicle() == perch, "Still sitting");
+                p.stopRiding();
+                helper.assertTrue(Interiors.forTestsInRoom(p.server, p.position()), "Up again, in the room: " + p.position());
+            } catch (Throwable t) {
+                h.cleanUp();
+                throw t;
+            }
+        });
+        helper.runAfterDelay(10, () -> {
+            try {
+                if (!perch.isRemoved()) perch.tick(); // a mock player keeps no chunk ticking
+                helper.assertTrue(perch.isRemoved(), "Nothing is left of the seat");
+            } finally {
+                h.cleanUp();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A table holds one thing, saved with it, kept from guests; the ship isn't scrapped under it, and a refit brings it to the door. */
+    @GameTest(template = "floor", batch = "lived_table", timeoutTicks = 100, skyAccess = true)
+    public static void aTableHoldsWhatIsPutOnIt(GameTestHelper helper) {
+        Home h = new Home(helper, "dome_galley");
+        ServerPlayer p = h.p, guest = TestPlayers.mock(helper);
+        try {
+            BlockPos top = h.piece(h.shell.all(Rooms.Piece.TABLE).isEmpty() ? Rooms.Piece.COUNTER : Rooms.Piece.TABLE);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CAKE, 1));
+            h.use(p, top, Direction.UP);
+            var be = (Tops.TopEntity) h.in.getBlockEntity(top);
+            helper.assertTrue(be.item().is(Items.CAKE) && p.getMainHandItem().isEmpty(), "The cake is on the table");
+            var again = new Tops.TopEntity[]{(Tops.TopEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(top, h.in.getBlockState(top), be.saveWithFullMetadata(p.server.registryAccess()), p.server.registryAccess())};
+            helper.assertTrue(again[0] != null && again[0].item().is(Items.CAKE), "And saved there");
+            guest.teleportTo(h.in, p.getX(), p.getY(), p.getZ(), 0, 0);
+            guest.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            guest.getInventory().clearContent();
+            h.use(guest, top, Direction.UP);
+            helper.assertTrue(be.item().is(Items.CAKE) && guest.getInventory().isEmpty(), "A guest doesn't take it");
+            h.use(p, top, Direction.UP);
+            helper.assertTrue(be.item().isEmpty() && p.getInventory().countItem(Items.CAKE) == 1, "Its owner does, once");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(dev.primordia.neoforge.voyage.Empires.item(dev.primordia.core.voyage.Spice.MOONSALT), 2));
+            h.use(p, top, Direction.UP);
+            helper.assertTrue(be.item().isEmpty() && p.getMainHandItem().getCount() == 2, "Spice stays in the hold or in pockets");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 3));
+            h.use(p, top, Direction.UP);
+            helper.assertTrue(be.item().getCount() == 1 && p.getMainHandItem().getCount() == 2, "One of a stack is put down");
+            guest.teleportTo(h.y.level, h.y.pad.getX() + 0.5, h.y.pad.getY() + 1, h.y.pad.getZ() + 6.5, 0, 0);
+            p.getInventory().clearContent();
+            Interiors.leave(p, true);
+            helper.assertTrue(Interiors.forTestsLeftInside(p.server, h.plot).filter("voyage.inside.not_empty"::equals).isPresent(), "A ship with something on a table isn't scrapped");
+            // A refit without the Galley: what lay there comes to the door.
+            Voyage.Data d = Voyage.Data.get(p.server);
+            ShipLayout less = ShipLayout.starter(Hull.DART).withName("Curlew");
+            Interiors.forTestsRoom(p, h.plot, h.ship.design());
+            ((Tops.TopEntity) h.in.getBlockEntity(top)).getLevel();
+            helper.assertTrue(((Tops.TopEntity) h.in.getBlockEntity(top)).item().is(Items.DIAMOND), "Drawn again, it still lies there");
+            Interiors.forTestsRedraw(p.server, h.plot, less);
+            helper.assertTrue(h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.DIAMOND)).stream().mapToInt(e -> e.getItem().getCount()).sum() == 1, "The diamond is by the door, once");
+            h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** What the screens tell of this ship: its hold, its place, who is hurt and which system is out; and only what its rooms are for. */
+    @GameTest(template = "floor", batch = "lived_boards", timeoutTicks = 100, skyAccess = true)
+    public static void theScreensTellWhatIsSo(GameTestHelper helper) {
+        Home h = new Home(helper, "hold", "sick_bay", "engine_room");
+        ServerPlayer p = h.p;
+        try {
+            h.ship.bay().setItem(2, new ItemStack(Items.BREAD, 9));
+            h.ship.bay().setItem(3, new ItemStack(Items.BREAD, 2));
+            p.setHealth(p.getMaxHealth() / 2);
+            ShipBoards b = Boards.of(p, h.ship, h.plot);
+            helper.assertTrue(b.cargo().used() == 2 && b.cargo().rows().size() == 1 && b.cargo().rows().get(0).count() == 11, "The hold's screen adds up what is in it: " + b.cargo());
+            helper.assertTrue(!b.space() && b.dangers().isEmpty() && b.world().isEmpty(), "At home nothing outside hurts");
+            helper.assertTrue(b.crew().stream().anyMatch(c -> c.name().equals(p.getName().getString()) && c.share() == 50), "Who is hurt: " + b.crew());
+            helper.assertTrue(b.out().isEmpty() && !b.plan().isEmpty(), "All systems have power");
+            h.ship.forTestsMendASecond();
+            helper.assertTrue(h.ship.knock(dev.primordia.core.voyage.ship.PowerSystem.ENGINES), "A hit takes power from the engines");
+            helper.assertTrue(Boards.of(p, h.ship, h.plot).out().filter(k -> k == dev.primordia.core.voyage.ship.PowerSystem.ENGINES).isPresent(), "And the Engine room says which");
+
+            var store = Voyage.Data.get(p.server).rooms(h.plot);
+            int had = store.journey().size();
+            helper.assertTrue(store.arrived("Hush", 0x112233, 7) && !store.arrived("Hush", 0x112233, 8), "A world is written down once for each time there");
+            var kept = Voyage.forTestsReload(p.server).rooms(h.plot);
+            helper.assertTrue(kept.journey().equals(store.journey()) && kept.journey().getLast().world().equals("Hush") && kept.since() == store.since() && store.journey().size() == Math.min(ShipBoards.STOPS, had + 1), "And saved: " + kept.journey());
+
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            var msg = new dev.primordia.neoforge.voyage.VoyagePayloads.Boards(Boards.of(p, h.ship, h.plot));
+            dev.primordia.neoforge.voyage.VoyagePayloads.Boards.STREAM_CODEC.encode(buf, msg);
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyagePayloads.Boards.STREAM_CODEC.decode(buf).equals(msg) && buf.readableBytes() == 0, "It arrives as it was sent");
+        } finally {
+            p.setHealth(p.getMaxHealth());
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static final String MODULE_COUCH = "dome_galley";
+}

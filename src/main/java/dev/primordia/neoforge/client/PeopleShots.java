@@ -80,10 +80,10 @@ final class PeopleShots {
             case 5 -> click(mc, 364, 208); // back
             case 6 -> click(mc, 200, 90); // the first House
             case 7 -> click(mc, 225, 73); // a filter
-            case 8 -> click(mc, 125, 34); // Jobs
+            case 8 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.JOBS);
             case 9 -> click(mc, 40, 82); // another crew
             case 10 -> click(mc, 270, 137); // choose its leader
-            case 11 -> click(mc, 243, 34); // Nest
+            case 11 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.NEST);
             case 12 -> mc.setScreen(new TownWheelScreen());
             case 13 -> { if (mc.screen instanceof TownWheelScreen w) { w.padAim(0.9f, -0.5f); w.padAim(0, 0); w.padAim(0, -1); } }
             case 14 -> server.execute(() -> { // the name tags close by, once the first toasts are gone
@@ -117,7 +117,12 @@ final class PeopleShots {
         if (mc.screen != null) mc.screen.mouseClicked(mc.screen.width / 2.0 - 213.5 + x, mc.screen.height / 2.0 - 120 + y, 0);
     }
 
-    private static void town(ServerPlayer p) {
+    /** The hall of the town {@link #town} founded. */
+    static BlockPos hall() {
+        return hall;
+    }
+
+    static void town(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         MinecraftServer server = p.server;
         level.setDayTime(3000);

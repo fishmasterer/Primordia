@@ -719,6 +719,7 @@ public final class CreatureLook {
             add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
             if (idleClip != null && !face.downed()) add(bp, idleClip.sample(t), 1);
             if (flare != null && threat) add(bp, flare.sampleFraction(Math.min(1, attack * 1.6)), 1);
+            if (ApexLook.is(kit.art().partId()) && motion != null) ApexParts.add(bp, kit.art(), fight, motion);
             if (!face.downed()) {
                 double bristle = Math.max(threat ? Math.min(1, attack * 2) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
                 DetailMotion.add(bp, kit.art().geo().bones(), new DetailMotion.Drive(t, moving, bristle,

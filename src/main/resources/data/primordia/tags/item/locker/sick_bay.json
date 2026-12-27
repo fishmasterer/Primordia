@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:potion",
+    "minecraft:splash_potion",
+    "minecraft:lingering_potion",
+    "minecraft:golden_apple",
+    "minecraft:enchanted_golden_apple",
+    "minecraft:glistering_melon_slice",
+    "minecraft:milk_bucket",
+    "minecraft:honey_bottle",
+    "primordia:gear_mender"
+  ]
+}
