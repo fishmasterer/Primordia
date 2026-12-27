@@ -217,14 +217,31 @@ HudAnim.reset("dna");                                           // next value sn
 Anything drawn over the whole view, such as the dark edge under a roof at night, goes through `core.anim.Ebb` as well: a
 bar may drop at once, but an edge that did would blink out, so it fades.
 
-## Toasts
+## Pop-ups (toasts)
 
-Send toasts with `Notify.Toast`, never vanilla toasts. A toast has a group: toasts of one group that arrive while one is
-on screen merge into it (newest detail, a count), so an egg that unlocks six parts shows one toast, not six.
+Send them with `Notify.Toast`, `Notify.event` or `Notify.alert`, never as vanilla toasts. Each is a few words and a small
+round picture on a soft shade with no edges (`client/ui/PopUp`), which fades in and out in its place:
+
+| Rank (`core/text/Notice`) | From | Where | Stays |
+|---|---|---|---|
+| News | `Notify.event`: the message alone, without the group's name | right edge, under the goals | from 4 s |
+| Find | `Notify.Toast` | right edge, under the goals | from 6 s |
+| New level | the group `evolution_level` | over the DNA strand | from 6 s |
+| Danger | `Notify.alert`, `.alert()`, a battle's own news | top middle, one at a time | from 9 s |
+
+The picture is who or what it is about: a face, a part or an item in the ring faces have everywhere, with horns for an enemy. A danger that counts down
+has a thin bar that empties. Longer words
+stay longer. At most three stand on the right (`core/text/PopUps`); a find takes the place of news, and the rest show as "2 more in your Journal". One of a
+group that still shows is replaced in place with a count. Nothing but danger shows, or runs out, during a battle, a befriending, a song, a staged scene or
+under an open screen. Minecraft's recipe and advancement pop-ups come the same way; its tutorial hints and other mods' pop-ups stay as they are.
 
 ```java
-Notify.Toast.of("parts_found").title("progress.toast.parts_found").detail(name).icon(item).send(player);
+Notify.Toast.of("parts_found").title("progress.toast.parts_found").detail(name).icon(item).part(partId).send(player);
+Notify.event(owner, "pack", creature.genome(), "entity.creature_entity.has_grown_up", name);   // its face is in the ring
+Notify.Toast.of("alert.raid").title(…).icon(totem).about(raiders).arrives(ticks).alert().send(chief); // with a bar that empties
 ```
+
+Without a body, a part or an icon there is no picture, only the words. A new level never has one.
 
 ## Status over a creature's head
 
@@ -267,7 +284,7 @@ always play.
 - **The look card asks the server.** `LookQueryPayload` (client → server, rate-limited) returns tribe, owner name and
   job for the creature being looked at. Add new server-only facts there, not to synced entity data.
 - **Sizes settle.** `core/anim/Settle` grows a card at once and shrinks it only after half a second.
-- **Narration.** The look card and new toasts are read by the vanilla narrator through `core/text/Narration`, which
+- **Narration.** The look-at label and new pop-ups are read by the vanilla narrator through `core/text/Narration`, which
   skips repeats and bursts.
 
 ## The Journal

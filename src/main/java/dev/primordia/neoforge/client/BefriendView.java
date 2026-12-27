@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * The view from the side while you answer a wild creature, so that you see both bodies: it swings out with your first display and
  * goes back the moment you walk or look about. The controls stay yours all the while.
  */
-final class BefriendView implements Moment {
+public final class BefriendView implements Moment {
     /** Seconds to swing out and back, and how long it stays with nothing happening. */
     private static final double SWING = 0.7, STAYS = 8;
 
@@ -37,7 +37,7 @@ final class BefriendView implements Moment {
     /** It came to you: the view stays for the touch of heads. */
     static void touch(CreatureEntity c) { play(c, BodyTalk.TOUCH_TICKS / 20.0); }
 
-    static boolean on() { return current != null && MomentPlayer.away(); }
+    public static boolean on() { return current != null && MomentPlayer.away(); }
 
     private static void play(CreatureEntity c, double stays) {
         LocalPlayer me = Minecraft.getInstance().player;

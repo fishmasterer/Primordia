@@ -4,8 +4,9 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -24,9 +25,14 @@ final class RibwalkerMoves {
     /** One hand on its way up. */
     private static final class Hand {
         final Vec3 at;
+        /** Its number among them. */
+        final int which;
         int left = ApexMoves.HAND_RISES_TICKS;
 
-        Hand(Vec3 at) { this.at = at; }
+        Hand(Vec3 at, int which) {
+            this.at = at;
+            this.which = which;
+        }
     }
 
     private final CreatureEntity boss;
@@ -59,9 +65,9 @@ final class RibwalkerMoves {
     void tick(ServerLevel level) {
         if (toCome > 0 && --untilNext <= 0) call();
         hands.removeIf(h -> rises(level, h));
-        if (shroud > 0) wrap(level);
+        if (shroud > 0) wrap();
         CombatState combat = boss.combat();
-        if (combat.phase() == Phase.TELL && combat.kind() == Kind.REAP && boss.tickCount % 3 == 0) band(level);
+        if (combat.phase() == Phase.TELL && combat.kind() == Kind.REAP && boss.tickCount % 3 == 0) band();
     }
 
     /** The next hand, under whoever it is fighting now. */
@@ -70,26 +76,17 @@ final class RibwalkerMoves {
         toCome--;
         untilNext = ApexMoves.HAND_EVERY_TICKS;
         if (t == null || !t.isAlive() || t.distanceTo(boss) > ApexMoves.GRASP_RANGE + 4) toCome = 0;
-        else hands.add(new Hand(StalkerMoves.ground(boss.level(), t.position())));
+        else hands.add(new Hand(StalkerMoves.ground(boss.level(), t.position()), 4 + toCome));
     }
 
     /** @return whether it is over */
     private boolean rises(ServerLevel level, Hand h) {
         double r = ApexMoves.GRASP_RADIUS;
         if (--h.left > 0) {
-            for (int i = 0; i < 6; i++) {
-                double a = i * Math.PI / 3 + h.left * 0.3;
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, h.at.x + Math.cos(a) * r, h.at.y + 0.1, h.at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-            }
+            if (h.left % 3 == 0) ApexShow.lasts(boss, h.which, ApexFx.FLAMES, Dye.SOUL, h.at, r, 0, 0, 0.45);
             return false;
         }
-        // Five fingers and a palm.
-        for (int f = 0; f < 5; f++) {
-            double a = f * Math.PI * 2 / 5;
-            for (double up = 0; up < 2; up += 0.25)
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, h.at.x + Math.cos(a) * 0.6, h.at.y + up, h.at.z + Math.sin(a) * 0.6, 1, 0.03, 0.03, 0.03, 0.005);
-        }
-        level.sendParticles(ParticleTypes.SOUL, h.at.x, h.at.y + 0.5, h.at.z, 8, 0.4, 0.3, 0.4, 0.03);
+        ApexShow.once(boss, ApexFx.HAND, Dye.SOUL, h.at, r);
         level.playSound(null, h.at.x, h.at.y, h.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 0.6f);
         var shape = MoveRules.shape(Kind.GRASP);
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
@@ -103,26 +100,16 @@ final class RibwalkerMoves {
         return true;
     }
 
-    private void wrap(ServerLevel level) {
-        shroud--;
-        double r = boss.getBbWidth() * 0.7;
-        for (int i = 0; i < 3; i++) {
-            double a = boss.tickCount * 0.35 + i * Math.PI * 2 / 3;
-            level.sendParticles(ParticleTypes.ASH, boss.getX() + Math.cos(a) * r, boss.getY(0.3 + 0.25 * i), boss.getZ() + Math.sin(a) * r, 4, 0.1, 0.2, 0.1, 0);
-            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, boss.getX() + Math.cos(a) * r, boss.getY(0.3 + 0.25 * i), boss.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
+    private void wrap() {
+        if (--shroud % 3 == 0) ApexShow.lasts(boss, 0, ApexFx.SWIRL, Dye.SOUL, boss.position(), boss.getBbWidth() * 0.75, boss.getBbHeight());
     }
 
     /** Where the reap cuts: its outer edge, and the inner one it is safe within. */
-    private void band(ServerLevel level) {
+    private void band() {
         var shape = MoveRules.shape(Kind.REAP);
-        double body = boss.getBbWidth() / 2, half = Math.toRadians(shape.angle() / 2), yaw = Math.toRadians(boss.combat().lockedYaw());
-        for (double r : new double[] {body + ApexMoves.REAP_INSIDE, body + shape.reach()}) {
-            int n = (int) Math.round(r * 5);
-            for (int i = 0; i <= n; i++) {
-                double a = yaw - half + 2 * half * i / n;
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, boss.getX() - Math.sin(a) * r, boss.getY() + 0.1, boss.getZ() + Math.cos(a) * r, 1, 0, 0, 0, 0);
-            }
-        }
+        double body = boss.getBbWidth() / 2, yaw = boss.combat().lockedYaw();
+        ApexShow.lasts(boss, 1, ApexFx.REACH, Dye.ASH, boss.position(), body + shape.reach(), yaw, shape.angle(), body + ApexMoves.REAP_INSIDE);
+        ApexShow.lasts(boss, 2, ApexFx.FLAMES, Dye.SOUL, boss.position(), body + shape.reach(), yaw, shape.angle(), 0.5);
+        ApexShow.lasts(boss, 3, ApexFx.FLAMES, Dye.SOUL, boss.position(), body + ApexMoves.REAP_INSIDE, yaw, shape.angle(), 0.3);
     }
 }

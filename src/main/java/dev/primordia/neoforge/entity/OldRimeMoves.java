@@ -4,15 +4,14 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +26,6 @@ import java.util.Set;
  * late, and the ghosts of its herd. The snow and the mammoths are only seen: no block is laid. Not saved.
  */
 final class OldRimeMoves {
-    private static final BlockParticleOption SNOW = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
     /** Blocks over its feet the breath and the herd clear: over a single step, and stopped by anything taller. */
     private static final double OVER = 1.5;
 
@@ -67,6 +65,8 @@ final class OldRimeMoves {
                 double r = boss.getBbWidth() / 2 + ApexMoves.HEAVY_REACH + 1;
                 for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(r), boss.partMoves()::isFoe))
                     if (jumped(e)) passed.add(e);
+                ApexShow.once(boss, ApexFx.WAVE, Dye.SNOW, boss.position(), boss.getBbWidth() / 2, r - 1, ApexMoves.HEAVY_REACH / ApexMoves.HEAVY_SPEED, 0, 0, 1.7);
+                ApexShow.once(boss, ApexFx.SPLASH, Dye.SNOW, boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() + 0.6);
                 boss.playSound(PrimordiaSounds.STOMP.get(), 1.6f, 0.45f);
             }
             case HERD -> {
@@ -75,7 +75,10 @@ final class OldRimeMoves {
                 from = boss.position();
                 double yaw = Math.toRadians(boss.combat().lockedYaw());
                 way = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-                for (int i = 0; i < clear.length; i++) clear[i] = clear(lane(i, 0));
+                for (int i = 0; i < clear.length; i++) {
+                    clear[i] = clear(lane(i, 0));
+                    ApexShow.once(boss, ApexFx.HERD, Dye.ICE, lane(i, 0), boss.combat().lockedYaw(), 0, clear[i], ApexMoves.HERD_SPEED, ApexMoves.HERD_HALF_WIDTH / 1.2);
+                }
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.6f, 0.4f);
             }
             default -> { return false; }
@@ -96,29 +99,20 @@ final class OldRimeMoves {
             else shock = -1;
         }
         if (run >= 0) {
-            if (now == Kind.HERD) run(level);
+            if (now == Kind.HERD) run();
             else run = -1;
         }
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         double body = boss.getBbWidth() / 2;
         switch (combat.kind()) {
-            case HEAVY_STOMP -> {
-                double r = body + ApexMoves.HEAVY_REACH;
-                for (int i = 0; i < 24; i++) {
-                    double a = i * Math.PI / 12;
-                    level.sendParticles(ParticleTypes.CLOUD, boss.getX() + Math.cos(a) * r, boss.getY() + 0.1, boss.getZ() + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
-                }
-            }
-            case PLOUGH -> snowbank(level, 4);
-            case BLAST -> cone(level, 2);
+            case HEAVY_STOMP -> ApexShow.lasts(boss, 0, ApexFx.REACH, Dye.SNOW, boss.position(), body + ApexMoves.HEAVY_REACH, 0, 0, 0);
+            case PLOUGH -> snowbank(0.5);
+            case BLAST -> breath(0.15);
             case HERD -> {
                 double yaw = Math.toRadians(combat.lockedYaw());
                 from = boss.position();
                 way = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-                for (int i = 0; i < clear.length; i++) for (int s = -1; s <= 1; s += 2) for (double far = body; far < ApexMoves.HERD_REACH; far += 1.5) {
-                    Vec3 p = lane(i, far).add(right().scale(s * ApexMoves.HERD_HALF_WIDTH));
-                    level.sendParticles(ParticleTypes.SNOWFLAKE, p.x, p.y + 0.15, p.z, 1, 0, 0, 0, 0);
-                }
+                for (int i = 0; i < clear.length; i++) ApexShow.lasts(boss, 1 + i, ApexFx.LANE, Dye.SOUL, lane(i, 0), combat.lockedYaw(), body, ApexMoves.HERD_REACH, ApexMoves.HERD_HALF_WIDTH);
             }
             default -> {}
         }
@@ -137,7 +131,7 @@ final class OldRimeMoves {
         Vec3 pace = plough.pace();
         plough.tick(this::inSnow);
         if (!plough.on()) return;
-        snowbank(level, 16);
+        if (boss.tickCount % 3 == 0) snowbank(1.7);
         // Whoever is in it goes where it goes.
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(3), boss.partMoves()::isFoe)) {
             if (!inSnow(e) || dev.primordia.neoforge.form.Evade.slips(e)) continue;
@@ -146,19 +140,15 @@ final class OldRimeMoves {
         }
     }
 
-    private void snowbank(ServerLevel level, int lumps) {
-        double yaw = Math.toRadians(boss.combat().lockedYaw()), far = boss.getBbWidth() / 2 + 1;
-        for (int i = 0; i < lumps; i++) {
-            double side = ApexMoves.PLOUGH_HALF_WIDTH * (2.0 * i / Math.max(1, lumps - 1) - 1);
-            level.sendParticles(SNOW, boss.getX() - Math.sin(yaw) * far - Math.cos(yaw) * side, boss.getY() + 0.6, boss.getZ() + Math.cos(yaw) * far - Math.sin(yaw) * side, 4, 0.2, 0.4, 0.2, 0.08);
-        }
+    private void snowbank(double high) {
+        ApexShow.lasts(boss, 0, ApexFx.SNOWBANK, Dye.SNOW, boss.position(), boss.combat().lockedYaw(), boss.getBbWidth() / 2 + 1, ApexMoves.PLOUGH_HALF_WIDTH, high);
     }
 
     // ---- the breath -----------------------------------------------------------------------------------------
 
     private void breathe(ServerLevel level) {
         breath++;
-        cone(level, 14);
+        if (breath % 3 == 1) breath(1);
         double r = boss.getBbWidth() / 2, yaw = boss.combat().lockedYaw();
         if (breath % ApexMoves.FROST_EVERY_TICKS == 0) boss.partMoves().area(Kind.BLAST, e -> !open(e));
         if (breath % ApexMoves.CHILL_EVERY_TICKS == 0)
@@ -177,13 +167,10 @@ final class OldRimeMoves {
     /** Whether nothing two blocks high stands between it and {@code e}. */
     private boolean open(LivingEntity e) { return boss.partMoves().ringTo(e.getX() - boss.getX(), e.getZ() - boss.getZ()) >= 1; }
 
-    private void cone(ServerLevel level, int puffs) {
-        double r = boss.getBbWidth() / 2, reach = MoveRules.shape(Kind.BLAST).reach(), half = MoveRules.shape(Kind.BLAST).angle() / 2;
-        for (int i = 0; i < puffs; i++) {
-            double a = Math.toRadians(boss.combat().lockedYaw() + half * (2 * boss.getRandom().nextDouble() - 1)), x = -Math.sin(a), z = Math.cos(a);
-            // No count: a speed of its own, straight out.
-            level.sendParticles(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE, boss.getX() + x * r, boss.getY(0.5), boss.getZ() + z * r, 0, x, -0.05, z, reach / 14);
-        }
+    private void breath(double strong) {
+        var shape = MoveRules.shape(Kind.BLAST);
+        double r = boss.getBbWidth() / 2;
+        ApexShow.lasts(boss, strong < 1 ? 4 : 5, ApexFx.BREATH, Dye.SNOW, boss.position(), boss.combat().lockedYaw(), r, r + shape.reach(), shape.angle(), boss.getBbHeight() * 0.55, strong);
     }
 
     // ---- the stomp ------------------------------------------------------------------------------------------
@@ -200,11 +187,6 @@ final class OldRimeMoves {
             e.hurtMarked = true;
         }
         boss.partMoves().area(Kind.HEAVY_STOMP, e -> Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) - e.getBbWidth() / 2 > front || !passed.add(e));
-        int lumps = (int) Math.round(front * 6);
-        for (int i = 0; i < lumps; i++) {
-            double a = i * Math.PI * 2 / lumps;
-            level.sendParticles(SNOW, boss.getX() + Math.cos(a) * front, boss.getY() + 0.15, boss.getZ() + Math.sin(a) * front, 2, 0.15, 0.05, 0.15, 0.1);
-        }
         if (shock < ApexMoves.HEAVY_REACH) return;
         shock = -1;
         boss.combat().strikeDone();
@@ -222,7 +204,7 @@ final class OldRimeMoves {
         return hit.getType() == HitResult.Type.MISS ? ApexMoves.HERD_REACH : hit.getLocation().distanceTo(at);
     }
 
-    private void run(ServerLevel level) {
+    private void run() {
         run += ApexMoves.HERD_SPEED;
         for (int i = 0; i < clear.length; i++) {
             if (run > clear[i]) continue; // it broke up on a stone
@@ -230,16 +212,6 @@ final class OldRimeMoves {
             double wide = ApexMoves.HERD_HALF_WIDTH;
             trampled.addAll(ApexHits.land(boss, Kind.HERD, new AABB(at, at).inflate(wide + 1, 1, wide + 1).expandTowards(0, 1.5, 0), at.subtract(way),
                     e -> !trampled.contains(e) && ApexHits.near(e, at, wide)));
-            // A body, a head low in front, two tusks.
-            level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 1.4, at.z, 9, 0.5, 0.5, 0.5, 0.01);
-            level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 1.4, at.z, 14, 0.6, 0.6, 0.6, 0.02);
-            Vec3 head = at.add(way.scale(1.1));
-            level.sendParticles(ParticleTypes.CLOUD, head.x, head.y + 1.6, head.z, 4, 0.25, 0.25, 0.25, 0.01);
-            for (int s = -1; s <= 1; s += 2) {
-                Vec3 tusk = head.add(way.scale(0.6)).add(right().scale(0.35 * s));
-                level.sendParticles(ParticleTypes.END_ROD, tusk.x, tusk.y + 1, tusk.z, 1, 0, 0.1, 0, 0);
-            }
-            level.sendParticles(SNOW, at.x, at.y + 0.1, at.z, 5, 0.6, 0.05, 0.6, 0.1);
         }
         if (run < ApexMoves.HERD_REACH) return;
         run = -1;

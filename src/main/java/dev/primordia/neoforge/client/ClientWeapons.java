@@ -57,6 +57,12 @@ public final class ClientWeapons {
 
     public static WeaponBook book() { return book; }
 
+    /** The crafted shooter this player shoots with now. */
+    static Optional<dev.primordia.core.weapon.Weapon> shooter() {
+        var g = ClientForms.self().map(f -> f.genome);
+        return Minecraft.getInstance().player == null || !dev.primordia.neoforge.weapon.Weapons.fits(g, Piece.Family.SHOOTER) ? Optional.empty() : book.wornBy(Minecraft.getInstance().player.getUUID(), Piece.Way.SHOT);
+    }
+
     /** The best tier they may make; 0 before a tribe, when the Shape view isn't there. */
     public static int openTier() { return openTier; }
 

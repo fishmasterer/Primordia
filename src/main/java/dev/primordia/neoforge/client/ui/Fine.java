@@ -263,6 +263,35 @@ public final class Fine implements AutoCloseable {
         g.pose().popPose();
     }
 
+    /** A soft shade with no edges behind words: from nothing at its left to full at its right, or ({@code both}) full in the middle only. */
+    public void fade(double x, double y, double wide, double high, int argb, boolean both) {
+        double side = both ? wide * 0.3 : wide * 0.5, solid = wide - (both ? 2 : 1) * side;
+        int none = argb & 0xFFFFFF;
+        // Its first and last rows are lighter, so that it doesn't end in a line.
+        double[][] rows = {{0, 0.5, 0.35}, {0.5, 0.5, 0.7}, {1, high - 2, 1}, {high - 1, 0.5, 0.7}, {high - 0.5, 0.5, 0.35}};
+        for (double[] r : rows) {
+            int c = (int) ((argb >>> 24) * r[2]) << 24 | none;
+            across(x, y + r[0], side, r[1], none, c);
+            across(x + side, y + r[0], solid, r[1], c, c);
+            if (both) across(x + side + solid, y + r[0], side, r[1], c, none);
+        }
+    }
+
+    private void across(double x, double y, double wide, double high, int from, int to) {
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        var pose = g.pose().last().pose();
+        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        float x0 = (float) x, x1 = (float) (x + wide), y0 = (float) y, y1 = (float) (y + high);
+        b.addVertex(pose, x0, y0, 0).setColor(from);
+        b.addVertex(pose, x0, y1, 0).setColor(from);
+        b.addVertex(pose, x1, y1, 0).setColor(to);
+        b.addVertex(pose, x1, y0, 0).setColor(to);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
     /** Dark words on something light, with no line round them. {@code align} as in {@link #say}. */
     public void ink(Component text, double x, double y, double align) {
         Font font = Tidepool.font();
