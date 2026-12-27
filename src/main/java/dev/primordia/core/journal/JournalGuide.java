@@ -251,22 +251,22 @@ public final class JournalGuide {
                     "Nobody burns, mends or takes down a room. Take its block away and it stops being the hut, but you get a stake that costs no food.")),
             new Page("rivals", "Rival tribes", List.of(
                     "Five other tribes live nearby from the day you found yours. A free tribe that was already here may be one of them. Pick one and a way to win it.",
-                    "Win each rival one of three ways. Befriend it with music at its Totem, trade with it until its chief agrees a pact, or conquer it: break its Totem and beat its chief. The next two pages cover music and trade.",
+                    "Each rival has one meter. Meet its want, play for it, trade and bring gifts to fill it. At 90 it offers to join: use its Totem with an empty hand. Or conquer it: break its Totem and beat its chief.",
                     "A chief fights nobody until you or your kin strike it. Then it fights as a champion: a stagger bar, heavy moves, and a call to its guards at half health. It won't leave its camp. Walk away and it is soon whole again.",
                     "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, stone bricks, a bell and a banner.",
                     "A rival camp's barrels are its stores. Take from them and it likes you less, and its guards turn on you. If the camp is another tribe's rival, you can't break, take or hurt anything there.")),
             new Page("rival_music", "Music for a rival tribe", List.of(
-                    "A friendly rival listens at once. A wary or hostile one must be fed that day first. Then use its Totem with a Hide Drum. Big tribes also want the Reed Flute and Tusk Horn.",
+                    "A friendly or wary rival listens at once. A hostile one must be fed that day first. Then use its Totem with a Hide Drum. Big tribes also want the Reed Flute and Tusk Horn.",
                     "The chief plays a short beat, then you play it back: [key:ability1] drum, [key:ability2] flute, [key:ability3] horn. Press as each note lands on the ring. Two together: press both. Three notes in four will do.",
-                    "A rival hears one good performance a day and three win it, once its mood is friendly. They grow from 4 calls to 6 to 8, from easy to fierce. You may fail one call, or two if kin play along. Fail the song and you get one more try that day.",
+                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, and a third of that after the first each day. You may fail one call, or two if kin play along. Fail the song and you get one more try that day.",
                     "Your very first performance opens with three slow lessons that can't fail. If something hits you, the song only pauses and that call starts again.",
                     "Use an instrument on your own Totem to practise. Pass 3 of the 4 songs and you are Rehearsed that day: your gatherers work faster, and your next performance forgives one more slip.")),
             new Page("rival_trade", "Trading with a rival tribe", List.of(
-                    "Trade wins a rival too. A route fills at 12 points. With a Larder and a Trader, loads of food go out by themselves, but Traders take a route only halfway.",
-                    "The rest comes from deals. A rival asks for one at a time, with a deadline: a load is worth 2 points, a rush 3 and a big order of two loads 5. A load is 16 items, or 3 buckets of water.",
-                    "Bring the goods to the rival's Totem, or hand them to a Trader. The next deal comes at once. Let one lapse and you lose a point.",
-                    "When the route is full, the chief names a price for a pact, in loads. Greet the chief to haggle: you have 3 tries a day, and a chief that likes you gives more ground. Pay the price and the rival is won.",
+                    "Trade warms a rival too. With a Larder and a Trader, loads of food go out by themselves, 6 each, but Traders alone take a rival no further than 55.",
+                    "Deals do more. A rival asks for one at a time, with a deadline: a load is worth 6, a rush 9 and a big order of two loads 15. A load is 16 items, or 3 buckets of water.",
+                    "Bring the goods to the rival's Totem, or hand them to a Trader. The next deal comes at once. One that lapses costs nothing, and another takes its place.",
+                    "After about two deals the chief names a price for a pact, in loads. Greet the chief to haggle: you have 3 tries a day, and a chief that likes you gives more ground. A pact warms the rival by 30, once.",
                     "Greeting a chief opens a talk at any time. Ask who they are and what they want, give food or play for them. Hold the Chief's Staff to demand tribute. They remember what you last did to them for three days.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall. Teammates may share a town or each found their own, and their towns are allied.",
@@ -538,9 +538,9 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then place a Vehicle Workshop on your town's land. The 9 by 11 blocks before it are its pad: vehicles are built, changed and scrapped there. Boats need a pad on water to sail from.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Build a starter as it is, or change it first. Chests by the pad and your town's wood help pay. Try it drives it first.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
-                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your designs stay with you, and lost vehicles can be built again.",
-                    "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
-                    "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.")),
+                    "Each vehicle costs 50 [money] a day. A city you hold makes room for 6, a house for 1, up to 24, and for 2 harvesters. Your cities save a quarter: Martial on war vehicles, Devout on preachers, Merchant on traders, Builder on harvesters.",
+                    "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.",
+                    "A wrecked vehicle can be built again. Its cargo and half its parts wait in the wreck for 7 days, and the Atlas or a compass in your hand shows where. A Builder's Mallet mends a vehicle on the road with what it is made of.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -941,7 +941,7 @@ public final class JournalGuide {
                     "A Feast Cake is a meal to share: anyone can take a slice, even when full, and each slice heals your creatures nearby.")),
             new Page("gifts", "Gifts and barter", List.of(
                     "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
-                    "Rival tribes are befriended by music: see Music for a rival tribe. Rally your kin along to play with you: a band of 3 makes a good performance count double.",
+                    "Three gifts of food a day warm a rival tribe, but gifts alone won't win it. Music does more: rally your kin along to play with you, and a full band of 3 is worth the most.",
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("outfits", "Outfits", List.of(
                     "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",

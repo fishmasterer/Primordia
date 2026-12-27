@@ -80,7 +80,8 @@ public final class GuardrailGameTests {
         var server = helper.getLevel().getServer();
         Tribe t = tradingTribe(helper, 50);
         RivalTribe r = Rivals.appear(server, t).get(0);
-        befriend(helper, r);
+        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(r.tribe()),
+                dev.primordia.core.faction.Side.tribe(r.id()), 20 - Rivals.meter(server, r)); // friendly, and not yet as warm as Traders alone make it
         Rivals.traderRuns(server, t);
         RivalTribe after = RivalSavedData.get(server).get(r.id()).orElseThrow();
         helper.assertTrue(after.trade().deliveries() == 1, "one delivery, had " + after.trade().deliveries());
@@ -108,7 +109,8 @@ public final class GuardrailGameTests {
         var server = helper.getLevel().getServer();
         Tribe t = tradingTribe(helper, RivalRules.DELIVERY_FOOD - 1);
         RivalTribe r = Rivals.appear(server, t).get(0);
-        befriend(helper, r);
+        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(r.tribe()),
+                dev.primordia.core.faction.Side.tribe(r.id()), 20 - Rivals.meter(server, r));
         Rivals.traderRuns(server, t);
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 0, "an empty store sends nobody");
         cleanUp(helper, t);
@@ -163,15 +165,15 @@ public final class GuardrailGameTests {
     }
 
     @GameTest(template = "floor", batch = "guardrails")
-    public static void aFullTradeRouteWaitsOnThePact(GameTestHelper helper) {
+    public static void aPactWarmsAndNinetyWins(GameTestHelper helper) {
         RivalTribe r = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "R", 1, UUID.randomUUID(), Diet.OMNIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 0, 0, 0), 6);
-        for (int i = 1; i <= RivalRules.TRADE_GOAL; i++) r = r.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS).rival();
-        helper.assertTrue(r.trade().deliveries() == RivalRules.TRADER_CAP && !r.won(), "Traders alone stop at the cap: " + r.trade());
-        for (int i = 0; !r.pactReady() && i < RivalRules.TRADE_GOAL; i++) r = r.deliver(0, 0, true).rival();
-        helper.assertTrue(r.pactReady() && !r.won(), "Deals fill the route, and it waits on the pact");
+        for (int i = 0; !r.pactReady() && i < RivalRules.PACT_POINTS; i++) r = r.deliver(0, 0, true).rival();
+        helper.assertTrue(r.pactReady() && !r.won(), "A few deals, and its chief talks of a pact");
         RivalTribe.Outcome o = r.sealPact();
-        helper.assertTrue(o.rival().wonBy().orElse(null) == RivalTribe.Route.TRADE && o.dna() == RivalRules.WIN_DNA, "the pact wins it");
+        helper.assertTrue(!o.won() && o.meterDelta() == dev.primordia.core.tribe.RivalWants.PACT && !o.rival().pactReady(), "the pact warms it, once");
+        var joined = o.rival().join(dev.primordia.core.tribe.RivalWants.JOIN);
+        helper.assertTrue(joined.rival().wonBy().orElse(null) == RivalTribe.Route.TRADE && joined.dna() == RivalRules.WIN_DNA, "at 90 it joins, by trade");
         helper.succeed();
     }
 

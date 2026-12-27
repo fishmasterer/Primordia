@@ -121,6 +121,7 @@ public final class TestTools {
             new String[]{"test badge <badge|all> [tier]", "earn a badge (tier 1 to 3)"},
             new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
             new String[]{"test raid <nest|tribe|prowlers|town>", "that raid comes now"},
+            new String[]{"test roam <lord|robbers|scores>", "the nearest city's lord sets out before you, robbers hide by its road, or what the nearest lord weighs"},
             new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
             new String[]{"test land <planet> <star>", "land on a star's generated planet, by its number and the star's name or number"},
             new String[]{"test star <star>", "take the ship you pilot to a star"},
@@ -279,6 +280,7 @@ public final class TestTools {
                 .then(word("clocks", s -> List.of("full", "empty"), TestTools::clocks))
                 .then(word("boss", s -> bosses().keySet(), TestTools::boss))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
+                .then(word("roam", s -> CivTests.ROAMS, CivTests::roam))
                 .then(word("dealing", s -> dev.primordia.neoforge.civ.rival.Demands.SITUATIONS, TestTools::dealing))
                 .then(word("war", s -> SpaceTests.empires(s.getServer()).keySet(), SpaceTests::war))
                 .then(Commands.literal("land").then(land))

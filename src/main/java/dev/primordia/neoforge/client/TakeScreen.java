@@ -5,17 +5,11 @@ import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.FieldSpoils;
 import dev.primordia.core.civ.war.Squad;
-import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.genome.Genome;
-import dev.primordia.core.look.WeaponLook;
-import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.weapon.CarvingRules.Prize;
-import dev.primordia.core.weapon.Weapon;
-import dev.primordia.core.weapon.WeaponStats;
 import dev.primordia.neoforge.client.editor.WeaponDrawing;
 import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.AfterBattlePayload;
 import net.minecraft.client.Minecraft;
@@ -102,10 +96,6 @@ public final class TakeScreen extends Screen {
     /** A body to draw weapons on: the player's own, or if it has no arms, any other that is here. */
     static Genome armed() {
         return WeaponDrawing.holder(java.util.stream.Stream.concat(ClientForms.self().map(f -> f.genome).stream(), told().bodies().stream()));
-    }
-
-    private static boolean hasArms(Genome g) {
-        return WeaponLook.arms(g, PartDataLoader.INSTANCE) >= 0;
     }
 
     @Override
@@ -409,13 +399,9 @@ public final class TakeScreen extends Screen {
             case CAPTIVE -> {}
             case WEAPON -> {
                 Prize p = spoils().weapons().get(t.i);
-                WeaponStats is = WeaponStats.of(p.design(), p.quality()), was = ClientWeapons.book().wornBy(Minecraft.getInstance().player.getUUID()).map(Weapon::stats).orElse(null);
-                Genome body = ClientForms.self().map(f -> f.genome).orElse(null);
-                double raw = body == null ? 0 : StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1;
-                compare(out, "damage", was == null ? 1 + CombatRules.playerBodyAttack(raw) : was.blow(raw), is.blow(raw));
-                compare(out, "reach", was == null ? 0 : was.reach(), is.reach());
-                compare(out, "speed", was == null ? 2 : was.rate(), is.rate());
-                line(out, Tidepool.tr(was == null ? "market.weapon.bare" : "market.weapon.yours"));
+                WeaponCompare to = WeaponCompare.of(ClientForms.self().map(f -> f.genome).orElse(null), p.design(), p.quality());
+                for (WeaponCompare.Line l : to.lines()) compare(out, l);
+                line(out, to.than());
                 line(out, tr("at_nest"));
             }
             case GOODS -> line(out, tr("goods.sells"));
@@ -433,10 +419,10 @@ public final class TakeScreen extends Screen {
     }
 
     /** What it is with what the player fights with now, and with this one. */
-    private static void compare(MutableComponent out, String key, double was, double is) {
-        String a = num(was), b = num(is);
-        out.append(Component.literal("\n" + tr(key) + " " + (a.equals(b) ? "" : a + " \u2192 ")));
-        out.append(Component.literal(b).withColor((a.equals(b) ? Hide.CREAM : is > was ? Hide.GOOD : Hide.BAD) & 0xFFFFFF));
+    private static void compare(MutableComponent out, WeaponCompare.Line l) {
+        String a = num(l.was()), b = num(l.is());
+        out.append(Component.literal("\n" + tr(l.key()) + " " + (a.equals(b) ? "" : a + " \u2192 ")));
+        out.append(Component.literal(b).withColor((a.equals(b) ? Hide.CREAM : l.better() ? Hide.GOOD : Hide.BAD) & 0xFFFFFF));
     }
 
     private static String num(double v) {
