@@ -105,6 +105,9 @@ public final class RoamGameTests {
                 helper.assertTrue(now.x() > was && now.x() - was < 15 && Math.abs(now.z() - lord.z()) < 3, "They walk it, a step at a time: " + was + " to " + now.x());
                 was = now.x();
             }
+            ticks(at, 10);
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(lord).purpose().same(Goal.PATROL, at.b.id()) && at.get(lord).from(at.a.x(), at.a.z()) > 160, "Thinking again past half way, they still walk it to its end: " + at.get(lord).purpose());
             for (int i = 0; i < 40 && at.get(lord).purpose().same(Goal.PATROL, at.b.id()); i++) ticks(at, 1);
             Roamer there = at.get(lord);
             helper.assertTrue(there.purpose().same(Goal.PATROL, at.a.id()) && there.from(at.b.x(), at.b.z()) < 80, "At its far end they turn and walk it back: " + there.purpose());

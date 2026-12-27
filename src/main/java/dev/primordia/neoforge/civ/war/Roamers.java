@@ -478,7 +478,9 @@ public final class Roamers {
         // And the roads of their own city, walked from whichever end they are nearer to the other.
         for (RivalCity n : neighbours(server, home)) {
             double toHome = r.from(home.x(), home.z()), toThere = r.from(n.x(), n.z());
-            RivalCity end = toHome <= toThere ? n : home;
+            // A road is walked to its end: one who is on it keeps the end they are making for, however far along they think again.
+            boolean there = r.purpose().same(Goal.PATROL, n.id()) && !at(r, n), back = r.purpose().same(Goal.PATROL, home.id()) && !at(r, home);
+            RivalCity end = there ? n : back ? home : toHome <= toThere ? n : home;
             double[] g = gate(end, r.x(), r.z());
             long since = w.walked.containsKey(road(home.id(), n.id())) ? w.day - w.walked.get(road(home.id(), n.id())) : 4;
             out.add(new Want(Goal.PATROL, end.id(), g[0], g[1], RoamRules.patrol(RoamRules.far(Math.min(toHome, toThere), w.gap), since, w.troubleAgo(home.id(), n.id()),
