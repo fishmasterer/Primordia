@@ -213,11 +213,11 @@ public final class BargainScreen extends Screen {
         List<Choice> out = new ArrayList<>();
         switch (open) {
             case ADD -> {
-                if (!gives.containsKey(CREDITS) && deal.fund() > 0) out.add(new Choice(tr("credits.row"), tr("fund", Money.number(deal.fund())), () -> lay(false, CREDITS)));
+                if (!gives.containsKey(CREDITS) && deal.fund() > 0) out.add(new Choice(org.apache.commons.lang3.StringUtils.capitalize(Tidepool.tr("money.name")), tr("fund", Money.number(deal.fund())), () -> lay(false, CREDITS)));
                 for (BargainPayload.Row r : deal.rows()) if (r.mine() > 0 && !gives.containsKey(r.item()) && !gets.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", r.mine()), () -> lay(false, r.item())));
             }
             case ASK -> {
-                if (!gets.containsKey(CREDITS) && most(true, CREDITS) > 0) out.add(new Choice(tr("credits.row"), tr("purse", Money.number(most(true, CREDITS))), () -> lay(true, CREDITS)));
+                if (!gets.containsKey(CREDITS) && most(true, CREDITS) > 0) out.add(new Choice(org.apache.commons.lang3.StringUtils.capitalize(Tidepool.tr("money.name")), tr("purse", Money.number(most(true, CREDITS))), () -> lay(true, CREDITS)));
                 out.add(new Choice(tr("goods"), tr("goods.note"), () -> show(Open.GOODS)));
                 for (boolean war : new boolean[]{true, false})
                     if (deal.promises().stream().anyMatch(p -> p.war() == war) && gets.keySet().stream().flatMap(k -> promise(k).stream()).noneMatch(p -> p.war() == war))
@@ -275,7 +275,7 @@ public final class BargainScreen extends Screen {
     private String label(String what, int n) {
         var p = promise(what);
         if (p.isPresent()) return tr(p.get().war() ? "war.on" : "end.with", p.get().with());
-        return Money.number(n) + " " + (what.equals(CREDITS) ? tr("credits") : name(what));
+        return Money.number(n) + " " + (what.equals(CREDITS) ? Tidepool.tr("money.name") : name(what));
     }
 
     private int labelWide(String what, int n) {
