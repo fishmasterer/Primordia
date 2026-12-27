@@ -14,6 +14,6 @@ public final class SharedTestWorld {
 
     /** True on the game test server, where background land-shaping must not run. */
     public static boolean is(MinecraftServer server) {
-        return server instanceof GameTestServer;
+        return server instanceof GameTestServer && !dev.primordia.neoforge.civ.rival.RealmBench.asked(); // that one has the world to itself
     }
 }

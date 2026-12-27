@@ -59,7 +59,10 @@ public final class RivalCities {
     private RivalCities() {}
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> {
+            if (dev.primordia.neoforge.util.SharedTestWorld.is(e.getServer())) newDay(e.getServer());
+            else WorldClock.spread(dawn(e.getServer()));
+        });
         Markets.register();
         WorldClock.every(200, RivalCities::ensureRings);
         WorldClock.everyPlayer(100, RivalCities::meet);
@@ -403,62 +406,76 @@ public final class RivalCities {
 
     // ---- the day ----------------------------------------------------------------------------------------------
 
+    /** A new day for every city, castle and town, all at once. */
     public static void newDay(MinecraftServer server) {
-        if (!enabled()) return;
+        dawn(server).forEach(Runnable::run);
+    }
+
+    /** The same as many small jobs, to be done in this order: a big world does a few each tick ({@link WorldClock#spread}). */
+    static List<Runnable> dawn(MinecraftServer server) {
+        List<Runnable> jobs = new ArrayList<>();
+        if (!enabled()) return jobs;
         RivalCityData data = RivalCityData.get(server);
-        AtlasLands.Data.get(server).prune(server);
         long today = WorldClock.day(server);
-        for (RivalCity c : data.all()) {
-            boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
-            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
-            if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
-                List<String> local = landGoods(server, c);
-                long seed = c.id().getMostSignificantBits();
-                RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local);
-                next = next.withWants(b.wants(), b.speciality(), today);
-            }
-            if (!next.equals(c)) data.put(next);
-            data.evenOut(next, today);
-            dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
+        jobs.add(() -> AtlasLands.Data.get(server).prune(server));
+        for (RivalCity c : data.all()) jobs.add(() -> data.get(c.id()).ifPresent(now -> cityDawn(server, now, today)));
+        Castles.dawn(server, today, jobs);
+        Markets.dawn(server, jobs);
+        dev.primordia.neoforge.tribe.Villages.dawn(server, jobs);
+        for (Town t : TownSavedData.get(server).all()) jobs.add(() -> TownSavedData.get(server).get(t.id()).ifPresent(now -> townDawn(server, now)));
+        jobs.add(() -> Fiefs.tidy(server));
+        jobs.add(() -> FreeCities.newDay(server));
+        jobs.add(() -> Contest.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.war.TownWars.newDay(server));
+        RivalActs.dawn(server, jobs);
+        jobs.add(() -> dev.primordia.neoforge.civ.act.GrandActs.newDay(server));
+        jobs.add(() -> WellspringWorld.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.road.RivalRoads.newDay(server)); // Merchants and partners pave their roads (roads design, step 5)
+        return jobs;
+    }
+
+    private static void cityDawn(MinecraftServer server, RivalCity c, long today) {
+        RivalCityData data = RivalCityData.get(server);
+        boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
+        RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
+        if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
+            List<String> local = landGoods(server, c);
+            long seed = c.id().getMostSignificantBits();
+            RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local);
+            next = next.withWants(b.wants(), b.speciality(), today);
         }
-        Castles.newDay(server, today);
-        Markets.newDay(server);
-        dev.primordia.neoforge.tribe.Villages.newDay(server);
+        if (!next.equals(c)) data.put(next);
+        data.evenOut(next, today);
+        dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
+    }
+
+    private static void townDawn(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
         TownSavedData towns = TownSavedData.get(server);
-        for (Town t : towns.all()) {
-            TradeRoutes.crews(server, t);
-            dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
-            long online = towns.onlineDays(t.id());
-            int money = 0;
-            for (UUID id : data.citiesOf(t.id())) {
-                Optional<RivalCity> c = data.get(id);
-                Optional<CityStanding> s0 = data.existing(id, t.id());
-                if (c.isEmpty() || s0.isEmpty()) continue;
-                CityStanding s = dev.primordia.core.civ.rival.CityDealings.pausedDay(s0.get(), online);
-                driftRelation(server, c.get(), t);
-                CityStanding after = keep(server, c.get(), t, s, online).after();
-                if (after != s) {
-                    data.put(after);
-                    if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
-                    else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
-                        Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
-                }
-                if (after.holds() && !c.get().castle()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
-                if (after.holds()) money += Fiefs.dawn(server, t, id, payTribute(server, c.get(), t, after.held().orElseThrow(), online), dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t));
+        TradeRoutes.crews(server, t);
+        dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
+        long online = towns.onlineDays(t.id());
+        int money = 0;
+        for (UUID id : data.citiesOf(t.id())) {
+            Optional<RivalCity> c = data.get(id);
+            Optional<CityStanding> s0 = data.existing(id, t.id());
+            if (c.isEmpty() || s0.isEmpty()) continue;
+            CityStanding s = dev.primordia.core.civ.rival.CityDealings.pausedDay(s0.get(), online);
+            driftRelation(server, c.get(), t);
+            CityStanding after = keep(server, c.get(), t, s, online).after();
+            if (after != s) {
+                data.put(after);
+                if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
+                else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
+                    Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
             }
-            Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
-            mopUp(server, t);
-            Dealings.dawn(server, t);
-            dev.primordia.neoforge.civ.Union.dawn(server, t);
+            if (after.holds() && !c.get().castle()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
+            if (after.holds()) money += Fiefs.dawn(server, t, id, payTribute(server, c.get(), t, after.held().orElseThrow(), online), dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t));
         }
-        Fiefs.tidy(server);
-        FreeCities.newDay(server);
-        Contest.newDay(server);
-        dev.primordia.neoforge.civ.war.TownWars.newDay(server);
-        RivalActs.newDay(server);
-        dev.primordia.neoforge.civ.act.GrandActs.newDay(server);
-        WellspringWorld.newDay(server);
-        dev.primordia.neoforge.civ.road.RivalRoads.newDay(server); // Merchants and partners pave their roads (roads design, step 5)
+        Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
+        mopUp(server, t);
+        Dealings.dawn(server, t);
+        dev.primordia.neoforge.civ.Union.dawn(server, t);
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {
