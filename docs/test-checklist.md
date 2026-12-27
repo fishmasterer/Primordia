@@ -808,10 +808,10 @@ People come to live in your empty Houses by themselves, more to a happy town.
 - [ ] Press Newcomers arrive.
   - **Should happen:** They walk in by the south avenue, and a message says how many came to live in your town.
 - [ ] Go to your Hall and open People.
-  - **Should happen:** The top right says how many come at the next dawn. A House by the Garden says Comfortable.
-- [ ] Click a House in the list, then press House.
-  - **Should happen:** Its page shows its level, what makes it comfortable, and everybody who lives there.
-- [ ] Press Move and pick another House.
+  - **Should happen:** Your friends stand in the street before one of your Houses. The lines at the top say how many come at the next dawn.
+- [ ] Press Houses, then the arrows.
+  - **Should happen:** The view goes to each House. Its people stand before it, and the top lines say its level and comfort.
+- [ ] Press Change places, pick another House with the arrows, then press Change with these.
   - **Should happen:** The people of the two Houses change places.
 - [ ] Press Next dawn a few times.
   - **Should happen:** More come each day, until the Houses are full. The Hall then says it needs more Houses.
@@ -837,11 +837,11 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, click People, then Jobs. Give one crew more blocks.
-  - **Should happen:** With Auto on, its head count goes up and others go down.
+- [ ] Use the Hall, click People, then Work. Pick a crew and press + by its share.
+  - **Should happen:** You see the town from above, with a name over each crew. With Auto on, that crew's number goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
-  - **Should happen:** Your friends who can build are listed. The crew works better with one.
-- [ ] Under Goal, make it today's goal. Then press Finish builds.
+  - **Should happen:** Your friends who can build stand in the street, with stars for how good they are. The crew works better with one.
+- [ ] Press More, then Set the goal. Then press Finish builds.
   - **Should happen:** Goal met: 1 Cheer, and the crew can pick a speciality.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
   - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.

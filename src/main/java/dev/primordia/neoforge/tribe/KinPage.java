@@ -7,6 +7,7 @@ import dev.primordia.core.tribe.RoleSkills;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.civ.hero.Hero;
+import dev.primordia.neoforge.civ.HallDoors;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -22,17 +23,22 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** The page of one of a tribe's own (docs/kin-look.md): what it tells the tribe's chief, and what they decide on it. */
+/**
+ * The page of one of a tribe's own (docs/kin-look.md): what it tells the tribe's players, and what they decide on it. Whoever may command
+ * gives jobs; only the chief takes a companion along or makes a hero.
+ */
 public final class KinPage {
     private KinPage() {}
 
     public static void act(ServerPlayer p, KinActionPayload m) {
-        Tribe t = Tribes.ledBy(p).filter(x -> x.has(m.id())).orElse(null);
+        Tribe t = tribe(p, m.id());
         if (t == null) return;
+        boolean chief = t.chief().equals(p.getUUID());
+        if (!chief && (m.action() == KinActionPayload.Action.PACK || m.action() == KinActionPayload.Action.HERO)) return;
         switch (m.action()) {
             case ASK -> { }
             case BACK -> {
-                if (p.serverLevel().dimension().location().toString().equals(t.totem().dim()) && Tribes.totemPos(t).closerThan(p.blockPosition(), 64)
+                if (p.serverLevel().dimension().location().toString().equals(t.totem().dim()) && (Tribes.totemPos(t).closerThan(p.blockPosition(), 64) || HallDoors.covers(p, Tribes.totemPos(t)))
                         && p.serverLevel().getBlockEntity(Tribes.totemPos(t)) instanceof TotemBlockEntity be) Tribes.openScreen(p, be);
                 return;
             }
@@ -55,14 +61,19 @@ public final class KinPage {
         page(p, m.id()).ifPresent(page -> Net.send(p, page));
     }
 
+    /** The tribe a member belongs to, if it is the player's own or the one they live in. */
+    private static Tribe tribe(ServerPlayer p, UUID member) {
+        return Tribes.ledBy(p).filter(x -> x.has(member)).or(() -> Tribes.teamTribe(p).filter(x -> x.has(member))).orElse(null);
+    }
+
     private static CreatureEntity body(ServerPlayer p, Tribe t, UUID id) {
         ServerLevel level = Tribes.levelOf(p.server, t);
         return level != null && level.getEntity(id) instanceof CreatureEntity c && c.isAlive() ? c : null;
     }
 
-    /** What the page shows, for a member of the tribe {@code p} leads. */
+    /** What the page shows, for a member of the tribe {@code p} leads or lives in. */
     public static Optional<KinPagePayload> page(ServerPlayer p, UUID id) {
-        Tribe t = Tribes.ledBy(p).orElse(null);
+        Tribe t = tribe(p, id);
         TribeMember m = t == null ? null : t.find(id).orElse(null);
         if (m == null) return Optional.empty();
         CreatureEntity c = body(p, t, id);

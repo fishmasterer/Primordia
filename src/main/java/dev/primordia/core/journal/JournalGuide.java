@@ -234,7 +234,7 @@ public final class JournalGuide {
                     "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town the Hall's Jobs page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
+                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -312,14 +312,14 @@ public final class JournalGuide {
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("crews", "Crews", List.of(
-                    "A town is run in crews, not one citizen at a time. On the Jobs page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
+                    "A town is run in crews, not one citizen at a time. On the Work page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
                     "Healers, traders, scouts, criers and street diggers are small crews: one citizen for each block, and one more for every 40 citizens. With less than two days of food, at least half the town's hands go after food.",
-                    "With - and + you hold a crew at a number of your own. Put to work moves citizens to it from the others. Call crew gathers the whole crew round you.",
+                    "With - and + you hold a crew at a number of your own. Its number is under More. Put to work gives everyone without a job one. Call them gathers the whole crew round you.",
                     "A creature you befriended can lead a crew. It works there, and everyone in that crew does the job 5 to 15 percent better. The better the leader is at the job, the more it helps.",
                     "Hold [key:orders] with your Bone Whistle for the town's order wheel. Point at who on the inner ring: guards, builders, food crews, all, or friends. Then point at the order on the outer ring, and let go.",
                     "Try this: give your builders one more block, then pick a befriended creature as their leader. Friends near you wear a name tag with the medal of their job.")),
             new Page("crew_goals", "Crew goals", List.of(
-                    "One crew a day can have a goal. Open the Hall's Jobs page, pick a crew and press Goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
+                    "One crew a day can have a goal. Open the Hall's Work page, pick a crew and press More, then Set the goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
                     "Met by dusk, the town gains 1 Cheer and the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
@@ -335,7 +335,7 @@ public final class JournalGuide {
                     "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
                     "With a Garden, Fountain, Market, Playhouse or Temple in its ward a House is comfortable. So is every House of a complete Homes ward. When most are, one more comes each dawn and a falling mood falls half as fast.",
                     "Five days in one job make a citizen skilled at it. A Granary, Workshop, Works, Market, Temple or Playhouse at level 3 makes its own kind of work better: the Planner says how when you raise it.",
-                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the Citizens page pick a House to see who lives there, or to move them.",
+                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the People page click a House to see who lives there, or to move them.",
                     "Try this: build a Garden between your Houses and look at the People page again. It says how many come at the next dawn, or why nobody does.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
