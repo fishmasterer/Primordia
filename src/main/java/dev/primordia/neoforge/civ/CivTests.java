@@ -127,7 +127,7 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
-                case "wars", "lord_sieges", "tribe_raids" -> wars(p);
+                case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
                 case "leaders" -> lords(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
@@ -1029,6 +1029,8 @@ public final class CivTests {
             return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
                     .orElse(NO + "that city has no leader");
         }
+        if (what.equals("army")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsNear(p).orElse(NO + "the nearest city's side is at war with nobody, or has no other lord to call. Press Go to war first");
+        if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
                 + (what.equals("storm") ? "no lord besieges the nearest city. Press Besiege it first" : "the nearest city can't be besieged: its side is at war with nobody, or it is that side's last"));
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
@@ -1037,7 +1039,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "raid");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid");
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;
