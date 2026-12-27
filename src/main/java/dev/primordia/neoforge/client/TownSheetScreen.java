@@ -42,7 +42,7 @@ public final class TownSheetScreen extends Screen {
     private static final int GOOD = 0xFF3E7A2E, BAD = PartyKit.BAD;
     private static final int HERO = 21, ROW = 25, TILE = 24, FOOT = 26, LINE = 9, DOOR = 13, GAP = 2;
     /** What else can be picked beside a row's kind: what makes the day's money, the town itself, and its new name. */
-    private static final String MONEY = "money", TOWN = "town", RENAME = "rename";
+    private static final String MONEY = "money", TOWN = "town", RENAME = "rename", RESHAPE = dev.primordia.neoforge.civ.HallNeeds.RESHAPE;
 
     private TownSheets.Show data;
     private List<Shown> rows;
@@ -78,6 +78,7 @@ public final class TownSheetScreen extends Screen {
             boolean same = s.sheet().getString("Id").equals(msg.sheet().getString("Id"));
             s.take(msg);
             if (s.picked.equals(RENAME)) s.picked = TOWN;
+            if (s.picked.equals(RESHAPE)) s.picked = "";
             // The same number of the next city, so that they can be told apart at a glance. What only the town has is left behind.
             if (!same && s.kind() == null) s.picked = s.own() || s.rows.isEmpty() ? "" : s.rows.get(0).row().kind().name();
             s.rebuildWidgets();
@@ -148,7 +149,7 @@ public final class TownSheetScreen extends Screen {
     /** What the right side has below the causes: the builders of a town, or what a city it holds works for. */
     private Tidepool.Rect below() {
         Tidepool.Rect r = right();
-        int h = sheet().getString("Kind").equals("rival") || picked.equals(TOWN) || picked.equals(RENAME) ? 0 : own() ? 48 : 40;
+        int h = sheet().getString("Kind").equals("rival") || picked.equals(TOWN) || picked.equals(RENAME) || picked.equals(RESHAPE) ? 0 : own() ? 48 : 40;
         return new Tidepool.Rect(r.x(), r.bottom() - h, r.w(), h);
     }
 
@@ -220,6 +221,7 @@ public final class TownSheetScreen extends Screen {
         if (picked.isEmpty() && own()) needs();
         else if (picked.equals(TOWN) && own()) town();
         else if (picked.equals(RENAME) && own()) rename();
+        else if (picked.equals(RESHAPE) && own()) reshape();
         else doors(links());
     }
 
@@ -339,6 +341,7 @@ public final class TownSheetScreen extends Screen {
             Need n = all.get(i);
             add(needAt(i), n.says(), () -> {
                 if (n.page().equals(HallDoors.OVERVIEW)) pick(TOWN);
+                else if (n.page().equals(RESHAPE)) pick(RESHAPE);
                 else if (n.page().equals(HallDoors.MOOD)) pick(Kind.LOYALTY.name());
                 else TownTabs.go(n.page());
             });
@@ -355,7 +358,16 @@ public final class TownSheetScreen extends Screen {
                 new Door(Tidepool.tr("town.rename"), List.of(Tidepool.tr("sheet.door.rename").split("\\|")), sheet().getBoolean("Leads"), () -> pick(RENAME)),
                 new Door(Tidepool.tr("town.take_blueprint"), List.of(Tidepool.tr("sheet.door.blueprint").split("\\|")), may(), () -> send(TownHallActionPayload.BLUEPRINT, "")),
                 Door.to(HallDoors.VEHICLES), Door.to(HallDoors.TOWNS), Door.to(HallDoors.TRIBE), Door.to(HallDoors.NEST), Door.to(HallDoors.CREATURES), Door.to(HallDoors.NESTS), Door.to(HallDoors.WAR_MAP)));
+        if (sheet().getBoolean("Reshape")) all.add(3, new Door(Tidepool.tr("town.reshape"), List.of(Tidepool.tr("town.reshape.tip").split("\\|")), may(), () -> pick(RESHAPE)));
         doors(all);
+    }
+
+    /** Whether the citizens may level the town: what they do, and what they leave alone. */
+    private void reshape() {
+        Tidepool.Rect r = why();
+        int y = r.bottom() - 21;
+        button(Tidepool.tr("town.reshape.yes"), r.x() + 6, y, 86, 17, () -> send(TownHallActionPayload.RESHAPE, "yes")).primary().active = may();
+        button(Tidepool.tr("town.reshape.no"), r.x() + 98, y, 60, 17, () -> send(TownHallActionPayload.RESHAPE, "no")).active = may();
     }
 
     private void rename() {
@@ -399,6 +411,10 @@ public final class TownSheetScreen extends Screen {
         for (int i = 0; i < rows.size(); i++) row(g, rowAt(i), rows.get(i), mouseX, mouseY);
         Tidepool.Rect why = why();
         T.card(g, why.x(), why.y(), why.w(), why.h());
+        if (picked.equals(RESHAPE)) {
+            T.heading(g, font, Tidepool.tr("town.reshape"), why.x() + 5, why.y() + 4, why.w() - 10);
+            wrap(g, Tidepool.tr("town.reshape.says"), why.x() + 5, why.y() + 18, why.w() - 10, T.cardText(), why.bottom() - 25);
+        }
         if (picked.equals(RENAME)) T.heading(g, font, Tidepool.tr("town.rename"), why.x() + 5, why.y() + 4, why.w() - 10);
         else if (picked.equals(TOWN)) town(g, why);
         else if (picked.equals(MONEY)) causes(g, why, Tidepool.tr("sheet.why.money"), change(), " " + Tidepool.tr("sheet.a_day"), SheetTags.causes(sheet(), "Money"), Tidepool.tr("sheet.note.money"));

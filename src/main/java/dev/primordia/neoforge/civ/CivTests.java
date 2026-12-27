@@ -104,6 +104,7 @@ public final class CivTests {
                 case "shooters" -> shooters(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
+                case "town_ground" -> roughTown(p);
                 case "great_city" -> greatCity(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
@@ -329,10 +330,35 @@ public final class CivTests {
         if (!short_.isEmpty()) throw new Refused("the land round " + t.name() + " has no room for a " + want.displayName + ". Still short: " + String.join(", ", short_) + ". Try Start as a new player, which looks for flatter land");
         stock(server, t);
         t = data.get(t.id()).orElseThrow();
+        TownGroundLayer.finish(server, t); // the wall stands on it
         TownWallLayer.finish(server, t);
         TownDressLayer.finish(server, t);
         return t;
     }
+
+    /** A town as one from before citizens levelled the ground, by day: bumps and holes round its square, and the Hall yet to ask. */
+    private static String roughTown(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.VILLAGE);
+        TownGroundLayer.forTestsStart(server, t, false);
+        ServerLevel level = Towns.levelOf(server, t);
+        BlockPos hall = Towns.hallOf(t);
+        int made = 0;
+        for (int i = 0; i < ROUGH.length; i++) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            int x = hall.getX() + ROUGH[i][0] + dx, z = hall.getZ() + ROUGH[i][1] + dz, high = 3 - Math.max(Math.abs(dx), Math.abs(dz));
+            BlockPos top = new BlockPos(x, TownGroundLayer.forTestsLand(level, x, z), z);
+            if (!level.getBlockState(top).is(net.minecraft.tags.BlockTags.DIRT) || !level.getBlockState(top.above()).canBeReplaced()) continue;
+            made++;
+            var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+            for (int n = 0; n < high; n++)
+                level.setBlockAndUpdate(i % 2 == 0 ? top.above(n + 1) : top.below(n), i % 2 == 0 ? grass : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }
+        LOG.debug("{} columns made rough round {}", made, t.name());
+        return hall(p, t);
+    }
+
+    /** Where {@link #roughTown} puts a bump and a hole by turns, from the Hall. */
+    private static final int[][] ROUGH = {{7, 6}, {-7, 6}, {14, 3}, {-14, 4}, {13, 14}, {-13, 14}, {5, 15}, {-5, 16}};
 
     /** Orders a building as the town's drafts do, on the first plot that takes it, and finishes it. A quarter without a building comes first, so each gets a district of its own. */
     private static Optional<TownBuilding.Placed> raise(MinecraftServer server, Town t, TownBuilding kind) {

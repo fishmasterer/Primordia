@@ -71,7 +71,7 @@ public final class Sculpting {
     /** Change the block and wake the water beside it. No plant or fence needs to react: what grew here is moved by hand. */
     private static final int FLAGS = Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE;
     /** Blocks kept clear round a nest, a Trade Post, and a Waymark past its standing stones. */
-    private static final int NEST_CLEAR = 12, POST_CLEAR = 16, WAYMARK_CLEAR = 6;
+    private static final int NEST_CLEAR = 12, TOWN_NEST_CLEAR = 3, POST_CLEAR = 16, WAYMARK_CLEAR = 6;
     /** Solid ground there must be under a column's top block before it may go down. */
     private static final int FLOOR = 8;
 
@@ -204,10 +204,10 @@ public final class Sculpting {
 
         /** @param reach blocks from (x, z) this will be asked about */
         Scene(ServerLevel level, ServerPlayer p, int x, int z, int reach) {
-            this(level, p, null, x, z, reach);
+            this(level, p, null, x, z, reach, NEST_CLEAR);
         }
 
-        private Scene(ServerLevel level, @Nullable ServerPlayer p, @Nullable UUID crew, int x, int z, int reach) {
+        private Scene(ServerLevel level, @Nullable ServerPlayer p, @Nullable UUID crew, int x, int z, int reach, int nestClear) {
             this.level = level;
             this.p = p;
             this.crew = crew;
@@ -233,13 +233,13 @@ public final class Sculpting {
             }
             for (Voyage.Site s : Empires.Data.get(server).sites.values())
                 if (s.dim().equals(dim)) off.add(new Off(s.pos().getX(), s.pos().getZ(), POST_CLEAR, Refusal.STRUCTURE));
-            int far = reach + NEST_CLEAR;
+            int far = reach + nestClear;
             for (int cx = x - far >> 4; cx <= x + far >> 4; cx++) for (int cz = z - far >> 4; cz <= z + far >> 4; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
                 for (BlockEntity b : chunk.getBlockEntities().values())
                     if (b instanceof NestBlockEntity || b instanceof HerdNestBlockEntity)
-                        off.add(new Off(b.getBlockPos().getX(), b.getBlockPos().getZ(), NEST_CLEAR, Refusal.STRUCTURE));
+                        off.add(new Off(b.getBlockPos().getX(), b.getBlockPos().getZ(), nestClear, Refusal.STRUCTURE));
             }
         }
 
@@ -527,9 +527,18 @@ public final class Sculpting {
          * @param reach blocks from (x, z) this will be asked about
          */
         public Crew(ServerLevel level, UUID town, @Nullable ServerPlayer by, int x, int z, int reach) {
+            this(town, new Scene(level, by, town, x, z, reach, NEST_CLEAR), x, z, reach);
+        }
+
+        private Crew(UUID town, Scene scene, int x, int z, int reach) {
             this.town = town;
-            scene = new Scene(level, by, town, x, z, reach);
+            this.scene = scene;
             scene.dry = scene.floods(x, z, reach);
+        }
+
+        /** The citizens levelling their own town ({@code TownGroundLayer}): they dig close to a nest of its people too. */
+        public static Crew ofTown(ServerLevel level, UUID town, int x, int z, int reach) {
+            return new Crew(town, new Scene(level, null, town, x, z, reach, TOWN_NEST_CLEAR), x, z, reach);
         }
 
         /** Why a column can't become {@code to} high, or empty if it can. */

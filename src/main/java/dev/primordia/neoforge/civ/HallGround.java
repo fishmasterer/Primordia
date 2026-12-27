@@ -6,6 +6,7 @@ import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDress;
+import dev.primordia.core.civ.TownGround;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.claim.ChunkRef;
@@ -36,6 +37,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The ground a town's Hall goes up on, 21 by 9 blocks north of the square, before it does: whose land it is, how steep, and
@@ -139,7 +141,51 @@ final class HallGround {
 
     // ---- moving a hut -------------------------------------------------------------------------------------------------
 
-    /** Moves a hut to a free plot of the city's outer wards, the nearest to the Totem that takes it. Returns where, or empty if it can't be moved. */
+    /** The corner ward the camp's huts move to: the one that has some already, or the first with nothing in it. Empty where the citizens don't level the town. */
+    private static Optional<CityPlan.Quarter> camp(MinecraftServer server, Town town) {
+        if (!TownGroundLayer.levels(server, town)) return Optional.empty();
+        Set<CityPlan.Plot> taken = new HashSet<>();
+        for (TownBuilding.Placed b : TownSavedData.get(server).buildings(town.id())) taken.addAll(b.plots());
+        List<CityPlan.Quarter> free = TownGround.CAMP.stream().filter(q -> TownGround.corner(q).stream().noneMatch(taken::contains)).toList();
+        Optional<Tribe> tribe = TribeSavedData.get(server).get(town.id());
+        return free.stream().filter(q -> tribe.isPresent() && huts(server, tribe.get()).stream().anyMatch(o -> in(q, town, o))).findFirst().or(() -> free.stream().findFirst());
+    }
+
+    private static boolean in(CityPlan.Quarter q, Town town, WorkOrder o) {
+        return CityPlan.plotAt(o.x() - town.hall().x(), o.z() - town.hall().z(), CitySize.CITY.rings).filter(TownGround.corner(q)::contains).isPresent();
+    }
+
+    private static List<WorkOrder> huts(MinecraftServer server, Tribe tribe) {
+        return TribeRoles.work(server, tribe).huts().stream().map(h -> WorkData.get(server).board().get(h.order())).flatMap(Optional::stream).toList();
+    }
+
+    /** The plots of the camp's ward once a hut stands there: no field is sown between them. */
+    static Set<CityPlan.Plot> campPlots(MinecraftServer server, Town town) {
+        Optional<Tribe> tribe = TribeSavedData.get(server).get(town.id());
+        return camp(server, town).filter(q -> tribe.isPresent() && huts(server, tribe.get()).stream().anyMatch(o -> in(q, town, o))).map(q -> Set.copyOf(TownGround.corner(q))).orElse(Set.of());
+    }
+
+    /** The first of the camp's huts with a block this far out or nearer that isn't in the camp's ward and isn't one of {@code stay}. */
+    static Optional<UUID> campHut(MinecraftServer server, ServerLevel level, Town town, int out, Set<UUID> stay) {
+        Optional<Tribe> tribe = TribeSavedData.get(server).get(town.id());
+        Optional<CityPlan.Quarter> camp = camp(server, town);
+        if (tribe.isEmpty() || camp.isEmpty()) return Optional.empty();
+        for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
+            Optional<WorkOrder> o = WorkData.get(server).board().get(h.order()).filter(x -> x.dimension().equals(town.hall().dim()));
+            if (!h.done() || stay.contains(h.order()) || o.isEmpty() || TownGround.CAMP.stream().anyMatch(q -> in(q, town, o.get()))) continue;
+            if (TribeHuts.hutBlocks(o.get()).stream().anyMatch(p -> TownGround.out(p.getX() - town.hall().x(), p.getZ() - town.hall().z()) <= out)) return Optional.of(h.order());
+        }
+        return Optional.empty();
+    }
+
+    /** Has the builders raise a hut again in the camp's ward, or on the nearest plot that takes it. False if it stays. */
+    static boolean toCamp(MinecraftServer server, ServerLevel level, Town town, UUID order) {
+        Tribe tribe = TribeSavedData.get(server).get(town.id()).orElseThrow();
+        return TribeRoles.work(server, tribe).huts().stream().filter(h -> h.order().equals(order)).findFirst()
+                .flatMap(h -> move(server, level, town, Towns.hallOf(town), tribe, h)).isPresent();
+    }
+
+    /** Moves a hut to a free plot of the city's outer wards: the camp's own ward first, then the nearest to the Totem that takes it. Returns where, or empty if it can't be moved. */
     private static Optional<BlockPos> move(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, Tribe tribe, HutPlan hut) {
         WorkOrder o = WorkData.get(server).board().get(hut.order()).orElseThrow();
         Optional<Blueprint> bp = Blueprints.get(o.blueprint());
@@ -149,14 +195,20 @@ final class HallGround {
         List<CityPlan.Plot> plots = new ArrayList<>(CityPlan.plots(CitySize.CITY.rings));
         plots.removeIf(p -> p.ring() < 2 || taken.contains(p));
         BlockPos totem = new BlockPos(tribe.totem().x(), hall.getY(), tribe.totem().z());
-        plots.sort(Comparator.comparingDouble(p -> TownBuildings.origin(hall, p, hall.getY()).distSqr(totem)));
+        Optional<CityPlan.Quarter> camp = camp(server, town);
+        plots.sort(Comparator.<CityPlan.Plot>comparingInt(p -> camp.filter(q -> TownGround.corner(q).contains(p)).isPresent() ? 0 : 1)
+                .thenComparingDouble(p -> TownBuildings.origin(hall, p, hall.getY()).distSqr(totem)));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         for (CityPlan.Plot p : plots) {
             BlockPos flat = TownBuildings.origin(hall, p, hall.getY());
             if (!level.hasChunkAt(flat)) continue;
             Optional<TownStreetLayer.Column> ground = TownStreetLayer.survey(level, flat.getX(), flat.getZ(), hall.getY());
             if (ground.isEmpty() || ground.get().water()) continue;
-            BlockPos at = flat.atY(ground.get().top() + 1);
+            boolean mine = camp.filter(q -> TownGround.corner(q).contains(p)).isPresent();
+            if (mine && huts(server, tribe).stream().anyMatch(w -> CityPlan.plotAt(w.x() - hall.getX(), w.z() - hall.getZ(), CitySize.CITY.rings).filter(p::equals).isPresent())) continue;
+            if (mine && TribeHuts.footprint(bp.get(), flat, o.turns()).stream().allMatch(c -> TownDressLayer.ours(server, level, c, land)))
+                TownGroundLayer.stake(server, level, town, p.wardMin()[0] - 1, p.wardMin()[1] - 1, CityGrid.WARD + 2); // a hut is wider than its plot
+            BlockPos at = flat.atY(TownGroundLayer.floor(server, level, town, p, ground.get().top() + 1));
             if (TribeHuts.footprint(bp.get(), at, o.turns()).stream().allMatch(c -> TownDressLayer.ours(server, level, c, land))
                     && TribeHuts.fits(level, bp.get(), at, o.turns()) && TribeHuts.move(server, level, tribe, hut, at)) return Optional.of(at);
         }

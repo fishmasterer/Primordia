@@ -1098,6 +1098,21 @@ Say what each block of four plots is for, and let citizens fill it.
 - [ ] Take down something they built there.
   - **Should happen:** The ward is left to you: they don't put it back.
 
+### Level town
+
+Citizens fill the holes and cut the bumps of a town, from its square out.
+
+**Set it up:** A small town from before this, with bumps and holes round its square. Best as a new player, on hills.
+
+- [ ] Use the Hall. Pick May the citizens level the town, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the town as it is, and you can still ask later.
+- [ ] Put a few blocks of your own on a bump, then watch the square.
+  - **Should happen:** Citizens walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait, or walk round.
+  - **Should happen:** The square comes first. A step in the ground gets a low stone wall, and streets climb it.
+- [ ] Look at the camp's huts and the Totem.
+  - **Should happen:** The huts are raised again in one ward, one at a time, for free. The Totem gets a stone step.
+
 ### Great City
 
 A fourth size, for your own town only.
