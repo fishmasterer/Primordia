@@ -15,7 +15,9 @@ public final class RoomTrim {
 
     /** What stands at a place, as far as this goes. */
     public enum What {
-        /** Air, a player's block or a piece of furniture: a wall beside it is seen. */
+        /** Nothing at all. */
+        AIR,
+        /** A player's block or a piece of furniture: a wall beside it is seen. */
         OPEN,
         /** A dashboard: seen past, but nothing is put behind it to hold on to. */
         PANEL,
@@ -24,16 +26,19 @@ public final class RoomTrim {
         SHUT;
 
         boolean open() {
-            return this == OPEN || this == PANEL || this == LADDER;
+            return this == AIR || this == OPEN || this == PANEL || this == LADDER;
         }
     }
 
-    /** The blocks round a place. */
+    /** The blocks round a place, counted from the corner of the ship's plot. */
     public interface View {
         What at(int x, int y, int z);
 
         /** What the room over a deck is for. {@link Zone#NONE} for anything but a deck. */
         Zone zone(int x, int y, int z);
+
+        /** Whether a wall shows something of its own to a side: a screen, or a panel that burst. */
+        boolean shows(int x, int y, int z, Side side);
     }
 
     /**
@@ -47,7 +52,7 @@ public final class RoomTrim {
 
     /** The name of every part there is. */
     public static List<String> models() {
-        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches"));
+        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches", "photo", "notes", "jacket", "rug", "plant"));
         for (Zone.Look k : Zone.Look.values()) all.addAll(List.of("panel_low_" + k.id, "panel_mid_" + k.id, "panel_high_" + k.id, "tray_" + k.id));
         for (Zone z : Zone.values()) if (!z.sign.isEmpty()) all.addAll(List.of("sign_" + z.id + "_left", "sign_" + z.id + "_right"));
         return List.copyOf(all);
@@ -85,6 +90,7 @@ public final class RoomTrim {
             boolean own = plain.test(s), flat = v.at(x + s.x, y, z + s.z) == What.LADDER || v.at(x + s.x, y, z + s.z) == What.WINDOW;
             if (own) out.add(new Part("panel_" + HEIGHT[up] + "_" + zone.look.id + (up == MID && zone.look == Zone.Look.BRIDGE && Math.floorMod(x + z, 2) == 0 ? "_switches" : ""), s, zone));
             if (flat) continue; // a ladder is climbed right against the wall, and glass fills its block
+            if (own && up == MID && !v.shows(x, y, z, s) && !out.getLast().model().endsWith("_switches") && kept(zone, x * 3 + z * 5 + s.ordinal() * 7) instanceof String thing) out.add(new Part(thing, s, zone));
             if (own && up == HIGH) out.add(new Part("tray_" + zone.look.id, s, zone));
             if (own && up == LOW) out.add(new Part(zone.look == Zone.Look.BRIDGE ? "kerb" : "foot", s, zone));
             if (up == HIGH) out.add(new Part("strip", s, zone));
@@ -111,11 +117,53 @@ public final class RoomTrim {
         return out;
     }
 
+    /**
+     * What somebody put up on a wall of a room people live or sit in, or null for most of it. All of it lies flatter than a picture
+     * or a frame, so what a player hangs there covers it.
+     */
+    private static String kept(Zone zone, int pick) {
+        return switch (zone) {
+            case QUARTERS -> switch (Math.floorMod(pick, 7)) {
+                case 0 -> "photo";
+                case 2 -> "notes";
+                default -> null;
+            };
+            case BUNKS -> switch (Math.floorMod(pick, 7)) {
+                case 2 -> "notes";
+                case 5 -> "jacket";
+                default -> null;
+            };
+            case BRIDGE -> Math.floorMod(pick, 11) == 0 ? "photo" : null;
+            case GALLEY -> Math.floorMod(pick, 7) == 2 ? "notes" : null;
+            default -> null;
+        };
+    }
+
+    /** What lies or stands on a deck: a rug in the middle of the Quarters, and a plant in a corner of the rooms to be in. A block put there takes its place. */
+    public static List<Part> over(View v, int x, int y, int z) {
+        Zone zone = v.zone(x, y, z);
+        int cx = Math.floorMod(x, Rooms.ACROSS), cz = Math.floorMod(z, Rooms.ACROSS);
+        What on = v.at(x, y + 1, z);
+        if (zone == Zone.QUARTERS && (cx == 2 || cx == 3) && (cz == 2 || cz == 3) && on.open() && on != What.LADDER) return List.of(new Part("rug", Side.BACK, zone));
+        if (zone != Zone.QUARTERS && zone != Zone.BUNKS && zone != Zone.GALLEY && zone != Zone.BRIDGE || cx != 1 && cx != 4 || cz != 1 && cz != 4 || on != What.AIR || v.at(x, y + 2, z) != What.AIR) return List.of();
+        // One to a room, in the first of its corners that is free and has walls or glass to both sides.
+        for (int corner = 0; corner < 4; corner++) {
+            int nx = x - cx + (corner % 2 == 0 ? 4 : 1), nz = z - cz + (corner < 2 ? 4 : 1), out = corner % 2 == 0 ? 1 : -1, ahead = corner < 2 ? 1 : -1;
+            if (v.at(nx, y + 1, nz) != What.AIR || !side(v.at(nx + out, y + 1, nz)) || !side(v.at(nx, y + 1, nz + ahead))) continue;
+            return nx == x && nz == z ? List.of(new Part("plant", Side.BACK, zone)) : List.of();
+        }
+        return List.of();
+    }
+
+    private static boolean side(What w) {
+        return w == What.WALL || w == What.WINDOW;
+    }
+
     /** What hangs from a deck: half the beam over a doorway two wide, with the name of the room that is through it. */
     public static List<Part> under(View v, int x, int y, int z) {
         List<Part> out = new ArrayList<>();
         int below = y - 1, floor = y - Rooms.UP;
-        if (v.at(x, below, z) != What.OPEN) return out;
+        if (!v.at(x, below, z).open() || v.at(x, below, z) == What.LADDER) return out;
         for (Side s : new Side[]{Side.FRONT, Side.RIGHT}) {
             Side along = turned(s, 1);
             int a = reach(v, x, below, z, along), b = reach(v, x, below, z, along.opposite());

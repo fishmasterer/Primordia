@@ -3,6 +3,9 @@
   "ambientocclusion": false,
   "textures": {
     "kit": "primordia:block/ship_trim_kit",
+    "blink_a": "primordia:block/ship_trim_blink_a",
+    "blink_b": "primordia:block/ship_trim_blink_b",
+    "blink_c": "primordia:block/ship_trim_blink_c",
     "particle": "primordia:block/ship_trim_kit"
   },
   "elements": [
@@ -574,57 +577,57 @@
       ],
       "faces": {
         "north": {
-          "texture": "#kit",
+          "texture": "#blink_b",
           "uv": [
-            4.2,
-            8.2,
-            7.8,
-            11.8
+            0,
+            0,
+            7,
+            16
           ]
         },
         "south": {
-          "texture": "#kit",
+          "texture": "#blink_b",
           "uv": [
-            4.2,
-            8.2,
-            7.8,
-            11.8
+            0,
+            0,
+            7,
+            16
           ]
         },
         "east": {
-          "texture": "#kit",
+          "texture": "#blink_b",
           "uv": [
-            4.2,
-            8.2,
-            7.8,
-            11.8
+            0,
+            0,
+            7,
+            16
           ]
         },
         "west": {
-          "texture": "#kit",
+          "texture": "#blink_b",
           "uv": [
-            4.2,
-            8.2,
-            7.8,
-            11.8
+            0,
+            0,
+            7,
+            16
           ]
         },
         "up": {
-          "texture": "#kit",
+          "texture": "#blink_b",
           "uv": [
-            4.2,
-            8.2,
-            7.8,
-            11.8
+            0,
+            0,
+            7,
+            16
           ]
         },
         "down": {
-          "texture": "#kit",
+          "texture": "#blink_b",
           "uv": [
-            4.2,
-            8.2,
-            7.8,
-            11.8
+            0,
+            0,
+            7,
+            16
           ]
         }
       },
@@ -803,57 +806,57 @@
       ],
       "faces": {
         "north": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "south": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "east": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "west": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "up": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "down": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         }
       },
@@ -876,57 +879,57 @@
       ],
       "faces": {
         "north": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "south": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "east": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "west": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "up": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         },
         "down": {
-          "texture": "#kit",
+          "texture": "#blink_c",
           "uv": [
-            8.2,
-            8.2,
-            11.8,
-            11.8
+            9,
+            0,
+            16,
+            16
           ]
         }
       },

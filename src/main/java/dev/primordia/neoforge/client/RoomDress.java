@@ -117,15 +117,17 @@ public final class RoomDress {
         return 0;
     }
 
-    /** What is seen of the world round a block, as {@link RoomTrim} asks for it. Places are counted from the block. */
-    private record Round(BlockAndTintGetter level, BlockPos from) implements RoomTrim.View {
+    /** What is seen of a ship's plot, as {@link RoomTrim} asks for it. */
+    private record Round(BlockAndTintGetter level, Rooms.Corner from) implements RoomTrim.View {
         private BlockState state(int x, int y, int z) {
-            return level.getBlockState(from.offset(x, y, z));
+            return level.getBlockState(new BlockPos(from.x() + x, from.y() + y, from.z() + z));
         }
 
         @Override
         public RoomTrim.What at(int x, int y, int z) {
-            Block b = state(x, y, z).getBlock();
+            BlockState s = state(x, y, z);
+            if (s.isAir()) return RoomTrim.What.AIR;
+            Block b = s.getBlock();
             if (b instanceof Interiors.WallBlock) return RoomTrim.What.WALL;
             if (b instanceof Interiors.DeckBlock) return RoomTrim.What.DECK;
             if (b instanceof Interiors.WindowBlock) return RoomTrim.What.WINDOW;
@@ -139,6 +141,13 @@ public final class RoomDress {
             BlockState s = state(x, y, z);
             return s.getBlock() instanceof Interiors.DeckBlock ? s.getValue(Interiors.DeckBlock.ZONE) : Zone.NONE;
         }
+
+        @Override
+        public boolean shows(int x, int y, int z, Side side) {
+            BlockState s = state(x, y, z);
+            return s.getBlock() instanceof Interiors.WallBlock && way(side) == s.getValue(Interiors.PanelBlock.FACING)
+                    && (s.getValue(Interiors.WallBlock.DETAIL).live() || s.getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.BURST);
+        }
     }
 
     /** Whose inside a wall's or a window's side is. */
@@ -147,18 +156,24 @@ public final class RoomDress {
     }
 
     private static On on(BlockAndTintGetter level, BlockPos pos, BlockState s) {
-        Round v = new Round(level, pos);
+        int plot = Rooms.plotAt(pos.getX(), pos.getZ());
+        if (plot == 0) return new On(List.of(), Map.of());
+        Rooms.Corner from = Rooms.corner(plot);
+        Round v = new Round(level, from);
+        int x = pos.getX() - from.x(), y = pos.getY() - from.y(), z = pos.getZ() - from.z();
         Map<Direction, Zone> rooms = new EnumMap<>(Direction.class);
         if (s.getBlock() instanceof Interiors.DeckBlock) {
             rooms.put(Direction.UP, s.getValue(Interiors.DeckBlock.ZONE));
-            rooms.put(Direction.DOWN, v.zone(0, -Rooms.UP, 0));
-            return new On(RoomTrim.under(v, 0, 0, 0), rooms);
+            rooms.put(Direction.DOWN, v.zone(x, y - Rooms.UP, z));
+            List<RoomTrim.Part> all = new ArrayList<>(RoomTrim.under(v, x, y, z));
+            if (s.getValue(Interiors.STYLE) == Inside.PLAIN) all.addAll(RoomTrim.over(v, x, y, z));
+            return new On(all, rooms);
         }
         boolean window = s.getBlock() instanceof Interiors.WindowBlock;
         int up = window ? s.getValue(Interiors.WindowBlock.PANE) / 3 + 1 : s.is(Interiors.WALL_LOW.get()) ? RoomTrim.LOW : s.is(Interiors.WALL.get()) ? RoomTrim.MID : RoomTrim.HIGH;
-        for (Direction d : FLAT) if ((window ? RoomTrim.room(v, 0, 0, 0, side(d), up) : RoomTrim.seen(v, 0, 0, 0, side(d), up)) instanceof Zone z && z != Zone.NONE) rooms.put(d, z);
-        if (window) return new On(s.getValue(Interiors.STYLE) == Inside.PLAIN ? RoomTrim.window(v, 0, 0, 0, up) : List.of(), rooms);
-        return new On(RoomTrim.wall(v, 0, 0, 0, up, side -> style(s, way(side)) == Inside.PLAIN), rooms);
+        for (Direction d : FLAT) if ((window ? RoomTrim.room(v, x, y, z, side(d), up) : RoomTrim.seen(v, x, y, z, side(d), up)) instanceof Zone in && in != Zone.NONE) rooms.put(d, in);
+        if (window) return new On(s.getValue(Interiors.STYLE) == Inside.PLAIN ? RoomTrim.window(v, x, y, z, up) : List.of(), rooms);
+        return new On(RoomTrim.wall(v, x, y, z, up, side -> style(s, way(side)) == Inside.PLAIN), rooms);
     }
 
     /** A block of the shell, with what is on it. */

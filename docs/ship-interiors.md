@@ -87,6 +87,9 @@ time someone goes in.
 - **Every ship**, a maker's too, has a thin lit strip along its walls in the room's colour, and a beam over each doorway that says what is
   through it, with a strip in the light of that room. A floor plan reads by its colours: red is the engines.
 - **At eye height the panels are flat**, so a picture, a frame or a torch that a player hung on a wall is still seen.
+- **Who lives there shows**, in plain ships: a picture of the crew, notes or a jacket on a wall here and there, a rug in the Quarters, a plant in a
+  corner of the rooms to be in, blankets on the bunks and a mug by the levers. None of it is a block. A block or a frame that a player
+  puts there takes its place, and the plant and rug can be walked through and over. Some of the bridge's switches go on and off.
 - **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
   they did. Below that a room is a quarter darker at most when it is night outside.
 - `tools/art/make_ship_trim.py` draws the parts. A big class C ship has about 7,000 faces more than bare walls, drawn up once with the walls.

@@ -38,13 +38,15 @@ def box(x0, y0, z0, x1, y1, z1, colour, hung=False):
     light of the block it looks to, which for all but the front is more wall, and black: so those have a little of their own, and
     with hung, for what hangs from a ceiling, the front too.
     """
-    lit = colour in ("LAMP", "AMBER", "SEA", "PALE*")
+    blink = colour[-2:] in ("_a", "_b", "_c")
+    lit = blink or colour in ("LAMP", "AMBER", "SEA")
     e = _box(x0, y0, z0, x1, y1, z1, "LAMP" if lit else "CHAR")
-    i = NAMES.index(colour.rstrip("*"))
+    i = 0 if blink else NAMES.index(colour)
     for side, f in e["faces"].items():
         if not lit and (hung or side != "north"): f["neoforge_data"] = {"block_light": 11 if side == "north" else 9}
         f["uv"] = [i % 4 * 4 + 0.2, i // 4 * 4 + 0.2, i % 4 * 4 + 3.8, i // 4 * 4 + 3.8]
         if colour == "LAMP": f["tintindex"] = 1
+        if blink: f.update(texture="#blink" + colour[-2:], uv=[0, 0, 7, 16] if colour.startswith("AMBER") else [9, 0, 16, 16])
     return e
 
 
@@ -112,13 +114,25 @@ def make(r):
     def part(name, elements, **textures):
         r.write("models/block", "ship_trim_" + name, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"kit": r.tex("ship_trim_kit"), **{k: r.tex(v) for k, v in textures.items()}, "particle": r.tex("ship_trim_kit")}, "elements": elements})
 
+    # Switches that go on and off, each kind in its own time: amber on the left of the picture, sea green on the right.
+    blinks = {"blink_" + k: "ship_trim_blink_" + k for k in "abc"}
+    from PIL import Image
+    for k, times in (("a", (37, 9, 11, 9)), ("b", (70, 22)), ("c", (15, 45, 15, 90))):
+        pic = Image.new("RGBA", (16, 32))
+        for y, how in ((0, 1), (16, 0.38)):
+            for x, c in ((0, KIT["AMBER"]), (8, KIT["SEA"])): pic.paste(r.rgba(shade(c, how)), (x, y, x + 8, y + 16))
+        at = r.os.path.join(r.ASSETS, "textures", "block", f"ship_trim_blink_{k}.png")
+        pic.save(at)
+        with open(at + ".mcmeta", "w") as f:
+            r.json.dump({"animation": {"frames": [{"index": i % 2, "time": t} for i, t in enumerate(times)]}}, f, indent=2); f.write("\n")
+
     face = lambda: [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#face", "cullface": "north"}}}]
     for n, (_, _, run) in LOOKS.items():
         for h in ("low", "mid", "high"): part(f"panel_{h}_{n}", face(), face=f"ship_trim_{h}_{n}")
         # Above eye height: a ledge, and on it three pipes held by brackets.
         part("tray_" + n, [box(0, 6, -3, 16, 8, 0, "CHAR")] + [box(0, 9 + i * 2, -1.9, 16, 10.4 + i * 2, -0.4, k) for i, k in enumerate(run)] + [box(9, 8, -2.4, 11, 15, 0, "CHAR")])
-    lit = {(3, 4): "AMBER", (7, 4): "SEA", (11, 6): "AMBER", (5, 8): "SEA", (9, 8): "AMBER"}  # which of the switches are on, as they are painted
-    part("panel_mid_bridge_switches", face() + [box(15 - x, 15 - y, -0.1, 16 - x, 16 - y, 0, k) for (x, y), k in lit.items()], face="ship_trim_mid_bridge_switches")
+    lit = {(3, 4): "AMBER", (7, 4): "SEA_a", (11, 6): "AMBER_b", (5, 8): "SEA", (9, 8): "AMBER_c"}  # which of the switches are on, as they are painted
+    part("panel_mid_bridge_switches", face() + [box(15 - x, 15 - y, -0.1, 16 - x, 16 - y, 0, k) for (x, y), k in lit.items()], face="ship_trim_mid_bridge_switches", **blinks)
     part("strip", [box(0, 5.2, -1.6, 16, 6, -0.4, "LAMP")])
     part("foot", [box(0, 0, -1.6, 16, 1.2, 0, "CHAR")])
     part("kerb", [box(0, 0, -2.2, 16, 3, 0, "CHAR"), box(6, 1.1, -2.5, 10, 2.1, -2.2, "AMBER")])
@@ -129,9 +143,24 @@ def make(r):
     for i in range(6):
         for y in (11.4, 13.6):
             p = q.random()
-            keys.append(box(1 + i * 2.6, y, -6.5, 2.2 + i * 2.6, y + 1.2, -6, "AMBER" if p < 0.14 else "SEA" if p < 0.26 else "KEY"))
-    part("beam_switches", [box(0, 10, -6, 16, 16, 0, "CHAR"), box(0, 9.4, -4, 16, 10, -3, "LAMP")] + keys)
+            keys.append(box(1 + i * 2.6, y, -6.5, 2.2 + i * 2.6, y + 1.2, -6, ("AMBER", "AMBER_a", "AMBER_b")[i % 3] if p < 0.14 else ("SEA", "SEA_c", "SEA")[i % 3] if p < 0.26 else "KEY"))
+    part("beam_switches", [box(0, 10, -6, 16, 16, 0, "CHAR"), box(0, 9.4, -4, 16, 10, -3, "LAMP")] + keys, **blinks)
     part("rail", [box(0, 1, -2.4, 16, 2.2, -1.2, "METAL"), box(1, 0.6, -2.8, 3, 2.6, 0, "BRASS"), box(13, 0.6, -2.8, 15, 2.6, 0, "BRASS")])
+    # What somebody put up, none of it a pixel deep: a picture of the crew (ship_trim_photo.png, from their own bodies), notes, a jacket on its hook.
+    part("photo", [box(1.5, 3.2, -0.5, 14.5, 12.8, 0, "BRASS"), {"from": [2, 0.7, -0.6], "to": [14, 15.3, -0.6], "faces": {"north": {"texture": "#face", "uv": [0, 0, 16, 16]}}}], face="ship_trim_photo")
+    part("notes", [box(8, 5, -0.4, 13, 11.5, 0, "PALE"), box(3, 7.5, -0.5, 7, 12.5, 0, "SIGN"), box(3.5, 3, -0.6, 6.5, 6.6, 0, "WOOD"), box(10, 10.6, -0.7, 11, 11.4, -0.4, "RED"), box(4.6, 11.6, -0.7, 5.4, 12.2, -0.5, "TEAL"),
+                   box(9, 8.4, -0.45, 12, 8.8, -0.4, "KEY"), box(9, 7, -0.45, 11.4, 7.4, -0.4, "KEY")])
+    part("jacket", [box(3.5, 13, -0.9, 12.5, 14, 0, "BRASS"), box(4.6, 2.5, -0.8, 11.4, 13, 0, "RUST"), box(3.2, 4, -0.7, 4.6, 12.4, 0, "RED"), box(11.4, 4, -0.7, 12.8, 12.4, 0, "RED"), box(7.7, 2.5, -0.9, 8.3, 12, -0.8, "SIGN")])
+    t = r.Tile(0, 0, 1)
+    for y in range(16):
+        for x in range(16): t.box(x, y, x, y, (0x96342C, 0xC45438, 0xE2B068)[(x % 8 < 2) + (y % 8 < 2)])
+    t.save("ship_trim_plaid")
+    # On a deck: a rug thinner than a carpet, and a plant in a pot.
+    part("rug", [{"from": [0, 16, 0], "to": [16, 16.6, 16], "faces": {k: {"texture": "#face", "uv": [0, 0, 16, 16] if k == "up" else [0, 0, 16, 1]} for k in ("up", "north", "south", "east", "west")}}], face="ship_trim_plaid")
+    r.Tile(0x4C7A32, 14, 71).save("ship_trim_leaf")
+    leaf = lambda *a: {"from": list(a[:3]), "to": list(a[3:]), "faces": {k: {"texture": "#face", "uv": [0, 0, 8, 8]} for k in ("up", "down", "north", "south", "east", "west")}}
+    part("plant", [box(4.5, 16, 4.5, 11.5, 21, 11.5, "RUST"), box(4, 20, 4, 12, 22, 12, "RUST"), box(5, 21.8, 5, 11, 22.1, 11, "WOOD"), box(7.5, 22, 7.5, 8.5, 26, 8.5, "WOOD"),
+                   leaf(4.5, 25, 5, 11.5, 30, 11), leaf(6, 29, 6, 10.5, 32.5, 10), leaf(3, 23.5, 7, 6, 27, 10.5), leaf(9.5, 24, 3.5, 12.5, 28, 7.5)], face="ship_trim_leaf")
     # It hangs from the ceiling over a doorway: this is the half of it that is seen from the north.
     part("lintel", [box(0, -6, -2, 16, 0, 8, "CHAR", True), box(0, -6.6, -1.2, 16, -6, -0.2, "LAMP")])
     for n in SIGNS:

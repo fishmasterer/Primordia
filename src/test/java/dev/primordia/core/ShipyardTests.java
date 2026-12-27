@@ -2172,7 +2172,8 @@ public final class ShipyardTests {
                 @Override
                 public RoomTrim.What at(int x, int y, int z) {
                     Rooms.Piece p = shell.at(x, y, z);
-                    return p == null ? RoomTrim.What.OPEN : switch (p) {
+                    return p == null ? RoomTrim.What.AIR : switch (p) {
+                        case FREE -> RoomTrim.What.AIR;
                         case WALL, WALL_LOW, WALL_HIGH -> RoomTrim.What.WALL;
                         case DECK, DECK_COCKPIT, DECK_CABIN, DECK_HOLD, DECK_ENGINE, LIGHT -> RoomTrim.What.DECK;
                         case WINDOW -> RoomTrim.What.WINDOW;
@@ -2187,13 +2188,19 @@ public final class ShipyardTests {
                 public Zone zone(int x, int y, int z) {
                     return shell.looks().get(new Rooms.Spot(x, y, z)) instanceof Inside.Look k ? k.zone() : Zone.NONE;
                 }
+
+                @Override
+                public boolean shows(int x, int y, int z, Side side) {
+                    return shell.looks().get(new Rooms.Spot(x, y, z)) instanceof Inside.Look k && k.facing() == side && k.detail().live();
+                }
             };
             for (var e : shell.pieces().entrySet()) {
                 Rooms.Spot s = e.getKey();
                 int up = Math.floorMod(s.y(), Rooms.UP);
                 boolean wall = v.at(s.x(), s.y(), s.z()) == RoomTrim.What.WALL;
                 List<RoomTrim.Part> on = wall ? RoomTrim.wall(v, s.x(), s.y(), s.z(), up, side -> true)
-                        : e.getValue() == Rooms.Piece.WINDOW ? RoomTrim.window(v, s.x(), s.y(), s.z(), up) : up == 0 ? RoomTrim.under(v, s.x(), s.y(), s.z()) : List.of();
+                        : e.getValue() == Rooms.Piece.WINDOW ? RoomTrim.window(v, s.x(), s.y(), s.z(), up) : up == 0 ? java.util.stream.Stream.concat(RoomTrim.under(v, s.x(), s.y(), s.z()).stream(), RoomTrim.over(v, s.x(), s.y(), s.z()).stream()).toList() : List.of();
+                if (on.stream().anyMatch(p -> p.model().equals("plant"))) check(h + "'s plant stands where nothing does", shell.at(s.x(), s.y() + 1, s.z()) == Rooms.Piece.FREE);
                 for (RoomTrim.Part p : on) {
                     check(h + " uses a part there is: " + p.model(), RoomTrim.models().contains(p.model()));
                     seen.add(p.zone());
@@ -2214,7 +2221,7 @@ public final class ShipyardTests {
             }
         }
         check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
-        check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb")));
+        check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
     }
 
     /** A ship's wall screens: each once, two blocks side by side on a wall of the room it is about, with nothing before them; the door's always. */

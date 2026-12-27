@@ -252,8 +252,9 @@ def models():
     tray = [element([3, 11, 9.5], [13, 12, 12.5], "#dark"), element([7.5, 12, 10.5], [8.5, 13.5, 11.5], "#dark")]  # the medic's: a tray and a lamp stem
     throttles = [element([x, 11, 10], [x + 1, 14.5, 11], "#dark") for x in (3, 5, 7, 9, 11, 13)]  # the engine board's: a row of throttles
     glass = [element([3, 11, 10], [5, 13, 12], "#dark"), element([7, 11, 10], [9, 14, 12], "#dark"), element([11, 11, 10], [13, 12.5, 12], "#dark")]  # the study bench's: jars
-    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers), ("ship_gun_desk", grips)):
-        write("models/block", n, {"parent": "minecraft:block/block", "textures": textures_, "elements": base + more})
+    mug = [element([0.8, 11, 9.5], [2.8, 13.4, 11.5], "#mug"), element([2.8, 11.6, 10.2], [3.5, 12.8, 10.8], "#mug")]  # somebody's, beside the levers
+    for n, more in (("ship_helm", yoke), ("ship_dash", levers + mug), ("ship_console", levers), ("ship_gun_desk", grips)):
+        write("models/block", n, {"parent": "minecraft:block/block", "textures": dict(textures_, mug="primordia:block/ship_trim_plaid") if n == "ship_dash" else textures_, "elements": base + more})
         facing(n)
     # The working rooms' consoles: the cockpit's shape and screen, each in its own colours, with what its trade keeps on it.
     for n, more in (("ship_medic", tray), ("ship_engine_board", throttles), ("ship_study_bench", glass)):
@@ -275,8 +276,9 @@ def models():
     # The rooms' pieces, each with its back to the wall at the north.
     write("models/block", "ship_nest", {"parent": "minecraft:block/block", "textures": {"face": tex("ship_nest"), "side": tex("ship_dash_side"), "particle": tex("ship_nest")}, "elements": [
         element([1, 0, 2], [15, 3, 14], "#side"), element([2, 3, 2], [14, 14, 4], {"all": "#side", "south": "#face"})]})
-    write("models/block", "ship_bunk", {"parent": "minecraft:block/block", "textures": {"pad": tex("ship_bunk"), "frame": tex("ship_bunk_frame"), "particle": tex("ship_bunk")}, "elements": [
-        element([0, 0, 0], [16, 5, 16], "#frame"), element([1, 5, 1], [15, 8, 15], "#pad"), element([0, 5, 0], [16, 9, 1.5], "#frame")]})
+    write("models/block", "ship_bunk", {"parent": "minecraft:block/block", "textures": {"pad": tex("ship_bunk"), "frame": tex("ship_bunk_frame"), "particle": tex("ship_bunk"), "blanket": "primordia:block/ship_trim_plaid"}, "elements": [
+        element([0, 0, 0], [16, 5, 16], "#frame"), element([1, 5, 1], [15, 8, 15], "#pad"), element([0, 5, 0], [16, 9, 1.5], "#frame"),
+        element([0.7, 5.4, 6.5], [15.3, 8.6, 15.4], "#blanket")]})
     write("models/block", "ship_larder", {"parent": "minecraft:block/block", "textures": {"door": tex("ship_larder"), "side": tex("ship_deck_cabin"), "particle": tex("ship_larder")}, "elements": [
         element([1, 0, 1], [15, 16, 15], {"all": "#side", "south": "#door"})]})
     write("models/block", "ship_stove", {"parent": "minecraft:block/block", "textures": {"face": tex("ship_stove"), "top": tex("ship_stove_top"), "side": tex("ship_dash_side"), "particle": tex("ship_stove")}, "elements": [
