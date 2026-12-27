@@ -738,7 +738,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
   - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
 - [ ] Press Trade, then look at what the city asks for one of its own goods and what it pays.
-  - **Should happen:** Your purse went up by what it said and the keeper has less to spend. It always asks more than it pays. Your own name, on the right, shows your trade rank and what the next one takes.
+  - **Should happen:** It paid what it said and always asks more than it pays. Point at your own name, on the right, for your trade rank.
 - [ ] Press Next dawn, then open the market again.
   - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.

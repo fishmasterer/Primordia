@@ -264,8 +264,6 @@ always play.
 
 - **Picture:** `client/JournalScene` puts what is picked into an `EditorStage` scene. Only one stage may be open at a time, as
   its textures have fixed names, so it closes the old one first.
-- **Hall:** `client/editor/Hall` is a lamplit room with a table and two bodies sat at it, drawn on an `EditorStage` behind the bargaining table
-  (`client/BargainScreen`). `lay` puts things on the table, and its balance tips the scales and moves the ruler.
 - **Words:** one row along the bottom, You, Species, Parts, Guide, Story, Town and Space (`Word`). Town and Space show only once
   there is something in them. A word with several kinds of things on its shelf switches between them with small words above it.
 - **Shelf:** one row of tiles. Left and Right move along it.
@@ -280,3 +278,8 @@ always play.
 - **Search:** typing anywhere looks through every page. Esc goes back.
 - **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page, some with a group open, at three sizes, then
   clicks about at random and logs what throws.
+
+## The hall of the bargaining table
+
+`client/editor/Hall` is a lamplit room with a table and two bodies sat at it, drawn on an `EditorStage` behind `client/BargainScreen`.
+`lay` puts things on the table; the balance tips the scales and moves the ruler. Words lie straight on the picture, with one short list open at most.
