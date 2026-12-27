@@ -285,6 +285,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
             for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
                 drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
+            for (var band : dev.primordia.core.anim.TrainingMarks.warPaint(c.training(), pose, boxes, posed.bodyBoxes()))
+                drawFace(marks, last, band.box(), band.face(), dev.primordia.core.anim.TrainingMarks.paint(genome.paint().base()), packedLight, overlay);
         }
         if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.squadMarks() != 0) {
             VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
@@ -562,6 +564,16 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                         .setLight(light)
                         .setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
             }
+        }
+    }
+
+    /** One side of a box in one flat colour, from the middle of the plain skin so that no grain is stretched over it. */
+    static void drawFace(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int face, int argb, int light, int overlay) {
+        Vec3 n = box.faceNormal(face);
+        for (int i : OrientedBox.FACES.get(face)) {
+            Vec3 c = box.corner(i);
+            vc.addVertex(pose, (float) c.x(), (float) c.y(), (float) c.z()).setColor(argb).setUv(0.5f, 0.5f).setOverlay(overlay).setLight(light)
+                    .setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
         }
     }
 
