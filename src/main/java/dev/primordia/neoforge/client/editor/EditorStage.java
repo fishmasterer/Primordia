@@ -631,11 +631,10 @@ public final class EditorStage {
         PoseStack at = new PoseStack();
         at.mulPose(view);
         Vec3 way = right.scale(StageLight.KEY.x()).add(Vec3.UP.scale(StageLight.KEY.y())).add(near.scale(StageLight.KEY.z()));
-        for (OrientedBox eye : boxes) {
-            var pupil = look.skin().pupil(eye);
-            if (pupil.isEmpty()) continue;
+        for (var g : look.skin().glints(boxes, way)) {
+            OrientedBox eye = g.eye();
             Vec3 n = eye.az();
-            CreatureRenderer.eyePixel(b, at.last(), eye, LivingSkin.glint(pupil, way.dot(eye.ax()), way.dot(eye.ay())), LivingSkin.WHITE_U / look.width(), (look.height() - 0.5f) / look.height(),
+            CreatureRenderer.eyePixel(b, at.last(), eye, g.at(), LivingSkin.WHITE_U / look.width(), (look.height() - 0.5f) / look.height(),
                     0, 0, light.body(new Vec3(n.dot(right), n.y(), n.dot(near)), eye.center(), glows));
         }
     }

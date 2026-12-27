@@ -17,17 +17,15 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
         this(partId, geo, texture, mask, glow, PartAnim.NONE);
     }
 
-    /** The colours an iris may have. */
-    private static final int[] IRIS = {0xF2B632, 0xE8622A, 0x8FCB3A, 0x4FB8E0, 0xE9D24A, 0x5FD0A0};
+    /** The colours an iris may have: an animal's ambers, browns, greens and greys. */
+    private static final int[] IRIS = {0xC98F2E, 0xB8742A, 0x7A4A22, 0xD0A038, 0x8C8A3A, 0x6F8794};
 
-    /** A creature's own eye colour: drawn by its seed from those that stand out against its hide. */
+    /** A creature's own eye colour: drawn by its seed from those that aren't the colour of its hide. */
     public static int iris(int hide, long seed) {
         int from = (int) Math.floorMod(seed ^ seed >>> 17 ^ seed >>> 41, (long) IRIS.length);
-        double h = Ramp.hsv(hide)[0], s = Ramp.hsv(hide)[1];
         for (int i = 0; i < IRIS.length; i++) {
-            int c = IRIS[(from + i) % IRIS.length];
-            double d = Math.abs(Ramp.hsv(c)[0] - h);
-            if (s < 0.25 || Math.min(d, 360 - d) > 35) return c;
+            int c = IRIS[(from + i) % IRIS.length], r = (c >> 16 & 255) - (hide >> 16 & 255), g = (c >> 8 & 255) - (hide >> 8 & 255), b = (c & 255) - (hide & 255);
+            if (r * r + g * g + b * b > 70 * 70) return c;
         }
         return IRIS[from];
     }
