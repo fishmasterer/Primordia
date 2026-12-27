@@ -217,8 +217,8 @@ public final class FieldGuard {
         return Arrays.stream(FieldLand.values()).filter(l -> l.id().equals(name.toLowerCase(Locale.ROOT))).findFirst().orElse(null);
     }
 
-    /** A battle to try: the player's own kind, or the nearest species, against another species of the land they stand on. */
-    private static int fight(ServerPlayer p, int troops, int tier, @javax.annotation.Nullable FieldLand land) {
+    /** A battle to try: the player's own kind, or the nearest species, against another species of the land they stand on. 1 if it is coming, and the player is told either way. */
+    public static int fight(ServerPlayer p, int troops, int tier, @javax.annotation.Nullable FieldLand land) {
         ServerLevel level = p.serverLevel();
         Genome own = Forms.genome(p).orElseGet(() -> WildSpawns.designForSlot(level, p.blockPosition(), 0, 0, false));
         Genome enemy = WildSpawns.designForSlot(level, p.blockPosition(), 0, 1, false);

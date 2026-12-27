@@ -499,7 +499,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("15");
+        var r = e.registrar("16");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
@@ -708,6 +708,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.HatchChoicePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.SkipOpeningPayload.TYPE, dev.primordia.neoforge.network.SkipOpeningPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SkipOpeningPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PushShellPayload.TYPE, dev.primordia.neoforge.network.PushShellPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PushShellPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.SleepPayload.TYPE, dev.primordia.neoforge.network.SleepPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.SleepClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpeningPayload.TYPE, dev.primordia.neoforge.network.OpeningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.OpeningClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,

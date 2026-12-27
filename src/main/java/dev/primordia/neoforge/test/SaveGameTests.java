@@ -705,6 +705,34 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** vehicles v3 -> v4: a full book of 24 is the town's shelf, in order, and its vehicles know their designs. */
+    @GameTest(template = "floor", batch = "save")
+    public static void anOldBlueprintBookIsTheTownsShelf(GameTestHelper helper) throws Exception {
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.40-vehicle-book/world/primordia_vehicles.snbt"));
+        java.util.List<String> book = old.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getList("Book", net.minecraft.nbt.Tag.TAG_STRING).stream().map(net.minecraft.nbt.Tag::getAsString).toList();
+        var reg = helper.getLevel().registryAccess();
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.load(old.copy(), reg);
+        java.util.UUID town = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{11, 12, 13, 14}), known = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{1, 2, 3, 4}), rig = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{1, 2, 3, 5});
+        var shelf = data.shelf(town);
+        helper.assertTrue(book.size() == 24 && shelf.stream().map(dev.primordia.core.civ.vehicle.DesignEntry::code).toList().equals(book), "All 24, in order, letter for letter: " + shelf.size());
+        helper.assertTrue(shelf.get(2).design().isPresent() && shelf.get(3).design().isEmpty() && shelf.get(3).name().equals("Later"), "One with a part that is gone, and one that can't be read, are there too");
+        helper.assertTrue(data.designOf(town, known).equals(java.util.Optional.of(shelf.stream().filter(e -> e.name().equals("Hauler 7")).findFirst().orElseThrow().id())) && data.designOf(town, rig).isEmpty(), "A vehicle has the design of its name");
+        // It was called Hauler as another design is, so the book had its own as Hauler 21.
+        java.util.UUID numbered = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{1, 2, 3, 6});
+        var own = shelf.stream().filter(e -> e.name().equals("Hauler 21")).findFirst().orElseThrow();
+        var fresh = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.load(old.copy(), reg);
+        fresh.adopt(town, numbered, own.design().orElseThrow().withName("Hauler"));
+        fresh.adopt(town, known, shelf.get(0).design().orElseThrow().withName("Hauler 7"));
+        helper.assertTrue(fresh.designOf(town, numbered).equals(java.util.Optional.of(own.id())) && fresh.designOf(town, known).equals(data.designOf(town, known)) && fresh.shelf(town).equals(shelf), "Once it loads it has its own, and a right guess stays");
+        var rigs = own.design().orElseThrow().withLooks(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).withName("Rig");
+        fresh.adopt(town, rig, rigs);
+        helper.assertTrue(fresh.shelf(town).size() == 25 && fresh.designOf(town, rig).equals(java.util.Optional.of(fresh.shelf(town).get(0).id())), "One that is nowhere on the shelf is put there");
+        CompoundTag saved = data.save(new CompoundTag(), reg);
+        var again = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.load(saved, reg);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.VEHICLES.current() && again.shelf(town).equals(shelf), "Saved and loaded again, nothing changed");
+        helper.succeed();
+    }
+
     /** wellsprings v2 -> v3: a spice wellspring gets a cave still to be made, and a city that holds one has dug its days. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSpiceWellspringsGetACave(GameTestHelper helper) {
