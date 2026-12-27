@@ -19,10 +19,10 @@ Sea and cave cities wait for the big city plans.
   world remembers it by itself (`Early.low`), so a world from before them gets them too, on ground that was never made.
 - 200 to 900 blocks from the world's spawn, else as far as 3,000, else none. 160 blocks from any Hall, Totem or Nest and 250 from any camp
   or city.
-- The place is judged by the world's noise (`DwellSites.Need.CAMP`): a seabed under 16 to 48 blocks of water, or rock with some open cave in
+- The place is judged by the world's noise (`DwellSites.Need.CAMP`): a seabed under 16 to 48 blocks of water that never freezes over, or rock with some open cave in
   it and 8 blocks of roof. Each is a tribe of six, of a herd species that lives there.
 - When its ground loads, the builder looks at the real blocks. Where they don't fit (too shallow, too steep, a wreck, a monument, a mine, no
-  cave to come in by) nothing is touched, and the tribe picks another place, two tries a second, 64 in all, then again after a day. **It never
+  cave to come in by) nothing is touched, and the tribe picks another place, a few at a time (400 for the sea, 64 for the rock), then again after a day. **It never
   goes up on land.**
 
 ## The camps

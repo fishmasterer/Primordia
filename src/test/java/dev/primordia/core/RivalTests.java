@@ -69,10 +69,10 @@ public final class RivalTests {
     /** The tribes of the sea and the caves: where they are looked for, and camps whose blocks their builders can stand up. */
     static void lowTribes() {
         boolean near = true, far = true, same = true;
-        for (Dwelling home : LowTribeRules.HOMES) for (long seed = 1; seed <= 100; seed++) for (int n = 0; n < 2 * LowTribeRules.TRIES; n++) {
+        for (Dwelling home : LowTribeRules.HOMES) for (long seed = 1; seed <= 100; seed++) for (int n = 0; n < 2 * LowTribeRules.tries(home); n++) {
             RivalRules.Spot s = LowTribeRules.spot(seed, home, n, 100, -60);
             double d = Math.hypot(s.x() - 100, s.z() + 60);
-            if (n < LowTribeRules.TRIES) near &= d >= LowTribeRules.FROM && d <= LowTribeRules.TO;
+            if (n < LowTribeRules.tries(home)) near &= d >= LowTribeRules.FROM && d <= LowTribeRules.TO;
             else far &= d >= LowTribeRules.TO && d <= LowTribeRules.FAR;
             same &= s.equals(LowTribeRules.spot(seed, home, n, 100, -60));
         }

@@ -60,10 +60,10 @@ public final class LowTribes {
         List<RivalTribe> out = new ArrayList<>();
         BlockPos spawn = level.getSharedSpawnPos();
         for (Dwelling home : LowTribeRules.HOMES)
-            for (int n = 0; n < 2 * LowTribeRules.TRIES; n++) {
+            for (int n = 0; n < 2 * LowTribeRules.tries(home); n++) {
                 RivalRules.Spot s = LowTribeRules.spot(level.getSeed(), home, n, spawn.getX(), spawn.getZ());
                 if (!clear.test(s.x(), s.z())) continue;
-                OptionalInt floor = DwellSearch.floor(level, home, DwellSites.Need.CAMP, s.x(), s.z());
+                OptionalInt floor = floor(level, home, s.x(), s.z());
                 if (floor.isEmpty()) continue;
                 Optional<RivalTribe> r = create(level, home, level.getSeed() ^ (home.ordinal() + 11) * 0x9E3779B97F4A7C15L, s, floor.getAsInt());
                 if (r.isEmpty()) break;
@@ -72,6 +72,15 @@ public final class LowTribes {
                 break;
             }
         return out;
+    }
+
+    /** The floor a camp of this home would have here by the world's noise. None in a frozen sea: icebergs hang down to its bed. */
+    private static OptionalInt floor(ServerLevel level, Dwelling home, int x, int z) {
+        if (home == Dwelling.WATER) {
+            Holder<Biome> sea = level.getUncachedNoiseBiome(x >> 2, level.getSeaLevel() >> 2, z >> 2);
+            if (sea.is(Biomes.FROZEN_OCEAN) || sea.is(Biomes.DEEP_FROZEN_OCEAN)) return OptionalInt.empty();
+        }
+        return DwellSearch.floor(level, home, DwellSites.Need.CAMP, x, z);
     }
 
     /** A free tribe of this home, of a species that lives there in herds. Empty if nothing does. */
@@ -108,14 +117,14 @@ public final class LowTribes {
             }
         }
         BlockPos spawn = level.getSharedSpawnPos();
-        int n = search.tried(), stop = n + LowTribeRules.MOVES_AT_ONCE;
-        for (; n < stop && n < LowTribeRules.MOVES; n++) {
+        int last = 2 * LowTribeRules.tries(r.dwelling()), n = search.tried(), stop = n + LowTribeRules.movesAtOnce(r.dwelling());
+        for (; n < stop && n < last; n++) {
             RivalRules.Spot s = LowTribeRules.spot(r.seed(), r.dwelling(), n, spawn.getX(), spawn.getZ());
-            if (NetherCamps.taken(server, r, s.x(), s.z()) || DwellSearch.floor(level, r.dwelling(), DwellSites.Need.CAMP, s.x(), s.z()).isEmpty()) continue;
+            if (NetherCamps.taken(server, r, s.x(), s.z()) || floor(level, r.dwelling(), s.x(), s.z()).isEmpty()) continue;
             searches.get().put(r.id(), new Search(n + 1, 0));
             return r.movedTo(s.x(), s.z());
         }
-        searches.get().put(r.id(), n < LowTribeRules.MOVES ? new Search(n, 0) : new Search(0, now + EarlyPeoplesRules.CHIEF_BACK_TICKS));
+        searches.get().put(r.id(), n < last ? new Search(n, 0) : new Search(0, now + EarlyPeoplesRules.CHIEF_BACK_TICKS));
         return r;
     }
 

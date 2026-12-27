@@ -19,17 +19,19 @@ public final class LowTribeRules {
     public static final int SIZE = 6;
     /** How far from the world's spawn they are looked for, blocks. */
     public static final int FROM = 200, TO = 900, FAR = 3000;
-    /** Places tried in the near ring, and then as many further out. Most of a world is no sea, and that is quick to tell. */
-    public static final int TRIES = 48;
+
+    /** Places tried in the near ring, and then as many further out. Most of a world is no deep sea, and that is quick to tell; rock takes long to judge, and most of it will do. */
+    public static int tries(Dwelling home) { return home == Dwelling.WATER ? 200 : 32; }
+
     /** Nothing is placed this near a Hall, Totem or Nest: far less than on land, for they are in nobody's way. */
     public static final int KEEP_AWAY = 160;
-    /** A camp that finds no place where it was put tries this many others, a few at a time, before it waits a day. */
-    public static final int MOVES = 64, MOVES_AT_ONCE = 2;
+    /** A camp that can't stand where it was put tries all of them again from the start, this many at a time, and then waits a day. */
+    public static int movesAtOnce(Dwelling home) { return home == Dwelling.WATER ? 20 : 2; }
 
-    /** The {@code n}-th place to try for a tribe of this home: {@link #TRIES} near spawn, the rest further out. The same seed gives the same places. */
+    /** The {@code n}-th place to try for a tribe of this home: {@link #tries} near spawn, the rest further out. The same seed gives the same places. */
     public static RivalRules.Spot spot(long seed, Dwelling home, int n, int spawnX, int spawnZ) {
         Random rng = new Random(seed * 31 + home.ordinal() * 7_000_003L + n * 0x9E3779B97F4A7C15L);
-        boolean near = n < TRIES;
+        boolean near = n < tries(home);
         double angle = rng.nextDouble() * Math.PI * 2, d = (near ? FROM : TO) + 1 + rng.nextDouble() * ((near ? TO - FROM : FAR - TO) - 2);
         return new RivalRules.Spot(spawnX + (int) Math.round(Math.cos(angle) * d), spawnZ + (int) Math.round(Math.sin(angle) * d));
     }
