@@ -309,6 +309,20 @@ public final class Pads {
         return n;
     }
 
+    /** Puts things in the chests by a pad; what there is no room for comes back. */
+    static List<ItemStack> store(ServerLevel level, BlockPos workshop, List<ItemStack> all) {
+        AABB box = box(of(level, workshop)).inflate(1);
+        for (int cx = (int) Math.floor(box.minX) >> 4; cx <= (int) Math.floor(box.maxX) >> 4; cx++) for (int cz = (int) Math.floor(box.minZ) >> 4; cz <= (int) Math.floor(box.maxZ) >> 4; cz++) level.getChunk(cx, cz);
+        List<IItemHandler> chests = chests(level, workshop);
+        List<ItemStack> over = new ArrayList<>();
+        for (ItemStack s : all) {
+            ItemStack left = s;
+            for (IItemHandler h : chests) left = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, left, false);
+            if (!left.isEmpty()) over.add(left);
+        }
+        return over;
+    }
+
     /** What the chests by a pad hold of everything a vehicle may cost, for the screen. */
     static Map<String, Integer> inChests(ServerLevel level, BlockPos workshop) {
         Map<String, Integer> out = new HashMap<>();

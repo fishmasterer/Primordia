@@ -482,6 +482,8 @@ public class YardScreen extends Screen implements YardView.Over {
         }
         if (i.of() instanceof WorkshopPayloads.Lost l) {
             y = YardDraw.lines(f, Tidepool.tr("vehicle.yard.lost", l.day(), l.where()), x, y, room, YardDraw.BAD) + 1;
+            if (l.wreck() > 0) y = YardDraw.lines(f, Tidepool.tr("vehicle.yard.wreck", l.wreck()), x, y, room, YardDraw.GOOD) + 1;
+            if (!l.plate().isEmpty()) y = YardDraw.lines(f, l.plate(), x, y, room, YardDraw.SOFT) + 1;
             if (!l.carried().isEmpty()) y = YardDraw.lines(f, Tidepool.tr("vehicle.yard.carried", l.carried()), x, y, room, YardDraw.SOFT) + 1;
         } else {
             String how = stands(i);
@@ -503,7 +505,7 @@ public class YardScreen extends Screen implements YardView.Over {
     private String stands(Item i) {
         if (i.of() instanceof WorkshopPayloads.Mine m) {
             String is = Tidepool.tr("vehicle.yard.stands." + m.can().name().toLowerCase(java.util.Locale.ROOT));
-            return is + (m.built() > 0 ? " " + Tidepool.tr("vehicle.yard.built_on", m.built()) : "");
+            return is + (m.built() > 0 ? " " + Tidepool.tr("vehicle.yard.built_on", m.built()) : "") + (m.plate().isEmpty() ? "" : " " + m.plate());
         }
         if (i.kind() == Kind.PASTED) return Tidepool.tr("vehicle.yard.from_code");
         if (!(i.of() instanceof WorkshopPayloads.Card c)) return "";
