@@ -232,7 +232,7 @@ public final class HeroScreen extends Screen {
         Tidepool.Rect first = skill(0);
         T.heading(g, font, Tidepool.tr("hero.skills"), first.x(), first.y() - 13, first.w());
         for (HeroSkill s : HeroSkill.values()) skill(g, s, !picks && skill(s.ordinal()).contains(mx, my) || focused(s));
-        if (!view.why().isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("hero.stop." + view.why()), f.w() - 18), f.x() + 9, f.bottom() - 38, PartyKit.BAD, false);
+        if (!view.why().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("hero.stop." + view.why()), f.x() + 9, f.bottom() - 31, f.w() - 18 - 54 - 4 - 104 - 6, PartyKit.BAD);
         if (picks) {
             above(g);
             Tidepool.scrim(g, width, height);
@@ -279,13 +279,13 @@ public final class HeroScreen extends Screen {
         int level = level(s), points = view.points().get(s.ordinal()), open = open(s);
         if (lit && open > 0) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
         else T.card(g, r.x(), r.y(), r.w(), r.h());
-        if (open > 0) g.renderOutline(r.x(), r.y(), r.w(), r.h(), PartyKit.BRASS);
+        if (open > 0) g.fill(r.x() + 2, r.y() + 2, r.right() - 2, r.bottom() - 2, lit ? 0xFFFFDF8E : PartyKit.BRASS);
         g.drawString(font, Tidepool.fit(font, name(s), 62), r.x() + 5, r.y() + 5, T.cardHead(), false);
         Tidepool.right(g, font, String.valueOf(level), r.x() + 86, r.y() + 5, T.text(), false);
         int right = r.right() - 5;
         if (open > 0) {
             String say = Tidepool.tr("hero.choose");
-            Tidepool.right(g, font, say, right, r.y() + 5, PartyKit.ADDED, false);
+            Tidepool.right(g, font, say, right, r.y() + 5, T.cardHead(), false);
             right -= font.width(say) + 5;
         } else for (int i = HeroRules.CHOICES.size() - 1; i >= 0; i--) {
             PartyKit.pip(g, right - 2, r.y() + 9, had(s, HeroRules.CHOICES.get(i)) != null ? PartyKit.BRASS : 0xFFCBB98F);

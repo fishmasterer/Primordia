@@ -499,7 +499,7 @@ public final class PartyScreen extends Screen {
             Hero h = who.get(i);
             Tidepool.Rect r = card(mine, who, i);
             String does = !mine ? "party.hero.drills" : h.pips() == 0 ? "party.hero.you" : "party.hero.with";
-            PartyKit.hero(g, font, r, h.name(), h.is().isEmpty() ? Tidepool.tr(does + ".short") : line(h), h.body(), view.numbers().colour());
+            PartyKit.hero(g, font, r, h.name(), h.is().isEmpty() ? Tidepool.tr(does + ".short") : font.width(line(h)) > r.w() - 23 && h.task().equals("with") && !h.skill().isEmpty() ? Tidepool.tr("hero.skill." + h.skill()) + " " + h.level() : line(h), h.body(), view.numbers().colour());
             if (h.choice()) PartyKit.pip(g, r.right() - 4, r.y() + 5, PartyKit.BRASS);
             if (mine && !h.is().isEmpty()) {
                 hovers.add(new Hover(r, () -> List.of(h.name(), line(h), h.choice() ? "\u00a76" + Tidepool.tr("hero.waits") : "", Tidepool.tr("hero.click"))));
