@@ -141,6 +141,16 @@ public final class JournalTests {
         check("totals", j.totalBefriended() == 2 && j.totalHunted() == 1);
         check("empty species id ignored", j.meet("", "x", 0) == j && j.hunt("", "x", 0).species().size() == 2);
 
+        Journal old = Journal.EMPTY.hunt("h", "Alpha Hobkin", 1).befriend("h", "Hobkin", 2).meet("w", "Alpha Wolf", 3).meet("p", "Hobkin", 4);
+        Journal plain = old.plainName("h", "Hobkin").plainName("w", "Alpha Wolf");
+        var before = old.species().get("h");
+        check("a species met by its alpha gets its own name and keeps everything else", plain.species().get("h").equals(before.withName("Hobkin"))
+                && before.name().equals("Alpha Hobkin") && before.hunted() == 1 && before.befriended() == 1);
+        check("its chronicle lines follow", plain.chronicle().about("Alpha Hobkin").isEmpty()
+                && plain.chronicle().about("Hobkin").stream().filter(e -> e.detail().equals("h")).count() == 3 && plain.chronicle().size() == old.chronicle().size());
+        check("a species whose own name starts that way keeps it", plain.species().get("w").name().equals("Alpha Wolf"));
+        check("a right name changes nothing", plain.plainName("h", "Hobkin") == plain && plain.plainName("none", "Hobkin") == plain);
+
         var rows = JournalPages.species(j, Map.of("a", 40, "b", -60, "old", 5));
         check("friendliest first", rows.get(0).id().equals("a") && rows.get(rows.size() - 1).id().equals("b"));
         check("band from reputation", rows.get(0).band() == Reputation.Band.FRIENDLY && rows.get(rows.size() - 1).band() == Reputation.Band.HOSTILE);

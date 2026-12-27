@@ -46,6 +46,26 @@ public enum Setting {
         return this != SEABED && this != CAVES && this != NETHER && this != END;
     }
 
+    /** The game's biome whose grass, leaves and water it is coloured like, without the namespace. */
+    public String biome() {
+        return switch (this) {
+            case PLAINS -> "plains";
+            case FOREST -> "forest";
+            case JUNGLE -> "jungle";
+            case SAVANNA -> "savanna";
+            case DESERT -> "desert";
+            case BADLANDS -> "badlands";
+            case SNOW -> "snowy_taiga";
+            case PEAKS -> "stony_peaks";
+            case SWAMP -> "swamp";
+            case SEA -> "beach";
+            case SEABED -> "ocean";
+            case CAVES -> "dripstone_caves";
+            case NETHER -> "nether_wastes";
+            case END -> "the_end";
+        };
+    }
+
     /** The setting for a {@code NestFrame.land} name; plains for a name nobody knows. */
     public static Setting of(String land) {
         try {

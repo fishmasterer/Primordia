@@ -3,9 +3,9 @@ package dev.primordia.core.civ.rival;
 import java.util.Set;
 
 /**
- * How dear each good is in a city (Bannerlord plan, step 3; {@code docs/city-prices.md}). A good rests at a band set by what
- * the city wants, sells and is going through. Crates sold there push it down from there, lots bought push it up, and the
- * city evens it out again day by day. Pure: the world side is {@code neoforge/civ/rival/CityMarket}.
+ * What a city is going through that moves its prices, and what a chief says of it ({@code docs/city-prices.md}). The prices
+ * themselves are {@link CityGoods}'s. The bands here are how prices worked before cities had stock: they are only read, to
+ * give a city from an older world the stock its price stood for.
  */
 public final class CityPrices {
     private CityPrices() {}
@@ -35,8 +35,6 @@ public final class CityPrices {
     public static final int MOST_BANDS = 3;
     /** Crates a day a city evens out by itself, and lots a day it makes of its speciality. */
     public static final int EVENS_OUT = 1, MAKES = 2;
-    /** Crates a day a rival city's caravan brings of its partner's first want. */
-    public static final int RIVAL_CARAVAN = 2;
     /** Food a crate of something to eat adds to the city's store: 3 an item. */
     public static final int CRATE_FOOD = 48;
     /** Days of food under which a city counts as hungry, as {@link RivalCityRules#day} has it. */

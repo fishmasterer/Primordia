@@ -81,6 +81,8 @@ public record SpeciesRecord(String name, long firstMetDay, int befriended, int h
         this(name, firstMetDay, befriended, hunted, "", 0);
     }
 
+    public SpeciesRecord withName(String n) { return new SpeciesRecord(n, firstMetDay, befriended, hunted, bond, study, pieces, seen); }
+
     public SpeciesRecord withBefriended(int n) { return new SpeciesRecord(name, firstMetDay, n, hunted, bond, study, pieces, seen); }
 
     public SpeciesRecord withHunted(int n) { return new SpeciesRecord(name, firstMetDay, befriended, n, bond, study, pieces, seen); }
