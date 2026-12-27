@@ -18,16 +18,8 @@ Where the ideas come from:
    - The Totem recipe unlocks in the recipe book, and the journal's Founding page opens now (**Spec change:** the spec opens it only after the first Totem).
    - Optional, cosmetic only: at dusk the Nest herd shows the social-call thought bubble once.
 2. **Place the Totem.** It goes down **uncarved**, after the same checks as the spec (gate, a Nest within 48 blocks, no tribe yet). Nothing is taken yet. Using it opens **Found a tribe**. Breaking it gives the item back. (**Spec change:** this replaces founding the moment it is placed, so nobody founds by accident.)
-3. **Found a tribe screen (CAMP skin)** has three columns:
-   - Left: the founder body on a floor disc ("Kin hatch with this body"), with an **Edit at Nest first** button.
-   - Middle: what comes with you (pack, herd, Nest food, body, DNA and level) and what changes (Nest raids become tribe raids, migration turns off, the Nest stays your editor and respawn point).
-   - Right: the trait card from your play style, the tribe name field (default "<Species> Tribe") and the claim size.
-   - Footer: the 300 DNA cost, **Not yet**, and **Found the tribe** (primary). DNA is taken here.
-4. **The founding (about 6 s, never moves the camera):**
-   - 3 base-drum notes and wood-chip particles, and the face texture swaps to carved.
-   - A ring of claim particles grows out to radius 24, then the faint claim line stays for 10 s.
-   - The pack and herd walk in and sit in a ring 3 blocks out, and their collar layer appears.
-   - A vanilla title "The Mossback Tribe" with the subtitle "Founded: Hearthbound", then the Chief advancement toast.
+3. **Found a tribe.** The Totem as it stands, with everything that comes with you round it: see [tribe-screens.md](tribe-screens.md). DNA is taken here.
+4. **The founding** happens in the same view: the face is carved, the first fire burns, the edge of the land lights up and the tribe's name stands over it. The name stays on the Totem's crossbeam.
 5. **First kin.** An egg appears at the Totem's foot, rendered by the block entity with crack stages that follow the hatch timer. The goals tracker switches to tribe goals: Hatch to 4 kin, Plan your first hut, Reach 8 members.
 
 ## 2. The Totem (02)
@@ -73,7 +65,7 @@ The templates are vanilla blocks only, with tag swaps as in the spec. The script
 
 ## 5. Totem screen (07 to 11, CAMP skin, 400x226)
 
-A tribe's Totem opens on the camp itself now: see [tribe-screens.md](tribe-screens.md). What follows is the first design; founding and a
+A tribe's Totem opens on the camp itself now: see [tribe-screens.md](tribe-screens.md). What follows is the first design; a
 town's pages still look like it.
 
 There are five tabs: Tribe, Roles, Huts, Members and **Stores**. There is no Close button, because Esc closes it as it does vanilla container screens. One primary button per screen.

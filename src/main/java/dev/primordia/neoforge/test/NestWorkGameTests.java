@@ -217,6 +217,21 @@ public final class NestWorkGameTests {
         });
     }
 
+    /** Whoever looks at a Nest reads whose it is and how full, and nobody reads one from afar. */
+    @GameTest(template = "floor", batch = "nestwork_look", timeoutTicks = 100)
+    public static void aNestSaysHowItStands(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 2);
+        nest.addFood(12);
+        ServerPlayer p = owner;
+        p.moveTo(nest.getBlockPos().getCenter().add(0, 0, 3));
+        var a = dev.primordia.neoforge.network.LookNest.answer(p, nest.getBlockPos()).orElseThrow();
+        helper.assertTrue(a.yours() && a.owner().equals(nest.ownerName()) && a.food() == nest.food() && a.residents() == nest.residentCount() && a.room() == nest.residentCapacity(), "It tells its owner: " + a);
+        helper.assertTrue(dev.primordia.neoforge.network.LookNest.answer(p, nest.getBlockPos().above()).isEmpty(), "Air has nothing to say");
+        p.moveTo(nest.getBlockPos().getCenter().add(0, 0, 60));
+        helper.assertTrue(dev.primordia.neoforge.network.LookNest.answer(p, nest.getBlockPos()).isEmpty(), "Too far to be looked at");
+        helper.succeed();
+    }
+
     /** A Builder raises a plan in the Nest's ground from the chests near the Nest. */
     @GameTest(template = "floor", batch = "nestwork_build", timeoutTicks = 1600)
     public static void builderBuildsNearTheNest(GameTestHelper helper) {
@@ -304,6 +319,11 @@ public final class NestWorkGameTests {
         helper.succeed();
     }
 
+    private static String asleep(GameTestHelper helper, CreatureEntity c) {
+        return "at " + helper.relativePos(c.blockPosition()) + ", " + c.activity() + ", " + c.work + ", time " + helper.getLevel().getDayTime() + ", age " + c.tickCount + ", health " + c.getHealth()
+                + ", target " + c.getTarget() + ", hurt by " + c.getLastHurtByMob() + ", goals " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList();
+    }
+
     /** At night residents lie down on the Straw Beds in the ground, and a bed mends them. */
     @GameTest(template = "floor", batch = "nestwork_night", timeoutTicks = 800)
     public static void residentsSleepOnStrawBeds(GameTestHelper helper) {
@@ -315,8 +335,10 @@ public final class NestWorkGameTests {
         float hurt = c.getHealth();
         helper.getLevel().setDayTime(16_000);
         helper.succeedWhen(() -> {
-            helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.5, "On its bed");
-            helper.assertTrue(c.getHealth() > hurt, "Mends asleep");
+            // A tribe of the test before this one may still send somebody by, whom a resident fights instead of sleeping.
+            for (var other : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, c.getBoundingBox().inflate(64), e -> e != c)) other.discard();
+            helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.5, "On its bed: " + asleep(helper, c));
+            helper.assertTrue(c.getHealth() > hurt, "Mends asleep: " + asleep(helper, c));
             helper.getLevel().setDayTime(MORNING);
         });
     }

@@ -69,6 +69,12 @@ public final class WildSpawner {
         }
     }
 
+    /** Which layer's wildlife a player is among: under water, deep in the ground, or up on the land. */
+    static Niche.Context layer(ServerLevel level, ServerPlayer p) {
+        if (p.isUnderWater()) return Niche.Context.WATER;
+        return SpawnProbe.inCave(level, p.blockPosition()) ? Niche.Context.CAVE : Niche.Context.LAND;
+    }
+
     /** What one pass did, for the command and tests. */
     public enum Result { SPAWNED, FULL, NO_COLUMN, NOTHING_FITS }
 
@@ -78,11 +84,12 @@ public final class WildSpawner {
         SpawnerRules.Config usual = config(), cfg = usual;
         if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet && !planet.recipe().life().homes().isEmpty())
             cfg = usual.on(planet.recipe().character().grade(), dev.primordia.core.wild.PlanetNatives.ecology(planet.recipe()));
+        else if (!(level instanceof dev.primordia.neoforge.worldgen.PlanetLevel)) cfg = usual.in(layer(level, player));
         if (cfg.density() <= 0) return Result.FULL;
         Random random = new Random(seed);
         Census census = census(level, player.position().x, player.position().z);
         int space = Integer.MAX_VALUE;
-        if (cfg != usual || level instanceof dev.primordia.neoforge.worldgen.PlanetLevel) { // one planet holds only so many, however many teams are on it
+        if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel) { // one planet holds only so many, however many teams are on it
             space = SpawnerRules.planetRoom(wildOn(level), census.creatures, cfg, usual);
             if (space <= 0) return Result.FULL;
         }

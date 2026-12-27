@@ -2,7 +2,7 @@
 and a lure light, drawn by hand at one tier.
 
 Usage: python3 tools/art/redesign/elements.py   (from the repository root)
-Output: assets/primordia/parts/gill_slits, lung_sac, slime_skin, eyes_lidded and lure_light.
+Output: assets/primordia/parts/gill_slits, lung_sac, slime_skin, eyes_lidded, lure_light and side_line.
 
 They are plain animal parts, so they take the creature's own colours. Only what is wet or lit inside keeps its own: the
 red of a gill, the shine of slime and the light of the lure.
@@ -135,7 +135,27 @@ def lure_light():
     finish(p, "DETAIL", 0.5, "elements", 0.95, 0, False, view="head", min_w=32, glow=True)
 
 
-ALL = [gill_slits, lung_sac, slime_skin, eyes_lidded, lure_light]
+# ------------------------------------------------------------------------------------------------ Side line
+# On the flank: +Y outward, -Z toward the head.
+
+def side_line():
+    """A seam of pale pores along the flank, a scale of hide over each, that ripple from head to tail as the water moves."""
+    p = Part("side_line")
+    n = 6
+    clips = {}
+    for i in range(n):
+        z, w = -8 + i * 2.75, 3 if 0 < i < n - 1 else 2
+        y = (0, 0.5, 1, 1, 0.5, 0)[i] - 0.5   # bows with the flank
+        p.box("socket", [-w / 2, y - 0.5, z], [w, 1, 2.75], dark(BASE) if i % 2 else sh(BASE))
+        p.box("socket", [-0.5, y, z + 1.25], [1, 1, 1], sh(ACCENT, lambda f, x, yy, fw, fh: fix(SHINE) if f == "up" else None))
+        b = p.bone(f"scale{i}", pivot=(0, y + 0.5, z), rotation=[-16, 0, 0])
+        p.box(b, [-w / 2, y + 0.5, z], [w, 1, 1.5], sh(DETAIL, lambda f, x, yy, fw, fh: grey(HI, ACCENT) if f == "up" and x == 0 else None))
+        clips[f"scale{i}"] = [(0, [0, 0, 0]), (0.2 + i * 0.2, [0, 0, 0]), (0.5 + i * 0.2, [-22, 0, 0]), (0.9 + i * 0.2, [0, 0, 0]), (2.6, [0, 0, 0])]
+    p.clip("idle", 2.6, clips, loop=True)
+    finish(p, "BODY", 0.15, "elements", 0.55, 78, True, view="side", min_w=32)
+
+
+ALL = [gill_slits, lung_sac, slime_skin, eyes_lidded, lure_light, side_line]
 
 if __name__ == "__main__":
     from make_redesign import snap_to_grid

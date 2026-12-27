@@ -155,7 +155,7 @@ public final class Moods {
                 foodDays(server, t),
                 citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed, TownWards.of(server, t.id()))), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
-                dev.primordia.neoforge.vanilla.TownTies.golems(server, t), TownSheets.gives(server, t, StandingWork.FEAST));
+                dev.primordia.neoforge.vanilla.TownTies.golems(server, t), TownSheets.gives(server, t, StandingWork.FEAST), dev.primordia.neoforge.civ.hero.Heroes.loyalty(server, t, t.id()));
     }
 
     /** Days the town's food store lasts. */
@@ -213,11 +213,12 @@ public final class Moods {
         TownSavedData data = TownSavedData.get(server);
         long online = data.onlineDays(t.id());
         MoodState s = data.mood(t.id());
+        double hero = 1 + dev.primordia.neoforge.civ.hero.Heroes.income(server, t, t.id());
         int trade = dev.primordia.core.civ.TownIncome.trade(data.buildings(t.id()), Towns.size(server, t).rings);
-        Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(trade, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.TRADE);
+        Money.earnFund(server, t.id(), (int) Math.round(hero * dev.primordia.core.civ.TownIncome.paid(trade, enabled() ? s.pay(online - 1, false) : 1)), MoneyRules.TRADE);
         int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
         int works = dev.primordia.core.civ.TownIncome.works(data.buildings(t.id()), Towns.size(server, t).rings, citizens, TownWards.of(server, t.id()));
-        Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.WORKS);
+        Money.earnFund(server, t.id(), (int) Math.round(hero * dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1)), MoneyRules.WORKS);
         if (!enabled()) return;
         SQUARES.get().remove(t.id());
         MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic()), TownWallLayer.stands(server, t, s.walls())), online, Arrivals.comfortable(server, t.id()));

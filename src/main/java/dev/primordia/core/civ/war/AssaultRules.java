@@ -48,6 +48,34 @@ public final class AssaultRules {
         return whole <= 0 ? 1 : Math.max(0, Math.min(1, 1 - (double) (done - now) / whole));
     }
 
+    /** Troops who build an engine in the time {@link CampWork} says, and the least pace of a camp: that of one alone would be a third. */
+    static final int HANDS = 9;
+    static final double SLOWEST = 0.5;
+
+    /** How fast a camp works with so many at hand who are fit: four times the hands build twice as fast. */
+    public static double pace(int hands) {
+        return Math.max(SLOWEST, Math.sqrt(Math.max(0, hands) / (double) HANDS));
+    }
+
+    // ---- the breach -----------------------------------------------------------------------------------------------
+
+    /** How far from the middle of its gate a breach lies, clear of the gatehouse and of any tower, and how far it reaches either side of its own middle. */
+    public static final int BREACH = 12, BREACH_HALF = 2;
+
+    /** The middle of a breach on the wall ring, as an offset from the city's centre: {@code side} is -1 or 1, for one side of the gate or the other. */
+    public static int[] breach(SiegeRules.Gate gate, int ring, int side) {
+        int[] o = gate.face(ring, 0);
+        return new int[]{o[0] + (gate.dx == 0 ? side * BREACH : 0), o[1] + (gate.dz == 0 ? side * BREACH : 0)};
+    }
+
+    /** The ground before the wall that a Martial city digs a ditch in: so far out the heap in a breach is level. */
+    private static final int DITCH = 4;
+
+    /** How high above the city's ground the rubble in a breach lies, {@code out} blocks out from the wall ring and {@code along} from its middle: a heap that anybody can walk over. */
+    public static int rubble(int out, int along) {
+        return Math.abs(along) == BREACH_HALF && out >= 0 && out <= 1 ? 1 : out <= DITCH ? 0 : DITCH - out;
+    }
+
     // ---- the gate -------------------------------------------------------------------------------------------------
 
     public static double gateHealth(boolean stone) {

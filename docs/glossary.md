@@ -109,7 +109,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
-| Weapon | What a creature wears in place of its own claws or tail tip, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
+| Weapon | What a creature wears in place of its own claws, mouth or tail tip, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. **Jaws**: Teeth, a Brow, a Jaw bone and a Hinge, for plain blows too. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
 | Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
 | Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
@@ -124,6 +124,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Hero | One of your kin or a companion with skills of their own, who follows you by name | champion, leader, character |
 | Skill (of a hero) | One of six things a hero learns by doing: Leading, Fighting, Trading, Governing, Healing, Scouting, 0 to 100 | level, stat, XP |
 | Talent | One of two things a hero can choose at 50 and at 100 in a skill, for good. The code calls it a perk (`HeroPerk`) | perk, trait |
+| Captain (hero) | A hero who leads a party of their own | lieutenant, commander |
+| Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
+| Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |
@@ -145,9 +148,10 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
 | Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
 | Assault | Your town's attack on a rival city, from the signal at the War Banner until the city falls or 15 minutes are up. A siege is the whole of it, camp and all | storm, raid (that comes to you), battle |
-| Starve out | To keep a city shut in until its food is gone and it opens its gates | blockade (a sea word), hunger victory |
+| Starve | To keep a city shut in until its food is gone and its garrison weakens each dawn. Its gates stay shut | blockade (a sea word), hunger victory |
+| Breach | The gap beside a gate where a city's worn walls have broken open. It closes when the siege ends | hole, gap in the wall |
 | Raid at dawn | Your garrison's attack on a city, ordered on the Atlas, for captives and loot | foray, sack |
-| Sally | The garrison of a besieged city coming out at night to break your War Banner | sortie, counter-attack |
+| Sally | The garrison of a besieged city coming out to break your War Banner | sortie, counter-attack |
 | Mercy, pillage, devastate | What a town does with a city it has just taken: nothing, take some of its goods, or take more and leave it a level lower | sack, raze, loot (that is from the fallen) |
 | Wave (of an assault) | One of the three groups of defenders that hold a city's square before its chief does | round, phase |
 | Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A chief is never one | champion (that is a chief), mini-boss, elite |

@@ -74,7 +74,7 @@ public final class CityMarket {
 
     /** A good at this market now, with all its price takes. */
     public CityGoods.Good good(String item) {
-        return new CityGoods.Good(item, Markets.stock(server, city, item), CityGoods.need(city.citizens()) * CityGoods.urge(kind(item), events),
+        return new CityGoods.Good(item, Markets.stock(server, city, item), Markets.supply(server, city, item), CityGoods.need(city.citizens()) * CityGoods.urge(kind(item), events),
                 SellBack.difficulty(server).pays(TownIncome.crate(item)), markUp);
     }
 

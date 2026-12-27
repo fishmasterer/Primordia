@@ -271,6 +271,21 @@ A crafted weapon for your tail, used with the Heavy move.
 - [ ] Stand with your back to an animal and press the Heavy move key.
   - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
 
+### Jaw weapons
+
+Crafted jaws for your plain blow, which hold on to what they bite.
+
+**Set it up:** A tribe, a body with arms and a mouth, a won pair of jaws, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Jaws. Pick teeth, a brow, a jaw bone and a hinge.
+  - **Should happen:** The jaws change as you pick. They bite harder than claws, and less often.
+- [ ] Press Try it.
+  - **Should happen:** Your creature bites the post.
+- [ ] Open Yours and wear a pair of claws, then wear the won jaws.
+  - **Should happen:** The claws come off, because both are for your plain blow. Your creature has the new jaws in the world too.
+- [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
+  - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.
@@ -300,6 +315,21 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
+### Caravans that choose their road
+
+A city's caravan sells where goods are dear, buys where they are cheap, and picks its next city by that.
+
+**Set it up:** A town that has met two cities. You stand outside one by day, and its caravan has just set out before you. The cities take a while to build the first time.
+
+- [ ] Look at the cart before you, and at the names over its crew.
+  - **Should happen:** They say which city it is from and which it is going to.
+- [ ] Walk beside it for a while.
+  - **Should happen:** It drives towards the city it named, and doesn't turn round.
+- [ ] Press Robbers here, a little ahead of it.
+  - **Should happen:** If they are more than its guards they go for it, and the caravan is gone. Otherwise they let it by.
+- [ ] Press Caravan here, then hit the cart until it breaks.
+  - **Should happen:** Its crates lie on the road. Its city holds it against you.
 
 ### Raids at dawn
 
@@ -666,6 +696,23 @@ Kin and companions with a name learn six skills and are never troops.
 - [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
   - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
 
+### Captains and governors
+
+A hero leads a second party with a duty from the war map, or governs.
+
+**Set it up:** A town with a dozen troops in its garrison, a hero beside you, and one of your kin to raise. You stand at its Hall.
+
+- [ ] Press the Party key (O), move all troops to your party and press Done.
+  - **Should happen:** A banner bearer and some of the troops walk behind you.
+- [ ] Press O, click the hero's card, then Give a duty, Lead a party. Move 6 over and press Done.
+  - **Should happen:** The hero leaves your side, and a second banner with their troops follows you.
+- [ ] Open the war map (Hall, Realm), click them under Parties, choose Guard a place and click the map.
+  - **Should happen:** Their banner moves there on the map, and the list says what they do.
+- [ ] Click them again and choose Go home.
+  - **Should happen:** They walk home, their troops join the garrison, and the hero is free again.
+- [ ] Raise your kin under People, then Give a duty, Govern.
+  - **Should happen:** Their page says that they govern your town.
+
 ### Recruiting
 
 Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
@@ -855,7 +902,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Scroll down your own list, click a weapon and press its arrow. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.
-  - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
+  - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the chief, by the bell, then pick News.
@@ -900,7 +947,7 @@ Take a city by force: camp, assault, square, chief.
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
 - [ ] Use the War Banner, press Build and order Ladders.
-  - **Should happen:** A frame grows on a plot of the camp. It takes a minute, or press Camp ready.
+  - **Should happen:** A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.

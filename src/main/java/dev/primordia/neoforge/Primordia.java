@@ -410,6 +410,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.Outfits.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
+        dev.primordia.neoforge.wild.SeaMeals.register(modBus);
         dev.primordia.neoforge.entity.Nests.register();
         dev.primordia.neoforge.home.HomeFindsSetup.register(modBus);
         dev.primordia.neoforge.start.StartSetup.register(modBus);
@@ -538,6 +539,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TestMenuScreen.show(msg)));
         r.playToClient(dev.primordia.neoforge.network.LookInfoPayload.TYPE, dev.primordia.neoforge.network.LookInfoPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.info(msg)));
+        r.playToClient(dev.primordia.neoforge.network.LookNest.Answer.TYPE, dev.primordia.neoforge.network.LookNest.Answer.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.nest(msg)));
+        r.playToServer(dev.primordia.neoforge.network.LookNest.Ask.TYPE, dev.primordia.neoforge.network.LookNest.Ask.STREAM_CODEC,
+                dev.primordia.neoforge.network.LookNest.Ask::handle);
         r.playToServer(dev.primordia.neoforge.network.LookQueryPayload.TYPE, dev.primordia.neoforge.network.LookQueryPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.LookQueryPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.JobWheelPayload.TYPE, dev.primordia.neoforge.network.JobWheelPayload.STREAM_CODEC,
@@ -634,6 +639,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townCrews(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HeroPayload.TYPE, dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hero(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.HeroPickPayload.TYPE, dev.primordia.neoforge.network.HeroPickPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.heroPick(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.KinPagePayload.TYPE, dev.primordia.neoforge.network.KinPagePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.kinPage(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.KinActionPayload.TYPE, dev.primordia.neoforge.network.KinActionPayload.STREAM_CODEC,

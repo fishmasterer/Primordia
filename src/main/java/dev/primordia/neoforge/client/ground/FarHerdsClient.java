@@ -103,7 +103,8 @@ public final class FarHerdsClient {
                 double size = FarHerds.size(Math.hypot(at.x() - cam.x, at.z() - cam.z));
                 int bx = Mth.floor(at.x()), bz = Mth.floor(at.z());
                 if (size < 0.05 || !level.hasChunk(bx >> 4, bz >> 4)) continue;
-                double y = GROUND.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(bx, bz), k -> ground(level, bx, bz));
+                double y = GROUND.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(bx, bz), k -> ground(level, bx, bz, s.slot() == FarHerds.SHOAL));
+                if (s.slot() == FarHerds.SHOAL) y += FarHerds.overWater(s, i, time) * size;
                 if (Double.isNaN(y) || !sees.isVisible(new AABB(at.x() - 2, y, at.z() - 2, at.x() + 2, y + 4, at.z() + 2))
                         || !Minecraft.getInstance().levelRenderer.isSectionCompiled(BlockPos.containing(at.x(), y - 1, at.z()))) continue; // no figure over land that isn't drawn yet
                 if (!ready) {
@@ -126,12 +127,13 @@ public final class FarHerdsClient {
         }
     }
 
-    /** The top of the ground in a column, below any leaves, or NaN: water. */
-    private static double ground(ClientLevel level, int x, int z) {
+    /** The top of the ground in a column, below any leaves, or NaN: water. For a shoal the top of the water, or NaN: land. */
+    private static double ground(ClientLevel level, int x, int z, boolean sea) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
         for (int k = 0; k < 24; k++, at.move(0, -1, 0)) {
             var s = level.getBlockState(at);
-            if (!s.getFluidState().isEmpty()) return Double.NaN;
+            if (!s.getFluidState().isEmpty()) return sea ? at.getY() + 0.9 : Double.NaN;
+            if (sea && !s.isAir()) return Double.NaN;
             if (s.isCollisionShapeFullBlock(level, at) && !s.is(net.minecraft.tags.BlockTags.LEAVES) && !s.is(net.minecraft.tags.BlockTags.LOGS)) return at.getY() + 1;
         }
         return Double.NaN;

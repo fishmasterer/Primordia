@@ -6,6 +6,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.tribe.CampGround;
 import dev.primordia.neoforge.tribe.TribeGoals;
+import dev.primordia.neoforge.wild.SeaMeals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -121,7 +122,7 @@ public final class NestPlaces {
 
     /** Could this block be something to pick at a Nest in this layer? */
     static boolean plant(Dwelling place, BlockState s) {
-        return place == Dwelling.WATER ? s.is(Blocks.KELP) || s.is(Blocks.SEA_PICKLE) : NestGoals.PLANT.test(s);
+        return place == Dwelling.WATER ? s.is(Blocks.KELP) || s.is(Blocks.SEA_PICKLE) || s.is(SeaMeals.SHELL_BED.get()) : NestGoals.PLANT.test(s);
     }
 
     /** How far up and down plants are looked for: kelp is picked at its top, far over the bed. */
@@ -131,6 +132,7 @@ public final class NestPlaces {
     static boolean ripe(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         if (s.is(Blocks.KELP)) return level.getBlockState(p.below()).is(Blocks.KELP_PLANT);
+        if (s.is(SeaMeals.SHELL_BED.get())) return SeaMeals.ShellBed.full(s);
         if (s.is(Blocks.SEA_PICKLE)) return s.getValue(SeaPickleBlock.PICKLES) > 1;
         return NestGoals.ripe(level, p);
     }

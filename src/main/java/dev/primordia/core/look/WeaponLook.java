@@ -2,6 +2,7 @@ package dev.primordia.core.look;
 
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
@@ -20,14 +21,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Draws a body with weapons on ({@link Design}). A claw takes the place of its first pair of arms and a tail that of its first tail weapon, in the
+ * Draws a body with weapons on ({@link Design}). Claws take the place of its first pair of arms, a tail that of its first tail weapon and jaws that of its mouth, in the
  * picture only: the genome drawn has a part id there that stands for the design, which these lookups know and no other does, so it can never be saved, sent or grown.
  * The art of the four pieces (tools/art/redesign/weapons.py) is put together here.
  */
 public final class WeaponLook {
     private WeaponLook() {}
 
-    private static final String PREFIX = "primordia:weapon/", ART = "primordia:weapon_";
+    private static final String PREFIX = "primordia:weapon/", ART = "primordia:weapon_", MOUTH = "primordia:mouth_basic";
     /** Where every blade begins, in the hand's space. */
     private static final Vec3 BLADE_ROOT = new Vec3(0, -3, 0);
 
@@ -35,11 +36,12 @@ public final class WeaponLook {
 
     static Optional<Design> design(String partId) { return is(partId) ? Design.parse(partId.substring(PREFIX.length())) : Optional.empty(); }
 
-    /** Which of a body's parts a weapon of this family goes on: its first arms, or the first part that slams its tail; -1 for a body that has none. */
+    /** Which of a body's parts a weapon of this family goes on: its first arms, the first part that slams its tail, or the first mouth that doesn't shoot; -1 for a body that has none. */
     public static int place(Genome g, Family family, PartLookup parts) {
         for (int i = 0; i < g.parts().size(); i++) if (parts.get(g.parts().get(i).partId()).filter(d -> switch (family) {
             case CLAW -> d.slot().is(PartSlot.ARM);
             case TAIL -> d.moves().contains(MoveRules.Kind.TAIL_SLAM.id());
+            case JAW -> d.slot().is(PartSlot.MOUTH) && !d.abilities().contains(Abilities.SPIT_GLAND);
         }).isPresent()) return i;
         return -1;
     }
@@ -62,7 +64,11 @@ public final class WeaponLook {
 
     /** The same parts, and weapons as well. */
     public static PartLookup with(PartLookup parts) {
-        return id -> is(id) ? design(id).map(d -> new PartDefinition(id, d.family() == Family.CLAW ? PartSlot.ARM : PartSlot.DETAIL, 0, 0, Stats.ZERO, Set.of(), reach(d))) : parts.get(id);
+        return id -> is(id) ? design(id).map(d -> new PartDefinition(id, switch (d.family()) {
+            case CLAW -> PartSlot.ARM;
+            case TAIL -> PartSlot.DETAIL;
+            case JAW -> PartSlot.MOUTH;
+        }, 0, 0, Stats.ZERO, Set.of(), reach(d))) : parts.get(id);
     }
 
     /** Shoulder to wrist, in blocks: a longer bone is a longer arm. */
@@ -73,7 +79,13 @@ public final class WeaponLook {
         return id -> is(id) ? design(id).flatMap(d -> build(id, d, art)) : art.get(id);
     }
 
-    private static Optional<PartArt> build(String id, Design d, ArtLookup art) { return d.family() == Family.TAIL ? tail(id, d, art) : claw(id, d, art); }
+    private static Optional<PartArt> build(String id, Design d, ArtLookup art) {
+        return switch (d.family()) {
+            case CLAW -> claw(id, d, art);
+            case TAIL -> tail(id, d, art);
+            case JAW -> jaws(id, d, art);
+        };
+    }
 
     /**
      * A tail grows out of the body's own: its bones as long as their size, and the collar and tip put where they end, which is where the art of the
@@ -86,6 +98,16 @@ public final class WeaponLook {
         Vec3 end = all.geo().bone("collar").map(GeoModel.Bone::pivot).orElse(Vec3.ZERO);
         all = all.joined(root, "").joined(placed(collar, 1, end), "").joined(placed(tip, 1, end), "");
         return Optional.of(new PartArt(id, all.geo(), all.texture(), all.mask(), all.glow(), all.anim()));
+    }
+
+    /** Jaws: both of them as big as their size, and the teeth put at the front, which is where the art of the bones has its {@code lip}. They bite as any mouth does. */
+    private static Optional<PartArt> jaws(String id, Design d, ArtLookup art) {
+        PartArt bone = art.get(ART + d.bone().id()).orElse(null), hinge = art.get(ART + d.spur().id()).orElse(null), brow = art.get(ART + d.knuckle().id()).orElse(null), teeth = art.get(ART + d.blade().id()).orElse(null), mouth = art.get(MOUTH).orElse(null);
+        if (bone == null || hinge == null || brow == null || teeth == null || mouth == null) return Optional.empty();
+        PartArt all = placed(bone, d.boneSize() / 100.0, Vec3.ZERO);
+        Vec3 lip = all.geo().bone("lip").map(GeoModel.Bone::pivot).orElse(Vec3.ZERO);
+        all = all.joined(hinge, "").joined(brow, "").joined(placed(teeth, 1, lip), "");
+        return Optional.of(new PartArt(id, all.geo(), all.texture(), all.mask(), all.glow(), mouth.anim()));
     }
 
     private static PartArt placed(PartArt a, double k, Vec3 by) { return new PartArt(a.partId(), a.geo().placed(k, by), a.texture(), a.mask(), a.glow(), a.anim()); }
@@ -127,7 +149,15 @@ public final class WeaponLook {
 
     /** How big its blade is drawn, and where that grows from; null for any other part. */
     static CreatureLook.Shrunk blade(String partId, GeoModel geo) {
-        return design(partId).map(d -> d.family() == Family.CLAW ? new CreatureLook.Shrunk("grip_", d.sizeOf(Slot.BLADE) / 100.0, BLADE_ROOT)
-                : new CreatureLook.Shrunk("tip_", d.sizeOf(Slot.BLADE) / 100.0, geo.bone("tip_0").map(GeoModel.Bone::pivot).orElse(Vec3.ZERO))).orElse(null);
+        return design(partId).map(d -> {
+            double by = d.sizeOf(Slot.BLADE) / 100.0;
+            return switch (d.family()) {
+                case CLAW -> new CreatureLook.Shrunk("grip_", by, BLADE_ROOT);
+                case TAIL -> new CreatureLook.Shrunk("tip_", by, root(geo, "tip_0"));
+                case JAW -> new CreatureLook.Shrunk("teeth_", by, root(geo, "teeth_0"));
+            };
+        }).orElse(null);
     }
+
+    private static Vec3 root(GeoModel geo, String bone) { return geo.bone(bone).map(GeoModel.Bone::pivot).orElse(Vec3.ZERO); }
 }

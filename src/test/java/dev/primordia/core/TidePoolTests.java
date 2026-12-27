@@ -57,6 +57,8 @@ public final class TidePoolTests {
         part(m, "old_ones_crest", PartSlot.DETAIL, 6, Diet.NONE, 0.3);
         part(m, "leg_paddle", PartSlot.LEG, 10, Diet.NONE, 0.5);
         part(m, "leg_stout", PartSlot.LEG, 8, Diet.NONE, 0.6);
+        part(m, "antennae", PartSlot.DETAIL, 4, Diet.NONE, 0.3);
+        part(m, "lure_light", PartSlot.DETAIL, 4, Diet.NONE, 0.3);
         PARTS = PartLookup.of(m);
     }
 
@@ -841,5 +843,22 @@ public final class TidePoolTests {
         check("get off the charge line", dev.primordia.core.tidepool.OldOneRules.chargeHits(0.5) && !dev.primordia.core.tidepool.OldOneRules.chargeHits(1.5));
         check("its crest is found only on it", SwimParts.FOUND_ON.get(dev.primordia.core.tidepool.OldOneRules.CREST) == K && PARTS.get(dev.primordia.core.tidepool.OldOneRules.CREST).isPresent());
         check("a sucker can't ride a weak spot", !dev.primordia.core.tidepool.TidePoolLife.canSuck(2.5, 0.4, true) && dev.primordia.core.tidepool.TidePoolLife.canSuck(2.5, 0.4, false));
+        waysOut();
+    }
+
+    /** The three ways out of the pool, and the body each gives. */
+    private static void waysOut() {
+        var W = dev.primordia.core.tidepool.WayOut.values();
+        var swim = SwimParts.starter(UUID.randomUUID(), "Spawnling");
+        for (var way : W) {
+            var body = way.body(swim, FoodLog.EMPTY, PARTS);
+            var ids = body.parts().stream().map(x -> x.partId()).toList();
+            check(way + " gives a mouth and its own parts: " + ids, ids.stream().anyMatch(x -> x.contains("mouth_")) && ids.containsAll(way.gains));
+            check(way + " gives what it moves on: " + ids, ids.stream().anyMatch(x -> x.contains(way == dev.primordia.core.tidepool.WayOut.SEA ? "fin_" : "leg_")));
+            check(way + " is one generation on", body.generation() == swim.generation() + 1);
+            check(way + " adds nothing twice", way.fit(body, FoodLog.EMPTY, PARTS).equals(body));
+            check(way + " is the way to what it is born to", dev.primordia.core.tidepool.WayOut.of(way.born) == way);
+        }
+        check("the sea keeps every part", dev.primordia.core.tidepool.WayOut.SEA.body(swim, FoodLog.EMPTY, PARTS).parts().containsAll(swim.parts()));
     }
 }
