@@ -127,7 +127,8 @@ public final class BossReachGameTests {
         });
     }
 
-    @GameTest(template = "floor", batch = "reachLeash", timeoutTicks = 500)
+    // Longer than the walk may take (BossReach.LEASH_WALK_TICKS), after which an alpha that got held up is put home.
+    @GameTest(template = "floor", batch = "reachLeash", timeoutTicks = 900)
     public static void anAlphaLedAwayGoesBackToItsHerd(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
         var nest = a.at(-20, 0, 0);
