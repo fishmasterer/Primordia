@@ -88,7 +88,7 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
     public int deliveryMeter() { return RivalRules.METER_DELIVERY + (has(Trait.GREEDY) ? 4 : 0); }
 
     /** What a performance worth {@code song} adds to the meter: a Proud temper takes a sixth more from it. */
-    public int songMeter(int song) { return has(Trait.PROUD) ? song + Math.max(1, song / 6) : song; }
+    public int songMeter(int song) { return song > 0 && has(Trait.PROUD) ? song + Math.max(1, song / 6) : song; }
 
     /**
      * The instrument it most likes to hear (brief T2): plant-eaters the flute, meat-eaters the horn, omnivores the
