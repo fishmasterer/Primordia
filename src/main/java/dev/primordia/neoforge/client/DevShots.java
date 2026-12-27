@@ -104,13 +104,15 @@ public final class DevShots {
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
     static final boolean PARTY = "party".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=tribe}: the Tribe stage as it plays, in real country ({@link TribeShots}). */
+    static final boolean TRIBE = "tribe".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = CREATURES || ELEMENTS || OPENING || SLEEP || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = TRIBE || CREATURES || ELEMENTS || OPENING || SLEEP || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -176,7 +178,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(TRIBE || ATLAS || ROOMS || FLY || RELEASE || TRY ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -218,6 +220,10 @@ public final class DevShots {
         }
         if (PARTY) {
             if (PartyShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (TRIBE) {
+            if (TribeShots.run(mc, tick)) mc.stop();
             return;
         }
         if (SEATS) {
