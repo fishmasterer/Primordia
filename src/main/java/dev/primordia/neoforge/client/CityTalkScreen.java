@@ -180,6 +180,9 @@ public class CityTalkScreen extends PlaceScreen {
     @Override
     double wordsY() { return factsY() - 17 - WORDS * (rows - 1); }
 
+    @Override
+    double shadeY() { return wordsY() - 18; }
+
     private List<String> lines(String text, double room) {
         return text.isEmpty() ? List.of() : font.getSplitter().splitLines(text, (int) Math.max(60, room), Style.EMPTY).stream().map(q -> q.getString().strip()).toList();
     }

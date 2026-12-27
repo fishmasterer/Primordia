@@ -923,7 +923,7 @@
   "primordia.ui.hero.pick": "%s %s: choose one, for good",
   "primordia.ui.hero.next": "%s of %s points for the next level",
   "primordia.ui.hero.talent.at": "A talent to choose at %s",
-  "primordia.ui.hero.waits": "A talent waits to be chosen",
+  "primordia.ui.hero.waits": "New talent",
   "primordia.ui.hero.click": "Click to see their page",
   "primordia.ui.hero.pay": "%s a day",
   "primordia.ui.hero.price": "Costs %s",

@@ -6,6 +6,7 @@ import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
@@ -63,6 +64,20 @@ public final class WeaponLook {
     public static int place(Genome g, Family family, PartLookup parts) {
         List<Integer> all = places(g, family, parts);
         return all.isEmpty() ? -1 : all.getFirst();
+    }
+
+    /** The body, with a part for a weapon of this family to be drawn on if it has none; empty if it can't take one. A mouth takes the place of the one it has: a body shows only one. */
+    public static Optional<Genome> ready(Genome body, Family family, PartLookup parts) {
+        if (place(body, family, parts) >= 0) return Optional.of(body);
+        PartDefinition d = parts.get(switch (family) {
+            case CLAW -> "primordia:arm_claw";
+            case TAIL -> "primordia:tail_blade";
+            case JAW -> MOUTH;
+            case SHOOTER -> SPITTER;
+        }).orElse(null);
+        if (d == null) return Optional.empty();
+        Genome bare = d.slot().is(PartSlot.MOUTH) ? body.withParts(body.parts().stream().filter(p -> parts.get(p.partId()).filter(x -> x.slot().is(PartSlot.MOUTH)).isEmpty()).toList()) : body;
+        return Optional.of(GenomeEdits.addPart(bare, d)).filter(g -> place(g, family, parts) >= 0);
     }
 
     /** {@code g} as it is drawn with all of these on. Only for drawing. */
