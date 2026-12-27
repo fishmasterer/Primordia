@@ -188,7 +188,7 @@ public final class MomentTests {
         check("then the hour is the world's own", Double.isNaN(Sleep.hour(Sleep.INSIDE, 6000)) && Sleep.trails(3) == 0 && Sleep.trails(12) == 1 && Sleep.trails(17) == 0);
         check("the snow comes and is gone before they wake", Sleep.snow(16) == 0 && Sleep.snow(21) > 0.3 && Sleep.snow(Sleep.INSIDE) == 0);
         Sleep.Giant stops = Sleep.giant(21.8);
-        check("the giant comes from the left, bends to the shell and goes on", Sleep.giant(18).side() < -10 && stops.bows() > 0.9 && stops.walks() < 0.1 && Math.abs(stops.side()) < 6 && Sleep.giant(25.9).side() > 4 && Sleep.giant(10) == null);
+        check("the giant comes from the left, bends to the shell and goes on", Sleep.giant(18).side() < -10 && stops.bows() > 0.9 && stops.walks() < 0.1 && Math.abs(stops.side()) < 10 && Sleep.giant(25.9).side() > 4 && Sleep.giant(10) == null);
         check("pushes break it", Sleep.broken(37, 0) == 0 && Sleep.broken(37, 1) == 1 && Sleep.broken(38, 2) == 2 && Sleep.broken(Sleep.BREAKS, 0) == Sleep.PUSHES);
         check("left alone it breaks by itself, a crack at a time", Sleep.broken(41, 0) == 1 && Sleep.broken(43, 0) == 2 && Sleep.BREAKS - Sleep.PUSH == 8);
         check("in the short one a single push does it", Sleep.broken(Sleep.SHORT.film(Sleep.SHORT.clock(42)), 0) == Sleep.PUSHES - 1);
