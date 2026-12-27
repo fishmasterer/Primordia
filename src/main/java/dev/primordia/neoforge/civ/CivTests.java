@@ -1164,11 +1164,12 @@ public final class CivTests {
         }
         RivalCity c = city(server, t, false, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(server, t);
-        int out = RivalCityLayout.wallRing(CitySize.TOWN) + CAMP;
-        for (int[] way : new int[][] {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}) { // outside whichever gate has dry ground before it
-            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(c.x() + way[0] * out, 0, c.z() + way[1] * out));
+        // Outside whichever gate has dry ground before it.
+        List<BlockPos> before = Sieges.forTestsBefore(server, c, CAMP), behind = Sieges.forTestsBefore(server, c, CAMP + 3);
+        for (int i = 0; i < before.size(); i++) {
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, before.get(i));
             if (!level.getFluidState(at.below()).isEmpty()) continue;
-            to(p, level, at.offset(way[0] * 3, 0, way[1] * 3));
+            to(p, level, behind.get(i).atY(at.getY()));
             level.setBlockAndUpdate(at, Sieges.WAR_BANNER.get().defaultBlockState());
             if (!Sieges.declare(p, at, !dev.primordia.neoforge.clock.WorldClock.isNight(server))) {
                 level.removeBlock(at, false);

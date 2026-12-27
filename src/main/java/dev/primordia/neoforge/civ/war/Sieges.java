@@ -791,6 +791,12 @@ public final class Sieges {
         return best;
     }
 
+    /** The Test menu: a spot so far out before each gate of a city, whatever its size and plan. */
+    public static List<BlockPos> forTestsBefore(MinecraftServer server, RivalCity c, int out) {
+        Geo g = Geo.of(server, c);
+        return g.gates().stream().map(gate -> BlockPos.containing(g.face(gate, out))).toList();
+    }
+
     /** A town member planted a War Banner. Returns whether it declared a siege (otherwise the banner comes back). */
     public static boolean declare(ServerPlayer p, BlockPos pos) {
         // Planted in a town a ruler holds, by its own people or an ally: the call to retake it. The banner comes back either way.
