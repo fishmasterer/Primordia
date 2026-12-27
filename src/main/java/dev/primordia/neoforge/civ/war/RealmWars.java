@@ -276,10 +276,19 @@ public final class RealmWars {
             }
             if (e.kind() == Wars.Event.Kind.OFFER) continue;
             told(server, sides, e);
+            // Peace between two rival sides: the one behind pays the one ahead for a while.
+            if (e.kind() == Wars.Event.Kind.PEACE && !v.towns().containsKey(e.by()) && !v.towns().containsKey(e.with()))
+                kept.war(e.by(), e.with()).flatMap(w -> tallies(realms, w, e.by(), e.with())).ifPresent(t -> {
+                    boolean first = t[0] < t[1];
+                    UUID from = first ? e.by() : e.with(), to = first ? e.with() : e.by();
+                    WarPayments.begin(server, from, to, dev.primordia.core.civ.rival.WarPayRules.daily(WarPayments.income(server, from), dev.primordia.core.civ.rival.WarPayRules.share(Math.min(t[0], t[1]), Math.max(t[0], t[1]))));
+                });
+            if (e.kind() == Wars.Event.Kind.WAR) WarPayments.war(server, e.by(), e.with());
             if (e.kind() == Wars.Event.Kind.WAR) TradeAgreements.war(server, e.by(), e.with());
         }
         TownSides.newDay(server);
         CityCaptives.settle(server, true);
+        WarPayments.dawn(server);
     }
 
     /** The towns that know a city of either side hear of it. Players who are one of the two are told in words of their own. */
@@ -307,6 +316,7 @@ public final class RealmWars {
         Data.get(server).update(s -> s.with(new Wars.War(a, b, day, troops, 0, 0, 0, 0, 0, 0)));
         told(server, v.sides(), new Wars.Event(Wars.Event.Kind.WAR, a, b));
         TradeAgreements.war(server, a, b);
+        WarPayments.war(server, a, b);
         return true;
     }
 
@@ -327,6 +337,23 @@ public final class RealmWars {
         if (w == null || us == null) return false;
         if (them == null) return true;
         return Wars.grants(Wars.moving(state(server), v.players(server)), realms, w, us, them, v::border, (a, b) -> v.dislike(server, a, b), WorldClock.day(server));
+    }
+
+    /** How a war stands: the first side's score in it and the second's ({@link WarRules#tally}). Empty if they aren't at war. */
+    static Optional<double[]> tallies(MinecraftServer server, UUID a, UUID b) {
+        Wars.War w = state(server).war(a, b).orElse(null);
+        return w == null ? Optional.empty() : tallies(view(server).realms(server), w, a, b);
+    }
+
+    private static Optional<double[]> tallies(List<Wars.Realm> realms, Wars.War w, UUID a, UUID b) {
+        Wars.Realm us = realms.stream().filter(r -> r.id().equals(a)).findFirst().orElse(null), them = realms.stream().filter(r -> r.id().equals(b)).findFirst().orElse(null);
+        if (us == null || them == null) return Optional.empty();
+        return Optional.of(new double[] {w.tally(a, them.troops(), them.cities()), w.tally(b, us.troops(), us.cities())});
+    }
+
+    /** The truce between two is over before its time. No war by itself. */
+    static void endTruce(MinecraftServer server, UUID a, UUID b) {
+        Data.get(server).update(s -> new Wars.State(s.wars(), s.truces().stream().filter(t -> !t.between(a, b)).toList()));
     }
 
     // ---- what happens in a war --------------------------------------------------------------------------------------
@@ -397,6 +424,10 @@ public final class RealmWars {
         double score = WarRules.war(new WarRules.Side(us.land(), us.strength()), new WarRules.Side(them.land(), them.strength()), Wars.others(state(server), realms, a, null),
                 v.border(a, b), v.dislike(server, a, b), us.valour(), us.caution(), TradeAgreements.warGain(server, a, b));
         return Optional.of(new double[]{score, WarRules.ENOUGH * them.land(), us.land(), us.strength(), them.land(), them.strength(), v.border(a, b)});
+    }
+
+    public static boolean forTestsGrants(MinecraftServer server, UUID town, UUID other) {
+        return grants(server, town, other);
     }
 
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {

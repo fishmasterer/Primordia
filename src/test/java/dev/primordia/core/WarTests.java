@@ -4,6 +4,8 @@ import dev.primordia.core.civ.rival.TownWarRules;
 import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.core.civ.war.ArmyRules;
 import dev.primordia.core.civ.rival.WarRules.Side;
+import dev.primordia.core.civ.rival.WarPayRules;
+import dev.primordia.core.civ.rival.WarPayment;
 import dev.primordia.core.civ.rival.Wars;
 
 import java.util.List;
@@ -65,6 +67,7 @@ final class WarTests {
         walls();
         armies();
         towns();
+        payments();
         dawns();
     }
 
@@ -72,6 +75,17 @@ final class WarTests {
 
     /** Dawn after dawn for civilizations of 3, 2 and 2 cities, each touching both others: how many wars there are, and that they end. */
     /** Players as a side: weighed like any other, but only while they may be, with a day's warning, and peace is theirs to answer. */
+    private static void payments() {
+        check("level or ahead pays nothing, a little behind pays the least", WarPayRules.share(100, 100) == 0 && WarPayRules.share(300, 100) == 0 && WarPayRules.share(100, 100 + WarRules.EVEN) == 0.05);
+        check("5, 10 and 15 percent by how far behind", WarPayRules.share(0, 200) == 0.05 && WarPayRules.share(0, 400) == 0.10 && WarPayRules.share(0, WarRules.MOST) == 0.15);
+        check("a day's sum is that share of the income, times the rate", WarPayRules.daily(1000, 0.15) == Math.round(1000 * 0.15 * WarPayRules.RATE) && WarPayRules.daily(1000, 0) == 0 && WarPayRules.daily(0, 0.15) == 0);
+        check("something owed is never nothing", WarPayRules.daily(10, 0.05) == 1);
+        WarPayment p = new WarPayment(A, B, 40, WarPayRules.DAYS, 0);
+        check("the rest is the sum for the dawns left", p.rest() == 40 * WarPayRules.DAYS && p.paid().left() == WarPayRules.DAYS - 1 && p.paid().rest() == 40 * (WarPayRules.DAYS - 1));
+        check("a missed dawn is still owed", p.miss().left() == p.left() && !WarPayRules.broken(p.miss()) && WarPayRules.broken(p.miss().miss()));
+        check("it runs between its two, either way", p.between(B, A) && !p.between(A, C));
+    }
+
     private static void towns() {
         // The large side of 3 cities next to a town with one city, as strong as a small side. (4 sides, so that 3 cities are not more than half.)
         List<Wars.Realm> realms = List.of(new Wars.Realm(A, 3, 3, 60, 3, 0, 0), new Wars.Realm(B, 3, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
