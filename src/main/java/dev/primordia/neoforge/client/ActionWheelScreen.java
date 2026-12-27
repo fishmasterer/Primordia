@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -43,6 +43,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         entries.add(Action.TEAM);
         entries.add(Action.CAMERA);
         if (DeepClient.atHelm() || BattleOrdersClient.on()) entries.add(Action.MAP);
+        if (WalkClient.on()) entries.add(Action.DARK);
         if (!aboard) return;
         if (ShipPowerClient.pilot()) entries.add(Action.CUT);
         else entries.add(Action.SEAT); // the owner has the helm and stays there
@@ -86,6 +87,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case SEAT -> g.renderItem(new ItemStack(Items.SADDLE), x, y);
             case INSIDE -> g.renderItem(new ItemStack(Items.IRON_DOOR), x, y);
             case DOCK -> g.renderItem(new ItemStack(Items.LEAD), x, y);
+            case DARK -> g.renderItem(new ItemStack(Items.LANTERN), x, y);
             case BELT -> g.renderItem(new ItemStack(Items.IRON_PICKAXE), x, y);
             case STANCE -> Tidepool.glyph(g, ClientState.socialStance ? "stance_combat" : "stance_social", x, y);
             case STYLE -> Tidepool.glyph(g, "ability_style", x, y);
@@ -178,6 +180,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case INSIDE -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.GoInside());
             case DOCK -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.AskDock());
             case BELT -> BeltClient.swap();
+            case DARK -> WalkClient.darken();
         }
     }
 

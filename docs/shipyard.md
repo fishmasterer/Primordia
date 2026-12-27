@@ -387,7 +387,7 @@ passage** or **Nothing**. Cargo for passage pays its whole strongbox, split even
 the ship (reason `ship_terms`), and
 drops half of its cargo in cases only the taker's town may open for a while (W's case rule). Then it leaves, and
 nothing can hit it for 30 seconds while it climbs away. Terms pay once. The buttons run `/terms <ship> take|leave`,
-which any player may use. Chat buttons can't be clicked with a controller; opening the offer from a key goes to B2.
+which any player may use. On a controller, chat buttons need the pointer (View, with chat open); opening the offer from a key goes to B2.
 The server option `boarding` (default on) is read by B2; off, an adrift ship only offers
 terms.
 

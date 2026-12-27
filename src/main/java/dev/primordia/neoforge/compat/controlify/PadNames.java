@@ -10,6 +10,7 @@ import dev.primordia.neoforge.client.DeepClient;
 import dev.primordia.neoforge.client.HelmClient;
 import dev.primordia.neoforge.client.PlayerFormClient;
 import dev.primordia.neoforge.client.ShipPowerClient;
+import dev.primordia.neoforge.client.WalkClient;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -32,6 +33,10 @@ final class PadNames {
         if (!controlify.currentInputMode().isController()) return Optional.empty();
         ControllerEntity pad = controlify.getCurrentController().orElse(null);
         if (pad == null) return Optional.empty();
+        if (WalkClient.on()) {
+            Optional<String> walk = walk(key).flatMap(PadNames::of);
+            if (walk.isPresent()) return walk;
+        }
         Optional<String> button = button(key, pad);
         if (button.isPresent() || !key.getCategory().equals("key.categories.primordia")) return button;
         // The power columns go round, so one button is enough to pick them.
@@ -40,14 +45,28 @@ final class PadNames {
         return Optional.of(Tidepool.tr("pad.none"));
     }
 
+    /** The button something is on, while a controller is in use. */
+    static Optional<String> of(InputBindingSupplier s) {
+        ControlifyApi controlify = ControlifyApi.get();
+        return controlify.currentInputMode().isController() ? controlify.getCurrentController().flatMap(pad -> button(s, pad)) : Optional.empty();
+    }
+
+    /** What stands in for a key in Walk mode, where the keys do other things. */
+    private static Optional<InputBindingSupplier> walk(KeyMapping key) {
+        var o = Minecraft.getInstance().options;
+        return Optional.ofNullable(key == PlayerFormClient.STYLE_ABILITY ? PrimordiaControlify.walkTurn : key == o.keySwapOffhand ? PrimordiaControlify.walkFlip
+                : key == o.keyDrop ? PrimordiaControlify.walkNext : key == DeepClient.MAP ? PrimordiaControlify.walkMirror
+                : key == o.keyPickItem ? PrimordiaControlify.walkPick : null);
+    }
+
     private static Optional<String> button(KeyMapping key, ControllerEntity pad) {
-        for (InputBindingSupplier s : bindings(key)) {
-            InputBinding b = s.onOrNull(pad);
-            if (b == null || b.isUnbound()) continue;
-            var inputs = b.boundInput().getRelevantInputs();
-            if (!inputs.isEmpty()) return Optional.of(name(inputs.get(0).getPath(), pad.info().type().namespace().getPath()));
-        }
-        return Optional.empty();
+        return bindings(key).stream().flatMap(s -> button(s, pad).stream()).findFirst();
+    }
+
+    private static Optional<String> button(InputBindingSupplier s, ControllerEntity pad) {
+        InputBinding b = s.onOrNull(pad);
+        if (b == null || b.isUnbound()) return Optional.empty();
+        return b.boundInput().getRelevantInputs().stream().findFirst().map(i -> name(i.getPath(), pad.info().type().namespace().getPath()));
     }
 
     /** Controlify moves, jumps and opens the inventory without pressing the keys, so it doesn't list those. */

@@ -31,6 +31,7 @@ public final class PadTests {
         twoWindows();
         anotherGame();
         screens();
+        defaults();
         System.out.println("Pad tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -99,6 +100,13 @@ public final class PadTests {
     }
 
     /** A screen that is clicked or scrolled outside its widgets has to say how a controller works it. */
+    /** A default for a button that no binding has does nothing, and says nothing. */
+    private static void defaults() throws Exception {
+        String bridge = Files.readString(Path.of("src/main/java/dev/primordia/neoforge/compat/controlify/PrimordiaControlify.java"));
+        var ids = Pattern.compile("\"primordia:(\\w+)\"").matcher(Files.readString(Path.of("src/main/resources/assets/controlify/controllers/default_bind/default.json")));
+        while (ids.find()) check("the button for " + ids.group(1) + " is bound", bridge.contains('"' + ids.group(1) + '"'));
+    }
+
     private static void screens() throws Exception {
         String bridge = Files.readString(Path.of("src/main/java/dev/primordia/neoforge/compat/controlify/PrimordiaControlify.java"));
         Pattern plain = Pattern.compile("class (\\w+) extends Screen\\b"), clicked = Pattern.compile("boolean mouse(Clicked|Scrolled)\\(");

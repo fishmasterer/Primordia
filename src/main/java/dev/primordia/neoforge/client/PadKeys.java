@@ -3,11 +3,13 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /** What keys are called on a controller. The Controlify bridge fills it in; without Controlify every key keeps its own name. */
 public final class PadKeys {
@@ -15,6 +17,15 @@ public final class PadKeys {
 
     /** The button a key is on, while a controller is in use; the Controlify bridge sets it. */
     public static Function<KeyMapping, Optional<String>> names = k -> Optional.empty();
+
+    /** The buttons that stand in for Shift on a screen, that start typing in the Journal, and that press what is picked, while a controller is in use. */
+    public static Supplier<Optional<String>> shift = Optional::empty, type = Optional::empty, press = Optional::empty;
+
+    /** Whether to show the details that Shift shows: on a controller, sneaking does. */
+    static boolean details() {
+        var p = Minecraft.getInstance().player;
+        return Screen.hasShiftDown() || p != null && p.isShiftKeyDown() && EvadeClient.onController.getAsBoolean();
+    }
 
     /** The name of a key's button while a controller is in use. The key settings go on showing keys. */
     public static Optional<Component> button(KeyMapping k) {

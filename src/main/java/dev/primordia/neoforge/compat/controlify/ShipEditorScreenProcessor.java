@@ -6,6 +6,7 @@ import dev.isxander.controlify.bindings.ControlifyBindings;
 import dev.isxander.controlify.controller.ControllerEntity;
 import dev.isxander.controlify.screenop.ScreenProcessor;
 import dev.isxander.controlify.utils.HoldRepeatHelper;
+import dev.isxander.controlify.virtualmouse.VirtualMouseHandler;
 import dev.primordia.neoforge.client.ShipEditorScreen;
 import org.lwjgl.glfw.GLFW;
 
@@ -51,6 +52,12 @@ final class ShipEditorScreenProcessor extends ScreenProcessor<ShipEditorScreen> 
             if (screen.padHolds()) screen.keyPressed(one ? GLFW.GLFW_KEY_R : GLFW.GLFW_KEY_F, 0, 0);
             else screen.padUndo(two);
         } else if (ControlifyBindings.GUI_ABSTRACT_ACTION_3.on(controller).justPressed()) screen.keyPressed(GLFW.GLFW_KEY_DELETE, 0, 0);
+    }
+
+    @Override
+    protected void handleScreenVMouse(ControllerEntity controller, VirtualMouseHandler pointer) {
+        super.handleScreenVMouse(controller, pointer);
+        PadTyping.afterClick(this, controller);
     }
 
     /** With a module in the hand the stick moves it, and on the list it goes from row to row. */
