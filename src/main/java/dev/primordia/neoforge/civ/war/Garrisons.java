@@ -503,6 +503,7 @@ public final class Garrisons {
         bury(server, t.id());
         for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.setSquadMarks(marks(tribe, m, c));
         boolean alarm = GuardPosts.alarmed(server, t.id());
+        Muster.count(t.id());
         if (!alarm && (Muster.anyFell(t.id()) || LEARNT.get().containsKey(t.id()))) settle(server, t, true, SquadTuning.now().weakFoe()); // a skirmish or a rival tribe's raid: nobody is lost, and they learn a little
         Muster.keep(level, t, alarm);
         Set<UUID> armed = MILITIA.get().get(t.id());

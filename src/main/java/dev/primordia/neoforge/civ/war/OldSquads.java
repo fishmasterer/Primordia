@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.civ.crew.CrewShares;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Roster;
@@ -103,9 +104,9 @@ public final class OldSquads {
                 Tribes.lost(server, who);
                 troops++;
             }
-            for (var e : here.entrySet()) home = home.with(stack(s, e.getKey(), e.getValue(), members.size()));
+            for (var e : here.entrySet()) home = home.with(stack(id, s, e.getKey(), e.getValue(), members.size()));
             if (out != null) for (var e : away.entrySet())
-                marching.put(out, marching.getOrDefault(out, Roster.NONE).with(RosterRules.marching(stack(s, e.getKey(), e.getValue(), members.size()), day)));
+                marching.put(out, marching.getOrDefault(out, Roster.NONE).with(RosterRules.marching(stack(id, s, e.getKey(), e.getValue(), members.size()), day)));
         }
         if (leader != null) Crews.leader(server, id, Garrisons.group(id), leader);
         Garrisons.Data.get(server).put(id, new Garrisons.Garrison(home, gone, was.hungry()));
@@ -116,9 +117,9 @@ public final class OldSquads {
         if (troops > 0) Notices.later(server, RivalCities.members(server, t), Notify.text("civ.garrison.converted", troops, t.name()));
     }
 
-    /** Those of a squad who are of one species: of its rank, with their share of what it had learnt. */
-    private static Squad stack(Squad s, UUID species, List<Long> back, int all) {
-        return new Squad(UUID.randomUUID(), s.rank(), s.troop(), back.size(), back.stream().filter(b -> b > 0).toList(), species, s.home(),
+    /** Those of a squad who are of one species, all of them this town's own people: of its rank, with their share of what it had learnt. */
+    private static Squad stack(UUID town, Squad s, UUID species, List<Long> back, int all) {
+        return new Squad(UUID.randomUUID(), s.rank(), s.troop(), back.size(), back.stream().filter(b -> b > 0).toList(), species, new Claimant(Claimant.SETTLEMENT, town),
                 (int) ((long) s.xp() * back.size() / Math.max(1, all)), s.unpaid());
     }
 

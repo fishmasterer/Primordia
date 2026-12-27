@@ -66,6 +66,18 @@ final class Muster {
         return FELL.get().containsKey(town);
     }
 
+    /** Whoever of them died since the last sweep fell too. */
+    static void count(UUID town) {
+        Map<UUID, Out> here = STANDING.get().getOrDefault(town, new HashMap<>());
+        for (var e : List.copyOf(here.entrySet())) {
+            CreatureEntity c = e.getValue().creature();
+            if (c.isAlive()) continue;
+            if (c.isDeadOrDying()) fell(town, e.getKey(), e.getValue().as().id());
+            here.remove(e.getKey());
+            Armies.unmake(c);
+        }
+    }
+
     /** The fight is over: how many of each stack fell. Those who lie there are carried off. */
     static Map<UUID, Integer> settle(MinecraftServer server, UUID town) {
         Map<UUID, UUID> fell = FELL.get().remove(town);
@@ -83,13 +95,6 @@ final class Muster {
     static void keep(ServerLevel level, Town t, boolean alarm) {
         MinecraftServer server = level.getServer();
         Map<UUID, Out> here = STANDING.get().computeIfAbsent(t.id(), k -> new LinkedHashMap<>());
-        for (var e : List.copyOf(here.entrySet())) {
-            CreatureEntity c = e.getValue().creature();
-            if (c.isAlive()) continue;
-            if (c.isDeadOrDying()) fell(t.id(), e.getKey(), e.getValue().as().id());
-            here.remove(e.getKey());
-            Armies.unmake(c);
-        }
         BlockPos hall = TownRaids.hall(t);
         if (!level.isPositionEntityTicking(hall)) return;
         Roster r = Garrisons.of(server, t.id()).roster();

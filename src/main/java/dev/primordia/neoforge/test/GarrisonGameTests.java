@@ -567,7 +567,7 @@ public final class GarrisonGameTests {
         var level = helper.getLevel();
         Troop better = FOOT.next().getFirst();
         Squad foot = at.serve(20, FOOT);
-        at.serve(4, better);
+        Squad guards = at.serve(4, better);
         at.eat(1000);
         at.fund(100_000);
         int store = TribeSavedData.get(server).get(at.town.id()).orElseThrow().food();
@@ -576,7 +576,7 @@ public final class GarrisonGameTests {
         double before = Garrisons.defence(server, at.town).strength();
 
         helper.assertFalse(PartyOrders.settle(TestPlayers.mock(helper), at.town, List.of(move(false, foot, 1))), "A stranger takes no troops along");
-        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(false, foot, 12), new PartyDraft.Step(PartyDraft.What.MOVE, false, foot.species(), better.id(), "", 4), move(true, foot, 2))), "They set out");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(false, foot, 12), move(false, guards, 4), move(true, foot, 2))), "They set out");
         Party army = Armies.of(at.p).orElseThrow();
         helper.assertTrue(army.roster().size() == 14 && at.garrison().roster().size() == 10, "Fourteen go, and ten stay: " + army.roster().size());
         helper.assertTrue(army.food() == 12 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == store - 12, "with food for three days out of the store: " + army.food());
