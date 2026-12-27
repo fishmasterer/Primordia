@@ -707,7 +707,7 @@ Five numbers for your town, why each moves, and work for idle builders.
 - [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
   - **Should happen:** Security moved a fifth of the way to where it was heading.
 - [ ] Press the arrow by the town's name.
-  - **Should happen:** The city you hold, with the same five numbers and its governor.
+  - **Should happen:** The city you hold, with the same five numbers, its governor and what it works for.
 - [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
   - **Should happen:** Words such as Looks well fed, and no numbers.
 
