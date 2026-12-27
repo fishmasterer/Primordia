@@ -111,7 +111,7 @@ public final class TownSides {
         Map<UUID, List<Town>> towns = new LinkedHashMap<>();
         TownSavedData.get(server).all().stream().sorted(Comparator.comparing(Town::id)).forEach(t -> towns.computeIfAbsent(id(server, t.id()), k -> new ArrayList<>()).add(t));
         Map<UUID, List<RivalCity>> held = new HashMap<>();
-        for (RivalCity c : RivalCityData.get(server).all())
+        for (RivalCity c : RivalCityData.get(server).places())
             if (c.placed()) RivalActs.holder(server, c.id()).ifPresent(t -> held.computeIfAbsent(id(server, t.id()), k -> new ArrayList<>()).add(c));
         List<Side> out = new ArrayList<>();
         towns.forEach((id, l) -> out.add(new Side(id, List.copyOf(l), List.copyOf(held.getOrDefault(id, List.of())))));
@@ -125,7 +125,7 @@ public final class TownSides {
         List<Town> towns = new ArrayList<>(List.of(first));
         Diplomacy.allies(server, side).stream().filter(t -> id(server, t.id()).equals(side)).sorted(Comparator.comparing(Town::id)).forEach(towns::add);
         List<RivalCity> held = new ArrayList<>();
-        for (RivalCity c : RivalCityData.get(server).all())
+        for (RivalCity c : RivalCityData.get(server).places())
             if (c.placed() && RivalActs.holder(server, c.id()).filter(t -> towns.stream().anyMatch(x -> x.id().equals(t.id()))).isPresent()) held.add(c);
         return Optional.of(new Side(side, List.copyOf(towns), List.copyOf(held)));
     }
@@ -156,7 +156,7 @@ public final class TownSides {
             troops += p.roster().fit(Garrisons.day(server, p.town()));
         }
         for (RivalCity c : s.held()) {
-            land += WarRules.city(c.level());
+            land += c.castle() ? WarRules.city(c.level()) / 2 : WarRules.city(c.level()); // a castle is half a city, as for a realm
             var home = HeldCities.roster(server, c, RivalActs.holder(server, c.id()).map(Town::id).orElse(s.id()));
             strength += home.strength(day);
             troops += home.fit(day);
@@ -292,6 +292,12 @@ public final class TownSides {
         MinecraftServer server = p.server;
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
         if (!t.leader().equals(p.getUUID())) return Optional.of(Notify.text("civ.town_war.leader", t.name()));
+        return bound(server, c, t);
+    }
+
+    /** What the town has agreed that forbids a war with a city's side now: a truce or a treaty. */
+    private static Optional<Component> bound(MinecraftServer server, RivalCity c, Town t) {
+        UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
         if (RealmWars.state(server).truce(us, them, WorldClock.day(server))) return Optional.of(Notify.text("civ.town_war.truce", RealmWars.name(server, them)));
         RivalCity seat = RivalCityData.get(server).get(Civilizations.seat(server, c.id())).orElse(c);
         if (of(server, us).map(s -> s.towns().stream().anyMatch(x -> Dealings.treaty(server, seat.id(), x.id()) || Dealings.treaty(server, c.id(), x.id()))).orElse(false))
@@ -307,7 +313,34 @@ public final class TownSides {
     /** The town's leader declares war on a city's side. It begins at once, and goes on for a day whether they stay or not. */
     public static boolean declare(ServerPlayer p, RivalCity c, Town t) {
         MinecraftServer server = p.server;
-        if (!mayDeclare(server, c, t) || declareRefusal(p, c, t).isPresent()) return false;
+        return mayDeclare(server, c, t) && declareRefusal(p, c, t).isEmpty() && begin(server, c, t);
+    }
+
+    /**
+     * A member is about to besiege or raid a city. Against a side the town is at peace with that is a war ({@code docs/town-wars.md}):
+     * only the leader or the Marshal begins one, never under a truce, and they are asked twice. Returns whether they may go ahead;
+     * if not, they have been told why.
+     */
+    public static boolean attack(ServerPlayer p, RivalCity c, Town t) {
+        return attack(p, c, t, true);
+    }
+
+    /** The same; {@code ask} false for one who was asked already, or a test: then it is war at once. */
+    public static boolean attack(ServerPlayer p, RivalCity c, Town t, boolean ask) {
+        MinecraftServer server = p.server;
+        if (!mayDeclare(server, c, t)) return true; // at war already, or no side of its own
+        UUID them = RealmWars.side(server, c.id());
+        if (RealmWars.state(server).truce(id(server, t.id()), them, WorldClock.day(server))) {
+            Notify.bar(p, Notify.text("civ.town_war.truce", RealmWars.name(server, them)).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (ask && !dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.START_WAR)) return false;
+        if (ask && !dev.primordia.neoforge.civ.Roles.sure(p, "war:" + them, Notify.text("civ.town_war.sure", RealmWars.name(server, them), t.name()))) return false;
+        begin(server, c, t);
+        return true;
+    }
+
+    private static boolean begin(MinecraftServer server, RivalCity c, Town t) {
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
         if (!RealmWars.begin(server, us, them, WorldClock.day(server))) return false;
         note(server, us, them, n -> new Note(us, them, WorldClock.now(server), -1, -1));

@@ -70,6 +70,8 @@ public final class TownRoles {
         BREAK_WORD(Rank.LEADER, Office.ENVOY),
         /** Besiege a city under treaty with the town. Marks the town's name, so it is asked twice. */
         BESIEGE_FRIEND(Rank.LEADER, Office.MARSHAL),
+        /** Besiege or raid a city of a side the town is at peace with, which is a war for the town and its allies. Asked twice. */
+        START_WAR(Rank.LEADER, Office.MARSHAL),
         /** Rename the town, name stewards, pay a member from the town's fund, and (later) declare alliance, rivalry, war or peace. */
         LEAD(Rank.LEADER);
 
