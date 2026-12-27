@@ -1,7 +1,11 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.dwell.DwellSites.Need;
+import dev.primordia.core.dwell.Dwelling;
+import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.EarlyPeoplesRules;
+import dev.primordia.core.tribe.LowTribeRules;
 import dev.primordia.core.tribe.RivalBonds;
 import dev.primordia.core.tribe.RivalKind;
 import dev.primordia.core.tribe.RivalPersonality;
@@ -16,7 +20,6 @@ import dev.primordia.core.tribe.MusicRules.Instrument;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.TradeDeals;
 import dev.primordia.core.tribe.PactRules;
-import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.NetherCampRules;
 import dev.primordia.core.tribe.RivalTribe.Route;
 import dev.primordia.core.tribe.RivalView;
@@ -58,8 +61,40 @@ public final class RivalTests {
         playtestDec22();
         routines();
         earlyPeoples();
+        lowTribes();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The tribes of the sea and the caves: where they are looked for, and camps whose blocks their builders can stand up. */
+    static void lowTribes() {
+        boolean near = true, far = true, same = true;
+        for (Dwelling home : LowTribeRules.HOMES) for (long seed = 1; seed <= 100; seed++) for (int n = 0; n < 2 * LowTribeRules.tries(home); n++) {
+            RivalRules.Spot s = LowTribeRules.spot(seed, home, n, 100, -60);
+            double d = Math.hypot(s.x() - 100, s.z() + 60);
+            if (n < LowTribeRules.tries(home)) near &= d >= LowTribeRules.FROM && d <= LowTribeRules.TO;
+            else far &= d >= LowTribeRules.TO && d <= LowTribeRules.FAR;
+            same &= s.equals(LowTribeRules.spot(seed, home, n, 100, -60));
+        }
+        check("low tribes are looked for near spawn, then further out, the same for the same seed", near && far && same);
+        for (Dwelling home : LowTribeRules.HOMES) for (RivalKind kind : RivalKind.values()) {
+            var plan = CampPlan.low(home, "cyan", 7, kind);
+            String what = home + " " + kind + ": ";
+            CampPlan.Pos totem = CampPlan.totem(0);
+            check(what + "its Totem stands where every camp's does", plan.getOrDefault(totem, "").contains("half=lower") && plan.getOrDefault(new CampPlan.Pos(totem.x(), totem.y() + 1, totem.z()), "").contains("half=upper"));
+            boolean way = true;
+            for (int z = 4; z <= 14; z++) for (int y = 1; y <= 3; y++) way &= plan.getOrDefault(new CampPlan.Pos(0, y, z), "minecraft:air").equals("minecraft:air");
+            check(what + "the way in is open", way);
+            if (home == Dwelling.WATER) {
+                check(what + "nothing that water washes away", plan.values().stream().noneMatch(b -> b.contains("carpet") || b.contains("torch") || b.contains("banner") || b.contains("campfire")));
+                check(what + "it fits under the water kept over it", plan.keySet().stream().allMatch(p -> p.y() <= Need.CAMP.room()));
+            } else {
+                var out = plan.entrySet().stream().filter(e -> e.getKey().y() > 0 && !e.getValue().equals("minecraft:air") && !LowTribeRules.wall(e.getKey().x(), e.getKey().z()))
+                        .filter(e -> e.getKey().y() > LowTribeRules.hall(e.getKey().x(), e.getKey().z())).findFirst();
+                check(what + "all of it stands in the hall that is dug: " + out, out.isEmpty());
+            }
+        }
+        check("the hall stops at its two walls", LowTribeRules.hall(0, -9) > 0 && LowTribeRules.hall(0, -10) == 0 && LowTribeRules.hall(11, 0) > 0 && LowTribeRules.hall(12, 0) == 0);
     }
 
     /** The young world: three free tribes round spawn, asleep until a tribe settles near one. */
