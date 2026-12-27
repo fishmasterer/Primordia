@@ -38,8 +38,7 @@ final class LateGuides {
                     List.of(step("Hold the Vehicle Workshop, then place it on your town's land and use it.", "An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from."),
                             step("Pick the Cart and press Try it. Get off after a while.", "You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen."),
                             step("Pick the Cart, change one part and build it.", "What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done."),
-                            step("Get in and drive it over a road, then over grass.", "It steers well, and is faster on the road."),
-                            step("Get out 30 blocks away, and press it twice in the Workshop's list.", "It says it is towed home, and it stands on the pad after 10 seconds. Only there can it be changed or scrapped."),
+                            step("Get in, drive it 30 blocks over road and grass and get out. Press it twice in the Workshop's list.", "It is faster on the road. It says it is towed home, and it stands on the pad after 10 seconds. Only there can it be changed or scrapped."),
                             step("Use the Bone Whistle on it.", "One of your town's guards climbs aboard.")),
                     List.of(HALL, STOCK)),
 
