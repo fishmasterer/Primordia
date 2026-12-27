@@ -148,7 +148,7 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | --- | --- | --- | --- | --- |
 | Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for shipmates. The Ship's Nest opens their screen ("Shipmates", below) |
 | Bunk room | 2 | the pad | two bunks | 2 bunks for shipmates each |
-| Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation |
+| Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation, and the stove cooks meals ("Meals", below) |
 | Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
 | Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
 | Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. Its screen shows the health of everyone aboard and the rule |
@@ -164,6 +164,28 @@ Galley, a Bunk room and a Workshop in that order, each put where it can be walke
 | No ship interior: the ship is one object with an inventory | rooms that each serve one of Spore's loops | a room informs, carries, mends or seats; it never acts at a distance, and never does a loop for the player |
 | Nothing mends a ship in flight but a Repair pack (`cSPEnergyRepairToolStrategy`) | the Workshop mends 1% for an iron ingot every 3 seconds, only after 30 seconds unhit, never past 60% and never a crippled ship | a slow patch after a scrape; a dock is still the only way back from a beating |
 | No food aboard | the Galley's 20% | a small comfort for living aboard; shipmates eat from the Larder |
+
+### Meals
+
+At the stove (`Galleys`, `Meal`) one of five meals is cooked from the ship's hold and eaten on the spot. It makes one hazard fill the meter half as
+fast on the next landing. Nothing is carried, so there is never a meal to stock up on or run out of, and no world needs one.
+
+| Meal | Against | From the hold |
+| --- | --- | --- |
+| Hearty Stew | Cold | 2 cooked meat, 2 potatoes |
+| Melon Ice | Heat | 4 melon slices, 1 snowball |
+| Honey Tea | No air | 1 honey bottle, 2 sweet berries. The bottle stays in the hold |
+| Kelp Rolls | Pressure | 3 dried kelp, 1 cooked fish |
+| Glow Pie | Dark | 2 glow berries, 1 carrot |
+
+- What counts as each is an item tag, `primordia:meal/<need>`, which a pack can change. Something with a name of its own is never cooked.
+- One meal counts at a time: the last one eaten. It waits, also through a restart, until its eater is out on a world or in open space, away from the
+  ship's shelter, and is over once they are back inside a ship or in a seat. Dying ends it too.
+- Where more than one hazard gets through, the meal does its share: against one of two it saves a quarter (`Meal.pace`).
+- Whoever has the Hold right may cook. A Galley that can't be walked to from the bay door cooks nothing.
+- The screen (`GalleyScreen`) is the Galley itself, as the shipmates' screen is the ship: the view stands before the stove (`MealShots`) with the dishes
+  on it and on the Larder if that is beside it. Click a dish, scroll or use the arrow keys, and the hazard outside is chosen at first.
+- The dishes are models, made by `tools/art/make_meals.py`.
 
 ### Shipmates
 

@@ -18,6 +18,7 @@ import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.HazardSense;
+import dev.primordia.core.voyage.Meal;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Outpost;
@@ -250,6 +251,13 @@ public final class VoyageTests {
 
     static void hazards() {
         check("swimmers hold their breath", near(Hazard.NO_AIR.resist(Set.of("primordia:swim"), Set.of()), 0.4));
+        check("nothing eaten changes nothing", near(Meal.pace(null, List.of(Hazard.COLD), Set.of(), Set.of()), 1) && near(Meal.pace(Meal.STEW, List.of(), Set.of(), Set.of()), 1));
+        for (Hazard h : Hazard.values()) {
+            check("a meal halves its hazard", near(Meal.pace(Meal.against(h), List.of(h), Set.of(), Set.of()), 0.5) && near(Meal.pace(Meal.against(h), List.of(h), Set.of("primordia:swim"), Set.of()), 0.5));
+            for (Meal m : Meal.values()) if (m.hazard != h) check("and no other", near(Meal.pace(m, List.of(h), Set.of(), Set.of()), 1));
+        }
+        check("with two hazards it does its share", near(Meal.pace(Meal.STEW, List.of(Hazard.COLD, Hazard.DARK), Set.of(), Set.of()), 0.75)
+                && near(Meal.pace(Meal.STEW, List.of(Hazard.COLD, Hazard.DARK), Set.of("primordia:night_eyes"), Set.of()), 0.5));
         check("a worn piece covers its hazard", near(Hazard.NO_AIR.resist(Set.of(), Set.of(Hazard.NO_AIR)), 1));
         check("heatproof covers heat", near(Hazard.HEAT.resist(Set.of("primordia:heatproof"), Set.of()), 1));
         check("night eyes cover the dark", near(Hazard.DARK.resist(Set.of("primordia:night_eyes"), Set.of()), 1));
