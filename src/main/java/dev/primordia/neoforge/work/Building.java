@@ -129,7 +129,11 @@ public final class Building {
 
     /** The item a block costs; air for blocks with no item (paid for free). */
     public static Item costOf(BlockState state) {
-        return state.getBlock().asItem();
+        Item item = state.getBlock().asItem();
+        if (item != Items.AIR) return item;
+        // A part of a sculpted hut has no item: it is made on the spot, from planks.
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), paid = dev.primordia.core.tribe.HutRules.paidWith(id);
+        return paid.equals(id) ? Items.AIR : BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(paid));
     }
 
     public static String itemId(Item item) {
@@ -219,7 +223,7 @@ public final class Building {
     }
 
     private static void place(ServerLevel level, BlockPos pos, BlockState want, Item cost, Entity builder) {
-        BlockState state = settledShape(level, pos, want);
+        BlockState state = dev.primordia.neoforge.tribe.Land.of(level, pos, settledShape(level, pos, want));
         if (builder instanceof dev.primordia.neoforge.entity.CreatureEntity c) dev.primordia.neoforge.job.JobToday.add(c, 1);
         level.setBlock(pos, state, Block.UPDATE_ALL);
         Block b = state.getBlock();
@@ -332,7 +336,7 @@ public final class Building {
             } else {
                 Optional<BlockState> want = stateOf(p.block());
                 if (want.isEmpty()) continue;
-                BlockState state = settledShape(level, pos, want.get());
+                BlockState state = dev.primordia.neoforge.tribe.Land.of(level, pos, settledShape(level, pos, want.get()));
                 level.setBlock(pos, state, Block.UPDATE_ALL);
                 Block b = state.getBlock();
                 if (twoHalves(b))

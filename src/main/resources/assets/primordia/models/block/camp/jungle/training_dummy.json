@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/training_dummy",
+ "textures": {
+  "bark": "minecraft:block/jungle_log",
+  "wood": "minecraft:block/jungle_planks"
+ }
+}

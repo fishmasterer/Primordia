@@ -2577,6 +2577,26 @@ public final class CivTests {
     private static void loot() {
         check("a fifth of the recruit prices is found on the fallen", dev.primordia.core.civ.war.LootRules.money(Map.of(1, 4, 3, 2)) == (4 * dev.primordia.core.civ.war.SquadTuning.now().price(1) + 2 * dev.primordia.core.civ.war.SquadTuning.now().price(3)) * 0.2 && dev.primordia.core.civ.war.LootRules.money(Map.of()) == 0);
         check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 12);
+        check("and half as many goods as there were of them", dev.primordia.core.civ.war.LootRules.goods(7) == 4 && dev.primordia.core.civ.war.LootRules.goods(-1) == 0);
+        spoils();
+    }
+
+    private static void spoils() {
+        var plain = dev.primordia.core.weapon.Quality.PLAIN;
+        var cheap = new dev.primordia.core.weapon.CarvingRules.Prize(dev.primordia.core.weapon.Design.FIRST, plain);
+        var dear = new dev.primordia.core.weapon.CarvingRules.Prize(dev.primordia.core.weapon.Design.FIRST.with(dev.primordia.core.weapon.Piece.LANCE_SPINE), dev.primordia.core.weapon.Quality.FINE);
+        var s = new dev.primordia.core.civ.war.FieldSpoils(List.of(cheap, dear), "minecraft:clay_ball", 10, 20);
+        check("food comes in loads of 8, the last not full", s.foodLoads() == 3 && s.food(2) == 16 && s.food(3) == 20 && s.food(9) == 20);
+        for (int most = 0; most <= 20; most++) {
+            var best = s.best(most);
+            check("the best fits, and fills all there is room for: " + most, s.allows(best, most) && best.load() == Math.min(most, 15));
+        }
+        check("weapons first, the dearest of them before all", s.best(1).weapons().equals(java.util.Set.of(1)) && s.best(2).weapons().size() == 2 && s.best(4).food() == 2 && s.best(6).goods() == 1);
+        var take = new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(0), 4, 1);
+        check("a choice is held to the load", s.allows(take, 6) && !s.allows(take, 5));
+        check("and to what lies there", !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(2), 0, 0), 9) && !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 11, 0), 99)
+                && !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), -1, 1), 99) && !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 0, 4), 99));
+        check("no goods without a good", new dev.primordia.core.civ.war.FieldSpoils(List.of(), "", 5, 0).isEmpty());
     }
 
     private static void marches() {

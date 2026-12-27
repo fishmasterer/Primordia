@@ -1,0 +1,52 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "carving": "0"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_hungry"
+   }
+  },
+  {
+   "when": {
+    "carving": "1"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_proud"
+   }
+  },
+  {
+   "when": {
+    "carving": "2"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_musical"
+   }
+  },
+  {
+   "when": {
+    "carving": "3"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_frightened"
+   }
+  },
+  {
+   "when": {
+    "carving": "4"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_warlike"
+   }
+  },
+  {
+   "when": {
+    "top": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_crest"
+   }
+  }
+ ]
+}

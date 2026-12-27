@@ -1,0 +1,81 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/bark",
+  "bark": "primordia:block/camp/bark",
+  "log_end": "primordia:block/camp/log_end"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    7,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bark",
+     "uv": [
+      2,
+      9,
+      14,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bark",
+     "uv": [
+      2,
+      9,
+      14,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#bark",
+     "uv": [
+      2,
+      9,
+      14,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#bark",
+     "uv": [
+      2,
+      9,
+      14,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#log_end",
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#log_end",
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ],
+     "cullface": "down"
+    }
+   }
+  }
+ ]
+}

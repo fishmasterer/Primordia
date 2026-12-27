@@ -18,6 +18,7 @@ import dev.primordia.neoforge.network.MarketTradePayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -128,20 +129,28 @@ public final class MarketDesk {
                 sold -= n;
             }
         }
-        if (sold + bought == 0) return false;
-        if (gets != msg.gets() || costs != msg.costs()) return refuse(p, "moved");
-        if (gets - costs > Markets.purse(p.server, c)) return refuse(p, "purse");
-        if (costs - gets > Money.balance(p)) return refuse(p, "money");
+        if (sold + bought + msg.weapons().size() == 0) return false;
+        Optional<Integer> priced = Weapons.price(p, msg.weapons());
+        if (priced.isEmpty()) return refuse(p, "moved");
+        int arms = priced.get();
+        long gain = gets + arms - costs;
+        if (gets + arms != msg.gets() || costs != msg.costs()) return refuse(p, "moved");
+        if (gain > Markets.purse(p.server, c)) return refuse(p, "purse");
+        if (-gain > Money.balance(p)) return refuse(p, "money");
         // Tried on copies first: what is sold makes room for what is bought.
         List<ItemStack> after = new ArrayList<>();
         for (Slot s : slots) after.add(s.get().copy());
         for (var x : msg.crates().entrySet()) if (x.getValue() < 0) take(after, item(x.getKey()), -x.getValue() * TradeRoute.CRATE);
         for (var x : msg.crates().entrySet()) if (x.getValue() > 0 && !put(after, item(x.getKey()), x.getValue() * TradeRoute.CRATE)) return refuse(p, "room");
 
-        if (gets > costs) Money.earn(p, (int) (gets - costs), MoneyRules.MARKET);
-        else if (costs > gets && !Money.pay(p, (int) (costs - gets), MoneyRules.MARKET)) return refuse(p, "money");
+        if (gain > 0) Money.earn(p, (int) gain, MoneyRules.MARKET);
+        else if (gain < 0 && !Money.pay(p, (int) -gain, MoneyRules.MARKET)) return refuse(p, "money");
         for (int i = 0; i < slots.size(); i++) if (!ItemStack.matches(slots.get(i).get(), after.get(i))) slots.get(i).set(after.get(i));
-        Markets.pay(p.server, c, (int) (costs - gets));
+        Markets.pay(p.server, c, (int) -gain);
+        if (arms > 0) {
+            Weapons.sold(p, msg.weapons());
+            Notify.news(p, Notify.Tone.HINT, msg.weapons().size() == 1 ? "civ.market.weapon" : "civ.market.weapons", c.name(), Money.text(arms), msg.weapons().size());
+        }
         dev.primordia.neoforge.civ.hero.Heroes.traded(p, gets + costs);
         int more = dev.primordia.neoforge.civ.hero.Heroes.sold(p, c.id(), gets, costs);
         if (more > 0) {
@@ -165,7 +174,7 @@ public final class MarketDesk {
             }
         }
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
-        Notify.news(p, Notify.Tone.HINT, "civ.market.traded", c.name(), sold, Money.text((int) gets), bought, Money.text((int) costs));
+        if (sold + bought > 0) Notify.news(p, Notify.Tone.HINT, "civ.market.traded", c.name(), sold, Money.text((int) gets), bought, Money.text((int) costs));
         if (counted > 0) {
             Cheer.drop(p.serverLevel(), p.blockPosition(), p, CheerRules.DELIVERY);
             boolean holds = RivalCityData.get(p.server).existing(c.id(), t.id()).map(s -> s.holds()).orElse(false);

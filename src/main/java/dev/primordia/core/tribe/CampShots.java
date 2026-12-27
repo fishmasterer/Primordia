@@ -62,6 +62,12 @@ public final class CampShots {
         };
     }
 
+    /** One kin close to, standing to the right of the middle so that there is room for words at the left. {@code size} is how large it is, in blocks. */
+    public static Shot close(double[] feet, double[] dir, double size) {
+        double big = Math.clamp(size, 0.7, 4), out = 1.3 + 1.75 * big, side = -0.24 * out;
+        return new Shot(up(spot(feet, dir, out, side), 0.35 + 0.65 * big), up(spot(feet, dir, 0, side), 0.42 * big), 45);
+    }
+
     /** How much higher than meant a view may stand, to look over what is in its way. */
     public static final double[] LIFTS = {0, 1.2, 2.6, 4.2};
 

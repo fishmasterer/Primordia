@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/torch_bright",
+ "textures": {
+  "particle": "minecraft:block/mangrove_log",
+  "bark": "minecraft:block/mangrove_log"
+ }
+}

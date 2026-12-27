@@ -1,0 +1,56 @@
+{
+  "name": "Larder",
+  "palette": {
+    ".": "minecraft:air",
+    "1": "primordia:hut_roof_corner[facing=north,look=thatch]",
+    "2": "primordia:hut_roof_corner[facing=east,look=thatch]",
+    "3": "primordia:hut_roof_corner[facing=south,look=thatch]",
+    "4": "primordia:hut_roof_corner[facing=west,look=thatch]",
+    "B": "minecraft:barrel[facing=up]",
+    "G": "primordia:hut_emblem[facing=north,kind=larder]",
+    "K": "primordia:food_basket[facing=north]",
+    "L": "primordia:hut_post",
+    "R": "primordia:hut_rail",
+    "S": "primordia:hut_rail",
+    "U": "primordia:hut_rail",
+    "^": "primordia:hut_peak[look=thatch]",
+    "e": "primordia:hut_roof[facing=east,look=thatch]",
+    "f": "primordia:hut_hanging[facing=north,look=1]",
+    "g": "primordia:hut_hanging[facing=east,look=3]",
+    "h": "primordia:hut_hanging[facing=west,look=1]",
+    "n": "primordia:hut_roof[facing=north,look=thatch]",
+    "s": "primordia:hut_roof[facing=south,look=thatch]",
+    "t": "primordia:hut_wall[facing=south,look=1]",
+    "w": "primordia:hut_roof[facing=west,look=thatch]"
+  },
+  "layers": [
+    [
+      "LK.KL",
+      "KB..R",
+      "U...R",
+      "KBKBR",
+      "LSSSL"
+    ],
+    [
+      "Lf.fL",
+      "h...g",
+      "h...g",
+      "h...g",
+      "LtttL"
+    ],
+    [
+      "4nGn1",
+      "w...e",
+      "w...e",
+      "w...e",
+      "3sss2"
+    ],
+    [
+      "     ",
+      " 4n1 ",
+      " w^e ",
+      " 3s2 ",
+      "     "
+    ]
+  ]
+}

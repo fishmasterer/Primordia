@@ -42,7 +42,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Bodies that glow light up the dark around them ({@link GlowLight}). The light is only drawn, by mixins that ask here
+ * Bodies that glow, and raiders with torches, light up the dark around them ({@link GlowLight}). The light is only drawn, by mixins that ask here
  * for the light at a block, at an entity and at the edge of the view; the level's own light is left alone. The blocks
  * round a light are drawn again when it moves, which it does a whole block at a time.
  */
@@ -160,6 +160,10 @@ public final class GlowLightClient {
     private static List<GlowLight.Spot> lights(Minecraft mc, LivingEntity o) {
         Player me = mc.player;
         if (!o.isAlive() || o.isSpectator() || o != me && o.isInvisible() || o instanceof Player p && Stages.isSpawnling(p)) return List.of();
+        if (o instanceof CreatureEntity r && r.tribeTool().equals("raid_torch")) { // raiders by night
+            BlockPos at = BlockPos.containing(o.getX(), o.getEyeY(), o.getZ());
+            return o.level().getMaxLocalRawBrightness(at) < GlowLight.AT_BODY ? List.of(new GlowLight.Spot(o.getX(), o.getEyeY(), o.getZ(), GlowLight.AT_BODY)) : List.of();
+        }
         boolean organ = PrimordiaConfig.get(PrimordiaConfig.ELEMENTS)
                 && (o instanceof CreatureEntity c ? c.has(Abilities.GLOW) : o instanceof Player p && Forms.has(p, Abilities.GLOW));
         if (!organ && o instanceof CreatureEntity c && TidePool.isMicroSwimmer(c)) return List.of();
