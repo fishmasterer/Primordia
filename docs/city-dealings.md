@@ -6,6 +6,10 @@ stopping trade and buying the city do. Rules:
 `core/civ/rival/CityDealings`, tested by `./gradlew civTests`. World side: `neoforge/civ/rival/Dealings`; the screen is
 `CityTalk`. Numbers: the `dealings` part of `data/primordia/civ_tuning.json`. Sums below are before the money scale.
 
+**The talk** (`client/CityTalkScreen`, places in `core/civ/rival/TalkShots`): the player stands face to face with whoever speaks, where they stand. What can be said is a
+row of words; the chosen one says what it does, or in red why not now, and the gold button (or a second click) says it. It holds up to 10 of them. A letter shows the player
+alone, reading. The same screen serves market keepers, chiefs of tribes, the bearer of an army, wellspring guards, crews and the people of planet cities.
+
 | Deal | Who | What it does |
 | --- | --- | --- |
 | Gift | any member, own purse, one a day for the town | 1,000, 2,000 or 4,000 for relation +10, +20 or +40; a third of that under a treaty |

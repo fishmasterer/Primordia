@@ -585,11 +585,11 @@ Agree to trade with a ruler's land. Caravans on both sides then prefer each othe
 
 **Set it up:** You by the bell of a capital whose ruler likes you and is about as rich as your town.
 
-- [ ] Use the governor, by the bell, and press Talk about trade.
+- [ ] Use the governor, by the bell, and press Trade.
   - **Should happen:** It says what an agreement does. You can press Offer a trade agreement.
 - [ ] Press it.
   - **Should happen:** The governor agrees, and chat says for how many days.
-- [ ] Press Talk about trade again.
+- [ ] Press Trade again.
   - **Should happen:** It says that the agreement stands and how many days are left. The offer is gone.
 - [ ] Press Open the war map and find that land.
   - **Should happen:** Its line says that it has a trade agreement with your town.
