@@ -1223,7 +1223,7 @@ public final class Sieges {
 
     static void bar(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Geo g, Night n) {
         String what = switch (s.phase) {
-            case CAPTAIN -> "beat the chief";
+            case CAPTAIN -> "beat the governor";
             case BELL -> "hold the bell rope";
             default -> {
                 StringBuilder b = new StringBuilder("square " + Math.round(s.meter * 100) + "%");
@@ -1670,7 +1670,7 @@ public final class Sieges {
             case DECLARED -> "Siege of " + name + (Storm.on(server, s) ? ": in camp" : ": opens at dusk") + (s.meter > 0 ? ", " + Math.round(s.meter * 100) + "% kept" : "") + ".";
             case OPEN -> "Siege of " + name + ": square " + Math.round(s.meter * 100) + "%"
                     + (Storm.on(server, s) && s.wave > 0 ? ", wave " + s.wave + " of " + AssaultRules.WAVES : "") + ".";
-            case CAPTAIN -> "Siege of " + name + ": the chief stands by the bell.";
+            case CAPTAIN -> "Siege of " + name + ": the governor stands by the bell.";
             case BELL -> "Siege of " + name + ": hold the bell rope.";
         };
     }

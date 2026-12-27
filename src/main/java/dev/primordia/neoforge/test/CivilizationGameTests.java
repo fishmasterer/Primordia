@@ -388,6 +388,28 @@ public final class CivilizationGameTests {
         helper.succeed();
     }
 
+    /** One ruler to a capital: while they lead their troops on the roads, a governor stands by its bell. Other cities have a governor either way. */
+    @GameTest(template = "floor", batch = "civilizations_ruler_away")
+    public static void aGovernorStandsInWhileTheRulerIsOut(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity a = city(helper, t, "Fernhaven", 0, 30), b = city(helper, t, "Holt", 300, 10);
+            Civilizations.ensure(server, List.of(a, b));
+            String ruler = "Ruler of " + Civilizations.of(server, a.id()).orElseThrow().name();
+            helper.assertTrue(Civilizations.chief(server, a).equals(ruler) && Civilizations.chief(server, b).equals("Governor of Holt"), "At home: " + Civilizations.chief(server, a) + ", " + Civilizations.chief(server, b));
+            var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, a.id(), a.x() + 60, a.z());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.who(server, lord).getString().endsWith(ruler), "The ruler leads the troops: " + dev.primordia.neoforge.civ.war.Roamers.who(server, lord).getString());
+            helper.assertTrue(Civilizations.chief(server, a).equals("Governor of Fernhaven"), "And a governor keeps the capital: " + Civilizations.chief(server, a));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.of(a.id(), b.id()));
+            helper.assertTrue(Civilizations.chief(server, a).equals(ruler), "Back home: " + Civilizations.chief(server, a));
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "civilizations_enemy")
     public static void aTownNamesAnEnemy(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

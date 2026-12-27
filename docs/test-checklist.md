@@ -360,7 +360,7 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
   - **Should happen:** They change places. No more fit with you than one for every 2 troops.
 - [ ] Press Next dawn a few times and look again.
   - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
-- [ ] Press To the city, use its chief and choose Recruits and captives, then Sell captives.
+- [ ] Press To the city, use its governor and choose Recruits and captives, then Sell captives.
   - **Should happen:** Each row has a price. What you sell goes over to the city, and the fund grows by it.
 - [ ] Choose Captives again away from your Hall.
   - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
@@ -632,18 +632,18 @@ Five numbers for your town, why each moves, and work for idle builders.
 
 ### The bargaining table
 
-Sit down with a chief: credits and goods one way, credits, goods, a war or an end to trade the other.
+Sit down with a governor: credits and goods one way, credits, goods, a war or an end to trade the other.
 
 **Set it up:** You by the bell of a city that likes you and trades with your enemy, with 8 crates of goods and money in your town's fund.
 
-- [ ] Use the chief, by the bell, and press Bargain.
-  - **Should happen:** A hall with a table, you on the left and the chief on the right, both alive.
+- [ ] Use the governor, by the bell, and press Bargain.
+  - **Should happen:** A hall with a table, you on the left and the governor on the right, both alive.
 - [ ] Press Ask for, then An end to trade, and pick the city.
-  - **Should happen:** A paper lies on the table, the scales tip to the chief's side and it leans back.
+  - **Should happen:** A paper lies on the table, the scales tip to the governor's side and it leans back.
 - [ ] Press Make it fair.
-  - **Should happen:** Credits lie on your side, the scales are level and the chief leans in.
+  - **Should happen:** Credits lie on your side, the scales are level and the governor leans in.
 - [ ] Press Offer.
-  - **Should happen:** The chief agrees, your fund went down by that much, and those two cities stop trading.
+  - **Should happen:** The governor agrees, your fund went down by that much, and those two cities stop trading.
 - [ ] Press Bargain again.
   - **Should happen:** It has bargained enough for now and only takes a gift. After three dawns it bargains again.
 
@@ -678,7 +678,7 @@ Kin and companions with a name learn six skills and are never troops.
   - **Should happen:** Their page shows all six skills at 0. They still live in your town.
 - [ ] Press Knock out, then Heal.
   - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
-- [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
+- [ ] Go to the nearest city, ask the governor for Recruits and press Playhouse.
   - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
 
 ### Captains and governors
@@ -704,7 +704,7 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
 
 **Set it up:** A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.
 
-- [ ] Use the city's chief and choose Recruits.
+- [ ] Use the city's governor and choose Recruits.
   - **Should happen:** Four people of the city are on the left, each with three places. Your party is on the right.
 - [ ] Click some recruits, then point at the numbers below.
   - **Should happen:** They show green in your party. The fund and the wages show what will change.
@@ -712,7 +712,7 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
   - **Should happen:** The fund pays, their places are empty, and a banner bearer with your troops walks behind you.
 - [ ] Press Troops, click one of the tree and press an arrow by the title.
   - **Should happen:** The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops.
-- [ ] Press Back and Cancel, press Next dawn and ask the chief again.
+- [ ] Press Back and Cancel, press Next dawn and ask the governor again.
   - **Should happen:** Each of the four has found one new recruit.
 
 ## 0.39.0
@@ -890,7 +890,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
   - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
-- [ ] Use the chief, by the bell, then pick News.
+- [ ] Use the governor, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
 
 ### Rival civilizations
@@ -899,10 +899,10 @@ Rival cities stand in groups of two or three under one ruler.
 
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
-- [ ] Use the chief, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, and Bargain can ask it for a war.
-- [ ] Press Its other city, then use the chief there.
-  - **Should happen:** It is called Chief of its city. Bargain offers no war here: the ruler decides that, in the capital.
+- [ ] Use the ruler, by the bell.
+  - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
+- [ ] Press Its other city, then use the governor there.
+  - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and click both cities.
   - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
@@ -927,7 +927,7 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 
 ### Laying siege
 
-Take a city by force: camp, assault, square, chief.
+Take a city by force: camp, assault, square, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
@@ -939,7 +939,7 @@ Take a city by force: camp, assault, square, chief.
   - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
 - [ ] Fight your way to the square.
   - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
-- [ ] Beat the chief, then hold the bell rope for 5 seconds.
+- [ ] Beat the governor, then hold the bell rope for 5 seconds.
   - **Should happen:** The city joins your town as Occupied.
 
 ### Town raids

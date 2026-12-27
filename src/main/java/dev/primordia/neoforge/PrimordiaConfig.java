@@ -143,8 +143,8 @@ public final class PrimordiaConfig {
         RIVAL_CITY_BUILDS = b.comment("Rival cities are built in the world, levelling ground for their plaza, streets and plots",
                 "(never on claimed land or near anyone's builds). Off: no blocks are changed, and new rival cities stay on the Atlas as records only.")
                 .define("rivalCityBuilds", true);
-        CITY_DEALINGS = b.comment("Towns can deal with a rival city's chief: gifts, words, pacts against another city, paid raids, stopping trade, and tribute",
-                "that hostile cities demand (never with raids off or on Peaceful). Off: the chief only talks, and pacts already made do nothing.")
+        CITY_DEALINGS = b.comment("Towns can deal with a rival city's governor: gifts, words, pacts against another city, paid raids, stopping trade, and tribute",
+                "that hostile cities demand (never with raids off or on Peaceful). Off: the governor only talks, and pacts already made do nothing.")
                 .define("cityDealings", true);
         CITY_OFFERS = b.comment("Rival cities come to a town by themselves to offer a pact against a city both dislike, or to demand that it stop trading with their enemy.",
                 "Needs cityDealings. Off: nothing new is asked, and an offer that waits is dropped.").define("cityOffers", true);

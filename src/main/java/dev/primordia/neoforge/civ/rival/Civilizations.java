@@ -120,9 +120,10 @@ public final class Civilizations {
         return of(server, c.id()).flatMap(Civilization::title).orElse(c.name());
     }
 
-    /** How a city's chief is addressed. */
-    static String chief(MinecraftServer server, RivalCity c) {
-        return of(server, c.id()).filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title).map(n -> "Ruler of " + n).orElse("Chief of " + c.name());
+    /** How who stands by a city's bell is addressed: the ruler in a capital, or its governor while the ruler is on the road; elsewhere a governor. */
+    public static String chief(MinecraftServer server, RivalCity c) {
+        return of(server, c.id()).filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title)
+                .filter(n -> !dev.primordia.neoforge.civ.war.Roamers.away(server, c.id())).map(n -> "Ruler of " + n).orElse("Governor of " + c.name());
     }
 
     /** The colour a city flies while no town holds it, 0xRRGGBB. */

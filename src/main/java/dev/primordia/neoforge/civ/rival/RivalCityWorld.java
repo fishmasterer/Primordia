@@ -1063,8 +1063,8 @@ public final class RivalCityWorld {
     }
 
     @Nullable
-    /** The chief's name over its head, if it is out: a ruler's says what it rules. */
-    static void titleChief(MinecraftServer server, UUID city) {
+    /** The name over who stands by a city's bell, if they are out ({@link Civilizations#chief}). */
+    public static void titleChief(MinecraftServer server, UUID city) {
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
         if (c == null) return;
         for (UUID id : shown.get().getOrDefault(city, List.of()))
