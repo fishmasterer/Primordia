@@ -396,6 +396,11 @@ public final class Meetings {
         }
 
         @Override
+        public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
+            return RivalArmies.get(server, army).flatMap(a -> RivalArmies.captured(server, a.city(), squad, n));
+        }
+
+        @Override
         public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {}
 
         @Override

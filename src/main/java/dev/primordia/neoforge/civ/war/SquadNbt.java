@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.civ.war.Captives;
+import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.claim.Claimant;
@@ -45,6 +47,16 @@ public final class SquadNbt {
         ListTag l = new ListTag();
         for (Squad s : squads) l.add(write(s));
         return l;
+    }
+
+    /** Captives beside the troops who hold them. */
+    static void writeCaptives(CompoundTag tag, Captives c) {
+        if (!c.held().isEmpty()) tag.put("Captives", writeAll(c.held().stacks()));
+        if (!c.willing().isEmpty()) tag.put("Willing", writeAll(c.willing().stacks()));
+    }
+
+    static Captives readCaptives(CompoundTag tag) {
+        return new Captives(new Roster(readAll(tag, "Captives")), new Roster(readAll(tag, "Willing")));
     }
 
     public static List<Squad> readAll(CompoundTag tag, String key) {

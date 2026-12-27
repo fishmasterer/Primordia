@@ -206,20 +206,24 @@ public final class RivalArmies {
         return TownRaidRules.SPAWN_MAX + dev.primordia.core.civ.TownWall.beyond(dev.primordia.neoforge.civ.Towns.size(server, t)) + GATHER;
     }
 
-    /** A raid it came for is over: so many of it fell, and the rest go home. */
-    static void raided(MinecraftServer server, UUID city, int fallen) {
+    /** A raid it came for is over: so many of it fell, and the rest go home. A town that beat it off takes some captive. */
+    static void raided(MinecraftServer server, UUID city, int fallen, @Nullable Town won) {
         RivalCityData data = RivalCityData.get(server);
         RivalCity c = data.get(city).orElse(null);
         CityArmy a = c == null ? null : c.roster().army().orElse(null);
         if (a == null) return;
         long today = WorldClock.day(server);
+        Map<UUID, Integer> fell = new java.util.LinkedHashMap<>();
         for (int i = 0; i < fallen; i++) {
             RivalCity now = c;
             Optional<Squad> s = c.roster().garrison().stream().filter(x -> now.roster().out(x.id()) && x.fit(today) > 0).findFirst();
             if (s.isEmpty()) break;
             c = c.withWound(s.get().id(), today + HEALED, today);
+            fell.merge(s.get().id(), 1, Integer::sum);
         }
-        data.put(c.withArmy(a.homeward(true)));
+        data.put(c);
+        if (won != null) Captured.raid(server, won, city, c.roster().garrison().stream().filter(s -> fell.containsKey(s.id())).map(s -> s.withSize(fell.get(s.id()))).toList());
+        data.get(city).ifPresent(now -> data.put(now.withArmy(a.homeward(true))));
     }
 
     /** It turns back: its raid is off, or nobody it came for is there. */
@@ -250,6 +254,19 @@ public final class RivalArmies {
         long today = WorldClock.day(server);
         city(server, army).filter(c -> c.roster().out(squad)).ifPresent(c ->
                 RivalCityData.get(server).put(c.withWound(squad, today + (killed ? REPLACED : HEALED), today)));
+    }
+
+    /** Up to {@code n} of a squad's hurt are captives of whoever beat them, and their city misses them as it does the dead. */
+    public static Optional<Squad> captured(MinecraftServer server, UUID city, UUID squad, int n) {
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = data.get(city).orElse(null);
+        Squad s = c == null ? null : c.roster().garrison().stream().filter(x -> x.id().equals(squad)).map(x -> trooped(server, c, x)).findFirst().orElse(null);
+        Genome body = c == null ? null : body(server, c).orElse(null);
+        if (s == null || body == null) return Optional.empty();
+        long today = WorldClock.day(server);
+        data.put(c.withCaptured(squad, n, today + REPLACED, today));
+        Garrisons.look(server, body);
+        return Optional.of(new Squad(UUID.randomUUID(), s.rank(), s.troop(), n, List.of(), body.id(), new Claimant(Claimant.CITY, city), 0, 0));
     }
 
     /** A battle with it is over. Beaten, it goes home and its raid is off; if not it goes on. */

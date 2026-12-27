@@ -4,6 +4,8 @@ import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.war.CaptiveRules;
+import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
@@ -84,20 +86,25 @@ public final class Garrisons {
      *
      * @param gone   citizens who became troops, whose creature wasn't there to see; it goes when it is next loaded
      * @param hungry dawns in a row the town's store had too little for them
+     * @param jail   the captives in its Barracks, who are none of its troops
      */
-    public record Garrison(Roster roster, Set<UUID> gone, int hungry) {
-        static final Garrison NONE = new Garrison(Roster.NONE, Set.of(), 0);
+    public record Garrison(Roster roster, Set<UUID> gone, int hungry, Captives jail) {
+        static final Garrison NONE = new Garrison(Roster.NONE, Set.of(), 0, Captives.NONE);
 
         public Garrison {
             gone = Set.copyOf(gone);
         }
 
         public Garrison with(Roster r) {
-            return new Garrison(r, gone, hungry);
+            return new Garrison(r, gone, hungry, jail);
         }
 
         Garrison withGone(Set<UUID> g) {
-            return new Garrison(roster, g, hungry);
+            return new Garrison(roster, g, hungry, jail);
+        }
+
+        Garrison with(Captives c) {
+            return new Garrison(roster, gone, hungry, c);
         }
     }
 
@@ -153,11 +160,12 @@ public final class Garrisons {
         t.put("Stacks", SquadNbt.writeAll(g.roster().stacks()));
         t.put("Gone", ids(g.gone()));
         t.putInt("Hungry", g.hungry());
+        SquadNbt.writeCaptives(t, g.jail());
         return t;
     }
 
     public static Garrison read(CompoundTag t) {
-        return new Garrison(roster(t, "Stacks", t.hasUUID("Town") ? t.getUUID("Town") : new UUID(0, 0)), ids(t, "Gone"), Math.max(0, t.getInt("Hungry")));
+        return new Garrison(roster(t, "Stacks", t.hasUUID("Town") ? t.getUUID("Town") : new UUID(0, 0)), ids(t, "Gone"), Math.max(0, t.getInt("Hungry")), SquadNbt.readCaptives(t));
     }
 
     /** The stacks in a tag. One that has lost who it is or where from is of this town, and keeps its rank, its size and all it has learnt. */
@@ -233,7 +241,16 @@ public final class Garrisons {
 
     /** The most troops a town's garrison may have. */
     public static int most(MinecraftServer server, UUID town) {
-        return RosterRules.garrison(TownSavedData.get(server).buildings(town).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.done()).map(TownBuilding.Placed::level).toList());
+        return RosterRules.garrison(barracks(server, town));
+    }
+
+    /** The most captives its Jails hold, none before one of its Barracks is raised. */
+    public static int jail(MinecraftServer server, UUID town) {
+        return CaptiveRules.jail(barracks(server, town));
+    }
+
+    private static List<Integer> barracks(MinecraftServer server, UUID town) {
+        return TownSavedData.get(server).buildings(town).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.done()).map(TownBuilding.Placed::level).toList();
     }
 
     public static int room(MinecraftServer server, UUID town) {
@@ -381,7 +398,7 @@ public final class Garrisons {
         Garrison g = of(server, t.id());
         int drill = level(server, t.id()) == 0 ? 0 : SquadRules.drillADay(level(server, t.id()), goodLeader(server, t.id()));
         int[] unpaid = {0}, left = {0};
-        int eats = RosterRules.eats(g.roster().size()), hungry = g.roster().isEmpty() || Tribes.takeFood(server, t.id(), eats) == eats ? 0 : g.hungry() + 1;
+        int mouths = g.roster().size() + g.jail().size(), eats = RosterRules.eats(mouths), hungry = mouths == 0 || Tribes.takeFood(server, t.id(), eats) == eats ? 0 : g.hungry() + 1;
         Roster now = g.roster().each(was -> {
             Squad s = RosterRules.leaves(was, hungry);
             left[0] += was.size() - s.size();
@@ -389,7 +406,8 @@ public final class Garrisons {
             tellReady(server, t, s, drilled);
             return drilled;
         });
-        Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry));
+        Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), RivalCities.members(server, t));
+        Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, jail));
         dev.primordia.neoforge.civ.hero.Heroes.townDawn(server, t.id());
         Armies.dawn(server, t, s -> pay(server, t, SquadRules.healed(s, day), unpaid, left));
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
@@ -411,8 +429,8 @@ public final class Garrisons {
     private static void prune(MinecraftServer server) {
         Data d = Data.get(server);
         Set<UUID> used = new HashSet<>();
-        d.towns.values().forEach(g -> g.roster().stacks().forEach(s -> used.add(s.species())));
-        Armies.all(server).forEach(p -> p.roster().stacks().forEach(s -> used.add(s.species())));
+        d.towns.values().forEach(g -> java.util.stream.Stream.of(g.roster(), g.jail().all()).forEach(r -> r.stacks().forEach(s -> used.add(s.species()))));
+        Armies.all(server).forEach(p -> java.util.stream.Stream.of(p.roster(), p.captives().all()).forEach(r -> r.stacks().forEach(s -> used.add(s.species()))));
         if (d.looks.keySet().retainAll(used)) d.setDirty();
     }
 
@@ -532,6 +550,11 @@ public final class Garrisons {
     }
 
     // ---- what the player decides ------------------------------------------------------------------------------------
+
+    static void jail(MinecraftServer server, UUID town, UnaryOperator<Captives> f) {
+        Garrison g = of(server, town);
+        Data.get(server).put(town, g.with(f.apply(g.jail())));
+    }
 
     static void change(MinecraftServer server, UUID town, UnaryOperator<Roster> f) {
         Garrison g = of(server, town);

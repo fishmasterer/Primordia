@@ -5,6 +5,7 @@ import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.MeetingRules;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.Raids;
@@ -60,6 +61,8 @@ final class SmallFight {
     private final List<Fighter> fighters = new ArrayList<>();
     private final Map<UUID, Fighter> bodies = new HashMap<>();
     private final Map<UUID, Double> lessons = new HashMap<>();
+    /** Those of each side who were knocked out. */
+    private final Map<FieldSide, Map<FieldForce.Unit, Integer>> knocked = new EnumMap<>(FieldSide.class);
     /** Ticks since anybody fell, and since it was over. */
     private int quiet, over;
 
@@ -198,6 +201,7 @@ final class SmallFight {
     private void down(Fighter f, boolean killed) {
         f.down = true;
         quiet = 0;
+        if (!killed) knocked.computeIfAbsent(f.side, s -> new java.util.LinkedHashMap<>()).merge(f.unit, 1, Integer::sum);
         forces.get(f.side).fell(level.getServer(), f.unit, killed);
     }
 
@@ -208,6 +212,9 @@ final class SmallFight {
             f.body.setTarget(null);
             if (f.side == won && !f.down && f.body.isAlive()) f.body.celebrate();
         }
+        if (won != null) knocked.forEach((side, down) -> {
+            if (side != won) Captured.won(level.getServer(), forces.get(won), down.entrySet().stream().map(e -> new Captured.Down(forces.get(side), e.getKey(), e.getValue())).toList());
+        });
         forces.forEach((side, force) -> {
             for (FieldForce.Unit u : force.units()) {
                 Double xp = u.squad() == null ? null : lessons.remove(u.squad());

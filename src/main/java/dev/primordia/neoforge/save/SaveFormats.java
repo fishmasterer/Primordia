@@ -1240,17 +1240,21 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> GARRISONS = Versioned.nbt("garrisons")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::squadsAreTroops)
+            .step(2, in -> in)
             .build();
 
     /** World data {@code primordia_armies} (Armies): the troops who are out, with whom and where. */
     public static final Migrations<CompoundTag> ARMIES = Versioned.nbt("armies")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::squadsAreTroops)
+            .step(2, in -> in)
             .build();
 
     /**
      * v2 of garrisons and armies: squads were citizens, and are troops now. Who they were takes other files to tell, so what
      * was saved is put aside as it is for OldSquads, which reads it once the world is open.
+     * v3: {@code Captives} and {@code Willing} beside the stacks of a garrison or party. Without them nobody is held; the step
+     * is there so that an older game warns before it drops them.
      */
     static CompoundTag squadsAreTroops(CompoundTag in) {
         for (String key : java.util.List.of("Towns", "Parties", "Bodies")) {
