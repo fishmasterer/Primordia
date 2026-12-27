@@ -38,7 +38,7 @@ final class CampSigns {
         Optional<Tribe> tribe = TribeSavedData.get(level.getServer()).get(r.tribe());
         if (tribe.isEmpty()) return;
         int turns = RivalCampBuilder.turns(r);
-        BlockPos fire = RivalLife.fire(r);
+        BlockPos fire = RivalLife.fire(r).below(CampPlan.TOTEM[1]); // the plan counts from the ground under it
 
         String colour = mood == RivalRules.Mood.FRIENDLY ? CityKit.nearestColour(KinDress.colour(tribe.get())) : CampPlan.colour(r.index());
         BlockPos flag = at(fire, CampPlan.turned(CampPlan.GUEST_FLAG, turns));

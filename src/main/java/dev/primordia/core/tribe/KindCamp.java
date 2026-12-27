@@ -226,7 +226,7 @@ final class KindCamp {
         for (int x = -12; x <= -3; x++)
             for (int z = -9; z <= 10; z++) {
                 double d = Math.hypot((x + 9) / 1.05, (z - 1) / 1.35) + (patch(x + 40, z, seed) - 0.5) * 1.6;
-                if (d > 6.2 || Math.hypot(x, z) > 12.2 || Math.hypot(x, z) < 4.6) continue;
+                if (d > 6.2 || Math.hypot(x, z) > 11.4 || Math.hypot(x, z) < 4.6) continue;
                 p.set(x, 0, z, "water");
                 p.set(x, -1, z, b == CampPlan.SNOW ? "gravel" : "clay");
             }
