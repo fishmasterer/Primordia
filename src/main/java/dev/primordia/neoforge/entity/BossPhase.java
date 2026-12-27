@@ -39,7 +39,10 @@ public final class BossPhase {
             ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.WHITEOUT,
             ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.DEATH_GLIDE,
             ApexDesigns.idOf(ApexDesigns.SELKE), Signature.PULL_BITE,
-            ApexDesigns.idOf(ApexDesigns.LOFT), Signature.DIVE_RAKE);
+            ApexDesigns.idOf(ApexDesigns.LOFT), Signature.DIVE_RAKE,
+            ApexDesigns.idOf(ApexDesigns.HUSH), Signature.LIGHTS_OUT,
+            ApexDesigns.idOf(ApexDesigns.SCALD), Signature.ERUPTION,
+            ApexDesigns.idOf(ApexDesigns.BRUMAL), Signature.HERD_MEMORY);
 
     private final CreatureEntity boss;
     private int phase = 1;

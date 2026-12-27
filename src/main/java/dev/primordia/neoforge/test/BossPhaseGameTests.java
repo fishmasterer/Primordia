@@ -494,9 +494,289 @@ public final class BossPhaseGameTests {
     }
 
     @GameTest(template = "floor", batch = "signOldRime", timeoutTicks = 600)
-    public static void aPlanetsApexMakesItsHeaviestMoveTwice(GameTestHelper helper) {
-        Kind heavy = BossPhases.heaviest(List.of(Kind.SNAP, Kind.STOMP, Kind.GORE_SWEEP));
-        signs(helper, ResourceLocation.fromNamespaceAndPath("primordia", "apex/brumal.json"), 3, heavy, heavy);
+    public static void oldRimesHerdRunsThenItDoes(GameTestHelper helper) {
+        signs(helper, ApexDesigns.BRUMAL, 5, Kind.HERD, Kind.CHARGE);
+    }
+
+    @GameTest(template = "floor", batch = "signStillwarden", timeoutTicks = 600)
+    public static void theStillwardenGoesDarkThenStabsTwice(GameTestHelper helper) {
+        signs(helper, ApexDesigns.HUSH, 4, Kind.BLACKOUT, Kind.STILTS, Kind.STILTS);
+    }
+
+    @GameTest(template = "floor", batch = "signCinderback", timeoutTicks = 600)
+    public static void cinderbackErupts(GameTestHelper helper) {
+        signs(helper, ApexDesigns.SCALD, 5, Kind.ERUPT);
+    }
+
+    /** When, in ticks from its strike on, this one is first hurt by {@code k}, or -1. */
+    private static final class HurtBy {
+        private final long[] at;
+        private long struck = -1;
+        private boolean over;
+
+        HurtBy(GameTestHelper helper, CreatureEntity boss, Kind k, LivingEntity... foes) {
+            at = new long[foes.length];
+            java.util.Arrays.fill(at, -1);
+            float[] health = new float[foes.length];
+            for (int i = 0; i < foes.length; i++) health[i] = foes[i].getHealth();
+            helper.onEachTick(() -> {
+                boolean on = boss.combatKind() == k && boss.combatPhase() == Phase.STRIKE;
+                if (on && struck < 0) struck = helper.getTick();
+                if (struck >= 0 && !on) {
+                    // The last blow lands as the strike ends.
+                    if (!over) for (int i = 0; i < foes.length; i++) if (at[i] < 0 && foes[i].getHealth() < health[i]) at[i] = helper.getTick() - struck;
+                    over = true;
+                }
+                for (int i = 0; i < foes.length; i++) {
+                    if (on && at[i] < 0 && foes[i].getHealth() < health[i]) at[i] = helper.getTick() - struck;
+                    if (struck < 0) health[i] = foes[i].getHealth();
+                }
+            });
+        }
+
+        @Override public String toString() { return "struck at " + struck + ", over " + over + ", hurt after " + java.util.Arrays.toString(at); }
+    }
+
+    /** One that stands still where it is put, and counts as in the fight. */
+    private static CreatureEntity stands(BossStuckGameTests.Arena a, ServerPlayer p, CreatureEntity boss, double x, double z) {
+        CreatureEntity c = BossBrainGameTests.ally(a, p, x, z);
+        c.setOnGround(true);
+        c.setTarget(boss);
+        return c;
+    }
+
+    /** Falls and can be pushed, but does nothing by itself. */
+    private static void loose(CreatureEntity c) {
+        c.goalSelector.removeAllGoals(g -> true);
+        c.targetSelector.removeAllGoals(g -> true);
+        c.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        c.setNoAi(false);
+    }
+
+    @GameTest(template = "floor", batch = "wardenLegs", timeoutTicks = 600)
+    public static void theStillwardensLegsComeDownThreeTimes(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.HUSH, Kind.LANTERN, Kind.DUST_STEP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 4);
+        BossBrainGameTests.hit(boss, foe, 5);
+        List<Long> hits = new ArrayList<>();
+        float[] health = {foe.getHealth()};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.STILTS && foe.getHealth() < health[0] && hits.size() < ApexMoves.STILT_STABS) hits.add(helper.getTick());
+            health[0] = foe.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hits.size() == ApexMoves.STILT_STABS, "Legs down at " + hits + ", last " + boss.brain().lastMove());
+            helper.assertTrue(hits.get(2) - hits.get(0) == 2 * ApexMoves.STILT_GAP_TICKS, "Legs down at " + hits);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "wardenLight", timeoutTicks = 600)
+    public static void aStoneStopsTheStillwardensLight(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.HUSH, Kind.STILTS, Kind.DUST_STEP);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity ahead = stands(a, p, boss, 0, 6), hidden = stands(a, p, boss, 5, 6), behind = stands(a, p, boss, 0, -5);
+        a.fill(3, 0, 3, 4, 2, 5, net.minecraft.world.level.block.Blocks.STONE);
+        BossBrainGameTests.hit(boss, ahead, 5);
+        var w = new HurtBy(helper, boss, Kind.LANTERN, ahead, hidden, behind);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && w.at[0] >= 0, "The light: " + w + ", last " + boss.brain().lastMove());
+            helper.assertTrue(w.at[1] < 0 && w.at[2] < 0, "It touched someone behind a stone or behind it: " + w);
+            helper.assertTrue(ahead.getRemainingFireTicks() > 0, "It doesn't burn");
+            a.done(boss, ahead, hidden, behind);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "wardenStep", timeoutTicks = 600)
+    public static void theStillwardenFloatsToWhereItsTargetWas(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.HUSH, Kind.STILTS, Kind.LANTERN);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 9);
+        BossBrainGameTests.hit(boss, foe, 5);
+        double floor = boss.getY();
+        double[] top = {0};
+        helper.onEachTick(() -> top[0] = Math.max(top[0], boss.getY() - floor));
+        var w = new HurtBy(helper, boss, Kind.DUST_STEP, foe);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && w.at[0] > ApexMoves.STEP_TICKS / 2, "The step: " + w + ", last " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(top[0] > 2.5 && boss.distanceTo(foe) < 4 && Math.abs(boss.getY() - floor) < 0.5, "Up " + top[0] + ", down at " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "undertowWave", timeoutTicks = 600)
+    public static void undertowsWaveRollsOutAhead(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SELKE, Kind.DEATH_ROLL, Kind.CHARGE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity near = stands(a, p, boss, 0, 3), far = stands(a, p, boss, 0, 9), behind = stands(a, p, boss, 0, -5);
+        BossBrainGameTests.hit(boss, near, 5);
+        var w = new HurtBy(helper, boss, Kind.TAIL_WAVE, near, far, behind);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && w.at[0] >= 0 && w.at[1] - w.at[0] >= 8, "The wave: " + w + ", last " + boss.brain().lastMove());
+            helper.assertTrue(w.at[2] < 0, "It rolled backwards: " + w);
+            a.done(boss, near, far, behind);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "undertowRoll", timeoutTicks = 600)
+    public static void aPackBreaksUndertowsRoll(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SELKE, Kind.TAIL_WAVE, Kind.CHARGE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = BossBrainGameTests.ally(a, p, 0, 2), friend = BossBrainGameTests.ally(a, p, 0, -3);
+        BossBrainGameTests.hit(boss, foe, 5);
+        int[] held = {0};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.DEATH_ROLL || boss.combatPhase() != Phase.STRIKE || !foe.isPinned()) return;
+            if (++held[0] >= 5) BossBrainGameTests.hit(boss, friend, 200);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(held[0] >= 5 && boss.combatPhase() == Phase.STUNNED, "Held for " + held[0] + ", " + boss.combatPhase() + ", last " + boss.brain().lastMove());
+            helper.assertTrue(held[0] < ApexMoves.ROLL_TICKS - 5, "It let go by itself");
+            a.done(boss, foe, friend);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "cinderRocks", timeoutTicks = 600)
+    public static void rocksLandOnWhoeverStandsStill(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SCALD, Kind.LAVA_TRAIL, Kind.SHELL_DROP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 12);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(foe.getHealth() < full, "Nothing yet, " + boss.brain().lastMove());
+            helper.assertTrue(boss.distanceTo(foe) > 8 && boss.brain().lastMove() == Kind.EMBERS && foe.getRemainingFireTicks() > 0, "It was no rock: " + boss.brain().lastMove());
+            helper.assertTrue(a.level().getBlockState(foe.blockPosition()).isAir(), "It leaves no fire");
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "cinderLine", timeoutTicks = 600)
+    public static void cinderbacksLineStaysHotBehindIt(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SCALD, Kind.EMBERS, Kind.SHELL_DROP);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 7);
+        BossBrainGameTests.hit(boss, foe, 5);
+        CreatureEntity[] late = {null};
+        float[] full = {0};
+        double start = boss.getZ();
+        helper.onEachTick(() -> {
+            // Someone steps onto the line once it has gone by.
+            if (late[0] != null || boss.combatKind() != Kind.LAVA_TRAIL || boss.combatPhase() != Phase.RECOVERY) return;
+            late[0] = stands(a, p, boss, 0, 1);
+            full[0] = late[0].getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(late[0] != null, "It hasn't walked its line, last " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(boss.getZ() - start > 3 && late[0].getHealth() < full[0] && late[0].getRemainingFireTicks() > 0, "The line is cold: " + late[0].getHealth() + " of " + full[0] + ", " + a.where(boss));
+            a.done(boss, foe, late[0]);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "cinderRings", timeoutTicks = 600)
+    public static void standingBetweenTheRingsOfFireIsSafe(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SCALD, Kind.EMBERS, Kind.SHELL_DROP, Kind.LAVA_TRAIL);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity in = stands(a, p, boss, 0, 3), between = stands(a, p, boss, 0, 5), out = stands(a, p, boss, 0, 7);
+        worn(boss, in, 0.2);
+        var w = new HurtBy(helper, boss, Kind.ERUPT, in, between, out);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && w.at[0] >= 0 && w.at[2] - w.at[0] >= ApexMoves.ERUPT_GAP_TICKS - 1, "The rings: " + w + ", last " + boss.brain().lastMove());
+            helper.assertTrue(w.at[1] < 0, "There was no gap: " + w);
+            a.done(boss, in, between, out);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "rimePlough", timeoutTicks = 600)
+    public static void oldRimePushesSnowAheadOfIt(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.BRUMAL, Kind.BLAST, Kind.HEAVY_STOMP);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 4), aside = stands(a, p, boss, 5, 4);
+        BossBrainGameTests.hit(boss, foe, 5);
+        loose(foe);
+        double start = foe.getZ();
+        double[] far = {0};
+        helper.onEachTick(() -> { if (boss.combatKind() == Kind.PLOUGH) far[0] = Math.max(far[0], foe.getZ() - start); });
+        var w = new HurtBy(helper, boss, Kind.PLOUGH, foe, aside);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && w.at[0] >= 0 && w.at[1] < 0, "The snow: " + w + ", last " + boss.brain().lastMove());
+            helper.assertTrue(far[0] > 3, "It carried them " + far[0]);
+            a.done(boss, foe, aside);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "rimeBreath", timeoutTicks = 600)
+    public static void oldRimesBreathSlowsMoreAndMore(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.BRUMAL, Kind.PLOUGH, Kind.HEAVY_STOMP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 4);
+        BossBrainGameTests.hit(boss, foe, 5);
+        int[] most = {-1}, steps = {0};
+        helper.onEachTick(() -> {
+            var slow = foe.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+            if (boss.combatKind() != Kind.BLAST || slow == null || slow.getAmplifier() <= most[0]) return;
+            most[0] = slow.getAmplifier();
+            steps[0]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(steps[0] == ApexMoves.CHILL_MOST && most[0] == ApexMoves.CHILL_MOST - 1, "Slowed " + steps[0] + " times, to " + most[0] + ", last " + boss.brain().lastMove());
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "rimeStomp", timeoutTicks = 600)
+    public static void anEarlyJumpClearsOldRimesStompAndALateOneDoesNot(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.BRUMAL, Kind.PLOUGH, Kind.BLAST);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity early = stands(a, p, boss, 0, 4), late = stands(a, p, boss, 0, -4);
+        BossBrainGameTests.hit(boss, early, 5);
+        loose(late);
+        boolean[] off = {false};
+        int[] told = {0};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.HEAVY_STOMP) return;
+            if (boss.combatPhase() == Phase.TELL) {
+                // In the air as it lands, whichever tick that is.
+                if (++told[0] >= MoveRules.duration(Kind.HEAVY_STOMP, Phase.TELL, MoveRules.Tempo.BOSS, false) - 3) lift(early);
+            } else if (boss.combatPhase() == Phase.STRIKE && !off[0]) {
+                lift(late);
+                off[0] = true;
+            }
+        });
+        var w = new HurtBy(helper, boss, Kind.HEAVY_STOMP, early, late);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && w.at[1] >= 0 && w.at[0] < 0, "The stomp: " + w + ", last " + boss.brain().lastMove());
+            a.done(boss, early, late);
+        });
+    }
+
+    private static void lift(LivingEntity e) {
+        e.setOnGround(false);
+        e.setPos(e.getX(), e.getY() + (e.getY() % 1 < 0.05 ? 0.6 : 0), e.getZ());
+        e.setDeltaMovement(0, 0.3, 0);
+    }
+
+    @GameTest(template = "floor", batch = "rimeHerd", timeoutTicks = 600)
+    public static void theHerdRunsPastWhoeverStandsBetweenItsLanes(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.BRUMAL, Kind.PLOUGH, Kind.BLAST, Kind.HEAVY_STOMP);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 8), between = stands(a, p, boss, 2.25, 8), beside = stands(a, p, boss, 4.5, 8);
+        worn(boss, foe, 0.2);
+        var w = new HurtBy(helper, boss, Kind.HERD, foe, between, beside);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && w.at[0] >= 5 && w.at[2] >= 5, "The herd: " + w + ", last " + boss.brain().lastMove());
+            helper.assertTrue(w.at[1] < 0, "There was no gap: " + w);
+            a.done(boss, foe, between, beside);
+        });
     }
 
     @GameTest(template = "floor", batch = "signUndertow", timeoutTicks = 600)
