@@ -13,6 +13,7 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.KinBlows;
 import dev.primordia.core.tribe.TribeRules;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
@@ -751,6 +752,24 @@ public final class TribeTests {
         double[] far = chiefs.stream().mapToDouble(c -> Math.hypot(c[0] - fire[0], c[2] - fire[2])).toArray();
         check("camp view: the warmer a chief's people, the nearer your fire", far[0] < far[2] && far[2] < far[1]);
         check("camp view: a chief behind the fire looks at it", Math.abs(dev.primordia.core.tribe.CampShots.facing(new double[]{0, 0, 0}, new double[]{0, 0, 5})) < 1e-9);
+        // Founding: everybody in the picture, nobody in another or in the Totem, and the name's beam over it all.
+        for (boolean after : new boolean[]{false, true}) {
+            var view = dev.primordia.core.tribe.CampShots.found(totem, dir, after);
+            List<double[]> all = new ArrayList<>(dev.primordia.core.tribe.CampShots.joiners(totem, dir, 20, 1, after));
+            check("founding: no more join in the picture than it holds", all.size() == dev.primordia.core.tribe.CampShots.JOINERS);
+            all.add(dev.primordia.core.tribe.CampShots.chief(totem, dir, after));
+            check("founding: you stand at the left, those who join at the right", all.get(all.size() - 1)[0] < totem[0] - 2 && all.subList(0, all.size() - 1).stream().allMatch(q -> q[0] > totem[0] + 2));
+            all.addAll(dev.primordia.core.tribe.CampShots.eggs(totem, dir, 4, after));
+            all.add(totem);
+            double close = Double.MAX_VALUE;
+            for (int i = 0; i < all.size(); i++) for (int j = 0; j < i; j++) close = Math.min(close, Math.hypot(all.get(i)[0] - all.get(j)[0], all.get(i)[2] - all.get(j)[2]));
+            check("founding: nobody stands in another, " + close, close > 0.6);
+            check("founding: all of them are before the viewer", all.stream().allMatch(q -> q[2] < view.eye()[2] - 4));
+        }
+        check("the name's beam: a short name leaves it at its least", dev.primordia.core.tribe.NameBeam.wide(20) == dev.primordia.core.tribe.NameBeam.LEAST && dev.primordia.core.tribe.NameBeam.dot(20) == 0.8);
+        for (double text : new double[]{0, 40, 70, 90, 150, 260})
+            check("the name's beam: a name of " + text + " dots fits it", text * dev.primordia.core.tribe.NameBeam.dot(text) <= dev.primordia.core.tribe.NameBeam.wide(text) - 8);
+        check("the name's beam: it lies on the heads won", dev.primordia.core.tribe.NameBeam.foot(3) == dev.primordia.core.tribe.NameBeam.foot(2) + 16 && dev.primordia.core.tribe.NameBeam.foot(0) < 32);
     }
 
     static void combat() {

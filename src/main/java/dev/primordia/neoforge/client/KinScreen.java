@@ -25,9 +25,6 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -172,11 +169,7 @@ public class KinScreen extends Screen implements CampView.Shown {
         return found;
     }
 
-    private Vec3 floor(Vec3 at) {
-        Vec3 up = at.add(0, 2.6, 0);
-        BlockHitResult hit = minecraft.level.clip(new ClipContext(up, up.subtract(0, 6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, minecraft.player));
-        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? at : hit.getLocation();
-    }
+    private static Vec3 floor(Vec3 at) { return CampView.floor(new double[]{at.x, at.y, at.z}); }
 
     private static Vec3 vec(double[] v) { return new Vec3(v[0], v[1], v[2]); }
 

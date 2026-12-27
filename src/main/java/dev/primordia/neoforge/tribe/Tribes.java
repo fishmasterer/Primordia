@@ -36,6 +36,7 @@ import dev.primordia.neoforge.ownership.OwnershipData;
 import dev.primordia.neoforge.stage.Stages;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -309,6 +310,8 @@ public final class Tribes {
         TribeSavedData.get(p.server).put(tribe);
         totem.setTribe(id);
         TotemBlock.carve(level, pos);
+        Firepit.first(level, tribe, p.getZ() < pos.getZ() + 0.5 ? Direction.NORTH : Direction.SOUTH);
+        TribeView.sync(p); // the Totem bears its name at once
         Stages.enter(p, Stage.TRIBE);
         members(level, tribe, CreatureEntity::celebrate); // the pack cheers its new Totem
 
@@ -853,9 +856,8 @@ public final class Tribes {
             String body = Forms.get(p).genome().map(Genome::name).orElse("Your");
             Optional<NestBlockEntity> nest = usableNestNear(p, level, totem.getBlockPos(), TribeRules.NEST_RANGE).filter(n -> n.isOwner(p));
             int room = TribeRules.companionsAtFounding(TribeRules.populationCap(0, maxMembers()));
-            int pack = level.getEntitiesOfClass(CreatureEntity.class, new AABB(totem.getBlockPos()).inflate(TribeRules.COMPANION_RANGE),
-                    c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID())).size();
-            int joining = Math.min(room, pack + (nest.isPresent() ? dev.primordia.neoforge.nest.CreatureStorage.get(p.server).size(p.getUUID()) : 0));
+            List<Integer> pack = joining(p, level, totem.getBlockPos());
+            int joining = Math.min(room, pack.size() + (nest.isPresent() ? dev.primordia.neoforge.nest.CreatureStorage.get(p.server).size(p.getUUID()) : 0));
             String refusal = foundingRefusal(p, totem).map(r -> refusal(r).getString()).orElse("");
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), false, body + " Tribe", refusal,
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).displayName,
@@ -883,6 +885,7 @@ public final class Tribes {
                     chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), dev.primordia.core.civ.war.RosterRules.eats(dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.id()).roster().size()), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
+            if (tribe.isEmpty()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.primordia.neoforge.network.CampScenePayload(totem.getBlockPos(), List.of(), List.of(), joining(p, level, totem.getBlockPos())));
             if (tribe.isPresent()) {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
@@ -892,6 +895,17 @@ public final class Tribes {
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
         }
+    }
+
+    /** The ids of the player's creatures near an uncarved Totem that would join a tribe founded there, as many as there is room for and in the order they would. */
+    public static List<Integer> joining(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        List<Integer> out = new ArrayList<>();
+        if (level.getBlockEntity(pos.below()) instanceof NestBlockEntity camp && camp.isOwner(p))
+            for (UUID id : camp.residents().keySet())
+                if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive() && c.groupOwner().isEmpty()) out.add(c.getId());
+        for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(pos).inflate(TribeRules.COMPANION_RANGE),
+                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID()))) if (!out.contains(c.getId())) out.add(c.getId());
+        return List.copyOf(out.subList(0, Math.min(out.size(), TribeRules.companionsAtFounding(TribeRules.populationCap(0, maxMembers())))));
     }
 
     /** The Huts tab's line on the Tribe extras: pinned fishing spots and the Smoke Rack's stock. */
@@ -990,7 +1004,7 @@ public final class Tribes {
             var to = m.tribe().totem();
             rivals.add(new dev.primordia.neoforge.network.CampScenePayload.Rival(0, to.dim(), new BlockPos(to.x(), to.y(), to.z())));
         }
-        return new dev.primordia.neoforge.network.CampScenePayload(TribeLife.fire(level, t), huts, rivals);
+        return new dev.primordia.neoforge.network.CampScenePayload(TribeLife.fire(level, t), huts, rivals, List.of());
     }
 
     /** "den#1#0#120#64#-8": the hut, its style and turn, and where it goes. Everything about the place is checked as for a Hut Stake. */
@@ -1083,6 +1097,7 @@ public final class Tribes {
                     OwnershipData od = OwnershipData.get(p.server);
                     od.settlement(id).ifPresent(st -> od.putSettlement(new Settlement(st.id(), name, st.species(), st.leader(),
                             st.dimension(), st.x(), st.y(), st.z())));
+                    TribeView.sync(p);
                 });
             });
             case dev.primordia.neoforge.network.TotemActionPayload.ABILITY -> totem.tribe()

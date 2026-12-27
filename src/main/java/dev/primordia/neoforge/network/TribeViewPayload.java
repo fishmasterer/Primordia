@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * Server → client, when it changes (checked every two seconds): every tribe in the player's dimension as its Totem,
- * land and colours, which tint hut paint and Totems; and the huts the player's own tribe is building, whose ghost
+ * land, colours, which tint hut paint and Totems, and name, which its Totem bears; and the huts the player's own tribe is building, whose ghost
  * stays up over the site until they are done.
  */
 public record TribeViewPayload(List<Look> looks, List<Site> sites) implements CustomPacketPayload {
@@ -23,9 +23,9 @@ public record TribeViewPayload(List<Look> looks, List<Site> sites) implements Cu
 
     /**
      * A tribe: its Totem, how far its land reaches (blocks, flat), its species' base and accent colours, and the
-     * colours of the rival tribes it has won, which paint the carvings on its Totem.
+     * colours of the rival tribes it has won, which paint the carvings on its Totem, and its name.
      */
-    public record Look(UUID tribe, BlockPos totem, int reach, int base, int accent, List<Integer> trophies) {
+    public record Look(UUID tribe, BlockPos totem, int reach, int base, int accent, List<Integer> trophies, String name) {
         public Look {
             trophies = trophies == null ? List.of() : List.copyOf(trophies);
         }
@@ -47,6 +47,7 @@ public record TribeViewPayload(List<Look> looks, List<Site> sites) implements Cu
             b.writeInt(l.accent);
             b.writeVarInt(Math.min(l.trophies.size(), MAX_TROPHIES));
             for (int i = 0; i < Math.min(l.trophies.size(), MAX_TROPHIES); i++) b.writeInt(l.trophies.get(i));
+            b.writeUtf(l.name);
         }
         b.writeVarInt(m.sites.size());
         for (Site s : m.sites) {
@@ -67,7 +68,7 @@ public record TribeViewPayload(List<Look> looks, List<Site> sites) implements Cu
             int won = Math.min(b.readVarInt(), MAX_TROPHIES);
             List<Integer> trophies = new ArrayList<>(won);
             for (int t = 0; t < won; t++) trophies.add(b.readInt());
-            looks.add(new Look(tribe, totem, reach, base, accent, trophies));
+            looks.add(new Look(tribe, totem, reach, base, accent, trophies, b.readUtf()));
         }
         int k = Math.min(b.readVarInt(), MAX);
         List<Site> sites = new ArrayList<>(k);

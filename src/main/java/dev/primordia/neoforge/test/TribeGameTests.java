@@ -607,8 +607,23 @@ public final class TribeGameTests {
         ownNestsAround(helper, p);
         freeLand(helper);
         BlockPos at = helper.absolutePos(TOTEM);
+        CreatureEntity pack = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        pack.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pack.tame(p);
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 2));
+        wild.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        java.util.List<Integer> would = Tribes.joining(p, helper.getLevel(), at);
+        helper.assertTrue(would.contains(pack.getId()) && !would.contains(wild.getId()), "The screen shows the creatures that would join, and no wild ones: " + would);
         Tribes.action(p, at, dev.primordia.neoforge.network.TotemActionPayload.FOUND, "Mossback\u00a7c Tribe");
         Tribe tribe = Tribes.ledBy(p).orElseThrow();
+        helper.assertTrue(tribe.find(pack.getUUID()).isPresent(), "And they did");
+        BlockPos fire = dev.primordia.neoforge.tribe.TribeLife.fire(helper.getLevel(), tribe);
+        var burns = helper.getLevel().getBlockState(fire);
+        helper.assertTrue(burns.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock && burns.getValue(net.minecraft.world.level.block.CampfireBlock.LIT) && fire.closerThan(at, 5),
+                "Its first fire burns by the Totem: " + burns + " at " + fire);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeView.build(p).looks().stream().anyMatch(l -> l.totem().equals(at) && l.name().equals(tribe.name())), "Everybody near is told the name the Totem bears");
+        pack.discard();
+        wild.discard();
         helper.assertTrue(tribe.name().equals("Mossbackc Tribe"), "Formatting codes are dropped from typed names: " + tribe.name());
         var data = TribeSavedData.get(p.server);
         data.put(new Tribe(tribe.id(), tribe.chief(), tribe.name(), tribe.totem(), tribe.copy(), 0, tribe.members(), 0, 0, 0,
