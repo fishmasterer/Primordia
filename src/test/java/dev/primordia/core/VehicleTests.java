@@ -1,5 +1,8 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.civ.vehicle.VehicleStarter;
+import dev.primordia.core.civ.vehicle.WreckRules;
 import dev.primordia.core.civ.Anthem;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.RivalCityLayout;
@@ -48,6 +51,7 @@ public final class VehicleTests {
     public static void main(String[] args) {
         giantCharm();
         padCamera();
+        wrecks();
         validation();
         stats();
         ground();
@@ -761,6 +765,30 @@ public final class VehicleTests {
     }
 
     /** The camera beside a pad stands on the right side of the vehicle, looks at it, and backs off until all of it fits. */
+    private static void wrecks() {
+        long day = WreckRules.DAY;
+        check("a new wreck stays 7 days", WreckRules.daysLeft(WreckRules.STAYS, 0) == 7);
+        check("the last day counts", WreckRules.daysLeft(day, 1) == 1 && WreckRules.daysLeft(day, day) == 0 && WreckRules.daysLeft(day, 5 * day) == 0);
+        check("owners open it at once, enemies later, others never", WreckRules.mayOpen(true, false, 0) && !WreckRules.mayOpen(false, true, WreckRules.ENEMY_WAITS - 1)
+                && WreckRules.mayOpen(false, true, WreckRules.ENEMY_WAITS) && !WreckRules.mayOpen(false, false, WreckRules.STAYS));
+        for (boolean parked : new boolean[]{true, false}) for (boolean home : new boolean[]{true, false}) {
+            String at = (parked ? " parked" : " with riders") + (home ? " at home" : " away");
+            check("no stranger hurts one" + at, !WreckRules.hurts(WreckRules.Striker.PLAYER, false, false, home, parked) && !WreckRules.hurts(WreckRules.Striker.PLAYER, true, false, home, parked));
+            check("an enemy only away from its land, or in a siege" + at, WreckRules.hurts(WreckRules.Striker.PLAYER, false, true, home, parked) == !home && WreckRules.hurts(WreckRules.Striker.PLAYER, true, true, home, parked));
+            check("creatures only one with riders" + at, WreckRules.hurts(WreckRules.Striker.CREATURE, false, false, home, parked) == !parked && WreckRules.hurts(WreckRules.Striker.CREATURE, true, false, home, parked));
+            check("fire anywhere but parked at home" + at, WreckRules.hurts(WreckRules.Striker.NOBODY, false, false, home, parked) == !(parked && home));
+        }
+        for (VehicleStarter k : VehicleStarter.values()) {
+            VehicleDesign d = VehicleDesign.framed(k.layout(VehicleLooks.DEFAULT));
+            ShipLayout husk = WreckRules.husk(d.frame().layout());
+            int all = d.frame().layout().modules().size(), left = husk.modules().size();
+            check(k + " leaves a husk", left > 0 && (all < 3 || left < all) && d.frame().layout().modules().containsAll(husk.modules()) && husk.equals(WreckRules.husk(d.frame().layout())));
+            var mend = WreckRules.mend(d);
+            int cost = VehicleRules.cost(d).values().stream().mapToInt(n -> n).sum();
+            check(k + " is mended with what it is made of, for about a quarter", VehicleRules.cost(d).containsKey(mend.getKey()) && mend.getValue() * 10 >= cost / 4 && mend.getValue() * 10 <= cost / 4 + 11);
+        }
+    }
+
     private static void padCamera() {
         for (double facing : new double[]{0, 90, 180, -90, 37}) {
             var c = new dev.primordia.core.civ.vehicle.PadCamera(100, 64, -20, facing);

@@ -284,6 +284,7 @@ public class AtlasScreen extends Screen {
         for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
         for (var w : atlas.springs()) out.add(new AtlasPainter.Mark(w.cave().isEmpty() ? "spring" : "spring_" + w.cave(), w.x(), w.z(),
                 switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
+        for (var w : atlas.wrecks()) out.add(new AtlasPainter.Mark("wreck", w.x(), w.z(), 0xB0703C, CREAM));
         for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
     }
 
@@ -526,6 +527,7 @@ public class AtlasScreen extends Screen {
         if (war) return;
         for (var t : atlas.tribes()) if (over(t.x(), t.z(), 4, mouseX, mouseY)) { tip(tip, t.name(), t.x(), t.z(), t.line()); return; }
         for (var w : atlas.springs()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, w.name(), w.x(), w.z(), w.line()); return; }
+        for (var w : atlas.wrecks()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, Tidepool.tr("atlas.wreck", w.name()), w.x(), w.z(), w.line()); return; }
         for (var p : atlas.posts()) if (over(p.x(), p.z(), 4, mouseX, mouseY)) {
             tip(tip, Tidepool.tr("atlas.post", p.kind()), p.x(), p.z(), p.daysLeft() > 0 ? Tidepool.tr("atlas.post.line", p.yield(), p.daysLeft()) : Tidepool.tr("atlas.post.faded"));
             return;

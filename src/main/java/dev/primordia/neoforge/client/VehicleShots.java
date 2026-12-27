@@ -360,7 +360,7 @@ final class VehicleShots {
         VehicleDesign barge = VehicleDesign.framed(VehicleStarter.CREW_WAGON.layout(looks)).withName("Long Haul"), ram = VehicleDesign.framed(VehicleStarter.RAM_WAGON.layout(looks)).withName("Ironjaw");
         data.keep(p.getUUID(), dev.primordia.neoforge.civ.vehicle.VehicleSavedData.entry(barge, "Dev", p.getUUID(), 3));
         data.share(town, dev.primordia.neoforge.civ.vehicle.VehicleSavedData.entry(ram, "Dev", p.getUUID(), 4));
-        data.lose(town, new dev.primordia.neoforge.civ.vehicle.LostVehicle(UUID.randomUUID(), java.util.Optional.empty(), ram.encode(), new dev.primordia.neoforge.civ.vehicle.VehiclePlate(2, 0),
+        data.lose(town, new dev.primordia.neoforge.civ.vehicle.LostVehicle(UUID.randomUUID(), java.util.Optional.empty(), ram.encode(), new dev.primordia.neoforge.civ.vehicle.VehiclePlate(2, 0, 3210, 12, 2),
                 net.minecraft.core.GlobalPos.of(level.dimension(), YARD), "", 5, List.of("32 Iron Ingot")));
         level.tickRateManager().setFrozen(true); // each stays at its stage
         yard = true;
@@ -462,6 +462,22 @@ final class VehicleShots {
                 Vehicles.action(p, workshop(4), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Action.TRY, VehicleDesign.framed(VehicleStarter.WAGON_STARTER.layout(Vehicles.speciesLooks(p))).encode(), null);
             });
         });
+        s.step(40, "pad-21-wreck", () -> {
+            keys.setCameraType(CameraType.FIRST_PERSON);
+            server(mc, p -> {
+                p.stopRiding();
+                ServerLevel level = p.server.overworld();
+                UUID town = Towns.ledBy(p).orElseThrow().id();
+                VehicleDesign d = VehicleDesign.framed(VehicleStarter.WAGON_STARTER.layout(Vehicles.speciesLooks(p))).withName("Old Reliable");
+                VehicleEntity v = Vehicles.spawn(level, YARD.offset(0, 0, 12), d, town, 30);
+                dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(town, v.getUUID(), d.name());
+                v.hold().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 40));
+                v.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS));
+                look(5, 2, 17, 0, 0.8, 12).accept(p);
+            });
+        });
+        s.step(40, "pad-22-wreck-atlas", () -> server(mc, p -> dev.primordia.neoforge.civ.rival.Atlas.open(p)));
         s.step(20, null, () -> server(mc, p -> {
             p.stopRiding();
             for (int i = 0; i < 5; i++) p.server.overworld().removeBlock(workshop(i), false);

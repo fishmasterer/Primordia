@@ -85,7 +85,7 @@ And of what is under it:
   loaded it gets the one on the shelf that is the same vehicle, or puts its own there (`VehicleSavedData.adopt`).
 - **Lost vehicles.** A wreck leaves a `LostVehicle` with its town: its design's line, its plate, where, how and when, and what it carried
   most of. 20 are remembered. Build again is a build at full cost that names the lost one; the new vehicle gets its plate
-  (`VehiclePlate`, with how often it was rebuilt) and it is no longer lost. Selling one leaves no record. `where` names
+  (`VehiclePlate`) and it is no longer lost. Selling one leaves no record. `where` names
   the nearest rival city within 250 blocks, or else the place; Forget it takes one off the list (`Action.FORGET`).
 - **Your vehicles.** `WorkshopPayloads.Mine` is one row: every vehicle the town has, and what stops it from being changed, if
   anything (`Can`: someone aboard, in work, knocked out, flying, on its way home, or not on the pad). The Yard opens with the one on
@@ -94,8 +94,48 @@ And of what is under it:
   same name for vehicles. `VehicleFrameTests` checks that none of them says "ship".
 
 A vehicle has no glow, no tool belt, no hangar, no guide and no Walk mode; those are switched off by the same kind of hook.
-`./gradlew runClient -Pshots=pad` takes the pictures: a vehicle at each stage, the outline, and both screens at three sizes.
+`./gradlew runClient -Pshots=pad` takes the pictures: a vehicle at each stage, the outline, both screens at three sizes, and a wreck.
 `-Pshots=seats` takes those of bodies aboard new and old vehicles, and of the list of your vehicles.
+
+## Wrecks
+
+A town's vehicle that is beaten outside a siege or a raid is a wreck (in one it is only knocked out, `docs/knock-outs.md`). The wreck lies where
+it was, on the ground or the water under it, with all its cargo and half of what it was made of.
+
+- **Where it is kept.** A `Wreck` is in `VehicleSavedData` with its things, and nowhere else. `WreckEntity` only shows it: it is never
+  saved, and `Wrecks.look` makes it again once a second wherever a wreck's place is loaded. So a wreck can't be there twice or go
+  with a chunk, and one that nobody is near still runs out.
+- **Taking from it.** Using it opens it like a chest that nothing goes into (`Wrecks.Hold`). Its owners may at once, a town at war with
+  them after 10 minutes, nobody else. It shows 54 stacks; more move up when it is opened again. Empty, it is gone.
+- **How long.** 7 days of game time (`WreckRules.STAYS`). Then what is left goes to the chests that touch its home pad, and what they have
+  no room for is set down there, or by the Hall if the Workshop is gone, where it doesn't vanish. A town has 20 at most: the oldest goes home early.
+  Over a bottomless pit it goes home at once.
+- **Finding it.** The Atlas has a mark for each. With a compass in the hand the compass strip shows those in this world, on a planet always.
+  Its Lost card in the Yard says how many days it stays.
+- Forgetting a lost vehicle or building it again does nothing to its wreck. A vehicle of no town still drops its things.
+
+## The plate
+
+`VehiclePlate` is what is remembered of the vehicle itself: the day it was built, how far it went, loads, fights and rebuilds. A load counts when
+the hold is emptied 32 blocks or more after it was filled; a tow adds nothing. Blows within 5 minutes of each other are one fight. It is on the Yard's card, and
+a mallet used on a whole vehicle reads it. It gives nothing.
+
+## Who may do what
+
+`WreckRules.hurts` has the rules and `Guard` asks it.
+
+| Who strikes | Parked on its town's land | Parked elsewhere | With riders |
+| --- | --- | --- | --- |
+| A player of another town, or their creature | no | at war | at war, but not on its town's land |
+| Its own town | no | yes | yes |
+| Any other creature | no | no | yes |
+| Fire, lava, a trap | no | yes | yes |
+
+In a siege or a raid of its town everyone counts but a player who isn't at war with it.
+
+- **A mallet** mends a tenth of the hull a use, a second apart, for some of what the vehicle is made of most; all of it comes to about a quarter
+  of its cost, as at the Workshop. Not while they fight there.
+- **In the way.** A vehicle that stands empty on another town's pad or in its gate for 10 minutes is towed home.
 
 ## The pad
 

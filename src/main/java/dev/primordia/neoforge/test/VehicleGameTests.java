@@ -53,6 +53,9 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import dev.primordia.neoforge.civ.vehicle.WreckEntity;
+import dev.primordia.neoforge.civ.vehicle.Wrecks;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -1021,6 +1024,170 @@ public final class VehicleGameTests {
             noYard(helper);
             cleanUp(helper, t);
         }).thenSucceed();
+    }
+
+    /** How many of an item there are in some stacks. */
+    private static int count(List<ItemStack> all, net.minecraft.world.item.Item of) {
+        return all.stream().filter(s -> s.is(of)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_build", timeoutTicks = 200)
+    public static void aTownsWreckKeepsItsCargoUntilItIsBroughtHome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        q.setGameMode(GameType.SURVIVAL);
+        yard(helper, p);
+        Town t = town(helper, p, true);
+        var data = VehicleSavedData.get(server);
+        VehicleDesign cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE)).withName("Hauler");
+        VehicleEntity v = onPad(helper, cart, t);
+        v.setHome(helper.absolutePos(YARD));
+        v.hold().setItem(4, new ItemStack(Items.WHEAT, 40));
+        AABB here = new AABB(helper.absolutePos(YARD.north(6))).inflate(8);
+        v.hurt(level.damageSources().genericKill(), 1000);
+        List<ItemStack> held = Wrecks.forTestsHeld(server, t.id());
+        int planks = VehicleRules.wreck(cart).get("#minecraft:planks");
+        helper.assertTrue(count(held, Items.WHEAT) == 40 && count(held, Items.OAK_PLANKS) == planks, "All its cargo and half its parts: " + held);
+        helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, here).isEmpty(), "Nothing on the ground");
+        var file = data.save(new CompoundTag(), level.registryAccess());
+        var again = VehicleSavedData.load(file, level.registryAccess());
+        java.util.function.Function<CompoundTag, List<net.minecraft.nbt.Tag>> kept = f -> f.getList("Towns", 10).stream().filter(x -> ((CompoundTag) x).getUUID("Town").equals(t.id())).map(x -> ((CompoundTag) x).get("Wrecks")).toList();
+        helper.assertTrue(kept.apply(file).equals(kept.apply(again.save(new CompoundTag(), level.registryAccess()))) && kept.apply(file).get(0).toString().contains("minecraft:wheat"), "The same after a restart");
+        helper.assertTrue(Vehicles.view(p, helper.absolutePos(YARD)).lost().get(0).wreck() == 7, "The Yard says how long it stays");
+        WreckEntity[] husk = {null};
+        helper.startSequence().thenWaitUntil(() -> {
+            var seen = level.getEntitiesOfClass(WreckEntity.class, here);
+            helper.assertTrue(seen.size() == 1, "One husk: " + seen.size());
+            husk[0] = seen.get(0);
+        }).thenExecute(() -> {
+            helper.assertTrue(!husk[0].hurt(level.damageSources().playerAttack(q), 100) && husk[0].shown().isPresent(), "Nobody breaks it");
+            q.moveTo(husk[0].position());
+            husk[0].interact(q, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(q.containerMenu == q.inventoryMenu, "Not a stranger's to open");
+            p.moveTo(husk[0].position());
+            p.getInventory().clearContent();
+            p.getInventory().setItem(9, new ItemStack(Items.WHEAT, 5));
+            husk[0].interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            var menu = p.containerMenu;
+            helper.assertTrue(menu != p.inventoryMenu && menu.getSlot(0).getItem().is(Items.WHEAT) && !menu.getSlot(0).mayPlace(new ItemStack(Items.WHEAT)), "Its owners open it, with nothing to be put in");
+            menu.quickMoveStack(p, 54);
+            helper.assertTrue(count(Wrecks.forTestsHeld(server, t.id()), Items.WHEAT) == 40, "Nor by a quick move");
+            data.setDirty(false);
+            menu.quickMoveStack(p, 0);
+            helper.assertTrue(count(Wrecks.forTestsHeld(server, t.id()), Items.WHEAT) == 0 && p.getInventory().countItem(Items.WHEAT) == 45 && data.isDirty(), "The cargo is taken out, and that is saved");
+            p.closeContainer();
+            husk[0].discard(); // as when its chunk is unloaded
+            Wrecks.forTestsLook(server);
+        }).thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(WreckEntity.class, here).stream().anyMatch(e -> e != husk[0]), "It is there again")).thenExecute(() -> {
+            helper.assertTrue(count(Wrecks.forTestsHeld(server, t.id()), Items.OAK_PLANKS) == planks, "With what was left in it");
+            BlockPos chest = YARD.offset(-5, 0, -3);
+            helper.setBlock(chest, net.minecraft.world.level.block.Blocks.CHEST);
+            Wrecks.forTestsExpire(server, t.id());
+            var box = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(chest);
+            helper.assertTrue(box.countItem(Items.OAK_PLANKS) == planks && Wrecks.forTestsHeld(server, t.id()).isEmpty(), "When its time is up it is in the chest by the pad");
+            box.clearContent();
+            helper.setBlock(chest, net.minecraft.world.level.block.Blocks.AIR);
+            // With no chest it lies by the pad for as long as it takes.
+            VehicleEntity w = onPad(helper, cart, t);
+            w.setHome(helper.absolutePos(YARD));
+            w.hurt(level.damageSources().genericKill(), 1000);
+            Wrecks.forTestsExpire(server, t.id());
+        }).thenWaitUntil(() -> {
+            var on = level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(YARD)).inflate(4));
+            helper.assertTrue(on.stream().anyMatch(e -> e.getItem().is(Items.OAK_PLANKS)) && on.stream().allMatch(e -> e.getAge() == -32768), "By the pad, to stay");
+            helper.assertTrue(level.getEntitiesOfClass(WreckEntity.class, here).isEmpty(), "No husk is left");
+        }).thenExecute(() -> {
+            noYard(helper);
+            cleanUp(helper, t);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_build")
+    public static void onlyAnEnemyAtWarHurtsATownsVehicle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        yard(helper, p);
+        Town a = town(helper, p, true), b = town(helper, q, false);
+        VehicleEntity v = onPad(helper, parts(design(VehiclePart.WAGON, VehiclePart.WHEELS)), a);
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        var hits = level.damageSources();
+        var switched = dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch;
+        try {
+            helper.assertTrue(!v.hurt(hits.playerAttack(q), 2) && !v.hurt(hits.mobAttack(zombie), 2) && v.getHealth() == v.getMaxHealth(), "Neither a stranger nor a creature hurts a parked one");
+            v.invulnerableTime = 0;
+            helper.assertTrue(v.hurt(hits.playerAttack(p), 2), "Its own town may, away from its land");
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
+            dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, b.id(), a.id(), null, 0);
+            v.invulnerableTime = 0;
+            float was = v.getHealth();
+            helper.assertTrue(v.hurt(hits.playerAttack(q), 2) && v.getHealth() < was, "An enemy at war does");
+            helper.assertTrue(v.plate().fights() == 1, "Which is one fight on its plate: " + v.plate());
+            var rider = net.minecraft.world.entity.EntityType.PIG.create(level);
+            rider.moveTo(v.position());
+            level.addFreshEntity(rider);
+            rider.startRiding(v, true);
+            v.invulnerableTime = 0;
+            helper.assertTrue(v.hurt(hits.mobAttack(zombie), 2), "And a creature, with somebody aboard");
+            rider.discard();
+        } finally {
+            dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = switched;
+            v.discard();
+            noYard(helper);
+            cleanUp(helper, b);
+            cleanUp(helper, a);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_build")
+    public static void aVehicleOnAnotherTownsPadIsTowedHome(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        yard(helper, p);
+        Town a = town(helper, p, true), b = town(helper, q, false);
+        VehicleEntity v = onPad(helper, parts(design(VehiclePart.WAGON, VehiclePart.WHEELS)), b);
+        var stood = v.position();
+        int wait = dev.primordia.core.civ.vehicle.WreckRules.IN_THE_WAY;
+        Vehicles.forTestsStands(v, b.id(), wait + 1);
+        helper.assertTrue(v.position().equals(stood), "It may stand on its own land");
+        Vehicles.forTestsStands(v, a.id(), wait);
+        helper.assertTrue(v.position().equals(stood), "And 10 minutes on another's pad");
+        Vehicles.forTestsStands(v, a.id(), 1);
+        helper.assertTrue(v.position().distanceTo(stood) > 20, "Then it is towed to its Hall: " + v.position());
+        v.discard();
+        noYard(helper);
+        cleanUp(helper, b);
+        cleanUp(helper, a);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_build")
+    public static void aMalletMendsAVehicleWhereItIs(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        yard(helper, p);
+        Town t = town(helper, p, true);
+        VehicleEntity v = onPad(helper, parts(design(VehiclePart.WAGON, VehiclePart.WHEELS)), t);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        ItemStack mallet = new ItemStack(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_mallet"));
+        p.setItemInHand(hand, mallet);
+        float whole = v.getMaxHealth();
+        v.setHealth(whole / 2);
+        v.interact(p, hand);
+        helper.assertTrue(v.getHealth() == whole / 2 && !p.isPassenger(), "Not for nothing");
+        var takes = dev.primordia.core.civ.vehicle.WreckRules.mend(v.design());
+        p.getInventory().add(new ItemStack(Vehicles.representative(takes.getKey()), takes.getValue() + 1));
+        v.interact(p, hand);
+        helper.assertTrue(Math.abs(v.getHealth() - whole * 0.6f) < 0.01 && Vehicles.count(p, takes.getKey()) == 1, "A tenth for a little of what it is made of: " + v.getHealth());
+        v.interact(p, hand);
+        helper.assertTrue(Math.abs(v.getHealth() - whole * 0.6f) < 0.01, "Then the arm rests");
+        v.discard();
+        noYard(helper);
+        cleanUp(helper, t);
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "vehicle_parts_decks", timeoutTicks = 100)
