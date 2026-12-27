@@ -356,7 +356,7 @@ public final class RhythmRules {
     // ---- where the song is drawn -----------------------------------------------------------------------------------
 
     /** Pixels from the top of the judgement that pops over the song log to the bottom of its lanes, and of the title and chips. */
-    public static final int LOG_HEIGHT = 54 + 9 + 12 + 26, TITLE_HEIGHT = 27;
+    public static final int LOG_HEIGHT = 42 + 11 + 24, TITLE_HEIGHT = 23;
 
     /**
      * The bottom of the song's lanes on a screen {@code height} high, over the hearts, food, air and stamina, which reach

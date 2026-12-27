@@ -97,10 +97,10 @@ public final class ImpressEncounter {
 
     /** The display a wish bubble's item stands for ({@link #icon}), or empty for a food wish. */
     public static Optional<Display> displayOf(ItemStack icon) {
-        if (icon.is(Items.NOTE_BLOCK)) return Optional.of(Display.CALL);
-        if (icon.is(Items.RABBIT_FOOT)) return Optional.of(Display.DANCE);
-        if (icon.is(Items.BLAZE_POWDER)) return Optional.of(Display.FLARE);
-        if (icon.is(Items.GLOWSTONE_DUST)) return Optional.of(Display.GLOW);
+        if (icon.is(dev.primordia.neoforge.Primordia.WISH_CALL.get())) return Optional.of(Display.CALL);
+        if (icon.is(dev.primordia.neoforge.Primordia.WISH_DANCE.get())) return Optional.of(Display.DANCE);
+        if (icon.is(dev.primordia.neoforge.Primordia.WISH_FLARE.get())) return Optional.of(Display.FLARE);
+        if (icon.is(dev.primordia.neoforge.Primordia.WISH_GLOW.get())) return Optional.of(Display.GLOW);
         return Optional.empty();
     }
 

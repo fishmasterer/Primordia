@@ -1,12 +1,23 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.weapon.WeaponBook;
+import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.network.WeaponBookPayload;
+import dev.primordia.neoforge.weapon.WeaponBlows;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.InputEvent;
 
 import java.util.Optional;
 import java.util.UUID;
 
 /** This player's own weapons and what they know, as the server last told. */
+@EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class ClientWeapons {
     private ClientWeapons() {}
 
@@ -25,6 +36,15 @@ public final class ClientWeapons {
         event = msg.event();
         about = msg.about();
         answers++;
+    }
+
+    /** Another player further off than a tier II weapon reaches isn't struck, when weapons are held to that between players. */
+    @SubscribeEvent
+    public static void strikes(InputEvent.InteractionKeyMappingTriggered e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!e.isAttack() || mc.player == null || !mc.player.getMainHandItem().isEmpty() || !(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player other)) return;
+        double less = book.wornBy(mc.player.getUUID()).map(w -> WeaponBlows.tooFar(w, other)).orElse(0.0);
+        if (less > 0 && !mc.player.canInteractWithEntity(other, -less)) e.setCanceled(true); // the arm still swings
     }
 
     static void clear() {

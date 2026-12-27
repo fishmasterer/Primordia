@@ -466,7 +466,7 @@ public final class GarrisonGameTests {
         UUID species = UUID.randomUUID();
         dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(UUID.randomUUID(), species, Presets.ALL.get("starter").apply(species), Presets.ALL.get("starter").apply(species), "Foes", "civilization");
         var city = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Foeholm", species, 0xC83A32, dev.primordia.core.civ.rival.RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(),
-                hall.x() + 4000, hall.y(), hall.z(), 1, 1, citizens, List.of(TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                hall.x() + 4000, hall.y(), hall.z(), 1, 1, citizens, List.of(TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(city);
         // They meet out in the open: a test's own ground has walls and a lid.
         var level = helper.getLevel();
@@ -583,8 +583,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         var after = rivals.get(city.id()).orElseThrow();
-        long gone = after.roster().wounds().values().stream().flatMap(List::stream).filter(d -> d > today + 2).count();
-        helper.assertTrue(gone == got, "Their places there stay empty like those of the dead: " + gone);
+        helper.assertTrue(after.roster().size() == city.roster().size() - got && after.roster().away(today + 2) == city.roster().away(today) - got && after.guards(today) == city.guards(today), "Their city has lost them, and the others mend: " + after.roster().size());
         Captured.won(server, ours, down);
         helper.assertTrue(Armies.of(at.p).orElseThrow().captives().size() == Math.min(6, got * 2) || got == 6, "Another fight brings no more than they can guard");
         helper.assertTrue(Armies.forTestsReads(server), "Captives are read as they were written");
@@ -628,6 +627,7 @@ public final class GarrisonGameTests {
         dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, buyer, 2 * each);
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "Two are sold");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.purse(server, buyer) == 0, "and its purse is empty");
+        helper.assertTrue(rivals.get(city.id()).orElseThrow().roster().size() == buyer.roster().size() + 2, "They serve their own city again");
         helper.assertTrue(each > 0 && Money.fund(server, at.town.id()) == fund + 2 * each && Armies.of(at.p).orElseThrow().captives().size() == 1 && at.garrison().jail().size() <= 1, "and their own city pays the whole price for each: " + each);
         chief.discard();
 

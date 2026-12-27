@@ -37,6 +37,8 @@ import java.util.Set;
  *
  * <p>The Keeper: {@link Kind#HAMMERS}, {@link Kind#FORGE_LINE} and {@link Kind#QUENCH}, and after {@link Kind#REFORGE} one
  * move each of three other apexes.
+ *
+ * <p>Dunesting Tyrant: {@link Kind#STING}, {@link Kind#CLAMP} and {@link Kind#SAND_SWIM}, and {@link Kind#SINKHOLE} at the end.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -199,6 +201,27 @@ public final class ApexMoves {
     public static final int STEAM_TICKS = 100;
     public static final double STEAM_RADIUS = 9;
 
+    // ---- the Dunesting Tyrant -------------------------------------------------------------------------------
+
+    /** How far past its body the sting comes down, how wide it hits, blocks, and how long it hangs over its spot, ticks. */
+    public static final double STING_REACH = 2.2, STING_RADIUS = 0.8;
+    public static final int STING_HANGS = 9;
+    /** It lunges after the spot for the last few of those ticks, this far a tick, until its body is this near, blocks. */
+    public static final int STING_LUNGES = 4;
+    public static final double STING_LUNGE = 0.3, STING_NEAR = 1;
+    /** How long it is stuck when it hit nobody, and how long a parry jams its jaws, ticks. */
+    public static final int STUCK_TICKS = 40, JAMMED_TICKS = 50;
+    /** The ticks between its two snaps, how far it may turn meanwhile, degrees, and how much harder the second is. */
+    public static final int CLAMP_GAP_TICKS = 13;
+    public static final double CLAMP_TURN = 50, CLAMP_HARDER = 2;
+    /** Under the sand: the ticks it takes to sink, the most it swims, and how long the ground shakes before it comes up. */
+    public static final int SWIM_SINKS = 5, SWIM_TICKS = 20, SWIM_WAITS = 10;
+    /** How far a tick, and from how far off it dives, blocks. */
+    public static final double SWIM_SPEED = 0.55, SWIM_MIN = 3.5, SWIM_MAX = 11;
+    /** Its sinkhole: how far past its body the ground slides, how hard, blocks a tick, for how long and how often, ticks. */
+    public static final double SINK_REACH = 11, SINK_PULL = 0.32;
+    public static final int SINK_TICKS = 32, SINK_EVERY_TICKS = 4;
+
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
     private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
             NOT_STALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM),
@@ -210,7 +233,8 @@ public final class ApexMoves {
             NOT_OLD_RIME = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.GORE_SWEEP, Kind.ROAR),
             NOT_GLOAMJAW = EnumSet.of(Kind.CHARGE, Kind.LUNGE, Kind.TAIL_SLAM, Kind.ROAR),
             NOT_HIGHWING = EnumSet.of(Kind.DOUBLE_SWIPE, Kind.POUNCE, Kind.ROAR),
-            NOT_KEEPER = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.DOUBLE_SWIPE, Kind.ROAR);
+            NOT_KEEPER = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.DOUBLE_SWIPE, Kind.ROAR),
+            NOT_TYRANT = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR);
 
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
@@ -226,6 +250,7 @@ public final class ApexMoves {
             case FALSE_LIGHTS -> with(body, NOT_GLOAMJAW, Kind.HOOD, Kind.SPORES, Kind.LURE);
             case STORMCIRCLE -> with(body, NOT_HIGHWING, Kind.FEATHERS, Kind.GALE);
             case REFORGED -> with(body, NOT_KEEPER, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH);
+            case SINKHOLE -> with(body, NOT_TYRANT, Kind.STING, Kind.CLAMP, Kind.SAND_SWIM);
             default -> body;
         };
     }
@@ -239,13 +264,13 @@ public final class ApexMoves {
     /** Whether an apex has the charge its rank gives it. */
     public static boolean charges(Signature apex) {
         return switch (apex) {
-            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED -> false;
+            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE -> false;
             default -> true;
         };
     }
 
     /** Whether one of these does nobody any harm by itself. */
-    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE; }
+    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE || k == Kind.SINKHOLE; }
 
     /** About how long the strike of one of these goes on, ticks. */
     public static int lasts(Kind k) {
@@ -273,6 +298,10 @@ public final class ApexMoves {
             case FEATHERS -> 2 * (int) Math.ceil(FEATHER_REACH / FEATHER_SPEED) + FEATHER_STICKS_TICKS;
             case HAMMERS -> (HAMMERS - 1) * BEAT_TICKS;
             case FORGE_LINE -> (int) Math.ceil(CRACK_REACH / CRACK_SPEED);
+            case STING -> STING_HANGS;
+            case CLAMP -> CLAMP_GAP_TICKS;
+            case SAND_SWIM -> SWIM_SINKS + SWIM_TICKS + SWIM_WAITS;
+            case SINKHOLE -> SINK_TICKS;
             default -> 1;
         };
     }
@@ -283,9 +312,9 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE -> 200;
-            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE -> 160;
-            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS -> 120;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM -> 200;
+            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING -> 160;
+            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP -> 120;
             case SHROUD -> 300;
             case HUG, DEATH_ROLL, LURE -> 260;
             case QUENCH -> 400;

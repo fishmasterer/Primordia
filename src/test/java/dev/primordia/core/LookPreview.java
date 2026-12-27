@@ -468,7 +468,7 @@ public final class LookPreview {
 
     void creature(Cam c, Genome g, PartLookup parts, CreatureLook look, CreatureRig.Motion m, double attack, FaceInput face) {
         CreatureRig rig = new CreatureRig(g, parts);
-        CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
+        CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look == null ? 0 : look.lift());
         List<OrientedBox> boxes = look == null ? BodyMesher.build(g, parts, rig, pose, m, attack)
                 : BodyMesher.build(g, parts, rig, pose, m, attack, look, face);
         // Soft shadow blob.

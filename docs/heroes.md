@@ -59,7 +59,8 @@ two talents. The same page makes a companion a hero, raises kin and hires. The s
 ## Trading
 
 A talent for selling pays a share on top of what goods bring, but never for the part bought in the same city that day (`HeroRules.bonus`):
-a friendly city's prices are the same both ways, so buying and selling back would pay.
+a friendly city's prices are the same both ways, so buying and selling back would pay. The player's trade rank adds to it
+([city prices](city-prices.md), "Trade rank"), 12% at most for both together.
 
 ## Knocked out
 

@@ -545,9 +545,7 @@ def main():
                  "rival_totem"):
         save_json({"parent": "minecraft:item/generated", "textures": {"layer0": "primordia:item/" + name}},
                   ASSETS, "models", "item", name + ".json")
-    for name in ("tribe_mallet", "tribe_spear", "tribe_fishing_spear", "tribe_healer_staff"):
-        save_json({"parent": "minecraft:item/handheld", "textures": {"layer0": "primordia:item/" + name}},
-                  ASSETS, "models", "item", name + ".json")
+    # The models of what is held (mallet, spears, staff) are made by make_tribe_tools.py.
     save_json(collar_model(), ASSETS, "models", "item", "tribe_collar.json")
     save_json(mantle_model(), ASSETS, "models", "item", "chief_mantle.json")
 

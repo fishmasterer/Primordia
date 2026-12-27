@@ -329,6 +329,7 @@ public final class Alliances {
         c.setGenome(body.get());
         c.getPersistentData().putBoolean(tag, true);
         c.refreshBelonging();
+        KinDress.fighter(ally, c, false);
         c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(ally.name()) + " fighter").withStyle(ChatFormatting.AQUA));
         ours.get().add(c.getUUID());
         if (!level.addFreshEntity(c)) { ours.get().remove(c.getUUID()); return null; }
