@@ -408,6 +408,11 @@ public final class Meetings {
         }
 
         @Override
+        public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
+            return RivalArmies.get(server, army).flatMap(a -> RivalArmies.captured(server, a.city(), squad, n));
+        }
+
+        @Override
         public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {}
 
         @Override
@@ -421,6 +426,11 @@ public final class Meetings {
     /** Whether a player is being asked what to do about an army, and who speaks. */
     public static Optional<Integer> forTestsSpeaker(ServerPlayer p) {
         return Optional.ofNullable(meetings.get().get(p.getUUID())).filter(m -> m.told).map(m -> m.speaker);
+    }
+
+    /** A rival army as it would stand in a fight. */
+    public static Optional<FieldForce> forTestsFoes(MinecraftServer server, UUID army) {
+        return RivalArmies.get(server, army).flatMap(a -> foes(server, a));
     }
 
     public static boolean forTestsFightsHere(ServerPlayer p) {

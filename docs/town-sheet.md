@@ -6,7 +6,7 @@ numbers, each with what the next dawn does to it and why, and arrows by the name
 | Row | What it is | What moves it |
 | --- | --- | --- |
 | People | citizens, of the most the town has room for | `Newcomers`, and hunger at dusk |
-| Food | the store, and how many days it lasts | yesterday's food by job, builders in the fields, Claim Posts, won tribes; citizens and troops eat |
+| Food | the store, and how many days it lasts | yesterday's food by job, builders in the fields, Claim Posts, won tribes; citizens, troops and captives eat |
 | Loyalty | the town's mood (`docs/town-mood.md`) | a fifth of the way to its target at each dawn |
 | Security | how well its guards watch it, 0 to 100 | a fifth of the way to its target at each dawn |
 | Militia | citizens who arm when the bell rings | citizens and loyalty (`SquadRules.militia`), and the builders' drill |

@@ -519,7 +519,7 @@ public final class TownRaids {
         }
         switch (outcome) {
             case DEFENDED -> {
-                if (r.army) RivalCityData.get(server).get(r.city).ifPresent(c -> RivalCityData.get(server).put(c.withGuards(c.guardBonus(), c.guardsDownUntil(), c.guardsDown(), WorldClock.day(server))));
+                if (r.army) RivalCityData.get(server).get(r.city).ifPresent(c -> RivalCityData.get(server).put(c.beaten(WorldClock.day(server))));
                 else RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
                 // Cheer for each member who stood in the defence (cheer-design.md).
                 ServerLevel home = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
@@ -549,7 +549,7 @@ public final class TownRaids {
             case CALLED_OFF -> {
             }
         }
-        if (r.army) RivalArmies.raided(server, r.city, killed);
+        if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null);
         scheduleNext(server, p, online);
     }
 

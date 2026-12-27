@@ -10,6 +10,7 @@ import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RobberyRules;
+import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.Roster;
@@ -125,7 +126,7 @@ public final class Captains {
         Vec3 at = c.position();
         if (!CreatureStorage.store(p, c, true)) return false;
         Heroes.duty(p.server, hero, Duty.FOLLOW);
-        Armies.start(p.server, new Party(UUID.randomUUID(), t.id(), new Party.Leader(Party.Leader.Kind.COMPANION, hero), troops, Party.State.MARCH, p.level().dimension().location().toString(), at.x, at.z, food, 0, 0));
+        Armies.start(p.server, new Party(UUID.randomUUID(), t.id(), new Party.Leader(Party.Leader.Kind.COMPANION, hero), troops, Party.State.MARCH, p.level().dimension().location().toString(), at.x, at.z, food, 0, 0, Captives.NONE));
         Notify.event(p, "town", "civ.heroes.captain", h.name(), troops.size());
         return true;
     }

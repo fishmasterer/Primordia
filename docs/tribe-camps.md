@@ -69,3 +69,24 @@ usual food, first-build DNA and all.
   next marker of that kind in a room uses that stake up instead of food.
 - Racks, stands and the Smoke Rack are furniture already, so they have no marker. A tribe that is a town follows the
   town's rules instead (docs/in-world-actions.md, "Hand-built buildings count").
+
+# Five rival camps
+
+A tribe's five rivals each have a camp of their own shape (`core/tribe/RivalKind`, `KindCamp`). The land still gives the materials
+and the rival its colour. The fire, the Totem behind it and the gap in the fence are where every camp has them.
+
+| Kind | Camp |
+| --- | --- |
+| Hungry | Huts on stilts over a pond, a jetty, three bare drying racks, a thin fence of reeds. No pond in the Nether |
+| Proud | You walk in through a fighting ring. A palisade with skulls, trophy poles, a champion's stand |
+| Musical | Two great drums and two small, chimes of bone, banded roofs, painted posts |
+| Frightened | Two rings of thorns with stakes outside, a bend in the way in, a lookout, huts under leaves, and the place where a beast broke through |
+| Warlike | A skull for a gate, four watchfires on towers, sharpened trunks, dark hides |
+
+- **Worn earth.** The ground is bare by the fire and along the way in and wears off to the land's own towards the fence, in patches.
+- **How it feels about you** shows at the gate (`CampSigns`). A friendly camp flies your colour on the east post beside its own. An
+  angry one shuts its gate. The gate is only a sign: you can open it by hand, and it stands open once there is a fight or your kin
+  come within 10 blocks. A flag that was taken down stays down.
+- **Camps that stand already** keep their shape, and show their mood too. A planet's people keep the older camp.
+
+Pictures without the game: `CampPreviewExport` into `tools/town-preview/render.py`.

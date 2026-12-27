@@ -1,0 +1,169 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [
+                {
+                    Kind: "water_pump",
+                    Pos: 1000L,
+                    Town: [I; 0, 0, 0, 0]
+                }
+            ],
+            Gauges: [I; 50, 50, 32, 3, 31, 19],
+            Granted: 3,
+            Lands: [],
+            Level: 3,
+            Marked: [I; 0, 0, 0],
+            Marks: [],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/gametest-water12882/0",
+            Pushes: [
+                {
+                    Day: 0L,
+                    Gauge: "water",
+                    Team: [I; 1072583555, 1780370076, -1257087200, 82938334]
+                }
+            ],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        1aca1773-f867-481c-865a-b862069f1510: [
+            "tool:cloud_seeder"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-adventure-beast/0",
+            Player: [I; 879730160, 2019315409, -2133490263, -1460156885]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sick-fails9225/0",
+            Player: [I; 353317060, -2041691007, -2097536088, 1695137508]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "Emberwick",
+        LitDay: 0L,
+        Players: {
+            b66687a5-38d2-42b3-8733-b249e320d462: "8de95131-bd59-473e-bf98-a132bf48b0ab"
+        },
+        Towns: {
+            e4f6ccc1-164d-47ce-b8a8-3c1a9347834e: "8de95131-bd59-473e-bf98-a132bf48b0ab"
+        },
+        Used: {
+            8de95131-bd59-473e-bf98-a132bf48b0ab: 0
+        }
+    },
+    LastPlot: 4,
+    Learnt: {},
+    Outposts: [],
+    Pads: {},
+    Plates: {
+        ca790ac2-ad0b-4a9b-af00-b3fc3a9efe9a: 48,
+        d5f7f162-c68f-419a-bcdb-b727b6b3d348: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -229139370, 1585073581, -1365935825, -1699810862],
+            Plot: 1,
+            Pos: -2115864410584285242L,
+            Shape: "m1|Mercy|-,-||sick_bay=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 220604727, -265993623, -1130881854, -788907295],
+            Plot: 2,
+            Pos: -2115867709119062074L,
+            Shape: "m1|Wayfarer|-,-|lift_beam|landing_gear=101,201,203;tool_mount=202;ember_engine=111,311,221;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;cabin=222;tank=223"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -379718413, -605273792, -2142429543, 1663352649],
+            Plot: 3,
+            Pos: -2115871007653679162L,
+            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -166853507, -1539094675, -1775102364, 1385205802],
+            Plot: 4,
+            Pos: -2115871007652933690L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {
+            0f0acdf1-c4bd-491f-a0e9-863bb75120bc: {
+                kiln_ash.1: "Hush"
+            },
+            55bd242d-b850-412a-8edc-7de037552b6e: {
+                dead_empires.1: "Fallow"
+            },
+            7c980573-0aab-4be7-955b-42e0f97f7afe: {
+                bone_flutes.2: "Glow woods",
+                drift_glass.2: "Glow woods"
+            },
+            a61e683f-0d49-40be-ab51-dc61b6beaadc: {
+                dead_empires.1: "Fallow"
+            },
+            e493bcb5-7778-4c36-9e3c-26af00b6abef: {
+                kiln_ash.1: "Hush"
+            }
+        },
+        Paid: {},
+        Spots: {
+            0f0acdf1-c4bd-491f-a0e9-863bb75120bc: [
+                "primordia:hush|waymark:0"
+            ],
+            55bd242d-b850-412a-8edc-7de037552b6e: [
+                "primordia:fallow|waymark:0"
+            ],
+            7c980573-0aab-4be7-955b-42e0f97f7afe: [
+                "primordia:galaxy/gametest-sites/0|site:0",
+                "primordia:galaxy/gametest-sites/0|site:1"
+            ],
+            a61e683f-0d49-40be-ab51-dc61b6beaadc: [
+                "primordia:fallow|waymark:0"
+            ],
+            e493bcb5-7778-4c36-9e3c-26af00b6abef: [
+                "primordia:hush|waymark:0"
+            ]
+        }
+    },
+    Returns: [],
+    Rooms: [],
+    SetDown: {
+        "primordia:galaxy/gametest-sick-fails9225/0|01f375d4-9391-ade2-738f-cb7d01fc36a5": [
+            [I; 428141941, 681460435, -1296919512, -349703338]
+        ]
+    },
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

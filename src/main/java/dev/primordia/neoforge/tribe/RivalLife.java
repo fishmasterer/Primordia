@@ -73,6 +73,7 @@ public final class RivalLife {
         c.getPersistentData().putInt(TAG_SLOT, slot);
         c.getPersistentData().putString(TAG_ROLE, role.id());
         c.setTribeTool(role.tool);
+        KinDress.camp(r, c, role);
     }
 
     /** A rival member's role, if it has one (the chief has none). */
@@ -84,6 +85,7 @@ public final class RivalLife {
     static void dressChief(RivalTribe r, CreatureEntity c) {
         DyeColor dye = DyeColor.byName(CampPlan.colour(r.index()), DyeColor.YELLOW);
         dressChief(c, dye.getTextureDiffuseColor(), RivalRoutineRules.CHIEF_SCALE);
+        KinDress.chief(r, c);
     }
 
     /** The same for any chief, a city's too: this much taller than its people, dressed in {@code colour}. */

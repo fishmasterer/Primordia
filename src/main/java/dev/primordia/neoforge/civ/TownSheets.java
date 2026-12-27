@@ -190,7 +190,7 @@ public final class TownSheets {
         out.add(new SheetTags.Shown(people, cap, people.change() > 0 ? "people.come" : people.change() < 0 ? "people.leave" : "people.room",
                 people.change() == 0 ? Math.max(0, cap - tribe.population()) : (int) Math.abs(people.change()), "people", 0));
 
-        SheetRow food = SheetRules.food(tribe.food(), Tribes.foodCap(server, tribe), food(server, t), eaters, troops);
+        SheetRow food = SheetRules.food(tribe.food(), Tribes.foodCap(server, tribe), food(server, t), eaters, troops, Garrisons.of(server, t.id()).jail().size());
         int days = (int) Math.min(99, Moods.foodDays(server, t));
         out.add(new SheetTags.Shown(food, Tribes.foodCap(server, tribe), "food.days", days, "food", TribeRules.STARVING_DAYS_TO_LEAVE));
 

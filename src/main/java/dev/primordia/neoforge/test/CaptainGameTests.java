@@ -86,7 +86,7 @@ public final class CaptainGameTests {
             UUID species = UUID.randomUUID();
             SpeciesRegistry.get(p.server).player(UUID.randomUUID(), species, Presets.ALL.get("starter").apply(species), Presets.ALL.get("starter").apply(species), "Foes", "civilization");
             RivalCity c = new RivalCity(UUID.randomUUID(), "Foeholm", species, 0xC83A32, RivalTrait.BUILDER, town.hall().dim(), town.hall().x() + 4000, town.hall().y(), town.hall().z(), 1, 1, citizens,
-                    List.of(TownBuilding.HOUSE), Stockpile.EMPTY, 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                    List.of(TownBuilding.HOUSE), Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
             RivalCityData.get(p.server).put(c);
             return c;
         }

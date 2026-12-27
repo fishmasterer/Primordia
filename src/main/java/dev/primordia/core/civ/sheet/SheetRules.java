@@ -53,13 +53,15 @@ public final class SheetRules {
      * @param in     what comes in a day, by the end of its line's key
      * @param people who eat from it, those a Granary's own cooks feed left out
      * @param troops the garrison's
+     * @param captives those in its Jail, who eat with the troops
      */
-    public static SheetRow food(int now, int cap, Map<String, Integer> in, int people, int troops) {
+    public static SheetRow food(int now, int cap, Map<String, Integer> in, int people, int troops, int captives) {
         List<Cause> out = new ArrayList<>();
         in.forEach((from, n) -> { if (n > 0) out.add(Cause.of("food." + from, n)); });
-        int eat = TribeRules.upkeep(people), march = RosterRules.eats(troops);
+        int eat = TribeRules.upkeep(people), march = RosterRules.eats(troops), held = RosterRules.eats(troops + captives) - march;
         if (eat > 0) out.add(Cause.of("food.people", -eat, people));
         if (march > 0) out.add(Cause.of("food.troops", -march, troops));
+        if (held > 0) out.add(Cause.of("food.captives", -held, captives));
         double sum = out.stream().mapToDouble(Cause::n).sum(), to = Math.max(0, Math.min(Math.max(cap, now), now + sum));
         // The store can't go below nothing or above what it holds.
         if (now + sum > to) out.add(Cause.of("food.full", to - now - sum, cap));

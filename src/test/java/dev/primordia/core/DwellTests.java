@@ -175,10 +175,10 @@ public final class DwellTests {
                 sea.withMembers(2), sea.freeTotemLost()).stream().allMatch(r -> r.dwelling() == Dwelling.WATER));
         check("a camp that stands doesn't change its dwelling", free.placedAt(64).living(Dwelling.WATER).dwelling() == Dwelling.LAND);
         RivalCity land = new RivalCity(new UUID(4, 4), "Deep", new UUID(5, 5), 0, RivalTrait.BUILDER, "minecraft:overworld", 0, RivalCity.UNPLACED, 0, 2, 2, 12,
-                List.of(), Stockpile.EMPTY, 0, 0, 0, -1, List.of(), "", 0, 0, false);
+                List.of(), Stockpile.EMPTY, 0, -1, List.of(), "", 0, 0, false);
         RivalCity city = land.living(Dwelling.UNDERGROUND);
         check("so does a city", land.dwelling() == Dwelling.LAND && List.of(city.mustered(), city.withSpecies(new UUID(6, 6)), city.withTrait(RivalTrait.HERMIT), city.withStock(Stockpile.EMPTY),
-                city.grown(3, 20, List.of(), Stockpile.EMPTY), city.withGuards(1, 0, 0, 1), city.withWants(List.of(), "", 1), city.withLastDay(4), city.inRing(4), city.metNow(),
+                city.grown(3, 20, List.of(), Stockpile.EMPTY), city.withGuardBonus(1), city.beaten(1), city.withHurt(1, 2, 1), city.withWants(List.of(), "", 1), city.withLastDay(4), city.inRing(4), city.metNow(),
                 city.at(9, 20, 9), city.withArmy(null)).stream().allMatch(c -> c.dwelling() == Dwelling.UNDERGROUND));
         check("only land peoples can be built yet", Dwelling.LAND.buildable() && !Dwelling.WATER.buildable() && !Dwelling.UNDERGROUND.buildable() && !Dwelling.AIR.buildable());
     }

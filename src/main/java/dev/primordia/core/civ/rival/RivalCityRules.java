@@ -151,7 +151,7 @@ public final class RivalCityRules {
     public static final int ITEM_AS_MATERIALS = 4;
     /** Days after a defeat a city counts as having lost recently (9.5). */
     public static final int RECENT_DEFEAT = 3;
-    /** Guards it adds after a defeat. */
+    /** Places it adds to its garrison after a defeat. */
     public static final int RECOVERY_GUARDS = 2;
 
     /** Half of what an active player's Town Chest takes in: materials max(16, citizens), wealth citizens / 4, food upkeep + 10%. */
@@ -201,7 +201,7 @@ public final class RivalCityRules {
             return new Step(fed.grown(c.level(), citizens, c.buildings(), fed.stock()), Action.HUNGRY);
         }
         if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RECENT_DEFEAT && c.guardBonus() < RECOVERY_GUARDS * 2)
-            return new Step(fed.withGuards(c.guardBonus() + RECOVERY_GUARDS, c.guardsDownUntil(), c.guardsDown(), c.lastDefeatDay()), Action.RECOVER);
+            return new Step(fed.withGuardBonus(c.guardBonus() + RECOVERY_GUARDS), Action.RECOVER);
         Optional<Map<Resource, Long>> lvl = levelCost(fed);
         if (lvl.isPresent() && fed.stock().has(lvl.get()) && c.trait() != RivalTrait.BUILDER)
             return new Step(fed.grown(c.level() + 1, c.citizens(), c.buildings(), fed.stock().take(lvl.get()).orElseThrow()), Action.LEVEL_UP);

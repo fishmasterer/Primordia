@@ -8,6 +8,7 @@ import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
@@ -170,7 +171,7 @@ final class HeroTests {
         check("a patrol walks to and fro and never jumps", on && CaptainRules.along(0, 4, 77) == 0);
 
         Squad s = Squad.levies(new UUID(9, 1), 12, new UUID(9, 2), new Claimant(Claimant.SETTLEMENT, new UUID(9, 3))).withHurt(java.util.Collections.nCopies(6, RosterRules.ROAD));
-        PartyDraft d = PartyDraft.of(Roster.NONE.with(s), Roster.NONE, true).with(new PartyDraft.Step(PartyDraft.What.MOVE, true, s.species(), PartyDraft.kind(s), "", 12), 1);
+        PartyDraft d = PartyDraft.road(Roster.NONE.with(s), Roster.NONE, Captives.NONE).with(new PartyDraft.Step(PartyDraft.What.MOVE, true, s.species(), PartyDraft.kind(s), "", 12), 1);
         Squad there = d.other().stacks().getFirst();
         check("handed to a captain on the road, wounds heal no sooner", d.party().isEmpty() && there.size() == 12 && there.fit(1) == s.fit(1) && there.fit(3) == s.fit(3));
     }
