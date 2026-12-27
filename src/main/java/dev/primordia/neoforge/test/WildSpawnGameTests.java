@@ -656,6 +656,24 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    /** Only those that keep away or run are afraid: an apex or an alpha that was hit is angry, and its memory never calms it. */
+    @GameTest(template = "floor", batch = "memory")
+    public static void onlyThoseThatRunAreAfraid(GameTestHelper helper) {
+        CreatureEntity hit = wildOne(helper, "hexapod", 7211, new BlockPos(1, 2, 1)), alpha = wildOne(helper, "hexapod", 7212, new BlockPos(3, 2, 1)), apex = wildOne(helper, "hexapod", 7213, new BlockPos(3, 2, 3));
+        for (CreatureEntity c : List.of(hit, alpha, apex)) c.setNoAi(true);
+        alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        var p = visitor(helper, hit, new BlockPos(5, 2, 5), 0);
+        var before = apex.bandFor(p);
+        for (CreatureEntity c : List.of(hit, alpha, apex)) dev.primordia.neoforge.social.Memories.note(c, p, dev.primordia.core.social.Memory.HIT);
+        dev.primordia.neoforge.wild.FoodChains.spook(hit, p);
+        dev.primordia.neoforge.wild.FoodChains.spook(apex, p);
+        helper.assertTrue(dev.primordia.neoforge.social.Memories.shies(hit, p), "The one that runs is afraid");
+        helper.assertFalse(dev.primordia.neoforge.social.Memories.shies(alpha, p) || dev.primordia.neoforge.social.Memories.shies(apex, p), "Neither an alpha nor an apex ever is");
+        helper.assertTrue(apex.bandFor(p).ordinal() <= before.ordinal() && apex.fleeDistance(p) == 0, "Hitting an apex never makes it milder or shy: " + apex.bandFor(p));
+        helper.succeed();
+    }
+
     /** Food left on the ground: the animal walks over and eats it, and remembers who threw it. */
     @GameTest(template = "floor", batch = "memory", timeoutTicks = 400)
     public static void eatsFoodLeftForIt(GameTestHelper helper) {

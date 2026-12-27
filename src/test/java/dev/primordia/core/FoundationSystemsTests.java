@@ -323,6 +323,11 @@ public final class FoundationSystemsTests {
         check("its shadow can be walked out of, and its bubbles outwalked", (ApexMoves.FLOP_TICKS - 8) * walk > ApexMoves.FLOP_RADIUS + 1 && ApexMoves.BUBBLE_SPEED < walk);
         check("its tongue draws in from its full reach in time", ApexMoves.TONGUE_REACH / ApexMoves.TONGUE_PULL < ApexMoves.TONGUE_TICKS);
         check("each croak reaches further than the last", ApexMoves.croakReach(0) < ApexMoves.croakReach(1) && ApexMoves.croakReach(ApexMoves.CROAKS - 1) == ApexMoves.CROAK_REACH);
+        var reap = ApexMoves.moves(Signature.HARVEST, List.of(Kind.DOUBLE_SWIPE, Kind.SNAP, Kind.CHARGE));
+        check("Goldenreap mows, hops and snaps", reap.equals(List.of(Kind.MOW, Kind.HUSK, Kind.SCYTHE, Kind.SNAP)) && !ApexMoves.charges(Signature.HARVEST));
+        check("from afar it hops over", BossMoves.next(fight(reap, -1, 1, false, false, 7, null), k -> true).move() == Kind.HUSK);
+        check("its strikes end in time", java.util.stream.Stream.of(Kind.MOW, Kind.HUSK, Kind.STILLNESS).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("while the chaff hangs there is time to walk clear, and between two cuts to step to the other side", ApexMoves.CHAFF_TICKS * walk > MoveRules.shape(Kind.HUSK).reach() && ApexMoves.CUT_EVERY_TICKS * walk > 2);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);
