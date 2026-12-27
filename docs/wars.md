@@ -80,4 +80,5 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 
 ## Trying it
 
+Every Test menu setup begins with empty roads and no wars, so that one setup's war can't spoil the next.
 Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`. "Rival lords besiege a city": `test roam siege`, `test roam storm`.

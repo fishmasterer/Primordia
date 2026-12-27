@@ -256,6 +256,7 @@ public final class RivalActs {
         Dealings.hiredRaids(server);
         RivalMinds.newDay(server);
         dev.primordia.neoforge.civ.war.RealmWars.newDay(server);
+        dev.primordia.neoforge.civ.war.Leaders.newDay(server);
         for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today, true);
     }
 
