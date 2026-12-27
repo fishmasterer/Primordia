@@ -5,7 +5,10 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.moment.LeftThings;
 import dev.primordia.neoforge.moment.Openings;
+import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.team.Teams;
+import dev.primordia.neoforge.tidepool.TidePool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -48,12 +51,12 @@ public final class OpeningGameTests {
         return Stages.isSpawnling(p) && p.serverLevel().getFluidState(p.blockPosition()).is(FluidTags.WATER);
     }
 
-    @GameTest(template = "floor", batch = "opening_short", timeoutTicks = 400)
+    @GameTest(template = "floor", batch = "opening_short", timeoutTicks = 600)
     public static void theShipLeavesASpawnlingInThePool(GameTestHelper helper) {
         ServerPlayer p = taken(helper, Opening.Length.SHORT);
         helper.assertTrue(!Forms.isEvolved(p) && p.getInventory().countItem(Items.OAK_LOG) == 7, "Nothing changes until the screen is dark");
         helper.assertFalse(p.hurt(p.damageSources().generic(), 5), "Nothing hurts them");
-        helper.runAfterDelay((long) (Opening.ENCLOSED.length() * 20) + 10, () -> {
+        helper.runAfterDelay((long) (Math.max(Opening.ENCLOSED.length(), Opening.SHORT.length()) * 20) + 10, () -> {
             helper.assertTrue(swimming(p), "A Spawnling in the water at " + p.blockPosition());
             helper.assertFalse(Openings.taken(p), "The scene is over");
             helper.assertTrue(p.getInventory().countItem(Items.OAK_LOG) == 0, "Their things stayed");
@@ -117,17 +120,18 @@ public final class OpeningGameTests {
         ServerPlayer p = taken(helper, Opening.Length.FULL);
         BlockPos nest = helper.absolutePos(NEST);
         ServerPlayer friend = player(helper, 0.5, 1.2), stranger = player(helper, 1.2, 0.5);
-        var block = (dev.primordia.neoforge.entity.NestBlockEntity) helper.getLevel().getBlockEntity(nest);
-        block.claim(p);
-        var teams = helper.getLevel().getScoreboard();
-        var team = teams.addPlayerTeam("opening_test");
-        teams.addPlayerToTeam(p.getScoreboardName(), team);
-        teams.addPlayerToTeam(friend.getScoreboardName(), team);
-        boolean may = block.mayUse(friend), mayNot = block.mayUse(stranger);
-        helper.runAfterDelay((long) (Opening.ENCLOSED.clock(Opening.LIFT) * 20) + 330, () -> {
-            teams.removePlayerTeam(team);
-            helper.assertTrue(may == Stages.isSpawnling(friend) || Openings.taken(friend) == may, "The friend went: " + may);
-            helper.assertTrue(mayNot || !Forms.isEvolved(stranger) && !Openings.taken(stranger), "The stranger didn't");
+        ((NestBlockEntity) helper.getLevel().getBlockEntity(nest)).claim(p);
+        Teams.offer(p, friend);
+        Teams.offer(friend, p);
+        helper.assertTrue(Teams.allied(p, friend) && !Teams.allied(p, stranger), "Teamed");
+        for (ServerPlayer o : java.util.List.of(friend, stranger)) o.setNoGravity(true);
+        // Just after the light comes on, whichever cut plays: this arena may have a roof.
+        helper.runAfterDelay((long) (Opening.FULL.clock(Opening.LIFT) * 20) + 5, () -> {
+            helper.assertTrue(Openings.taken(friend) || Stages.isSpawnling(friend), "The friend went");
+            helper.assertTrue(!Forms.isEvolved(stranger) && !Openings.taken(stranger), "The stranger didn't");
+            Openings.skip(p);
+            Openings.skip(friend);
+            helper.assertTrue(swimming(p) && swimming(friend) && TidePool.data(p).pool().equals(TidePool.data(friend).pool()), "Into the same pool");
             helper.succeed();
         });
     }

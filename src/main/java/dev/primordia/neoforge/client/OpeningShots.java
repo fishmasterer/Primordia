@@ -3,10 +3,8 @@ package dev.primordia.neoforge.client;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.client.moment.OpeningArt;
 import dev.primordia.neoforge.client.moment.OpeningClient;
 import dev.primordia.neoforge.entity.NestBlock;
-import dev.primordia.neoforge.network.OpeningPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.Locale;
 import java.util.Set;
@@ -31,36 +28,11 @@ final class OpeningShots {
     private static final double[] AT = {2, 7, 11.5, 14, 15.3, 16.4, 18, 20.5, 23, 26.8, 31.9, 36, 39.2, 43, 45.5, 48, 51.3, 53.4, 53.9, 55.5, 58.5, 61, 63, 64.8, 66, 68.4};
     private static int next;
 
-    /** The moments the two hulls are compared at, and where that has got to: one hull after the other at each. */
-    private static final double[] COMPARE = {13.4, 15.6, 17.2, 36.9, 38.8};
-    private static int compared, waited, begun;
-
-    /** Sets the client's own copy of the scene to a second of it and takes the picture some frames later. False when done. */
-    private static boolean compare(Minecraft mc) {
-        if (compared >= COMPARE.length * 2) return false;
-        double t = COMPARE[compared / 2];
-        boolean raider = compared % 2 == 0;
-        if (waited++ % 5 == 0) {
-            OpeningArt.fly(raider ? OpeningArt.RAIDER : OpeningArt.LARGE);
-            OpeningClient.told(new OpeningPayload(mc.player.getId(), NEST, new Vec3(3.5, -60.1, -21.5), -63, false, true, (int) Math.round(t * 20), "Shots"));
-        }
-        if (waited < 14 || waited % 5 != 4) return true;
-        DevShots.shot(mc, String.format(Locale.ROOT, "hull-%04.1f-%s", t, raider ? "raider" : "large"));
-        waited = 0;
-        if (++compared == COMPARE.length * 2) {
-            OpeningArt.fly(OpeningArt.RAIDER);
-            OpeningClient.told(OpeningPayload.over(mc.player.getId()));
-        }
-        return true;
-    }
-
     static boolean run(Minecraft mc, int tick) {
         var server = mc.getSingleplayerServer();
         if (server == null) return true;
         var me = mc.player.getUUID();
-        if (tick > 80 && compare(mc)) return false;
-        if (compared > 0 && begun == 0) begun = tick + 20;
-        boolean begin = tick == begun;
+        boolean begin = tick == 80;
         if (tick == 10 || begin) server.execute(() -> {
             var p = server.getPlayerList().getPlayer(me);
             if (p == null) return;
@@ -81,7 +53,7 @@ final class OpeningShots {
             DevShots.shot(mc, String.format(Locale.ROOT, "opening-%02d-%04.1f", next + 1, t));
             next++;
         }
-        if (begun > 0 && tick > begun + 5 && next == AT.length && t < 0) {
+        if (tick > 85 && next == AT.length && t < 0) {
             DevShots.shot(mc, "opening-99-after");
             return ++next > AT.length + 1;
         }

@@ -11,9 +11,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.primordia.core.moment.Ease;
+import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
-import dev.primordia.core.moment.SeedShip;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ShipClient;
@@ -50,30 +50,19 @@ import static dev.primordia.neoforge.client.moment.OpeningMoment.art;
 public final class OpeningArt {
     private OpeningArt() {}
 
-    private static final RenderType MOUTH = RenderType.eyes(art("seed_ship_mouth")),
+    private static final RenderType MOUTH = RenderType.eyes(art("ship_door")),
             STONE = RenderType.entityCutoutNoCull(art("fallen_stone")), STONE_SEAMS = RenderType.eyes(art("fallen_stone_glow"));
     private static final ResourceLocation[] WOMB = {art("womb_0"), art("womb_1"), art("womb_2")};
     private static final float TAU = Mth.TWO_PI;
 
     /**
-     * One of the game's own ships, as the opening flies it.
-     *
-     * @param size  how much larger than life
-     * @param under blocks from its feet to its belly, before that
+     * The ship: the Gloam's raider with all of their own parts in it, but unarmed. The Gloam took these ships when they took
+     * the Kiln; this one is older than that ({@code docs/opening.md}).
      */
-    public record Hull(ShipLayout layout, float size, float under) {
-        static Hull of(String code, float size, float under) { return new Hull(ShipLayout.decode(code).orElseThrow(), size, under); }
-    }
-
-    /** The Gloam's raider with all of their own parts in it, and the largest ship we have in their colours. Neither carries weapons here. */
-    public static final Hull RAIDER = Hull.of("m1|x|5c595f,9a3a4a||landing_gear=201,203;tool_mount=202;gloam_ember_engine=111,311;star_drive=211;wing=1124,312;gloam_reactor=212;gloam_hold=213;"
-            + "bay_door=313;cockpit=214;docking_collar=314;fin=221;gloam_tank=222;gloam_plating=223;gloam_ward_shield=232", 3, 1.2f),
-            LARGE = Hull.of("m1|x|4a474e,9a3a4a||heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;great_reactor=211;wing=9124,512;"
-            + "great_hold=112,312;cabin=212,213,214,215,216;docking_collar=0144;pen=114;bay_door=314;bridge=217;long_tank=221;gloam_plating=223;engine_station=224;fin=232;gloam_ward_shield=234", 1.8f, 1.6f);
-    static Hull hull = RAIDER;
-
-    /** Which ship to draw, for the pictures that compare them. */
-    public static void fly(Hull h) { hull = h; }
+    private static final ShipLayout SHIP = ShipLayout.decode("m1|x|5c595f,9a3a4a||landing_gear=201,203;tool_mount=202;gloam_ember_engine=111,311;star_drive=211;wing=1124,312;gloam_reactor=212;"
+            + "gloam_hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;gloam_tank=222;gloam_plating=223;gloam_ward_shield=232").orElseThrow();
+    /** How much larger than life it is, and blocks from its feet to its belly before that. */
+    private static final float SIZE = 3, BELLY = 1.2f;
 
     /** How far off the ship may come from here: near the edge of what this client sees. */
     private static double reach() { return Minecraft.getInstance().gameRenderer.getRenderDistance() * 0.9; }
@@ -113,12 +102,11 @@ public final class OpeningArt {
         ps.mulPose(Axis.YP.rotation((float) (place.turn() + ship.yaw())));
         ps.mulPose(Axis.XP.rotation((float) ship.pitch()));
         ps.mulPose(Axis.ZP.rotation((float) ship.roll()));
-        Hull h = hull;
         ps.pushPose();
-        ps.translate(0, -Opening.KEEL - h.under * h.size, 0);
-        ps.scale(h.size, h.size, h.size);
+        ps.translate(0, -Opening.KEEL - BELLY * SIZE, 0);
+        ps.scale(SIZE, SIZE, SIZE);
         // Lit by the sky wherever it hangs, and a little by its own lamps, so it is never a hole in the night.
-        ShipClient.ShipRenderer.staged(h.layout, ps, buffers, LightTexture.pack(5 + (int) (6 * Math.min(1, ship.reveal())), 15), scaled(ship.rgb(), Math.max(0.6, ship.seam())), (float) ship.reveal());
+        ShipClient.ShipRenderer.staged(SHIP, ps, buffers, LightTexture.pack(5 + (int) (6 * Math.min(1, ship.reveal())), 15), scaled(ship.rgb(), Math.max(0.6, ship.seam())), (float) ship.reveal());
         ps.popPose();
         if (ship.core() > 0.01) {
             // The door in its belly slides open.
@@ -139,8 +127,8 @@ public final class OpeningArt {
         ps.mulPose(Axis.YP.rotation((float) (t * 3)));
         ps.mulPose(Axis.XP.rotation((float) (t * 2)));
         ps.scale(1.7f, 1.7f, 1.7f);
-        mesh(buffers.getBuffer(STONE), ps.last(), SeedShip.STONE, 0, LightTexture.FULL_BRIGHT, 0, null);
-        mesh(buffers.getBuffer(STONE_SEAMS), ps.last(), SeedShip.STONE, 0, LightTexture.FULL_BRIGHT, 2, new float[]{0.45f, 1, 0.86f});
+        rock(buffers.getBuffer(STONE), ps.last(), 1, 1, 1);
+        rock(buffers.getBuffer(STONE_SEAMS), ps.last(), 0.45f, 1, 0.86f);
         buffers.endBatch(STONE);
         buffers.endBatch(STONE_SEAMS);
     }
@@ -151,25 +139,12 @@ public final class OpeningArt {
         return out;
     }
 
-    /** @param reveal how far the light has run, if {@code glow} is given */
-    private static void mesh(VertexConsumer v, PoseStack.Pose pose, SeedShip.Mesh m, float part, int light, float reveal, float[] glow) {
-        for (int f = 0, n = 0; f < m.faces(); f++) {
-            float nx = m.normal()[f * 3], ny = m.normal()[f * 3 + 1], nz = m.normal()[f * 3 + 2];
-            if (glow != null && Math.min(m.reach()[n], m.reach()[n + 2]) > reveal + 0.02f) {
-                n += 4;
-                continue;
-            }
-            for (int q = 0; q < 4; q++, n++) {
-                float r = 1, g = 1, b = 1;
-                if (glow != null) {
-                    float d = reveal - m.reach()[n], on = (float) Ease.line(-0.02, 0.10, d) + (reveal < 1.05f ? 0.6f * Math.max(0, 1 - Math.abs(d) / 0.12f) : 0);
-                    r = Math.min(1, glow[0] * on);
-                    g = Math.min(1, glow[1] * on);
-                    b = Math.min(1, glow[2] * on);
-                }
-                v.addVertex(pose, m.at()[n * 3] + part * m.part()[n * 3], m.at()[n * 3 + 1] + part * m.part()[n * 3 + 1], m.at()[n * 3 + 2] + part * m.part()[n * 3 + 2])
-                        .setColor(r, g, b, 1).setUv(m.uv()[n * 2], m.uv()[n * 2 + 1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
-            }
+    private static void rock(VertexConsumer v, PoseStack.Pose pose, float r, float g, float b) {
+        float[] at = FallenStone.AT, uv = FallenStone.UV, n = FallenStone.NORMAL;
+        for (int i = 0; i < FallenStone.FACES * 4; i++) {
+            int f = i / 4 * 3;
+            v.addVertex(pose, at[i * 3], at[i * 3 + 1], at[i * 3 + 2]).setColor(r, g, b, 1).setUv(uv[i * 2], uv[i * 2 + 1])
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, n[f], n[f + 1], n[f + 2]);
         }
     }
 

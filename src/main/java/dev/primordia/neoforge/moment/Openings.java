@@ -214,7 +214,7 @@ public final class Openings {
                 continue;
             }
             double s = t.seconds(now), film = t.cut.film(s);
-            if (!t.swapped && s >= t.cut.clock(Opening.LIGHT) && s < t.cut.clock(Opening.LIFT)) takeAlong(server, p, t);
+            if (!t.swapped && s >= t.cut.clock(Opening.LIGHT) && s < t.cut.clock(Opening.LIGHT) + Opening.LIFT - Opening.LIGHT) takeAlong(server, p, t);
             if ((now - t.start) % 5 == 0 && film < Opening.LIFT + 10) hush(p, t);
             if (!t.swapped && s >= t.cut.clock(Opening.SWAP)) swap(p, t);
             if (s < t.cut.clock(Opening.FREE)) continue;

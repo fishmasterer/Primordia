@@ -1,9 +1,9 @@
 package dev.primordia.core;
 
 import dev.primordia.core.moment.Cut;
+import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
-import dev.primordia.core.moment.SeedShip;
 import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.View;
 
@@ -130,17 +130,17 @@ public final class MomentTests {
     }
 
     private static void shapes() {
-        SeedShip.Mesh m = SeedShip.HULL;
-        double far = 0, wide = 0;
-        int out = 0;
-        for (int f = 0; f < m.faces(); f++) {
-            far = Math.max(far, Math.abs(m.at()[f * 12 + 2]));
-            wide = Math.max(wide, Math.abs(m.at()[f * 12]));
-            if (m.normal()[f * 3] * m.at()[f * 12] >= -0.6) out++;
+        boolean out = true, whole = true;
+        for (int f = 0; f < FallenStone.FACES; f++) {
+            double d = 0, l = 0;
+            for (int x = 0; x < 3; x++) {
+                d += FallenStone.NORMAL[f * 3 + x] * (FallenStone.AT[f * 12 + x] + FallenStone.AT[f * 12 + 6 + x]);
+                l += FallenStone.NORMAL[f * 3 + x] * FallenStone.NORMAL[f * 3 + x];
+            }
+            out &= d > 0;
+            whole &= Math.abs(l - 1) < 1e-3;
         }
-        check("the hull is as long and wide as it says", Math.abs(far - SeedShip.LONG) < 1 && Math.abs(wide - SeedShip.WIDE) < 2);
-        check("its faces look outward", out > m.faces() * 0.98);
-        check("the stone has a shape", SeedShip.STONE.faces() == 280);
+        check("the stone's faces look outward", out && whole);
     }
 
     private static void check(String name, boolean ok) {
