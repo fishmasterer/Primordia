@@ -132,6 +132,7 @@ public final class CivHints {
     private static net.minecraft.world.level.ItemLike icon(CivTopics t) {
         return switch (t) {
             case CREWS -> net.minecraft.world.item.Items.IRON_PICKAXE;
+            case TOWN_SHEET -> net.minecraft.world.item.Items.BELL;
             case CITY_SHEET -> dev.primordia.neoforge.civ.rival.Atlas.stack().getItem();
             case CITY_PRICES -> net.minecraft.world.item.Items.CHEST;
             case CIVILIZATIONS -> net.minecraft.world.item.Items.WHITE_BANNER;

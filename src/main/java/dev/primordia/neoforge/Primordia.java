@@ -657,6 +657,7 @@ public final class Primordia {
         r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownsActionPayload::handle);
         dev.primordia.neoforge.civ.Planner.payloads(r);
+        dev.primordia.neoforge.civ.TownSheets.payloads(r);
         dev.primordia.neoforge.civ.OwnPlans.payloads(r);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);

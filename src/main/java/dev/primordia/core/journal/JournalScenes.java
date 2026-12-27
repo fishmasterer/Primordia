@@ -223,13 +223,17 @@ public final class JournalScenes {
                     step("Look for flat, dry land.", "A city reaches 40 blocks each way.", you(Spot.LEFT), item("minecraft:grass_block", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Use it to found the town.", "Pick a name, a look and a colour.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("Keep the north side clear.", "Your citizens raise the big Hall there.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("town_sheet", List.of(
+                    step("Use the Hall.", "Five numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
+                    step("Click a number.", "The right side says why it moves.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
+                    step("Give idle builders work.", "Feast, Drill, Fields or Coin.", kin(Spot.LEFT), item("minecraft:wheat", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("civ_start", List.of(
                     step("Fill a Town Chest.", "Logs and stone become materials.", you(Spot.LEFT), item("primordia:town_chest", Spot.MID), item("minecraft:oak_log", Spot.ABOVE_MID)),
                     step("Ring the bell for level 1.", "Carry 16 logs to the Town Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:bell", Spot.ABOVE_MID)),
                     step("Build a House.", "Take its Blueprint at the Town Hall.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Then meet a rival city.", "Your Atlas shows the way.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
             new Scene("anthem", List.of(
-                    step("Write your town's tune.", "The Hall's Mood page, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
+                    step("Write your town's tune.", "The town sheet, Loyalty, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
                     step("Or play it in.", "8 to 16 note blocks by an Anthem Stand.", you(Spot.LEFT), item("minecraft:note_block", Spot.MID), item("primordia:anthem_stand", Spot.RIGHT)),
                     step("Hear it at the bell.", "And at festivals, and when you come home.", item("minecraft:bell", Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("winning", List.of(
@@ -239,7 +243,7 @@ public final class JournalScenes {
                     step("Force.", "Plant a War Banner by its gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:iron_sword", Spot.ABOVE_MID)))),
             new Scene("festivals", List.of(
                     step("Build a Temple.", "Its lectern is the stage.", item("minecraft:lectern", Spot.MID), you(Spot.LEFT)),
-                    step("Invite a city.", "With the Hall's Towns button.", you(Spot.LEFT), item("minecraft:paper", Spot.MID), wild(Spot.RIGHT)),
+                    step("Invite a city.", "On the town sheet: Your town, Towns.", you(Spot.LEFT), item("minecraft:paper", Spot.MID), wild(Spot.RIGHT)),
                     step("Feast or Song, at dusk.", "Many foods, or the right displays.", item("minecraft:cake", Spot.LEFT), you(Spot.MID), glyph("display_dance", Spot.ABOVE_MID)))),
             new Scene("dealings", List.of(
                     step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
@@ -281,7 +285,7 @@ public final class JournalScenes {
                     step("Meet it by dusk.", "It earns 1 Cheer and a better day tomorrow.", kin(Spot.LEFT), item("minecraft:wheat", Spot.ABOVE_LEFT), bar(0.9, Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ten goals make a speciality.", "Pick one of two. The crew keeps it.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
             new Scene("mood", List.of(
-                    step("Open the Mood page.", "It lists what lifts it and what hurts it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
+                    step("Click Loyalty on the town sheet.", "It lists what lifts it and what hurts it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
                     step("Food, beds, work and fun.", "These keep citizens happy.", item("minecraft:bread", Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:jukebox", Spot.RIGHT)),
                     step("Listen to protesters.", "Use one to hear what they want.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Throw a street party.", "Set a cake down by the Hall.", you(Spot.LEFT), item("minecraft:cake", Spot.MID), kin(Spot.RIGHT)))),
@@ -299,7 +303,7 @@ public final class JournalScenes {
                     step("Your colour stays.", "So do your lamps and halls.", item("minecraft:sandstone", Spot.LEFT), item("minecraft:red_banner", Spot.MID), item("minecraft:lantern", Spot.RIGHT)),
                     step("Turn it off if you like.", "On the Hall's Look page.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID)))),
             new Scene("town_planner", List.of(
-                    step("Press Planner at the Hall.", "The map shows every plot.", item("primordia:town_hall", Spot.LEFT), item("minecraft:map", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Press Plan on the town sheet.", "The map shows every plot.", item("primordia:town_hall", Spot.LEFT), item("minecraft:map", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("Green is good, red is bad.", "It depends on the neighbours.", item("minecraft:lime_wool", Spot.LEFT), item("minecraft:red_wool", Spot.RIGHT)),
                     step("Pencil in a draft.", "It is free until a building starts.", item("minecraft:paper", Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), item("minecraft:white_bed", Spot.RIGHT)),
                     step("Press Start building.", "The builders go down the list.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), item("minecraft:oak_planks", Spot.RIGHT)))),
@@ -329,7 +333,7 @@ public final class JournalScenes {
                     step("Deal with the ruler.", "A pact holds for every city.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Win them one at a time.", "Each city has a mind of its own.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("war_map", List.of(
-                    step("Open the war map.", "It is in the Hall's Realm tab.", item("primordia:town_hall", Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Open the war map.", "Town sheet, Your town, War map.", item("primordia:town_hall", Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("See what is due.", "Crossed swords mark a siege or a raid.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:filled_map", Spot.MID), wild(Spot.RIGHT)),
                     step("Pin a plan.", "Your whole town reads it.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("city_prices", List.of(
