@@ -29,7 +29,7 @@ fixes which generated species fills it.
 | `closed` | default false | Merge files add nothing to these biomes |
 | niche `id` | text | Same id in a merge file replaces the niche |
 | niche `slot` | 0 to 3 | Keeps one of the biome's four original species |
-| niche `context` | `land`, `water`, `surface`, `air` | Where the spawn point is looked for |
+| niche `context` | `land`, `water`, `surface`, `air`, `cave` | Where the spawn point is looked for |
 | niche `bucket` | `common`, `uncommon`, `rare`, `very_rare` | Rolled first (75, 20, 4.5, 0.5 percent), falling to more common buckets when empty |
 | niche `weight` | default 1 | Choice inside the bucket |
 | niche `herd` | `[min, max]` | Default `[2, 4]` |
@@ -54,9 +54,9 @@ species page shows each one's rarity, time of day and herd size.
 Primordia places wild herds itself; vanilla never spawns a Primordia creature (they are in the `misc` mob group,
 so they don't share the cap with cows and sheep). Once a second per player it:
 
-1. Counts wild herds around the player (by herd, not by animal; land, water and air apart), out to 96 blocks so
+1. Counts wild herds around the player (by herd, not by animal; land, water, air and caves apart), out to 96 blocks so
    herds that wander off still count until they are gone. Caps: 4 land herds
-   times the habitat's density, 2 water schools, 1 air group, and at most 24 spawner creatures. `wildDensity` in
+   times the habitat's density, 2 water schools, 1 air group, 2 cave herds, and at most 24 spawner creatures. `wildDensity` in
    the server config scales all of these (0 turns wild spawning off).
 2. Picks a column 24 to 64 blocks away, not within 24 blocks of another player or an existing herd, and looks for
    spawn points within 48 blocks of the player's height. Each point uses the habitat of its own biome.
@@ -97,6 +97,14 @@ get a species built on the `swimmer` plan with at least one swim part. Schools s
 after their leader. Surface schools keep to the top two blocks, others swim below the surface and settle near
 the bottom at night. A school member washed ashore walks back in. Amphibious land niches (waders) follow the
 daily rhythm and cross rivers instead of walking around them.
+
+## Caves
+
+A niche with `"context": "cave"` spawns on a floor at least 8 blocks under the ground where no daylight comes. Its herds
+count apart from those on the surface, and don't wander out under the sky. A flooded cave is a `water` spot with
+`"sky": false`; a sea or a lake has `"sky": true`, however deep. `caves.json` adds pale crawlers, a rare lone cave lurker and
+blind swimmers in flooded caves to the Overworld's biomes. Where a creature is at home is its dwelling:
+[dwellings.md](dwellings.md).
 
 ## Gliders
 
