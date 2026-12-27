@@ -24,7 +24,7 @@ import java.util.UUID;
 public final class TradePriceSim {
     private TradePriceSim() {}
 
-    private static RivalCity city(int level, int rotation) {
+    static RivalCity city(int level, int rotation) {
         var start = RivalCityRules.start(level);
         List<String> goods = RivalCityRules.GOODS;
         List<String> wants = List.of(goods.get(rotation * 3 % 15), goods.get((rotation * 3 + 1) % 15), goods.get((rotation * 3 + 2) % 15));

@@ -77,6 +77,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
 | Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
+| Trade rank | How much a player has made in cities' markets, 0 to 4; it shows them more prices and gets them a little more | trading level, reputation |
 | Office, officer | A steward's power over one area, which the leader gives to one member: Marshal (sieges), Envoy (words and pacts with cities) or Treasurer (the fund). An empire's envoy is another thing, and is written small | minister, general, ambassador |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |

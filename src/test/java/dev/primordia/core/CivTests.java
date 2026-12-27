@@ -51,6 +51,7 @@ import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
+import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -2083,6 +2084,7 @@ public final class CivTests {
                 && TradeRoute.graded(100, 50, 40).orElseThrow() == TradeRoute.Grade.ROAD);
         // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
         // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
+        tradeRank();
         check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
         check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
                 && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
@@ -2636,6 +2638,17 @@ public final class CivTests {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    static void tradeRank() {
+        check("trade ranks come at 500, 2,500, 6,000 and 12,000", TradeRank.rank(499) == 0 && TradeRank.rank(500) == 1 && TradeRank.rank(5_999) == 2 && TradeRank.rank(6_000) == 3 && TradeRank.rank(1e9) == 4
+                && TradeRank.next(0) == 500 && TradeRank.next(3) == 12_000 && TradeRank.next(4) == 0);
+        TradeRank.Lot lot = TradeRank.Lot.NONE.with(2, 100).with(2, 200);
+        TradeRank.Sale some = TradeRank.sell(lot, 2, 250), more = TradeRank.sell(lot, 6, 1_200);
+        check("profit is what goods bring over what was paid for them", some.profit() == 100 && some.left().equals(new TradeRank.Lot(2, 150)));
+        check("goods from home count for a sixth, once those that were bought are gone", Math.abs(more.profit() - (800 - 300 + 400 / 6.0)) < 1e-9 && more.left().equals(TradeRank.Lot.NONE));
+        check("a sale at a loss is one", TradeRank.sell(lot, 4, 200).profit() == -100 && TradeRank.sell(lot, 0, 0).left().equals(lot));
+        check("rank and talent together add an eighth at most", TradeRank.better(2, 0) == 0 && TradeRank.better(3, 0) == 0.03 && TradeRank.better(4, 0.05) == 0.1 && TradeRank.better(4, 0.1) == TradeRank.MOST && TradeRank.better(0, 0.1) == 0.1);
     }
 
     static void squads() {

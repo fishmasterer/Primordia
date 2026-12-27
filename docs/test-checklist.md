@@ -677,6 +677,8 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
   - **Should happen:** The keeper's purse is full again, and the price of what you sold has begun to climb back.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
+- [ ] In the Market, point at your own name on the right.
+  - **Should happen:** It shows your trade rank, your profit and what the next rank takes and gives.
 - [ ] Use the chief, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
 

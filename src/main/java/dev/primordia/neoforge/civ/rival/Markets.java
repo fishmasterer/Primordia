@@ -6,6 +6,7 @@ import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.road.RoadRules;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -76,6 +77,12 @@ public final class Markets {
     /** What a city paid for each good when a player last looked. */
     public record Seen(long day, Map<String, Integer> pays) {}
 
+    /** What a player has made by trading, before the money scale, and the goods they bought and still have to sell, by item. */
+    private static final class Trader {
+        double profit;
+        final Map<String, TradeRank.Lot> lots = new TreeMap<>();
+    }
+
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_city_markets";
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
@@ -83,6 +90,7 @@ public final class Markets {
         private final Map<UUID, Shelves> cities = new HashMap<>();
         private final List<Load> loads = new ArrayList<>();
         private final Map<UUID, Map<UUID, Seen>> seen = new HashMap<>();
+        private final Map<UUID, Trader> traders = new HashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -129,6 +137,20 @@ public final class Markets {
                 se.put(player.toString(), c);
             });
             tag.put("Seen", se);
+            CompoundTag tr = new CompoundTag();
+            traders.forEach((player, t) -> {
+                CompoundTag c = new CompoundTag(), lots = new CompoundTag();
+                c.putDouble("Profit", t.profit);
+                t.lots.forEach((item, l) -> {
+                    CompoundTag x = new CompoundTag();
+                    x.putInt("Crates", l.crates());
+                    x.putDouble("Paid", l.paid());
+                    lots.put(item, x);
+                });
+                c.put("Lots", lots);
+                tr.put(player.toString(), c);
+            });
+            if (!tr.isEmpty()) tag.put("Traders", tr); // since trade rank; a world without it has traders who haven't begun
             return Versioned.stamp(tag, SaveFormats.CITY_MARKETS);
         }
 
@@ -144,6 +166,18 @@ public final class Markets {
                 Map<UUID, Seen> by = new HashMap<>();
                 for (String city : c.getAllKeys()) each("prices of " + city, () -> by.put(UUID.fromString(city), seen(c.getCompound(city))));
                 d.seen.put(who, by);
+            });
+            CompoundTag tr = tag.getCompound("Traders");
+            for (String player : tr.getAllKeys()) each("trader " + player, () -> {
+                CompoundTag c = tr.getCompound(player), lots = c.getCompound("Lots");
+                Trader t = new Trader();
+                t.profit = clean(c.getDouble("Profit"));
+                for (String item : lots.getAllKeys()) {
+                    CompoundTag x = lots.getCompound(item);
+                    ResourceLocation known = ResourceLocation.tryParse(item);
+                    if (x.getInt("Crates") > 0 && known != null && BuiltInRegistries.ITEM.containsKey(known)) t.lots.put(item, new TradeRank.Lot(x.getInt("Crates"), x.getDouble("Paid")));
+                }
+                d.traders.put(UUID.fromString(player), t);
             });
             return d;
         }
@@ -262,6 +296,50 @@ public final class Markets {
         for (RivalCity c : RivalCityData.get(server).all()) shelves(server, c);
     }
 
+    /** Crates of a good a city will have tomorrow if nobody trades there. */
+    static double tomorrow(MinecraftServer server, RivalCity c, String item) {
+        return CityGoods.after(stock(server, c, item), CityGoods.rest(c, item, shelves(server, c).land), 1, Sieges.on(server, c.id()).isPresent());
+    }
+
+    // ---- trade rank -----------------------------------------------------------------------------------------------------
+
+    /** What a player has made by trading, before the money scale. */
+    public static double profit(MinecraftServer server, UUID player) {
+        Trader t = Data.get(server).traders.get(player);
+        return t == null ? 0 : t.profit;
+    }
+
+    public static int rank(MinecraftServer server, UUID player) {
+        return TradeRank.rank(profit(server, player));
+    }
+
+    /**
+     * A player traded: crates of each good bought, above 0, or sold, and what each brought or cost in all. A deal at a loss takes nothing
+     * away, so a rank is never lost.
+     */
+    static void traded(ServerPlayer p, Map<String, Integer> crates, Map<String, Long> money) {
+        double scale = CivTuning.money(1_000) / 1_000.0, made = 0;
+        Data d = Data.get(p.server);
+        Trader t = d.traders.computeIfAbsent(p.getUUID(), k -> new Trader());
+        for (Map.Entry<String, Integer> x : crates.entrySet()) {
+            TradeRank.Lot had = t.lots.getOrDefault(x.getKey(), TradeRank.Lot.NONE);
+            double sum = scale <= 0 ? 0 : money.getOrDefault(x.getKey(), 0L) / scale;
+            if (x.getValue() > 0) had = had.with(x.getValue(), sum);
+            else {
+                TradeRank.Sale s = TradeRank.sell(had, -x.getValue(), sum);
+                made += s.profit();
+                had = s.left();
+            }
+            if (had.crates() == 0) t.lots.remove(x.getKey());
+            else t.lots.put(x.getKey(), had);
+        }
+        int was = TradeRank.rank(t.profit);
+        t.profit = Data.clean(t.profit + Math.max(0, made));
+        d.setDirty();
+        int now = TradeRank.rank(t.profit);
+        if (now > was) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + now);
+    }
+
     // ---- the keeper's purse ---------------------------------------------------------------------------------------------
 
     /** What a keeper has to spend each morning. */
@@ -327,6 +405,24 @@ public final class Markets {
                 best = new Place(c.get().name(), pays, (int) RivalActs.distance(here, c.get()), (int) Math.max(0, today - e.getValue().day()));
         }
         return Optional.ofNullable(best);
+    }
+
+    /** What every city the town has met pays today, for a trader whose rank hears of it. */
+    static Map<RivalCity, CityMarket> news(ServerPlayer p, RivalCity here, UUID town) {
+        if (rank(p.server, p.getUUID()) < TradeRank.NEWS) return Map.of();
+        RivalCityData data = RivalCityData.get(p.server);
+        Map<RivalCity, CityMarket> out = new HashMap<>();
+        for (UUID id : data.atlas(town)) {
+            Optional<RivalCity> c = data.get(id).filter(o -> !o.id().equals(here.id()) && o.dim().equals(here.dim()));
+            if (c.isPresent() && data.existing(id, town).filter(dev.primordia.core.civ.rival.CityStanding::met).isPresent()) out.put(c.get(), CityMarket.of(p.server, c.get(), town));
+        }
+        return out;
+    }
+
+    /** Where a good sells best today of those cities. */
+    static Optional<Place> best(Map<RivalCity, CityMarket> news, RivalCity here, String item) {
+        return news.entrySet().stream().map(e -> new Place(e.getKey().name(), e.getValue().pays(item), (int) RivalActs.distance(here, e.getKey()), 0))
+                .max(java.util.Comparator.comparingInt(Place::pays));
     }
 
     // ---- caravans between cities ----------------------------------------------------------------------------------------
@@ -416,6 +512,10 @@ public final class Markets {
     /** Puts a good's stock where a test wants it. */
     public static void forTestsStock(MinecraftServer server, RivalCity c, String item, double crates) {
         move(server, c, item, crates - stock(server, c, item));
+    }
+
+    public static void forTestsProfit(MinecraftServer server, UUID player, double profit) {
+        Data.get(server).traders.computeIfAbsent(player, k -> new Trader()).profit = profit;
     }
 
     public static void forTestsPurse(MinecraftServer server, RivalCity c, int left) {
