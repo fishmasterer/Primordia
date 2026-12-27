@@ -67,6 +67,26 @@ final class GroundTypes extends RenderType {
         });
     }
 
+    private static final java.util.Map<Integer, ResourceLocation> WARNINGS = new java.util.HashMap<>();
+    /** A warning's picture reaches this much further than the blow, so that its corners stay on it when it is turned. */
+    static final double WARN_ROOM = 1.45;
+
+    /**
+     * The ground a blow will hit, as a piece of a round of {@code angle} degrees about straight up in the picture.
+     *
+     * @param full filled in, or else only its edge
+     */
+    static ResourceLocation warning(int angle, boolean full) {
+        return WARNINGS.computeIfAbsent(angle * 2 + (full ? 1 : 0), k -> picture("ground_warning_" + k, 64, 64, (x, y) -> {
+            double dx = (x - 31.5) / 32 * WARN_ROOM, dy = (31.5 - y) / 32 * WARN_ROOM, r = Math.hypot(dx, dy), px = WARN_ROOM / 32;
+            double off = Math.toDegrees(Math.abs(Math.atan2(dx, dy))) - angle / 2.0;
+            if (r > 1 || angle < 360 && off > 0) return 0;
+            if (full) return -1;
+            boolean rim = r > 1 - 1.6 * px, side = angle < 360 && Math.toRadians(-off) * r < 1.6 * px;
+            return rim || side ? -1 : 0;
+        }));
+    }
+
     /** Short slanting cuts. */
     static ResourceLocation scratches() {
         if (scratches != null) return scratches;

@@ -325,7 +325,7 @@ public final class CreatureLook {
         int height = 16;
         while (height < y + shelf) height *= 2;
 
-        long seed = g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits();
+        long seed = seedOf(g);
         // Eye sockets on the head's front face (column 0 at the creature's right), for the face markings.
         List<int[]> eyeRects = new ArrayList<>();
         boolean mouthArt = false;
@@ -465,6 +465,9 @@ public final class CreatureLook {
     public BodyKit kit() { return kit; }
 
     /** The seed for this body's idle quirk timers (blinks, sniffs, grazing). */
+    /** What everything drawn by chance on a design is drawn from. */
+    public static long seedOf(Genome g) { return g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(); }
+
     public long seed() { return seed; }
 
     public boolean glows() { return anyGlow || anyGlowParts; }

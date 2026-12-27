@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.anim.BodyFit;
@@ -454,7 +455,7 @@ public final class Forms {
                 e.setAmount((float) (e.getAmount() * bite));
                 var v = e.getEntity();
                 dev.primordia.neoforge.voice.Voices.say(attacker, dev.primordia.core.voice.Voice.Utterance.BITE);
-                attacker.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 8, 0.25, 0.25, 0.25, 0.2);
+                attacker.serverLevel().sendParticles(Motes.HIT.type(), v.getX(), v.getY(0.6), v.getZ(), 8, 0.25, 0.25, 0.25, 0.2);
             }
         }
     }

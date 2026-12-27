@@ -3,6 +3,7 @@ package dev.primordia.neoforge.nest;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.nest.Recovery;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -221,7 +222,7 @@ public final class Fainting {
         CreatureEntity c = CreatureStorage.release(p, r.id(), level, r.nest.pos());
         if (c == null) return;
         c.setHealth(c.getMaxHealth() * Recovery.WAKES_AT);
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.4, 0.4, 0.4, 0);
+        level.sendParticles(Motes.KIN.type(), c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.4, 0.4, 0.4, 0);
         if (!r.resident && packRoom) {
             if (c.distanceTo(p) > CreatureMoves.PACK_RANGE) c.setOrder(Order.STAY); // it waits here for you
         } else if (nest.isCamp() || NestKeeping.settle(nest, c) != null) CreatureStorage.store(p, c, true);

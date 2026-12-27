@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.clock.WorldClock;
@@ -176,7 +177,7 @@ public final class Social {
             if (theirs <= 0) continue;
             n++;
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
-            p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(),
+            p.serverLevel().sendParticles(Motes.NOTE.type(), c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(),
                     3, 0.3, 0.1, 0.3, 1);
         }
         return n;

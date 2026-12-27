@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -145,7 +146,7 @@ public final class ImpressEncounter {
                     calm = true;
                 }
             }
-            if (calm && c.tickCount % 60 == 0) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
+            if (calm && c.tickCount % 60 == 0) level.sendParticles(Motes.KIN.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
             if (rapport >= goal) { succeed(c, starter(p)); return; }
             sync(c, taste(c));
         }
@@ -287,7 +288,7 @@ public final class ImpressEncounter {
             answered = true;
             level.playSound(null, c.blockPosition(), PrimordiaSounds.IMPRESSED.get(), c.getSoundSource(), 0.6f, 1.0f + rapport / 200f);
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
-            level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
+            level.sendParticles(Motes.BOND.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
             if (rapport >= goal) { succeed(c, starter(p)); return; }
             // A short pause, then the next wish: long enough for a teammate to answer the same one.
             if (first) wishEnds = Math.min(wishEnds, level.getGameTime() + SocialRules.TEAM_PAUSE_TICKS);

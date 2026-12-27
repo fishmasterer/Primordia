@@ -12,6 +12,7 @@ import dev.primordia.core.companion.StaggerRules;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -225,7 +226,7 @@ public final class Evade {
             p.hurtMarked = true;
             p.resetFallDistance();
             sound(p, PrimordiaSounds.SWING.get(), 0.6f);
-            p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
+            p.serverLevel().sendParticles(Motes.CHARGE.type(), p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
         }
         s.stamina.spend(cost, now);
         s.untouchableUntil = now + step.untouchable;
@@ -257,7 +258,7 @@ public final class Evade {
         // Timing help is for creature hits only, so it is never an edge over another player.
         if (now < s.untouchableUntil + (c != null ? s.help : 0) || over) {
             e.setCanceled(true);
-            p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX(), p.getY(0.5), p.getZ(), 1, 0, 0, 0, 0);
+            p.serverLevel().sendParticles(Motes.CLAW.type(), p.getX(), p.getY(0.5), p.getZ(), 1, 0, 0, 0, 0);
             if (c != null) {
                 fighting(p);
                 Prompts.done(p, Prompt.SIDESTEP);

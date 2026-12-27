@@ -1,11 +1,11 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Bond;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -42,7 +42,7 @@ public final class Bonds {
         int gained = c.bond.groom(now);
         c.level().broadcastEntityEvent(c, (byte) 7); // hearts
         c.playSound(PrimordiaSounds.BOND_PURR.get(), 0.8f, 0.8f + c.getRandom().nextFloat() * 0.3f);
-        if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() * 0.7, c.getZ(), 6, 0.4, 0.3, 0.4, 0);
+        if (c.level() instanceof ServerLevel sl) sl.sendParticles(Motes.KIN.type(), c.getX(), c.getY() + c.getBbHeight() * 0.7, c.getZ(), 6, 0.4, 0.3, 0.4, 0);
         after(c, p, gained, "Groomed " + c.getName().getString(), want == Bond.Want.GROOM && c.bond.want() == null);
     }
 
@@ -75,7 +75,7 @@ public final class Bonds {
     /** It took a lethal hit and held on at 1 HP for you. */
     static void heldOn(CreatureEntity c) {
         c.playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.6f, 1.4f);
-        if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 4, 0.3, 0.2, 0.3, 0);
+        if (c.level() instanceof ServerLevel sl) sl.sendParticles(Motes.BOND.type(), c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 4, 0.3, 0.2, 0.3, 0);
         if (c.getOwner() instanceof ServerPlayer o) Notify.bar(o, Notify.Tone.NEWS, "entity.bonds.toughed_out_so_wouldn", c.getName().getString());
     }
 
@@ -106,7 +106,7 @@ public final class Bonds {
             c.playSound(PrimordiaSounds.SCENT.get(), 1.0f, 1.2f);
         }
         if (c.bond.want() != null && c.tickCount % 60 < ticks && c.level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.NOTE, c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(), 1, 0, 0, 0, 0.5);
+            sl.sendParticles(Motes.NOTE.type(), c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(), 1, 0, 0, 0, 0.5);
         }
     }
 
