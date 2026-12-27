@@ -1,12 +1,16 @@
 package dev.primordia.core;
 
 import dev.primordia.core.battle.Plan;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlace;
 import dev.primordia.core.field.FieldPlan;
+import dev.primordia.core.field.FieldNews;
+import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.field.MeetingRules;
+import dev.primordia.core.field.PennantRows;
 import dev.primordia.core.field.FieldScore;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
@@ -29,6 +33,9 @@ public final class FieldTests {
         orders();
         meetings();
         map();
+        moods();
+        news();
+        pennants();
         System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
     }
@@ -54,6 +61,60 @@ public final class FieldTests {
             check(p.ground(511, 40) == p.ground(-512, 40) && p.ground(511, 40) == FieldPlan.WATER + 6, who + " ends level");
         });
         check(met.equals(EnumSet.allOf(FieldPlan.Form.class)), "every form is met: " + met);
+    }
+
+    /** Nerve comes down in words, and a word doesn't flicker when the number sways about its edge. */
+    private static void moods() {
+        GroupMood m = GroupMood.STEADY;
+        List<GroupMood> met = new ArrayList<>();
+        for (double nerve = 100; nerve > 0; nerve--) if (GroupMood.of(m, nerve, false) != m) met.add(m = GroupMood.of(m, nerve, false));
+        check(met.equals(List.of(GroupMood.SHAKEN, GroupMood.WAVERING)), "a group is shaken, then wavers: " + met);
+        for (double nerve : new double[]{34, 36, 34, 38, 34}) check(GroupMood.of(GroupMood.WAVERING, nerve, false) == GroupMood.WAVERING, "it wavers on at " + nerve);
+        check(GroupMood.of(GroupMood.WAVERING, 50, false) == GroupMood.SHAKEN && GroupMood.of(GroupMood.WAVERING, 90, false) == GroupMood.STEADY, "and comes to itself");
+        check(GroupMood.of(GroupMood.STEADY, 100, true) == GroupMood.RUNNING && GroupMood.of(GroupMood.RUNNING, 31, false) == GroupMood.WAVERING, "a broken one runs until it rallies");
+    }
+
+    /** One line at a time, the gravest first, and nothing about what didn't change. */
+    private static void news() {
+        FieldNews n = new FieldNews();
+        n.told(1, true, Troop.Group.LINE, GroupMood.STEADY, 0);
+        n.told(2, false, Troop.Group.SHOCK, GroupMood.WAVERING, 0);
+        check(n.now(0).isEmpty(), "first sight of a group is no news");
+        n.told(1, true, Troop.Group.LINE, GroupMood.SHAKEN, 1000);
+        check(n.now(1000).orElseThrow().mood() == GroupMood.SHAKEN, "a change is told at once");
+        n.told(2, false, Troop.Group.SHOCK, GroupMood.RUNNING, 1100);
+        check(n.now(1100).orElseThrow().mood() == GroupMood.RUNNING, "a graver one takes its place");
+        n.told(1, true, Troop.Group.LINE, GroupMood.WAVERING, 1200);
+        check(n.now(1200).orElseThrow().mood() == GroupMood.RUNNING, "a lesser one waits");
+        n.told(2, false, Troop.Group.SHOCK, GroupMood.WAVERING, 1300);
+        check(n.now(1300).orElseThrow().mood() == GroupMood.RUNNING, "good news too");
+        check(n.now(1100 + FieldNews.STAYS + 1).isEmpty() || !n.now(1100 + FieldNews.STAYS + 1).orElseThrow().ours() || n.now(1100 + FieldNews.STAYS + 1).orElseThrow().mood() == GroupMood.WAVERING, "what waited is told next or is too old");
+        check(n.now(20_000).isEmpty(), "and then it is quiet");
+        n.told(1, true, Troop.Group.LINE, GroupMood.WAVERING, 21_000);
+        check(n.now(21_000).isEmpty(), "the same again is no news");
+        n.told(1, true, Troop.Group.LINE, GroupMood.SHAKEN, 22_000);
+        check(n.now(22_000).orElseThrow().better(), "a group that comes to itself is");
+        n.clear();
+        check(n.now(22_001).isEmpty(), "a new battle starts with none");
+    }
+
+    /** Pennants never cover each other, whatever the crowd, and the nearest stays where it is. */
+    private static void pennants() {
+        java.util.Random dice = new java.util.Random(7);
+        for (int round = 0; round < 200; round++) {
+            List<PennantRows.Mark> marks = new ArrayList<>();
+            int count = 1 + dice.nextInt(14);
+            for (int i = 0; i < count; i++) marks.add(new PennantRows.Mark(dice.nextDouble() * 60, 100 + dice.nextDouble() * 20, 5 + dice.nextDouble() * 60));
+            double[] y = PennantRows.lay(marks, 11, 21);
+            boolean clear = true, up = true;
+            int near = 0;
+            for (int i = 0; i < count; i++) {
+                up &= y[i] <= marks.get(i).y();
+                if (marks.get(i).far() < marks.get(near).far()) near = i;
+                for (int j = 0; j < i; j++) clear &= Math.abs(marks.get(i).x() - marks.get(j).x()) >= 11 || Math.abs(y[i] - y[j]) >= 21 - 1e-6;
+            }
+            check(clear && up && y[near] == marks.get(near).y(), count + " pennants lie clear of each other, slid upwards");
+        }
     }
 
     /** The map a leader is sent says what the ground is, and one that isn't whole is known. */

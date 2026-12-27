@@ -17,6 +17,13 @@ section of the art style guide (https://claude.ai/artifact/CGWmU4X4CBh652VyS1fwk
 
 Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by hand: change the script and run it.
 
+## The thin style
+
+Small, fine pieces with no panel behind them, for what lies over the world: the battle screen (docs/battlefields.md) uses it. `client/ui/Fine` draws it:
+bars 3, 4 or 9 dots high in five colours, round face medals (`FaceStills`, each drawn once and kept), outlined text, and any sprite of `tidepool/fine/`.
+Its art has two dots to a GUI pixel. Lay things out by `Fine.w` and `Fine.h`, not the GUI's size: at an odd GUI scale its unit is a little smaller, so that each dot
+covers whole pixels of the screen. The sprites are made by `python3 tools/art/make_ui_fine.py`.
+
 ## Rules
 
 - Everything sits on whole GUI pixels. Text uses Primordia's fonts at 1x: set `this.font = Tidepool.font()` at the

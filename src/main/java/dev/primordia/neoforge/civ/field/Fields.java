@@ -91,8 +91,6 @@ public final class Fields {
         final Map<FieldSide, FieldForce> forces = new EnumMap<>(FieldSide.class);
         @Nullable CompletableFuture<Ground> ground;
         @Nullable FieldBattle battle;
-        /** How each side's army holds, for the other to see too. */
-        final Map<FieldSide, ServerBossEvent> nerves = new EnumMap<>(FieldSide.class);
         int decided;
         private final long asked = Util.getMillis();
 
@@ -221,7 +219,6 @@ public final class Fields {
         s.arrived.remove(p.getUUID());
         s.outside.remove(p.getUUID());
         s.bar.removePlayer(p);
-        s.nerves.values().forEach(b -> b.removePlayer(p));
     }
 
     /** What is theirs and would be lost with the ground: a trident still lying there, and an animal that was on their shoulder. */
@@ -291,7 +288,7 @@ public final class Fields {
                 form(server, s);
                 if (s.battle != null) {
                     s.battle.place();
-                    if (s.formed % 10 == 0) s.battle.tell();
+                    if (s.formed % 10 == 0) s.battle.tell((FieldRules.DEPLOY - s.formed + 19) / 20);
                 }
                 if (++s.formed >= FieldRules.DEPLOY) horn(server, s);
             }
@@ -318,9 +315,9 @@ public final class Fields {
         if (s.decided > 0) return ++s.decided < AFTER;
         s.battle.tick();
         if (server.getTickCount() % 10 == 0) s.battle.tell();
-        if (server.getTickCount() % 10 == 0) s.nerves.forEach((side, bar) -> bar.setProgress(s.battle.nerve(side)));
         if (s.battle.over()) {
             s.decided = 1;
+            s.battle.tell(); // the last of it, whatever tick it is
             s.battle.settle();
             Optional<FieldSide> won = s.battle.won();
             for (UUID id : s.arrived) {
@@ -352,7 +349,6 @@ public final class Fields {
             else if (!made) Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.failed");
         }
         s.bar.removeAllPlayers();
-        s.nerves.values().forEach(ServerBossEvent::removeAllPlayers);
         if (s.battle != null) {
             s.battle.settle();
             s.battle.clear();
@@ -404,7 +400,7 @@ public final class Fields {
                 continue;
             }
             s.arrived.add(id);
-            s.bar.addPlayer(p);
+            if (s.battle == null) s.bar.addPlayer(p); // a battle has a screen of its own (client/BattleHud)
             if (s.battle == null) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up");
             else Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up_lead", net.minecraft.network.chat.Component.keybind("key.primordia.orders"));
         }
@@ -467,15 +463,13 @@ public final class Fields {
         s.sides.keySet().retainAll(s.arrived); // whoever still hasn't come is too late
         if (s.battle != null) {
             s.battle.begin();
-            for (FieldSide side : s.forces.keySet()) s.nerves.put(side, new ServerBossEvent(Notify.text(side == FieldSide.NORTH ? "civ.battlefield.own_army" : "civ.battlefield.enemy_army"),
-                    side == FieldSide.NORTH ? BossEvent.BossBarColor.BLUE : BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10));
+            s.battle.tell(0);
         }
         for (UUID id : s.arrived) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) continue;
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 64, 1);
             Notify.bar(p, Notify.Tone.NEWS, "civ.battlefield.horn");
-            s.nerves.values().forEach(b -> b.addPlayer(p));
         }
     }
 
