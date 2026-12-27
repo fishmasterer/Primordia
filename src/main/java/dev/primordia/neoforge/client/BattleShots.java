@@ -35,6 +35,8 @@ final class BattleShots {
     private BattleShots() {}
 
     private static final Logger LOG = LogUtils.getLogger();
+    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window. */
+    static final boolean ORDERS = "orders".equals(System.getProperty("primordia.shots"));
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
     /** Ticks after a film's place is looked for that it starts, and how many pictures it has. */
     private static final int STARTS = 30, PICTURES = 12;
@@ -109,6 +111,10 @@ final class BattleShots {
             return;
         }
         int orders = PlayerFormClient.ORDERS.getKey().getValue();
+        if (ORDERS) {
+            orders(mc, who, orders);
+            return;
+        }
         if (there == 60) key(mc, orders, true);
         if (there == 138) key(mc, orders, false);
         // The order wheel by its keys, its plans, and then the map before the horn and in the middle of the battle.
@@ -167,6 +173,41 @@ final class BattleShots {
             server.execute(() -> server.tickRateManager().setTickRate(20));
             LOG.info("Shots: the battle screen took {} ms a frame", BattleHud.cost());
         }
+    }
+
+    private static void orders(Minecraft mc, UUID who, int key) {
+        var server = mc.getSingleplayerServer();
+        if (there == 5) mc.options.guiScale().set(0);
+        if (there == 10) server.execute(() -> look(server.getPlayerList().getPlayer(who), VIEWS[1]));
+        if (there == 30 || there == 560) key(mc, key, true);
+        if (there == 50) BattleOrdersClient.press(GLFW.GLFW_KEY_1);
+        sizes(mc, there - 55, "orders-1");
+        // As many sorts of troop as there can be, which no made-up army has: told as the server would.
+        if (there >= 128 && there <= 135) {
+            var rows = new ArrayList<dev.primordia.neoforge.network.FieldGroupsPayload.Row>();
+            var one = BattleOrdersClient.groups().get(0);
+            for (var sort : dev.primordia.core.civ.war.Troop.Group.values()) rows.add(new dev.primordia.neoforge.network.FieldGroupsPayload.Row(sort, 3 + sort.ordinal(), 9, 80, one.body(), one.deep(), one.shape(), false, false, one.told(),
+                    one.x() + sort.ordinal() * 6 - 18, one.y(), one.z(), sort.ordinal() == 4 ? dev.primordia.core.field.GroupMood.WAVERING : one.mood()));
+            BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 9));
+        }
+        if (there == 135) shot(mc, "orders-1-seven");
+        if (there == 140) key(mc, key, false);
+        if (there == 145) mc.setScreen(new BattleMapScreen());
+        sizes(mc, there - 150, "orders-2-map");
+        if (there == 226) mc.setScreen(null);
+        if (there == 150) server.execute(() -> Fields.soundHorn(server.getPlayerList().getPlayer(who)));
+        if (there == 570 || there == 595) server.execute(() -> follow(server.getPlayerList().getPlayer(who), 18, 7));
+        if (there == 598) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
+        sizes(mc, there - 600, "orders-3-fighting");
+        if (there == 677) mc.stop();
+    }
+
+    /** The window at each size for 25 ticks from {@code since} 0 on, with a picture of it. */
+    private static void sizes(Minecraft mc, int since, String name) {
+        if (since < 0 || since >= SIZES.length * 25) return;
+        Size s = SIZES[since / 25];
+        if (since % 25 == 0) mc.getWindow().setWindowed(s.wide, s.high);
+        if (since % 25 == 20) shot(mc, name + "-" + s.name);
     }
 
     /** The second battle, for how the screen holds up with a hundred a side. */
