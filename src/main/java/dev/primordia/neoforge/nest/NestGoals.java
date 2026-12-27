@@ -372,8 +372,7 @@ public final class NestGoals {
                 return;
             }
             c.getNavigation().stop();
-            c.getLookControl().setLookAt(Vec3.atCenterOf(target));
-            c.setActivity(Activity.WORK);
+            c.workAt(Vec3.atCenterOf(target), Activity.HARVEST);
             working(c, foraging ? Tasks.FORAGE : Tasks.HARVEST);
             if (++work < ticks(c, role, TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1))) return;
             if (foraging) {
@@ -494,6 +493,7 @@ public final class NestGoals {
 
         @Override
         public void tick() {
+            if (c.lifting()) return;
             NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
             if (nest == null) return;
             working(c, Tasks.HAUL);
@@ -515,7 +515,7 @@ public final class NestGoals {
             c.work.carry(st.split(n));
             if (st.isEmpty()) item.discard();
             else item.setItem(st);
-            c.swing(InteractionHand.MAIN_HAND);
+            c.lift();
             item = room() > 0 ? find(nest) : null;
         }
     }
@@ -689,7 +689,7 @@ public final class NestGoals {
                 c.setActivity(Activity.REST);
                 return;
             }
-            c.setActivity(Activity.WORK);
+            c.workAt(Vec3.atCenterOf(at), Activity.HEAL);
             if (dev.primordia.neoforge.form.Shaken.is(c)) {
                 care = 0;
                 return;

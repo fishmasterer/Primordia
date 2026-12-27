@@ -454,7 +454,8 @@ public final class WonField {
         if (on() && e.usedConfiguredFov()) e.setFOV(FOV);
     }
 
-    @SubscribeEvent
+    /** Before PlayerFormClient, which draws a creature's own limb in the hand's place. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hand(RenderHandEvent e) {
         if (on()) e.setCanceled(true);
     }

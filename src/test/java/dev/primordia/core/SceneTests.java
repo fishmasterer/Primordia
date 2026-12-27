@@ -39,6 +39,8 @@ final class SceneTests {
                 && when(When.ALWAYS).at(59).move().equals("talk") && when(When.ALWAYS).at(60).move().equals("cheer") && when(When.ALWAYS).at(999).move().equals("cheer"));
         check("the parts of the day", Scenes.time(23_500).equals("dawn") && Scenes.time(6_000).equals("day") && Scenes.time(12_500).equals("dusk") && Scenes.time(18_000).equals("night"));
         check("how a city feels", Scenes.attitude(40).equals("friendly") && Scenes.attitude(0).equals("neutral") && Scenes.attitude(-25).equals("hostile"));
+        check("beside a prop, not in it: a small body as written, a big one further out", Scenes.beside(1.4, 0.6) == 1
+                && Math.abs(1.4 * Scenes.beside(1.4, 1.8) - (Scenes.PROP / 2 + Scenes.ELBOW_ROOM + 0.9)) < 1e-9 && Scenes.beside(0, 1) == 1);
         check("one in each area", Scenes.crowded(0, 0, 15, 3) && !Scenes.crowded(0, 0, 16, 3));
     }
 

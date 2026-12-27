@@ -201,11 +201,11 @@ public final class MarketDesk {
         }
     }
 
-    /** The player's pockets, then the holds of their town's vehicles near by. */
+    /** The player's pockets, then the holds of their town's vehicles and their own near by. */
     static List<Slot> slots(ServerPlayer p, Town t) {
         List<Slot> out = new ArrayList<>();
         for (int i = 0; i < p.getInventory().items.size(); i++) out.add(new Slot(p.getInventory(), i));
-        for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> t.id().equals(v.town()) && !v.knockedOut()))
+        for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> (t.id().equals(v.town()) || p.getUUID().equals(v.owner())) && !v.knockedOut()))
             for (int i = 0; i < Math.min(v.holdSlots(), v.hold().getContainerSize()); i++) out.add(new Slot(v.hold(), i));
         return out;
     }

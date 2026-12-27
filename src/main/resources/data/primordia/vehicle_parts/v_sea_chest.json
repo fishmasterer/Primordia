@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Sea chest",
-  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed, or 10 on a road.",
   "mass": 2,
   "cost": {"minecraft:chest": 2, "minecraft:copper_ingot": 1},
   "join": ["down", "up"],

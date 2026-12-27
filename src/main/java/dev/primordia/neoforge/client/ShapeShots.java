@@ -33,7 +33,7 @@ final class ShapeShots {
     private static final int STEP = 24;
     private static final String IRON = "long_hook.105/ridge_cuff.100/stout_bone.100/thorn_spur.100";
 
-    private static final String TAIL = "scythe_tail.100/ridge_collar.100/slim_tail.100/fin_root.100", JAWS = "fangs.100/ridge_brow.100/stout_jaw.100/disc_hinge.100";
+    private static final String TAIL = "scythe_tail.100/ridge_collar.100/slim_tail.100/fin_root.100", SHOOTER = "shard_fan.100/ring_muzzle.100/slim_barrel.100/ribbed_sac.100", JAWS = "fangs.100/ridge_brow.100/stout_jaw.100/disc_hinge.100";
 
     private record Shot(String name, String to, int tab, String design) {}
 
@@ -41,7 +41,8 @@ final class ShapeShots {
             new Shot("5-yours", "YOURS", 0, ""), new Shot("6-make", "MAKE", 0, ""), new Shot("7-made", "MADE", 0, ""), new Shot("8-learn", "LEARN", 0, ""), new Shot("9-apart", "APART", 0, ""),
             new Shot("10-try", "TRY", 0, ""), new Shot("11-blunt", "SHAPE", 0, "ram_fist.100/wrapped_cuff.100/forearm.100/disc_spur.100"),
             new Shot("12-tail-tip", "SHAPE", 0, TAIL), new Shot("13-tail-collar", "SHAPE", 1, ""), new Shot("14-tail-try", "TRY", 0, ""), new Shot("15-tail-blunt", "SHAPE", 2, "maul_tail.100/cage_collar.100/great_tail.100/anvil_root.100"),
-            new Shot("16-jaw-teeth", "SHAPE", 0, JAWS), new Shot("17-jaw-bone", "SHAPE", 2, "sabres.100/plate_brow.100/long_jaw.100/weight_hinge.100"), new Shot("18-jaw-try", "TRY", 0, JAWS), new Shot("19-jaw-tusks", "SHAPE", 0, "war_tusks.100/crown_brow.100/great_jaw.100/anvil_hinge.100"));
+            new Shot("16-jaw-teeth", "SHAPE", 0, JAWS), new Shot("17-jaw-bone", "SHAPE", 2, "sabres.100/plate_brow.100/long_jaw.100/weight_hinge.100"), new Shot("18-jaw-try", "TRY", 0, JAWS), new Shot("19-jaw-tusks", "SHAPE", 0, "war_tusks.100/crown_brow.100/great_jaw.100/anvil_hinge.100"),
+            new Shot("20-shooter-dart", "SHAPE", 0, SHOOTER), new Shot("21-shooter-barrel", "SHAPE", 2, "harpoon.100/crown_muzzle.100/great_barrel.100/great_sac.100"), new Shot("22-shooter-try", "TRY", 0, SHOOTER));
     private static final int[][] SIZES = {{1708, 960, 4}, {1920, 1080, 3}, {960, 720, 3}};
 
     static boolean run(Minecraft mc, int t) {

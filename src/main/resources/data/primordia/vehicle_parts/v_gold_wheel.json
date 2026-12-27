@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Gilded wheel",
-  "description": "Carries 20 weight at up to 7 speed on roads, and 50% of that on rough ground.",
+  "description": "Carries 20 weight. Up to 9 speed on roads and 3.5 on rough ground.",
   "mass": 3,
   "cost": {"minecraft:gold_ingot": 2, "#minecraft:planks": 2},
   "join": ["left"],

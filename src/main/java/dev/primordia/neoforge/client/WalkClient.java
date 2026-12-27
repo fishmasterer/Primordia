@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -485,7 +486,8 @@ public final class WalkClient {
                 || e.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR) || e.getName().equals(VanillaGuiLayers.EXPERIENCE_LEVEL))) e.setCanceled(true);
     }
 
-    @SubscribeEvent
+    /** Before PlayerFormClient, which draws a creature's own limb in the hand's place. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hideHand(RenderHandEvent e) {
         if (on) e.setCanceled(true);
     }

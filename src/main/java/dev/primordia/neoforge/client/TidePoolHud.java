@@ -5,7 +5,6 @@ import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.TidePoolLife;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.client.editor.PartThumbs;
-import dev.primordia.neoforge.client.ui.FaceStills;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -17,45 +16,56 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * The Spawnling's screen, in the thin style ({@link Fine}): its own face and one bar of growth at the bottom left, with
- * the name of the size it is and its DNA over it. At the top left stands what only matters now and then: what it ate,
- * its moisture while that drains, its water keys, and what to do next. At the right edge a small card holds the choice a growth step brings.
+ * The Spawnling's screen, in the thin style ({@link Fine}) and in the places the Creature stage has: one bar of growth over the
+ * hotbar with its face, step and DNA to the left, its water powers to the right, and what it is on the way to eating by the
+ * food. Moisture has the place of Minecraft's air bubbles ({@link HazardHud}), as a Spawnling never runs out of air.
  */
 public final class TidePoolHud {
     private TidePoolHud() {}
 
-    private static final int X = 6, Y = 6, W = 110;
+    private static final int X = 6;
 
-    static void render(GuiGraphics g) {
+    /** {@code free}: nothing else has the line over the hotbar now, so the hints may stand there. */
+    static void render(GuiGraphics g, boolean free) {
         var mc = Minecraft.getInstance();
         var s = ClientState.spawnling;
         int step = TidePoolRules.step(s.growth());
         boolean full = step >= TidePoolRules.STEPS;
         offer(g, s.offer());
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200); // over the hotbar layer's depth
         try (Fine f = Fine.open(g)) {
             growth(f, mc, step, full);
-            FoodLog log = new FoodLog(s.plant(), s.meat());
-            String diet = switch (log.diet()) {
-                case HERBIVORE -> "diet_plant";
-                case CARNIVORE -> "diet_meat";
-                default -> "diet_omni";
-            };
-            double y = Y;
-            f.icon(diet, X, y);
-            f.say(Component.literal(Tidepool.tr("hud.ate", s.plant(), s.meat())), X + 11, y, 0xFFE8F4F0, 0);
-            y += 13;
-            // Shown only once it starts to drain; red when low.
-            if (s.moisture() < TidePoolRules.MOISTURE_MAX) {
-                f.say(Component.literal(Tidepool.tr("hud.moisture")), X, y, 0xFFE8F4F0, 0);
-                f.bar(6, X + 48, y + 2, W - 48, s.moisture() < TidePoolRules.MOISTURE_LOW ? Fine.THEM : Fine.US, (double) s.moisture() / TidePoolRules.MOISTURE_MAX);
-                y += 13;
-            }
-            y = powers(f, mc, y);
-            if (full) y = hint(f, Tidepool.tr("hud.crawl"), y);
-            // Enough DNA to evolve: point at the mate call.
-            if (ClientState.dna() >= TidePoolRules.MATE_CALL_DNA) hint(f, Tidepool.tr("hud.call_mate", PlayerFormClient.STANCE.getTranslatedKeyMessage().getString()), y);
+            if (free) hints(f, mc, full);
         }
+        g.pose().popPose();
+        if (mc.gameMode != null && mc.gameMode.canHurtPlayer()) Tidepool.icon(g, switch (new FoodLog(s.plant(), s.meat()).diet()) {
+            case HERBIVORE -> "diet_plant";
+            case CARNIVORE -> "diet_meat";
+            default -> "diet_omni";
+        }, g.guiWidth() / 2 + 91 + 2, g.guiHeight() - 39);
+        var powers = powers(mc);
+        if (!powers.isEmpty()) Hud.strip(g, mc, powers, null);
     }
+
+    /** What to do next, in the middle over the hotbar: with DNA enough the key that calls a mate, and at full size the way out. */
+    private static void hints(Fine f, Minecraft mc, boolean full) {
+        double y = f.h - 86 / f.unit;
+        if (ClientState.dna() >= TidePoolRules.MATE_CALL_DNA) {
+            String key = PadKeys.cap(PlayerFormClient.STANCE);
+            Component words = Component.literal(Tidepool.tr("hud.call_mate"));
+            double x = Math.round(f.w / 2 - (Fine.keyWide(key) + 4 + Tidepool.font().width(words)) / 2.0);
+            f.key(key, x, y - 1.5, false);
+            f.say(words, x + Fine.keyWide(key) + 4, y, Fine.NEWS, 0);
+            y -= 13;
+        }
+        if (full && mc.player.isInWater()) f.say(Component.literal(Tidepool.tr("hud.crawl")), f.w / 2, y, Fine.NEWS, 0.5);
+    }
+
+    /** Whether the card with two parts to choose from is open, and where its upper edge is in fine pixels. */
+    public static boolean choosing() { return pictures != null; }
+
+    public static double cardTop(Fine f) { return f.h / 2 - 40; }
 
     /** Pictures of the two parts on the card; made when a card opens and let go when it closes. */
     private static PartThumbs pictures;
@@ -76,7 +86,7 @@ public final class TidePoolHud {
         if (pictures == null) pictures = new PartThumbs();
         pictures.frame(g, self.genome);
         try (Fine f = Fine.open(g)) {
-            double x = f.w - CARD - X, y = f.h / 2 - 40;
+            double x = f.w - CARD - X, y = cardTop(f);
             f.say(Component.literal(Tidepool.tr("hud.offer")), x, y, Fine.NEWS, 0);
             y += 13;
             for (int i = 0; i < parts.size(); i++, y += ROW) {
@@ -93,25 +103,14 @@ public final class TidePoolHud {
         }
     }
 
-    private static double hint(Fine f, String text, double y) {
-        f.say(Component.literal(text), X, y, Fine.NEWS, 0);
-        return y + 11;
-    }
-
-    /** The face, and the bar with a notch at every step. It ends before the hotbar, and what the other hand holds. */
+    /** One bar over the hotbar in five parts, one for each step, gold at full size; your face, the step and your DNA stand left of it. */
     private static void growth(Fine f, Minecraft mc, int step, boolean full) {
-        double y = f.h - 24, end = f.w / 2 - (91 + 8 + (mc.player.getOffhandItem().isEmpty() ? 0 : 29)) / f.unit;
-        int wide = (int) Math.max(44, Math.min(W, end - 22));
-        double share = full ? 1 : (step + TidePoolRules.stepProgress(ClientState.spawnling.growth())) / TidePoolRules.STEPS;
-        f.bar(9, 22, y + 7, wide, full ? Fine.GOLD : Fine.YOU, HudAnim.of("pool:growth", share).shown());
-        for (int i = 1; i < TidePoolRules.STEPS; i++) f.box(22 + Math.round(wide * 2.0 * i / TidePoolRules.STEPS) / 2.0, y + 8, 0.5, 4, 0xB0140D0B);
-        ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), X, y, false));
-        String dna = Tidepool.number(ClientState.dna());
-        f.say(Component.literal(dna), 22 + wide, y - 4, 0xFF9FF5E4, 1);
-        f.icon("dna", 22 + wide - Tidepool.font().width(dna) - 10, y - 4);
-        // On a narrow screen a long name gives way to the number.
-        String name = Tidepool.fit(Tidepool.font(), Tidepool.tr("hud.grown." + Math.min(step, TidePoolRules.STEPS)), wide - Tidepool.font().width(dna) - 14);
-        f.say(Component.literal(name), 24, y - 4, full ? Fine.NEWS : 0xFFFFFFFF, 0);
+        double left = f.w / 2 - 91 / f.unit, y = f.h - 26.25 / f.unit - 3.25;
+        int wide = (int) Math.round(182 / f.unit), n = TidePoolRules.STEPS;
+        double share = full ? 1 : (step + TidePoolRules.stepProgress(ClientState.spawnling.growth())) / n;
+        f.bar(9, left - 0.5, y, wide, full ? Fine.GOLD : Fine.YOU, HudAnim.of("pool:growth", share).shown());
+        for (int i = 1; i < n; i++) f.box(left + Math.round(wide * 2.0 * i / n) / 2.0, y + 1, 0.5, 4, 0xD2140D0B);
+        Hud.you(f, mc, Tidepool.tr(full ? "hud.grown" : "hud.growth", step, n), step + "/" + n, full ? Fine.NEWS : 0xFFFFFAEA);
     }
 
     /** When this client last used each water power (game time), by power ordinal; the server has the final say. */
@@ -127,21 +126,16 @@ public final class TidePoolHud {
         if (TidePoolLife.rechargeLeft(power, waterUsed[power.ordinal()], now) == 0 && mc.player != null && mc.player.isInWater()) waterUsed[power.ordinal()] = now;
     }
 
-    private static double powers(Fine f, Minecraft mc, double y) {
+    /** Its zap and its ink, if it has them, right of the hotbar where a land body's abilities are. */
+    private static java.util.List<Hud.Power> powers(Minecraft mc) {
+        var out = new java.util.ArrayList<Hud.Power>();
         var self = ClientForms.self().orElse(null);
-        if (self == null || mc.level == null) return y;
-        var powers = TidePoolLife.powers(self.genome);
-        if (powers.isEmpty()) return y;
-        int slot = W / TidePoolLife.MAX_KEYS;
+        if (self == null || mc.level == null) return out;
         long now = mc.level.getGameTime();
-        for (int i = 0; i < powers.size(); i++) {
-            var p = powers.get(i);
-            double x = X + i * slot;
+        for (var p : TidePoolLife.powers(self.genome)) {
             int left = TidePoolLife.rechargeLeft(p, waterUsed[p.ordinal()], now);
-            String key = PlayerFormClient.ABILITY[p.key].getTranslatedKeyMessage().getString();
-            f.say(Component.literal(Tidepool.tr("hud.power." + p.name().toLowerCase(java.util.Locale.ROOT), key)), x, y, left == 0 ? Fine.NEWS : 0xFFA8B4B4, 0);
-            f.bar(4, x, y + 10, slot - 8, Fine.YOU, 1 - (double) left / p.recharge);
+            out.add(new Hud.Power(p == TidePoolLife.Power.INK ? "ability_acid" : "ability_sparks", PadKeys.cap(PlayerFormClient.ABILITY[p.key]), (double) left / p.recharge, (left + 19) / 20, true, false, -1, ""));
         }
-        return y + 17;
+        return out;
     }
 }

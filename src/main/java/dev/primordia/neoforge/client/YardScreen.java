@@ -6,6 +6,7 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
 import dev.primordia.core.civ.vehicle.VehicleParts;
+import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.ship.ShipLayout;
@@ -137,6 +138,7 @@ public class YardScreen extends Screen implements YardView.Over {
         for (WorkshopPayloads.Lost l : msg.lost()) lost.add(new Item(Kind.LOST, l.id(), l.name(), l.code(), read(l.code()), l));
         for (VehicleStarter s : VehicleStarter.values()) if (!s.flies() || msg.air() != WorkshopPayloads.Open.AIR_OFF) {
             VehicleDesign d = VehicleDesign.framed(s.layout(looks()));
+            if (msg.own() && VehicleRules.armed(d)) continue;
             starters.add(new Item(Kind.STARTER, null, s.title, d.encode(), d, s));
         }
         items.put(Tab.VEHICLES, mine);
@@ -231,6 +233,7 @@ public class YardScreen extends Screen implements YardView.Over {
         ShipLayout l = i.design().layout();
         long gone = l.modules().stream().filter(p -> VehicleParts.get(p.id()).isEmpty()).map(ShipLayout.Placed::id).distinct().count();
         if (gone > 0) return Tidepool.tr("vehicle.editor.card.parts_gone", gone);
+        if (open.own() && i.kind() != Kind.MINE && VehicleRules.armed(i.design())) return Tidepool.tr("vehicle.editor.unarmed");
         return i.kind() != Kind.MINE && !air() && FrameStats.domain(l) == Domain.AIR ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
     }
 
@@ -241,6 +244,7 @@ public class YardScreen extends Screen implements YardView.Over {
         if (!open.status().isEmpty()) return open.status();
         if (!open.pad().blocked().isEmpty()) return open.pad().blocked();
         boolean harvests = d != null && FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER;
+        if (open.own()) return open.fleet().room(false) ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
         return open.fleet().room(harvests) ? "" : Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests), open.fleet().most(harvests)).getString();
     }
 
@@ -306,7 +310,7 @@ public class YardScreen extends Screen implements YardView.Over {
                 });
             }
             case GARAGE -> {
-                word("share", whole, () -> send(Action.SHARE, i.code(), null));
+                if (!open.own()) word("share", whole, () -> send(Action.SHARE, i.code(), null));
                 twice("delete", true, () -> send(Action.DELETE, "", i.id()));
             }
             case TOWN -> {
@@ -497,8 +501,14 @@ public class YardScreen extends Screen implements YardView.Over {
         y += 3 * YardDraw.LINE + 4;
         Map<String, Integer> cost = cost(i);
         if (cost.isEmpty()) return null;
-        f.say(YardDraw.text(Tidepool.tr("vehicle.yard.costs")), x, y, YardDraw.SOFT, 0);
-        return YardDraw.cost(f, open, cost, x, y + 11, Math.clamp((int) (w * 0.45 / YardDraw.ITEM), 2, 4), false, mx, my);
+        int across = Math.clamp((int) (w * 0.45 / YardDraw.ITEM), 2, 4);
+        boolean right = y + 11 + YardDraw.ITEMS * ((cost.size() + across - 1) / across) > foot() - 2; // it says so much that they go under the words at the right
+        if (right) {
+            x = w - YardDraw.EDGE;
+            y = words.isEmpty() ? 34 : words.getLast().top() + YardDraw.WORD + 3;
+        }
+        f.say(YardDraw.text(Tidepool.tr("vehicle.yard.costs")), x, y, YardDraw.SOFT, right ? 1 : 0);
+        return YardDraw.cost(f, open, cost, x, y + 11, across, right, mx, my);
     }
 
     /** How one of the town's vehicles stands, or where a design is from. */

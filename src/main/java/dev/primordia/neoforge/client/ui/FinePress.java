@@ -71,6 +71,11 @@ public final class FinePress extends Button {
     /** How wide it is, in fine pixels. */
     public int wide() { return wide; }
 
+    /** Its left edge, in the fine units it was placed with. */
+    public double left() { return fx; }
+
+    public double top() { return fy; }
+
     /** Moves it to a place in fine pixels. A word can be pressed a little way round it. */
     public FinePress at(double x, double y) {
         fx = x;

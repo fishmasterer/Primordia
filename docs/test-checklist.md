@@ -286,6 +286,21 @@ Crafted jaws for your plain blow, which hold on to what they bite.
 - [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
   - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
 
+### Shooters
+
+A crafted weapon for a part that shoots, in three kinds.
+
+**Set it up:** A tribe, a body with arms and a part that shoots, a won shooter, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Shooter. Pick a dart, a muzzle, a barrel and a sac.
+  - **Should happen:** The shooter changes as you pick, and so do its damage, reach, shots and how far off it goes.
+- [ ] Press Try it.
+  - **Should happen:** Your creature shoots the post, stops while it is too hot, and goes on.
+- [ ] Make a cut, a pierce and a blunt shooter. Wear each in turn and shoot.
+  - **Should happen:** Cut scatters splinters. Pierce is one dart that flies far. Blunt lobs a lump that also hurts whatever stands near.
+- [ ] Keep shooting.
+  - **Should happen:** It overheats after as many shots as the Shape view said.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.
@@ -332,6 +347,23 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
+### Civilizations at war
+
+Rival sides go to war and make peace by themselves, and their lords fight it on the roads.
+
+**Set it up:** The capital of the lords test, now at war with the nearest city of another side. You stand outside it by day, its lord beside you. The cities take a while to build the first time.
+
+- [ ] Read the chat.
+  - **Should happen:** A red line says which side has gone to war with which.
+- [ ] Press Open the war map.
+  - **Should happen:** The civilization's line begins with who it is at war with.
+- [ ] Close the map and press Why that?
+  - **Should happen:** The lord's list now has raiding the enemy's city in it, with what it is worth.
+- [ ] Press Enemy lord.
+  - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight chat says who beat whom.
+- [ ] Press Make peace.
+  - **Should happen:** A green line says so, and the lords go back to their roads.
 
 ### Caravans that choose their road
 
@@ -464,6 +496,38 @@ A wrecked vehicle keeps its cargo where it lies, and a mallet mends one on the r
   - **Should happen:** The wreck is gone within a second.
 - [ ] Use the Builder's Mallet on the damaged wagon until it is whole, then once more.
   - **Should happen:** Each use takes some of what it is made of and mends a tenth. On a whole one it reads its plate.
+
+### Vehicles of your own
+
+A Field Workshop builds vehicles that are yours and not your town's.
+
+**Set it up:** A town with a rover of your own beside the Hall, a Field Workshop to place, and what a cart takes.
+
+- [ ] Hold the Field Workshop and place it on clear ground, then use it.
+  - **Should happen:** An outline shows its pad. You look at the pad as at a Vehicle Workshop, which says that you have 1 of 2 vehicles.
+- [ ] Pick the Cart and Change it first. Look for the weapons.
+  - **Should happen:** They are greyed, and a line says that a vehicle of your own can't carry them.
+- [ ] Build the Cart, then open the Yard again and try to build one more.
+  - **Should happen:** It says that you have 2 of 2.
+- [ ] With a second player, not of your team or town, use the rover and strike it.
+  - **Should happen:** A line says whose it is. They can't open it, drive it or hurt it.
+
+### Hauling
+
+Loading posts fill and empty a vehicle, and a crew runs between two of them.
+
+**Set it up:** A town with a cart that a guard crews, a post that fills holds from a chest of wheat beside it, and a post with an empty chest 40 blocks off.
+
+- [ ] Look at the post beside the cart and wait.
+  - **Should happen:** Its arrow points up. The wheat goes into the cart's hold, a stack every half second.
+- [ ] Use the post with an empty hand, then again.
+  - **Should happen:** The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does.
+- [ ] Use the post with wheat in your hand, then sneak and use it with empty hands.
+  - **Should happen:** It says that it moves only wheat, then anything.
+- [ ] Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.
+  - **Should happen:** The cart drives to the far post.
+- [ ] Follow it, and wait by the far post.
+  - **Should happen:** It empties there and goes back for more.
 
 ### First flights
 
@@ -658,7 +722,7 @@ Five numbers for your town, why each moves, and work for idle builders.
 - [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
   - **Should happen:** Security moved a fifth of the way to where it was heading.
 - [ ] Press the arrow by the town's name.
-  - **Should happen:** The city you hold, with the same five numbers and its governor.
+  - **Should happen:** The city you hold, with the same five numbers, its governor and what it works for.
 - [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
   - **Should happen:** Words such as Looks well fed, and no numbers.
 
