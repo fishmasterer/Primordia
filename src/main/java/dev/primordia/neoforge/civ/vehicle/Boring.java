@@ -255,13 +255,13 @@ public final class Boring {
         return x > 0 ? RailShape.ASCENDING_EAST : x < 0 ? RailShape.ASCENDING_WEST : z > 0 ? RailShape.ASCENDING_SOUTH : RailShape.ASCENDING_NORTH;
     }
 
-    private static int find(VehicleEntity v, java.util.function.Predicate<ItemStack> is) {
+    static int find(VehicleEntity v, java.util.function.Predicate<ItemStack> is) {
         for (int i = 0; i < v.holdSlots(); i++) if (is.test(v.hold().getItem(i))) return i;
         return -1;
     }
 
     /** Puts a stack in the hold, and returns what has no room. */
-    private static ItemStack put(VehicleEntity v, ItemStack in) {
+    static ItemStack put(VehicleEntity v, ItemStack in) {
         ItemStack left = in.copy();
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < v.holdSlots() && !left.isEmpty(); i++) {

@@ -256,7 +256,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
 
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */
     public static boolean taps(ShipLayout l) {
-        return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore());
+        return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore() && s.work() == null);
     }
 
     /**
@@ -269,6 +269,21 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
      * @param stands whether it is a perch to stand on
      */
     public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands) {}
+
+    /** Where each animal in its pen stands, across, up and along from the vehicle's foot in blocks; empty without a pen. */
+    public static List<double[]> stalls(ShipLayout l) {
+        Placed pen = l.modules().stream().filter(p -> VehicleParts.spec(p).map(s -> s.work() == Work.PEN).orElse(false)).findFirst().orElse(null);
+        if (pen == null) return List.of();
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
+        double size = size(l), x = pen.cells().stream().mapToDouble(c -> c.x() + 0.5).average().orElse(0), z = pen.cells().stream().mapToDouble(c -> c.z() + 0.5).average().orElse(0);
+        int y = pen.cells().stream().mapToInt(ShipLayout.Cell::y).min().orElse(0);
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < Work.PEN_ROOM; i++) {
+            double[] at = Work.stall(i);
+            out.add(new double[]{size * (x + at[0] + o[0] / ShipLayout.WIDE), size * (y + 2 / 16.0 + o[1] / ShipLayout.HIGH), size * (z + at[1] + o[2] / ShipLayout.WIDE)});
+        }
+        return out;
+    }
 
     /** Where its riders sit, the driver first and then from the front back. */
     public static List<Place> seats(ShipLayout l) {
