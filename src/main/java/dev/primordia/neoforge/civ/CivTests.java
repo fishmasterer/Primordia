@@ -131,6 +131,7 @@ public final class CivTests {
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
+                case "castle" -> castle(p);
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
@@ -1068,6 +1069,26 @@ public final class CivTests {
             return "Your War Banner stands before " + c.name() + ". Use it to run the camp";
         }
         throw new Refused(c.name() + " has water before all its gates");
+    }
+
+    /** A castle of the nearest free city's lord, seen from before its gate, where a War Banner may be planted. */
+    private static String castle(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCityData data = RivalCityData.get(server);
+        ServerLevel level = Towns.levelOf(server, t);
+        RivalCity lord = city(server, t, false, CitySize.TOWN);
+        Optional<RivalCity> one = dev.primordia.neoforge.civ.rival.Castles.of(server, lord.id()).stream().findFirst();
+        if (one.isEmpty()) one = dev.primordia.neoforge.civ.rival.Castles.forTestsFound(level, lord);
+        RivalCity c = one.flatMap(x -> RivalCityWorld.buildNow(level, x.id())).orElseThrow(() -> new Refused("no ground near " + lord.name() + " takes a castle. Try Start as a new player"));
+        int out = dev.primordia.core.civ.CastlePlan.RING + CAMP;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(c.x(), 0, c.z() + out));
+        to(p, level, at);
+        p.setYRot(180);
+        friends(p, 3);
+        give(p, Sieges.WAR_BANNER.get().asItem(), 1);
+        return c.name() + " stands before you. Its lord rules " + lord.name();
     }
 
     private static String dawnRaid(ServerPlayer p) {

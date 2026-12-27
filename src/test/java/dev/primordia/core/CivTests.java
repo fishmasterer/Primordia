@@ -2724,14 +2724,14 @@ public final class CivTests {
         check("a gate's face: outside is past the ring", java.util.Arrays.equals(SiegeRules.Gate.EAST.face(9, 2), new int[]{11, 0})
                 && java.util.Arrays.equals(SiegeRules.Gate.NORTH.face(9, -2), new int[]{0, -7}));
         check("a siege is declared by day, near the gate, by a town",
-                SiegeRules.declareRefusal(true, true, 40, false, false, false).isEmpty()
-                        && SiegeRules.declareRefusal(true, false, 40, false, false, false).isPresent()
-                        && SiegeRules.declareRefusal(true, true, 70, false, false, false).isPresent()
-                        && SiegeRules.declareRefusal(false, true, 40, false, false, false).isPresent());
+                SiegeRules.declareRefusal(true, true, 40, false, false, false, false).isEmpty()
+                        && SiegeRules.declareRefusal(true, false, 40, false, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 70, false, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(false, true, 40, false, false, false, false).isPresent());
         check("never on a city held by a town you aren't at war with, nor your own, nor one already besieged",
-                SiegeRules.declareRefusal(true, true, 40, false, true, false).isPresent()
-                        && SiegeRules.declareRefusal(true, true, 40, true, false, false).isPresent()
-                        && SiegeRules.declareRefusal(true, true, 40, false, false, true).isPresent());
+                SiegeRules.declareRefusal(true, true, 40, false, true, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 40, true, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 40, false, false, true, false).isPresent());
         check("the Atlas tells how to declare, then that a siege is on",
                 AtlasView.forceLine(Map.of()).contains("War Banner") && AtlasView.forceLine(Map.of(AtlasView.SIEGE, 1, AtlasView.KEPT, 30)).contains("30%"));
         check("a Merchant hires 2 guards if it has 20 wealth", SiegeRules.hires(25, 10) == 2 && SiegeRules.hires(15, 10) == 1 && SiegeRules.hires(0, 10) == 0);
@@ -3503,7 +3503,24 @@ public final class CivTests {
         check("its tribes stand as far from its wall as a city's do", apart && dev.primordia.core.civ.rival.VillageRules.further(dev.primordia.core.civ.rival.RivalCityLayout.USUAL_HALF) == 0);
     }
 
+    /** A castle under siege: its one gate, its wall that is no square, the gap in it and who may stand where. */
+    private static void castleSiege() {
+        int ring = dev.primordia.core.civ.CastlePlan.RING;
+        var castle = dev.primordia.core.civ.CitySize.CASTLE;
+        check("a castle has one gate, its south one", SiegeRules.Gate.of(castle).equals(java.util.List.of(SiegeRules.Gate.SOUTH))
+                && SiegeRules.Gate.of(dev.primordia.core.civ.CitySize.CITY).size() == 4);
+        check("its wall is reckoned from itself, not from a square round the bell",
+                Math.abs(dev.primordia.core.civ.CastlePlan.out(0, ring)) < 1.5 && dev.primordia.core.civ.CastlePlan.out(0, 0) < -10
+                        && dev.primordia.core.civ.CastlePlan.out(0, ring + 10) > 8 && dev.primordia.core.civ.CastlePlan.out(0, -ring) > 0);
+        check("each stretch of it faces its own way", dev.primordia.core.civ.CastlePlan.facing(0, ring) == SiegeRules.Gate.SOUTH
+                && dev.primordia.core.civ.CastlePlan.facing(-66, 25) == SiegeRules.Gate.WEST && dev.primordia.core.civ.CastlePlan.facing(66, 25) == SiegeRules.Gate.EAST);
+        String no = SiegeRules.declareRefusal(true, true, 70, false, false, false, true).orElse("");
+        check("a refusal calls a castle a castle", no.contains("castle") && !no.contains("city"));
+        check("more guards make the last stand in a castle", SiegeRules.honourGuards(true) > SiegeRules.honourGuards(false));
+    }
+
     static void castles() {
+        castleSiege();
         var size = dev.primordia.core.civ.CitySize.CASTLE;
         int ring = RivalCityLayout.wallRing(size);
         for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values()) {

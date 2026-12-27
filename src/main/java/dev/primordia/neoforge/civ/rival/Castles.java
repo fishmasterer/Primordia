@@ -130,7 +130,14 @@ public final class Castles {
             if (!next.equals(c)) data.put(next);
             dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
             data.lord(c.id()).filter(l -> data.get(l).isEmpty() || !RivalActs.free(server, l)).ifPresent(l -> data.setLord(c.id(), heir(server, c, l).orElse(null)));
+            // One that nobody holds any more, as when a town lets it go, is the nearest lord's by dawn.
+            if (data.lord(c.id()).isEmpty() && RivalActs.holder(server, c.id()).isEmpty()) nearest(server, c).ifPresent(l -> data.setLord(c.id(), l));
         }
+    }
+
+    private static Optional<UUID> nearest(MinecraftServer server, RivalCity castle) {
+        return RivalCityData.get(server).all().stream().filter(o -> o.placed() && o.dim().equals(castle.dim()) && RivalActs.free(server, o.id()) && !RivalCityData.get(server).isCharter(o.id()))
+                .min(Comparator.comparingDouble(o -> o.distanceTo(castle.x(), castle.z()))).map(RivalCity::id);
     }
 
     /** The nearest lord of the side a city was on when it was lost, for what its lord held. */

@@ -1,5 +1,6 @@
 package dev.primordia.core.civ;
 
+import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.tribe.CampPlan;
 
 import java.util.ArrayList;
@@ -46,6 +47,30 @@ public final class CastlePlan {
         int out = Integer.MAX_VALUE;
         for (int[] r : INSIDE) out = Math.min(out, Math.max(Math.max(r[0] - dx, dx - r[2]), Math.max(r[1] - dz, dz - r[3])));
         return out;
+    }
+
+    /** The same between blocks, for somebody who walks. */
+    public static double out(double dx, double dz) {
+        double out = Double.MAX_VALUE;
+        for (int[] r : INSIDE) out = Math.min(out, Math.max(Math.max(r[0] - dx, dx - r[2]), Math.max(r[1] - dz, dz - r[3])));
+        return out;
+    }
+
+    /** How far in from a stretch of wall it is asked which way that stretch faces. */
+    private static final int INWARD = 6;
+
+    /** Which way the wall faces where it is nearest to a spot: the way out, across it. At a corner, the side the spot is further out on. */
+    public static SiegeRules.Gate facing(double dx, double dz) {
+        SiegeRules.Gate best = SiegeRules.gateToward((int) Math.round(dx), (int) Math.round(dz));
+        double least = out(dx - INWARD * best.dx, dz - INWARD * best.dz);
+        for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
+            double in = out(dx - INWARD * g.dx, dz - INWARD * g.dz);
+            if (in < least) {
+                least = in;
+                best = g;
+            }
+        }
+        return best;
     }
 
     /** The middles of its towers, the attacked side's first. */

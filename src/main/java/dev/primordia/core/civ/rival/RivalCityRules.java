@@ -285,6 +285,9 @@ public final class RivalCityRules {
         return new Step(fed, Action.IDLE);
     }
 
+    /** What a castle pays the town that holds it a day: far less than a city, for it is held for its walls and its tribes. */
+    public static final int CASTLE_PAYS = 300;
+
     /** A castle lays in more than it eats, and what it begins with is half as much again as a city's. */
     private static final double CASTLE_FOOD = 1.25, CASTLE_STORE = 1.5;
 

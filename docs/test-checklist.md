@@ -1222,6 +1222,23 @@ Take a city by force: camp, assault, square, governor.
 - [ ] Beat the governor, then hold the bell rope for 5 seconds.
   - **Should happen:** The city joins your town as Occupied.
 
+### A lord's castle
+
+A walled place with a garrison, a lord and tribes, and no townspeople.
+
+**Set it up:** You stand before the gate of a castle by day, with a War Banner and three companions. It takes a while to build the first time.
+
+- [ ] Look at it, then open the Atlas.
+  - **Should happen:** Guards watch from its walls. The Atlas marks it and says whose it is.
+- [ ] Plant the War Banner where you stand, then press Camp ready and sound the assault.
+  - **Should happen:** The guards man the wall before you first. Two gates are shut, one behind the other.
+- [ ] Raise a ladder on a plain stretch of wall, or break the gate.
+  - **Should happen:** From the wall you can walk down into the yard, past the second gate.
+- [ ] Fight to the court before the keep and beat the three waves.
+  - **Should happen:** The castellan steps out by the bell with five guards.
+- [ ] Beat the castellan, then hold the bell rope for 5 seconds.
+  - **Should happen:** The castle is your town's. It doesn't count as one of your cities.
+
 ### Town raids
 
 A rival city raids your town by night.

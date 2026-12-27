@@ -239,6 +239,12 @@ final class Stormers {
         running++;
     }
 
+    /** Whether the way from somewhere in a castle's yard to its gate still leads through the shut inner gate: that one is opened first. */
+    private static boolean innerFirst(Sieges.Siege s, Sieges.Geo g, CreatureEntity c) {
+        Sieges.Night n = Sieges.nights().get(s.city);
+        return g.castle() && n != null && !Sieges.anyOpen(n.innerOpen) && c.getZ() - g.z() < g.innerRing();
+    }
+
     /** What one does in this second. */
     private void order(Body b, ServerPlayer p, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> foes, List<Ways.Way> use) {
         CreatureEntity c = b.creature;
@@ -254,7 +260,7 @@ final class Stormers {
         if (inside) {
             // Whoever is in opens the gate from inside, until one is open; then to their leader, or on to the square.
             SiegeRules.Gate gate = Ways.nearest(g, c.position());
-            if (g.walled() && !Sieges.anyOpen(s.open) && s.breach == null) go(c, g.winch(gate, g.ring()), 1.5);
+            if (g.walled() && !Sieges.anyOpen(s.open) && s.breach == null) go(c, g.winch(gate, innerFirst(s, g, c) ? g.innerRing() : g.ring()), 1.5);
             else go(c, leads ? p.position() : Vec3.atBottomCenterOf(g.bell()), KEEPS_UP);
             return;
         }

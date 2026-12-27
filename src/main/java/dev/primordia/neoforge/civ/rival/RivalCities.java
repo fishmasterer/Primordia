@@ -443,7 +443,7 @@ public final class RivalCities {
                     else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
                         Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
                 }
-                if (after.holds()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
+                if (after.holds() && !c.get().castle()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
                 if (after.holds()) money += payTribute(server, c.get(), t, after.held().orElseThrow(), online);
             }
             Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
@@ -498,6 +498,7 @@ public final class RivalCities {
 
     /** A held city's day: goods into the town's stores. Returns the money it pays, before the town's mood. */
     static int payTribute(MinecraftServer server, RivalCity c, Town t, CityStanding.Held h, long online) {
+        if (c.castle()) return pays(server, c, t, RivalCityData.get(server).existing(c.id(), t.id()).orElseThrow(), online); // its tribes feed it, and it makes nothing to send
         RivalCityData data = RivalCityData.get(server);
         int over = over(server, t);
         // A Charter city is the town's own: it never counts toward the cap, nor takes the over-cap cut.
@@ -523,6 +524,7 @@ public final class RivalCities {
     /** The money a held city pays a day, before the town's mood. */
     static int pays(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
         CityStanding.Held h = s.held().orElseThrow();
+        if (c.castle()) return dev.primordia.core.civ.CivTuning.money((int) Math.round(RivalCityRules.CASTLE_PAYS * dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c))));
         double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)), ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
                 Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
         double hero = 1 + (Governors.governed(s, online) ? Heroes.income(server, t, c.id()) : 0);
@@ -815,13 +817,14 @@ public final class RivalCities {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p != null) {
                 Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
-                if (dev.primordia.neoforge.civ.Roles.may(server, t, m, dev.primordia.core.civ.TownRoles.Act.LEAD) && seatIs(server, c.id(), t.id()))
+                if (dev.primordia.neoforge.civ.Roles.may(server, t, m, dev.primordia.core.civ.TownRoles.Act.LEAD) && seatIs(server, c.id(), t.id()) && !c.castle())
                     Notify.chat(p, Notify.Tone.HINT, "civ.rival_cities.choose_ways", c.name(), c.trait().displayName);
                 dev.primordia.neoforge.stage.Transitions.award(p, "discover/city_won");
                 dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.CITY, c.name(), kind.how);
             }
         }
         CityLooks.handedOver(server, c.id());
+        if (c.castle()) RivalCityData.get(server).setLord(c.id(), null); // the town is its lord now
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);

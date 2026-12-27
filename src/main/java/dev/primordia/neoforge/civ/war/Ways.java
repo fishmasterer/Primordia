@@ -41,7 +41,7 @@ final class Ways {
             if (v.stats().ram()) rams.add(v);
             if (v.stats().siegeTower()) towers.add(v);
         }
-        for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+        for (SiegeRules.Gate gate : g.gates()) {
             int i = gate.ordinal();
             boolean at = now < n.ramUntil[i], open = s.open[i];
             // One that nobody drives is no reason to wait.
@@ -79,7 +79,7 @@ final class Ways {
 
     /** The gate whose outside is nearest to somewhere. */
     static SiegeRules.Gate nearest(Sieges.Geo g, Vec3 at) {
-        return java.util.Arrays.stream(SiegeRules.Gate.values()).min(java.util.Comparator.comparingDouble(x -> Sieges.flat(at, g.face(x, 2)))).orElseThrow();
+        return g.gates().stream().min(java.util.Comparator.comparingDouble(x -> Sieges.flat(at, g.face(x, 2)))).orElseThrow();
     }
 
     /** The way of this name, or null if it is gone. */
@@ -94,6 +94,6 @@ final class Ways {
 
     /** Whether somebody is inside the walls. */
     static boolean inside(Sieges.Geo g, Vec3 at) {
-        return Math.max(Math.abs(at.x - g.x() - 0.5), Math.abs(at.z - g.z() - 0.5)) < g.ring() - 0.5;
+        return g.out(at.x - g.x() - 0.5, at.z - g.z() - 0.5) < -0.5;
     }
 }

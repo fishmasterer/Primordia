@@ -171,6 +171,8 @@ Then the Party screen, opened in the city, shows its garrison on the left. That 
 go. The assault itself takes no captives: those of the beaten who live are still in the roster, so all of them can be chosen here. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
 city's garrison is paid and grows: `docs/city-sheet.md`, "The garrison of a city you hold".
 
+Castles are besieged the same way, with a few differences: `docs/castles.md`.
+
 ## The locked ground
 
 From the banner going up until the siege ends, the city's ground and 24 blocks round it, at every height, stay as they were,

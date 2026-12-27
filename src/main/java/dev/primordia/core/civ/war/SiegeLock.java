@@ -1,5 +1,9 @@
 package dev.primordia.core.civ.war;
 
+import dev.primordia.core.civ.CastlePlan;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+
 import java.util.Optional;
 
 /**
@@ -33,6 +37,44 @@ public final class SiegeLock {
     public static Side side(double dx, double dz, int ring) {
         double d = out(dx, dz);
         return d < ring - 0.5 ? Side.INSIDE : d > ring + THICK + 0.5 ? Side.OUTSIDE : Side.ON_WALL;
+    }
+
+    /** How far outside its wall's inner face a spot is, for a wall that is no square: 0 on it, less than 0 inside. */
+    @FunctionalInterface
+    public interface Line {
+        double out(double dx, double dz);
+    }
+
+    /** The wall of a place of any size, or empty if it is the usual square. */
+    private static Optional<Line> line(CitySize size) {
+        return size == CitySize.CASTLE ? Optional.of(CastlePlan::out) : Optional.empty();
+    }
+
+    public static Side side(double dx, double dz, CitySize size) {
+        return line(size).map(l -> side(l.out(dx, dz))).orElseGet(() -> side(dx, dz, RivalCityLayout.wallRing(size)));
+    }
+
+    private static Side side(double out) {
+        return out < -0.5 ? Side.INSIDE : out > THICK + 0.5 ? Side.OUTSIDE : Side.ON_WALL;
+    }
+
+    /** Where someone lands who would leap over the wall of a place of any size. */
+    public static Optional<double[]> foot(double fromX, double fromZ, double toX, double toZ, CitySize size) {
+        return line(size).map(l -> foot(fromX, fromZ, toX, toZ, l)).orElseGet(() -> foot(fromX, fromZ, toX, toZ, RivalCityLayout.wallRing(size)));
+    }
+
+    /** The same for any line: the last spot of the way that is still clear of the wall, on the side they came from. */
+    public static Optional<double[]> foot(double fromX, double fromZ, double toX, double toZ, Line line) {
+        Side from = side(line.out(fromX, fromZ)), to = side(line.out(toX, toZ));
+        if (from == Side.ON_WALL || from == to) return Optional.empty();
+        double[] last = {fromX, fromZ};
+        int steps = (int) Math.ceil(2 * Math.max(Math.abs(toX - fromX), Math.abs(toZ - fromZ))) + 1;
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / steps, x = fromX + (toX - fromX) * t, z = fromZ + (toZ - fromZ) * t, out = line.out(x, z);
+            if (from == Side.OUTSIDE ? out < THICK + CLEAR : out > -CLEAR) break;
+            last = new double[]{x, z};
+        }
+        return Optional.of(last);
     }
 
     private static double out(double dx, double dz) {

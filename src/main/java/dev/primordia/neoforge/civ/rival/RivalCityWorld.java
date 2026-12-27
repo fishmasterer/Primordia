@@ -820,7 +820,7 @@ public final class RivalCityWorld {
                 }
             }
             RivalCity laid = data.get(id).orElseThrow();
-            for (int pass = 0; pass < 200 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
+            for (int pass = 0; pass < 2_000 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
             return Optional.of(laid);
         }
         return Optional.empty();

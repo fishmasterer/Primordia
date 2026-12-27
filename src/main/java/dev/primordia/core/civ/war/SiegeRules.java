@@ -207,14 +207,23 @@ public final class SiegeRules {
 
     /** Why a town may not declare on a city now, or empty. */
     public static java.util.Optional<String> declareRefusal(boolean inTown, boolean byDay, double fromGate, boolean holdsIt,
-                                                            boolean heldByAnother, boolean alreadyBesieged) {
+                                                            boolean heldByAnother, boolean alreadyBesieged, boolean castle) {
+        String place = castle ? "castle" : "city";
         if (!inTown) return java.util.Optional.of("Only a town can declare a siege. Found or join one first.");
-        if (holdsIt) return java.util.Optional.of("This city is already yours.");
-        if (heldByAnother) return java.util.Optional.of("Another town holds this city. Only a war declared for it lets you besiege it.");
-        if (alreadyBesieged) return java.util.Optional.of("This city is already under siege.");
+        if (holdsIt) return java.util.Optional.of("This " + place + " is already yours.");
+        if (heldByAnother) return java.util.Optional.of("Another town holds this " + place + ". Only a war declared for it lets you besiege it.");
+        if (alreadyBesieged) return java.util.Optional.of("This " + place + " is already under siege.");
         if (!byDay) return java.util.Optional.of("Plant a War Banner by day.");
-        if (fromGate > BANNER_RANGE) return java.util.Optional.of("Plant the banner within " + BANNER_RANGE + " blocks of the city's gate.");
+        if (fromGate > BANNER_RANGE) return java.util.Optional.of("Plant the banner within " + BANNER_RANGE + " blocks of the " + place + "'s gate.");
         return java.util.Optional.empty();
+    }
+
+    /**
+     * The guards who stand by whoever makes the last stand. In a castle more of them: it stands for Bannerlord's second fight, in the
+     * lord's hall.
+     */
+    public static int honourGuards(boolean castle) {
+        return castle ? 5 : 2;
     }
 
     /** The guards that fight: the garrison less one per 25 loyalty the town has there (4.5). */

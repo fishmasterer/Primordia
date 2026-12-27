@@ -146,9 +146,9 @@ public final class HeldCities {
         }
     }
 
-    /** Whether a city can't rebel now: its garrison is large enough, it is under siege, or somebody of the town that holds it is there. */
+    /** Whether a city can't rebel now: it is a castle, which has no people of its own to rise, its garrison is large enough, it is under siege, or somebody of the town that holds it is there. */
     public static boolean kept(MinecraftServer server, RivalCity c, Town t) {
-        return c.guards(WorldClock.day(server)) >= HeldRules.needs(c.citizens()) || Sieges.on(server, c.id()).isPresent()
+        return c.castle() || c.guards(WorldClock.day(server)) >= HeldRules.needs(c.citizens()) || Sieges.on(server, c.id()).isPresent()
                 || server.getPlayerList().getPlayers().stream().anyMatch(p -> RivalCities.members(server, t).contains(p.getUUID()) && here(p, t).filter(x -> x.id().equals(c.id())).isPresent());
     }
 
