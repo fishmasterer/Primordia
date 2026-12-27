@@ -14,8 +14,8 @@ import java.util.List;
 public final class FieldCommand {
     private FieldCommand() {}
 
-    /** {@code ATTACK} names one of the enemy by their body, {@code ATTACK_GROUP} a group on the map, and {@code PLAN} the plan for all the captains. */
-    public enum Say { GO, ATTACK, FACE, SHAPE, FOLLOW, CHARGE, HOLD, FALL_BACK, RETREAT, SHOTS, OWN_CALL, ATTACK_GROUP, ADVANCE, ROUND_LEFT, ROUND_RIGHT, RESERVE, PLAN }
+    /** {@code ATTACK} names one of the enemy by their body, {@code ATTACK_GROUP} a group on the map, {@code PLAN} the plan for all the captains, and {@code HORN} has the horn sound while the armies form up. */
+    public enum Say { GO, ATTACK, FACE, SHAPE, FOLLOW, CHARGE, HOLD, FALL_BACK, RETREAT, SHOTS, OWN_CALL, ATTACK_GROUP, ADVANCE, ROUND_LEFT, ROUND_RIGHT, RESERVE, PLAN, HORN }
 
     /** The plans a player picks from, the three simple ones first. Leaving the field is an order, not a plan. */
     public static final List<Plan> PLANS = List.of(Plan.WALL_AND_SHOOT, Plan.HAMMER_AND_ANVIL, Plan.ALL_FORWARD, Plan.PUSH_TOGETHER, Plan.TAKE_THE_HILL,

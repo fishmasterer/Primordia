@@ -1,5 +1,8 @@
 package dev.primordia.core.field;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The numbers of a trip to a battlefield (docs/battlefields.md). Spots are in blocks from the field's middle, times in ticks. */
 public final class FieldRules {
     private FieldRules() {}
@@ -24,6 +27,8 @@ public final class FieldRules {
     public static final long PATIENCE = 120_000;
     /** How far apart the banners along the edge stand. */
     public static final int BANNERS = 16;
+    /** The same for those round a zone. */
+    public static final int RIM = 8;
 
     /** The square of the map a block is in, along either way. */
     public static int square(int block) {
@@ -52,6 +57,22 @@ public final class FieldRules {
         double from = size.between / 2.0, out = clamp(x * side.x + z * side.z, from + 1, from + FieldSize.ZONE_DEEP - 1);
         double along = clamp(x * side.z + z * side.x, 1 - FieldSize.ZONE_HALF, FieldSize.ZONE_HALF - 1);
         return new double[]{side.x * out + side.z * along, side.z * out + side.x * along};
+    }
+
+    /** Where banners round a side's zone stand: at its corners and evenly along its rim between them, {@link #RIM} blocks apart or a little less. */
+    public static List<double[]> rim(FieldSide side, FieldSize size) {
+        double near = size.between / 2.0, far = near + FieldSize.ZONE_DEEP;
+        double[][] corners = {{near, -FieldSize.ZONE_HALF}, {near, FieldSize.ZONE_HALF}, {far, FieldSize.ZONE_HALF}, {far, -FieldSize.ZONE_HALF}};
+        List<double[]> spots = new ArrayList<>();
+        for (int c = 0; c < 4; c++) {
+            double[] a = corners[c], b = corners[(c + 1) % 4];
+            int n = (int) Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / RIM);
+            for (int i = 0; i < n; i++) {
+                double out = a[0] + (b[0] - a[0]) * i / n, along = a[1] + (b[1] - a[1]) * i / n;
+                spots.add(new double[]{Math.round(side.x * out + side.z * along), Math.round(side.z * out + side.x * along)});
+            }
+        }
+        return spots;
     }
 
     /** Where the {@code n}th to arrive at a side stands: side by side along the middle of the zone. */

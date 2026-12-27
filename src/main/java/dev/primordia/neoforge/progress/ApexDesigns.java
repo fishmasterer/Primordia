@@ -29,6 +29,10 @@ public final class ApexDesigns {
     /** Selke's and Loft's: the one that swims and the one that flies. */
     public static final ResourceLocation SELKE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/selke.json");
     public static final ResourceLocation LOFT = ResourceLocation.fromNamespaceAndPath("primordia", "apex/loft.json");
+    /** Hush's, Scald's and Brumal's. */
+    public static final ResourceLocation HUSH = ResourceLocation.fromNamespaceAndPath("primordia", "apex/hush.json");
+    public static final ResourceLocation SCALD = ResourceLocation.fromNamespaceAndPath("primordia", "apex/scald.json");
+    public static final ResourceLocation BRUMAL = ResourceLocation.fromNamespaceAndPath("primordia", "apex/brumal.json");
 
     /** The species id of an apex design: every apex of a kind is the same species. */
     public static UUID idOf(ResourceLocation file) {
