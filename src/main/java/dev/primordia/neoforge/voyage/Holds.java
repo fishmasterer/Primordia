@@ -20,7 +20,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -33,8 +32,8 @@ public final class Holds {
     private Holds() {}
 
     /** What a room's lockers show. A room without a row shows the whole hold. */
-    private static final Map<RoomKind, TagKey<Item>> USES = new EnumMap<>(Map.of(RoomKind.GALLEY, tag("galley"), RoomKind.WORKSHOP, tag("workshop"),
-            RoomKind.LAB, tag("lab"), RoomKind.SICK_BAY, tag("sick_bay")));
+    private static final Map<RoomKind, TagKey<Item>> USES = Map.of(RoomKind.GALLEY, tag("galley"), RoomKind.WORKSHOP, tag("workshop"),
+            RoomKind.LAB, tag("lab"), RoomKind.SICK_BAY, tag("sick_bay"));
 
     private static TagKey<Item> tag(String room) {
         return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "locker/" + room));

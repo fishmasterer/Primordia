@@ -204,6 +204,8 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_haul", timeoutTicks = 1600)
     public static void haulerGivesUpOnWhatItCannotReach(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
+        long hour = helper.getLevel().getDayTime();
+        helper.getLevel().setDayTime(hour - Math.floorMod(hour, 24_000L) + 1_000); // work time: a hauler sleeps at night, and other tests move the clock
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
         CreatureEntity c = kin.get(0);
