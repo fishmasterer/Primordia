@@ -113,6 +113,29 @@ public class CreatureEntity extends TamableAnimal {
     /** True if it has the slim, door-width hitbox of a creature that lives among buildings. */
     public boolean isDoorWidth() { return isTame() || entityData.get(SETTLED); }
 
+    /** A player's own companion: owned, but no tribe's kin and no soldier. It follows its player past open doors, so it is as slim as one. */
+    public boolean isCompanion() {
+        return isTame() && belonging() == dev.primordia.core.tribe.Belonging.NONE && squadMarks() == 0;
+    }
+
+    /** How far a companion's hitbox was slimmed on each side for doors. Aiming at it and blows, its own and others', still go by the wider body. */
+    private float slimmed() {
+        if (genome == null || !isCompanion()) return 0;
+        double body = Math.min(bodyWidth(), dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH);
+        return (float) Math.max(0, body - dev.primordia.core.anim.BodyFit.MAX_WIDTH) / 2 * getScale() * getAgeScale();
+    }
+
+    private double bodyWidth() { return Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3)); }
+
+    @Override
+    public float getPickRadius() { return super.getPickRadius() + slimmed(); }
+
+    @Override
+    public net.minecraft.world.phys.AABB getHitbox() { return super.getHitbox().inflate(slimmed(), 0, slimmed()); }
+
+    @Override
+    protected net.minecraft.world.phys.AABB getAttackBoundingBox() { return super.getAttackBoundingBox().inflate(slimmed(), 0, slimmed()); }
+
     @Nullable private Genome genome;
     /** Server: the encoded genome, saved and sent to clients. */
     private CompoundTag genomeTag = new CompoundTag();
@@ -1127,7 +1150,8 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
-        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key)) refreshDimensions(); // tamed, joined a settlement or turned wild: the hitbox changes
+        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
+            refreshDimensions(); // tamed, joined a settlement or a squad, or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
     }
@@ -3146,11 +3170,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         if (genome == null) return super.getDefaultDimensions(pose);
-        float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
+        float width = (float) bodyWidth();
         // Creatures that live among buildings (companions, kin, citizens, and rival tribes' and cities' members) get
         // a slim hitbox, so they fit through a one-block door or tunnel and can use the houses built
         // for them. They still draw full size. Wildlife keeps its real width: a narrow gap stops a big beast.
         if (isDoorWidth()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH);
+        if (isCompanion()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
         return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());

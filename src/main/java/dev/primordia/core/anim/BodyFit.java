@@ -25,7 +25,7 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
      * you through. An open door, a ladder or an open trapdoor leaves only 0.81 of a block, and a doorway is 2 high.
      */
     public static final double MIN_WIDTH = 0.3, MAX_WIDTH = 0.6, HITBOX_HEIGHT = 1.8;
-    /** The widest hitbox of a creature that lives among buildings: slim enough for a one-block doorway or tunnel. */
+    /** The widest hitbox of a creature that lives among buildings (a companion gets {@link #MAX_WIDTH}, like its player): slim enough for a one-block doorway or tunnel. */
     public static final double CREATURE_DOOR_WIDTH = 0.9;
     public static final double MIN_SPEED = 0.85, MAX_SPEED = 1.15;
     public static final double MIN_JUMP = -0.06, MAX_JUMP = 0.08;
