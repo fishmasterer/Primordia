@@ -19,6 +19,11 @@
             }
         ]
     },
+    "primordia:eaten": {
+        data_version: 1,
+        meal: "stew",
+        out: 1b
+    },
     "primordia:elements": {
         data_version: 1,
         greeted: 1b

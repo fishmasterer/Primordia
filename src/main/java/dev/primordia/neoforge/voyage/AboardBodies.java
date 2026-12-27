@@ -111,8 +111,7 @@ public final class AboardBodies {
         CompoundTag t = new CompoundTag();
         Rooms.Shell shell = Interiors.shellOf(level.getServer(), plot);
         if (shell.entry() == null) return t;
-        Rooms.Spot door = new Rooms.Spot(Mth.floor(shell.entry().x()), Mth.floor(shell.entry().y()), Mth.floor(shell.entry().z()));
-        List<Rooms.Spot> floor = CrewPaths.from(shell, door, s -> clear(level, plot, s)).keySet().stream().filter(s -> CrewPaths.floor(shell, s) && clear(level, plot, s)).sorted(CrewPaths.ORDER).toList();
+        List<Rooms.Spot> floor = floor(level, plot, shell);
         Rooms.Spot middle = CrewShots.gather(floor, shell.all(Rooms.Piece.TABLE)).orElse(null);
         if (middle == null) return t;
         t.putLong("Gather", Interiors.place(plot, middle).asLong());
@@ -124,6 +123,13 @@ public final class AboardBodies {
             t.putLongArray(j.id(), new long[]{Interiors.place(plot, piece).asLong(), Interiors.place(plot, at).asLong()});
         }));
         return t;
+    }
+
+    /** Every floor place that can be walked to from the door. */
+    static List<Rooms.Spot> floor(ServerLevel level, int plot, Rooms.Shell shell) {
+        if (shell.entry() == null) return List.of();
+        Rooms.Spot door = new Rooms.Spot(Mth.floor(shell.entry().x()), Mth.floor(shell.entry().y()), Mth.floor(shell.entry().z()));
+        return CrewPaths.from(shell, door, s -> clear(level, plot, s)).keySet().stream().filter(s -> CrewPaths.floor(shell, s) && clear(level, plot, s)).sorted(CrewPaths.ORDER).toList();
     }
 
     /** One of them has its meal. */

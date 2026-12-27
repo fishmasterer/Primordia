@@ -64,6 +64,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.worldgen.PlanetDays.Data.NAME, SaveFormats.PLANET_DAYS, dev.primordia.neoforge.worldgen.PlanetDays.Data.FACTORY);
         world(dev.primordia.neoforge.home.HomeFindsData.NAME, SaveFormats.HOME_FINDS, dev.primordia.neoforge.home.HomeFindsData.FACTORY);
         world(dev.primordia.neoforge.tribe.EarlyPeoples.Data.NAME, SaveFormats.EARLY_PEOPLES, dev.primordia.neoforge.tribe.EarlyPeoples.Data.FACTORY);
+        world(dev.primordia.neoforge.tribe.Villages.Data.NAME, SaveFormats.VILLAGES, dev.primordia.neoforge.tribe.Villages.Data.FACTORY);
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);
@@ -156,6 +157,7 @@ public final class SaveFiles {
         player("nest_progress", SaveFormats.NEST_PROGRESS, dev.primordia.neoforge.nest.NestProgress.CODEC);
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
         player("left_things", SaveFormats.LEFT_THINGS, dev.primordia.neoforge.moment.LeftThings.CODEC);
+        player("eaten", SaveFormats.EATEN, dev.primordia.neoforge.voyage.Galleys.EATEN);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);
         player("elements", SaveFormats.ELEMENTS, dev.primordia.neoforge.dwell.ElementsData.CODEC);
         player("battle_trip", SaveFormats.BATTLE_TRIP, dev.primordia.neoforge.civ.field.FieldTrip.CODEC);

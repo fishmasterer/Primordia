@@ -241,6 +241,7 @@ public final class Planets {
 
     static void second(ServerPlayer p) {
         Optional<Map.Entry<String, Planet>> here = Deep.is(p.level()) ? Optional.of(Map.entry(Deep.ID, Deep.around(p))) : entryAt(p.level());
+        Galleys.second(p);
         double before = meter(p);
         if (here.isEmpty() || p.isCreative() || p.isSpectator()) {
             if (meters.get().remove(p.getUUID()) != null) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure(0, ""));
@@ -252,7 +253,7 @@ public final class Planets {
         boolean deep = Deep.is(p.level());
         double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p) ? PlanetRules.Shelter.FULL
                         : !deep && (before > 0 || cover < 1) && enclosed(p) ? PlanetRules.Shelter.ENCLOSED : PlanetRules.Shelter.NONE,
-                deep ? PlanetRules.DEEP_PACE : Climates.stageAt(p.serverLevel()).exposure * dev.primordia.neoforge.worldgen.PlanetWeathers.hazardPace(p));
+                Galleys.pace(p, planet) * (deep ? PlanetRules.DEEP_PACE : Climates.stageAt(p.serverLevel()).exposure * dev.primordia.neoforge.worldgen.PlanetWeathers.hazardPace(p)));
         meters.get().put(p.getUUID(), after);
         String worst = "";
         double low = 2;

@@ -148,6 +148,27 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * Server → client: what the Galley's cooking screen shows ({@link Galleys}): the meal eaten, what the hold has of each need in the order of
+     * {@code Meal.values()}, the world outside and what gets to the player there. {@code Open}: with where the stove is, for a screen that opens.
+     */
+    public record Kitchen(CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<Kitchen> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_kitchen"));
+        public static final StreamCodec<ByteBuf, Kitchen> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, Kitchen::tag, Kitchen::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: cook this meal at the stove and eat it. */
+    public record CookMeal(String meal) implements CustomPacketPayload {
+        public static final Type<CookMeal> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "cook_meal"));
+        public static final StreamCodec<ByteBuf, CookMeal> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(16), CookMeal::meal, CookMeal::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): add, give, home or list, whom to list (a job's id, or {@link Berths#ANYONE}) and the page of them. */
     public record MateAct(String act, java.util.UUID who, String list, int page) implements CustomPacketPayload {
         public static final Type<MateAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "shipmate_act"));

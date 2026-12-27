@@ -155,21 +155,28 @@ public final class Battle {
 
     /** So many new ones for a group, not in their places yet. */
     private List<Fighter> create(Group g, Troop troop, int count, Body body, boolean captain) {
-        var knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
         List<Fighter> made = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            boolean led = captain && i == 0;
-            Fighter f = new Fighter(nextFighter++, g.army, troop.role(), troop.tier(), SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
-                    body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
-            f.group = g;
-            f.knows = knows;
-            f.captain = led;
-            f.nerve = f.heart = fear.start(f);
-            g.all.add(f);
-            g.army.fighters.add(f);
-            made.add(f);
-        }
+        for (int i = 0; i < count; i++) made.add(one(g, troop, troop.tier(), body, captain && i == 0));
         return made;
+    }
+
+    private Fighter one(Group g, Troop troop, int tier, Body body, boolean led) {
+        Fighter f = new Fighter(nextFighter++, g.army, troop.role(), tier, SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
+                body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
+        f.group = g;
+        f.knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
+        f.captain = led;
+        f.nerve = f.heart = fear.start(f);
+        g.all.add(f);
+        g.army.fighters.add(f);
+        return f;
+    }
+
+    /** Somebody with a name fights in a group as one of its captains, with the arms of a troop of their own tier and their own body. Before {@link #hearten} and {@link #deploy}. */
+    public Fighter hero(Group g, Troop troop, int tier, Body body) {
+        Fighter f = one(g, troop, tier, body, true);
+        g.standing.add(f);
+        return f;
     }
 
     /** The one who leads a side: a rival leader, or a player. */

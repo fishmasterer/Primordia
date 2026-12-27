@@ -159,6 +159,8 @@ final class TestMenu {
         }
         return new Tab("Bosses and raids", List.of(
                 new Section("Bosses", bosses),
+                new Section("Places below", EarlyTests.FINDS.stream().map(f -> go(title(f.replace('_', ' ')), "test find " + f,
+                        dev.primordia.core.home.HomeFinds.Kind.of(f).filter(k -> k.layer == dev.primordia.core.home.HomeFinds.Layer.SEA).isPresent() ? "Be over deep water" : "In the rock under you")).toList()),
                 new Section("Raids on you", List.of(go("Nest raid", "test raid nest", "Wild creatures come for your Nest's food"), go("Tribe raid", "test raid tribe", "A rival tribe comes to your village"),
                         go("Prowlers", "test raid prowlers", "Three wild creatures are after your Totem's food"), go("Town raid", "test raid town", "A rival city comes by night"),
                         go("Colony raid", "space climate threat raid", "Stand by your colony"), go("Colony blight", "space climate threat blight", "Stand by your colony"))),

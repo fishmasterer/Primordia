@@ -57,6 +57,11 @@ public final class SaveFormats {
             .step(2, SaveFormats::journalChronicle)
             .build();
 
+    /** Player attachment {@code primordia:eaten}: the meal a player ate in a ship's Galley. */
+    public static final Migrations<Dynamic<?>> EATEN = Versioned.dynamic("eaten")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:left_things}: what waits in the Nest for a player the ship took. */
     public static final Migrations<Dynamic<?>> LEFT_THINGS = Versioned.dynamic("left_things")
             .step(0, Versioned.introduced())
@@ -197,6 +202,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_early_peoples} (EarlyPeoples.Data): whether this world's early peoples were placed, and its early cities. */
     public static final Migrations<CompoundTag> EARLY_PEOPLES = Versioned.nbt("early_peoples")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
+    public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
             .step(0, Versioned.introduced())
             .build();
 

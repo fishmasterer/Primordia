@@ -1898,6 +1898,13 @@ public final class ShipyardTests {
                 }
                 return true;
             };
+            // The cooking screen: every dish in sight, from a place somebody could stand.
+            for (Rooms.Spot stove : shell.all(Rooms.Piece.STOVE)) {
+                var larder = dev.primordia.core.voyage.ship.MealShots.beside(stove, shell.all(Rooms.Piece.LARDER));
+                var look = dev.primordia.core.voyage.ship.MealShots.look(floor, stove, larder.orElse(null), 5, sight);
+                check("the stove of a " + h + " is seen with every dish" + (larder.isPresent() ? ", beside its Larder: " : ": ") + look, look.isPresent() && look.get().dishes().size() == 5
+                        && look.get().dishes().stream().allMatch(d -> sight.clear(look.get().eye(), new double[]{d[0], stove.y() + 1.15, d[2]})));
+            }
             int many = CrewWork.most(l.shipClass());
             var group = dev.primordia.core.voyage.ship.CrewShots.gather(floor, shell.all(Rooms.Piece.TABLE)).flatMap(m -> dev.primordia.core.voyage.ship.CrewShots.group(floor, m, many, null, dev.primordia.core.voyage.ship.CrewShots.side(4 / 3.0), sight));
             check("the whole crew of a " + h + " is in one picture: " + group.map(g -> g.stands().size()) + " of " + many, group.isPresent() && group.get().stands().size() == many);

@@ -92,6 +92,7 @@ Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, grou
 
 A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
+Each rival city has two or three free tribes that belong to it, feed it and go with it (`docs/villages.md`, `neoforge/tribe/Villages`, world data `primordia_villages`). For free tribes that belong to nobody ask `Villages.onTheirOwn`.
 
 Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; no water or cave tribe or city
 is made yet, but anything that puts or moves a people by dry land asks `dwelling().buildable()` first, and every copy of their records keeps it.

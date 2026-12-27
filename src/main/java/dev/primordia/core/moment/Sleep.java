@@ -36,17 +36,24 @@ public final class Sleep {
     /** How far under the middle of the picture the Nest lies, in degrees, so the valley and its sky have the rest. */
     private static final double UNDER = 13.5;
 
-    /** The one place the outside view stands, or null if there is none and the scene stays in the player's own eyes. */
-    public static double[] spot(Place p, Spots.Ground g) {
-        return Spots.pick(p, g, SIDE, BEHIND, UP, 1.5, p.at(0, 1.4, 0), p.at(0, 2.8, 0), p.at(-1.4, 1.2, 0), p.at(1.4, 1.2, 0));
+    /** The one place the outside view stands, or null if there is none and the scene stays in the player's own eyes. {@code hand}: see {@link SleepStage}. */
+    static double[] spot(Place p, Spots.Ground g, int hand) {
+        return Spots.pick(p, g, SIDE * hand, BEHIND, UP, 1.5, p.at(0, 1.4, 0), p.at(0, 2.8, 0), p.at(-1.4, 1.2, 0), p.at(1.4, 1.2, 0));
+    }
+
+    /** Which way it looks from its spot: at the Nest, and a little past it. */
+    static double[] looks(Place p, double[] spot, int hand) {
+        double fx = p.x() - spot[0], fz = p.z() - spot[2], far = Math.max(0.1, Math.hypot(fx, fz)), side = 0.84 * hand;
+        return new double[]{(fx * 6.49 - fz * side) / far, 0, (fz * 6.49 + fx * side) / far};
     }
 
     /**
-     * @param spot what {@link #spot} found
+     * @param stage what {@link SleepStage#find} found
      * @param eye  where the player's own eyes are
      * @param yaw  where the player looked when it began, in the game's degrees
      */
-    public static View view(double t, Place p, double[] spot, double[] eye, double yaw, double pitch) {
+    public static View view(double t, Place p, SleepStage stage, double[] eye, double yaw, double pitch) {
+        double[] spot = stage.spot();
         double dark = Math.max(soft(BESIDE - 0.4, BESIDE, t) * (1 - soft(BESIDE, BESIDE + 0.6, t)), soft(INSIDE - 0.5, INSIDE, t) * (1 - soft(INSIDE, INSIDE + 0.9, t)));
         double ahead = Math.toDegrees(Math.atan2(-p.way(0, 0, 1)[0], p.way(0, 0, 1)[2]));
         if (t < INSIDE && (t < BESIDE || spot == null)) {
@@ -58,10 +65,8 @@ public final class Sleep {
                     false, false, 0, soft(0, 1.5, t), spot == null ? soft(INSIDE - 0.5, INSIDE, t) : dark, 0);
         }
         if (t < INSIDE) {
-            double fx = p.x() - spot[0], fz = p.z() - spot[2], far = Math.max(0.1, Math.hypot(fx, fz));
-            fx /= far;
-            fz /= far;
-            double[] to = {fx * 6.49 - fz * 0.84, 0, fz * 6.49 + fx * 0.84};
+            double far = Math.max(0.1, Math.hypot(p.x() - spot[0], p.z() - spot[2]));
+            double[] to = looks(p, spot, stage.hand());
             double down = Math.toDegrees(Math.atan2(spot[1] - p.y() - 0.9, far)) - UNDER;
             View v = View.toward(spot, to, 62).outside().faded(dark, 0);
             return new View(v.x(), v.y(), v.z(), v.yaw(), down, 0, v.fov(), 0, false, true, 0.35 * step(t), 1, dark, 0);
@@ -127,19 +132,18 @@ public final class Sleep {
     }
 
     /**
-     * @param side  how far to the right of the Nest it is, and {@code ahead} of it
+     * @param along how far it is past where it stops, in blocks; less than 0 while it comes
      * @param bows  how far its head is bent to the shell, 0 to 1
      * @param walks how fast it goes, 0 to 1
      */
-    public record Giant(double side, double ahead, double bows, double walks) {}
+    public record Giant(double along, double bows, double walks) {}
 
-    /** The giant, or null while it isn't there. It comes from the left behind the shell, stops at it, and goes on. */
+    /** The giant, or null while it isn't there. It comes, stops by the shell, and goes on; {@link SleepStage} says over what ground. */
     public static Giant giant(double t) {
         if (t < WINTER + 0.2 || t > INSIDE) return null;
         double comes = soft(WINTER - 1.5, 21, t), goes = soft(22.6, INSIDE + 2.5, t);
-        double side = mix(-24, -8.6, comes) + 24 * goes;
         double pace = 1 - soft(19.8, 21, t) + soft(22.6, 23.6, t);
-        return new Giant(side, 5.4 + 3 * goes, soft(20.9, 21.7, t) * (1 - soft(22.3, 23.1, t)), pace);
+        return new Giant(-15.4 * (1 - comes) + 24.2 * goes, soft(20.9, 21.7, t) * (1 - soft(22.3, 23.1, t)), pace);
     }
 
     // ---- inside ------------------------------------------------------------------------------------------------------------

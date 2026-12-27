@@ -260,4 +260,11 @@ public final class NestYard {
         for (String k : t.getAllKeys()) m.put(k, t.getInt(k));
         return m;
     }
+
+    /** For game tests: as if the Nest had seen this many nights guarded, eggs hatched and leads followed. */
+    public void forTestsDid(int nights, int eggs, int leads) {
+        guardNights = nights;
+        hatched = eggs;
+        leadsFollowed = leads;
+    }
 }
