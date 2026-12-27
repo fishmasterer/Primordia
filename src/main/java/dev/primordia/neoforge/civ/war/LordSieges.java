@@ -1,0 +1,353 @@
+package dev.primordia.neoforge.civ.war;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.rival.Garrisons;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.roam.RoamRules;
+import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.civ.roam.Roamer.Goal;
+import dev.primordia.core.civ.roam.Roamer.Purpose;
+import dev.primordia.core.civ.war.BlockadeRules;
+import dev.primordia.core.civ.war.CampWork;
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.HeldRules;
+import dev.primordia.core.civ.war.LordSiegeRules;
+import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.UnseenFight;
+import dev.primordia.core.civ.war.WoundTuning;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.civ.rival.FreeCities;
+import dev.primordia.neoforge.civ.rival.RivalActs;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.save.SaveBackups;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.ChatFormatting;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.RandomSource;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Rival lords who besiege an enemy city (docs/sieges.md, "Lords who besiege", rules in {@link LordSiegeRules}). A camp is a few numbers:
+ * what it builds, how far it is and what its catapults did to the walls. It stands for as long as a lord of its side does before the
+ * city, and nobody has to be near. A city a player's town holds is never besieged, and neither is one that a player besieges.
+ */
+public final class LordSieges {
+    private LordSieges() {}
+
+    /**
+     * @param city  the city that is besieged, and {@code by} the city of the lord who began it
+     * @param plan  what the camp builds, one after another
+     * @param built how much stands: 0 for nothing yet, 1 for the camp, and one more for each engine of the plan
+     * @param work  ticks of work on the next
+     * @param stood ticks since it began, in which somebody was on
+     * @param walls the share of the walls its catapults have broken, 1 when they are open
+     */
+    public record Camp(UUID city, UUID by, List<CampWork> plan, int built, int work, int stood, double walls) {
+        public Camp {
+            plan = List.copyOf(plan);
+        }
+
+        /** The engines that stand. */
+        List<CampWork> engines() {
+            return plan.subList(0, Math.max(0, Math.min(plan.size(), built - 1)));
+        }
+
+        int count(CampWork kind) {
+            return (int) engines().stream().filter(kind::equals).count();
+        }
+
+        /** Ticks what it works on takes in all; 0 once everything stands. */
+        int takes() {
+            return built == 0 ? LordSiegeRules.camp() : built > plan.size() ? 0 : LordSiegeRules.takes(plan.get(built - 1));
+        }
+
+        /** After so many ticks more. */
+        Camp later(int ticks) {
+            int all = takes();
+            boolean done = all > 0 && work + ticks >= all;
+            return new Camp(city, by, plan, done ? built + 1 : built, done || all == 0 ? 0 : work + ticks, stood + ticks, walls);
+        }
+
+        Camp withWalls(double lost) {
+            return new Camp(city, by, plan, built, work, stood, lost);
+        }
+    }
+
+    public static final class Data extends WorldStore<List<Camp>> {
+        public static final String NAME = "primordia_lord_sieges";
+        private static final Codec<Camp> CAMP = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("City").forGetter(Camp::city),
+                WorldCodecs.UUID.fieldOf("By").forGetter(Camp::by),
+                WorldCodecs.list(WorldCodecs.byId(CampWork::of, w -> w.id, "camp work")).fieldOf("Plan").forGetter(Camp::plan),
+                WorldCodecs.field(Codec.INT, "Built", 0).forGetter(Camp::built),
+                WorldCodecs.field(Codec.INT, "Work", 0).forGetter(Camp::work),
+                WorldCodecs.field(Codec.INT, "Stood", 0).forGetter(Camp::stood),
+                WorldCodecs.field(Codec.DOUBLE, "Walls", 0.0).forGetter(Camp::walls)
+        ).apply(i, Camp::new));
+        static final Codec<List<Camp>> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(CAMP, () -> SaveBackups.unreadable(NAME)), "Camps", List.<Camp>of()).forGetter(l -> l)
+        ).apply(i, List::copyOf));
+        public static final Kind<List<Camp>, Data> KIND = WorldStore.kind(NAME, SaveFormats.LORD_SIEGES, CODEC, List::of, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(List<Camp> l) {
+            super(KIND, l);
+        }
+
+        static Data get(MinecraftServer server) {
+            return KIND.get(server);
+        }
+    }
+
+    // ---- asking -----------------------------------------------------------------------------------------------------
+
+    public static List<Camp> all(MinecraftServer server) {
+        return Data.get(server).get();
+    }
+
+    /** The camp of rival lords before a city. */
+    public static Optional<Camp> on(MinecraftServer server, UUID city) {
+        for (Camp c : all(server)) if (c.city().equals(city)) return Optional.of(c);
+        return Optional.empty();
+    }
+
+    /**
+     * Whether a lord of {@code home} may besiege a city their side is at war with: not one that acts for a player, nor its side's last,
+     * nor one that somebody else besieges, and only while their own side holds few enough ({@link LordSiegeRules#most}).
+     */
+    static boolean may(MinecraftServer server, RivalCity home, RivalCity c) {
+        if (!Roamers.stands(server, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())) return false;
+        if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
+        int cities = (int) RivalCityData.get(server).all().stream().filter(x -> x.placed() && x.dim().equals(c.dim())).count();
+        return Roamers.realm(server, c.id()).size() > 1 && Roamers.realm(server, home.id()).size() < LordSiegeRules.most(cities);
+    }
+
+    /** Everybody who defends a city: its troops at home who can fight, and its militia, who count for half. */
+    private static double inside(MinecraftServer server, RivalCity c) {
+        List<Squad> home = CityTroops.defenders(server, c, Integer.MAX_VALUE);
+        return home.stream().mapToDouble(s -> s.rank().strength()).sum() + 0.5 * GuardRules.militia(home.size());
+    }
+
+    /** What stands against whoever besieges a city: those inside behind their walls, and lords of its side who are near. */
+    static double against(Roamers.Work w, RivalCity c) {
+        return LordSiegeRules.against(inside(w.server, c), wall(w.server, c), 1, near(w, c).stream().mapToDouble(o -> Roamers.strength(w.server, o)).sum());
+    }
+
+    private static List<Roamer> near(Roamers.Work w, RivalCity c) {
+        List<UUID> realm = Roamers.realm(w.server, c.id());
+        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.dim().equals(c.dim()) && realm.contains(o.city()) && o.from(c.x(), c.z()) <= RivalCityLayout.footprint(c.size()) + RoamRules.DEFENDS).toList();
+    }
+
+    private static int wall(MinecraftServer server, RivalCity c) {
+        return switch (RivalCityWorld.wall(server, c)) {
+            case NONE -> 0;
+            case PALISADE -> 1;
+            case STONE -> 2;
+        };
+    }
+
+    /** The lords who stand before a city and besiege it, for the side of {@code by}. */
+    private static List<Roamer> besiegers(Roamers.Work w, RivalCity c, UUID by) {
+        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.purpose().same(Goal.BESIEGE, c.id()) && o.dim().equals(c.dim()) && Roamers.at(o, c)
+                && RealmWars.side(w.server, o.city()).equals(RealmWars.side(w.server, by))).toList();
+    }
+
+    // ---- each step --------------------------------------------------------------------------------------------------
+
+    /** Every camp goes on for {@link PartyRules#STEP} ticks; {@code look} if the lords also think again. */
+    static void step(Roamers.Work w, boolean look) {
+        MinecraftServer server = w.server;
+        List<Camp> camps = new ArrayList<>(all(server));
+        for (Roamer r : w.out.values()) {
+            if (!r.lord() || r.inside(w.now) || r.purpose().goal() != Goal.BESIEGE || camps.stream().anyMatch(c -> c.city().equals(r.purpose().target()))) continue;
+            RivalCity c = w.city(r.purpose().target()).orElse(null), home = w.city(r.city()).orElse(null);
+            if (c == null || home == null || !Roamers.at(r, c) || !may(server, home, c)) continue;
+            camps.add(new Camp(c.id(), home.id(), LordSiegeRules.plan(server.overworld().getRandom().nextDouble()), 0, 0, 0, 0));
+            tell(server, List.of(c.id(), home.id()), "civ.lord_siege.begun", ChatFormatting.RED, Roamers.who(server, r), c.name());
+        }
+        for (Camp camp : List.copyOf(camps)) {
+            camps.remove(camp);
+            Camp next = step(w, camp, look);
+            if (next != null) camps.add(next);
+        }
+        Data.get(server).update(l -> l.equals(camps) ? l : List.copyOf(camps));
+    }
+
+    /** One camp; null once it is gone. */
+    @javax.annotation.Nullable
+    private static Camp step(Roamers.Work w, Camp was, boolean look) {
+        MinecraftServer server = w.server;
+        RivalCity c = w.city(was.city()).orElse(null), by = w.city(was.by()).orElse(null);
+        if (c == null || by == null || !may(server, by, c)) return null;
+        List<Roamer> lords = besiegers(w, c, by.id());
+        if (lords.isEmpty()) {
+            tell(server, List.of(c.id(), by.id()), "civ.lord_siege.lifted", ChatFormatting.GRAY, c.name());
+            return null;
+        }
+        Camp camp = was.later(PartyRules.STEP);
+        for (int i = camp.count(CampWork.CATAPULT) * BlockadeRules.stones(was.stood(), camp.stood()); i > 0; i--)
+            camp = camp.withWalls(BlockadeRules.struckWalls(camp.walls(), wall(server, c) == 2));
+        if (!look) return camp;
+        RandomSource luck = server.overworld().getRandom();
+        double own = lords.stream().mapToDouble(o -> Roamers.strength(server, o)).sum(), inside = inside(server, c);
+        List<Squad> home = CityTroops.defenders(server, c, Integer.MAX_VALUE);
+        int many = lords.stream().mapToInt(o -> Roamers.number(server, o)).sum();
+        if (BlockadeRules.sally(home.size(), inside, own, false)) {
+            UnseenFight fight = UnseenFight.of(inside, own, home.size(), many, luck.nextDouble());
+            fell(w, c, by, home, fight.own());
+            lose(w, c, lords, fight.foes(), fight.won());
+            if (!fight.won()) return camp;
+            tell(server, List.of(c.id(), by.id()), "civ.lord_siege.sally", ChatFormatting.GREEN, c.name());
+            return null;
+        }
+        int rams = camp.count(CampWork.RAM), towers = camp.count(CampWork.TOWER), wall = wall(server, c);
+        double advantage = LordSiegeRules.advantage(wall, camp.walls() >= 1 || wall == 0, rams, towers, camp.count(CampWork.CATAPULT));
+        double odds = LordSiegeRules.odds(own, inside, advantage, camp.stood() / 24000.0, rams > 0, towers > 0);
+        if (luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size(), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
+        int defend = home.size() + GuardRules.militia(home.size());
+        LordSiegeRules.Assault a = LordSiegeRules.assault(many, own / Math.max(1, many), defend, inside / Math.max(1, defend), advantage, new java.util.Random(luck.nextLong()));
+        // The militia go home when it is over: only the city's troops are lost, by their share of those who fell.
+        fell(w, c, by, home, a.taken() ? home.size() : (int) Math.round((double) a.defenders() * home.size() / Math.max(1, defend)));
+        lose(w, c, lords, a.attackers(), false);
+        if (a.taken()) {
+            take(w, c, by, lords.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).toList());
+            return null;
+        }
+        tell(server, List.of(c.id(), by.id()), "civ.lord_siege.held", ChatFormatting.GRAY, c.name(), a.attackers());
+        return camp;
+    }
+
+    /** So many of a city's troops fall, chosen by chance: some of them dead, the others hurt. */
+    private static void fell(Roamers.Work w, RivalCity c, RivalCity by, List<Squad> home, int n) {
+        List<Squad> left = new ArrayList<>(home);
+        java.util.Collections.shuffle(left, new java.util.Random(w.server.overworld().getRandom().nextLong()));
+        for (Squad s : left.subList(0, Math.min(n, left.size())))
+            CityTroops.fell(w.server, c.id(), s.id(), w.server.overworld().getRandom().nextDouble() < WoundTuning.now().diesAtHome(s.rank().tier(), false), w.day + 1);
+        RealmWars.count(w.server, c.id(), by.id(), Math.min(n, left.size()), 0, 0);
+    }
+
+    /** So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one with a handful left is off the roads. */
+    private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run) {
+        int all = lords.stream().mapToInt(o -> o.roster().size()).sum(), left = n;
+        for (Roamer o : lords) {
+            int gone = Math.min(left, (int) Math.ceil((double) n * o.roster().size() / Math.max(1, all)));
+            left -= gone;
+            Roster now = Roamers.fewer(o.roster(), gone);
+            RealmWars.count(w.server, o.city(), c.id(), o.roster().size() - now.size(), 0, 0);
+            if (now.size() < RoamRules.BROKEN) {
+                w.out.remove(o.id());
+                w.rested.put(o.city(), w.day);
+            } else {
+                RivalCity home = w.city(o.city()).orElse(null);
+                w.out.put(o.id(), run && home != null ? o.with(now).with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)) : o.with(now));
+            }
+        }
+    }
+
+    // ---- the city is theirs -----------------------------------------------------------------------------------------
+
+    /** The city falls: whoever was in its garrison is gone, its side has lost it, the lords take what they will and leave troops there. */
+    private static void take(Roamers.Work w, RivalCity c, RivalCity by, List<Roamer> lords) {
+        MinecraftServer server = w.server;
+        RivalCityData data = RivalCityData.get(server);
+        RealmWars.count(server, c.id(), by.id(), 0, 1, 0);
+        HeldRules.Spoils how = LordSiegeRules.spoils(c.species().equals(by.species()), 0, server.overworld().getRandom().nextDouble());
+        for (Resource r : Resource.values()) {
+            long n = RivalCities.takeStock(server, c.id(), r, how.of(c.amount(r)));
+            if (n > 0) RivalCities.payStock(server, by.id(), r, n);
+        }
+        // The lord of a city that is lost has no home any more.
+        w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()));
+        w.rested.put(c.id(), w.day);
+        RivalCity now = data.get(c.id()).orElseThrow();
+        if (how.levels > 0) now = now.grown(Math.max(1, now.level() - how.levels), now.citizens(), now.buildings(), now.stock());
+        now = now.withGarrison(Garrisons.of(now, Roster.NONE, w.day)).beaten(w.day);
+        data.put(now);
+        for (Roamer o : lords) w.out.put(o.id(), leave(server, o, c.id(), o.roster().size()).with(new Purpose(Goal.HOME, by.id(), by.x() + 0.5, by.z() + 0.5, w.now)));
+        Set<UUID> heard = new HashSet<>(List.of(c.id(), by.id()));
+        UUID was = RealmWars.side(server, by.id());
+        RivalActs.takenByLords(server, by, now);
+        RealmWars.renamed(server, was, RealmWars.side(server, by.id()));
+        String side = RealmWars.name(server, RealmWars.side(server, by.id()));
+        tell(server, heard, "civ.lord_siege.taken." + how.key(), ChatFormatting.RED, side, c.name());
+    }
+
+    /** A lord leaves troops in a city of their side's ({@link LordSiegeRules#leaves}), the least trained of theirs. They serve that city from then on. */
+    static Roamer leave(MinecraftServer server, Roamer r, UUID city, int full) {
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = data.get(city).orElse(null);
+        int n = c == null ? 0 : LordSiegeRules.leaves(c.roster().size(), c.guardsAtMost(), r.roster().size(), full);
+        if (n <= 0) return r;
+        Roster left = Roamers.fewer(r.roster(), n);
+        List<Squad> stay = new ArrayList<>();
+        for (Squad s : r.roster().stacks()) {
+            int gone = s.size() - left.stack(s.id()).map(Squad::size).orElse(0);
+            // Its garrison is of its own people: those who stay settle there.
+            if (gone > 0) stay.add(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), s.rank(), Optional.empty(), gone, c.species(), RivalCityWorld.claimant(c.id()))));
+        }
+        data.put(c.withGarrison(Garrisons.with(c, stay)));
+        return r.with(left);
+    }
+
+    /** News for the towns that have met any of these cities, once each. */
+    private static void tell(MinecraftServer server, java.util.Collection<UUID> cities, String key, ChatFormatting colour, Object... args) {
+        Set<UUID> heard = new HashSet<>();
+        for (UUID city : cities)
+            for (var t : RivalActs.townsKnowing(server, city)) if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text(key, args).withStyle(colour));
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------------
+
+    /**
+     * The Test menu: a strong lord of the side at war with the nearest city's stands before it with a new camp, or that camp's engines stand
+     * at once and the lord has been there for two days. Empty where that can't be.
+     */
+    public static Optional<String> forTestsNear(net.minecraft.server.level.ServerPlayer p, boolean storm) {
+        MinecraftServer server = p.server;
+        RivalCity[] two = RealmWars.forTestsNear(p, true).orElse(null);
+        if (two == null) return Optional.empty();
+        RivalCity c = two[0], by = two[1];
+        Camp now = on(server, c.id()).orElse(null);
+        if (storm) {
+            if (now == null) return Optional.empty();
+            forTestsCamp(server, new Camp(now.city(), now.by(), now.plan(), now.plan().size() + 1, 0, 48000, 1));
+            return Optional.of("All the engines before " + c.name() + " stand. The assault comes within a minute or two");
+        }
+        if (!may(server, by, c)) return Optional.empty();
+        Roamer r = Roamers.forTestsLord(server, by.id(), p.getX() + p.getLookAngle().x * 10, p.getZ() + p.getLookAngle().z * 10);
+        int many = Math.max(RoamRules.FULL, (int) Math.ceil(5 * inside(server, c)));
+        Squad all = RivalArmies.trooped(server, by, Squad.trained(UUID.randomUUID(), Squad.Rank.GUARD, Optional.empty(), many, by.species(), RivalCityWorld.claimant(by.id())));
+        Roamers.forTestsPut(server, r.with(new Roster(List.of(all))).with(new Purpose(Goal.BESIEGE, c.id(), r.x(), r.z(), 0)));
+        return Optional.of(Roamers.who(server, r).getString() + " goes to besiege " + c.name() + " with " + many + " troops");
+    }
+
+    /** A camp stands before a city now, with this much built. */
+    public static void forTestsCamp(MinecraftServer server, Camp camp) {
+        Data.get(server).update(l -> java.util.stream.Stream.concat(l.stream().filter(c -> !c.city().equals(camp.city())), java.util.stream.Stream.of(camp)).toList());
+    }
+
+    public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
+        Data.get(server).update(l -> l.stream().filter(c -> !cities.contains(c.city()) && !cities.contains(c.by())).toList());
+    }
+
+    public static boolean forTestsReadsBack(MinecraftServer server) {
+        List<Camp> l = all(server);
+        return Data.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, l).result().flatMap(t -> Data.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, t).result()).filter(l::equals).isPresent();
+    }
+}
