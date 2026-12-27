@@ -373,6 +373,8 @@ public final class CreatureLook {
     /** Whether it wears a body from another planet: their eye places lie a little under a painted face. */
     private final boolean alien;
     private final boolean lidless;
+    /** Whether it wears an apex's sculpted body. */
+    private final boolean apex;
 
     private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow) {
         this.genome = genome;
@@ -384,6 +386,7 @@ public final class CreatureLook {
         this.headRaisePx = headRaisePx;
         this.anyGlow = anyGlow;
         String body = dev.primordia.core.part.HomeBodies.body(genome);
+        this.apex = ApexLook.of(genome) != null;
         this.lidless = body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
     }
@@ -1371,6 +1374,7 @@ public final class CreatureLook {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def != null && def.slot().is(PartSlot.LEG) && arts.containsKey(p.partId())) drawn.add(i);
         }
+        int nth = 0;
         for (CreatureRig.LegPose leg : pose.legs()) {
             int idx = leg.leg().index();
             PartPlacement lp = idx < legParts.size() ? legParts.get(idx) : null;
@@ -1378,8 +1382,12 @@ public final class CreatureLook {
             PartArt art = id == null ? null : arts.get(id);
             PartDefinition def = id == null ? null : parts.get(id).orElse(null);
             int[] at = art == null || def == null ? null : sheetOrWarn(this, id);
+            int first = out.size();
             if (at == null) BodyMesher.plainLeg(out, leg, spine);
             else LocomotionLook.leg(out, art, at, leg, spine, lp.scale(), lp.shape().width());
+            // An apex's feet are so big that they stand in one another: each leg is a hair bigger than the last, they don't flicker through one another.
+            if (apex) for (int b = first; b < out.size(); b++) out.set(b, bigger(out.get(b), nth * LEG_HAIR));
+            nth++;
             int owner = lp == null ? -1 : legOwners.get(idx);
             own(owners, out, owner);
             if (lp == null) continue;
@@ -1743,7 +1751,7 @@ public final class CreatureLook {
         az = az.length() < 1e-6 ? new Vec3(0, 0, 1) : az.normalize();
         Vec3 ax = ay.cross(az).normalize();
         if (ax.dot(radial) < 0) ax = ax.scale(-1);
-        out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, c.size().x() * PX / 2 * thick, len / 2 + 0.5 * PX, c.size().z() * PX / 2 * thick,
+        out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, (c.size().x() / 2 + c.inflate()) * PX * thick, len / 2 + 0.5 * PX, (c.size().z() / 2 + c.inflate()) * PX * thick,
                 Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         if (plus == null) return;
         double topY = c.origin().y() + c.size().y(), nominal = Math.max(1, c.size().y());
@@ -1756,10 +1764,10 @@ public final class CreatureLook {
                 ey = turn(ey, r.rotation());
                 en = turn(en, r.rotation());
             }
-            double f = (topY - mc.y()) / nominal; // 0 at the joint above, 1 at the joint below
+            double f = (topY - mc.y()) / nominal, inf = r.inflate() * PX; // f: 0 at the joint above, 1 at the joint below
             Vec3 centre = top.add(bottom.sub(top).scale(f)).add(ax.scale(mc.x() * PX * thick)).add(az.scale(-mc.z() * PX * thick));
             out.add(OrientedBox.skinned(centre, limbDir(ex, ax, ay, az), limbDir(ey, ax, ay, az), limbDir(en, ax, ay, az),
-                    Math.max(r.size().x() * PX / 2 * thick, PLANE), Math.max(r.size().y() * PX / 2, PLANE), Math.max(r.size().z() * PX / 2 * thick, PLANE),
+                    Math.max(r.size().x() * PX / 2 * thick + inf, PLANE), Math.max(r.size().y() * PX / 2 + inf, PLANE), Math.max(r.size().z() * PX / 2 * thick + inf, PLANE),
                     Skin.box(at[0] + r.u(), at[1] + r.v(), r.px().x(), r.px().y(), r.px().z(), false)));
         }
     }
@@ -2002,6 +2010,13 @@ public final class CreatureLook {
                         Math.max(size.y() * PX / 2 * ky + inf, plane), Math.max(size.z() * PX / 2 * kz + inf, plane), skin));
             }
         }
+    }
+
+    /** How much bigger each leg of an apex is than the one before it, on every side, in blocks. */
+    private static final double LEG_HAIR = 0.09 * PX;
+
+    private static OrientedBox bigger(OrientedBox b, double by) {
+        return new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx() + by, b.hy() + by, b.hz() + by, b.paint(), b.skin());
     }
 
     /** How much a stretch {@code k} lengthens the model-space unit direction {@code d}. */
