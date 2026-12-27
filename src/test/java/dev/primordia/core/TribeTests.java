@@ -788,6 +788,8 @@ public final class TribeTests {
         long day = 24_000;
         check("marks of skill come with practice", dev.primordia.core.tribe.KinTalent.marks(0) == 0 && dev.primordia.core.tribe.KinTalent.marks(day) == 1
                 && dev.primordia.core.tribe.KinTalent.marks(3 * day) == 2 && dev.primordia.core.tribe.KinTalent.marks(5 * day) == 3);
+        check("the page says how long until the next mark", dev.primordia.core.tribe.KinTalent.daysToMark(0, 0) == 1 && dev.primordia.core.tribe.KinTalent.daysToMark(day, 1) == 2
+                && dev.primordia.core.tribe.KinTalent.daysToMark(3 * day, 2) == 2 && dev.primordia.core.tribe.KinTalent.daysToMark(5 * day, 3) == 0);
         kinStories();
         kinFaces();
         check("a job nobody sewed clothes for is dressed plainly", dev.primordia.core.look.Dress.Job.of("musician") == dev.primordia.core.look.Dress.Job.PLAIN);
