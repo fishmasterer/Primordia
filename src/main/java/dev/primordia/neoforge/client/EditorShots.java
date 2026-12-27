@@ -11,6 +11,7 @@ import dev.primordia.core.part.PartCategories.Category;
 import dev.primordia.neoforge.client.editor.EditorScreen;
 import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Random;
@@ -74,6 +75,7 @@ final class EditorShots {
             case 20 -> { if (at == 0) { s.padInUse(false, java.util.List.of()); size(mc, 1440, 540, 2); } name = "21-top-half"; }
             case 21 -> { if (at == 0) { size(mc, 1708, 960, 3); s.mouseClicked(s.width / 2.0, 12, 0); s.mouseReleased(s.width / 2.0, 12, 0); } if (at == 2 && !s.padOnShelf()) s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); name = "22-bigger-window"; }
             default -> {
+                if (at == 0 && n == 22) typing(s);
                 if (at == 0 && n == 22) LogUtils.getLogger().info("EDITOR: clicking about at random");
                 poke(s, new Random(t));
                 if (n >= 32) {
@@ -108,6 +110,25 @@ final class EditorShots {
         mc.getWindow().setWindowed(w, h);
         mc.options.guiScale().set(scale);
         mc.resizeDisplay();
+    }
+
+    /** The name and a colour's code take letters after one click, and no shortcut fires meanwhile. */
+    private static void typing(EditorScreen s) {
+        click(s, 20, 12);
+        s.keyPressed(GLFW.GLFW_KEY_O, 0, 0);
+        s.charTyped('o', 0);
+        boolean name = s.getFocused() instanceof EditBox b && b.getValue().endsWith("o");
+        s.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        s.padMode(1);
+        click(s, 8 + 130, s.height - 84 + 4 + 19 + 50);
+        boolean code = s.getFocused() instanceof EditBox;
+        s.padMode(-1);
+        LogUtils.getLogger().info("EDITOR: the name {} typed, the colour code {} picked", name ? "can be" : "CANNOT be", code ? "can be" : "CANNOT be");
+    }
+
+    private static void click(EditorScreen s, double x, double y) {
+        s.mouseClicked(x, y, 0);
+        s.mouseReleased(x, y, 0);
     }
 
     /** Points at a tile of the shelf. */

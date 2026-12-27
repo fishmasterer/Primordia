@@ -24,8 +24,8 @@ import java.util.random.RandomGenerator;
  *   <li>Every repeat wobbles a little, as vanilla's voice pitch does, so calls never sound copied.</li>
  *   <li>A wild creature performs the display it wants to see, so you can copy it by ear as well as by eye.</li>
  * </ul>
- * Calls, roars, growls and idles are Primordia's own synthesised voices; hurt, death, bite and eat are vanilla sound
- * ids played with new pitch and volume. Mandibles and proboscis use Primordia's own
+ * The land mouths' voices and bites are Primordia's own synthesised sounds; eating, and the voices of tiny sea bodies and
+ * mouthless ones, are vanilla sound ids played with new pitch and volume. Mandibles and proboscis use Primordia's own
  * synthesised sounds. Nothing comes from other games.
  * The Minecraft side only looks the ids up and plays them; everything that decides what is heard lives here.
  */
@@ -61,8 +61,13 @@ public final class Voice {
 
     /** The sound set of one mouth family. Pitches are multipliers on top of the body's own pitch. */
     public record Timbre(String name, String idle, String call, String roar, String growl, String hurt, String death,
-                         float callPitch, float roarPitch, String bite, String eat) {
-        List<String> sounds() { return List.of(idle, call, roar, growl, hurt, death, bite, eat); }
+                         float callPitch, float roarPitch, String bite, String eat, String happy) {
+        /** A mouth with no happy sound of its own murmurs higher instead (see {@link #voice}). */
+        Timbre(String name, String idle, String call, String roar, String growl, String hurt, String death, float callPitch, float roarPitch, String bite, String eat) {
+            this(name, idle, call, roar, growl, hurt, death, callPitch, roarPitch, bite, eat, idle);
+        }
+
+        List<String> sounds() { return List.of(idle, call, roar, growl, hurt, death, bite, eat, happy); }
     }
 
     /** A creature's voice: its main timbre, an optional second one from another kind of mouth, and its pitch. */
@@ -76,30 +81,29 @@ public final class Voice {
     public static final float SECOND_VOLUME = 0.45f;
 
     // ---- timbres (one per mouth) -------------------------------------------------------------------------
-    // Idle, call, roar and growl are Primordia's own synthesised voices (tools/sounds/voices.py), made for each
-    // mouth; hurt, death, bite and eat are still vanilla sounds.
+    // Everything but eating is Primordia's own, made for each mouth (tools/sounds/calls.py, bites in strikes.py).
 
     public static final Timbre CRITTER = new Timbre("critter", "primordia:creature.critter.idle", "primordia:creature.critter.call",
-            "primordia:creature.critter.roar", "primordia:creature.critter.growl", "minecraft:entity.fox.hurt", "minecraft:entity.fox.death", 1.0f, 1.0f,
-            "minecraft:entity.fox.bite", "minecraft:entity.fox.eat");
+            "primordia:creature.critter.roar", "primordia:creature.critter.growl", "primordia:creature.critter.hurt", "primordia:creature.critter.death", 1.0f, 1.0f,
+            "primordia:creature.bite.nip", "minecraft:entity.fox.eat", "primordia:creature.critter.happy");
     public static final Timbre BIRD = new Timbre("bird", "primordia:creature.bird.idle", "primordia:creature.bird.call",
-            "primordia:creature.bird.roar", "primordia:creature.bird.growl", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.death", 1.0f, 1.0f,
-            "minecraft:block.bamboo.hit", "minecraft:entity.parrot.eat");
+            "primordia:creature.bird.roar", "primordia:creature.bird.growl", "primordia:creature.bird.hurt", "primordia:creature.bird.death", 1.0f, 1.0f,
+            "primordia:creature.bite.beak", "minecraft:entity.parrot.eat", "primordia:creature.bird.happy");
     public static final Timbre HUNTER = new Timbre("hunter", "primordia:creature.hunter.idle", "primordia:creature.hunter.call",
-            "primordia:creature.hunter.roar", "primordia:creature.hunter.growl", "minecraft:entity.wolf.hurt", "minecraft:entity.wolf.death", 1.0f, 1.0f,
-            "minecraft:entity.evoker_fangs.attack", "minecraft:entity.fox.eat");
+            "primordia:creature.hunter.roar", "primordia:creature.hunter.growl", "primordia:creature.hunter.hurt", "primordia:creature.hunter.death", 1.0f, 1.0f,
+            "primordia:creature.bite.fangs", "minecraft:entity.fox.eat", "primordia:creature.hunter.happy");
     public static final Timbre BRUTE = new Timbre("brute", "primordia:creature.brute.idle", "primordia:creature.brute.call",
-            "primordia:creature.brute.roar", "primordia:creature.brute.growl", "minecraft:entity.ravager.hurt", "minecraft:entity.ravager.death", 1.0f, 1.0f,
-            "minecraft:entity.ravager.attack", "minecraft:block.bone_block.break");
+            "primordia:creature.brute.roar", "primordia:creature.brute.growl", "primordia:creature.brute.hurt", "primordia:creature.brute.death", 1.0f, 1.0f,
+            "primordia:creature.bite.crusher", "minecraft:block.bone_block.break", "primordia:creature.brute.happy");
     public static final Timbre TUSKER = new Timbre("tusker", "primordia:creature.tusker.idle", "primordia:creature.tusker.call",
-            "primordia:creature.tusker.roar", "primordia:creature.tusker.growl", "minecraft:entity.hoglin.hurt", "minecraft:entity.hoglin.death", 1.0f, 1.0f,
-            "minecraft:entity.hoglin.attack", "minecraft:entity.generic.eat");
+            "primordia:creature.tusker.roar", "primordia:creature.tusker.growl", "primordia:creature.tusker.hurt", "primordia:creature.tusker.death", 1.0f, 1.0f,
+            "primordia:creature.bite.gore", "minecraft:entity.generic.eat", "primordia:creature.tusker.happy");
     public static final Timbre GRAZER = new Timbre("grazer", "primordia:creature.grazer.idle", "primordia:creature.grazer.call",
-            "primordia:creature.grazer.roar", "primordia:creature.grazer.growl", "minecraft:entity.camel.hurt", "minecraft:entity.camel.death", 1.0f, 1.0f,
-            "minecraft:entity.goat.ram_impact", "minecraft:entity.camel.eat");
+            "primordia:creature.grazer.roar", "primordia:creature.grazer.growl", "primordia:creature.grazer.hurt", "primordia:creature.grazer.death", 1.0f, 1.0f,
+            "primordia:creature.bite.chomp", "minecraft:entity.camel.eat", "primordia:creature.grazer.happy");
     public static final Timbre DRIFTER = new Timbre("drifter", "primordia:creature.drifter.idle", "primordia:creature.drifter.call",
-            "primordia:creature.drifter.roar", "primordia:creature.drifter.growl", "minecraft:entity.axolotl.hurt", "minecraft:entity.axolotl.death", 1.0f, 1.0f,
-            "minecraft:entity.axolotl.attack", "minecraft:entity.dolphin.eat");
+            "primordia:creature.drifter.roar", "primordia:creature.drifter.growl", "primordia:creature.drifter.hurt", "primordia:creature.drifter.death", 1.0f, 1.0f,
+            "primordia:creature.bite.slurp", "minecraft:entity.dolphin.eat", "primordia:creature.drifter.happy");
     /** No mouth at all: a dry chitter. */
     public static final Timbre CHITTER = new Timbre("chitter", "minecraft:entity.silverfish.ambient", "minecraft:entity.silverfish.ambient",
             "minecraft:entity.spider.ambient", "minecraft:entity.spider.ambient", "minecraft:entity.silverfish.hurt", "minecraft:entity.silverfish.death", 1.3f, 0.9f,
@@ -246,7 +250,7 @@ public final class Voice {
             case GROWL -> List.of(layer(t.growl(), 0.45f * vol, base * 0.85f, 0));
             // Rising, like a question.
             case CURIOUS -> List.of(layer(t.idle(), 0.7f * vol, base, 0), layer(t.idle(), 0.6f * vol, base * 1.3f, 5));
-            case HAPPY -> List.of(layer(t.idle(), 0.8f * vol, base * 1.3f, 0), layer(t.idle(), 0.6f * vol, base * 1.5f, 4));
+            case HAPPY -> !t.happy().equals(t.idle()) ? List.of(layer(t.happy(), 0.8f * vol, base, 0)) : List.of(layer(t.idle(), 0.8f * vol, base * 1.3f, 0), layer(t.idle(), 0.6f * vol, base * 1.5f, 4));
             case ANNOYED -> List.of(layer(t.growl(), 0.7f * vol, base * 0.8f, 0));
             case HURT -> List.of(layer(t.hurt(), vol, base, 0));
             case DEATH -> List.of(layer(t.death(), vol, base * 0.9f, 0));

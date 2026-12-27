@@ -75,30 +75,31 @@ EVENTS = {
     "SPINES": ("defence.spines", "Spines prick", [("enchant.thorns.hit", 1, 1, 1)], {"spread": True}),
 
     # ---- combat and moves ------------------------------------------------------------------------------
-    "HIT_HEAVY": ("combat.heavy_hit", "Heavy blow lands", [("entity.player.attack.strong", 1, 1, 1)], {"spread": True}),
-    "HIT_SWIPE": ("combat.swipe", "Claws swipe", [("entity.player.attack.sweep", 1, 1, 1)], {"spread": True}),
+    "HIT_HEAVY": ("combat.heavy_hit", "Heavy blow lands", [("primordia:combat/heavy1", 1, 1, 1), ("primordia:combat/heavy2", 1, 1, 1), ("primordia:combat/heavy3", 1, 1, 1)], {"spread": True}),
+    "HIT_SWIPE": ("combat.swipe", "Claws swipe", [("primordia:combat/claws1", 1, 1, 1), ("primordia:combat/claws2", 1, 1, 1), ("primordia:combat/claws3", 1, 1, 1)], {"spread": True}),
     "HIT_AMBUSH": ("combat.ambush", "Ambush strike", [("entity.player.attack.crit", 1, 1, 1)], {"spread": True}),
-    "HIT_GUARDED": ("combat.guarded", "Blow glances off armour", [("block.anvil.land", 1, 1, 1)], {"spread": True}),
-    "HIT_SOFT": ("combat.soft_hit", "Blow thuds", [("entity.player.attack.knockback", 1, 1, 1)], {"spread": True}),
+    "SWING": ("combat.swing", "Something swings", [("primordia:combat/swing1", 1, 1, 1), ("primordia:combat/swing2", 1, 1, 1), ("primordia:combat/swing3", 1, 1, 1)], {"spread": True}),
+    "HIT_GUARDED": ("combat.guarded", "Blow glances off armour", [("primordia:combat/glance1", 1, 1, 1), ("primordia:combat/glance2", 1, 1, 1), ("primordia:combat/glance3", 1, 1, 1)], {"spread": True}),
+    "HIT_SOFT": ("combat.soft_hit", "Blow thuds", [("primordia:combat/soft1", 1, 1, 1), ("primordia:combat/soft2", 1, 1, 1), ("primordia:combat/soft3", 1, 1, 1)], {"spread": True}),
     "HIT_OPEN": ("combat.open_hit", "Blow lands on an open side", [("entity.player.attack.crit", 1, 1, 1)], {"spread": True}),
-    "BONE_CRACK": ("combat.bone_crack", "Bone cracks", [("block.bone_block.break", 1, 1, 1)], {"spread": True}),
-    "CRUNCH": ("combat.crunch", "Jaws crunch", [("entity.zombie.attack_wooden_door", 1, 1, 1)], {"spread": True}),
-    "TAIL_SLAM": ("combat.tail_slam", "Tail slams", [("entity.player.attack.knockback", 1, 1, 1)], {"spread": True}),
+    "BONE_CRACK": ("combat.bone_crack", "Bone cracks", [("primordia:combat/bone1", 1, 1, 1), ("primordia:combat/bone2", 1, 1, 1), ("primordia:combat/bone3", 1, 1, 1)], {"spread": True}),
+    "CRUNCH": ("combat.crunch", "Jaws crunch", [("primordia:bite/crusher1", 1, 1, 1), ("primordia:bite/crusher2", 1, 1, 1), ("primordia:bite/crusher3", 1, 1, 1)], {"spread": True}),
+    "TAIL_SLAM": ("combat.tail_slam", "Tail slams", [("primordia:combat/tail1", 1, 1, 1), ("primordia:combat/tail2", 1, 1, 1), ("primordia:combat/tail3", 1, 1, 1)], {"spread": True}),
     "STOMP": ("combat.stomp", "Ground shakes", [("primordia:combat/stomp1", 1, 1, 1), ("primordia:combat/stomp2", 1, 1, 1)], {"spread": True}),
     "CHARGE_PAW": ("combat.charge_paw", "Creature paws the ground", [("entity.ravager.step", 1, 1, 1)], {"spread": True}),
-    "CHARGE_HIT": ("combat.charge_hit", "Charge hits", [("entity.ravager.attack", 1, 1, 1)], {"spread": True}),
+    "CHARGE_HIT": ("combat.charge_hit", "Charge hits", [("primordia:combat/crash1", 1, 1, 1), ("primordia:combat/crash2", 1, 1, 1), ("primordia:combat/crash3", 1, 1, 1)], {"spread": True}),
     "CHARGE_CRASH": ("combat.charge_crash", "Creature crashes", [("entity.zombie.attack_wooden_door", 1, 1, 1)], {}),
     "CLANG": ("combat.clang", "Something clangs", [("block.anvil.land", 1, 1, 1)], {}),
     "GLINT": ("combat.glint", "Creature is about to strike", [("block.amethyst_block.chime", 1.4, 1, 1)], {}),
     "GLINT_RED": ("combat.glint_red", "Creature is about to strike hard", [("block.respawn_anchor.deplete", 1.3, 1, 1)], {}),
-    "BRACE": ("combat.brace", "Blow braced", [("item.shield.block", 0.9, 1, 1)], {"spread": True}),
-    "BRACE_BREAK": ("combat.brace_break", "Brace breaks", [("item.shield.break", 0.9, 1, 1)], {}),
-    "PARRY": ("combat.parry", "Blow parried", [("item.trident.hit_ground", 1.5, 1, 1)], {}),
+    "BRACE": ("combat.brace", "Blow braced", [("primordia:combat/brace1", 1, 1, 1), ("primordia:combat/brace2", 1, 1, 1), ("primordia:combat/brace3", 1, 1, 1)], {"spread": True}),
+    "BRACE_BREAK": ("combat.brace_break", "Brace breaks", [("primordia:combat/brace_break1", 1, 1, 1), ("primordia:combat/brace_break2", 1, 1, 1), ("primordia:combat/brace_break3", 1, 1, 1)], {"spread": True}),
+    "PARRY": ("combat.parry", "Blow parried", [("primordia:combat/parry1", 1, 1, 1), ("primordia:combat/parry2", 1, 1, 1), ("primordia:combat/parry3", 1, 1, 1)], {"spread": True}),
     "WINDED": ("combat.winded", "Breath runs out", [("entity.player.breath", 0.8, 1, 1)], {}),
     "STAGGER": ("combat.stagger", "Creature staggers", [("entity.ravager.stunned", 1, 1, 1)], {}),
     "BOSS_SPENT": ("combat.spent", "Creature catches its breath", [("entity.ravager.ambient", 0.8, 1, 1)], {}),
-    "LEAP": ("move.leap", "Creature leaps", [("entity.goat.long_jump", 1, 1, 1)], {"spread": True}),
-    "SPIT": ("move.spit", "Creature spits", [("entity.llama.spit", 1, 1, 1)], {"spread": True}),
+    "LEAP": ("move.leap", "Creature leaps", [("primordia:move/leap1", 1, 1, 1), ("primordia:move/leap2", 1, 1, 1), ("primordia:move/leap3", 1, 1, 1)], {"spread": True}),
+    "SPIT": ("move.spit", "Creature spits", [("primordia:combat/spit1", 1, 1, 1), ("primordia:combat/spit2", 1, 1, 1), ("primordia:combat/spit3", 1, 1, 1)], {"spread": True}),
     "SHOT_BEAM": ("shot.beam", "Beam fires", [("primordia:shot/beam", 1, 1, 1)], {"spread": True}),
     "SHOT_RAIL": ("shot.rail", "Rail spike fires", [("primordia:shot/rail", 1, 1, 1)], {"spread": True}),
     "SHOT_STUN": ("shot.stun", "Stun bolt fires", [("primordia:shot/stun", 1, 1, 1)], {"spread": True}),
@@ -110,7 +111,7 @@ EVENTS = {
     "SHOT_OVERHEAT": ("shot.overheat", "Organ overheats", [("primordia:shot/overheat", 1, 1, 1)], {}),
     "MARK_HIT": ("shot.mark_hit", "Shot lands", [("primordia:shot/mark_hit", 1, 1, 1)], {}),
     "MARK_OUT": ("shot.mark_out", "Creature knocked out", [("primordia:shot/mark_out", 1, 1, 1)], {}),
-    "SPIT_HIT": ("move.spit_hit", "Spit splatters", [("entity.slime.squish_small", 1, 1, 1)], {"spread": True}),
+    "SPIT_HIT": ("move.spit_hit", "Spit splatters", [("primordia:combat/splat1", 1, 1, 1), ("primordia:combat/splat2", 1, 1, 1), ("primordia:combat/splat3", 1, 1, 1)], {"spread": True}),
     "WING_BEAT": ("move.wing_beat", "Wings beat", [("primordia:move/wing1", 1, 1, 1), ("primordia:move/wing2", 1, 1, 1), ("primordia:move/wing3", 1, 1, 1)], {"spread": True}),
     "AMBUSH_RUSTLE": ("move.ambush", "Leaves rustle", [("block.sweet_berry_bush.break", 1, 1, 1)], {"spread": True}),
     "GIANT_STEP": ("giant.step", "Giant stomps", [("primordia:giant/step1", 1, 1, 1), ("primordia:giant/step2", 1, 1, 1), ("primordia:giant/step3", 1, 1, 1)], {"spread": True, "attenuation_distance": 48}),
@@ -215,22 +216,48 @@ EVENTS = {
     "BLINK": ("nether.blink", "Creature blinks away", [("entity.enderman.teleport", 1, 1, 1)], {"spread": True}),
 }
 
-# Synthesised voices for the land mouths (tools/sounds/voices.py): one event per mouth and slot, three variants each.
+# Synthesised voices for the land mouths (tools/sounds/calls.py): one event per mouth and slot, three variants each.
 VOICE_MOUTHS = {"critter": "Small creature", "bird": "Beaked creature", "hunter": "Fanged creature", "brute": "Heavy creature",
                 "tusker": "Tusked creature", "grazer": "Grazer", "drifter": "Filter-feeder"}
-VOICE_VERBS = {"idle": "murmurs", "call": "calls", "roar": "roars", "growl": "growls"}
+VOICE_VERBS = {"idle": "murmurs", "call": "calls", "roar": "roars", "growl": "growls", "hurt": "is hurt", "death": "dies", "happy": "is pleased"}
 for _mouth, _who in VOICE_MOUTHS.items():
     for _slot, _verb in VOICE_VERBS.items():
         EVENTS[f"VOICE_{_mouth.upper()}_{_slot.upper()}"] = (
             f"creature.{_mouth}.{_slot}", f"{_who} {_verb}",
             [(f"primordia:voice/{_mouth}/{_slot}{n}", 1, 1, 1) for n in (1, 2, 3)], {"spread": True})
 
+# How each mouth bites (tools/sounds/strikes.py).
+for _bite in ("nip", "beak", "fangs", "crusher", "gore", "chomp", "slurp"):
+    EVENTS[f"BITE_{_bite.upper()}"] = (f"creature.bite.{_bite}", "Creature bites", [(f"primordia:bite/{_bite}{n}", 1, 1, 1) for n in (1, 2, 3)], {"spread": True, "subtitle_key": "creature.bite"})
+
+# The world's own sound (tools/sounds/places.py): beds that loop all round you, and lives heard from far off now and then.
+# core/voice/Places.java names them and decides where each belongs.
+BEDS = {"meadow_day": "Meadow hums", "meadow_night": "Crickets sing", "forest_day": "Forest stirs", "forest_night": "Night insects sing",
+        "jungle": "Jungle teems", "swamp": "Swamp croaks", "desert": "Dry wind blows", "snow": "Cold wind blows", "heights": "High wind blows",
+        "coast": "Waves roll", "cave": "Cave echoes", "deep_cave": "Depths rumble", "undersea": "Sea stirs", "town": "Town bustles",
+        "thin": "Thin wind blows", "ember": "Ground smoulders", "spores": "Spores drift"}
+LIVES = {"day_piper": "Something pipes far off", "day_chatter": "Something chatters far off", "night_hoot": "Something hoots far off",
+         "night_cry": "Something cries in the night", "jungle_whoop": "Something whoops far off", "swamp_boom": "Something booms far off",
+         "desert_skitter": "Something skitters far off", "ice_crack": "Ice cracks far off", "gust": "Wind gusts", "cave_drip": "Water drips",
+         "cave_fall": "Stones fall far off", "cave_groan": "Rock groans", "sea_moan": "Something moans in the deep",
+         "sea_clicks": "Something clicks in the deep", "ember_burst": "Embers burst", "spore_bell": "Spores chime"}
+for _bed, _text in BEDS.items():
+    EVENTS[f"AMBIENT_{_bed.upper()}"] = (f"ambient.bed.{_bed}", _text, [(f"primordia:ambient/bed/{_bed}", 1, 1, 1)], {"stream": True})
+for _life, _text in LIVES.items():
+    EVENTS[f"LIFE_{_life.upper()}"] = (f"ambient.life.{_life}", _text, [(f"primordia:ambient/life/{_life}{n}", 1, 1, 1) for n in (1, 2, 3)],
+                                       {"spread": True, "attenuation_distance": 64})
+
+# The ship opening (tools/sounds/opening.py). The hum and the note loop.
+for _name, _text in {"hum": "Something hums in the sky", "note": "Ship drones overhead", "beam": "Beam rises", "door": "Ship door seals", "heartbeat": "Heart beats",
+                     "launch": "Ship launches you", "splash": "Water closes over you", "far": "Ship calls far away", "shudder": "Ship shudders"}.items():
+    EVENTS[f"OPENING_{_name.upper()}"] = (f"opening_{_name}", _text, [(f"primordia:opening/{_name}", 1, 1, 1)], {})
+
 # The creature voice ids in core/voice/Voice.java get an event each, "primordia:voice.<vanilla path>", playing the
 # same vanilla files, so subtitles say what the creature is doing instead of naming a vanilla mob.
 VOICE_SUBTITLES = {
     "call": "Creature calls", "roar": "Creature roars", "growl": "Creature growls", "idle": "Creature murmurs",
     "hurt": "Creature hurts", "death": "Creature dies", "bite": "Creature bites", "eat": "Creature eats",
-    "dance": "Creature dances", "flare": "Creature flares", "glow": "Creature glows", "sniff": "Creature sniffs",
+    "dance": "Creature dances", "flare": "Creature flares", "glow": "Creature glows", "happy": "Creature is pleased", "sniff": "Creature sniffs",
 }
 
 # Call sites moved onto the events above: (file under src/main/java/dev/primordia/neoforge, line, vanilla
