@@ -13,6 +13,7 @@ import dev.primordia.core.battle.Group;
 import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
+import dev.primordia.core.battle.Skill;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
@@ -474,9 +475,9 @@ final class FieldBattle {
         if (f.shoots) {
             if (now < drawn.getOrDefault(f, Integer.MAX_VALUE)) return;
             drawn.remove(f);
-            ready.put(f, now + SHOT + luck.nextInt(20));
+            ready.put(f, now + (int) ((SHOT + luck.nextInt(20)) * Skill.takes(f.tier)));
             by.swing(InteractionHand.MAIN_HAND);
-            ThrownSpear.launchFar(by, to, f.damage);
+            ThrownSpear.launchFar(by, to, f.damage, Skill.strays(f.tier));
             battle.loosed(f);
         } else if (f.lands) strike(f, by, f.foe, to, now);
     }

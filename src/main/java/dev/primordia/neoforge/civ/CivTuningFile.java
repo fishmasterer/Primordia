@@ -53,7 +53,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
     /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
     public static void use(String json) {
         List<String> problems = new ArrayList<>();
-        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), offers = new LinkedHashMap<>(), demands = new LinkedHashMap<>(), bargain = new LinkedHashMap<>(), income = new LinkedHashMap<>(), market = new LinkedHashMap<>(), sieges = new LinkedHashMap<>(), squads = new LinkedHashMap<>(), wounds = new LinkedHashMap<>(), battles = new LinkedHashMap<>(), courage = new LinkedHashMap<>();
+        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), offers = new LinkedHashMap<>(), demands = new LinkedHashMap<>(), bargain = new LinkedHashMap<>(), income = new LinkedHashMap<>(), market = new LinkedHashMap<>(), sieges = new LinkedHashMap<>(), squads = new LinkedHashMap<>(), wounds = new LinkedHashMap<>(), battles = new LinkedHashMap<>(), courage = new LinkedHashMap<>(), skill = new LinkedHashMap<>();
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             section(root, "mood", mood, problems);
@@ -75,6 +75,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
             section(root, "wounds", wounds, problems);
             section(root, "battles", battles, problems);
             section(root, "courage", courage, problems);
+            section(root, "skill", skill, problems);
         } catch (RuntimeException e) {
             problems.add("not a JSON object of sections");
         }
@@ -96,6 +97,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
         dev.primordia.core.civ.war.SquadTuning.use(dev.primordia.core.civ.war.SquadTuning.read(squads, problems));
         dev.primordia.core.battle.BattleTuning.use(dev.primordia.core.battle.BattleTuning.read(battles, problems));
         dev.primordia.core.battle.CourageTuning.use(dev.primordia.core.battle.CourageTuning.read(courage, problems));
+        dev.primordia.core.battle.SkillTuning.use(dev.primordia.core.battle.SkillTuning.read(skill, problems));
         dev.primordia.core.civ.war.WoundTuning.use(dev.primordia.core.civ.war.WoundTuning.read(wounds, problems));
         try {
             CivTuning.use(JsonParser.parseString(json));

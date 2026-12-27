@@ -31,6 +31,7 @@ public final class BattleTests {
         kinds();
         playersOwn();
         answers();
+        levels();
         ranks();
         fear();
         courage();
@@ -131,6 +132,9 @@ public final class BattleTests {
             var brave = new java.util.HashMap<String, Double>();
             com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(BattleTests.class.getResourceAsStream("/data/primordia/civ_tuning.json"))).getAsJsonObject().getAsJsonObject("courage").entrySet().forEach(e -> brave.put(e.getKey(), e.getValue().getAsDouble()));
             check("and for courage", CourageTuning.read(brave, problems).equals(CourageTuning.USUAL) && problems.isEmpty() && brave.size() == CourageTuning.class.getRecordComponents().length);
+            var skill = new java.util.HashMap<String, Double>();
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(BattleTests.class.getResourceAsStream("/data/primordia/civ_tuning.json"))).getAsJsonObject().getAsJsonObject("skill").entrySet().forEach(e -> skill.put(e.getKey(), e.getValue().getAsDouble()));
+            check("and for skill", SkillTuning.read(skill, problems).equals(SkillTuning.USUAL) && problems.isEmpty() && skill.size() == SkillTuning.class.getRecordComponents().length);
             check("the mod's own file says the usual numbers for battles", BattleTuning.read(section, problems).equals(BattleTuning.USUAL) && problems.isEmpty() && section.size() == BattleTuning.class.getRecordComponents().length);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -246,13 +250,13 @@ public final class BattleTests {
         }
         check("no blow lands without a wind-up", seen);
         check("nobody guards and winds up at once", held);
-        // Only some kinds can be guarded, and those are still turned aside about as often as every blow was.
+        // Only some kinds can be guarded, and the good ones make another when they see that theirs will be.
         double could = 0, turned = 0;
         for (var e : s.met.entrySet()) if (!e.getKey().startsWith("HEAVY") && !e.getKey().startsWith("SHOVE")) {
             could += e.getValue();
             if (e.getKey().endsWith("GUARDED")) turned += e.getValue();
         }
-        check("about a quarter of those that can be guarded are: " + turned / could, turned / could > 0.17 && turned / could < 0.45);
+        check("some of those that can be guarded are: " + turned / could, turned / could > 0.12 && turned / could < 0.45);
     }
 
     /** Courage goes from one to the next: some run while the rest still hold, none of those comes back, and whoever is hurt is relieved. */
@@ -665,11 +669,24 @@ public final class BattleTests {
         for (var e : best.entrySet()) if (e.getKey().startsWith("HEAVY")) heavy += e.getValue();
         check("tier V steps aside from some heavy blows: " + best, best.getOrDefault("HEAVY DODGED", 0) > heavy * 0.05);
         check("and back from some sweeps", best.getOrDefault("SWEEP DODGED", 0) > 0);
-        check("and is caught on its guard less often", best.getOrDefault("HEAVY BROKEN", 0) / (double) heavy < green.getOrDefault("HEAVY BROKEN", 0) / (double) (green.get("HEAVY HIT") + green.get("HEAVY BROKEN")));
+        // Good ones guard more, and strike through more guards, so how many are caught on one says little. What changing a blow does shows without it.
+        SkillTuning u = SkillTuning.now();
+        java.util.Map<String, Integer> never;
+        try {
+            SkillTuning.use(SkillTuning.read(new java.util.HashMap<>(java.util.Map.of("changes_less", 1.0)), new java.util.ArrayList<>()));
+            never = met("sunwall:8 sunmaul:8 spire_horn:8");
+        } finally {
+            SkillTuning.use(u);
+        }
+        check("tier V goes through more guards for changing its blow", share(best, "HEAVY BROKEN") > share(never, "HEAVY BROKEN") * 1.2);
         for (BlowKind k : List.of(BlowKind.QUICK, BlowKind.HEAVY, BlowKind.SHOVE, BlowKind.SWEEP)) check(k + " is made", best.getOrDefault(k + " HIT", 0) > 20);
     }
 
     /** What came of the blows of such an army against its like, over a few battles. */
+    private static double share(java.util.Map<String, Integer> met, String what) {
+        return met.getOrDefault(what, 0) / (double) met.values().stream().mapToInt(n -> n).sum();
+    }
+
     private static java.util.Map<String, Integer> met(String troops) {
         java.util.Map<String, Integer> all = new java.util.TreeMap<>();
         IntStream.range(0, 4).parallel().forEach(i -> {
@@ -694,6 +711,19 @@ public final class BattleTests {
         check("a hard blow throws further, up to half a block, and holds longer", hard.shove() > down.shove() && hard.shove() <= 0.5 && hard.hold() == 3 && down.hold() == 2 && hard.heavy() && !down.heavy());
         check("a guard is pushed back half as far", Math.abs(Impact.of(big, small, Impact.Kind.GUARDED, hit).shove() * 2 - down.shove()) < 1e-9);
         check("a charge throws hardest, and those beside it are pushed", Impact.of(small, big, Impact.Kind.CHARGED, hit).shove() == 0.5 && Impact.of(small, big, Impact.Kind.PUSHED, 0).shove() < 0.3);
+    }
+
+    /** What follows from how good a soldier is. */
+    private static void levels() {
+        BattleSim s = Fights.of(LEVEL, side("sand_levy:4", true), side("sunwall:4", true), 5);
+        Fighter green = s.battle.armies().get(0).fighters().getFirst(), good = s.battle.armies().get(1).fighters().stream().filter(f -> f.tier == 5).findFirst().orElseThrow();
+        check("a better one sees more blows", Skill.sees(green) > 0.5 && Skill.sees(good) > Skill.sees(green) && Skill.sees(good) < 1);
+        check("and answers them better", Skill.answers(good) > Skill.answers(green) + 0.2 && Skill.answers(good) < 1);
+        check("only a good one changes its blow", Skill.changes(green) == 0 && Skill.changes(good) > 0.2);
+        check("and has its shield up more often", Skill.shields(good) > Skill.shields(green) && Skill.shields(good) < 1);
+        boolean rises = true;
+        for (int t = 2; t <= 6; t++) rises &= Skill.level(t) > Skill.level(t - 1) && Skill.takes(t) < Skill.takes(t - 1) && Skill.strays(t) < Skill.strays(t - 1);
+        check("each tier shoots faster and straighter than the one below, and tier III as before", rises && Skill.takes(3) == 1 && Skill.strays(3) == 1);
     }
 
     /** Each tier is worth as many Levies as is set down for it: as many of it as that makes win about as often. Its wage is more from tier III, as in Bannerlord: what it saves is room in a party, and food. */
