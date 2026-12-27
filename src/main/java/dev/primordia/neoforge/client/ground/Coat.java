@@ -94,6 +94,7 @@ final class Coat {
             if (!cover.reaches(cy - tall, cy + tall)) continue;
             boolean any = false;
             for (int f = 0; f < 6; f++) {
+                if (box.skin() != null && box.skin().bare(f)) continue;
                 Vec3 n = box.faceNormal(f);
                 Vec3 c0 = box.center();
                 double out = f < 2 ? box.hx() : f < 4 ? box.hy() : box.hz();

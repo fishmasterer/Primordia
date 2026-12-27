@@ -115,7 +115,7 @@ final class EditorShots {
     }
 
     /** A body worth looking at: sculpted, painted, with horns and something that glows. */
-    private static Genome sample() {
+    static Genome sample() {
         Genome g = HomeBodies.wear(DevShots.wearing("mouth_beak", "body_fur", "leg_fast"), "primordia:kit_home_runner", PartDataLoader.INSTANCE);
         g = g.withParts(g.parts().stream().filter(p -> !p.partId().equals("primordia:eyes_basic")).toList());
         for (String id : new String[]{"detail_horns", "eyes_lantern"}) {

@@ -825,6 +825,14 @@ public class EditorScreen extends Screen {
 
     private static dev.primordia.core.diorama.Setting forTestsSetting;
 
+    /** Development screenshots: the creature in one of the wide scenes, seen as other screens show it. */
+    public void forTestsScene(EditorStage.Scene scene, double yaw, double pitch) {
+        forTestsScene = scene;
+        camera.turnTo(yaw, pitch);
+    }
+
+    private static EditorStage.Scene forTestsScene = EditorStage.Scene.SLICE;
+
     /** Development screenshots: the creature as a kind that isn't known yet. */
     public void forTestsDark(boolean on) { if (stage != null) stage.dark(on); }
 
@@ -2129,6 +2137,7 @@ public class EditorScreen extends Screen {
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
         else {
             if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
+            if (forTestsScene != EditorStage.Scene.SLICE) stage.scene(forTestsScene);
             double unzoomed = pen ? size / 2.2 : size;
             stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime, pen ? dummy : null);
             // On the pen's floor the creature's own space has moved with it, and what falls or flies is in that.
