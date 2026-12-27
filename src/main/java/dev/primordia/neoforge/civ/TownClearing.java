@@ -96,6 +96,19 @@ public final class TownClearing {
         return out;
     }
 
+    /** Whether a log is part of a tree that may come down for the town. */
+    public static boolean isTree(ServerLevel level, Town t, BlockPos log) {
+        return !standing(level, t, List.of(log), log.getY(), TownSavedData.get(level.getServer()).buildings(t.id())).isEmpty();
+    }
+
+    /** Takes down the tree a log is part of, if it is one. */
+    public static boolean fellAt(ServerLevel level, Town t, BlockPos log) {
+        List<TownBuilding.Placed> all = TownSavedData.get(level.getServer()).buildings(t.id());
+        Set<BlockPos> logs = standing(level, t, List.of(log), log.getY(), all);
+        fell(level, t, logs, all);
+        return !logs.isEmpty();
+    }
+
     /** A trunk out of the ground; a log on planks or stone is somebody's. */
     private static boolean foot(ServerLevel level, BlockPos at) {
         return level.getBlockState(at).is(BlockTags.LOGS) && level.getBlockState(at.below()).is(BlockTags.DIRT);

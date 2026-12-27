@@ -110,6 +110,8 @@ public final class CivTests {
                 case "heroes" -> heroes(p);
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
+                case "captives" -> captives(p);
+                case "loot" -> loot(p);
                 case "raid" -> raid(p);
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
@@ -713,6 +715,34 @@ public final class CivTests {
         dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
+    private static String captives(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.level() < 2).toList().forEach(b -> data.putBuilding(t.id(), b.finished(2)));
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsCaptives(p, t, c);
+        return ready(p, t) + ". You have 6 captives from " + c.name() + " with you, and 4 are in the Jail";
+    }
+
+    private static String loot(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        RivalCity c = city(server, t, false, CitySize.VILLAGE);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
+        ServerLevel level = Towns.levelOf(server, t);
+        int out = 110;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(t.hall().x() + out, 0, t.hall().z()));
+        to(p, level, at);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(at.getX(), at.getZ())));
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, c.id(), t.id(), at.getX() + 30, at.getZ());
+        return "An army of " + c.name() + " is 30 blocks east of you";
     }
 
     private static String heroes(ServerPlayer p) {

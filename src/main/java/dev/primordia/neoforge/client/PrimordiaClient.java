@@ -45,9 +45,11 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.ACID.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 1.4f, true));
         event.registerEntityRenderer(Primordia.SWIM_SPINE.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.25f, true));
         event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));
+        event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Tops.TOP.get(), TopRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Interiors.PANEL.get(), PanelRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.goods.Goods.BARTER_STUMP_ENTITY.get(), BarterStumpRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Voyage.RELIC_CASE_ENTITY.get(), RelicCaseRenderer::new);
+        event.registerBlockEntityRenderer(dev.primordia.neoforge.civ.vehicle.Vehicles.WORKSHOP_ENTITY.get(), WorkshopRenderer::new);
     }
 
     /** Micro-swimmers are creatures, so the creature renderer draws them. */

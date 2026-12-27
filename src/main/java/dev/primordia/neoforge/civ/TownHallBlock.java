@@ -121,7 +121,7 @@ public class TownHallBlock extends BaseEntityBlock {
     /**
      * In the world, beside the Hall's screen (feel audit, finding 2): using a founded Hall with the next level's item
      * (logs, then copper, iron, redstone, diamonds) raises the town, as the Level page's bell does; with paper it hands
-     * the leader or a steward a Town Blueprint, as the Planner does. Anything else opens the screen as before.
+     * the leader or a steward a Town Blueprint, as the town's sheet does. Anything else opens the screen as before.
      */
     private static net.minecraft.world.ItemInteractionResult runByHand(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player) {
         if (!state.getValue(FOUNDED) || stack.isEmpty() || !(level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) || hall.town().isEmpty())

@@ -13,6 +13,7 @@ import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
 import dev.primordia.core.civ.vehicle.VehiclePartSpec;
 import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
+import dev.primordia.core.civ.vehicle.VehiclePay;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
@@ -39,6 +40,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -116,12 +118,25 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     private FrameStats stats;
     private Map<String, Integer> cost = Map.of();
     private int ticks;
+    /** The vehicle that was asked for once to be towed home. */
+    private UUID calling;
+
+    /** What the player drives a trial of, so that the Workshop opens with it again. */
+    private record Tried(BlockPos pos, UUID on, ShipLayout design) {}
+    private static Tried tried;
 
     public VehicleEditorScreen(WorkshopPayloads.Open msg) {
         super(Tidepool.tr("vehicle.editor.title"), msg.pos(), ShipLayout.empty(""), first(msg), STARTERS);
         hear(msg);
         if (open.garage().isEmpty() && open.shelf().isEmpty()) untouched = design;
-        if (open.mine().stream().anyMatch(m -> m.can() == WorkshopPayloads.Can.CHANGE)) listFirst(); // the town's vehicles stand at its top
+        open.pad().on().flatMap(on -> open.mine().stream().filter(m -> m.id().equals(on) && m.can() == WorkshopPayloads.Can.CHANGE).findFirst()).ifPresent(this::change);
+        if (tried != null && tried.pos().equals(msg.pos()) && Objects.equals(tried.on(), mine == null ? null : mine.id())) {
+            design = tried.design();
+            nameValue = design.name();
+            untouched = null;
+            costOf = null;
+        }
+        tried = null;
     }
 
     /** What the screen opens with: the last design saved, or a cart in the player's colours. */
@@ -257,7 +272,11 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             return;
         }
         switch (own.kind()) {
-            case OUT -> change(open.mine().get(own.row()));
+            case OUT -> {
+                WorkshopPayloads.Mine m = open.mine().get(own.row());
+                if (m.can() == WorkshopPayloads.Can.AWAY) call(m);
+                else change(m);
+            }
             case GARAGE, TOWN -> {
                 WorkshopPayloads.Card c = card(own);
                 if (asked == Asked.ROOM) letGo(c, own.kind() == Own.Kind.TOWN);
@@ -275,8 +294,29 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         }
     }
 
+    /** One that isn't on the pad is called home on the second press. */
+    private void call(WorkshopPayloads.Mine m) {
+        if (!m.id().equals(calling)) {
+            settled();
+            calling = m.id();
+            say(Tidepool.tr("vehicle.editor.tow_sure", m.name()));
+            return;
+        }
+        PacketDistributor.sendToServer(new WorkshopPayloads.Action(open.pos(), WorkshopPayloads.Action.TOW, "", Optional.of(m.id())));
+        settled();
+    }
+
+    /** Off to drive it for a minute: the Workshop opens with it again. */
+    private void tryIt() {
+        Tidepool.click();
+        tried = new Tried(open.pos(), mine == null ? null : mine.id(), current());
+        send(WorkshopPayloads.Action.TRY, null);
+        onClose();
+    }
+
     /** Nothing is asked any more, and nothing was pressed once. */
     private void settled() {
+        calling = null;
         selling = deleting = false;
         asked = Asked.NOTHING;
         taken = going = null;
@@ -361,14 +401,22 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         var p = Minecraft.getInstance().player;
         if (p == null) return false;
         if (p.getAbilities().instabuild) return true;
-        for (var e : cost().pay().entrySet()) if (Vehicles.count(p, e.getKey()) < e.getValue()) return false;
-        return true;
+        Map<String, Integer> pockets = new HashMap<>();
+        for (String key : cost().pay().keySet()) pockets.put(key, Vehicles.count(p, key));
+        return VehiclePay.plan(cost().pay(), pockets, open.pad().chests(), open.pad().stock()).paid();
+    }
+
+    /** Pockets, the chests that touch the pad and the town's stockpile together. */
+    @Override
+    int have(net.minecraft.world.entity.player.Player p, String item) {
+        return VehiclePay.have(item, Map.of(item, Vehicles.count(p, item)), open.pad().chests(), open.pad().stock());
     }
 
     /** What stops the Workshop from starting, with the design as it should be; or "". */
     private String waits() {
         if (mine == null && !open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.status().isEmpty()) return open.status();
+        if (mine == null && !open.pad().blocked().isEmpty()) return open.pad().blocked();
         if (mine == null && !open.fleet().room(harvests()))
             return dev.primordia.neoforge.util.Notify.text(harvests() ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests()), open.fleet().most(harvests())).getString();
         return paid() ? "" : Tidepool.tr("vehicle.editor.short");
@@ -647,7 +695,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             for (int i = 0; i < open.mine().size(); i++) {
                 WorkshopPayloads.Mine m = open.mine().get(i);
                 ShipLayout l = VehicleDesign.decode(m.design()).map(VehicleDesign::layout).orElseGet(() -> ShipLayout.empty(m.name()));
-                out.add(Entry.of(new Own(Own.Kind.OUT, l, i, Tidepool.tr(m.equals(mine) ? "vehicle.editor.mine.now" : "vehicle.editor.mine.change"))));
+                out.add(Entry.of(new Own(Own.Kind.OUT, l, i, Tidepool.tr(m.equals(mine) ? "vehicle.editor.mine.now" : m.can() == WorkshopPayloads.Can.AWAY ? "vehicle.editor.mine.away" : "vehicle.editor.mine.change"))));
             }
             for (int i = 0; i < open.lost().size(); i++) {
                 WorkshopPayloads.Lost l = open.lost().get(i);
@@ -724,7 +772,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             if (e.own().kind() == Own.Kind.GARAGE || e.own().kind() == Own.Kind.TOWN)
                 return asked == Asked.ROOM || read.get(card(e.own()).id()).isPresent() ? "" : Tidepool.tr("vehicle.editor.card.unread");
             WorkshopPayloads.Can can = e.own().kind() == Own.Kind.OUT ? open.mine().get(e.own().row()).can() : WorkshopPayloads.Can.CHANGE;
-            return can == WorkshopPayloads.Can.CHANGE ? "" : Tidepool.tr("vehicle.editor.mine." + can.name().toLowerCase(Locale.ROOT));
+            return can == WorkshopPayloads.Can.CHANGE || can == WorkshopPayloads.Can.AWAY ? "" : Tidepool.tr("vehicle.editor.mine." + can.name().toLowerCase(Locale.ROOT));
         }
         VehiclePartSpec s = spec(e);
         return !air() && airOnly(s) ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
@@ -749,8 +797,8 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     String tipFor(Entry e) {
         if (e.own() != null) switch (e.own().kind()) {
             case OUT -> {
-                return unlock(e).isEmpty() ? Tidepool.tr("vehicle.editor.mine.tip")
-                        : Notify.text("civ.vehicles.cant_change." + open.mine().get(e.own().row()).can().name().toLowerCase(Locale.ROOT), VehicleRules.EDIT_RANGE).getString();
+                WorkshopPayloads.Can can = open.mine().get(e.own().row()).can();
+                return can == WorkshopPayloads.Can.CHANGE ? Tidepool.tr("vehicle.editor.mine.tip") : Notify.text("civ.vehicles.cant_change." + can.name().toLowerCase(Locale.ROOT)).getString();
             }
             case LOST -> {
                 return open.lost().get(e.own().row()).about() + "\n" + (unlock(e).isEmpty() ? Tidepool.tr("vehicle.editor.lost.tip") : Tidepool.tr("vehicle.editor.card.unread.tip"));
@@ -896,6 +944,9 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             }, false, "vehicle.editor.dont_save.tip"));
             return;
         }
+        Button drive = hint("", Tidepool.tr("vehicle.editor.try"), b -> tryIt(), false, "vehicle.editor.try.tip");
+        drive.active = sound();
+        row.add(drive);
         Button save = hint("", Tidepool.tr("vehicle.editor.save"), b -> save(false), false, "vehicle.editor.save.tip");
         save.active = sound();
         row.add(save);
@@ -919,6 +970,11 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             open(STARTERS);
         }, false, "vehicle.editor.mine.open.tip"));
         if (mine != null) row.add(hint("", Tidepool.tr(selling ? "vehicle.editor.sell_sure" : "vehicle.editor.sell"), b -> sell(), selling, "vehicle.editor.sell.tip"));
+    }
+
+    /** For pictures: the first press on a vehicle that isn't on the pad. */
+    void devAway() {
+        open.mine().stream().filter(m -> m.can() == WorkshopPayloads.Can.AWAY).findFirst().ifPresent(this::call);
     }
 
     /** Development screenshots: the first design of the garage opened, and then another saved under its name; or the first lost vehicle. */

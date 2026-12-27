@@ -1,0 +1,31 @@
+{
+    DataVersion: 2,
+    Sieges: [
+        {
+            Assault: 80,
+            Banner: [I; -7684506, -59, 7758733],
+            Builds: [],
+            Camp: 20,
+            City: [I; 2019390737, 711160663, -6561694, -2000324],
+            Declared: 0L,
+            Dim: "minecraft:overworld",
+            Engines: [],
+            GateEAST: 0.0d,
+            GateNORTH: 0.0d,
+            GateSOUTH: 0.0d,
+            GateWEST: 0.0d,
+            Harbour: [I;],
+            Ladders: [],
+            Meter: 1.0d,
+            Nights: 1,
+            OpenEAST: 0b,
+            OpenNORTH: 0b,
+            OpenSOUTH: 0b,
+            OpenWEST: 0b,
+            Phase: "CAPTAIN",
+            Seen: -1L,
+            Town: [I; 2143351618, -1639627319, -1313247702, 2023121063],
+            Wave: 3
+        }
+    ]
+}

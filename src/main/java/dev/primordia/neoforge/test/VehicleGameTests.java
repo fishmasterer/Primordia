@@ -84,6 +84,36 @@ public final class VehicleGameTests {
         rivals.forgetTown(t.id());
     }
 
+    /** Where a test's Workshop stands: high over its floor, where a pad has room and no other test is. */
+    private static final BlockPos YARD = new BlockPos(3, 40, 3);
+
+    /** Lays a pad's floor of a block, with a walk round it. Nothing of it may be left: another test asks how high the ground is. */
+    private static void floor(GameTestHelper helper, net.minecraft.world.level.block.Block of) {
+        for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-6, -1, -14), YARD.offset(6, -1, 1))) helper.setBlock(b, of);
+    }
+
+    /** A Workshop with a clear pad to its north, and the player by it. */
+    private static VehicleWorkshopBlockEntity yard(GameTestHelper helper, ServerPlayer p) {
+        floor(helper, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(YARD, Vehicles.WORKSHOP.get().defaultBlockState());
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(YARD.getX() + 2.5, YARD.getY(), YARD.getZ() + 0.5)));
+        return (VehicleWorkshopBlockEntity) helper.getBlockEntity(YARD);
+    }
+
+    private static void noYard(GameTestHelper helper) {
+        for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-6, -3, -14), YARD.offset(6, 9, 1))) if (!helper.getBlockState(b).isAir()) helper.setBlock(b, net.minecraft.world.level.block.Blocks.AIR);
+        AABB all = new AABB(helper.absolutePos(YARD)).inflate(70, 12, 70);
+        helper.getLevel().getEntitiesOfClass(VehicleEntity.class, all).forEach(VehicleEntity::discard);
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(YARD)).inflate(16)).forEach(ItemEntity::discard);
+    }
+
+    /** One of the town's vehicles in the middle of the pad. */
+    private static VehicleEntity onPad(GameTestHelper helper, VehicleDesign d, Town t) {
+        VehicleEntity v = Vehicles.spawn(helper.getLevel(), helper.absolutePos(YARD.north(6)), d, t.id(), 180);
+        VehicleSavedData.get(helper.getLevel().getServer()).addVehicle(t.id(), v.getUUID(), d.name());
+        return v;
+    }
+
     private static VehicleDesign design(VehiclePart chassis, VehiclePart... parts) {
         return VehicleDesign.of("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
     }
@@ -92,11 +122,9 @@ public final class VehicleGameTests {
     public static void theWorkshopBuildsAVehicleForATownWithAWorkshop(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
-        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
         var server = p.server;
-        BlockPos at = new BlockPos(4, 1, 4);
-        helper.setBlock(at, Vehicles.WORKSHOP.get().defaultBlockState());
-        VehicleWorkshopBlockEntity be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(at);
+        BlockPos at = YARD;
+        VehicleWorkshopBlockEntity be = yard(helper, p);
 
         Town none = town(helper, p, false);
         helper.assertTrue(!Vehicles.hasWorkshop(server, none.id()), "No Workshop building yet");
@@ -120,12 +148,13 @@ public final class VehicleGameTests {
         be.finishNow(helper.getLevel().getGameTime());
 
         helper.succeedWhen(() -> {
-            List<VehicleEntity> vs = helper.getLevel().getEntitiesOfClass(VehicleEntity.class, new AABB(helper.absolutePos(at)).inflate(6));
+            List<VehicleEntity> vs = helper.getLevel().getEntitiesOfClass(VehicleEntity.class, new AABB(helper.absolutePos(at.north(6))).inflate(0.2));
             helper.assertTrue(vs.size() == 1, "The cart stands by the Workshop");
             VehicleEntity v = vs.get(0);
             helper.assertTrue(v.design().name().equals("Hauler") && t.id().equals(v.town()), "It is the town's Hauler");
             helper.assertTrue(v.getMaxHealth() == 20 && v.holdSlots() == 18, "Hull 20 and a hold of 16 cargo (2 rows)");
             helper.assertTrue(VehicleSavedData.get(server).fleet(t.id()).size() == 1, "It joins the town's fleet");
+            helper.assertTrue(v.getYRot() == 180 && v.getY() == helper.absolutePos(at).getY(), "In the middle of the pad, facing away from the Workshop: " + v.position());
 
             var towns = TownSavedData.get(server);
             helper.assertTrue(!Vehicles.payUpkeep(server, t, VehicleSavedData.get(server), towns, 1), "No money: upkeep unpaid");
@@ -135,6 +164,7 @@ public final class VehicleGameTests {
             helper.assertTrue(Vehicles.mayUse(p, v), "Its town may use it");
             v.discard();
             helper.assertTrue(VehicleSavedData.get(server).fleet(t.id()).isEmpty(), "Gone vehicles leave the fleet");
+            noYard(helper);
             cleanUp(helper, t);
         });
     }
@@ -265,10 +295,11 @@ public final class VehicleGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         Town t = town(helper, p, true);
-        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos workshop = helper.absolutePos(YARD);
+        yard(helper, p);
         try {
             VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
-            VehicleEntity cart = Vehicles.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 5)), d, t.id(), 0);
+            VehicleEntity cart = onPad(helper, d, t);
             cart.hold().setItem(0, new ItemStack(Items.WHEAT, 9));
             helper.assertTrue(!Vehicles.sell(p, workshop, t.id(), cart.getUUID(), d.withName("Another")) && cart.isAlive(), "Only the vehicle that was shown is sold");
             helper.assertTrue(Vehicles.sell(p, workshop, t.id(), cart.getUUID(), d) && cart.isRemoved(), "Sold");
@@ -278,6 +309,7 @@ public final class VehicleGameTests {
             parts.forEach((item, n) -> helper.assertTrue(Vehicles.count(p, item) == n && n <= VehicleRules.cost(d).get(item), item + ": " + Vehicles.count(p, item) + " of " + n));
             helper.assertTrue(Vehicles.count(p, "minecraft:wheat") == 9, "and what it carried");
         } finally {
+            noYard(helper);
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -290,14 +322,15 @@ public final class VehicleGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.CREATIVE);
         Town t = town(helper, p, true);
-        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos workshop = helper.absolutePos(YARD);
+        yard(helper, p);
         List<VehicleEntity> all = new java.util.ArrayList<>();
         try {
             VehicleSavedData data = VehicleSavedData.get(level.getServer());
             // One from before parts, one of parts and one that lies knocked out.
             for (String name : List.of("Near", "Second", "Down")) {
                 VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE).withName(name);
-                VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2 + 3 * all.size(), 1, 5)), name.equals("Second") ? parts(d) : d, t.id(), 0);
+                VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(name.equals("Second") ? YARD.north(6) : YARD.offset(all.isEmpty() ? 3 : -3, 0, -10)), name.equals("Second") ? parts(d) : d, t.id(), 0);
                 data.addVehicle(t.id(), v.getUUID(), name);
                 all.add(v);
             }
@@ -306,8 +339,8 @@ public final class VehicleGameTests {
             java.util.UUID gone = java.util.UUID.randomUUID();
             data.addVehicle(t.id(), gone, "Gone off");
             var mine = Vehicles.mine(level, workshop, t.id());
-            helper.assertTrue(mine.stream().map(WorkshopPayloads.Mine::name).toList().equals(List.of("Near", "Second", "Down", "Gone off")), "All of them, those it can change first: " + mine);
-            helper.assertTrue(mine.stream().map(WorkshopPayloads.Mine::can).toList().equals(List.of(WorkshopPayloads.Can.CHANGE, WorkshopPayloads.Can.CHANGE, WorkshopPayloads.Can.KNOCKED_OUT, WorkshopPayloads.Can.AWAY)), "and what keeps it from the rest");
+            helper.assertTrue(mine.stream().map(WorkshopPayloads.Mine::name).toList().equals(List.of("Second", "Down", "Near", "Gone off")) || mine.stream().map(WorkshopPayloads.Mine::name).toList().equals(List.of("Second", "Near", "Down", "Gone off")), "All of them, the one on the pad first: " + mine);
+            helper.assertTrue(mine.stream().map(WorkshopPayloads.Mine::can).toList().equals(List.of(WorkshopPayloads.Can.CHANGE, WorkshopPayloads.Can.AWAY, WorkshopPayloads.Can.AWAY, WorkshopPayloads.Can.AWAY)), "and nothing that isn't in its middle");
             var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             var open = Vehicles.view(p, workshop);
             WorkshopPayloads.Open.STREAM_CODEC.encode(buf, open);
@@ -316,19 +349,213 @@ public final class VehicleGameTests {
             VehicleDesign renamed = second.design().withName("Renamed");
             helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), second.design()).isPresent(), "Nothing changed");
             var why = Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), renamed);
-            helper.assertTrue(why.isEmpty() && second.refitting() && !near.refitting(), "The one that was picked, not the nearest: " + why.orElse(""));
+            helper.assertTrue(why.isEmpty() && second.refitting() && !near.refitting(), "The one on the pad: " + why.orElse(""));
             second.finishRefit();
             helper.assertTrue(second.design().name().equals("Renamed") && data.fleet(t.id()).get(second.getUUID()).equals("Renamed"), "A name alone can be changed");
-            second.moveTo(second.getX(), second.getY(), second.getZ() + 50);
-            helper.assertTrue(Vehicles.can(level, workshop, second) == WorkshopPayloads.Can.CHANGE, "Across the town is near enough");
-            second.moveTo(second.getX(), second.getY(), second.getZ() + 50);
-            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), renamed.withName("Far")).isPresent(), "Far outside it is not");
+            second.moveTo(second.getX(), second.getY(), second.getZ() + 20);
+            helper.assertTrue(Vehicles.can(level, workshop, second) == WorkshopPayloads.Can.AWAY && Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), renamed.withName("Far")).isPresent(), "Off the pad it is not changed");
             helper.assertTrue(Vehicles.startRefit(p, workshop, java.util.UUID.randomUUID(), near.getUUID(), near.design().withName("Theirs")).isPresent(), "Another town's is left alone");
         } finally {
+            noYard(helper);
             all.forEach(VehicleEntity::discard);
             cleanUp(helper, t);
         }
         helper.succeed();
+    }
+
+    /** Nothing is set down but on the pad: what is in the way stops a build before it is paid for, and one that is done waits. */
+    @GameTest(template = "floor", batch = "vehicle_pad", timeoutTicks = 200)
+    public static void aBlockedPadBuildsNothing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.CREATIVE);
+        Town t = town(helper, p, true);
+        var data = VehicleSavedData.get(level.getServer());
+        VehicleWorkshopBlockEntity be = yard(helper, p);
+        VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS);
+        var fence = net.minecraft.world.level.block.Blocks.OAK_FENCE;
+        var air = net.minecraft.world.level.block.Blocks.AIR;
+        helper.setBlock(YARD.offset(4, 0, -11), fence);
+        var no = Vehicles.startBuild(p, be, t.id(), cart);
+        helper.assertTrue(no.isPresent() && be.building().isEmpty(), "A fence on its far corner stops it: " + no);
+        helper.setBlock(YARD.offset(4, 0, -11), air);
+        helper.setBlock(YARD.offset(5, 0, -11), fence);
+        helper.setBlock(YARD.offset(0, 6, -3), net.minecraft.world.level.block.Blocks.STONE);
+        helper.assertTrue(Vehicles.startBuild(p, be, t.id(), cart).isPresent(), "So does a roof 6 over it");
+        helper.setBlock(YARD.offset(0, 6, -3), air);
+        helper.setBlock(YARD.offset(0, 7, -3), net.minecraft.world.level.block.Blocks.STONE);
+        for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-4, 0, -11), YARD.offset(-2, 0, -9))) helper.setBlock(b, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(YARD.offset(0, -1, -5), air);
+        helper.assertTrue(Vehicles.startBuild(p, be, t.id(), cart).isPresent(), "And a hole");
+        helper.setBlock(YARD.offset(0, -1, -5), net.minecraft.world.level.block.Blocks.STONE);
+        var why = Vehicles.startBuild(p, be, t.id(), cart);
+        helper.assertTrue(why.isEmpty() && be.stage() == 1, "A roof 7 up, a fence beside it and ground a block uneven don't: " + why);
+        var client = new VehicleWorkshopBlockEntity(be.getBlockPos(), be.getBlockState());
+        client.loadWithComponents(be.getUpdateTag(level.registryAccess()), level.registryAccess());
+        helper.assertTrue(client.building().filter(cart::equals).isPresent() && client.stage() == 1, "Players' games are told what goes up");
+        helper.setBlock(YARD.north(2), fence);
+        be.finishNow(level.getGameTime());
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            helper.assertTrue(be.building().isPresent() && data.fleet(t.id()).isEmpty(), "Done, it waits while the pad is blocked");
+            helper.setBlock(YARD.north(2), air);
+        }).thenWaitUntil(() -> helper.assertTrue(data.fleet(t.id()).size() == 1, "And stands there once it is clear")).thenExecute(() -> {
+            helper.assertTrue(be.building().isEmpty() && be.stage() == 0 && Vehicles.startBuild(p, be, t.id(), cart).isPresent(), "One vehicle to a pad");
+            client.loadWithComponents(be.getUpdateTag(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(client.stage() == 0, "And nothing more is drawn");
+            // One begun before Workshops had pads is set down as it was then, whatever is in the way.
+            CompoundTag old = new CompoundTag();
+            old.putString("Building", cart.encode());
+            old.putUUID("Town", t.id());
+            old.putLong("DoneAt", 0);
+            be.loadWithComponents(old, level.registryAccess());
+        }).thenWaitUntil(() -> helper.assertTrue(data.fleet(t.id()).size() == 2, "An old build is finished")).thenExecute(() -> {
+            noYard(helper);
+            cleanUp(helper, t);
+        }).thenSucceed();
+    }
+
+    /** A pad over water takes boats, and the town's builders level one on the town's own land. */
+    @GameTest(template = "floor", batch = "vehicle_pad_ground", timeoutTicks = 200)
+    public static void aPadIsASlipOverWaterAndIsClearedInATown(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.CREATIVE);
+        Town t = town(helper, p, true);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
+        BlockPos at = helper.absolutePos(YARD);
+        var stone = net.minecraft.world.level.block.Blocks.STONE;
+        try {
+            for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-5, -2, -12), YARD.offset(5, -2, 0))) helper.setBlock(b, stone);
+            for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-4, -1, -11), YARD.offset(4, -1, -1))) helper.setBlock(b, net.minecraft.world.level.block.Blocks.WATER);
+            helper.assertTrue(Vehicles.startBuild(p, be, t.id(), design(VehiclePart.CART, VehiclePart.WHEELS)).isPresent(), "No cart is built over water");
+            var why = Vehicles.startBuild(p, be, t.id(), design(VehiclePart.SKIFF, VehiclePart.SAIL));
+            helper.assertTrue(why.isEmpty(), "A boat is: " + why);
+
+            floor(helper, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+            helper.setBlock(YARD.offset(1, 0, -4), net.minecraft.world.level.block.Blocks.DIRT);
+            helper.setBlock(YARD.offset(1, 1, -4), net.minecraft.world.level.block.Blocks.DIRT);
+            helper.setBlock(YARD.offset(-3, -1, -8), net.minecraft.world.level.block.Blocks.AIR);
+            var pad = dev.primordia.neoforge.civ.vehicle.Pads.of(level, at);
+            helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.Pads.survey(level, pad).clear(), "A hill is in the way");
+            helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.Pads.forTestsClear(level, at, t), "And stays where the land isn't the town's");
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -2; dz <= 1; dz++)
+                dev.primordia.neoforge.claim.Claims.claim(level.getServer(), dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), at.offset(dx * 16, 0, dz * 16)), new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id()), 0, null);
+            helper.setBlock(YARD.offset(2, 0, -6), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+            helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.Pads.forTestsClear(level, at, t), "Nor do they touch what somebody built");
+            helper.setBlock(YARD.offset(2, 0, -6), net.minecraft.world.level.block.Blocks.AIR);
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Pads.forTestsClear(level, at, t) && dev.primordia.neoforge.civ.vehicle.Pads.survey(level, pad).clear(), "On its own land the builders clear it");
+            helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.DIRT_PATH, YARD.offset(-3, -1, -8));
+            helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.GRASS_BLOCK, YARD.offset(5, -1, -8));
+        } finally {
+            noYard(helper);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** Pockets pay first, then chests that touch the pad, then the wood in the town's stockpile. */
+    @GameTest(template = "floor", batch = "vehicle_pad_pay")
+    public static void chestsByThePadAndTheStockpilePay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        Town t = town(helper, p, true);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
+        var towns = TownSavedData.get(level.getServer());
+        try {
+            VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS);
+            var cost = VehicleRules.cost(cart);
+            int planks = cost.get("#minecraft:planks");
+            var chest = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.WEST);
+            var type = net.minecraft.world.level.block.ChestBlock.TYPE;
+            helper.setBlock(YARD.offset(5, 0, -3), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.RIGHT));
+            helper.setBlock(YARD.offset(5, 0, -4), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.LEFT));
+            helper.setBlock(YARD.offset(6, 0, -8), chest);
+            var near = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(YARD.offset(5, 0, -4));
+            var far = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(YARD.offset(6, 0, -8));
+            cost.forEach((k, n) -> { if (!k.equals("#minecraft:planks")) near.setItem(near.getContainerSize() - cost.size() + new ArrayList<>(cost.keySet()).indexOf(k), new ItemStack(Vehicles.representative(k), n)); });
+            near.setItem(0, new ItemStack(Items.OAK_PLANKS, 2));
+            far.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
+            p.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 1));
+            helper.assertTrue(Vehicles.view(p, be.getBlockPos()).pad().chests().get("#minecraft:planks") == 2, "A double chest is counted once, one a block off not at all: " + Vehicles.view(p, be.getBlockPos()).pad());
+            var no = Vehicles.startBuild(p, be, t.id(), cart);
+            helper.assertTrue(no.isPresent() && near.getItem(0).getCount() == 2 && Vehicles.count(p, "#minecraft:planks") == 1, "Short of planks nothing is taken: " + no);
+            towns.putLedger(t.id(), towns.ledger(t.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 100));
+            helper.assertTrue(Vehicles.startBuild(p, be, t.id(), cart).isEmpty(), "With the stockpile there is enough");
+            helper.assertTrue(Vehicles.count(p, "#minecraft:planks") == 0 && near.isEmpty() && far.getItem(0).getCount() == 64
+                    && towns.ledger(t.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 100 - (planks - 3), "Each gave what the one before was short of: " + towns.ledger(t.id()).amount(dev.primordia.core.sim.Resource.MATERIALS));
+        } finally {
+            noYard(helper);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** A copy to drive for a minute: it leaves nothing behind and takes nothing. */
+    @GameTest(template = "floor", batch = "vehicle_trial", timeoutTicks = 100)
+    public static void aDesignIsTriedBeforeItIsPaidFor(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        Town t = town(helper, p, true);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
+        BlockPos at = be.getBlockPos();
+        net.minecraft.world.phys.Vec3 stood = p.position();
+        String ram = design(VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE).encode();
+        Vehicles.action(p, at, WorkshopPayloads.Action.TRY, ram, null);
+        VehicleEntity v = dev.primordia.neoforge.civ.vehicle.Trials.forTestsTrying(p).orElseThrow();
+        helper.assertTrue(p.getVehicle() == v && v.town() == null && v.holdSlots() == 0 && be.building().isEmpty() && VehicleSavedData.get(level.getServer()).fleet(t.id()).isEmpty(), "It is driven at once, belongs to nobody and holds nothing");
+        helper.assertTrue(!v.shouldBeSaved() && !v.save(new CompoundTag()), "It is never saved, with its driver neither");
+        float health = v.getHealth();
+        v.hurt(level.damageSources().generic(), 100);
+        helper.assertTrue(v.getHealth() == health && !Vehicles.mayUse(p, v), "Nor hurt, nor used for anything");
+        helper.assertTrue(Vehicles.can(level, at, v) == WorkshopPayloads.Can.AWAY, "And it is no vehicle on the pad");
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(p.getVehicle() == v, "It goes on");
+            p.stopRiding();
+        }).thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(v.isRemoved() && p.position().distanceTo(stood) < 0.1, "Whoever gets off is back where they stood: " + p.position());
+            Vehicles.action(p, at, WorkshopPayloads.Action.TRY, ram, null);
+            VehicleEntity again = (VehicleEntity) p.getVehicle();
+            again.moveTo(again.getX(), again.getY(), again.getZ() - 60);
+        }).thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(!p.isPassenger() && p.position().distanceTo(stood) < 0.1, "Too far off it ends");
+            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(70)).stream().noneMatch(e -> e.getItem().is(Items.OAK_PLANKS)), "And drops nothing");
+            noYard(helper);
+            cleanUp(helper, t);
+        }).thenSucceed();
+    }
+
+    /** An idle vehicle is called home, takes as long as a walk, and waits while its pad is taken. */
+    @GameTest(template = "floor", batch = "vehicle_tow", timeoutTicks = 300)
+    public static void anIdleVehicleIsTowedHome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        BlockPos at = yard(helper, p).getBlockPos();
+        var data = VehicleSavedData.get(server);
+        VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS);
+        VehicleEntity first = onPad(helper, cart.withName("First"), t), v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(3, 1, 3)), cart.withName("Stray"), t.id(), 0);
+        data.addVehicle(t.id(), v.getUUID(), "Stray");
+        p.startRiding(v, true);
+        Vehicles.action(p, at, WorkshopPayloads.Action.TOW, "", v.getUUID());
+        helper.assertTrue(data.tow(v.getUUID()).isEmpty(), "Not from under its driver");
+        p.stopRiding();
+        p.moveTo(at.getX() + 2.5, at.getY(), at.getZ() + 0.5);
+        Vehicles.action(p, at, WorkshopPayloads.Action.TOW, "", v.getUUID());
+        helper.assertTrue(data.tow(v.getUUID()).filter(w -> w.workshop().pos().equals(at) && w.at() >= level.getGameTime() + 190).isPresent() && Vehicles.can(level, at, v) == WorkshopPayloads.Can.TOWED, "It is on its way: " + data.tows());
+        var saved = VehicleSavedData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+        helper.assertTrue(saved.tow(v.getUUID()).equals(data.tow(v.getUUID())), "And after a restart");
+        dev.primordia.neoforge.civ.vehicle.Tows.forTestsArrive(server);
+        helper.startSequence().thenIdle(45).thenExecute(() -> {
+            helper.assertTrue(data.tow(v.getUUID()).isPresent() && data.seen(v.getUUID()).isPresent(), "It waits while another stands on the pad");
+            first.discard();
+        }).thenWaitUntil(() -> helper.assertTrue(data.tow(v.getUUID()).isEmpty(), "It is home")).thenExecute(() -> {
+            helper.assertTrue(Vehicles.can(level, at, v) == WorkshopPayloads.Can.CHANGE, "On its pad: " + v.position());
+            noYard(helper);
+            cleanUp(helper, t);
+        }).thenSucceed();
     }
 
     @GameTest(template = "floor", batch = "vehicle_refit", timeoutTicks = 100)
@@ -337,9 +564,10 @@ public final class VehicleGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         Town t = town(helper, p, true);
-        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos workshop = helper.absolutePos(YARD);
+        yard(helper, p);
         try {
-            VehicleEntity cart = Vehicles.spawn(level, helper.absolutePos(new BlockPos(5, 1, 5)), design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE), t.id(), 0);
+            VehicleEntity cart = onPad(helper, design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE), t);
             cart.hold().setItem(15, new ItemStack(Items.WHEAT, 9));
             VehicleDesign catapult = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT).withName("Stone thrower");
             helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), catapult).isPresent(), "Refused without the new parts' materials");
@@ -372,6 +600,7 @@ public final class VehicleGameTests {
             cart.discard();
             level.getEntitiesOfClass(ItemEntity.class, new AABB(workshop).inflate(10)).forEach(ItemEntity::discard);
         } finally {
+            noYard(helper);
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -615,10 +844,7 @@ public final class VehicleGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper), friend = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
-        BlockPos where = new BlockPos(4, 1, 4);
-        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
-        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
-        VehicleWorkshopBlockEntity be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(where);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
         Town t = town(helper, p, true);
         try {
             VehicleDesign cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE)).withName("Hauler");
@@ -656,7 +882,7 @@ public final class VehicleGameTests {
             friend.stopRiding();
             v.discard();
         } finally {
-            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            noYard(helper);
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -667,9 +893,8 @@ public final class VehicleGameTests {
     public static void savedDesignsGoOnlyWhenToldTo(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
-        BlockPos where = new BlockPos(4, 1, 4), at = helper.absolutePos(where);
-        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
-        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
+        BlockPos at = helper.absolutePos(YARD);
+        yard(helper, p);
         Town t = town(helper, p, true);
         try {
             var data = VehicleSavedData.get(level.getServer());
@@ -705,7 +930,7 @@ public final class VehicleGameTests {
             Vehicles.action(p, at, WorkshopPayloads.Action.DELETE, "", shared);
             helper.assertTrue(data.shelf(t.id()).isEmpty(), "Unlocked, it is deleted");
         } finally {
-            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            noYard(helper);
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -718,10 +943,8 @@ public final class VehicleGameTests {
         var server = level.getServer();
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
-        BlockPos where = new BlockPos(4, 1, 4), at = helper.absolutePos(where);
-        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
-        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
-        VehicleWorkshopBlockEntity be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(where);
+        BlockPos at = helper.absolutePos(YARD);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
         Town t = town(helper, p, true);
         var data = VehicleSavedData.get(server);
         VehicleDesign cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE)).withName("Hauler");
@@ -757,7 +980,7 @@ public final class VehicleGameTests {
             for (int i = 0; i < 25; i++) data.lose(t.id(), new dev.primordia.neoforge.civ.vehicle.LostVehicle(new UUID(0, i), java.util.Optional.empty(), cart.encode(), v.plate(), net.minecraft.core.GlobalPos.of(level.dimension(), at), "", i, List.of()));
             helper.assertTrue(data.lost(t.id()).size() == 20 && data.lost(t.id()).get(0).day() == 24, "The oldest are forgotten first");
             v.discard();
-            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            noYard(helper);
             cleanUp(helper, t);
         }).thenSucceed();
     }
@@ -799,10 +1022,7 @@ public final class VehicleGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.CREATIVE);
-        BlockPos where = new BlockPos(4, 1, 4);
-        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
-        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
-        VehicleWorkshopBlockEntity be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(where);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
         Town t = town(helper, p, true);
         var data = RivalCityData.get(level.getServer());
         try {
@@ -825,7 +1045,7 @@ public final class VehicleGameTests {
             helper.assertTrue(be.building().isPresent(), "And built");
         } finally {
             dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.set(true);
-            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            noYard(helper);
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -949,10 +1169,11 @@ public final class VehicleGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         Town t = town(helper, p, true);
-        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos workshop = helper.absolutePos(YARD);
+        yard(helper, p);
         try {
             VehicleDesign old = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE), horned = parts(old, at("v_horn", 2, 1, 2));
-            VehicleEntity cart = Vehicles.spawn(level, helper.absolutePos(new BlockPos(5, 1, 5)), old, t.id(), 0);
+            VehicleEntity cart = onPad(helper, old, t);
             cart.hold().setItem(15, new ItemStack(Items.WHEAT, 9));
             VehicleRules.refitCost(old, horned).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
             helper.assertTrue(VehicleRules.refitCost(old, horned).size() == 2, "It pays for the horn alone");
@@ -963,6 +1184,7 @@ public final class VehicleGameTests {
             helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), parts(design(VehiclePart.SKIFF, VehiclePart.SAIL))).isPresent(), "A cart is not made a boat");
             cart.discard();
         } finally {
+            noYard(helper);
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -1264,10 +1486,8 @@ public final class VehicleGameTests {
         Town t = town(helper, p, true);
         RivalCity c = townCity(helper, 10000);
         RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
-        BlockPos at = new BlockPos(4, 1, 4);
         try {
-            helper.setBlock(at, Vehicles.WORKSHOP.get());
-            var be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(at);
+            var be = yard(helper, p);
             var data = VehicleSavedData.get(server);
             VehicleDesign crate = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
             int most = Vehicles.fleet(server, t.id()).most();
@@ -1283,7 +1503,7 @@ public final class VehicleGameTests {
             var saved = VehicleSavedData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()), level.registryAccess());
             helper.assertTrue(saved.count(t.id(), false) == most && saved.count(t.id(), true) == 1, "The counts are saved");
 
-            helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
+            noYard(helper);
             helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == most - 1, "A Workshop that is broken builds nothing");
             RivalCities.join(server, c.id(), t.id(), HeldKind.PARTNER, 100);
             var f = Vehicles.fleet(server, t.id());

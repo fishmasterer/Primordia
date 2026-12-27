@@ -111,6 +111,15 @@ public record Roster(List<Squad> stacks) {
         return left.with(split.taken.orElseThrow().withTroop(to));
     }
 
+    /** Up to {@code n} of a stack's hurt are gone: the other side has them. */
+    public Roster captured(UUID stack, int n, long day) {
+        return change(stack, s -> {
+            List<Long> hurt = s.stillHurt(day);
+            int go = Math.min(Math.max(0, n), hurt.size());
+            return RosterRules.fewer(s, go).withHurt(hurt.subList(go, hurt.size()));
+        });
+    }
+
     /** One of a stack fell on {@code day}: lost for good, or hurt until {@code back}. */
     public Roster fell(UUID stack, boolean killed, long day, long back) {
         return change(stack, s -> {

@@ -2,7 +2,7 @@ package dev.primordia.neoforge.civ.field;
 
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.RosterRules;
-import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -32,6 +32,9 @@ public interface FieldLedger {
 
     /** One of a unit has fallen: gone for good, or hurt. */
     void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed);
+
+    /** Up to {@code n} of a unit's knocked out are the other side's captives now. Returns who they are, as captives. */
+    Optional<Squad> captured(MinecraftServer server, UUID squad, int n);
 
     /** What a squad has learnt, and what its foes were worth against its own army. */
     void learnt(MinecraftServer server, UUID squad, double xp, double worth);
@@ -63,6 +66,11 @@ public interface FieldLedger {
         @Override
         public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
             if (unit.squad() != null) Armies.fell(server, party, unit.squad(), killed);
+        }
+
+        @Override
+        public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
+            return Armies.captured(server, party, squad, n);
         }
 
         @Override

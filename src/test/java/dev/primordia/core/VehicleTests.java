@@ -10,6 +10,9 @@ import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.Errand;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.civ.vehicle.FleetTuning;
+import dev.primordia.core.civ.vehicle.VehiclePad;
+import dev.primordia.core.civ.vehicle.VehiclePay;
+import dev.primordia.core.civ.vehicle.VehicleStages;
 import dev.primordia.core.civ.vehicle.FrameStats.Purpose;
 import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.civ.vehicle.PreachSets;
@@ -59,6 +62,7 @@ public final class VehicleTests {
         mesh();
         crew();
         book();
+        pad();
         fleet();
         preaching();
         sets();
@@ -69,6 +73,34 @@ public final class VehicleTests {
 
     static VehicleDesign d(VehiclePart chassis, VehiclePart... parts) {
         return VehicleDesign.of("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
+    }
+
+    /** The pad before a Workshop, whichever way that faces, and who pays. */
+    static void pad() {
+        for (int[] way : new int[][]{{0, -1}, {0, 1}, {1, 0}, {-1, 0}}) {
+            var pad = new VehiclePad(100, 64, -50, way[0], way[1]);
+            var all = pad.columns();
+            check("9 by 11 columns, none of them the Workshop's", all.size() == 99 && new java.util.HashSet<>(all).size() == 99 && !all.contains(new VehiclePad.Column(100, -50)));
+            check("each is on it, and those behind it are not", all.stream().allMatch(c -> pad.holds(c.x() + 0.5, 64, c.z() + 0.5)) && !pad.holds(100.5 - way[0], 64, -49.5 - way[1]) && !pad.holds(100.5, 64, -49.5));
+            var m = pad.middle();
+            check("its middle is 6 before the Workshop", m.x() == 100 + 6 * way[0] && m.z() == -50 + 6 * way[1] && pad.from(m.x() + 0.5, m.z() + 0.5) == 0);
+            var side = pad.at(3, 5);
+            var off = pad.at(3, 6);
+            check("a chest right beside it touches it, one farther off doesn't", pad.touches(side.x(), 64, side.z()) && !pad.touches(off.x(), 64, off.z()) && !pad.touches(side.x(), 67, side.z()) && !pad.holds(side.x() + 0.5, 64, side.z() + 0.5));
+        }
+        check("a tow takes as long as a walk, and never no time", VehiclePad.towTicks(432) == 20 * 101 && VehiclePad.towTicks(3) == 200 && VehiclePad.towTicks(-1) == 6000);
+
+        var cost = new java.util.LinkedHashMap<String, Integer>();
+        cost.put("#minecraft:logs", 3);
+        cost.put("#minecraft:planks", 10);
+        cost.put("minecraft:iron_ingot", 2);
+        var plan = VehiclePay.plan(cost, java.util.Map.of("#minecraft:planks", 4, "minecraft:iron_ingot", 5), java.util.Map.of("#minecraft:planks", 3, "#minecraft:logs", 2), 7);
+        check("pockets first, then chests, then the stockpile's wood", plan.paid() && plan.pockets().equals(java.util.Map.of("#minecraft:planks", 4, "minecraft:iron_ingot", 2))
+                && plan.chests().equals(java.util.Map.of("#minecraft:planks", 3, "#minecraft:logs", 2)) && plan.stock() == 7);
+        var no = VehiclePay.plan(cost, java.util.Map.of("#minecraft:planks", 4, "minecraft:iron_ingot", 5), java.util.Map.of("#minecraft:planks", 3, "#minecraft:logs", 2), 6);
+        check("a log and the planks don't share the same materials", !no.paid() && no.lacks().equals("#minecraft:planks") && no.have() == 9 && no.pockets().isEmpty());
+        check("the stockpile has no iron", VehiclePay.plan(java.util.Map.of("minecraft:iron_ingot", 1), java.util.Map.of(), java.util.Map.of(), 999).lacks().equals("minecraft:iron_ingot"));
+        check("four stages, each a quarter of the time", VehicleStages.at(400, 400) == 1 && VehicleStages.at(300, 400) == 2 && VehicleStages.at(199, 400) == 3 && VehicleStages.at(1, 400) == 4 && VehicleStages.at(0, 400) == 4 && VehicleStages.at(900, 400) == 1);
     }
 
     static void fleet() {
