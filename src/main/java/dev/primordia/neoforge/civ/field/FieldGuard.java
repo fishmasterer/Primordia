@@ -65,13 +65,18 @@ public final class FieldGuard {
     public static void register(IEventBus bus) {
         FieldTrip.register(bus);
         IEventBus game = NeoForge.EVENT_BUS;
-        game.addListener((ServerTickEvent.Post e) -> Fields.tick(e.getServer()));
+        game.addListener((ServerTickEvent.Post e) -> {
+            Fields.tick(e.getServer());
+            AfterBattle.tick(e.getServer());
+        });
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> AfterBattle.stopping(e.getServer()));
         game.addListener(FieldGuard::commands);
         Meetings.register();
         // Logging out leaves the battle. Where to go back to stays with the player, for when they log in.
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             if (p.level() instanceof FieldLevel field) Fields.bringBelongings(p, field); // before their file is saved
+            AfterBattle.left(p);
             Fields.gone(p);
         });
         game.addListener((PlayerEvent.LoadFromFile e) -> {

@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_emblem_drums",
+ "textures": {
+  "particle": "minecraft:block/spruce_planks",
+  "wood": "minecraft:block/spruce_planks"
+ }
+}

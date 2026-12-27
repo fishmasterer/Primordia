@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/stake_fence_3",
+ "textures": {
+  "particle": "minecraft:block/polished_basalt_side",
+  "palisade": "primordia:block/camp/palisade_nether_wastes",
+  "log_end": "minecraft:block/polished_basalt_top",
+  "wood": "minecraft:block/nether_bricks"
+ }
+}

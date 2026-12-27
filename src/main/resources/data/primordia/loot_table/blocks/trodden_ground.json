@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:sand",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "primordia:trodden_ground",
+                  "properties": {
+                    "soil": "sand"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:red_sand",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "primordia:trodden_ground",
+                  "properties": {
+                    "soil": "red_sand"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:dirt"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

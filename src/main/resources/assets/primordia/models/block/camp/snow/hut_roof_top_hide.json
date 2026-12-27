@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_roof_top_hide",
+ "textures": {
+  "particle": "primordia:block/camp/hide_pale",
+  "hide_roof": "primordia:block/camp/hide_pale"
+ }
+}

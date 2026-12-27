@@ -92,9 +92,14 @@ public final class HutRules {
     public static final java.util.Set<String> PAINTED = java.util.Set.of("primordia:painted_planks", "primordia:tribe_pennant");
     private static final List<String> WOODS = List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo");
 
+    /** Hut paint, and every part of a sculpted hut: builders make them where they stand, and pay with oak planks. */
+    static boolean madeOnSite(String itemId) {
+        return PAINTED.contains(itemId) || itemId.startsWith("primordia:hut_") || itemId.equals("primordia:weapon_wall") || itemId.equals("primordia:food_basket");
+    }
+
     /** What the stores actually hand over for this item: oak planks for hut paint, else the item itself. */
     public static String paidWith(String itemId) {
-        return PAINTED.contains(itemId) ? "minecraft:oak_planks" : itemId;
+        return madeOnSite(itemId) ? "minecraft:oak_planks" : itemId;
     }
 
     /** A material list with hut paint counted as the oak planks that pay for it. Sorted by id. */
@@ -109,7 +114,7 @@ public final class HutRules {
      * design list asks, so the Stores never need crafted parts. Null when there is none.
      */
     public static String substitute(String itemId) {
-        if (PAINTED.contains(itemId)) return "minecraft:oak_planks";
+        if (madeOnSite(itemId)) return "minecraft:oak_planks";
         // Hut furniture (a Den's barrel and work bench) is made on site from planks too.
         if (itemId.equals("minecraft:barrel") || itemId.equals("minecraft:crafting_table")) return "minecraft:oak_planks";
         if (itemId.endsWith("_stairs") && WOODS.stream().anyMatch(w -> itemId.equals("minecraft:" + w + "_stairs"))) return itemId.replace("_stairs", "_planks");

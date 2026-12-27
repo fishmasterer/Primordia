@@ -1,0 +1,1084 @@
+{
+ "variants": {
+  "facing=north,kind=club,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none"
+  },
+  "facing=north,kind=club,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none"
+  },
+  "facing=east,kind=club,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 90
+  },
+  "facing=south,kind=club,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 180
+  },
+  "facing=west,kind=club,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=plains": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=desert": {
+   "model": "primordia:block/camp/desert/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=snow": {
+   "model": "primordia:block/camp/snow/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/weapon_wall_none",
+   "y": 270
+  }
+ }
+}

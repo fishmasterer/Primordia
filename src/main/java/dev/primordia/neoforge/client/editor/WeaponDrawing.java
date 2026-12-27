@@ -8,6 +8,8 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.part.PartLookup;
@@ -33,7 +35,9 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /** Draws a weapon by itself, held up from the side with the shoulder at the left, for the Shape view and wherever else one is on show. */
 public final class WeaponDrawing {
@@ -80,6 +84,16 @@ public final class WeaponDrawing {
     public static String title(Weapon w) { return title(w.design(), w.quality()); }
 
     public static String title(Design d, Quality q) { return q == Quality.PLAIN ? title(d) : tr("name", tr("quality." + q.id()), title(d).toLowerCase(Locale.ROOT)); }
+
+    private static Genome plain;
+
+    /** A body to draw weapons on: the first of these with arms, or else a plain one that has them. */
+    public static Genome holder(Stream<Genome> bodies) {
+        return bodies.filter(g -> WeaponLook.arms(g, PartDataLoader.INSTANCE) >= 0).findFirst().orElseGet(() -> {
+            if (plain == null) plain = GenomeEdits.addPart(Presets.ALL.get("starter").apply(new UUID(0, 0)), PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow());
+            return plain;
+        });
+    }
 
     static Arm arm(Genome body, Design d) {
         Genome g = WeaponLook.on(body, d, PartDataLoader.INSTANCE);

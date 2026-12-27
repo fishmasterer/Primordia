@@ -1,0 +1,348 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/bark",
+  "feathers": "primordia:block/camp/feathers",
+  "feathers_a": "primordia:block/camp/feathers_a",
+  "feathers_b": "primordia:block/camp/feathers_b",
+  "rope": "primordia:block/camp/rope"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    16,
+    4
+   ],
+   "to": [
+    12,
+    18,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rope",
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#rope",
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#rope",
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#rope",
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#rope",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#rope",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    16,
+    8
+   ],
+   "to": [
+    15.2,
+    32,
+    8
+   ],
+   "shade": false,
+   "rotation": {
+    "origin": [
+     8,
+     24,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "texture": "#feathers",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#feathers",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    16,
+    8
+   ],
+   "to": [
+    15.2,
+    32,
+    8
+   ],
+   "shade": false,
+   "rotation": {
+    "origin": [
+     8,
+     24,
+     8
+    ],
+    "axis": "y",
+    "angle": -45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "texture": "#feathers",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#feathers",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    16,
+    8
+   ],
+   "to": [
+    15.2,
+    32,
+    8
+   ],
+   "shade": false,
+   "rotation": {
+    "origin": [
+     8,
+     24,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "texture": "#feathers_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 4
+    },
+    "south": {
+     "texture": "#feathers_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 4
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    16,
+    8
+   ],
+   "to": [
+    15.2,
+    32,
+    8
+   ],
+   "shade": false,
+   "rotation": {
+    "origin": [
+     8,
+     24,
+     8
+    ],
+    "axis": "y",
+    "angle": -45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "texture": "#feathers_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 4
+    },
+    "south": {
+     "texture": "#feathers_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 4
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    16,
+    8
+   ],
+   "to": [
+    15.2,
+    32,
+    8
+   ],
+   "shade": false,
+   "rotation": {
+    "origin": [
+     8,
+     24,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "texture": "#feathers_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 3
+    },
+    "south": {
+     "texture": "#feathers_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 3
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    16,
+    8
+   ],
+   "to": [
+    15.2,
+    32,
+    8
+   ],
+   "shade": false,
+   "rotation": {
+    "origin": [
+     8,
+     24,
+     8
+    ],
+    "axis": "y",
+    "angle": -45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "texture": "#feathers_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 3
+    },
+    "south": {
+     "texture": "#feathers_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 3
+    }
+   }
+  }
+ ]
+}

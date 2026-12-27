@@ -75,9 +75,28 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   goods wait, and the Nests tab says so.
 - The owner gets one line at dawn naming what came in, and the Nest tab keeps it as "This morning".
 
+## A home in any layer
+
+- `core/nest/NestPlace` says what layer a Nest is in, `nest/NestPlaces` reads it from the blocks round it, and
+  `NestBlockEntity.place()` keeps the answer for five seconds. It is never saved. Four deep in water it is a **Reef Nest**;
+  with no daylight and four solid blocks over it and beside it, a **Den**; else a Nest on land. Dig or drain and it changes.
+- No Reef Nest within 96 blocks of an ocean monument, and no Den in the deep dark.
+- The block's `look` state (`land`, `reef`, `den`) only shows it. A Reef Nest holds water; one from an older world, which had
+  a pocket of air, fills the first time it looks round.
+- Levels cost what the layer has (`NestLevels.items(level, place)`). Any sea plant counts for kelp, any cave plant for moss.
+- Only who breathes under water can live at a Reef Nest (`CreatureElements.canLiveAt`), and there it swims like one born to
+  the sea. One that lived there before this stays.
+- At a Reef Nest Gatherers pick kelp and sea pickles and Hunters catch fish. In a Den they find mushrooms, moss and glow
+  berries; there is little to hunt until caves have life of their own. In an unlit Den who can't see in the dark works at
+  half speed (`NestPlaces.sight`), and brings half at dawn.
+- Raids come by the way in: through open water to a Reef Nest, only by kinds that swim, with two Drowned at night; along the
+  caves to a Den. With no way in, no raid.
+- An owner without a dry spot by a Reef Nest comes back in the water beside it.
+- A tribe can't be founded on the seabed yet (`Founding.Refusal.SEABED`). Water tribes come after sea and cave life.
+
 ## Needs, goals and looks
 
-- `core/nest/NestNeeds`: Food (a day of meals for everyone with work), Beds (a Straw Bed in the ground for each
+- `core/nest/NestNeeds`: Food (a day of meals for everyone with work), Beds (one of the tag `primordia:nest_beds` in the ground for each
   resident) and Safety (the Guards' work pips together match the raiders the Nest can draw). Raids come only to the home
   Nest of an online owner from evolution level 2; anywhere else Safety is met. Pips rather than heads, because three
   places can't hold three Guards and still have anyone working.
@@ -89,10 +108,11 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   the home's, counted in `NestYard`. What was done early counts. A camp has no goals.
 - `NestCare` counts a raid that got nothing, and an egg that hatched in the
   ground. `NestYard.raid` becomes `raidMorning` at dawn, for the Nest tab.
-- The Nest block has a `level` state, kept in step by its block entity, for its five looks
+- The Nest block has a `level` state, kept in step by its block entity, for its five looks in each layer
   (`tools/art/make_nest_looks.py`, which also draws them side by side). `client/NestRing` reads the ground's size from it
   and draws motes along the edge while you hold the Bone Whistle or have a Nest screen open.
-- A Straw Bed is crafted from three wheat over three sticks.
+- A Straw Bed is crafted from three wheat over three sticks, a Kelp Bed (which holds water) from three kelp over three
+  seagrass, a Moss Bed from three moss blocks over three hanging roots.
 
 ## Fainting
 

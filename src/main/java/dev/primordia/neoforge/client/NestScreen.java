@@ -86,6 +86,7 @@ public class NestScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         NestFrame.camp = nest.camp();
+        NestFrame.at(nest.pos());
         for (var b : NestFrame.buttons(font, NestFrame.frame(width, height), NestFrame.TAB_NEST, nest.pos())) addRenderableWidget(b);
         Tidepool.Rect f = frame();
         int top = f.y() + NestFrame.top() - cut(), rx = rightX(f);
@@ -130,6 +131,7 @@ public class NestScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         NestFrame.camp = nest.camp();
+        NestFrame.at(nest.pos());
         return NestFrame.clickTab(font, frame(), mx, my, NestFrame.TAB_NEST, nest.pos()) || super.mouseClicked(mx, my, button);
     }
 
@@ -146,6 +148,7 @@ public class NestScreen extends Screen {
         Tidepool.scrim(g, width, height);
         Tidepool.Rect f = frame();
         NestFrame.camp = nest.camp();
+        NestFrame.at(nest.pos());
         NestFrame.draw(g, font, f, nest.owner(), NestFrame.TAB_NEST, nest.home(), mouseX, mouseY);
         makeHome.visible = nest.mine() && !nest.home();
         sea.active = nest.seaBlocked().isEmpty();

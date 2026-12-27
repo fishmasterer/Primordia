@@ -1,0 +1,6 @@
+{
+ "parent": "primordia:block/camp/hut_wall_0",
+ "textures": {
+  "bark": "minecraft:block/warped_stem"
+ }
+}
