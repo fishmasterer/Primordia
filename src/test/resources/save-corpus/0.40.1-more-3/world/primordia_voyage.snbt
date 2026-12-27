@@ -1,0 +1,154 @@
+{
+    DataVersion: 13,
+    Beacons: [
+        {
+            Dim: "primordia:galaxy/test/0",
+            Player: [I; -1384792794, 2042906645, -1085706327, -66715827],
+            Pos: 78L
+        }
+    ],
+    Breaker: {
+        Built: [
+            "primordia:galaxy/gametest-find-kept-chest/0",
+            "primordia:galaxy/gametest-find-old-chest/0"
+        ]
+    },
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [
+                {
+                    Kind: "water_pump",
+                    Pos: 1000L,
+                    Town: [I; 0, 0, 0, 0]
+                }
+            ],
+            Gauges: [I; 50, 50, 32, 5, 34, 21],
+            Granted: 3,
+            Lands: [],
+            Level: 3,
+            Marked: [I; 0, 0, 0],
+            Marks: [],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/gametest-water11031/0",
+            Pushes: [
+                {
+                    Day: 0L,
+                    Gauge: "water",
+                    Team: [I; 1590641871, 116212712, -1824789768, 781653688]
+                }
+            ],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        3513d112-13e9-4357-b6bd-5341a9826bea: [
+            "ring4"
+        ]
+    },
+    FindsLit: [
+        {
+            Planet: "primordia:galaxy/gametest-city-foot/0",
+            Team: [I; -1343757704, -1502263902, -1213323601, -903615879],
+            Until: 26856L
+        }
+    ],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sanctuary2033/0",
+            Player: [I; 43639810, 1325025335, -1507765765, -1912101989]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-cull853/0",
+            Player: [I; 1895934597, 1905674632, -1908740777, -1356956501]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-city-foot/0",
+            Player: [I; -1343757704, -1502263902, -1213323601, -903615879]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 4,
+    Learnt: {},
+    Outposts: [],
+    Pads: {},
+    Plates: {
+        1e862e7b-422d-4e95-8c0b-423232578c3f: 48,
+        2ae950a2-6f6f-49fe-a695-cb605fc9bf89: 47,
+        51abef40-7454-4d0e-9543-b92478cb42fb: 48,
+        7f7d8f98-3d6c-451d-80ec-a3eb4ea4d35d: 48,
+        9287248d-99b8-4f26-b153-dbcd80941afa: 48,
+        c8d41524-77e3-4c93-9a41-8bc32bf0061c: 48,
+        e7de06c4-5f17-49b3-ac7d-1d84042721de: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -1976165812, -1030926911, -1523718483, -1101458824],
+            Plot: 1,
+            Pos: -2115877604723978258L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "primordia:deep",
+            Owner: [I; 1912759917, -1236057325, -1897387765, -669179490],
+            Plot: 2,
+            Pos: 3472532816527360L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 1801563497, -266713667, -2141859514, -319025052],
+            Plot: 3,
+            Pos: -2115854514979209274L,
+            Shape: "m1|Hearth|-,-||workshop=000;galley=100;quarters=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -623574345, 1375751360, -1896084382, -1871384437],
+            Plot: 4,
+            Pos: -2115874306188402746L,
+            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

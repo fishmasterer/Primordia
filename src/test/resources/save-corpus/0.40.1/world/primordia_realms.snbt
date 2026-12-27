@@ -1,139 +1,213 @@
 {
     DataVersion: 9,
     Boards: {},
-    Contacts: {},
+    Contacts: {
+        "primordia:vashti": {
+            Day: 0L,
+            Player: "test-mock-player"
+        }
+    },
     Dealt: {},
     Demands: {},
     Embassies: [],
-    Land: {},
+    Land: {
+        102: "primordia:realm_20",
+        113: "primordia:realm_7",
+        116: "primordia:vashti",
+        12: "primordia:realm_19",
+        121: "primordia:realm_15",
+        127: "primordia:realm_21",
+        133: "primordia:vashti",
+        140: "primordia:realm_3",
+        146: "primordia:realm_2",
+        156: "primordia:realm_12",
+        162: "primordia:lumen",
+        17: "primordia:vashti",
+        170: "primordia:vashti",
+        172: "primordia:realm_4",
+        174: "primordia:realm_5",
+        185: "primordia:realm_12",
+        191: "primordia:realm_5",
+        193: "primordia:realm_10",
+        196: "primordia:realm_8",
+        202: "primordia:vashti",
+        209: "primordia:korrund",
+        211: "primordia:realm_4",
+        225: "primordia:korrund",
+        239: "primordia:realm_1",
+        240: "primordia:realm_17",
+        241: "primordia:korrund",
+        242: "primordia:realm_9",
+        244: "primordia:tessellate",
+        246: "primordia:realm_10",
+        247: "primordia:realm_17",
+        248: "primordia:realm_2",
+        250: "primordia:tessellate",
+        266: "primordia:realm_21",
+        27: "primordia:realm_17",
+        279: "primordia:realm_6",
+        281: "primordia:tessellate",
+        283: "primordia:realm_14",
+        286: "primordia:realm_14",
+        291: "primordia:realm_21",
+        292: "primordia:lumen",
+        294: "primordia:realm_16",
+        299: "primordia:lumen",
+        35: "primordia:realm_2",
+        44: "primordia:realm_6",
+        46: "primordia:realm_7",
+        5: "primordia:realm_13",
+        54: "primordia:realm_17",
+        59: "primordia:lumen",
+        63: "primordia:realm_18",
+        67: "primordia:realm_2",
+        73: "primordia:realm_11",
+        86: "primordia:realm_19",
+        91: "primordia:realm_14",
+        93: "primordia:realm_20",
+        98: "primordia:tessellate"
+    },
     Lent: [],
+    Means: {
+        "primordia:vashti": {
+            Arms: 2,
+            Bombers: 2,
+            Fighters: 4,
+            Quirk: "generous",
+            SueChance: 0.30000000000000004d,
+            SueSum: 15000,
+            Travel: 1.2d,
+            TurretDamage: 4,
+            TurretHealth: 20
+        }
+    },
     Memories: {
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:gloam": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:gloam": {
             Fit: 0,
             Rows: [],
             Synced: -100
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:korrund": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:korrund": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:lumen": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:lumen": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_1": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_1": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_10": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_10": {
             Fit: 4,
             Rows: [],
             Synced: 9
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_11": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_11": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_12": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_12": {
             Fit: 0,
             Rows: [],
             Synced: 10
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_13": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_13": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_14": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_14": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_15": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_15": {
             Fit: 0,
             Rows: [],
             Synced: 5
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_16": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_16": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_17": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_17": {
             Fit: 0,
             Rows: [],
             Synced: 10
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_18": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_18": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_19": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_19": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_2": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_2": {
             Fit: 4,
             Rows: [],
             Synced: 9
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_20": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_20": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_21": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_21": {
             Fit: 4,
             Rows: [],
             Synced: 9
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_3": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_3": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_4": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_4": {
             Fit: 0,
             Rows: [],
             Synced: 10
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_5": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_5": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_6": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_6": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_7": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_7": {
             Fit: 0,
             Rows: [],
             Synced: 5
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_8": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_8": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:realm_9": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:realm_9": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:tessellate": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:tessellate": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "5879bd62-650e-4b8b-93d0-c851a4e69031|primordia:vashti": {
+        "6ec9d477-eca8-4550-9769-3cc5ccb581e2|primordia:vashti": {
             Fit: 0,
             Rows: [],
             Synced: 10
@@ -142,6 +216,7 @@
     Offers: {},
     Pacts: {},
     Raided: {},
+    Raw: [I; 202, 209],
     ShipLost: {},
     StarGifts: [],
     Wins: {}

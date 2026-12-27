@@ -1,0 +1,14 @@
+{
+    DataVersion: 3,
+    LastRaid: {},
+    LastThief: {},
+    Owed: [
+        {
+            Dna: 150,
+            Player: [I; 1035071918, 1836469935, -1373854579, 1966812488]
+        }
+    ],
+    Rivals: [],
+    SpoilsOwed: [],
+    Version: 1
+}

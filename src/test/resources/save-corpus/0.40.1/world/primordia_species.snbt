@@ -3,9 +3,9 @@
     Species: [
         {
             body: {
-                author: "af4b8587-9cc0-4f0c-bac4-4e7399cf88c9",
+                author: "0c9b7c96-7503-488b-923c-a072e8ed40d2",
                 format: 1,
-                id: "c5a34248-17fc-472c-85f1-c6fdead161d0",
+                id: "8c25dc68-cdab-4041-8cca-be52f4561ea5",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -51,11 +51,11 @@
                     ]
                 }
             },
-            founder: "af4b8587-9cc0-4f0c-bac4-4e7399cf88c9",
+            founder: "0c9b7c96-7503-488b-923c-a072e8ed40d2",
             founder_body: {
-                author: "af4b8587-9cc0-4f0c-bac4-4e7399cf88c9",
+                author: "0c9b7c96-7503-488b-923c-a072e8ed40d2",
                 format: 1,
-                id: "c5a34248-17fc-472c-85f1-c6fdead161d0",
+                id: "8c25dc68-cdab-4041-8cca-be52f4561ea5",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -101,12 +101,151 @@
                     ]
                 }
             },
-            id: "c5a34248-17fc-472c-85f1-c6fdead161d0",
+            id: "8c25dc68-cdab-4041-8cca-be52f4561ea5",
             name: "test-mock-player",
             owners: [
-                "af4b8587-9cc0-4f0c-bac4-4e7399cf88c9"
+                "0c9b7c96-7503-488b-923c-a072e8ed40d2"
             ],
             stage: "civilization"
+        },
+        {
+            body: {
+                author: "9b55d8b0-ee27-478c-9e08-5be26287ad98",
+                evolution: {
+                    generation: 2
+                },
+                format: 1,
+                id: "c5ff6bcd-fe34-4ac4-95f9-6a007bbf8f6f",
+                name: "test-mock-player",
+                paint: {
+                    accent: "#BCA0DE",
+                    base: "#6469BF",
+                    detail: "#0F101A",
+                    pattern: "gradient"
+                },
+                parts: [
+                    {
+                        part: "primordia:fin_tail",
+                        scale: 1.2546434204671513d,
+                        seg: 0.0d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.964584379809075d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 36.16000696477059d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 1.0599101735233654d,
+                        seg: 0.9202536231062693d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8d,
+                        seg: 0.3d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8d,
+                        seg: 0.7d
+                    }
+                ],
+                spine: {
+                    length: 0.8313563139039837d,
+                    segments: [
+                        {
+                            radius: 0.095d,
+                            t: 0.0d
+                        },
+                        {
+                            radius: 0.208d,
+                            t: 0.5d
+                        },
+                        {
+                            radius: 0.136d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            founder: "9b55d8b0-ee27-478c-9e08-5be26287ad98",
+            founder_body: {
+                author: "9b55d8b0-ee27-478c-9e08-5be26287ad98",
+                evolution: {
+                    generation: 2
+                },
+                format: 1,
+                id: "c5ff6bcd-fe34-4ac4-95f9-6a007bbf8f6f",
+                name: "test-mock-player",
+                paint: {
+                    accent: "#BCA0DE",
+                    base: "#6469BF",
+                    detail: "#0F101A",
+                    pattern: "gradient"
+                },
+                parts: [
+                    {
+                        part: "primordia:fin_tail",
+                        scale: 1.2546434204671513d,
+                        seg: 0.0d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        scale: 0.964584379809075d,
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 36.16000696477059d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        scale: 1.0599101735233654d,
+                        seg: 0.9202536231062693d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8d,
+                        seg: 0.3d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        scale: 0.8d,
+                        seg: 0.7d
+                    }
+                ],
+                spine: {
+                    length: 0.8313563139039837d,
+                    segments: [
+                        {
+                            radius: 0.095d,
+                            t: 0.0d
+                        },
+                        {
+                            radius: 0.208d,
+                            t: 0.5d
+                        },
+                        {
+                            radius: 0.136d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            id: "c5ff6bcd-fe34-4ac4-95f9-6a007bbf8f6f",
+            name: "test-mock-player",
+            owners: [
+                "9b55d8b0-ee27-478c-9e08-5be26287ad98"
+            ],
+            revision: 1
         }
     ]
 }

@@ -1,0 +1,66 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 0,
+            Ez: 1,
+            Kind: "house",
+            Level: 2,
+            Order: [I; 71090740, -164477837, -1682112576, 2047856350],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 938598589, 1957383677, -1434760735, -1125447111]
+        }
+    ],
+    Dress: [
+        {
+            Colour: "cyan",
+            Redress: 1b,
+            Town: [I; 938598589, 1957383677, -1434760735, -1125447111]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 140L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; 938598589, 1957383677, -1434760735, -1125447111],
+            Wealth: 0L
+        }
+    ],
+    Looks: {
+        37f1e0bd-74ab-4dfd-aa7b-49e1bceb0a39: "MARTIAL"
+    },
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697447, -59, 7758826],
+            Id: [I; -185839333, -2002959308, -1891321473, -1672400296],
+            Leader: [I; 651285287, 693257461, -1712784150, -1322297225],
+            Level: 0,
+            Name: "Signalton",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7686882, -58, 7758918],
+            Id: [I; 938598589, 1957383677, -1434760735, -1125447111],
+            Leader: [I; -1543991290, 132270815, -2122381917, 604414878],
+            Level: 3,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

@@ -1,0 +1,96 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 3950,
+        lifetime_dna: 3950,
+        stages: {
+            creature: {
+                goals: {
+                    style: "KINDRED"
+                },
+                predator_acts: 10,
+                social_acts: 60
+            }
+        }
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "cbb22647-fd07-4c23-9925-9407b3011ccd",
+                    evolution: {
+                        dnaSpent: 90,
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "40c22f85-b6d4-4495-b37a-eb81242466df",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#A1F485",
+                        base: "#C0794C",
+                        detail: "#1E1712",
+                        pattern: "gradient"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 1.176781257245354d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 1.0883617668052015d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 40.51870716128215d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 1.0261312989034064d,
+                            seg: 0.8902351357578605d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:fin_side",
+                            seg: 0.6d
+                        }
+                    ],
+                    spine: {
+                        length: 0.7799716016601987d,
+                        segments: [
+                            {
+                                radius: 0.149d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.241d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.204d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            other: 20
+        }
+    },
+    "primordia:tide_pool": {
+        data_version: 1,
+        food: {
+            meat: 15
+        },
+        growth: 60,
+        pool: {
+            dimension: "minecraft:overworld",
+            pos: [I; -7697483, -59, 7758734]
+        }
+    }
+}

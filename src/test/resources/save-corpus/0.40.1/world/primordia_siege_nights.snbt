@@ -1,7 +1,7 @@
 {
     DataVersion: 1,
     Nights: {
-        af087613-8be7-08c5-718a-8e797fda0442: {
+        9925b965-0dc3-d510-1ac4-b76f5c991a69: {
             BellTicks: 0,
             CatapultUntil: 0L,
             Garrison: 6,
@@ -17,7 +17,7 @@
             Payoff: 0L,
             Rallied: 0b,
             RamUntil: [L; 0L, 0L, 0L, 0L],
-            ReliefAt: 66877L,
+            ReliefAt: 8847L,
             ReliefDone: 0b,
             SallyTicks: 0,
             SecondBell: 0b,

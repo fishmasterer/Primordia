@@ -1,0 +1,133 @@
+{
+    DataVersion: 2,
+    Nests: [
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; 836242073, -816165282, -1690359922, -1790237785],
+            Pos: -2115871007654268987L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 46
+                    }
+                },
+                MealDay: -1L,
+                Watched: 760
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 6,
+            Form: "nest",
+            Level: 2,
+            Living: [
+                {
+                    Body: {
+                        author: "951527d6-faaa-4011-910c-d69229770571",
+                        format: 1,
+                        id: "31e53b2f-635e-45fd-97f4-d01775ddf840",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:arm_grasper",
+                                seg: 0.8d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    Id: [I; -1110653042, 1201554242, -1626421250, 683436701],
+                    Name: "Jialan",
+                    Pinned: 1b,
+                    Role: "gatherer",
+                    Working: "gatherer"
+                }
+            ],
+            Owner: [I; -1793775658, -89505775, -1861429614, 695666033],
+            Pos: -2115861112049406011L,
+            ResidentCap: 3,
+            Yard: {
+                Brought: {
+                    food: 6
+                },
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 127
+                    },
+                    gatherer: {
+                        "minecraft:wheat": 3
+                    }
+                },
+                MealDay: -1L,
+                Watched: 80
+            }
+        }
+    ]
+}

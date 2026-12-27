@@ -1,102 +1,239 @@
 {
     DataVersion: 1,
     Towns: {
-        ccaf55dc-d9cf-4f50-80d8-031560ad41d7: {
-            Cities: {
-                c93b65be-601a-9ab0-672f-6864a5b0d089: {
-                    Day: 0L,
-                    Families: [
-                        {
-                            City: "c93b65be-601a-9ab0-672f-6864a5b0d089",
-                            Days: 0,
-                            Name: "rowan",
-                            Nth: 1,
-                            Step: "NEW",
-                            Trade: "healer",
-                            Wants: [
-                                "temple",
-                                "quiet",
-                                "friend"
-                            ]
-                        },
-                        {
-                            City: "c93b65be-601a-9ab0-672f-6864a5b0d089",
-                            Days: 0,
-                            Name: "briar",
-                            Nth: 1,
-                            Step: "NEW",
-                            Trade: "healer",
-                            Wants: [
-                                "garden",
-                                "lively",
-                                "friend"
-                            ]
-                        },
-                        {
-                            City: "c93b65be-601a-9ab0-672f-6864a5b0d089",
-                            Days: 0,
-                            Name: "tansy",
-                            Nth: 1,
-                            Step: "NEW",
-                            Trade: "fisher",
-                            Wants: [
-                                "garden",
-                                "quiet",
-                                "friend"
-                            ]
-                        },
-                        {
-                            City: "c93b65be-601a-9ab0-672f-6864a5b0d089",
-                            Days: 0,
-                            Name: "clay",
-                            Nth: 1,
-                            Step: "NEW",
-                            Trade: "trader",
-                            Wants: [
-                                "market",
-                                "quiet",
-                                "friend"
-                            ]
-                        },
-                        {
-                            City: "c93b65be-601a-9ab0-672f-6864a5b0d089",
-                            Days: 0,
-                            Name: "thorn",
-                            Nth: 1,
-                            Step: "NEW",
-                            Trade: "crier",
-                            Wants: [
-                                "works",
-                                "lively",
-                                "friend"
-                            ]
-                        }
-                    ],
-                    Order: 0,
-                    Sold: 1
-                }
-            },
+        e937faae-08e7-4355-a270-56b544377cb1: {
+            Cities: {},
             Coming: [],
             Homes: {
-                "SOUTH_EAST:1:0": {
-                    Ask: {
-                        Crew: "",
-                        Days: 0,
-                        Kind: "crate",
-                        Progress: 0
-                    },
-                    City: "c93b65be-601a-9ab0-672f-6864a5b0d089",
+                "NORTH_EAST:0:2": {
                     Days: 0,
-                    Name: "umber",
+                    Name: "clay",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "hunter",
+                    Wants: [
+                        "fountain",
+                        "lively",
+                        "same_trade"
+                    ]
+                },
+                "NORTH_EAST:1:0": {
+                    City: "dbfed4cc-934b-a360-69dc-fc066bcbc6f9",
+                    Days: 0,
+                    Name: "moss",
                     Nth: 1,
                     Step: "SETTLED",
-                    Trade: "fisher",
+                    Trade: "hunter",
+                    Wants: [
+                        "works",
+                        "lively",
+                        "friend"
+                    ],
+                    Young: 1b
+                },
+                "NORTH_EAST:1:1": {
+                    Days: 0,
+                    Name: "ash",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "miner",
+                    Wants: [
+                        "temple",
+                        "lively",
+                        "same_trade"
+                    ]
+                },
+                "NORTH_EAST:1:2": {
+                    Days: 0,
+                    Name: "reed",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "builder",
+                    Wants: [
+                        "garden",
+                        "quiet",
+                        "same_trade"
+                    ]
+                },
+                "NORTH_EAST:2:0": {
+                    Days: 0,
+                    Name: "thorn",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "builder",
+                    Wants: [
+                        "playhouse",
+                        "quiet",
+                        "friend"
+                    ]
+                },
+                "NORTH_EAST:2:1": {
+                    Days: 0,
+                    Name: "willow",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "garden",
+                        "lively",
+                        "same_trade"
+                    ]
+                },
+                "NORTH_EAST:2:2": {
+                    Days: 0,
+                    Name: "fern",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "works",
+                        "lively",
+                        "same_trade"
+                    ]
+                },
+                "SOUTH_EAST:0:2": {
+                    Days: 0,
+                    Name: "marsh",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "miner",
+                    Wants: [
+                        "fountain",
+                        "lively",
+                        "friend"
+                    ]
+                },
+                "SOUTH_EAST:1:0": {
+                    Days: 0,
+                    Name: "flint",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "hunter",
                     Wants: [
                         "market",
                         "quiet",
                         "friend"
-                    ],
-                    Young: 1b
+                    ]
+                },
+                "SOUTH_EAST:1:1": {
+                    Days: 0,
+                    Name: "alder",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "market",
+                        "quiet",
+                        "friend"
+                    ]
+                },
+                "SOUTH_EAST:1:2": {
+                    Days: 0,
+                    Name: "sorrel",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "builder",
+                    Wants: [
+                        "playhouse",
+                        "quiet",
+                        "friend"
+                    ]
+                },
+                "SOUTH_EAST:2:0": {
+                    Days: 0,
+                    Name: "hazel",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "builder",
+                    Wants: [
+                        "market",
+                        "quiet",
+                        "same_trade"
+                    ]
+                },
+                "SOUTH_EAST:2:1": {
+                    Days: 0,
+                    Name: "ember",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "playhouse",
+                        "quiet",
+                        "same_trade"
+                    ]
+                },
+                "SOUTH_EAST:2:2": {
+                    Days: 0,
+                    Name: "briar",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "hunter",
+                    Wants: [
+                        "fountain",
+                        "quiet",
+                        "friend"
+                    ]
+                },
+                "SOUTH_WEST:0:2": {
+                    Days: 0,
+                    Name: "umber",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "playhouse",
+                        "quiet",
+                        "friend"
+                    ]
+                },
+                "SOUTH_WEST:1:0": {
+                    Days: 0,
+                    Name: "wren",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "hunter",
+                    Wants: [
+                        "playhouse",
+                        "quiet",
+                        "same_trade"
+                    ]
+                },
+                "SOUTH_WEST:1:2": {
+                    Days: 0,
+                    Name: "tansy",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "garden",
+                        "lively",
+                        "friend"
+                    ]
+                },
+                "SOUTH_WEST:2:0": {
+                    Days: 0,
+                    Name: "yarrow",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "temple",
+                        "quiet",
+                        "same_trade"
+                    ]
+                },
+                "SOUTH_WEST:2:1": {
+                    Days: 0,
+                    Name: "bramble",
+                    Nth: 1,
+                    Step: "NEW",
+                    Trade: "gatherer",
+                    Wants: [
+                        "playhouse",
+                        "quiet",
+                        "friend"
+                    ]
                 }
             }
         }

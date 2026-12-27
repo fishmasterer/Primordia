@@ -1,0 +1,220 @@
+{
+    DataVersion: 1,
+    Towns: {
+        aee3b189-427a-4188-a06c-32f224a68d37: {
+            Cities: {
+                0838eccb-8aad-63b7-98eb-924fd220b21c: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "0838eccb-8aad-63b7-98eb-924fd220b21c",
+                            Days: 0,
+                            Name: "yarrow",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "miner",
+                            Wants: [
+                                "garden",
+                                "quiet",
+                                "friend"
+                            ]
+                        }
+                    ],
+                    Order: 0,
+                    Sold: 0
+                },
+                2d927f9f-0ccd-ef78-fb1f-0ae76747a4f1: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "2d927f9f-0ccd-ef78-fb1f-0ae76747a4f1",
+                            Days: 0,
+                            Name: "pebble",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "gatherer",
+                            Wants: [
+                                "market",
+                                "quiet",
+                                "friend"
+                            ]
+                        },
+                        {
+                            City: "2d927f9f-0ccd-ef78-fb1f-0ae76747a4f1",
+                            Days: 0,
+                            Name: "ember",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "gatherer",
+                            Wants: [
+                                "fountain",
+                                "quiet",
+                                "friend"
+                            ]
+                        },
+                        {
+                            City: "2d927f9f-0ccd-ef78-fb1f-0ae76747a4f1",
+                            Days: 0,
+                            Name: "quartz",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "hunter",
+                            Wants: [
+                                "garden",
+                                "quiet",
+                                "same_trade"
+                            ]
+                        },
+                        {
+                            City: "2d927f9f-0ccd-ef78-fb1f-0ae76747a4f1",
+                            Days: 0,
+                            Name: "flint",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "builder",
+                            Wants: [
+                                "playhouse",
+                                "quiet",
+                                "friend"
+                            ]
+                        },
+                        {
+                            City: "2d927f9f-0ccd-ef78-fb1f-0ae76747a4f1",
+                            Days: 0,
+                            Name: "moss",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "crier",
+                            Wants: [
+                                "playhouse",
+                                "quiet",
+                                "friend"
+                            ]
+                        }
+                    ],
+                    Order: 400,
+                    Sold: 1
+                },
+                2d927f9f-0cdd-31bb-d2e4-2ea230fe8870: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "2d927f9f-0cdd-31bb-d2e4-2ea230fe8870",
+                            Days: 0,
+                            Name: "clay",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "gatherer",
+                            Wants: [
+                                "garden",
+                                "lively",
+                                "friend"
+                            ]
+                        }
+                    ],
+                    Order: 0,
+                    Sold: 0
+                },
+                2d927f9f-0cec-73fe-aaa9-525cfab56bef: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "2d927f9f-0cec-73fe-aaa9-525cfab56bef",
+                            Days: 0,
+                            Name: "rowan",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "healer",
+                            Wants: [
+                                "temple",
+                                "lively",
+                                "same_trade"
+                            ]
+                        }
+                    ],
+                    Order: 0,
+                    Sold: 0
+                },
+                cbc9f958-8c18-6b8d-da63-380a358ffeaa: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "cbc9f958-8c18-6b8d-da63-380a358ffeaa",
+                            Days: 0,
+                            Name: "tansy",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "healer",
+                            Wants: [
+                                "garden",
+                                "lively",
+                                "same_trade"
+                            ]
+                        }
+                    ],
+                    Order: 0,
+                    Sold: 0
+                },
+                cbc9f958-8c27-add0-b228-5bc4ff46e229: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "cbc9f958-8c27-add0-b228-5bc4ff46e229",
+                            Days: 0,
+                            Name: "reed",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "hunter",
+                            Wants: [
+                                "fountain",
+                                "quiet",
+                                "same_trade"
+                            ]
+                        }
+                    ],
+                    Order: 0,
+                    Sold: 0
+                },
+                cbc9f958-8c36-f013-89ed-7f7fc8fdc5a8: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "cbc9f958-8c36-f013-89ed-7f7fc8fdc5a8",
+                            Days: 0,
+                            Name: "fern",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "fisher",
+                            Wants: [
+                                "market",
+                                "quiet",
+                                "friend"
+                            ]
+                        }
+                    ],
+                    Order: 0,
+                    Sold: 0
+                }
+            },
+            Coming: [
+                {
+                    At: 11884L,
+                    Family: {
+                        City: "2d927f9f-0ccd-ef78-fb1f-0ae76747a4f1",
+                        Days: 0,
+                        Name: "willow",
+                        Nth: 1,
+                        Step: "NEW",
+                        Trade: "builder",
+                        Wants: [
+                            "garden",
+                            "lively",
+                            "friend"
+                        ]
+                    }
+                }
+            ],
+            Homes: {}
+        }
+    }
+}

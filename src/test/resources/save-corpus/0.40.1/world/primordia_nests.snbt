@@ -4,15 +4,15 @@
         {
             Biome: "minecraft:plains",
             Dim: "minecraft:overworld",
-            Food: 4,
+            Food: 89,
             Form: "nest",
-            Level: 1,
+            Level: 5,
             Living: [
                 {
                     Body: {
-                        author: "b52a7d97-d2de-48b3-93b7-e55c4675e5a0",
+                        author: "e080b14a-ba48-4683-88ee-caccaef7515f",
                         format: 1,
-                        id: "c964b4dc-d773-44f4-91f8-b92626373e48",
+                        id: "471d7a2b-e65c-4260-98ff-5bbd26fe8a7d",
                         name: "Starter",
                         parts: [
                             {
@@ -65,18 +65,18 @@
                         }
                     },
                     Days: {
-                        hauler: 1
+                        healer: 1
                     },
-                    Id: [I; -1629116723, 1555317711, -1419290018, 1632869098],
-                    Name: "Boum",
+                    Id: [I; 342775596, 1676035009, -1294114551, 2040360356],
+                    Name: "Breejoup",
                     Pinned: 1b,
-                    Role: "hauler",
-                    Working: "hauler"
+                    Role: "healer",
+                    Working: "healer"
                 }
             ],
-            Owner: [I; 1392690284, -1315747685, -1155882618, -241879771],
-            Pos: -2115854514979905595L,
-            ResidentCap: 2,
+            Owner: [I; -699796391, -321044422, -1489085206, 353355648],
+            Pos: -2115877604724088891L,
+            ResidentCap: 6,
             Yard: {
                 Deeds: {
                     Beds: 0,
@@ -88,7 +88,7 @@
                     Thrived: 0
                 },
                 MealDay: -1L,
-                Watched: 40
+                Watched: 280
             }
         },
         {
@@ -98,8 +98,8 @@
             Form: "nest",
             Level: 1,
             Living: [],
-            Owner: [I; 1392690284, -1315747685, -1155882618, -241879771],
-            Pos: -2115864960340107323L,
+            Owner: [I; -699796391, -321044422, -1489085206, 353355648],
+            Pos: -2115868258875043899L,
             ResidentCap: 2,
             Yard: {
                 Deeds: {
@@ -112,7 +112,7 @@
                     Thrived: 0
                 },
                 MealDay: -1L,
-                Watched: 1000
+                Watched: 1120
             }
         },
         {
@@ -124,9 +124,9 @@
             Living: [
                 {
                     Body: {
-                        author: "92ef08df-990f-48a8-882d-cb13107f70cf",
+                        author: "178bd993-845c-4cde-bb84-83a7b8015a06",
                         format: 1,
-                        id: "ad0d9ffb-f55a-412f-8c06-f643a76fdc00",
+                        id: "a61a9f9a-b9f0-45fb-944f-db8b9ff0b714",
                         name: "Starter",
                         parts: [
                             {
@@ -181,15 +181,15 @@
                     Days: {
                         builder: 2
                     },
-                    Id: [I; -864688290, -548782060, -1909485176, -610130836],
+                    Id: [I; -1312196841, -1883421585, -1868806709, -1176909384],
                     Name: "Starter",
                     Pinned: 1b,
                     Role: "builder",
                     Working: "builder"
                 }
             ],
-            Owner: [I; -1829828385, -1727051608, -2010264813, 276787407],
-            Pos: -2115861112049352763L,
+            Owner: [I; 395041171, -2074325794, -1148943449, -1207870970],
+            Pos: -2115861112049459259L,
             ResidentCap: 4,
             Yard: {
                 Deeds: {
@@ -206,7 +206,7 @@
                     "minecraft:flint": 1
                 },
                 Moulted: [
-                    [I; -864688290, -548782060, -1909485176, -610130836]
+                    [I; -1312196841, -1883421585, -1868806709, -1176909384]
                 ],
                 Store: [
                     {
@@ -218,21 +218,21 @@
                     }
                 ],
                 Thriving: 1b,
-                Watched: 1000
+                Watched: 1120
             }
         },
         {
             Biome: "minecraft:plains",
             Dim: "minecraft:overworld",
-            Food: 97,
+            Food: 0,
             Form: "nest",
-            Level: 5,
+            Level: 1,
             Living: [
                 {
                     Body: {
-                        author: "ebb53c47-85de-4262-a1cd-f8f67a7c9a78",
+                        author: "c1fe47d0-29e1-407e-8968-34a493f42a2f",
                         format: 1,
-                        id: "c11c1741-b67c-4962-93c5-88cbc67e0662",
+                        id: "6723d28b-bc7b-457e-b95f-9e501b48a2a4",
                         name: "Starter",
                         parts: [
                             {
@@ -262,6 +262,11 @@
                                 mirror: 1b,
                                 part: "primordia:arm_grasper",
                                 seg: 0.8d
+                            },
+                            {
+                                mirror: 1b,
+                                part: "primordia:mouth_spitter",
+                                seg: 0.5d
                             }
                         ],
                         spine: {
@@ -284,28 +289,26 @@
                             ]
                         }
                     },
-                    Id: [I; 1120240373, -656519200, -1646060594, -1934658206],
-                    Name: "Droum",
+                    Id: [I; 1605373071, 612845973, -1873875046, 1225561063],
+                    Name: "Starter",
                     Pinned: 1b,
-                    Role: "healer",
-                    Working: "healer"
+                    Role: "hauler",
+                    Working: "hauler"
                 }
             ],
-            Owner: [I; -340444089, -2049031582, -1580336906, 2054986360],
-            Pos: -2115864410584129595L,
-            ResidentCap: 6,
+            Owner: [I; -1040300080, 702627966, -1989659484, -1812714961],
+            Pos: -2115861112049139771L,
+            ResidentCap: 2,
             Yard: {
                 Deeds: {
-                    Beds: 1,
+                    Beds: 0,
                     Built: 0,
                     GuardNights: 0,
                     Hatched: 0,
                     Leads: 0,
                     RaidsHeld: 0,
                     Thrived: 0
-                },
-                MealDay: -1L,
-                Watched: 280
+                }
             }
         }
     ]

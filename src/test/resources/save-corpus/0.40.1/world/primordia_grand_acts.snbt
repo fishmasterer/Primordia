@@ -1,57 +1,20 @@
 {
     DataVersion: 1,
     Towns: {
-        2cf6895d-b624-43bc-835d-074adf8207bb: {
-            Past: {},
+        3886415c-ad86-405c-967f-1a33d0f9c258: {
+            Past: {
+                0ec1dbcb-6b99-4636-b363-df9e3d8787a1: [
+                    "LANDBORN",
+                    "ADAPTIVE"
+                ]
+            },
             Ready: {},
             Running: [],
-            Told: [
-                "dead_calm"
-            ],
+            Told: [],
             VoteFrom: 0L,
             Waiting: []
         },
-        7e476dee-bd76-4ca1-8198-7c2b27e9c9b3: {
-            Past: {},
-            Ready: {},
-            Running: [],
-            Told: [
-                "dead_calm"
-            ],
-            VoteFrom: 0L,
-            Waiting: []
-        },
-        a1de7828-c4ff-40d1-aa3f-8b2f65be1c80: {
-            Past: {},
-            Ready: {},
-            Running: [],
-            Told: [
-                "dead_calm"
-            ],
-            VoteFrom: 0L,
-            Waiting: []
-        },
-        b1b8896f-f4d5-4a96-bdd0-2480f011088d: {
-            Past: {},
-            Ready: {},
-            Running: [],
-            Told: [
-                "dead_calm"
-            ],
-            VoteFrom: 0L,
-            Waiting: []
-        },
-        ca470fa3-7235-48a0-8ada-2cc58d02fbd5: {
-            Past: {},
-            Ready: {},
-            Running: [],
-            Told: [
-                "dead_calm"
-            ],
-            VoteFrom: 0L,
-            Waiting: []
-        },
-        fad7da07-8b3b-4ed9-acec-76660766fdc7: {
+        9ba4a3e2-cc14-47c9-8516-9b7741c066d6: {
             Past: {},
             Ready: {},
             Running: [],

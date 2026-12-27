@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Brajouth"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -44,29 +44,29 @@
         0.0d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 2024L,
+        PrimordiaPracticeAt: 7703L,
         PrimordiaServedDay: 0L
     },
     OnGround: 1b,
-    Owner: [I; 1799702967, -337558188, -1698035247, -1950064637],
+    Owner: [I; 1186662401, 1102335263, -2067255218, 1539965674],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697446.5d,
+        -7697470.5d,
         -60.0d,
-        7758760.5d
+        7758734.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:glow_berries",
-            times: [L; 0L, -4611686018427387904L, 20L, 0L, 25791L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:melon_slice",
+            times: [L; 0L, -4611686018427387904L, 20L, 0L, 29346L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "6b4549b7-ebe1-4554-9aca-09d18bc46003",
+            author: "46bb0801-41b4-4d1f-84c8-304e5bca02ea",
             format: 1,
-            id: "7b7770da-1c2f-4070-b0d9-81dd63c1eddb",
+            id: "718409e1-c2b5-4a36-90a5-7d9a647ab0d3",
             name: "Starter",
             parts: [
                 {
@@ -112,55 +112,32 @@
                 ]
             }
         },
-        group_owner: "settlement:fdabaaa9-ed4d-4124-b11e-ba11980365de",
-        moult_day: 0L,
+        group_owner: "settlement:32a76f91-14ff-4e8c-be08-0ab2530f172a",
         order: "follow",
         work: {
             job: "guard",
-            post: [I; -7697445, -59, 7758763]
+            post: [I; -7697469, -59, 7758737]
         }
     },
+    PrimordiaGivenName: "Brajouth",
     Rotation: [
-        0.41581234f,
+        5.690042f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 428351718, -1317649813, -1479133119, -1258216466],
+    UUID: [I; 1365864715, 306397624, -1183727788, 729050927],
     attributes: [
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
         {
             base: 12.0d,
             id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 18.0d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.04570550347600255d,
-                    id: "primordia:guard_kit_health",
-                    operation: "add_multiplied_base"
-                }
-            ]
         },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
+            base: 1.0d,
+            id: "minecraft:generic.scale"
         },
         {
             base: 2.0d,
@@ -175,19 +152,42 @@
         },
         {
             base: 0.0d,
-            id: "primordia:hardiness"
+            id: "primordia:prowess"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:charisma"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         },
         {
             base: 0.0d,
-            id: "primordia:gathering"
+            id: "primordia:hardiness"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.04570550347600255d,
+                    id: "primordia:guard_kit_health",
+                    operation: "add_multiplied_base"
+                }
+            ]
         },
         {
             base: 1.0d,
@@ -195,7 +195,7 @@
         },
         {
             base: 0.0d,
-            id: "primordia:charisma"
+            id: "primordia:gathering"
         }
     ],
     id: "primordia:creature"

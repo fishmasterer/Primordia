@@ -1,0 +1,84 @@
+{
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "526f842b-42ed-408f-8caa-90c94470505d",
+                    format: 1,
+                    id: "b5acae04-36f0-464c-8db1-87b12a972a02",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "discover/kinship",
+                kind: "milestone",
+                subject: "Kindred Spirits"
+            },
+            {
+                kind: "fell",
+                subject: "cause:other"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            exploring: 15
+        },
+        extras: {
+            tallies: {
+                deaths: 1
+            },
+            unread: [
+                "chronicle"
+            ]
+        },
+        learned: [
+            "page:downed"
+        ]
+    }
+}

@@ -1,0 +1,242 @@
+{
+    DataVersion: 2,
+    Leaned: [],
+    Players: {
+        19fc00f4-1dd1-4c1d-9631-784671ec9185: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-city-lives/0"
+                ]
+            },
+            Sums: {}
+        },
+        1a9224e2-468e-4b23-a735-4a79cf1f21bd: {
+            Paid: {
+                black_hole: 1
+            },
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {
+                black_hole: [
+                    "153"
+                ],
+                first_chart: [
+                    "2",
+                    "153"
+                ],
+                star_charted: [
+                    "2",
+                    "153"
+                ]
+            },
+            Sums: {}
+        },
+        1bb625c7-7dd7-42d5-97f6-1ced83332c86: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-giant/0"
+                ]
+            },
+            Sums: {}
+        },
+        203c6b6f-13fa-4ec0-906c-544ed8dc39f4: {
+            Paid: {
+                adventure_done: 1
+            },
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                adventure_done: [
+                    "primordia:lost_pilgrim"
+                ],
+                planet_landed: [
+                    "primordia:galaxy/gametest-adventure-escort/0"
+                ]
+            },
+            Sums: {}
+        },
+        36a119fc-e82a-4444-bead-930f633ff044: {
+            Paid: {
+                waymark_taken: 2
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                waymark_taken: [
+                    "primordia:one",
+                    "primordia:two",
+                    "primordia:three"
+                ]
+            },
+            Sums: {}
+        },
+        4174fdcf-3097-436c-89b6-13499e20322d: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        479ac2e5-48d7-41e5-b546-b14fd0e9cd13: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        4c767885-916a-4112-a68a-6608b76b22b7: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:vashti"
+                ]
+            },
+            Sums: {
+                job_done: 1
+            }
+        },
+        61649ce9-5494-4f8a-b164-6a80afb1cfed: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-giant/0"
+                ]
+            },
+            Sums: {}
+        },
+        71e83c19-ebeb-49d9-8a00-2db2b5585d53: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        73cc2bc4-0fd6-4aae-b42b-882eb197f827: {
+            Paid: {
+                corsair_beaten: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                corsair_beaten: 2
+            }
+        },
+        8888497c-e4b3-4984-b95a-470cbd3fe892: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        c58e1c3b-7948-4e27-93c1-b06ef12a3069: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                adventure_done: [
+                    "primordia:lost_pilgrim"
+                ],
+                planet_landed: [
+                    "primordia:galaxy/gametest-adventure-escort/0"
+                ]
+            },
+            Sums: {}
+        },
+        d0c82d10-76e3-4c26-b80b-f6ada6544f40: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        e8a117be-a3ad-4502-a697-3cc34205fe12: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        f560ff4b-a3fa-416f-99b0-d3f1f9dfb197: {
+            Paid: {
+                corsair_beaten: 1,
+                hulk_claimed: 1,
+                hulk_stripped: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                corsair_beaten: 5,
+                hulk_claimed: 1,
+                hulk_stripped: 2
+            }
+        }
+    }
+}

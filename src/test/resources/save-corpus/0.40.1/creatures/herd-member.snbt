@@ -48,12 +48,12 @@
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697496.5d,
+        -7697493.5d,
         -54.0d,
-        7760033.5d
+        7758942.5d
     ],
     PrimordiaCreature: {
-        colour_variant: 1028,
+        colour_variant: 743,
         data_version: 2,
         genome: {
             author: "00000000-0000-0000-0000-000000000000",
@@ -182,42 +182,27 @@
         },
         order: "follow",
         wild: {
-            herd_nest: -2115871007648886843L
+            herd_nest: -2115871007653359675L
         }
     },
     Rotation: [
-        5.1711917f,
+        11.659992f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -695377707, -1017493508, -2089853082, -545390297],
+    UUID: [I; 177070711, -1790750824, -2086719797, -2108640441],
     attributes: [
         {
-            base: 8.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 18.0d,
-            id: "minecraft:generic.follow_range",
-            modifiers: [
-                {
-                    amount: 0.10415205228810938d,
-                    id: "minecraft:random_spawn_bonus",
-                    operation: "add_multiplied_base"
-                }
-            ]
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 44.0d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.27d,
-            id: "minecraft:generic.movement_speed"
+            base: 8.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 0.5399999999999999d,
@@ -228,8 +213,15 @@
             id: "minecraft:generic.attack_damage"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 18.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: 0.07647417006082292d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
         },
         {
             base: 1.0d,
@@ -238,6 +230,14 @@
         {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.27d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         }
     ],
     id: "primordia:creature",

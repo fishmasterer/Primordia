@@ -1,0 +1,290 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Breaker: {
+        Built: [
+            "primordia:galaxy/gametest-tinter21682/0"
+        ],
+        Watched: [
+            "primordia:galaxy/140/1"
+        ]
+    },
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 50, 65, 33, 31, 31, 33],
+            Granted: 0,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/140/1",
+            Pushes: [],
+            Resting: 0,
+            Rooted: 2,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        03f531cc-b21c-4ff5-ae61-b663081f4549: [
+            "corsair"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-species-tools7945/0",
+            Player: [I; -1047773904, 435178914, -1172541115, 1780615124]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-rough/0",
+            Player: [I; 297954747, 316558069, -2071523767, 1062517125]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-push14082/0",
+            Player: [I; -621934710, 309542978, -1668678972, -292173070]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Outposts: [],
+    Pads: {
+        7359baad-9a14-4eb2-a434-76ee77b1f66f: {
+            Dim: "minecraft:overworld",
+            Pos: -2115860287415107623L
+        }
+    },
+    Plates: {
+        207b3dcb-2763-4e58-9cb7-f053dac4b7e6: 48,
+        493b445c-c7d0-4e69-8457-212c82f76767: 48,
+        7359baad-9a14-4eb2-a434-76ee77b1f66f: 48,
+        932dd47a-240b-4790-b287-73d47fbba6ec: 48,
+        ad2357f1-22c6-4c99-89af-3626cfb43cd4: 48,
+        bc5fe03c-48d4-4b91-9ef7-2301bef60d87: 48,
+        c2e77fa5-ab2d-4ce8-ba3c-ebfae815dfaa: 48,
+        ed76b287-9920-47b4-868e-2628d27ced33: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 183412391, 1537560177, -1782427627, 197881620],
+            Plot: 1,
+            Pos: -2115854514979209274L,
+            Shape: "m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;works_cargo_hall=102;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;great_reactor=211;wing=9124,512;cabin=212,213,214,215,216;docking_collar=0144;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -1452484073, -1075754256, -1719010773, 1370328898],
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 3,
+                    Generation: 1,
+                    Specimens: [
+                        {
+                            Entity: {
+                                AbsorptionAmount: 0.0f,
+                                Age: 0,
+                                Air: 300s,
+                                ArmorDropChances: [
+                                    0.085f,
+                                    0.085f,
+                                    0.085f,
+                                    0.085f
+                                ],
+                                ArmorItems: [
+                                    {},
+                                    {},
+                                    {},
+                                    {}
+                                ],
+                                Brain: {
+                                    memories: {}
+                                },
+                                CanPickUpLoot: 0b,
+                                DeathTime: 0s,
+                                EggLayTime: 9302,
+                                FallDistance: 0.0f,
+                                FallFlying: 0b,
+                                Fire: -1s,
+                                ForcedAge: 0,
+                                HandDropChances: [
+                                    0.085f,
+                                    0.085f
+                                ],
+                                HandItems: [
+                                    {},
+                                    {}
+                                ],
+                                Health: 4.0f,
+                                HurtByTimestamp: 0,
+                                HurtTime: 0s,
+                                InLove: 0,
+                                Invulnerable: 0b,
+                                IsChickenJockey: 0b,
+                                LeftHanded: 0b,
+                                Motion: [
+                                    0.0d,
+                                    0.0d,
+                                    0.0d
+                                ],
+                                NeoForgeData: {},
+                                OnGround: 0b,
+                                PersistenceRequired: 0b,
+                                PortalCooldown: 0,
+                                Pos: [
+                                    -7697453.5d,
+                                    -38.0d,
+                                    7758918.5d
+                                ],
+                                Rotation: [
+                                    1.6613481f,
+                                    0.0f
+                                ],
+                                UUID: [I; -781670860, 1183403502, -1977061797, 200399014],
+                                attributes: [
+                                    {
+                                        base: 0.08d,
+                                        id: "minecraft:generic.gravity"
+                                    },
+                                    {
+                                        base: 1.0d,
+                                        id: "minecraft:generic.fall_damage_multiplier"
+                                    }
+                                ],
+                                id: "minecraft:chicken"
+                            },
+                            From: "",
+                            Id: [I; -781670860, 1183403502, -1977061797, 200399014],
+                            Name: "Chicken",
+                            Slots: 3
+                        },
+                        {
+                            Entity: {
+                                AbsorptionAmount: 0.0f,
+                                Age: 0,
+                                Air: 300s,
+                                ArmorDropChances: [
+                                    0.085f,
+                                    0.085f,
+                                    0.085f,
+                                    0.085f
+                                ],
+                                ArmorItems: [
+                                    {},
+                                    {},
+                                    {},
+                                    {}
+                                ],
+                                Brain: {
+                                    memories: {}
+                                },
+                                CanPickUpLoot: 0b,
+                                DeathTime: 0s,
+                                EggLayTime: 7776,
+                                FallDistance: 0.0f,
+                                FallFlying: 0b,
+                                Fire: -1s,
+                                ForcedAge: 0,
+                                HandDropChances: [
+                                    0.085f,
+                                    0.085f
+                                ],
+                                HandItems: [
+                                    {},
+                                    {}
+                                ],
+                                Health: 4.0f,
+                                HurtByTimestamp: 0,
+                                HurtTime: 0s,
+                                InLove: 0,
+                                Invulnerable: 0b,
+                                IsChickenJockey: 0b,
+                                LeftHanded: 0b,
+                                Motion: [
+                                    0.0d,
+                                    0.0d,
+                                    0.0d
+                                ],
+                                NeoForgeData: {},
+                                OnGround: 0b,
+                                PersistenceRequired: 0b,
+                                PortalCooldown: 0,
+                                Pos: [
+                                    -7697452.5d,
+                                    -38.0d,
+                                    7758918.5d
+                                ],
+                                Rotation: [
+                                    2.1135309f,
+                                    0.0f
+                                ],
+                                UUID: [I; -1163759891, 1255689949, -1293358198, -1943263326],
+                                attributes: [
+                                    {
+                                        base: 0.08d,
+                                        id: "minecraft:generic.gravity"
+                                    },
+                                    {
+                                        base: 1.0d,
+                                        id: "minecraft:generic.fall_damage_multiplier"
+                                    }
+                                ],
+                                id: "minecraft:chicken"
+                            },
+                            From: "",
+                            Id: [I; -1163759891, 1255689949, -1293358198, -1943263326],
+                            Name: "Chicken",
+                            Slots: 3
+                        }
+                    ],
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 1129967902, 727926528, -1749857976, 1814140396]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

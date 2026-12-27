@@ -1,0 +1,173 @@
+{
+    DataVersion: 2,
+    Leaned: [],
+    Players: {
+        17f8b9d1-0e8b-4260-9f0a-71ffc795804f: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-adventure-ship/0"
+                ]
+            },
+            Sums: {}
+        },
+        4777ffdd-49c1-49c0-b3a0-31a6c92bbd9f: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        8dc3b434-b4a6-4c4e-9394-cfb31118fa57: {
+            Paid: {
+                gloam_beaten: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                gloam_beaten: 1
+            }
+        },
+        986ab786-1666-456c-8368-7a7fb45fab9d: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                creature_lifted: 2
+            }
+        },
+        9f915479-7342-4d1b-b076-96decdd16315: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                adventure_done: [
+                    "primordia:quiet_ship"
+                ],
+                planet_landed: [
+                    "primordia:galaxy/gametest-adventure-ship/0"
+                ]
+            },
+            Sums: {}
+        },
+        a3f19cb2-3cd6-41a8-9ff7-1ed8c41c6274: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        a72b707f-1d05-404f-9f66-a21dd074df03: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-kills/0"
+                ]
+            },
+            Sums: {}
+        },
+        c52043f5-17f7-4227-9e02-78d2c9db39e1: {
+            Paid: {
+                world_living: 1,
+                world_raised: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                world_living: [
+                    "primordia:galaxy/gametest-tint7388/0"
+                ],
+                world_raised: [
+                    "primordia:galaxy/gametest-tint7388/0|1",
+                    "primordia:galaxy/gametest-tint7388/0|2",
+                    "primordia:galaxy/gametest-tint7388/0|3"
+                ]
+            },
+            Sums: {}
+        },
+        d3f56440-78ba-43f3-b924-ed48c28c8ffa: {
+            Paid: {
+                empire_met: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_3",
+                    "primordia:vashti"
+                ]
+            },
+            Sums: {}
+        },
+        f198b9e0-c5e4-40e5-b2ef-fef93d6ffe29: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-night/0"
+                ]
+            },
+            Sums: {}
+        },
+        f60b70fb-169a-4a5a-a816-ac125e2a96fd: {
+            Paid: {
+                empire_met: 3
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:lumen",
+                    "primordia:korrund",
+                    "primordia:tessellate",
+                    "primordia:vashti",
+                    "primordia:realm_1",
+                    "primordia:realm_2",
+                    "primordia:realm_3",
+                    "primordia:realm_4",
+                    "primordia:realm_5",
+                    "primordia:realm_6",
+                    "primordia:realm_7",
+                    "primordia:realm_8",
+                    "primordia:realm_9",
+                    "primordia:realm_10",
+                    "primordia:realm_11",
+                    "primordia:realm_12",
+                    "primordia:realm_13",
+                    "primordia:realm_14",
+                    "primordia:realm_15",
+                    "primordia:realm_16"
+                ]
+            },
+            Sums: {}
+        }
+    }
+}

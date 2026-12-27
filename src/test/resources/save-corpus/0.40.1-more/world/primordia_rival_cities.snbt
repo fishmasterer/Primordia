@@ -1,0 +1,122 @@
+{
+    DataVersion: 6,
+    Atlas: {},
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "market"
+            ],
+            Citizens: 12,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/d46d6eab-6be0-424c-b0fc-74efbf480c89",
+                    Hurt: [L;],
+                    Id: [I; -528939795, -1538640768, -2131216205, -251395794],
+                    Rank: "LEVY",
+                    Size: 5,
+                    Species: [I; 62562353, 389956842, -1558226843, -585267584],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -731025749, 1809859148, -1325632273, -1085797239],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 0b,
+            Name: "Testholm",
+            Pos: [I; -7682858, -61, 7758775],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; 62562353, 389956842, -1558226843, -585267584],
+            StockFOOD: 216L,
+            StockFUEL: 0L,
+            StockMATERIALS: 20L,
+            StockWEALTH: 5L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "sly",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "loyal",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        08556a72-2ebb-4f13-9907-69f7b9cdee76: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shelves: {},
+    Shown: {
+        d46d6eab-6be0-424c-b0fc-74efbf480c89: [I; 0, 1, 2]
+    },
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -731025749, 1809859148, -1325632273, -1085797239],
+            CutSince: -1L,
+            Events: [],
+            ForceBar: 0,
+            Held: {
+                Kind: "OCCUPIED",
+                OwnWin: 1b,
+                Seat: 1b,
+                Since: 0L
+            },
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 100,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            SwayBar: 0,
+            Town: [I; -1073977504, -2134684974, -2093481890, 1117191152],
+            TradeBar: 0,
+            Treaty: 0b
+        }
+    ],
+    Version: 1
+}

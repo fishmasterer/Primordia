@@ -1,0 +1,142 @@
+{
+    DataVersion: 6,
+    Atlas: {},
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Army: {
+                Home: 0b,
+                Id: [I; -1444866210, -2140255692, -1719521955, 796699432],
+                Squads: [
+                    [I; -616701899, 980892486, -1607427077, -1534024797]
+                ],
+                Town: [I; -792125790, 1013989482, -1797514921, 174272817],
+                X: -7697504.5d,
+                Z: 7758827.5d
+            },
+            Buildings: [
+                "house"
+            ],
+            Citizens: 40,
+            Colour: 13122098,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/4b543016-5e7a-4d30-ae45-23f7209b1fa4",
+                    Hurt: [L; 6L, 6L, 2L, 6L],
+                    Id: [I; -616701899, 980892486, -1607427077, -1534024797],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; 1948534504, -1630253238, -1779510835, 527396308],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 1263808534, 1585073456, -1371200521, 547037092],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Foeholm",
+            Pos: [I; -7693519, -59, 7758787],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1948534504, -1630253238, -1779510835, 527396308],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "sly",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "sly",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "generous",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L,
+            Wounds: {
+                db3de035-3a77-3b46-a030-9bfba490a3a3: [L; 6L, 6L, 2L, 6L]
+            }
+        }
+    ],
+    MetTowns: {
+        1859d7da-c03a-4a16-85b4-915bea9552a2: [
+            "6c5879db-e3f6-4e5e-90d6-a922b537bb25",
+            "5b0a368a-48ad-48a9-a1df-2a3f4107ebff",
+            "626e308a-e5ae-45fb-a319-a2855a6ba05a",
+            "c4329658-015b-4dd4-bfd6-03a95f426a2a"
+        ],
+        5b0a368a-48ad-48a9-a1df-2a3f4107ebff: [
+            "6c5879db-e3f6-4e5e-90d6-a922b537bb25",
+            "1859d7da-c03a-4a16-85b4-915bea9552a2",
+            "626e308a-e5ae-45fb-a319-a2855a6ba05a",
+            "c4329658-015b-4dd4-bfd6-03a95f426a2a"
+        ],
+        626e308a-e5ae-45fb-a319-a2855a6ba05a: [
+            "6c5879db-e3f6-4e5e-90d6-a922b537bb25",
+            "5b0a368a-48ad-48a9-a1df-2a3f4107ebff",
+            "1859d7da-c03a-4a16-85b4-915bea9552a2",
+            "c4329658-015b-4dd4-bfd6-03a95f426a2a"
+        ],
+        6c5879db-e3f6-4e5e-90d6-a922b537bb25: [
+            "5b0a368a-48ad-48a9-a1df-2a3f4107ebff",
+            "1859d7da-c03a-4a16-85b4-915bea9552a2",
+            "626e308a-e5ae-45fb-a319-a2855a6ba05a",
+            "c4329658-015b-4dd4-bfd6-03a95f426a2a"
+        ],
+        c4329658-015b-4dd4-bfd6-03a95f426a2a: [
+            "6c5879db-e3f6-4e5e-90d6-a922b537bb25",
+            "5b0a368a-48ad-48a9-a1df-2a3f4107ebff",
+            "1859d7da-c03a-4a16-85b4-915bea9552a2",
+            "626e308a-e5ae-45fb-a319-a2855a6ba05a"
+        ],
+        d0c91ea2-3c70-406a-94dc-19570a633131: [
+            "6c5879db-e3f6-4e5e-90d6-a922b537bb25",
+            "5b0a368a-48ad-48a9-a1df-2a3f4107ebff",
+            "1859d7da-c03a-4a16-85b4-915bea9552a2",
+            "c4329658-015b-4dd4-bfd6-03a95f426a2a"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1
+}

@@ -1,0 +1,59 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {},
+    LastDawn: 0L,
+    News: [
+        {
+            A: "primordia:realm_1",
+            B: "town:db1eccb0-e880-493c-ac6b-0677e5773029",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#264"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "primordia:lumen",
+            Day: 0L,
+            Kind: "WAR",
+            Planet: ""
+        },
+        {
+            A: "primordia:realm_1",
+            B: "primordia:lumen",
+            Day: 0L,
+            Kind: "RAID",
+            Planet: "#162"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "town:e9429e71-de49-46cc-94fa-a501d570ed1d",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#264"
+        }
+    ],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: -264475423460966271L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "dc80f50c-3c12-42bd-baf8-b722c2980caf|primordia:galaxy/gametest-tint7388/0": [L; 0L, 0L]
+    }
+}

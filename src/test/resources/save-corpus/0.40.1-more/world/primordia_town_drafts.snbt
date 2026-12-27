@@ -1,0 +1,17 @@
+{
+    DataVersion: 1,
+    Towns: {},
+    Wards: {
+        7c85bf1c-908e-47d3-8f0a-1b11ba849b3a: {
+            Reserve: 100,
+            Wards: [
+                {
+                    Ex: 2,
+                    Ez: 0,
+                    For: "craft",
+                    Quarter: "SOUTH_EAST"
+                }
+            ]
+        }
+    }
+}

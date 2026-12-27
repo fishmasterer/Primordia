@@ -1,0 +1,109 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Breaker: {
+        Broken: [
+            "primordia:galaxy/4/1"
+        ]
+    },
+    Climates: [],
+    Depots: {},
+    Drives: {
+        f2d4c11d-3b7c-4498-83ad-367c56e823bd: [
+            "corsair",
+            "ring2",
+            "outpost"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Outposts: [],
+    Pads: {
+        00dca328-d54b-4b61-a91e-7b928907a4e4: {
+            Dim: "minecraft:overworld",
+            Pos: -2115873481555066939L
+        }
+    },
+    Plates: {
+        ee0b9caa-0747-43c6-aac1-7f30545bfcc0: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 123592896, -1941026150, -1596482052, -1359069203],
+            Plot: 1,
+            Pos: -2115874306189148218L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [
+                {
+                    Block: "minecraft:stone",
+                    Name: "test-mock-player",
+                    Placed: 0b,
+                    When: 422L,
+                    Who: [I; 123592896, -1941026150, -1596482052, -1359069203]
+                }
+            ],
+            Plot: 1
+        }
+    ],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -1895056121, -1959180327, -1109140874, 1842086227],
+                    Crippled: 0b,
+                    Design: "m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;docking_collar=0144;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231",
+                    Energy: 3,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 430005928, -54378185, -1310331286, -900698636]
+        },
+        {
+            Hangar: [
+                {
+                    Body: [I; 723207154, 1695828085, -1862838307, 5439815],
+                    Charge: 5,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|world_breaker|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 928073170, -257798552, -1846821816, -531177984]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

@@ -5,8 +5,10 @@
     CordonDay: {},
     CordonFirsts: [],
     FirstSales: {},
-    Glut: {},
-    LastDawn: 1L,
+    Glut: {
+        "#264|emberpepper": [L; 1L, 0L]
+    },
+    LastDawn: 0L,
     News: [
         {
             A: "primordia:korrund",
@@ -205,32 +207,25 @@
             Planet: "#98"
         },
         {
+            A: "primordia:vashti",
+            B: "town:af9d05e8-7d9b-423b-8ae0-03498b13ca21",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#17"
+        },
+        {
             A: "primordia:realm_1",
-            B: "town:1eb43c2c-a107-4eae-8dcf-e85edcf8eb5a",
+            B: "town:bebc1b4d-782d-4665-832f-1052c84f3f52",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#264"
         },
         {
-            A: "primordia:realm_1",
-            B: "primordia:lumen",
-            Day: 0L,
-            Kind: "WAR",
-            Planet: ""
-        },
-        {
-            A: "primordia:realm_1",
-            B: "primordia:lumen",
-            Day: 0L,
-            Kind: "RAID",
-            Planet: "#50"
-        },
-        {
-            A: "primordia:realm_1",
-            B: "town:46a2a559-ee81-4e06-a46d-f6b06ee7d807",
+            A: "primordia:realm_2",
+            B: "town:de6411a7-d843-47f9-a05c-a4786b27d21b",
             Day: 0L,
             Kind: "STAR_GIVEN",
-            Planet: "#264"
+            Planet: "#35"
         }
     ],
     Owners: {
@@ -245,9 +240,8 @@
     Sites: {},
     Stock: {},
     Stores: {
-        "18c91665-df25-4505-83f8-e64b6f4260ec|primordia:fallow": [L; 0L, 0L],
-        "d893b873-78a0-4de1-9e6e-a9f10badb8f1|primordia:galaxy/gametest-sanctuary3592/0": [L; 0L, 0L],
-        "e7e35f41-5364-4fdf-b34a-3b2475447a35|primordia:fallow": [L; 0L, 0L],
-        "f2bb70a8-a183-47d2-bbcc-5916d13a46c0|primordia:galaxy/gametest-uber/0": [L; 0L, -100L]
+        "44cc2a2e-6ce5-4e6b-be6c-e0348f96fc23|primordia:fallow": [L; 0L, 0L],
+        "44f4fa96-f272-4bc1-9ca4-fc0d1a4f99cb|primordia:galaxy/gametest-marks700/0": [L; 0L, 0L],
+        "6c5879db-e3f6-4e5e-90d6-a922b537bb25|primordia:fallow": [L; 0L, 0L]
     }
 }

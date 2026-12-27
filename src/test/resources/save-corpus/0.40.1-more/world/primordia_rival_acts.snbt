@@ -1,0 +1,22 @@
+{
+    DataVersion: 2,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {
+        c2e9bc9b-fb9d-4cc8-8cc6-025560adee32: 6L
+    },
+    Minds: {
+        c2e9bc9b-fb9d-4cc8-8cc6-025560adee32: {
+            Last: [I; -888037905, 331369355, -1306974666, 1399697486],
+            Left: 0,
+            Round: 0L
+        }
+    },
+    Partner: {},
+    Pending: {
+        c2e9bc9b-fb9d-4cc8-8cc6-025560adee32: {
+            Due: 8L,
+            Target: [I; 349650021, 2010007880, -1267560491, 481728596]
+        }
+    }
+}

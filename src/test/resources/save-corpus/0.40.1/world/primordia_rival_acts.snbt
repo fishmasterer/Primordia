@@ -4,32 +4,32 @@
     Festivals: {},
     LastAct: {},
     Minds: {
-        52ee20b8-a511-aa4d-579e-f5f25fe7246a: {
+        2c8c1744-7fcd-621f-4098-60948f0af0a4: {
             Left: 100,
             Round: 1L
         },
-        52ee20b8-a520-ec90-2f64-19ad299e07e9: {
+        2c8c1744-7fdc-a462-185d-844f58c1d423: {
             Left: 100,
             Round: 1L
         },
-        8f5d142b-a397-6034-3e62-2c7d32c0f45d: {
+        68fb0ab7-7e53-1806-275b-971f61e4c097: {
             Left: 100,
             Round: 1L
         },
-        b4b6a6ff-25b7-ebf5-a095-a514c7e7e732: {
+        8e549d8b-0073-a3c7-898f-0fb6f70bb36c: {
             Left: 100,
-            Nemesis: [I; -249193870, 609018911, 1595801434, 1685625508],
+            Nemesis: [I; -893153027, -16213007, 1209494012, -1818466594],
             Round: 1L
         },
-        b4b6a6ff-25c7-2e38-785a-c8cf919ecab1: {
-            Left: 100,
-            Round: 1L
-        },
-        b4b6a6ff-25d6-707b-501f-ec8a5b55ae30: {
+        8e549d8b-0082-e60a-6154-3371c0c296eb: {
             Left: 100,
             Round: 1L
         },
-        f1259a72-244c-e41f-5f1d-ff5a64789aa4: {
+        8e549d8b-0092-284d-3919-572c8a797a6a: {
+            Left: 100,
+            Round: 1L
+        },
+        cac390fd-ff08-9bf1-4817-69fc939c66de: {
             Left: 100,
             Round: 1L
         }
