@@ -62,7 +62,8 @@ are short, so they are one plain list: `new Group("", ...)`.
 | Town | Rival cities (`cities`) | What a city is, winning and keeping one |
 | Town | Dealing with chiefs (`chiefs`) | Talks, requests, demands, favours |
 | Town | Guards and troops (`troops`) | Guards, recruiting, better troops, your party |
-| Town | Battles and sieges (`battles`) | Meeting an army, fighting, captives, sieges |
+| Town | Battles (`battles`) | Meeting an army, fighting, orders, captives |
+| Town | Sieges (`sieges`) | Laying a siege and how it ends, engines, the last stand |
 | Town | Other players' towns (`towns`) | Alliances and wars between players |
 | Town | The last goal (`end`) | The Unity Spire and after |
 | Space | First steps (`first`) | The ship, flying, the map, landing |
