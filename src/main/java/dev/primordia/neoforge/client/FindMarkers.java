@@ -71,7 +71,7 @@ public final class FindMarkers {
     }
 
     /** One line of see-through text over {@code at}, about the same size on screen at any distance. */
-    private static void label(Minecraft mc, PoseStack pose, Camera camera, Vec3 at, double dist, String text, int colour, int line) {
+    static void label(Minecraft mc, PoseStack pose, Camera camera, Vec3 at, double dist, String text, int colour, int line) {
         Vec3 cam = camera.getPosition();
         // Labels far off are drawn nearer along the same line, so the far plane doesn't swallow them.
         Vec3 to = at.subtract(cam);

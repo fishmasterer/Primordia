@@ -14,6 +14,7 @@ import dev.primordia.core.voyage.ShipRamp;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.ship.Moves;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.CrewRights;
@@ -106,6 +107,7 @@ public final class ShipyardTests {
             shown();
             records();
             rooms();
+            furniture();
             doorStates();
             doorways();
             livingRooms();
@@ -1828,6 +1830,41 @@ public final class ShipyardTests {
     }
 
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
+    /** Where furniture goes in a refit: every place in a room is the same place again, however the room is turned. */
+    static void furniture() {
+        for (int turn = 0; turn < 4; turn++) for (boolean flip : new boolean[]{false, true}) {
+            Placed p = new Placed("galley", 3, 1, 5, turn, flip), q = new Placed("dome_galley", 3, 1, 5, turn, flip);
+            boolean back = true, near = true;
+            for (int x = 0; x <= Rooms.ACROSS; x++) for (int z = 0; z <= Rooms.ACROSS; z++) {
+                Rooms.Spot s = new Rooms.Spot(x, 2, z);
+                back &= Moves.local(p, Moves.placed(p, s)).equals(s) && Moves.local(q, Moves.placed(q, s)).equals(s);
+                Rooms.Spot low = Moves.placed(new Placed("dome_galley", Rooms.CELL_X, 0, Rooms.CELL_Z, turn, flip), s);
+                near &= low.x() >= 0 && low.x() <= Rooms.ACROSS && low.z() >= 0 && low.z() <= Rooms.ACROSS && low.y() == 2;
+            }
+            check("there and back, turned " + turn + (flip ? " and flipped" : ""), back && near);
+            // A maker's own room turns with its module, and what is in its file is where the moves say.
+            boolean same = true;
+            for (String own : List.of("dome_berth", "dome_galley", "iron_galley")) {
+                Placed o = new Placed(own, 3, 1, 5, turn, flip);
+                for (var f : o.variant().orElseThrow().fit()) same &= f.in(o).equals(Moves.placed(o, new Rooms.Spot(f.x(), f.y(), f.z())));
+            }
+            check("a maker's room and its furniture turn alike, turned " + turn + (flip ? " and flipped" : ""), same);
+            check("a plain room is only carried", Moves.placed(p, new Rooms.Spot(1, 1, 2)).equals(Moves.placed(new Placed("galley", 3, 1, 5), new Rooms.Spot(1, 1, 2))));
+        }
+        ShipLayout dart = ShipLayout.starter(Hull.DART), home = withRoom(withRoom(dart, "galley"), "quarters");
+        check("a ship that stays as it is keeps every room", Moves.of(home, home).entrySet().stream().allMatch(e -> e.getKey().equals(e.getValue())) && Moves.of(home, home).size() == Rooms.walked(home, false).size());
+        ShipLayout trussed = new ShipLayout("Trussed", dart.modules().stream().filter(m -> !m.id().equals("cockpit")).toList(), dart.belt(), ShipLayout.STOCK, ShipLayout.STOCK)
+                .place(new Placed("truss", 2, 1, 4)).place(new Placed("cockpit", 2, 1, 5));
+        check("a passage stays too, for things stand in it", Moves.of(trussed, trussed.withName("Again")).keySet().stream().anyMatch(p -> p.id().equals("truss")));
+        check("a room that goes has no place", Moves.of(home, dart).keySet().stream().noneMatch(p -> p.id().equals("galley")));
+        for (ShipLayout l : List.of(dart, home, ShipLayout.starter(Hull.HAULER))) {
+            Rooms.Shell shell = Rooms.of(l);
+            List<Rooms.Spot> nooks = Moves.nooks(shell);
+            check("a crate has a floor to stand on in " + l.name(), !nooks.isEmpty() && nooks.stream().allMatch(s -> shell.pieces().get(s) == Rooms.Piece.FREE
+                    && (Math.abs(s.y() - shell.entry().y()) > 1 || Math.hypot(s.x() + 0.5 - shell.entry().x(), s.z() + 0.5 - shell.entry().z()) >= 2.4)));
+        }
+    }
+
     static void rooms() {
         Set<Rooms.Corner> seen = new HashSet<>();
         for (int plot : new int[]{1, 2, 999, 1000, 1001, 2500, 1_000_000}) {

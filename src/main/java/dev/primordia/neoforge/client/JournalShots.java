@@ -39,6 +39,7 @@ final class JournalShots {
             new View("species", Tab.SPECIES, 0, null), new View("species-notes", Tab.SPECIES, 0, "notes"), new View("species-seen", Tab.SPECIES, 6, null),
             new View("part", Tab.PARTS, 3, null), new View("part-locked", Tab.PARTS, 9999, null),
             new View("guide", Tab.GUIDE, 0, null), new View("guide-read", Tab.GUIDE, 4, "read"),
+            new View("guide-creature", Tab.GUIDE, JournalScreen.devLesson("social"), null), new View("guide-tribe", Tab.GUIDE, JournalScreen.devLesson("rivals"), null),
             new View("story", Tab.LINEAGE, 0, null), new View("body", Tab.LINEAGE, 1, null), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
             new View("town", Tab.HOME, 0, null), new View("rival", Tab.HOME, 1, null),
             new View("planet", Tab.PLANETS, 0, null), new View("relics", Tab.RELICS, 0, null), new View("rank", Tab.DEEDS, 0, null), new View("badge", Tab.DEEDS, 1, null));

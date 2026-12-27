@@ -40,7 +40,7 @@ final class CampSigns {
         int turns = RivalCampBuilder.turns(r);
         BlockPos fire = RivalLife.fire(r).below(CampPlan.TOTEM[1]); // the plan counts from the ground under it
 
-        String colour = mood == RivalRules.Mood.FRIENDLY ? CityKit.nearestColour(KinDress.colour(tribe.get())) : CampPlan.colour(r.index());
+        String colour = mood == RivalRules.Mood.FRIENDLY ? CityKit.nearestColour(TribeView.colour(tribe.get())) : CampPlan.colour(r.index());
         BlockPos flag = at(fire, CampPlan.turned(CampPlan.GUEST_FLAG, turns));
         // Only a flag that hangs there is changed: one that was taken down stays down.
         if (level.isLoaded(flag) && level.getBlockState(flag).getBlock() instanceof AbstractBannerBlock)

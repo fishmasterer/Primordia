@@ -190,6 +190,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> TownCrewsPage.view = msg);
     }
 
+    public static void campScene(dev.primordia.neoforge.network.CampScenePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> CampScreen.scene = msg);
+    }
+
     public static void totemTabs(dev.primordia.neoforge.network.TotemTabsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TotemScreen.tabs = msg);
     }
@@ -216,6 +220,14 @@ public final class ClientPayloadHandlers {
 
     public static void openCreatures(dev.primordia.neoforge.network.OpenCreaturesPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> CreaturesScreen.open(msg));
+    }
+
+    public static void bodyTalk(dev.primordia.neoforge.network.BodyTalkPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientForms.talk(msg.player(), dev.primordia.core.anim.BodyTalk.of(msg.talk()), msg.ticks()));
+    }
+
+    public static void befriend(dev.primordia.neoforge.network.BefriendPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Befriending.took(msg));
     }
 
     public static void curlUp(dev.primordia.neoforge.network.CurlUpPayload msg, IPayloadContext ctx) {

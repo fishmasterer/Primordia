@@ -2303,6 +2303,97 @@ public final class CreatureGameTests {
         });
     }
 
+    /** It looks you over first, then shows a mood; the right answer brings it closer, a wrong one sends it back and makes it shy, and keeping low settles it. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 900)
+    public static void aWildCreatureShowsMoodsAndComesCloser(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        java.util.Set<dev.primordia.core.anim.BodyTalk> seen = java.util.EnumSet.noneOf(dev.primordia.core.anim.BodyTalk.class);
+        boolean[] wronged = {false}, settled = {false};
+        int[] before = {0};
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (!enc.active()) return;
+            seen.add(wild.talk());
+            helper.assertTrue(wild.talk() == enc.mood(), "The body shows the mood: " + wild.talk() + ", " + enc.mood());
+            if (enc.mood() == dev.primordia.core.anim.BodyTalk.WATCH) {
+                helper.assertTrue(wild.wishIcon().isEmpty(), "It asks for nothing yet");
+                enc.answer(wild, p, dev.primordia.core.social.Display.values()[(enc.wish().get().display().orElse(dev.primordia.core.social.Display.CALL).ordinal() + 1) % 4], 3);
+                helper.assertTrue(enc.misses() == 0, "Nothing is wrong before it has asked");
+            } else if (enc.mood() == dev.primordia.core.anim.BodyTalk.HUNGRY) {
+                enc.giveFood(wild, p, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(dev.primordia.neoforge.social.ImpressEncounter.taste(wild).food()))));
+            } else if (!wronged[0] && enc.mood().answer().isPresent()) {
+                int slips = enc.misses(); // one for each mood it showed and nobody answered
+                enc.answer(wild, p, dev.primordia.core.social.Display.values()[(enc.mood().answer().get().ordinal() + 1) % 4], 3);
+                helper.assertTrue(enc.misses() == slips + 1, "A wrong answer is a miss");
+                wronged[0] = true;
+            } else if (wronged[0] && enc.mood() == dev.primordia.core.anim.BodyTalk.SHY && !settled[0]) {
+                if (!p.isShiftKeyDown()) {
+                    helper.assertTrue(enc.wish().isEmpty(), "A shy one wishes for nothing but quiet");
+                    before[0] = enc.misses();
+                    p.setShiftKeyDown(true);
+                }
+            } else if (p.isShiftKeyDown()) {
+                helper.assertTrue(enc.misses() < before[0], "Quiet makes up for a slip");
+                settled[0] = true;
+                p.setShiftKeyDown(false);
+            } else if (settled[0] && enc.mood().answer().isPresent()) {
+                int was = enc.rapport();
+                var mood = enc.mood();
+                enc.answer(wild, p, mood.answer().get(), 1);
+                helper.assertTrue(!enc.active() || enc.rapport() > was && wild.talk() == dev.primordia.core.anim.BodyTalk.NONE, "The right answer helps, and it stops asking");
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wild.isOwnedBy(p), "Not won yet: " + wild.impress().mood() + ", rapport " + wild.impress().rapport() + ", misses " + wild.impress().misses() + ", seen " + seen);
+            helper.assertTrue(seen.contains(dev.primordia.core.anim.BodyTalk.WATCH) && seen.contains(dev.primordia.core.anim.BodyTalk.SHY), "It watched and was shy: " + seen);
+            helper.assertTrue(wild.talk() == dev.primordia.core.anim.BodyTalk.TOUCH, "It touches heads with you: " + wild.talk());
+            helper.assertTrue(!wild.givenName().isEmpty(), "It has a name of its own");
+            helper.assertTrue(dev.primordia.neoforge.network.NameFriendPayload.name(p, wild, "Pip") && wild.givenName().equals("Pip"), "Which you may change now");
+            ServerPlayer other = TestPlayers.mock(helper);
+            helper.assertFalse(dev.primordia.neoforge.network.NameFriendPayload.name(other, wild, "Mine"), "And nobody else");
+        });
+    }
+
+    /** With its own legs: it keeps its distance at first, comes nearer once it likes you, and draws back from a wrong answer. */
+    @GameTest(template = "floor", batch = "social1", timeoutTicks = 500)
+    public static void aWildCreatureStepsCloserAndBacksOff(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        wild.setNoAi(false);
+        double[] at = new double[3];
+        int[] step = {0};
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (!enc.active()) return;
+            if (step[0] == 0) {
+                p.moveTo(wild.position().add(0, 0, -5 - (wild.getBbWidth() + p.getBbWidth()) / 2));
+                at[0] = wild.distanceTo(p);
+                enc.forTestsMood(wild, dev.primordia.core.anim.BodyTalk.PLAYFUL);
+                enc.answer(wild, p, dev.primordia.core.social.Display.DANCE, 1);
+                step[0] = 1;
+            } else if (step[0]++ == 60) {
+                at[1] = wild.distanceTo(p);
+                enc.forTestsMood(wild, dev.primordia.core.anim.BodyTalk.PLAYFUL);
+                enc.answer(wild, p, dev.primordia.core.social.Display.GLOW, 1);
+            } else if (step[0] == 100) at[2] = wild.distanceTo(p);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(at[2] > 0, "Not there yet: step " + step[0]);
+            helper.assertTrue(at[1] < at[0] - 0.5, "A step closer: " + at[0] + " to " + at[1]);
+            helper.assertTrue(at[2] > at[1] + 0.4, "And back: " + at[1] + " to " + at[2]);
+        });
+    }
+
+    /** The wish it shows is the one the screen names and lights a key for. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void aWishReadsBackFromItsIcon(GameTestHelper helper) {
+        for (var d : dev.primordia.core.social.Display.values())
+            helper.assertTrue(dev.primordia.neoforge.social.ImpressEncounter.displayOf(dev.primordia.neoforge.social.ImpressEncounter.icon(
+                    new dev.primordia.core.social.Taste.Wish(java.util.Optional.of(d)), null)).orElse(null) == d, "The icon stands for " + d);
+        helper.succeed();
+    }
+
     /** 0.15.3: crouching calmly near a creature wins it over with no displays at all. */
     @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
     public static void crouchingCalmlyBefriends(GameTestHelper helper) {

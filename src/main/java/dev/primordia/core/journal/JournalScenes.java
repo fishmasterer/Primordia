@@ -142,8 +142,8 @@ public final class JournalScenes {
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
-                    step("It shows what it wants.", "Answer with that display, or its favourite food.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT), key("ability2", Spot.ABOVE_MID)),
-                    step("Good answers fill rapport.", "Fill it to befriend. Three misses and it leaves.", you(Spot.MID), wild(Spot.RIGHT), bar(0.85, Spot.ABOVE_RIGHT), glyph("rapport", Spot.ABOVE_MID)))),
+                    step("Its body shows its mood.", "A bow asks for a Dance, a song for a Call.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT), key("ability2", Spot.ABOVE_MID)),
+                    step("Good answers bring it closer.", "At last it trusts you. Three misses and it leaves.", you(Spot.MID), wild(Spot.RIGHT), bar(0.85, Spot.ABOVE_RIGHT), glyph("rapport", Spot.ABOVE_MID)))),
             new Scene("wild_minds", List.of(
                     step("Sneak, with food in hand.", "It lets you come closest.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("It growls? Step back.", "It gives you three seconds.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.3, Spot.ABOVE_RIGHT)),
@@ -182,7 +182,7 @@ public final class JournalScenes {
                     step("Set jobs on the Totem screen.", "Gatherers, builders, hunters, guards.", kin(Spot.LEFT), glyph("icon_role_builder", Spot.ABOVE_LEFT), kin(Spot.RIGHT), glyph("icon_role_hunter", Spot.ABOVE_RIGHT)),
                     step("Give an order.", "Work, Rally or Defend.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT), glyph("order_rally", Spot.ABOVE_MID)))),
             new Scene("jobs", List.of(
-                    step("Open the Jobs tab.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),
+                    step("Open the Work page.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),
                     step("Each job has its tasks.", "Builders fetch wood when there is nothing to build.", kin(Spot.LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)),
                     step("The tribe keeps a day.", "Work, a midday break, the fire, then sleep.", kin(Spot.LEFT), item("minecraft:campfire", Spot.MID), kin(Spot.RIGHT)),
                     step("In a town, hang tools on boards.", "Up to six per board, one citizen each.", item("primordia:job_board", Spot.LEFT), item("minecraft:iron_pickaxe", Spot.MID), item("minecraft:note_block", Spot.RIGHT)))),
