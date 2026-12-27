@@ -901,7 +901,7 @@ public final class WildSpawnGameTests {
         WildMark mark = new WildMark(9393, "test_wader", Niche.Context.LAND, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL);
         mark.amphibious = true;
         c.setWildMark(mark);
-        c.goals().removeAllGoals(g -> true); // this test does the walking: its herd rhythm would call it back to graze
+        c.goals().removeAllGoals(g -> g instanceof HerdRhythmGoal); // this test does the walking: its herd rhythm would call it back to graze
         helper.assertTrue(c.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation, "Waders path through water");
         BlockPos goal = helper.absolutePos(new BlockPos(6, 2, 3));
         helper.onEachTick(() -> {
