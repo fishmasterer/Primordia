@@ -214,7 +214,7 @@ public final class RivalArmies {
     }
 
     /** A raid it came for is over: so many of it fell, dead or hurt, and the rest go home. A town that beat it off takes some of the hurt captive. */
-    static void raided(MinecraftServer server, UUID city, int fallen, @Nullable Town won) {
+    static void raided(MinecraftServer server, UUID city, int fallen, @Nullable Town won, boolean seen) {
         RivalCityData data = RivalCityData.get(server);
         RivalCity c = data.get(city).orElse(null);
         CityArmy a = c == null ? null : c.roster().army().orElse(null);
@@ -225,7 +225,7 @@ public final class RivalArmies {
             RivalCity now = c;
             Optional<Squad> s = c.roster().garrison().stream().filter(x -> now.roster().out(x.id()) && x.fit(today) > 0).findFirst();
             if (s.isEmpty()) break;
-            boolean dead = server.overworld().getRandom().nextDouble() < dev.primordia.core.civ.war.WoundTuning.now().diesAtHome(s.get().rank().tier(), true);
+            boolean dead = server.overworld().getRandom().nextDouble() < dev.primordia.core.civ.war.WoundTuning.now().diesAtHome(s.get().rank().tier(), seen);
             c = c.withRoster(c.roster().fell(s.get().id(), dead, today, today + HEALED));
             if (!dead) fell.merge(s.get().id(), 1, Integer::sum);
         }
@@ -472,7 +472,7 @@ public final class RivalArmies {
 
     /** A raid by a city's army is over, with so many of it down, and the town beat it off. */
     public static void forTestsRaided(MinecraftServer server, UUID city, int fallen, Town won) {
-        raided(server, city, fallen, won);
+        raided(server, city, fallen, won, true);
     }
 
     public static void forTestsTick(MinecraftServer server) {

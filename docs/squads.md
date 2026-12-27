@@ -77,7 +77,7 @@ cost half of the difference between two tiers.
   26 Dec 2026 goes back to the first of the town to come within 8 blocks.
 - **Traits** (`SquadMoves`): the shielded take half from shots in front, the shock troops hit shields and spears harder, spears and
   shields stop a charge, a charge's first blow knocks down, and anyone struck from behind takes more.
-- **Falls.** The first fall of a night is a 40 second rest. The next takes the troop out of the fight, and `Garrisons.fought` settles it when the raid is over.
+- **Falls.** Whoever falls is out of the fight, and `Garrisons.fought` settles it when the raid is over.
 - **Nobody home.** The town holds if its strength is at least half the number of raiders, and its strength decides how many fall
   (`SquadRules.fallenUnseen`).
 - **Militia.** While the alarm lasts, the grown citizens nearest the Hall arm and stand before it. They go down, and never die.

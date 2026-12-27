@@ -549,7 +549,7 @@ public final class TownRaids {
             case CALLED_OFF -> {
             }
         }
-        if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null);
+        if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null, outcome != Outcome.HELD_AWAY && outcome != Outcome.LOST_AWAY);
         scheduleNext(server, p, online);
     }
 
