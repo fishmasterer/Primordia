@@ -3,8 +3,8 @@
 Wild meat-eaters hunt other wild species, and herds answer. Rules: `core/wild/FoodChain.java`. In the world:
 `neoforge/wild/FoodChains.java`, `HuntGoal` and `HerdFleeGoal`.
 
-- **Who takes part.** Only wildlife the spawner made, living free on land. Pets, tribe and city members, raiders,
-  giants, the apex and sea life neither hunt this way nor are hunted. With the `wildVanillaLife` setting, wild vanilla
+- **Who takes part.** Only wildlife the spawner made, living free on land or in the sea. Pets, tribe and city members, raiders,
+  giants and the apex neither hunt this way nor are hunted. With the `wildVanillaLife` setting, wild vanilla
   meat animals are prey too, and wild wolves and foxes hunt small plant-eaters (`docs/vanilla-bridges.md`).
 - **Hunger.** Only carnivores hunt. A hunter eats about once a day: a kill feeds it and the packmates beside it for
   a day, and a new hunter isn't hungry for its first quarter day or so. Hunger is not saved; a reloaded hunter that
@@ -19,5 +19,8 @@ Wild meat-eaters hunt other wild species, and herds answer. Rules: `core/wild/Fo
 - **The alarm.** Whoever notices (or is bitten) calls. The herd within 16 blocks wakes and runs to one point straight
   away from the hunter, each keeping its place, and keeps running while the hunter is still chasing nearby. The
   grown alpha turns and fights the hunter instead.
+- **In the sea** (`core/wild/SeaLife`) a school of three or more that notices a hunter balls up and circles in place of
+  running, giving way a little; half the bites at one in the ball find nothing. The grown alpha still turns to fight. Each
+  kind of hunter has its own way to strike ([habitats.md](habitats.md)).
 - **Scavengers** (rich generated planets). A scavenger eats meat but never hunts. When a hunter makes a kill, every
   scavenger within 48 blocks walks to it and eats there, for up to 30 seconds after.

@@ -42,7 +42,8 @@ public final class WeaponTests {
         pieces();
         codes();
         stats();
-        balance();
+        for (Family f : List.of(Family.CLAW, Family.JAW)) balance(f);
+        jaws();
         tails();
         shared();
         quality();
@@ -94,7 +95,7 @@ public final class WeaponTests {
     private static void heldBetweenPlayers() {
         check(TIDE.heldTo(2).equals(new Design(Piece.LONG_HOOK, Piece.RIDGE_CUFF, Piece.SLIM_BONE, Piece.DISC_SPUR)), "held to tier II: " + TIDE.heldTo(2).code());
         check(IRON.heldTo(2) == IRON, "tier II stays as it is");
-        for (Piece b : Piece.of(Family.CLAW, Slot.BLADE)) for (Piece k : Piece.of(Family.CLAW, Slot.KNUCKLE)) for (Piece o : Piece.of(Family.CLAW, Slot.BONE)) for (Piece s : Piece.of(Family.CLAW, Slot.SPUR)) {
+        for (Family f : List.of(Family.CLAW, Family.JAW)) for (Piece b : Piece.of(f, Slot.BLADE)) for (Piece k : Piece.of(f, Slot.KNUCKLE)) for (Piece o : Piece.of(f, Slot.BONE)) for (Piece s : Piece.of(f, Slot.SPUR)) {
             Weapon w = new Weapon(new UUID(0, 1), new Design(b, k, o, s), Quality.LEGENDARY, "", false, Optional.empty());
             WeaponStats is = w.stats(), held = w.heldStats();
             for (double raw : new double[]{0, 3, STRONG}) {
@@ -113,22 +114,22 @@ public final class WeaponTests {
     }
 
     /** Every combination: no weapon is best at everything, each tier beats the last, and none runs away from a bare body. */
-    private static void balance() {
+    private static void balance(Family f) {
         record One(Design d, WeaponStats s, double dps) {}
         List<One> all = new ArrayList<>();
-        for (Piece b : Piece.of(Family.CLAW, Slot.BLADE)) for (Piece k : Piece.of(Family.CLAW, Slot.KNUCKLE)) for (Piece o : Piece.of(Family.CLAW, Slot.BONE)) for (Piece s : Piece.of(Family.CLAW, Slot.SPUR)) {
+        for (Piece b : Piece.of(f, Slot.BLADE)) for (Piece k : Piece.of(f, Slot.KNUCKLE)) for (Piece o : Piece.of(f, Slot.BONE)) for (Piece s : Piece.of(f, Slot.SPUR)) {
             Design d = new Design(b, k, o, s);
             WeaponStats w = WeaponStats.of(d, Quality.PLAIN);
             all.add(new One(d, w, w.blow(STRONG) * w.rate()));
         }
-        check(all.size() == 6144, "all combinations");
+        check(all.size() == 6144, f + ": all combinations");
         double bare = (1 + CombatRules.BODY_ATTACK_CAP) * 2, best = all.stream().mapToDouble(One::dps).max().orElse(0), last = 0;
-        check(best < bare * 1.15, "the best does " + best + " a second, a bare body " + bare);
+        check(best < bare * 1.15, f + ": the best does " + best + " a second, a bare body " + bare);
         check(all.stream().noneMatch(o -> o.dps > best * .97 && o.s.reach() > .4 && o.s.handling() > .8), "none is best at everything");
         for (int t = 1; t <= 4; t++) {
             int tier = t;
             double[] of = all.stream().filter(o -> o.d.pieces().stream().allMatch(p -> p.tier == tier)).mapToDouble(One::dps).sorted().toArray();
-            check(of[of.length / 2] > last, "tier " + t + " beats the last: " + of[of.length / 2] + " over " + last);
+            check(of[of.length / 2] > last, f + " tier " + t + " beats the last: " + of[of.length / 2] + " over " + last);
             last = of[of.length / 2];
         }
         for (One o : all) if (o.s.companionDamage() < .8 || o.s.companionDamage() > 1.25) check(false, "a companion's " + o.d.code() + " " + o.s.companionDamage());
@@ -270,6 +271,25 @@ public final class WeaponTests {
         } catch (IllegalArgumentException expected) { check(true, ""); }
     }
 
+    /** Jaws bite slower and harder than claws, over time as hard, and never from further off. */
+    private static void jaws() {
+        record Pair(WeaponStats jaw, WeaponStats claw) {}
+        List<Pair> all = new ArrayList<>();
+        for (int b = 0; b < 12; b++) for (int k = 0; k < 8; k++) for (int o = 0; o < 8; o++) for (int s = 0; s < 8; s++) {
+            Design[] d = new Design[2];
+            for (Family f : List.of(Family.JAW, Family.CLAW)) d[f == Family.JAW ? 0 : 1] = new Design(Piece.of(f, Slot.BLADE).get(b), Piece.of(f, Slot.KNUCKLE).get(k), Piece.of(f, Slot.BONE).get(o), Piece.of(f, Slot.SPUR).get(s));
+            all.add(new Pair(WeaponStats.of(d[0], Quality.PLAIN), WeaponStats.of(d[1], Quality.PLAIN)));
+        }
+        check(all.stream().allMatch(p -> p.jaw.reach() == 0), "jaws reach no further than a bare hand");
+        double pace = all.stream().mapToDouble(p -> p.jaw.rate() / p.claw.rate()).average().orElse(0), bite = all.stream().mapToDouble(p -> p.jaw.blow(STRONG) / p.claw.blow(STRONG)).average().orElse(0);
+        double over = all.stream().mapToDouble(p -> p.jaw.blow(STRONG) * p.jaw.rate()).average().orElse(0) / all.stream().mapToDouble(p -> p.claw.blow(STRONG) * p.claw.rate()).average().orElse(0);
+        check(pace > .75 && pace < .88 && bite > 1.15 && bite < 1.4, "slower and harder: " + pace + " " + bite);
+        check(over > .97 && over < 1.08, "and as hard over time: " + over);
+        check(all.stream().mapToDouble(p -> p.jaw.blow(STRONG)).max().orElse(0) < 8 * 1.75, "no bite is more than three quarters harder than a bare blow: " + all.stream().mapToDouble(p -> p.jaw.blow(STRONG)).max().orElse(0));
+        WeaponStats first = WeaponStats.of(Design.FIRST_JAW, Quality.PLAIN);
+        check(first.blow(STRONG) * first.rate() > 16 * .96, "holding on costs first jaws next to nothing over a bare mouth: " + first + " " + first.blow(STRONG));
+    }
+
     /** What one kind of weapon teaches of another. */
     private static void shared() {
         WeaponBook none = WeaponBook.EMPTY;
@@ -283,7 +303,7 @@ public final class WeaponTests {
         WeaponBook b = none;
         Random random = new Random(6);
         for (int i = 0; i < 40; i++) b = b.rested(24000).with(mace).salvage(mace.id(), 2, random).book();
-        check(b.points().keySet().stream().allMatch(p -> p.family == Family.TAIL && p.tier == 2) && b.known().size() == 27, "a tail teaches tails: " + b.points());
+        check(b.points().keySet().stream().allMatch(p -> p.family == Family.TAIL && p.tier == 2) && b.known().size() == none.known().size() + 9, "a tail teaches tails: " + b.points());
         int own = 0;
         for (int i = 0; i < 4000; i++) if (CarvingRules.prize(Set.of(Family.CLAW), 2, Set.of(), random).family() == Family.CLAW) own++;
         check(Math.abs(own / 4000.0 - .75) < .03, "three prizes in four can be worn: " + own);
@@ -343,6 +363,10 @@ public final class WeaponTests {
         check(!body.equals(shown) && WeaponLook.on(body.withParts(List.of()), IRON, RealParts.PARTS).parts().isEmpty(), "and needs arms");
         Genome both = WeaponLook.on(body, List.of(IRON, MACE), RealParts.PARTS);
         check(both.parts().stream().filter(p -> WeaponSheet.PARTS.get(p.partId()).isPresent() && RealParts.PARTS.get(p.partId()).isEmpty()).count() == 2, "a claw and a tail are drawn together");
+        Design jaws = Design.FIRST_JAW.with(Piece.FANGS);
+        check(!WeaponLook.on(body, jaws, RealParts.PARTS).equals(body), "jaws take the place of a mouth");
+        Genome spits = body.withParts(body.parts().stream().map(p -> p.partId().equals("primordia:mouth_basic") ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_spitter", p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p).toList());
+        check(!spits.equals(body) && WeaponLook.on(spits, jaws, RealParts.PARTS).equals(spits), "but not of one that shoots");
     }
 
     private static void check(boolean ok, String what) {

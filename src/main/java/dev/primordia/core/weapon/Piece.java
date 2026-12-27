@@ -87,11 +87,51 @@ public enum Piece {
     HOOK_ROOT(Family.TAIL, "Hook root", Slot.SPUR, 3, .7, 0),
     WEIGHT_ROOT(Family.TAIL, "Weight root", Slot.SPUR, 3, 1.0, 0),
     TWIN_ROOT(Family.TAIL, "Twin root", Slot.SPUR, 4, 1.3, 0),
-    ANVIL_ROOT(Family.TAIL, "Anvil root", Slot.SPUR, 4, 1.6, 0);
+    ANVIL_ROOT(Family.TAIL, "Anvil root", Slot.SPUR, 4, 1.6, 0),
+
+    NIPPERS(Family.JAW, "Nippers", Slot.BLADE, 1, 1.0, .45, Kind.CUT),
+    SHEARS(Family.JAW, "Shears", Slot.BLADE, 2, 1.5, .6, Kind.CUT),
+    SABRES(Family.JAW, "Sabres", Slot.BLADE, 3, 2.0, .8, Kind.CUT),
+    GUILLOTINE(Family.JAW, "Guillotine", Slot.BLADE, 4, 2.7, .8, Kind.CUT),
+    NEEDLE_TEETH(Family.JAW, "Needle teeth", Slot.BLADE, 1, .8, .5, Kind.PIERCE),
+    FANGS(Family.JAW, "Fangs", Slot.BLADE, 2, 1.3, .65, Kind.PIERCE),
+    LONG_FANGS(Family.JAW, "Long fangs", Slot.BLADE, 3, 1.6, .9, Kind.PIERCE),
+    WAR_TUSKS(Family.JAW, "War tusks", Slot.BLADE, 4, 2.2, 1.0, Kind.PIERCE),
+    GRINDERS(Family.JAW, "Grinders", Slot.BLADE, 1, 1.8, .35, Kind.BLUNT),
+    CRACKERS(Family.JAW, "Crackers", Slot.BLADE, 2, 2.2, .4, Kind.BLUNT),
+    ANVIL_JAW(Family.JAW, "Anvil jaw", Slot.BLADE, 3, 2.9, .5, Kind.BLUNT),
+    VICE(Family.JAW, "Vice", Slot.BLADE, 4, 3.4, .6, Kind.BLUNT),
+
+    PLAIN_BROW(Family.JAW, "Plain brow", Slot.KNUCKLE, 1, .4, .2),
+    WRAPPED_BROW(Family.JAW, "Wrapped brow", Slot.KNUCKLE, 1, .5, .3),
+    RIDGE_BROW(Family.JAW, "Ridge brow", Slot.KNUCKLE, 2, .5, .4),
+    HORN_BROW(Family.JAW, "Horn brow", Slot.KNUCKLE, 2, .7, .5),
+    SPIKED_BROW(Family.JAW, "Spiked brow", Slot.KNUCKLE, 3, .8, .8),
+    PLATE_BROW(Family.JAW, "Plate brow", Slot.KNUCKLE, 3, 1.3, 1.0),
+    CAGE_BROW(Family.JAW, "Cage brow", Slot.KNUCKLE, 4, .9, .95),
+    CROWN_BROW(Family.JAW, "Crown brow", Slot.KNUCKLE, 4, 1.2, 1.1),
+
+    SHORT_JAW(Family.JAW, "Short jaw", Slot.BONE, 1, .5, .35),
+    BROAD_JAW(Family.JAW, "Broad jaw", Slot.BONE, 1, .7, .45),
+    SLIM_JAW(Family.JAW, "Slim jaw", Slot.BONE, 2, .6, .5),
+    STOUT_JAW(Family.JAW, "Stout jaw", Slot.BONE, 2, 1.2, .45),
+    BRACED_JAW(Family.JAW, "Braced jaw", Slot.BONE, 3, 1.1, .55),
+    LONG_JAW(Family.JAW, "Long jaw", Slot.BONE, 3, .9, .65),
+    HOLLOW_JAW(Family.JAW, "Hollow jaw", Slot.BONE, 4, .5, .6),
+    GREAT_JAW(Family.JAW, "Great jaw", Slot.BONE, 4, 1.4, .75),
+
+    PLAIN_HINGE(Family.JAW, "Plain hinge", Slot.SPUR, 1, .1, 0),
+    STUB_HINGE(Family.JAW, "Stub hinge", Slot.SPUR, 1, .3, 0),
+    THORN_HINGE(Family.JAW, "Thorn hinge", Slot.SPUR, 2, .4, 0),
+    DISC_HINGE(Family.JAW, "Disc hinge", Slot.SPUR, 2, .6, 0),
+    HOOK_HINGE(Family.JAW, "Hook hinge", Slot.SPUR, 3, .7, 0),
+    WEIGHT_HINGE(Family.JAW, "Weight hinge", Slot.SPUR, 3, 1.0, 0),
+    TWIN_HINGE(Family.JAW, "Twin hinge", Slot.SPUR, 4, 1.3, 0),
+    ANVIL_HINGE(Family.JAW, "Anvil hinge", Slot.SPUR, 4, 1.6, 0);
 
     /** The kinds of weapon. Each is worn on its own part of the body, and pieces of two never go together. */
     public enum Family {
-        CLAW(Way.BLOW), TAIL(Way.HEAVY);
+        CLAW(Way.BLOW), TAIL(Way.HEAVY), JAW(Way.BLOW);
 
         /** The one of the body's moves it takes the place of. */
         public final Way way;
@@ -101,10 +141,10 @@ public enum Piece {
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    /** A way of attacking. A player wears one weapon for each. */
+    /** A way of attacking. A player wears one weapon for each: claws or jaws, and a tail. */
     public enum Way { BLOW, HEAVY }
 
-    /** Where a piece sits (named for a claw's: a tail has its tip, collar, tail bones and root there), and {@code weight}, what it counts for in a weapon's tier, out of 200. */
+    /** Where a piece sits (named for a claw's: a tail has its tip, collar, tail bones and root there, and jaws their teeth, brow guard, jaw bone and hinge), and {@code weight}, what it counts for in a weapon's tier, out of 200. */
     public enum Slot {
         BLADE("Blade", 100), KNUCKLE("Knuckle", 20), BONE("Bone", 60), SPUR("Spur", 20);
 

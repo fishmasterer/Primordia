@@ -168,6 +168,8 @@ public final class EvadeRules {
     public static final double SMALL_STEP_COST = 15;
     /** A Dash or a winged sidestep off the ground goes this much of its distance, so it can't replace flying. */
     public static final double AIR_SHARE = 0.6;
+    /** A Dash under water: this much faster at first, as the water soon stops it. */
+    public static final double SWIM_BURST = 1.6;
     /** After a hop, sweeps and stomps pass underneath for this long, or until it lands. */
     public static final int HOP_CLEAR_TICKS = 16;
 
