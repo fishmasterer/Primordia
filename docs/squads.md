@@ -147,11 +147,11 @@ Citizens who served in none stay as they are.
 
 `neoforge/civ/war/RivalArmies`; `core/civ/rival/CityArmy`, kept by its city in `primordia_rival_cities`.
 
-- **Raids walk.** On the day of a raid the city sends 1 to 3 squads of its garrison, about as many as the raid needs. It sets out
+- **Raids walk.** On the day of a raid the city sends some of its garrison, up to 24, about as many as the raid needs. It sets out
   early enough to be there by dusk. The raid begins at dusk, or in the night, once it stands outside the town, with no more
   raiders than it has left. From another dimension a raid comes as it did before.
 - **The city misses them.** Those who are out don't count in `RivalCity.guards`. With two squads or more, one stays. A hurt soldier serves
-  again after 2 days, and a dead one's place is filled after 6 (`CityRoster.wounds`).
+  again after 2 days, and the city's voices fill a dead one's place (`docs/city-sheet.md`).
 - **On its way** it goes as fast as a troop walks, round the land of every town but the one it is after. For 40 seconds at most it goes
   for someone of that town within 48 blocks who is on nobody's land and leads no bigger army. Then it leaves them alone for 2 minutes, and after a talk or a battle for 5.
 - **It turns back** when it is beaten or gives way (`docs/battlefields.md`), when the raid is barred (a truce, a treaty, a siege of its city), when nobody

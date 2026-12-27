@@ -357,8 +357,26 @@ public final class SaveGameTests {
         CompoundTag torn = dev.primordia.neoforge.civ.rival.RivalCityData.write(big);
         torn.getList("Garrison", Tag.TAG_COMPOUND).getCompound(0).putString("Home", "?");
         var mended = dev.primordia.neoforge.civ.rival.RivalCityData.readCity(torn).roster().garrison();
-        helper.assertTrue(big.roster().garrison().size() > 1 && dev.primordia.core.civ.war.SquadRules.fit(mended, 40) == big.guards(40)
-                && mended.stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == mended.size(), "A squad that can't be read is raised again: " + mended);
+        helper.assertTrue(big.roster().garrison().size() > 1 && mended.equals(big.roster().garrison().subList(1, big.roster().garrison().size())), "A squad that can't be read is lost, and the others stay: " + mended);
+        helper.succeed();
+    }
+
+    /** Real garrisons: a city saved while its squads followed a number has the same troops, well on the same days, and keeps no numbers beside them. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldGarrisonsAreWhoTheyWere(GameTestHelper helper) throws Exception {
+        var registries = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.40.0/world/primordia_rival_cities.snbt"));
+        helper.assertTrue(old.getInt(Versioned.TAG) == 6 && old.toString().contains("Wounds:"), "Saved with wounds beside its squads");
+        var data = loader.apply(old.copy(), registries);
+        for (Tag t : old.getList("Cities", Tag.TAG_COMPOUND)) {
+            CompoundTag was = (CompoundTag) t;
+            var now = data.get(was.getUUID("Id")).orElseThrow().roster();
+            helper.assertTrue(now.garrison().equals(dev.primordia.neoforge.civ.war.SquadNbt.readAll(was, "Garrison")), "The same squads: " + now.garrison());
+        }
+        CompoundTag saved = data.save(new CompoundTag(), registries);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == 7 && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");
+        helper.assertTrue(loader.apply(saved, registries).all().equals(data.all()), "They come back as they are");
         helper.succeed();
     }
 

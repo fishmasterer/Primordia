@@ -194,7 +194,7 @@ public final class VehicleGameTests {
         List<TownBuilding> b = new ArrayList<>(List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP));
         RivalCity city = new RivalCity(UUID.randomUUID(), "Gatewick", UUID.randomUUID(), 0, RivalTrait.MERCHANT,
                 level.dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, 24, b, Stockpile.EMPTY,
-                0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         RivalCityData.get(level.getServer()).put(city);
         return city;
     }
@@ -910,7 +910,7 @@ public final class VehicleGameTests {
         // Fed and housed, so that its crowd isn't angry.
         List<TownBuilding> homes = new ArrayList<>(c.buildings());
         for (int i = 0; i < 6; i++) homes.add(TownBuilding.HOUSE);
-        c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP));
+        c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)).mustered();
         RivalCityData.get(level.getServer()).put(c);
         RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
         try {
@@ -961,7 +961,7 @@ public final class VehicleGameTests {
         var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
         dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).ensureWild(body, body.name());
         c = new RivalCity(c.id(), c.name(), body.id(), 0, RivalTrait.MERCHANT, c.dim(), c.x(), c.y(), c.z(), 2, 2, 24, homes,
-                Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         RivalCityData.get(p.server).put(c);
         RivalCityData.get(p.server).addToAtlas(t.id(), c.id());
         VehicleEntity v = preacher(level, c, t.id(), 0);
@@ -1072,7 +1072,7 @@ public final class VehicleGameTests {
             helper.assertTrue(Songs.of(p.getUUID()).isEmpty() && again != null && again.isRemoved(), "And so does the player getting off");
 
             // A beaten, starved city: four failed calls in a row are too many.
-            RivalCityData.get(p.server).put(s.city.grown(2, 60, s.city.buildings(), Stockpile.EMPTY).withGuards(0, 0, 0, dev.primordia.neoforge.clock.WorldClock.day(p.server)));
+            RivalCityData.get(p.server).put(s.city.grown(2, 60, s.city.buildings(), Stockpile.EMPTY).mustered().beaten(dev.primordia.neoforge.clock.WorldClock.day(p.server)));
             p.startRiding(s.vehicle, true);
             long online = TownSavedData.get(p.server).onlineDays(s.town.id());
             helper.assertTrue(PreachSongs.start(p), "An angry crowd listens too");
@@ -1105,7 +1105,7 @@ public final class VehicleGameTests {
             RivalCities.addRelation(server, c.id(), t.id(), 90, "test");
 
             // Starved, crowded and beaten: angry. Its temper climbs while nobody plays, and at 100 that ends the preaching there.
-            RivalCityData.get(server).put(c.grown(2, 60, c.buildings(), Stockpile.EMPTY).withGuards(0, 0, 0, dev.primordia.neoforge.clock.WorldClock.day(server)));
+            RivalCityData.get(server).put(c.grown(2, 60, c.buildings(), Stockpile.EMPTY).mustered().beaten(dev.primordia.neoforge.clock.WorldClock.day(server)));
             long online = TownSavedData.get(server).onlineDays(t.id());
             preach(level, 30, v);
             helper.assertTrue(PreachSets.temper(standing(level, c, t), online) / 100 == 50 && standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.DRIVEN) == 0,
@@ -1134,7 +1134,7 @@ public final class VehicleGameTests {
         Town t = town(helper, p, true);
         RivalCity c = townCity(helper, 11000);
         RivalCityData.get(server).addToAtlas(t.id(), c.id());
-        RivalCityData.get(server).put(c.grown(2, 60, c.buildings(), Stockpile.EMPTY).withGuards(0, 0, 0, dev.primordia.neoforge.clock.WorldClock.day(server)));
+        RivalCityData.get(server).put(c.grown(2, 60, c.buildings(), Stockpile.EMPTY).mustered().beaten(dev.primordia.neoforge.clock.WorldClock.day(server)));
         var usual = FleetTuning.now();
         try {
             VehicleEntity v = preacher(level, c, t.id(), 0);

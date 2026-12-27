@@ -109,6 +109,11 @@ public final class Recruits {
         return level == null ? "" : Garrisons.land(level, x, y, z);
     }
 
+    /** The land a city stands in, whose people's troops it has. */
+    static String land(MinecraftServer server, RivalCity c) {
+        return land(server, c.dim(), c.x(), c.y() == RivalCity.UNPLACED ? 64 : c.y(), c.z());
+    }
+
     private static Optional<Place> city(MinecraftServer server, UUID id, Town t) {
         RivalCity c = RivalCityData.get(server).get(id).orElse(null);
         Genome people = c == null ? null : people(server, c.species()).orElse(null);
@@ -118,10 +123,9 @@ public final class Recruits {
         int standing = RivalCities.relation(server, c, t);
         boolean village = c.size() == CitySize.VILLAGE;
         long taken = s.flatMap(CityStanding::held).filter(h -> h.kind() == HeldKind.OCCUPIED).map(CityStanding.Held::since).orElse(-1L);
-        boolean capital = Civilizations.of(server, id).filter(v -> v.capital().equals(id)).isPresent();
-        return Optional.of(new Place(id, false, c.name(), people, land(server, c.dim(), c.x(), c.y() == RivalCity.UNPLACED ? 64 : c.y(), c.z()), standing,
+        return Optional.of(new Place(id, false, c.name(), people, land(server, c), standing,
                 held.isEmpty() && standing <= RivalCityRules.HOSTILE, held.isPresent() && held.get() != HeldKind.OCCUPIED, village && Offers.cowed(taken, Garrisons.day(server, t.id())),
-                capital ? Offers.TOP_CAPITAL : Offers.TOP, village ? VILLAGE : CITY));
+                top(server, id), speakers(c)));
     }
 
     /** What a tribe thinks of this town, whoever else it faces: free tribes are there for every town. */
@@ -151,16 +155,51 @@ public final class Recruits {
         return tribe ? tribe(server, id, t) : city(server, id, t);
     }
 
-    /** What the place offers now. Looking is what brings the days it wasn't looked at. */
+    /** What the place offers now. */
     private static Offers offers(MinecraftServer server, Place at) {
-        TroopTypes.Fit fit = Garrisons.fit(at.people(), at.land());
+        return offers(server, at.id(), at.people(), at.land(), at.speakers(), at.top());
+    }
+
+    /** What a place offers now. Looking is what brings the days it wasn't looked at. */
+    private static Offers offers(MinecraftServer server, UUID id, Genome people, String land, List<Speaker> speakers, int top) {
+        TroopTypes.Fit fit = Garrisons.fit(people, land);
         Data d = Data.get(server);
-        Offers was = d.of(at.id()), now = was.on(WorldClock.day(server), at.id().getLeastSignificantBits(), at.speakers().stream().map(Speaker::id).toList(), fit.lines(), fit::next, at.top());
+        Offers was = d.of(id), now = was.on(WorldClock.day(server), id.getLeastSignificantBits(), speakers.stream().map(Speaker::id).toList(), fit.lines(), fit::next, top);
         if (now != was) {
-            d.put(at.id(), now);
+            d.put(id, now);
             if (now.day() != was.day()) d.tidy(server);
         }
         return now;
+    }
+
+    /**
+     * A city's own garrison takes up to {@code want} of those who wait there, up to {@code each} from each of its voices: the least
+     * trained, so that the better ones stay for whoever stands well enough with the city to hire them.
+     */
+    static List<Troop> give(MinecraftServer server, RivalCity c, int want, int each) {
+        Genome people = people(server, c.species()).orElse(null);
+        if (people == null || want <= 0) return List.of();
+        List<Speaker> speakers = speakers(c);
+        Offers now = offers(server, c.id(), people, land(server, c), speakers, top(server, c.id()));
+        List<Troop> out = new ArrayList<>();
+        for (int i = 0; i < each; i++) for (Speaker s : speakers) {
+            List<Offers.Slot> slots = now.of(s.id());
+            int least = -1;
+            for (int k = 0; k < slots.size(); k++) if (slots.get(k).who().isPresent() && (least < 0 || slots.get(k).who().get().tier() < slots.get(least).who().get().tier())) least = k;
+            if (least < 0 || out.size() >= want) continue;
+            out.add(slots.get(least).who().get());
+            now = now.without(s.id(), least);
+        }
+        if (!out.isEmpty()) Data.get(server).put(c.id(), now);
+        return out;
+    }
+
+    private static List<Speaker> speakers(RivalCity c) {
+        return c.size() == CitySize.VILLAGE ? VILLAGE : CITY;
+    }
+
+    private static int top(MinecraftServer server, UUID city) {
+        return Civilizations.of(server, city).filter(v -> v.capital().equals(city)).isPresent() ? Offers.TOP_CAPITAL : Offers.TOP;
     }
 
     private static int price(ServerPlayer p, Troop t, Place at) {

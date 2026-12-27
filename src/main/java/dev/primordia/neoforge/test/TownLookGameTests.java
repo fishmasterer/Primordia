@@ -621,7 +621,7 @@ public final class TownLookGameTests {
         biome(level, c, net.minecraft.world.level.biome.Biomes.SWAMP);
         var s = RivalCityRules.start(2);
         RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MERCHANT, level.dimension().location().toString(),
-                c.getX(), RivalCity.UNPLACED, c.getZ(), 2, 2, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 2, 2, s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         RivalCityData cities = RivalCityData.get(server);
         cities.put(record);
         int land = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, c.getX(), c.getZ()) - 1;
@@ -670,7 +670,7 @@ public final class TownLookGameTests {
         biome(level, c, biome);
         var s = RivalCityRules.start(1);
         RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MARTIAL, level.dimension().location().toString(),
-                c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         cities.put(record);
         UUID id = record.id();
         helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");
@@ -704,7 +704,7 @@ public final class TownLookGameTests {
         if (land.equals("swamp")) {
             // It was laid on the ground, so it stays there as it grows, whatever its wall is built in now.
             var bigger = RivalCityRules.start(2);
-            cities.put(laid.grown(2, bigger.citizens(), bigger.buildings(), bigger.stock()));
+            cities.put(laid.grown(2, bigger.citizens(), bigger.buildings(), bigger.stock()).mustered());
             laid = cities.get(id).orElseThrow();
             for (int i = 0; i < 120 && RivalCityWorld.builtSize(cities.shown(id)).filter(laid.size()::equals).isEmpty(); i++) RivalCityWorld.grow(level, laid);
             helper.assertTrue(laid.size() != dev.primordia.core.civ.CitySize.VILLAGE && RivalCityWorld.builtSize(cities.shown(id)).equals(Optional.of(laid.size())), "It grows: " + laid.size());
@@ -1161,7 +1161,7 @@ public final class TownLookGameTests {
         var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
         dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
         RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", body.id(), 0, RivalTrait.MARTIAL, level.dimension().location().toString(),
-                c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         cities.put(record);
         UUID id = record.id();
         helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");
@@ -1244,7 +1244,7 @@ public final class TownLookGameTests {
             }
         var s = RivalCityRules.start(2);
         RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MERCHANT, level.dimension().location().toString(),
-                c.getX(), RivalCity.UNPLACED, c.getZ(), 2, 2, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 2, 2, s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         cities.put(record);
         UUID id = record.id();
         helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");

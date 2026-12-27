@@ -22,6 +22,7 @@ import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.CityTroops;
 import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.faction.Relations;
@@ -70,7 +71,7 @@ public class RecruitGameTests {
         RivalCity city(int citizens, int relation) {
             int x = town.hall().x(), z = town.hall().z();
             RivalCity c = new RivalCity(UUID.randomUUID(), "Dunhollow", species, 0, RivalTrait.BUILDER, town.hall().dim(), x + 40, town.hall().y(), z, 2, 2, citizens,
-                    citizens < 24 ? List.of(TownBuilding.HOUSE) : java.util.Arrays.stream(TownBuilding.District.values()).map(d -> java.util.Arrays.stream(TownBuilding.values()).filter(b -> b.district == d).findFirst().orElseThrow()).toList(), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                    citizens < 24 ? List.of(TownBuilding.HOUSE) : java.util.Arrays.stream(TownBuilding.District.values()).map(d -> java.util.Arrays.stream(TownBuilding.values()).filter(b -> b.district == d).findFirst().orElseThrow()).toList(), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
             var data = RivalCityData.get(p.server);
             data.put(c);
             data.addToAtlas(town.id(), c.id());
@@ -161,6 +162,33 @@ public class RecruitGameTests {
         at.act(false, pick(now, "chief", 1));
         helper.assertTrue(at.troops() == 1 + all.length, "Nobody is hired from afar");
         done(helper, at, c.id());
+    }
+
+    /** A city that lost troops takes one of those who wait with each of its voices a dawn, so there are fewer to hire, and none it hadn't. */
+    @GameTest(template = "floor", batch = "recruits_garrison", timeoutTicks = 100)
+    public static void aCityFillsItsGarrisonFromItsVoices(GameTestHelper helper) {
+        Place at = place(helper, "Refillwell");
+        var server = at.p.server;
+        RivalCity c = at.city(45, 5);
+        int voices = Recruits.forTestsOffers(at.p, c.id(), false).by().size(), full = c.roster().size();
+        long wait = waiting(at, c);
+        helper.assertTrue(voices == 4 && full == c.guardsAtMost() && full > 6, "A city of " + full);
+        RivalCity whole = CityTroops.dawn(server, c, 1);
+        helper.assertTrue(whole.roster().size() == full && waiting(at, c) == wait, "One that lacks nobody takes nobody");
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+        RivalCity robbed = whole;
+        for (int i = 0; i < 6; i++) robbed = robbed.withRoster(robbed.roster().fell(robbed.roster().garrison().getFirst().id(), true, today, today));
+        RivalCity one = CityTroops.dawn(server, robbed, 1);
+        helper.assertTrue(robbed.roster().size() == full - 6 && one.roster().size() == full - 2 && waiting(at, c) == wait - 4, "One from each voice: " + one.roster().size() + " of " + full);
+        helper.assertTrue(one.roster().garrison().stream().allMatch(s -> s.species().equals(at.species) && s.troop().filter(t -> t.tier() == s.rank().tier()).isPresent()), "All of them are troops of its people: " + one.roster().garrison());
+        RivalCity later = CityTroops.dawn(server, one, 3);
+        helper.assertTrue(later.roster().size() == full && later.guards(today) == full, "It is whole again and takes no more: " + later.roster().size());
+        helper.assertTrue(CityTroops.dawn(server, one, 0).equals(one), "Nothing happens before a dawn");
+        done(helper, at, c.id());
+    }
+
+    private static long waiting(Place at, RivalCity c) {
+        return Recruits.forTestsOffers(at.p, c.id(), false).by().values().stream().flatMap(List::stream).filter(s -> !s.troop().isEmpty()).count();
     }
 
     /** A city that came over in peace asks half, and a village taken by force gives its troops for nothing once a day, and remembers it. */
