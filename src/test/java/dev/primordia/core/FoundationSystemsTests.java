@@ -352,6 +352,21 @@ public final class FoundationSystemsTests {
         check("a pack that stays together has nobody alone, and neither has one on their own", ApexMoves.alone(new double[][]{{0, 0}, {2, 0}, {4, 0}}) == -1 && ApexMoves.alone(new double[][]{{5, 5}}) == -1);
         check("the mark of its leap can be walked off", ApexMoves.PRIDE_TICKS * walk > ApexMoves.PRIDE_RADIUS + 0.3);
         check("its fire leaves a way out of the ring", ApexMoves.FIRE_SPEED * ApexMoves.FIRE_TICKS < 0.9 * 2 * Math.PI * ApexMoves.FIRE_MIN);
+        var wreck = ApexMoves.moves(Signature.ABANDON_SHIP, List.of(Kind.PIN, Kind.SNAP, Kind.STOMP, Kind.CHARGE));
+        check("the Wreckback has its anchor, its door and its barrels", wreck.equals(List.of(Kind.ANCHOR, Kind.DOOR_SHUT, Kind.BROADSIDE, Kind.PIN, Kind.SNAP)) && !ApexMoves.charges(Signature.ABANDON_SHIP));
+        check("from afar it rolls its barrels", BossMoves.next(fight(wreck, -1, 1, false, false, 10, null), k -> true).move() == Kind.BROADSIDE);
+        check("all it does ends in time", java.util.stream.Stream.of(Kind.ANCHOR, Kind.DOOR_SHUT, Kind.ABANDON, Kind.SCUTTLE, Kind.HOMEWARD).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("whoever walks round its door gets past it", Math.toDegrees(walk / 3.5) > ApexMoves.DOOR_TURNS);
+        check("its anchor passes over whoever steps inside", ApexMoves.ANCHOR_INSIDE < ApexMoves.ANCHOR_REACH);
+        check("there is a way between two of its barrels", 2 * 5 * Math.sin(Math.toRadians(ApexMoves.BARREL_FAN / 2)) > 2 * ApexMoves.BARREL_RADIUS + 0.6);
+        check("only between it and its shell is anybody in its way", ApexMoves.inTheWay(0, 2, 0, 6, 1) && ApexMoves.inTheWay(1, 1.5, 0, 6, 1) && !ApexMoves.inTheWay(2, 2, 0, 6, 1) && !ApexMoves.inTheWay(0, -2, 0, 6, 1) && !ApexMoves.inTheWay(0, 5, 0, 6, 1) && !ApexMoves.inTheWay(0, 1, 0, 0, 1));
+        check("it gets home unless somebody stops it", ApexMoves.HOME_SPEED * ApexMoves.HOME_TICKS > ApexMoves.ABANDON_LEAPS);
+        var scree = ApexMoves.moves(Signature.LANDSLIDE, List.of(Kind.DOUBLE_SWIPE, Kind.CRUNCH, Kind.STOMP, Kind.CHARGE));
+        check("the Screeback scatters, digs and rolls", scree.equals(List.of(Kind.SLATES, Kind.DIG, Kind.ROLL_UP, Kind.CRUNCH)) && !ApexMoves.charges(Signature.LANDSLIDE));
+        check("from afar it rolls up", BossMoves.next(fight(scree, -1, 1, false, false, 10, null), k -> true).move() == Kind.ROLL_UP);
+        check("all it does ends in time", java.util.stream.Stream.of(Kind.SLATES, Kind.DIG, Kind.ROLL_UP, Kind.LANDSLIDE).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("its claws can be turned aside, its roll and its landslide not", !BossPhases.red(Kind.DIG) && !BossPhases.red(Kind.SLATES) && BossPhases.red(Kind.ROLL_UP) && BossPhases.red(Kind.LANDSLIDE));
+        check("the cracks stay open longer than it is stunned", ApexMoves.GAPS_TICKS > ApexMoves.CRACK_STUN_TICKS);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

@@ -760,6 +760,103 @@ public final class ApexMotion {
                     beat(22, LEAN, 0.18, REACH, 0.04, HEAD, -0.5, JAW, 0.9, FEET, 0.2, TAIL, 0.7),
                     over(36))));
 
+    /** The Wreckback: a slow old house that something quick lives in. Out of it, it never goes straight at anything. */
+    private static final Map<Kind, Clip> WRECK = new EnumMap<>(Map.of(
+            // Draws in under its shell and brings the claw across; it creaks behind it, and then it throws the door open.
+            Kind.DOOR_SHUT, new Clip(false, READY,
+                    beat(-0.6, SINK, 0.08, REACH, -0.08, ARMS, 0.7, WIDE, 0.7, HEAD, 0.1),
+                    beat(-0.2, SINK, 0.2, REACH, -0.14, ARMS, 1.2, WIDE, 0.2, HEAD, 0.3, KEEL, -3),
+                    beat(0, SINK, 0.3, REACH, -0.16, ARMS, 1.35, WIDE, -0.5, ELBOW, 0.7, HEAD, 0.45),
+                    beat(7, SINK, 0.32, REACH, -0.16, ARMS, 1.35, WIDE, -0.55, ELBOW, 0.75, HEAD, 0.45, KEEL, 3),
+                    beat(14, SINK, 0.3, REACH, -0.16, ARMS, 1.35, WIDE, -0.55, ELBOW, 0.75, HEAD, 0.45, KEEL, -3),
+                    beat(23, SINK, 0.36, REACH, -0.22, ARMS, 1.5, WIDE, -0.55, ELBOW, 0.9, HEAD, 0.45),
+                    beat(28, LEAN, 0.06, REACH, 0.24, ARMS, 1.2, WIDE, 0.8, ELBOW, -0.2, HEAD, 0, JAW, 0.8),
+                    beat(33, SINK, 0.12, REACH, 0.16, ARMS, 0.7, WIDE, 0.5, HEAD, 0.2, JAW, 0.3),
+                    over(46)),
+            // Winds itself right round, and lets the anchor pull it back the other way.
+            Kind.ANCHOR, new Clip(false, READY,
+                    beat(-0.65, LEAN, 0.08, SPIN, -20, TWIST, 0.1, ARMS, 1.0, SWAY, -0.4, HEAD, 0.1),
+                    beat(-0.15, LEAN, 0.2, SPIN, -62, TWIST, 0.2, ARMS, 1.5, SWAY, -0.8, WIDE, 0.4, KEEL, -6, HEAD, 0),
+                    beat(0, LEAN, 0.1, SPIN, -50, TWIST, 0.1, ARMS, 1.4, SWAY, 0, WIDE, 0.6, KEEL, 4, JAW, 0.6),
+                    beat(5, SPIN, 0, ARMS, 1.3, SWAY, 0.6, WIDE, 0.6, KEEL, 9, HEAD, 0.15, JAW, 0.7),
+                    beat(11, SPIN, 58, TWIST, -0.2, SINK, 0.08, ARMS, 1.1, SWAY, 0.9, WIDE, 0.6, KEEL, 7, HEAD, 0.2, JAW, 0.4),
+                    beat(17, SPIN, 64, TWIST, -0.24, SINK, 0.14, ARMS, 0.8, SWAY, 0.6, KEEL, -5, HEAD, 0.3),
+                    over(36)),
+            // Tips the wreck back, and back, and what is in it comes out at the front.
+            Kind.BROADSIDE, new Clip(false, READY,
+                    beat(-0.65, LEAN, 0.14, KEEL, -5, HEAD, 0.1, ARMS, 0.5, WIDE, 0.4),
+                    beat(-0.4, LEAN, 0.2, KEEL, 6, HEAD, 0.1, ARMS, 0.7, WIDE, 0.7),
+                    beat(-0.12, LEAN, 0.32, REACH, -0.12, HEAD, 0.2, ARMS, 1.0, WIDE, 1.1),
+                    beat(0, LEAN, -0.24, SINK, 0.16, REACH, 0.1, HEAD, 0.4, JAW, 0.9, ARMS, 1.0, WIDE, 1.3),
+                    beat(6, LEAN, -0.18, SINK, 0.18, HEAD, 0.3, JAW, 0.5, ARMS, 0.8, WIDE, 1.1),
+                    beat(12, LEAN, 0.04, SINK, 0.06, KEEL, 4),
+                    over(26)),
+            // Shudders, strains, and is suddenly not in there any more.
+            Kind.ABANDON, new Clip(false, READY,
+                    beat(-0.7, SINK, 0.2, HEAD, 0.4, KEEL, -8, ARMS, 0.5, WIDE, 0.8),
+                    beat(-0.5, SINK, 0.24, HEAD, 0.2, KEEL, 9, ARMS, 0.5, WIDE, 0.9),
+                    beat(-0.3, SINK, 0.3, HEAD, 0.4, KEEL, -9, ARMS, 0.4, WIDE, 1),
+                    beat(-0.08, SINK, 0.42, REACH, -0.1, HEAD, 0.5, ARMS, 0.3, WIDE, 0.6),
+                    beat(0, LEAN, 0.3, SPIN, 60, HEAD, -0.4, JAW, 1, ARMS, 1.8, WIDE, 0.8, FEET, 1),
+                    beat(6, LEAN, 0.1, SPIN, 80, HEAD, -0.2, JAW, 0.7, ARMS, 1.5, WIDE, 1.1, FEET, 1, KICK, 0.6),
+                    beat(9, SINK, 0.24, SPIN, 88, HEAD, 0.2, ARMS, 0.8, WIDE, 0.6),
+                    over(16)),
+            // Side on, both claws up, all legs at once.
+            Kind.SCUTTLE, new Clip(true, READY,
+                    beat(-0.5, SINK, 0.16, SPIN, 60, HEAD, -0.1, ARMS, 1.2, WIDE, 0.7),
+                    beat(-0.1, SINK, 0.26, SPIN, 90, KEEL, -6, YAW, -0.5, HEAD, -0.1, ARMS, 1.7, WIDE, 0.9, JAW, 0.3),
+                    beat(0, SINK, 0.18, SPIN, 90, KEEL, 7, YAW, -0.6, HEAD, -0.1, ARMS, 1.5, WIDE, 1.1, JAW, 0.8),
+                    beat(5, SINK, 0.2, SPIN, 50, HEAD, 0.1, ARMS, 0.8, WIDE, 0.6),
+                    over(12)),
+            // Low, arms over its bare back, and nothing in its mind but the shell.
+            Kind.HOMEWARD, new Clip(true, READY,
+                    beat(-0.4, SINK, 0.3, HEAD, 0.3, YAW, 0.6, ARMS, 0.4),
+                    beat(-0.15, SINK, 0.3, HEAD, 0.2, YAW, -0.6, ARMS, 0.4),
+                    beat(0, SINK, 0.3, REACH, 0.08, HEAD, 0.3, ARMS, 1.9, WIDE, -0.3, ELBOW, 0.9),
+                    beat(4, SINK, 0.3, HEAD, 0.4, ARMS, 1.2, KEEL, 5),
+                    over(12))));
+
+    /** The Screeback: unhurried and heavy, on its hind legs with its claws tucked in, until it is a ball. */
+    private static final Map<Kind, Clip> SCREE = new EnumMap<>(Map.of(
+            // Tucks its nose in, its claws after it, and tips forward into the roll. Uncurls and shakes its head clear.
+            Kind.ROLL_UP, new Clip(true, READY,
+                    beat(-0.6, LEAN, 0.14, HEAD, 0.4, ARMS, 0.8, ELBOW, 0.8, FLARE, 0.8),
+                    beat(-0.25, SINK, 0.2, LEAN, -0.16, HEAD, 0.9, ARMS, 0.6, WIDE, -0.4, ELBOW, 1.1, TAIL, -0.4, FLARE, -0.5),
+                    beat(0, SINK, 0.42, LEAN, -0.5, HEAD, 1.3, ARMS, 0.5, WIDE, -0.5, ELBOW, 1.3, TAIL, -0.8, FLARE, -1),
+                    beat(4, SINK, 0.36, LEAN, -0.2, HEAD, 0.8, ARMS, 0.7, TAIL, -0.3),
+                    beat(9, LEAN, 0.08, HEAD, 0.1, ROLL, 0.3, ARMS, 0.5, WIDE, 0.4, FLARE, 0.5),
+                    beat(12, LEAN, 0.06, HEAD, 0.15, ROLL, -0.3, ARMS, 0.4),
+                    over(20)),
+            // All its slates stand up and rattle; it turns its back on you, and they are gone.
+            Kind.SLATES, new Clip(false, READY,
+                    beat(-0.65, SINK, 0.1, HEAD, 0.3, FLARE, 0.6, ARMS, 0.5, KEEL, 3),
+                    beat(-0.45, SINK, 0.12, HEAD, 0.35, FLARE, 1, ARMS, 0.5, KEEL, -3),
+                    beat(-0.25, SINK, 0.16, HEAD, 0.4, FLARE, 1, ARMS, 0.6, KEEL, 3, SPIN, 30, TWIST, 0.2),
+                    beat(-0.08, SINK, 0.2, HEAD, 0.4, FLARE, 1, ARMS, 0.6, SPIN, 70, TWIST, 0.3),
+                    beat(0, LEAN, -0.12, SPIN, 150, TWIST, -0.2, HEAD, 0.2, FLARE, -1, ARMS, 1.2, WIDE, 0.9, TAIL, 0.6),
+                    beat(5, SPIN, 330, TWIST, -0.2, HEAD, 0.1, FLARE, -1, ARMS, 1.0, WIDE, 0.8, TAIL, 0.3),
+                    beat(10, SINK, 0.08, SPIN, 360, HEAD, 0.2, FLARE, -0.6, ARMS, 0.6),
+                    new Beat(26, FightPose.of(SPIN, 360))),
+            // As tall as it can make itself. You have all the time in the world, and so has it.
+            Kind.DIG, new Clip(false, READY,
+                    beat(-0.75, LEAN, 0.1, ARMS, 1.0, ELBOW, 0.6, HEAD, 0.1),
+                    beat(-0.35, LEAN, 0.3, ARMS, 2.4, WIDE, 0.3, ELBOW, 0.3, HEAD, -0.25, JAW, 0.4),
+                    beat(-0.1, LEAN, 0.36, HOP, 0.03, ARMS, 2.8, WIDE, 0.3, ELBOW, 0.2, HEAD, -0.35, JAW, 0.7, FLARE, 0.6),
+                    beat(0, LEAN, -0.34, SINK, 0.2, REACH, 0.2, ARMS, 0.7, ELBOW, -0.4, HEAD, 0.4, JAW, 0.5),
+                    beat(4, LEAN, -0.3, SINK, 0.22, REACH, 0.16, ARMS, 0.6, ELBOW, -0.4, HEAD, 0.45),
+                    beat(12, LEAN, -0.26, SINK, 0.18, REACH, 0.06, ARMS, 0.6, ELBOW, 0.2, HEAD, 0.4),
+                    beat(18, LEAN, 0.12, ARMS, 1.0, ELBOW, 0.5, HEAD, 0, FLARE, 0.4),
+                    over(32)),
+            // Up on its toes with its arms wide, and down on the hill with everything it weighs.
+            Kind.LANDSLIDE, new Clip(false, READY,
+                    beat(-0.7, SINK, 0.26, LEAN, -0.1, HEAD, 0.5, ARMS, 0.6, FLARE, -0.5),
+                    beat(-0.3, LEAN, 0.3, ARMS, 2.2, WIDE, 0.8, HEAD, -0.4, JAW, 0.8, FLARE, 1),
+                    beat(-0.1, LEAN, 0.4, HOP, 0.45, ARMS, 2.6, WIDE, 0.6, HEAD, -0.4, JAW, 1, FLARE, 1),
+                    beat(0, LEAN, -0.3, SINK, 0.36, ARMS, 0.7, WIDE, 0.4, ELBOW, -0.4, HEAD, 0.5, FLARE, -1),
+                    beat(5, LEAN, -0.24, SINK, 0.3, ARMS, 0.7, WIDE, 0.5, HEAD, 0.4, FLARE, 0.4),
+                    beat(18, LEAN, -0.1, SINK, 0.18, ARMS, 0.6, HEAD, 0.1, JAW, 0.5, FLARE, 0.2),
+                    over(34))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -783,6 +880,8 @@ public final class ApexMotion {
             case "mire" -> MIRE.get(k);
             case "mantis" -> MANTIS.get(k);
             case "sun" -> SUN.get(k);
+            case "wreck" -> WRECK.get(k);
+            case "scree" -> SCREE.get(k);
             default -> null;
         };
     }

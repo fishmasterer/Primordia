@@ -285,6 +285,8 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Byte> ACTIVITY =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     /** Gliding on purpose (taken off from a ledge): the renderer holds the wings out. */
+    /** An apex is out of its shell, for whoever draws it. */
+    private static final EntityDataAccessor<Boolean> SHED = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> GLIDING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
     /** Colour variation within the species (see {@link dev.primordia.core.genome.ColourMorph}); -1 for none. */
@@ -363,6 +365,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(STATUS, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
+        builder.define(SHED, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
         builder.define(WEAPON, "");
@@ -2467,6 +2470,8 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isGliding() { return entityData.get(GLIDING); }
 
+    void setShed(boolean on) { entityData.set(SHED, on); }
+
     void setGliding(boolean g) { if (isGliding() != g) entityData.set(GLIDING, g); }
 
     /** Server: whether a dash's dodge is on. */
@@ -3457,7 +3462,7 @@ public class CreatureEntity extends TamableAnimal {
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
         String body = apexBody();
-        animator.apex(body);
+        animator.apex(body).bare(entityData.get(SHED));
         animator.dies(fallsDead() ? deathTime : -1, isApex());
         if (fallsDead()) yBodyRot = net.minecraft.util.Mth.rotLerp(0.3f, yBodyRot, getYRot());
         animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);

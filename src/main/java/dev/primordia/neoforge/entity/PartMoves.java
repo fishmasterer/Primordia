@@ -236,7 +236,7 @@ final class PartMoves {
             double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * harder;
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(shape, k, yaw, dx, dz, wall ? 0 : e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
-            if ((k == Kind.STOMP || k == Kind.AVALANCHE || k == Kind.SHELL_DROP || k == Kind.HEAVY_STOMP) && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
+            if ((k == Kind.STOMP || k == Kind.AVALANCHE || k == Kind.SHELL_DROP || k == Kind.HEAVY_STOMP || k == Kind.LANDSLIDE) && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(source, (float) attack)) continue;
             any = true;
