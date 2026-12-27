@@ -1,6 +1,7 @@
 package dev.primordia.core.battle;
 
 import dev.primordia.core.civ.war.SquadTuning;
+import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
@@ -613,14 +614,15 @@ public final class BattleTests {
         check("a charge throws hardest, and those beside it are pushed", Impact.of(small, big, Impact.Kind.CHARGED, hit).shove() == 0.5 && Impact.of(small, big, Impact.Kind.PUSHED, 0).shove() < 0.3);
     }
 
-    /** Each tier is worth as many Levies as is set down for it: as many of it as that makes win about as often. */
+    /** Each tier is worth as many Levies as is set down for it: as many of it as that makes win about as often. Its wage is more from tier III, as in Bannerlord: what it saves is room in a party, and food. */
     private static void wages(List<Ground> grounds) {
         Troop levy = Troop.byId("sand_levy").orElseThrow();
         int n = 48;
         for (int tier : new int[] {3, 4, 5}) {
-            double wage = BattleTuning.now().holds(tier);
+            double worth = BattleTuning.now().holds(tier);
+            check("tier " + tier + " earns more than it is worth", Squad.Rank.at(tier).wage() > worth);
             List<Troop> better = Troop.all().stream().filter(t -> t.tier() == tier && !t.elite() && t.lands().contains("desert")).limit(3).toList();
-            int many = (int) Math.round(24 / wage), levies = (int) Math.round(many * wage), each = Math.max(1, many / better.size());
+            int many = (int) Math.round(24 / worth), levies = (int) Math.round(many * worth), each = Math.max(1, many / better.size());
             StringBuilder s = new StringBuilder();
             for (int i = 0; i < better.size(); i++) s.append(better.get(i).id()).append(':').append(i == 0 ? many - each * (better.size() - 1) : each).append(' ');
             AtomicInteger won = new AtomicInteger();

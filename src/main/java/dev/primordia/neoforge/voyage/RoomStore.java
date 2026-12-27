@@ -30,6 +30,14 @@ public final class RoomStore {
     /** One block placed or broken: by whom, what, and when (game time). */
     public record Change(UUID who, String name, String block, boolean placed, long when) {}
 
+    /**
+     * A creature that crews the ship: which, whose, its job ("" for none) and the day it last ate aboard. Only a note: the creature
+     * itself stays in its owner's storage ({@link dev.primordia.neoforge.nest.CreatureStorage}), so whatever becomes of the ship or of
+     * this note, it is never lost and there are never two of it. A note whose creature is no longer stored means nothing ({@link Berths}).
+     */
+    public record Berth(UUID id, UUID owner, String job, int fed) {}
+
+    final List<Berth> berths = new ArrayList<>();
     final Map<UUID, NonNullList<ItemStack>> lockers = new LinkedHashMap<>();
     final NonNullList<ItemStack> larder = NonNullList.withSize(LARDER, ItemStack.EMPTY);
     /** The last worlds the ship was at, the newest last, and the day of the first of them (-1: none yet). */
@@ -44,6 +52,11 @@ public final class RoomStore {
 
     public NonNullList<ItemStack> larder() {
         return larder;
+    }
+
+    /** The notes of who crews the ship, in the order they came. */
+    public List<Berth> berths() {
+        return List.copyOf(berths);
     }
 
     /** Whether any locker of the ship, or its larder, holds anything: such a ship isn't scrapped. */
@@ -78,7 +91,7 @@ public final class RoomStore {
     }
 
     boolean empty() {
-        return !lockersHoldAnything() && log.isEmpty() && journey.isEmpty();
+        return !lockersHoldAnything() && log.isEmpty() && journey.isEmpty() && berths.isEmpty();
     }
 
     CompoundTag write(int plot, HolderLookup.Provider reg) {
@@ -116,6 +129,17 @@ public final class RoomStore {
         }
         t.put("Journey", stops);
         t.putInt("Since", since);
+        if (berths.isEmpty()) return t;
+        ListTag crew = new ListTag();
+        for (Berth b : berths) {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Id", b.id());
+            e.putUUID("Owner", b.owner());
+            e.putString("Job", b.job());
+            e.putInt("Fed", b.fed());
+            crew.add(e);
+        }
+        t.put("Berths", crew);
         return t;
     }
 
@@ -129,6 +153,10 @@ public final class RoomStore {
         ContainerHelper.loadAllItems(t.getCompound("Larder"), s.larder, reg);
         for (Tag x : t.getList("Journey", Tag.TAG_COMPOUND)) s.journey.add(new ShipBoards.Stop(((CompoundTag) x).getString("World"), ((CompoundTag) x).getInt("Sky")));
         if (!s.journey.isEmpty()) s.since = t.getInt("Since");
+        for (Tag x : t.getList("Berths", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) x;
+            if (e.hasUUID("Id") && e.hasUUID("Owner")) s.berths.add(new Berth(e.getUUID("Id"), e.getUUID("Owner"), e.getString("Job"), e.getInt("Fed")));
+        }
         for (Tag x : t.getList("Log", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) x;
             if (e.hasUUID("Who")) s.note(new Change(e.getUUID("Who"), e.getString("Name"), e.getString("Block"), e.getBoolean("Placed"), e.getLong("When")));

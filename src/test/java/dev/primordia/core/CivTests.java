@@ -57,6 +57,7 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -177,6 +178,7 @@ public final class CivTests {
         HeroTests.run();
         CaravanTests.run();
         RoamTests.run();
+        WarTests.run();
         ownPlans();
         handBuilt();
         roadParties();
@@ -2161,6 +2163,7 @@ public final class CivTests {
         // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
         // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
         tradeRank();
+        workshops();
         check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
         check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
                 && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
@@ -2772,7 +2775,7 @@ public final class CivTests {
         check("a held city may cost 200 a level until its town says otherwise", HeldRules.limit(3, -1) == 600 && HeldRules.limit(3, 50) == 50 && HeldRules.limit(0, -1) == 200);
         check("the limit goes in steps of 50", HeldRules.stepped(200, true) == 250 && HeldRules.stepped(200, false) == 150 && HeldRules.stepped(210, false) == 200 && HeldRules.stepped(210, true) == 250
                 && HeldRules.stepped(0, false) == 0 && HeldRules.covering(201) == 250 && HeldRules.covering(200) == 200);
-        check("a governor hires as many as the limit still pays: " + HeldRules.hires(9, 90, 100), HeldRules.hires(9, 90, 100) == 2 && HeldRules.hires(1, 0, 100) == 1 && HeldRules.hires(9, 120, 100) == 0);
+        check("a governor hires as many as the limit still pays: " + HeldRules.hires(9, 90, 120), HeldRules.hires(9, 90, 120) == 2 && HeldRules.hires(1, 0, 100) == 1 && HeldRules.hires(9, 120, 100) == 0);
         check("one troop for every 6 citizens keeps a city quiet", HeldRules.needs(24) == 4 && HeldRules.needs(25) == 5 && HeldRules.needs(0) == 0);
         RivalCity seized = city(4, RivalTrait.MERCHANT);
         var housed = dev.primordia.core.civ.rival.Garrisons.home(seized);
@@ -2842,7 +2845,29 @@ public final class CivTests {
         check("profit is what goods bring over what was paid for them", some.profit() == 100 && some.left().equals(new TradeRank.Lot(2, 150)));
         check("goods from home count for a sixth, once those that were bought are gone", Math.abs(more.profit() - (800 - 300 + 400 / 6.0)) < 1e-9 && more.left().equals(TradeRank.Lot.NONE));
         check("a sale at a loss is one", TradeRank.sell(lot, 4, 200).profit() == -100 && TradeRank.sell(lot, 0, 0).left().equals(lot));
-        check("rank and talent together add an eighth at most", TradeRank.better(2, 0) == 0 && TradeRank.better(3, 0) == 0.03 && TradeRank.better(4, 0.05) == 0.1 && TradeRank.better(4, 0.1) == TradeRank.MOST && TradeRank.better(0, 0.1) == 0.1);
+        check("a hero's talent adds an eighth at most", TradeRank.better(0) == 0 && TradeRank.better(0.1) == 0.1 && TradeRank.better(0.5) == TradeRank.MOST);
+        check("each rank lowers the keeper's cut, from 6% to 3.75%", TradeRank.cut(0.06, 0) == 0.06 && Math.abs(TradeRank.cut(0.06, 2) - 0.0461538) < 1e-6 && Math.abs(TradeRank.cut(0.06, 4) - 0.0375) < 1e-9);
+    }
+
+    static void workshops() {
+        var kind = dev.primordia.core.civ.rival.WorkshopRules.Kind.LEATHER;
+        check("a workshop costs its tools, four times what the city is worth and its capital", WorkshopRules.price(kind, 2) == 200 + 1_600 + 400 && WorkshopRules.price(WorkshopRules.Kind.IRON, 4) == 1_000 + 3_200 + 400);
+        check("and brings back less than it cost", WorkshopRules.sells(kind, 2, 2_000) == 1_200 && WorkshopRules.sells(kind, 2, -5) == 200);
+        check("each trade rank allows one more", WorkshopRules.most(0) == 1 && WorkshopRules.most(4) == 5);
+        java.util.function.BiFunction<String, Double, CityGoods.Good> good = (item, stock) -> new CityGoods.Good(item, stock, stock, 6, 100, 0.06);
+        CityGoods.Good much = good.apply(kind.from, 12.0), little = good.apply(kind.to, 3.0);
+        var day = WorkshopRules.day(much, little, 100, 150, 0, 2_000, 5_000);
+        check("it makes two crates of one on a usual day", day.tries() == 2 && day.left() == 0 && day.stop() == WorkshopRules.Stop.NONE && day.got() > day.paid());
+        check("the second try pays more and brings less", day.got() < 2 * WorkshopRules.day(much, little, 100, 150, 0, 2_000, 5_000).got() && day.paid() > 0);
+        check("a try kept from the day before is made up", WorkshopRules.day(much, little, 100, 150, 1, 2_000, 5_000).tries() == 3 && WorkshopRules.day(much, little, 100, 150, 9, 2_000, 5_000).tries() == 3);
+        var dry = WorkshopRules.day(new CityGoods.Good(kind.from, 0.5, 12, 6, 100, 0.06), little, 100, 150, 0, 2_000, 5_000);
+        check("it stops when the market has nothing left to use", dry.tries() == 1 && dry.left() == 0 && dry.stop() == WorkshopRules.Stop.NOTHING_TO_USE);
+        check("a failed first try leaves the second for the next day", WorkshopRules.day(good.apply(kind.from, 0.0), little, 100, 150, 0, 2_000, 5_000).left() == 1);
+        check("when what it makes is too cheap", WorkshopRules.day(good.apply(kind.from, 1.5), good.apply(kind.to, 60.0), 100, 150, 0, 2_000, 5_000).stop() == WorkshopRules.Stop.TOO_CHEAP);
+        check("when the keeper can't pay", WorkshopRules.day(much, little, 100, 150, 0, 2_000, 10).stop() == WorkshopRules.Stop.EMPTY_PURSE);
+        check("and when it can't pay itself", WorkshopRules.day(much, little, 100, 150, 0, 1, 5_000).stop() == WorkshopRules.Stop.NO_MONEY);
+        check("a fifth of what it has over its capital goes to its owner", WorkshopRules.pays(1_900) == 0 && WorkshopRules.pays(2_100) == 20);
+        for (WorkshopRules.Kind k : WorkshopRules.Kind.values()) check(k + " uses and makes goods that cities trade", RivalCityRules.GOODS.contains(k.from) && RivalCityRules.GOODS.contains(k.to));
     }
 
     static void squads() {
@@ -2861,14 +2886,18 @@ public final class CivTests {
         Squad g = new Squad(s.id(), Squad.Rank.GUARD, java.util.Optional.of(plate), 8, List.of(), s.species(), home, 100, 0);
         check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 340 && SquadRules.drilled(g, 0, 9).equals(g));
         Squad v = g.withTroop(plate.next().get(1));
-        check("Veterans are worth twelve Guards and cost 270 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 270 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
+        check("Veterans are worth twelve Guards and cost 300 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 300 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
         check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);
-        check("an upgrade costs half of what the better troop does more", SquadRules.cost(Squad.Rank.PARAGON) == 750);
+        check("an upgrade costs half of what the better troop does more", java.util.Arrays.stream(Squad.Rank.values()).map(SquadRules::cost).toList().equals(List.of(0.0, 56.25, 93.75, 187.5, 375.0, 375.0)));
+        check("wages rise by Bannerlord's steps, the best 8.5 times a Levy's", java.util.Arrays.stream(Squad.Rank.values()).map(SquadRules::wage).toList().equals(List.of(15.0, 22.5, 37.5, 60.0, 90.0, 127.5)));
         check("a town with one Works by one House can pay eight Levies and keep half its income", SquadRules.wage(s) * 2 <= dev.primordia.core.civ.IncomeTuning.now().worksLink()
                 && 8 * SquadTuning.now().price(1) <= dev.primordia.core.civ.IncomeTuning.now().start());
         check("beating the weak teaches a quarter", SquadRules.worth(10, 5) == 1 && SquadRules.worth(10, 4) == 0.25);
 
-        check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
+        var dead = RosterRules.dead(List.of(10000, 10000, 0), List.of(1, 6, 3), true, new java.util.Random(3));
+        var unseen = RosterRules.dead(List.of(10000, 10000, 0), List.of(1, 6, 3), false, new java.util.Random(3));
+        check("89 of 100 fallen Levies die and 62 Paragons, 80 and 56 where nobody sees: " + dead + unseen, Math.abs(dead.get(0) - 8929) < 150 && Math.abs(dead.get(1) - 6173) < 150 && dead.get(2) == 0
+                && Math.abs(unseen.get(0) - 8036) < 150 && Math.abs(unseen.get(1) - 5556) < 150);
         Squad h = SquadRules.after(g, 5, 1, 10, false);
         check("one of five fallen is gone, four are hurt for 2 days", h.size() == 7 && h.fit(10) == 3 && h.fit(11) == 3 && h.fit(12) == 7);
         check("a healer has them back in 1", SquadRules.after(g, 5, 1, 10, true).fit(11) == 7);
@@ -3048,7 +3077,7 @@ public final class CivTests {
         check("the better one stands, the more places are open", Offers.needs(0, -40) == 0 && Offers.needs(0, 0) == 0 && Offers.needs(1, 9) == 10 && Offers.needs(1, 10) == 0 && Offers.needs(2, 29) == 30 && Offers.needs(2, 30) == 0);
         check("one citizen in twenty a day may join, and one at least", dev.primordia.core.civ.war.RosterRules.calls(12) == 1 && dev.primordia.core.civ.war.RosterRules.calls(39) == 1 && dev.primordia.core.civ.war.RosterRules.calls(80) == 4);
         check("a beaten place is cowed for three days", Offers.cowed(5, 5) && Offers.cowed(5, 7) && !Offers.cowed(5, 8) && !Offers.cowed(-1, 1));
-        check("a recruit costs three times what it does in Bannerlord, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(75, 150, 375, 750, 1500, 3000).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
+        check("a recruit's price rises by Bannerlord's steps, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(75.0, 187.5, 375.0, 750.0, 1500.0, 2250.0).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
 
         var why = RosterRules.reasons(r, 8, 1, 20);
         check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 15 - 2 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0);
@@ -3069,6 +3098,7 @@ public final class CivTests {
     /** Bannerlord's chances for the fallen: about 11, 18, 24, 30, 34 and 38 in a hundred live, and 53 to 62 with a healer. */
     static void wounds() {
         var u = dev.primordia.core.civ.war.WoundTuning.USUAL;
+        check("a healer counts a quarter in a fight nobody sees, and a tenth fewer die there", Math.abs(u.diesUnseen(1, true) - 0.9 / 1.37) < 1e-9 && u.diesUnseen(3, false) == u.diesAtHome(3, false));
         int[] alone = {11, 18, 24, 30, 34, 38}, healed = {53, 55, 57, 59, 60, 62};
         for (int rank = 1; rank <= 6; rank++) {
             check("rank " + rank + " lives", Math.round(100 * (1 - u.dies(rank, false))) == alone[rank - 1]);
@@ -3079,7 +3109,7 @@ public final class CivTests {
             var section = new java.util.HashMap<String, Double>();
             com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("wounds")
                     .entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
-            check("the mod's own file says the usual numbers for wounds", dev.primordia.core.civ.war.WoundTuning.read(section, problems).equals(u) && problems.isEmpty() && section.size() == 5);
+            check("the mod's own file says the usual numbers for wounds", dev.primordia.core.civ.war.WoundTuning.read(section, problems).equals(u) && problems.isEmpty() && section.size() == 6);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

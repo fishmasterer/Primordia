@@ -159,11 +159,11 @@ Better troops against Levies, 48 battles for each number on four grounds. This i
 |---|---|---|---|---|---|
 | Before kinds of blow | 1.6 | 2.7 | 3.2 | 3.7 | 4.4 |
 | Now | 1.5 | 2.3 | 3.1 | 3.6 | 4.4 |
-| Wage in Levies' wages | 1.5 | 2.25 | 3 | 3.75 | 4.75 |
+| Wage in Levies' wages | 1.5 | 2.5 | 4 | 6 | 8.5 |
 
 Longer battles leave less to luck, so an army somewhat better than its foe wins more surely than before.
 
-So as many troops as the same pay keeps are close to an even match, whatever their tier. The better ones still take less room in a party and less food.
+So for the same pay many weak troops beat a few good ones, as in Bannerlord. The good ones take less room in a party, eat less and more often live.
 
 ## Running one
 

@@ -155,11 +155,41 @@ public final class RoamRules {
     /**
      * Going after robbers seen so long ago, so far off. A lord too weak for them leaves them be, one who has chased long enough gives up,
      * and one who is slower than they run tries less, down to half: {@code speed} is the lord's pace over theirs. Robbers in sight
-     * ({@code seenAgo} 0) come before everything but hunger and a city to defend: no lord walks past them.
+    // ---- in a war (docs/wars.md) -----------------------------------------------------------------------------------
+
+    /** A lord raids a city only with this share of the strength that would meet them there: its garrison and the lords beside it. */
+    public static final double RAIDS = 0.75;
+    /** A lord beaten down to fewer than this goes home for good, and whoever is at war with them hears of it. */
+    public static final int BROKEN = 6;
+
+    /**
+     * Going after an enemy lord in sight: by the lord's strength over theirs, their friends counted on both sides. One who wouldn't
+     * dare the fight doesn't go, more than half again as strong adds nothing, and a slower one tries less, down to half.
      */
+    public static double huntLord(double own, double theirs, double far, long chasedFor, double speed) {
+        if (own < theirs * dev.primordia.core.civ.war.UnseenFight.DARES || chasedFor > CHASE) return 0;
+        return 6 * near(far) * Math.min(1, own / Math.max(0.01, theirs) / 1.5) * (0.5 + 0.5 * Math.pow(Math.max(0, Math.min(1, speed)), 4));
+    }
+
+    /** Raiding an enemy city: only with {@link #RAIDS} of what stands there, and more the stronger the lord is, up to twice. */
+    public static double raid(double own, double opposition, double far) {
+        if (own < RAIDS * opposition) return 0;
+        return 5 * Math.min(2, own / Math.max(0.01, opposition)) / 2 * near(far);
+    }
+
+    /** Whether a lord runs from an enemy lord in sight: when that one would dare to fight them. */
+    public static boolean runs(double own, double theirs) {
+        return dev.primordia.core.civ.war.UnseenFight.dares(theirs, own);
+    }
+
     /** What going after robbers a lord can see is worth, before distance. */
     public static final double IN_SIGHT = 10;
 
+    /**
+     * Going after robbers seen so long ago, so far off. A lord too weak for them leaves them be, one who has chased long enough gives up,
+     * and one who is slower than they run tries less, down to half: {@code speed} is the lord's pace over theirs. Robbers in sight
+     * ({@code seenAgo} 0) come before everything but hunger and a city to defend: no lord walks past them.
+     */
     public static double hunt(double own, double theirs, double far, long seenAgo, long chasedFor, double speed) {
         if (own < theirs * HUNTS || seenAgo > FRESH || chasedFor > CHASE) return 0;
         return (seenAgo == 0 ? IN_SIGHT : 5) * near(far) * (1 - 0.5 * seenAgo / FRESH) * (0.5 + 0.5 * Math.pow(Math.max(0, Math.min(1, speed)), 4));

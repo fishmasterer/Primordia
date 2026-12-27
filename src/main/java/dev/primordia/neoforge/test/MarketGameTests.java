@@ -6,6 +6,7 @@ import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Towns;
@@ -17,6 +18,8 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
+import dev.primordia.neoforge.civ.rival.Workshops;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.MarketPayload;
@@ -151,9 +154,9 @@ public final class MarketGameTests {
         Markets.forTestsStock(server, other, WHEAT, 1);
         row = MarketDesk.forTestsLook(p, city, town, keeper.getId()).rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();
         helper.assertTrue(row.tomorrow() > 0 && row.pays() >= CityMarket.of(server, other, town.id()).pays(WHEAT), "The second rank knows both: " + row);
-        // The top rank is paid a twentieth more, but not for what was bought in that city the same day.
+        // Each rank lowers the keeper's cut: from 6% to 3.75% at the top.
         Markets.forTestsProfit(server, p.getUUID(), 12_000);
-        helper.assertTrue(Heroes.sold(p, other.id(), 1_000, 0) == 50 && Heroes.sold(p, other.id(), 0, 600) == 0 && Heroes.sold(p, other.id(), 1_000, 0) == 20, "Rank 4 brings 5% more");
+        helper.assertTrue(Math.abs(MarketDesk.forTestsLook(p, city, town, keeper.getId()).markUp() - look.markUp() / 1.6) < 1e-9 && Heroes.sold(p, other.id(), 1_000, 0) == 0, "Rank 4 pays a smaller cut, and nothing on top");
         var buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         MarketPayload.STREAM_CODEC.encode(buf, look);
         helper.assertTrue(MarketPayload.STREAM_CODEC.decode(buf).equals(look) && buf.readableBytes() == 0, "The screen's numbers arrive whole");
@@ -166,6 +169,82 @@ public final class MarketGameTests {
 
     private static int trade(MinecraftServer server, RivalCity c, Town t) {
         return RivalCityData.get(server).existing(c.id(), t.id()).map(s -> s.bar(dev.primordia.core.civ.rival.Bar.TRADE)).orElse(0);
+    }
+
+    /** A workshop is bought at the keeper's, works at dawn out of the city's market, pays its owner, and is lost in a war. */
+    @GameTest(template = "floor", batch = "town_market", timeoutTicks = 200)
+    public static void aWorkshopWorksInAnotherCity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        List<UUID> ring = RivalCities.ensureRing(server, town);
+        RivalCity city = city(server, ring.get(0), helper.absolutePos(new BlockPos(1, 1, 1))), other = city(server, ring.get(1), helper.absolutePos(new BlockPos(900, 1, 1)));
+        var keeper = new ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        Markets.forTestsStock(server, city, WHEAT, 20);
+        Markets.forTestsStock(server, city, LEATHER, 2);
+        Money.forget(server, p.getUUID(), town.id());
+        WorkshopRules.Kind tannery = WorkshopRules.Kind.LEATHER;
+        int price = dev.primordia.core.civ.CivTuning.money(WorkshopRules.price(tannery, city.level()));
+
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:buy:LEATHER");
+        helper.assertTrue(Workshops.of(server, p.getUUID(), city.id()).isEmpty(), "Nobody gives one away");
+        Money.earn(p, 3 * price, "test");
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:buy:NONSENSE");
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:buy:LEATHER");
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:buy:LEATHER");
+        helper.assertTrue(Money.balance(p) == 2 * price && Workshops.owned(server, p.getUUID()) == 1, "Bought once: " + Money.balance(p));
+        helper.assertTrue(!Workshops.buy(p, other, town, tannery), "A trader without a rank owns one");
+
+        int purse = Markets.purse(server, city), had = Money.balance(p);
+        double learned = Markets.profit(server, p.getUUID());
+        Workshops.forTestsDawn(server);
+        Workshops.Shop shop = Workshops.of(server, p.getUUID(), city.id()).orElseThrow();
+        helper.assertTrue(Math.abs(Markets.stock(server, city, WHEAT) - 19) < 1e-6 && Math.abs(Markets.stock(server, city, LEATHER) - 4) < 1e-6, "A crate of wheat became two of leather: " + shop);
+        helper.assertTrue(shop.made() > 0 && Markets.purse(server, city) < purse && Money.balance(p) > had && shop.capital() > WorkshopRules.CAPITAL && Markets.profit(server, p.getUUID()) > learned,
+                "The keeper paid, and a share came to the owner, who learned from it: " + shop);
+        // With nothing to work with it stands still, and still costs.
+        Markets.forTestsStock(server, city, WHEAT, 0);
+        Workshops.forTestsDawn(server);
+        shop = Workshops.of(server, p.getUUID(), city.id()).orElseThrow();
+        helper.assertTrue(shop.stop() == WorkshopRules.Stop.NOTHING_TO_USE && shop.made() == -WorkshopRules.COSTS && shop.left() == 1, "Idle: " + shop);
+
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag saved = Markets.Data.get(server).save(new CompoundTag(), registries), broken = saved.copy();
+        helper.assertTrue(!saved.getList("Workshops", 10).isEmpty() && Markets.Data.FACTORY.deserializer().apply(saved, registries).save(new CompoundTag(), registries).equals(saved), "Saved whole");
+        broken.getList("Workshops", 10).add(0, new CompoundTag());
+        helper.assertTrue(Markets.Data.FACTORY.deserializer().apply(broken, registries).save(new CompoundTag(), registries).get("Workshops").equals(saved.get("Workshops")), "A broken one is left out");
+
+        // Another kind, a sale only on the second page, and a new one when the first ran dry.
+        had = Money.balance(p);
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:make:GLASS");
+        helper.assertTrue(Workshops.of(server, p.getUUID(), city.id()).orElseThrow().kind() == WorkshopRules.Kind.GLASS && Money.balance(p) == had - dev.primordia.core.civ.CivTuning.money(200), "New tools cost their price");
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:sell");
+        helper.assertTrue(Workshops.owned(server, p.getUUID()) == 1, "The first press only asks");
+        had = Money.balance(p);
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:sold");
+        Workshops.forTestsPress(p, city, town, keeper, "workshop:sold");
+        int gets = dev.primordia.core.civ.CivTuning.money(WorkshopRules.sells(WorkshopRules.Kind.GLASS, city.level(), shop.capital()));
+        helper.assertTrue(Workshops.owned(server, p.getUUID()) == 0 && Money.balance(p) == had + gets, "Sold once: " + (Money.balance(p) - had) + " for " + gets);
+        Money.forget(server, p.getUUID(), town.id());
+        Workshops.forTestsPut(server, new Workshops.Shop(p.getUUID(), city.id(), tannery, 10, 0, 0, WorkshopRules.Stop.NONE));
+        Workshops.forTestsDawn(server);
+        helper.assertTrue(Workshops.owned(server, p.getUUID()) == 0 && Money.balance(p) > 0, "One that can't pay for its day is sold");
+
+        // While nobody of the town is on a war only stops it. This player isn't on the server's list, as a tester never is.
+        Workshops.forTestsPut(server, new Workshops.Shop(p.getUUID(), city.id(), tannery, 2_000, 0, 0, WorkshopRules.Stop.NONE));
+        Sieges.forTestsDeclared(server, city.id(), town.id(), city.dim(), helper.absolutePos(BlockPos.ZERO));
+        Workshops.forTestsDawn(server);
+        helper.assertTrue(Workshops.of(server, p.getUUID(), city.id()).orElseThrow().stop() == WorkshopRules.Stop.WAR, "Shut by the siege");
+        boolean on = server.getPlayerList().getPlayer(p.getUUID()) != null;
+        Workshops.forTestsTick(server);
+        helper.assertTrue(Workshops.owned(server, p.getUUID()) == (on ? 0 : 1), "Seized only while somebody is on");
+        Sieges.forTestsForget(server, city.id());
+        Workshops.sell(p, city);
+        Money.forget(server, p.getUUID(), town.id());
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
     }
 
     /** A caravan's crates leave one city and reach the other by dusk. A robbed one's lie on the road, and the city that waited stays short. */

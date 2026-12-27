@@ -425,6 +425,11 @@ public final class TribeWorkGameTests {
         helper.assertTrue(!page.after().equals(id) && dev.primordia.neoforge.tribe.KinPage.page(chief, page.after()).orElseThrow().before().equals(id), "the next one's page leads back");
         dev.primordia.neoforge.tribe.KinPage.act(chief, new dev.primordia.neoforge.network.KinActionPayload(job, id, ""));
         helper.assertFalse(dev.primordia.neoforge.tribe.KinPage.page(chief, id).orElseThrow().pinned(), "and it chooses again");
+        ServerPlayer mate = TestPlayers.mock(helper);
+        dev.primordia.neoforge.team.Teams.offer(chief, mate);
+        dev.primordia.neoforge.team.Teams.offer(mate, chief);
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinPage.page(mate, id).filter(q -> q.id().equals(id)).isPresent(), "a teammate who lives in the tribe sees the page too");
+        dev.primordia.neoforge.team.Teams.leave(mate);
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         dev.primordia.neoforge.network.KinPagePayload.STREAM_CODEC.encode(buf, page);
         helper.assertTrue(dev.primordia.neoforge.network.KinPagePayload.STREAM_CODEC.decode(buf).equals(page), "the page is the same after the network");
