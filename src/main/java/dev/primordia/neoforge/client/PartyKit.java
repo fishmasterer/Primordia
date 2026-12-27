@@ -42,24 +42,36 @@ final class PartyKit {
      * A stack: what it looks like, its name and tier, how many are well and how many hurt, and how far the next of them is.
      *
      * @param inset how much of its right end its buttons take
-     * @param added whether some of it is only there since the screen was opened
+     * @param added whether some of it is only there since the screen was opened, and {@code fresh} whether all of it is
      */
-    static void row(GuiGraphics g, Font font, Tidepool.Rect r, Squad s, @org.jetbrains.annotations.Nullable Genome body, int colour, long day, int inset, boolean lit, boolean added) {
+    static void row(GuiGraphics g, Font font, Tidepool.Rect r, Squad s, @org.jetbrains.annotations.Nullable Genome body, int colour, long day, int inset, boolean lit, boolean added, boolean fresh) {
         if (lit) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
         else T.card(g, r.x(), r.y(), r.w(), r.h());
         if (added) g.renderOutline(r.x(), r.y(), r.w(), r.h(), ADDED);
         NestFrame.portraitWell(g, r.x() + 2, r.y() + 2, 18, r.h() - 4);
         if (body != null) TroopLooks.portrait(g, body, s.troop().orElse(null), colour, r.x() + 2, r.y() + 2, 18, r.h() - 4);
         int fit = s.fit(day), hurt = s.size() - fit, x = r.x() + 23, right = r.right() - inset;
-        String well = String.valueOf(fit), ill = hurt == 0 ? "" : "+" + hurt;
-        if (hurt > 0) Tidepool.right(g, font, ill, right, r.y() + 2, BAD, false);
-        Tidepool.right(g, font, well, right - font.width(ill), r.y() + 2, added ? ADDED : T.cardHead(), false);
-        g.drawString(font, Tidepool.fit(font, name(s), right - x - font.width(well + ill) - 4), x, r.y() + 2, T.cardHead(), false);
+        String well = (added && fresh ? "+" : "") + fit, ill = String.valueOf(hurt);
+        int hurts = hurt == 0 ? 0 : font.width(ill) + 9;
+        if (hurt > 0) {
+            Tidepool.right(g, font, ill, right, r.y() + 2, BAD, false);
+            drop(g, right - hurts + 3, r.y() + 3);
+        }
+        Tidepool.right(g, font, well, right - hurts, r.y() + 2, added ? ADDED : T.cardHead(), false);
+        g.drawString(font, Tidepool.fit(font, name(s), right - x - font.width(well) - hurts - 4), x, r.y() + 2, T.cardHead(), false);
         pips(g, x, r.y() + 12, s.rank().tier());
         int learnt = SquadRules.raises(s);
         if (s.unpaid() > 0) Tidepool.right(g, font, Tidepool.tr("party.unpaid"), right, r.y() + 10, BAD, false);
         else if (SquadRules.needs(s) > 0 && s.troop().isPresent() && right - x > 72)
-            T.bar(g, right - 28, r.y() + 12, 28, learnt > 0 ? 1 : (double) s.xp() / Math.max(1, s.rank().lesson()), learnt > 0 ? BRASS : ADDED);
+            T.bar(g, right - 28, r.y() + 11, 28, learnt > 0 ? 1 : (double) s.xp() / Math.max(1, s.rank().lesson()), learnt > 0 ? BRASS : ADDED);
+    }
+
+    /** The mark before how many are hurt: a drop of blood. */
+    private static void drop(GuiGraphics g, int x, int y) {
+        g.fill(x + 2, y, x + 3, y + 2, BAD);
+        g.fill(x + 1, y + 2, x + 4, y + 3, BAD);
+        g.fill(x, y + 3, x + 5, y + 5, BAD);
+        g.fill(x + 1, y + 5, x + 4, y + 6, BAD);
     }
 
     /** Somebody with a name, and what they are; only their face where there is no room for words. */
@@ -79,10 +91,10 @@ final class PartyKit {
 
     /** A cream tile: a word over a number. Returns where it is. */
     static Tidepool.Rect stat(GuiGraphics g, Font font, int x, int y, int w, String label, String value, int colour) {
-        Tidepool.Rect r = new Tidepool.Rect(x, y, w - 2, 22);
+        Tidepool.Rect r = new Tidepool.Rect(x, y, w - 2, 24);
         T.card(g, r.x(), r.y(), r.w(), r.h());
-        g.drawString(font, Tidepool.fit(font, label, w - 7), x + 3, y + 3, T.muted(), false);
-        g.drawString(font, Tidepool.fit(font, value, w - 7), x + 3, y + 12, colour, false);
+        g.drawString(font, Tidepool.fit(font, label, w - 9), x + 5, y + 3, T.muted(), false);
+        g.drawString(font, Tidepool.fit(font, value, w - 9), x + 5, y + 13, colour, false);
         return r;
     }
 

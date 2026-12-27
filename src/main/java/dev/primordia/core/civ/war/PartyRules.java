@@ -26,6 +26,14 @@ public final class PartyRules {
         return squads.stream().filter(s -> s.size() > 0).mapToDouble(s -> s.troop().map(t -> t.role().speed()).orElse(1.0)).min().orElse(1);
     }
 
+    /** What a pace is called. */
+    public enum Gait { SLOW, STEADY, FAST }
+
+    public static Gait gait(List<Squad> squads) {
+        double pace = pace(squads);
+        return pace < 0.95 ? Gait.SLOW : pace <= 1.1 ? Gait.STEADY : Gait.FAST;
+    }
+
     /** Where it is after one step towards a place, stopping {@code short} of it. */
     public static Party step(Party p, double pace, double tx, double tz, double shortOf) {
         double far = p.from(tx, tz);

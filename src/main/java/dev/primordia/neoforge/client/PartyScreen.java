@@ -45,7 +45,7 @@ import java.util.function.Supplier;
 public final class PartyScreen extends Screen {
     private static final Theme T = Theme.CIV;
     private static final int BAD = PartyKit.BAD;
-    private static final int ROW = 20, HEROES = 23, HEADS = 13, FOOT = 35, BUTTON = 12;
+    private static final int ROW = 20, HEROES = 23, HEADS = 13, FOOT = 37, BUTTON = 12;
     /** What one click does: to one, to five, or to all of them. */
     private static final int[] AMOUNTS = {1, 5, Integer.MAX_VALUE};
 
@@ -150,10 +150,10 @@ public final class PartyScreen extends Screen {
         else away();
         rows(true);
         Tidepool.Rect f = frame(), left = column(false), right = column(true);
-        int by = f.bottom() - 27, w = Math.min(46, f.w() / 8);
+        int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
         if (garrison()) {
-            int most = Math.min(64, left.w() / 2);
-            var call = addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.party.call_up"), b -> send(Action.CALL_UP), left.right() - most, left.y() + HEADS + 3, most, 15).theme(T));
+            int most = call();
+            var call = addRenderableWidget(TidepoolButton.of(Component.translatable(most < CALL ? "primordia.ui.party.call_up.short" : "primordia.ui.party.call_up"), b -> send(Action.CALL_UP), left.right() - most, left.y() + HEADS + 3, most, 15).theme(T));
             call.active = view.commands() && !draft.changed() && view.numbers().able() > 0 && view.garrison().size() < view.numbers().garrisonMost();
             hoverButton(call.getX(), call.getY(), most, 15, () -> List.of(Tidepool.tr("party.call_up"), Tidepool.tr("party.call_up.does", view.town()), Tidepool.tr("party.call_up.able", view.numbers().able())));
         }
@@ -174,6 +174,13 @@ public final class PartyScreen extends Screen {
             rebuildWidgets();
         }, x, by, MUCH, 18).theme(T));
         hoverButton(x, by, MUCH, 18, () -> List.of(Tidepool.tr("party.much"), Tidepool.tr("party.much.keys")));
+    }
+
+    /** How wide the button is that recruits one of the town's own. */
+    private static final int CALL = 92;
+
+    private int call() {
+        return Math.min(CALL, column(false).w() / 2 - 2);
     }
 
     /** How wide the button is that says how many a click moves. */
@@ -400,7 +407,7 @@ public final class PartyScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("party.title"), f.cx(), f.y() + 4);
         head(g, true, Tidepool.tr("party.yours"));
-        if (garrison()) head(g, false, Tidepool.tr("party.garrison", view.town()));
+        if (garrison()) head(g, false, garrisonHead());
         heroes(g, true, view.heroes());
         if (garrison()) heroes(g, false, view.leaders());
         else apart(g);
@@ -418,6 +425,12 @@ public final class PartyScreen extends Screen {
         if (says == null) for (Hover h : hovers) if (h.at().contains(mx, my)) says = h.lines().get();
         if (says == null) for (Row r : rows) if (r.card().lit(mx, my) && (r.card().isMouseOver(mx, my) || getFocused() == r.card())) says = about(r.s(), r.mine());
         if (says != null) T.tooltip(g, font, says.stream().filter(s -> !s.isEmpty()).toList(), mx, my, width, height);
+    }
+
+    /** Whose garrison it is, where there is room to say so. */
+    private String garrisonHead() {
+        String whole = Tidepool.tr("party.garrison", view.town());
+        return Tidepool.fitTitle(font, whole, column(false).w() - 52).equals(whole) ? whole : Tidepool.tr("party.garrison.short");
     }
 
     private void head(GuiGraphics g, boolean mine, String title) {
@@ -442,7 +455,7 @@ public final class PartyScreen extends Screen {
     /** Those with a name: a card each, in a row of their own above the troops. */
     private void heroes(GuiGraphics g, boolean mine, List<Hero> who) {
         Tidepool.Rect c = column(mine);
-        int y = c.y() + HEADS, all = c.w() - (mine || !garrison() ? 0 : Math.min(64, c.w() / 2) + 3);
+        int y = c.y() + HEADS, all = c.w() - (mine || !garrison() ? 0 : call() + 3);
         if (who.isEmpty()) {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("party.no_leader"), all), c.x() + 2, y + 7, T.muted(), false);
             return;
@@ -467,7 +480,7 @@ public final class PartyScreen extends Screen {
         Squad s = row.s();
         Tidepool.Rect r = new Tidepool.Rect(row.card().getX(), row.card().getY(), row.card().getWidth(), row.card().getHeight());
         int was = view(row.mine()).stacks().stream().filter(x -> Roster.alike(x, s)).mapToInt(Squad::size).sum();
-        PartyKit.row(g, font, r, s, body(s.species()).orElse(null), view.numbers().colour(), day(), buttons(row), lit || picked.equals(id(row.mine(), s)), s.size() > was);
+        PartyKit.row(g, font, r, s, body(s.species()).orElse(null), view.numbers().colour(), day(), buttons(row), lit || picked.equals(id(row.mine(), s)), s.size() > was, was == 0);
     }
 
     /** One side as the server last sent it. */
@@ -477,7 +490,7 @@ public final class PartyScreen extends Screen {
 
     /** What both sides cost, and how the party is: each a word and a number, and what it is made of under the mouse. */
     private void foot(GuiGraphics g, Tidepool.Rect f) {
-        int x = column(false).x(), y = f.bottom() - 29, most = f.w() / 8;
+        int x = column(false).x(), y = f.bottom() - 31, most = f.w() / 8;
         g.fill(x, y - 4, column(true).right(), y - 3, 0xFF9C8A66);
         Roster mine = draft.party();
         String problem = problem();
@@ -501,8 +514,8 @@ public final class PartyScreen extends Screen {
         });
         stat(g, x + 2 * w, y, w, "food", mine.isEmpty() ? "-" : Tidepool.tr("party.days", days), !mine.isEmpty() && days < 1 ? BAD : T.text(), () -> List.of(
                 Tidepool.tr("party.food"), Tidepool.tr("party.food.has", food()), Tidepool.tr("party.food.eats", RosterRules.eats(mine.size()), RosterRules.EAT), Tidepool.tr("party.food.pack", RosterRules.PACK_DAYS)));
-        stat(g, x + 3 * w, y, w, "pace", mine.isEmpty() ? "-" : String.format(Locale.ROOT, "%.1f", PartyRules.march(mine.stacks())), T.text(), () -> {
-            List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.pace")));
+        stat(g, x + 3 * w, y, w, "pace", mine.isEmpty() ? "-" : Tidepool.tr("party.pace." + PartyRules.gait(mine.stacks()).name().toLowerCase(Locale.ROOT)), T.text(), () -> {
+            List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.pace", String.format(Locale.ROOT, "%.1f", PartyRules.march(mine.stacks())))));
             mine.stacks().stream().min(Comparator.comparingDouble(s -> PartyRules.pace(List.of(s)))).ifPresent(s -> out.add(Tidepool.tr("party.pace.slowest", name(s))));
             return out;
         });

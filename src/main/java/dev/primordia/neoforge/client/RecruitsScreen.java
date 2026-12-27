@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  */
 public final class RecruitsScreen extends Screen {
     private static final Theme T = Theme.CIV;
-    private static final int VOICE = 35, ROW = 20, HEADS = 13, FOOT = 35;
+    private static final int VOICE = 35, ROW = 20, HEADS = 13, FOOT = 37;
 
     private static RecruitsPayload view = RecruitsPayload.NONE;
 
@@ -148,7 +148,7 @@ public final class RecruitsScreen extends Screen {
             }
         }
         Tidepool.Rect f = frame(), right = column(true);
-        int by = f.bottom() - 27, w = Math.min(46, f.w() / 8);
+        int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
         button("hire", right.right() - w, by, w, this::hire).primary().active = !cart.isEmpty();
         button("cancel", right.right() - 2 * w - 2, by, w, this::onClose);
         button("all", right.right() - 3 * w - 4, by, w, () -> {
@@ -211,10 +211,15 @@ public final class RecruitsScreen extends Screen {
         int x = face.right() + 3, w = r.right() - 3 - v.slots().size() * (tileWidth(r) + 2) - x;
         g.drawString(font, Tidepool.fit(font, v.name(), w), x, r.y() + 4, T.cardHead(), false);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("recruits.role." + v.role()), w), x, r.y() + 13, T.muted(), false);
-        String standing = String.valueOf(v.standing());
+        String standing = "\u2764 " + v.standing();
         g.drawString(font, standing, x, r.y() + 23, v.standing() < 0 ? PartyKit.BAD : T.text(), false);
-        int bx = x + font.width("-100") + 2;
-        if (w > font.width("-100") + 10) T.bar(g, bx, r.y() + 25, x + w - bx, Math.max(0, Math.min(1, v.standing() / 100.0)), PartyKit.ADDED);
+        int bx = x + font.width("\u2764 -99") + 2;
+        int bw = x + w - bx;
+        if (bw > 8) {
+            T.bar(g, bx, r.y() + 24, bw, Math.max(0, Math.min(1, v.standing() / 100.0)), PartyKit.ADDED);
+            // Where the places open that aren't yet.
+            for (Slot s : v.slots()) if (s.needs() > 0) g.fill(bx + bw * s.needs() / 100, r.y() + 23, bx + bw * s.needs() / 100 + 1, r.y() + 30, PartyKit.BAD);
+        }
         hovers.add(new Hover(new Tidepool.Rect(r.x(), r.y(), x + w - r.x(), r.h()), () -> List.of(v.name(), Tidepool.tr("recruits.role." + v.role()),
                 Tidepool.tr("recruits.standing", v.standing()), Tidepool.tr("recruits.standing.how"))));
     }
@@ -235,10 +240,10 @@ public final class RecruitsScreen extends Screen {
         g.fill(r.x(), r.y(), r.right(), r.bottom(), in ? 0xFFDDEBD8 : 0xFFFFF8E6);
         g.renderOutline(r.x(), r.y(), r.w(), r.h(), in ? PartyKit.ADDED : lit ? PartyKit.NAVY : 0xFF9C8A66);
         Troop troop = Troop.byId(s.troop()).orElseThrow();
-        body(s.species()).ifPresent(b -> TroopLooks.portrait(g, b, troop, view.numbers().colour(), r.x() + 1, r.y() + 1, r.w() - 2, 17));
-        int n = troop.tier(), x = r.cx() - n * 2;
-        for (int i = 0; i < n; i++) g.fill(x + i * 4, r.y() + 18, x + i * 4 + 3, r.y() + 20, PartyKit.NAVY);
-        Tidepool.centred(g, font, Tidepool.number(s.price()), r.cx(), r.bottom() - 9, stop(s).isEmpty() || in ? T.text() : PartyKit.BAD, false);
+        body(s.species()).ifPresent(b -> TroopLooks.portrait(g, b, troop, view.numbers().colour(), r.x() + 1, r.y() + 1, r.w() - 2, 16));
+        int n = troop.tier(), x = r.cx() - n * 3 + 3;
+        for (int i = 0; i < n; i++) PartyKit.pip(g, x + i * 6, r.y() + 19, PartyKit.NAVY);
+        Tidepool.centred(g, font, Tidepool.number(s.price()), r.cx(), r.bottom() - 8, in || stop(s).isEmpty() ? T.text() : stop(s).equals("poor") ? PartyKit.BAD : T.muted(), false);
     }
 
     /** A small padlock. */
@@ -265,13 +270,13 @@ public final class RecruitsScreen extends Screen {
         for (int i = scroll; i < Math.min(all.size(), scroll + fits); i++) {
             Squad s = all.get(i);
             boolean in = i < fresh.size();
-            PartyKit.row(g, font, new Tidepool.Rect(c.x(), top + (i - scroll) * ROW, c.w() - (all.size() > fits ? 5 : 0), ROW - 2), s, body(s.species()).orElse(null), view.numbers().colour(), view.numbers().day(), 5, false, in);
+            PartyKit.row(g, font, new Tidepool.Rect(c.x(), top + (i - scroll) * ROW, c.w() - (all.size() > fits ? 5 : 0), ROW - 2), s, body(s.species()).orElse(null), view.numbers().colour(), view.numbers().day(), 5, false, in, in);
         }
         PartyKit.bar(g, c.right() - 3, top, fits, ROW, all.size(), scroll);
     }
 
     private void foot(GuiGraphics g, Tidepool.Rect f) {
-        int x = column(false).x(), y = f.bottom() - 29, all = column(true).right() - 3 * Math.min(46, f.w() / 8) - 6 - x;
+        int x = column(false).x(), y = f.bottom() - 31, all = column(true).right() - 3 * Math.min(46, f.w() / 8) - 6 - x;
         g.fill(x, y - 4, column(true).right(), y - 3, 0xFF9C8A66);
         int cost = cost(), fund = view.numbers().fund(), now = wage(view.party().stacks()), then = now + wage(fresh());
         int small = all * 17 / 100, wide = (all - 2 * small) / 2;
