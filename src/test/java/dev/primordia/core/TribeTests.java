@@ -785,6 +785,13 @@ public final class TribeTests {
         for (double text : new double[]{0, 40, 70, 90, 150, 260})
             check("the name's beam: a name of " + text + " dots fits it", text * dev.primordia.core.tribe.NameBeam.dot(text) <= dev.primordia.core.tribe.NameBeam.wide(text) - 8);
         check("the name's beam: it lies on the heads won", dev.primordia.core.tribe.NameBeam.foot(3) == dev.primordia.core.tribe.NameBeam.foot(2) + 16 && dev.primordia.core.tribe.NameBeam.foot(0) < 32);
+        check("the name's beam: small heads lift it by their own height", dev.primordia.core.tribe.NameBeam.footOverSmall(5) == 16 + 30 && dev.primordia.core.tribe.NameBeam.footOverSmall(1) == 16 + 18);
+        for (String pole : List.of("totem_upper_carved", "totem_upper_carved_raid")) {
+            String model;
+            try { model = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/models/block/" + pole + ".json")).replaceAll("\\s", ""); }
+            catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            check("the carved pole reaches the head that stands on it: " + pole, model.contains("\"from\":[2,14,2],\"to\":[14,16,14]"));
+        }
     }
 
     static void combat() {
