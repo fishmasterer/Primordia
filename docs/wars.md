@@ -2,8 +2,8 @@
 
 Rival sides go to war with each other and make peace again, by themselves, and their lords fight the war on the roads. A **side** is a
 civilization, or a city that belongs to none. Towns of players are not a side yet: nobody declares on a player's town here, and the
-war map only tells them who is at war with whom. Gathering an army and
-peace terms on the bargaining table come next.
+war map only tells them who is at war with whom. Lords gather armies to besiege (`docs/lord-armies.md`).
+Peace terms on the bargaining table come next.
 
 Rules: `core/civ/rival/WarRules` (the sums) and `Wars` (a dawn for every side), tested by `WarTests` in `./gradlew civTests`. In the
 world: `neoforge/civ/war/RealmWars`, saved in `primordia_realm_wars`; the lords' part is in `Roamers` (`docs/roaming-parties.md`),

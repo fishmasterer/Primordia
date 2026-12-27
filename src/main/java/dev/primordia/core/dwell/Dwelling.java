@@ -30,8 +30,9 @@ public enum Dwelling {
     }
 
     /**
-     * Whether a camp or a city of this dwelling can be built yet. One that can't keeps its record and waits, unplaced:
-     * it must never be put on land instead, or moved there as if it had been misplaced.
+     * Whether a camp or a city of this dwelling is built on dry land, by the builders and movers that go by it. One that
+     * isn't must never be put on land instead, or moved there as if it had been misplaced: a camp of the sea or the caves
+     * has a builder of its own (docs/low-tribes.md), and a city of them keeps its record and waits, unplaced.
      */
     public boolean buildable() { return this == LAND; }
 }
