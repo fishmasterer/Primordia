@@ -466,6 +466,9 @@ public class CreatureEntity extends TamableAnimal {
     /** The weapon it slams with, if what it wears is one. */
     public Optional<dev.primordia.core.weapon.Weapon> tail() { return weapon.filter(w -> w.family() == dev.primordia.core.weapon.Piece.Family.TAIL); }
 
+    /** The shooter it shoots with, if what it wears is one. */
+    public Optional<dev.primordia.core.weapon.Weapon> shooter() { return weapon.filter(w -> w.family() == dev.primordia.core.weapon.Piece.Family.SHOOTER); }
+
     public String weaponDesign() { return entityData.get(WEAPON); }
 
     /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
@@ -3348,6 +3351,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Lands {@code k} on everything in its shape now, for tests. */
     public void landForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.area(k); }
+
+    /** Shoots at {@code at} now, for tests. */
+    public void looseForTest(LivingEntity at) { moves.looseForTest(at); }
 
     /** Winds up a charge at {@code at} now, for tests. */
     public void chargeForTest(LivingEntity at) { startCharge(at, dev.primordia.core.progress.StageGoals.CHARGE_TICKS); }

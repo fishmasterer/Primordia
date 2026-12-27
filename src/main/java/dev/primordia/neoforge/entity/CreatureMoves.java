@@ -190,23 +190,28 @@ final class CreatureMoves {
         Shot s = Shot.of(c.abilities()).orElse(null);
         if (s == null || !shotReady()) return false;
         if (!c.combat().shoot(s, t, () -> {
-            if (t.isAlive() && c.canAttack(t)) loose(s, t);
+            if (t.isAlive() && c.canAttack(t)) loose(s, t, c.shooter().orElse(null));
             c.combat().strikeDone();
         })) return false;
         lastUsed.put(Move.SPIT, c.level().getGameTime());
         return true;
     }
 
+    /** Its shot at {@code t}, without the tell. */
+    void looseForTest(LivingEntity t) { loose(Shot.of(c.abilities()).orElseThrow(), t, c.shooter().orElse(null)); }
+
     /** An apex's fan of quills, whatever shot its own parts give it. */
     void fan(LivingEntity t) {
         c.combat().tell(MoveRules.Kind.QUILL_FAN, t, () -> {
-            if (t.isAlive() && c.canAttack(t)) loose(Shot.QUILLS, t);
+            if (t.isAlive() && c.canAttack(t)) loose(Shot.QUILLS, t, null);
             c.combat().strikeDone();
         });
     }
 
-    private void loose(Shot s, LivingEntity t) {
-        SpitGlob.launchAt(c, t, s, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
+    /** {@code made}: the crafted shooter on that part, or null. */
+    private void loose(Shot s, LivingEntity t, @org.jetbrains.annotations.Nullable dev.primordia.core.weapon.Weapon made) {
+        if (made != null) SpitGlob.launchAt(c, t, s, made, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        else SpitGlob.launchAt(c, t, s, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
         c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), SpitGlob.sound(s), SoundSource.HOSTILE, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(c.getScale())));
     }
