@@ -588,6 +588,8 @@ public final class Primordia {
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
         r.playToClient(dev.primordia.neoforge.network.BattleBodiesPayload.TYPE, dev.primordia.neoforge.network.BattleBodiesPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.battleBodies(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.BlowPayload.TYPE, dev.primordia.neoforge.network.BlowPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.blow(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CivTuningPayload.TYPE, dev.primordia.neoforge.network.CivTuningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.civ.CivTuningFile.use(msg.json())));
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,

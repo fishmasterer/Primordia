@@ -137,7 +137,7 @@ public final class Moods {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
         int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, builders = 0, criers = 0;
-        double leisure = TownEffects.leisure(placed) + Families.leisure(server, t.id());
+        double leisure = TownEffects.leisure(placed) + Townsfolk.leisure(server, t.id());
         if (tribe.isPresent()) {
             for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
                 if (!h.done()) continue;
@@ -219,7 +219,7 @@ public final class Moods {
         Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.WORKS);
         if (!enabled()) return;
         SQUARES.get().remove(t.id());
-        MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic()), TownWallLayer.stands(server, t, s.walls())), online);
+        MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic()), TownWallLayer.stands(server, t, s.walls())), online, Arrivals.comfortable(server, t.id()));
         data.putMood(t.id(), d.state());
         TownMood.Band was = s.band(), now = d.state().band();
         Component wants = want(d.state().unrest().cause());

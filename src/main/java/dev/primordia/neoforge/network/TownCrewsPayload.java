@@ -15,10 +15,10 @@ import java.util.UUID;
 
 /**
  * Server → client, just before {@link TotemTabsPayload}: a town's crews with their shares and leaders, and the bodies
- * of the befriended creatures who live there, its Houses with who lives in each, and how many families are on their way to it. {@code town} is false for a tribe without a town, which has none.
+ * of the befriended creatures who live there, its Houses with who lives in each, and who comes next. {@code town} is false for a tribe without a town, which has none.
  */
-public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> friends, List<Home> homes, int coming, List<Kind> kinds) implements CustomPacketPayload {
-    public static final TownCrewsPayload NONE = new TownCrewsPayload(false, List.of(), List.of(), List.of(), 0, List.of());
+public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> friends, List<Home> homes, Next next, List<Kind> kinds) implements CustomPacketPayload {
+    public static final TownCrewsPayload NONE = new TownCrewsPayload(false, List.of(), List.of(), List.of(), Next.NONE, List.of());
 
     /**
      * A crew's goal and specialty.
@@ -61,41 +61,6 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
                 Friend::new);
     }
 
-    /** Something a family would like, and whether its home has it. */
-    public record Want(String id, boolean met) {
-        static final StreamCodec<ByteBuf, Want> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Want::id, ByteBufCodecs.BOOL, Want::met, Want::new);
-    }
-
-    /**
-     * How a family stands: its step, the days it already had what the next one takes, whether it gives its trade's help now, and
-     * whether the players did it a favour.
-     */
-    public record Stand(String step, int days, boolean helps, boolean owed) {
-        static final StreamCodec<ByteBuf, Stand> CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, Stand::step, ByteBufCodecs.VAR_INT, Stand::days, ByteBufCodecs.BOOL, Stand::helps, ByteBufCodecs.BOOL, Stand::owed, Stand::new);
-    }
-
-    /** A favour a family waits for: what it is, how many days it still waits, and the job of the crew that is at it, or "". */
-    public record Ask(String kind, int days, String crew) {
-        static final StreamCodec<ByteBuf, Ask> CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, Ask::kind, ByteBufCodecs.VAR_INT, Ask::days, ByteBufCodecs.STRING_UTF8, Ask::crew, Ask::new);
-    }
-
-    /** A family ({@code core.civ.family.Family}): its trade's job, how it stands, its wants, the id of the city it is from, or "", and what it asks. */
-    public record Family(String trade, Stand stand, List<Want> wants, String city, Optional<Ask> ask) {
-        static final StreamCodec<ByteBuf, Family> CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, Family::trade,
-                Stand.CODEC, Family::stand,
-                Want.CODEC.apply(ByteBufCodecs.list()), Family::wants,
-                ByteBufCodecs.STRING_UTF8, Family::city,
-                ByteBufCodecs.optional(Ask.CODEC), Family::ask,
-                Family::new);
-
-        public int met() {
-            return (int) wants.stream().filter(Want::met).count();
-        }
-    }
-
     /** What the people of a city look like, by its id, with its name; the town's own kind is "". */
     public record Kind(String city, String name, Optional<Genome> body) {
         static final StreamCodec<ByteBuf, Kind> CODEC = StreamCodec.composite(
@@ -105,16 +70,36 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
                 Kind::new);
     }
 
-    /** A finished House: its plot, its name's word and number ({@code HouseNames}), its places, who lives there and their family. */
-    public record Home(String plot, String word, int nth, int places, List<UUID> living, Optional<Family> family) {
+    /** Who comes to live here next: how many are on their way, how many the next dawn brings, and why nobody comes, a {@code Newcomers.Stop}, or "". */
+    public record Next(int waiting, int dawn, String stop) {
+        public static final Next NONE = new Next(0, 0, "");
+        static final StreamCodec<ByteBuf, Next> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Next::waiting, ByteBufCodecs.VAR_INT, Next::dawn, ByteBufCodecs.STRING_UTF8, Next::stop, Next::new);
+    }
+
+    /** Somebody who lives in a House: the id of the city whose kind they are, or "", and the job they are skilled at, or "". */
+    public record Lodger(UUID id, String city, String skill) {
+        static final StreamCodec<ByteBuf, Lodger> CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Lodger::id, ByteBufCodecs.STRING_UTF8, Lodger::city, ByteBufCodecs.STRING_UTF8, Lodger::skill, Lodger::new);
+    }
+
+    /** How good a House is: its level, the citizens it would hold at the next one, or 0 at the last, and what makes it comfortable ({@code Comfort}), or "". */
+    public record Quality(int level, int next, String comfort) {
+        static final StreamCodec<ByteBuf, Quality> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Quality::level, ByteBufCodecs.VAR_INT, Quality::next, ByteBufCodecs.STRING_UTF8, Quality::comfort, Quality::new);
+    }
+
+    /** A finished House: its plot, its name's word and number ({@code HouseNames}), its places, who lives there and how good it is. */
+    public record Home(String plot, String word, int nth, int places, List<Lodger> living, Quality quality) {
         static final StreamCodec<ByteBuf, Home> CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Home::plot,
                 ByteBufCodecs.STRING_UTF8, Home::word,
                 ByteBufCodecs.VAR_INT, Home::nth,
                 ByteBufCodecs.VAR_INT, Home::places,
-                UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()), Home::living,
-                ByteBufCodecs.optional(Family.CODEC), Home::family,
+                Lodger.CODEC.apply(ByteBufCodecs.list()), Home::living,
+                Quality.CODEC, Home::quality,
                 Home::new);
+
+        public boolean comfortable() {
+            return !quality.comfort().isEmpty();
+        }
 
         public int free() {
             return Math.max(0, places - living.size());
@@ -127,7 +112,7 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
             Crew.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::crews,
             Friend.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::friends,
             Home.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::homes,
-            ByteBufCodecs.VAR_INT, TownCrewsPayload::coming,
+            Next.CODEC, TownCrewsPayload::next,
             Kind.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::kinds,
             TownCrewsPayload::new);
 

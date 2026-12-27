@@ -33,7 +33,7 @@ public final class TribeUpgrades {
     public enum KinMark {
         /** A crest on the head, in the tribe's accent colour. */
         CREST("A crest"),
-        /** Pale war paint stripes along the flanks. */
+        /** Two bands of war paint across each cheek. */
         WAR_PAINT("War paint"),
         /** A tenth larger. */
         LARGER("A larger build");

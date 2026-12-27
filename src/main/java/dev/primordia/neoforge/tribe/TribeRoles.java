@@ -88,27 +88,16 @@ public final class TribeRoles {
 
     /** A member's own skills: its body's, with its talent and its practice ({@link dev.primordia.core.tribe.KinTalent}). */
     static Map<String, Double> own(CreatureEntity c, Map<String, Double> body) {
-        return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(served(c, body), c.getUUID(), RoleSkills.TALENTS, practice(c), familyGift(c)));
+        return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(served(c, body), c.getUUID(), RoleSkills.TALENTS, practice(c), learntGift(c)));
     }
 
     /** The job a young one learnt from the friend it grew up with. */
     static final String TAG_RAISED = "PrimordiaRaisedAt";
 
-    /** A young one hatches in the House on {@code home}: if a befriended creature lives there, it takes after that one's best job. */
-    static void raisedBy(CreatureEntity young, Tribe t, String home) {
-        ServerLevel level = (ServerLevel) young.level();
-        for (TribeMember m : t.members()) {
-            if (m.kin() || !m.home().equals(home) || !(level.getEntity(m.id()) instanceof CreatureEntity friend)) continue;
-            Map<String, Double> s = skills(friend);
-            RoleSkills.TALENTS.stream().filter(s::containsKey).max(java.util.Comparator.comparingDouble(s::get)).ifPresent(j -> young.getPersistentData().putString(TAG_RAISED, j));
-            return;
-        }
-    }
-
-    /** The job this creature is gifted at because of the family it lives with in a town, or "". */
-    public static String familyGift(CreatureEntity c) {
+    /** The job this creature is gifted at because of the work it did in a town, or of the friend it grew up with, or "". */
+    public static String learntGift(CreatureEntity c) {
         String learnt = c.getPersistentData().getString(TAG_RAISED);
-        return !learnt.isEmpty() ? learnt : c.getServer() == null ? "" : tribeOf(c).map(t -> dev.primordia.neoforge.civ.Households.gift(c.getServer(), t, c.getUUID())).orElse("");
+        return !learnt.isEmpty() ? learnt : c.getServer() == null ? "" : tribeOf(c).map(t -> dev.primordia.neoforge.civ.Townsfolk.gift(c.getServer(), t.id(), c.getUUID())).orElse("");
     }
 
     /** The body's skills with what long service in a role added ({@link NestService}): it comes along from the Nest. */
@@ -583,7 +572,7 @@ public final class TribeRoles {
         for (RoleAssignment.Member m : members) {
             String role = jobs.getOrDefault(m.id(), Roles.IDLE);
             if (!role.equals(m.role())) {
-                if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE) && t.find(m.id()).filter(TribeMember::family).isEmpty()) announce(server, t, loaded.get(m.id()), role);
+                if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE) && t.find(m.id()).filter(TribeMember::newcomer).isEmpty()) announce(server, t, loaded.get(m.id()), role);
                 updated = updated.withRole(m.id(), role);
             }
             CreatureEntity c = loaded.get(m.id());

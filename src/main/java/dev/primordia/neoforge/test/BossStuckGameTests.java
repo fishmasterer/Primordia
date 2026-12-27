@@ -96,7 +96,7 @@ public final class BossStuckGameTests {
 
         void done(CreatureEntity... bosses) {
             for (var c : bosses) c.discard();
-            fill(-R, -THICK, -R, R, AIR, R, Blocks.AIR);
+            fill(-R - 3, -THICK, -R - 3, R + 3, AIR, R + 3, Blocks.AIR); // Loft's ledge runs past the slab, and a camp below would put its people on what is left of it
             level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(mid).inflate(R + 8, 100, R + 8)).forEach(net.minecraft.world.entity.Entity::discard);
             chunks(false);
             helper.succeed();
