@@ -53,7 +53,7 @@ public final class SquadRules {
     /** What one soldier of a rank is paid a day, before the money scale. */
     public static double wage(Rank r) {
         SquadTuning n = SquadTuning.now();
-        return r.wage() * n.wage() * n.hire() * n.armyCost();
+        return r.wage() * n.levyWage() * n.armyCost();
     }
 
     public static Squad paid(Squad s) {
@@ -124,9 +124,9 @@ public final class SquadRules {
         return raises(s) > 0;
     }
 
-    /** What one member's better parts cost to go up to {@code r}, before the money scale: half of what such a soldier's hire is more. */
+    /** What one member's better parts cost to go up to {@code r}, before the money scale: half of what such a recruit costs more. */
     public static double cost(Rank r) {
-        return r == Rank.LEVY ? 0 : (r.hire() - Rank.at(r.tier() - 1).hire()) / 2 * SquadTuning.now().hire() * SquadTuning.now().armyCost();
+        return r == Rank.LEVY ? 0 : (SquadTuning.now().price(r.tier()) - SquadTuning.now().price(r.tier() - 1)) / 2;
     }
 
     /** The Barracks level an upgrade to this rank takes. */
@@ -169,11 +169,6 @@ public final class SquadRules {
     public static final int KNOCKED_DOWN = 30, CHARGE_REST = 200;
 
     // ---- wounds and losses ------------------------------------------------------------------------------------------
-
-    /** Of {@code fallen}, how many are gone for good: none when their side won. A single loss rounds down, so a skirmish costs nobody. */
-    public static int lost(int fallen, boolean won) {
-        return won ? 0 : (int) Math.floor(Math.max(0, fallen) * SquadTuning.now().lostShare());
-    }
 
     /** The online or server day on which someone hurt on {@code day} is well again. */
     public static long back(long day, boolean healer) {

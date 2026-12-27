@@ -50,18 +50,6 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
             return Math.sqrt(strength());
         }
 
-        /** What hiring one costs, in the price of a Levy. */
-        public double hire() {
-            return switch (this) {
-                case LEVY -> 1;
-                case GUARD -> SquadTuning.now().guardHire();
-                case VETERAN -> SquadTuning.now().veteranHire();
-                case ELITE -> SquadTuning.now().eliteHire();
-                case CHAMPION -> SquadTuning.now().championHire();
-                case PARAGON -> SquadTuning.now().paragonHire();
-            };
-        }
-
         /** A member's wage a day, in the wage of a Levy. */
         public double wage() {
             return switch (this) {

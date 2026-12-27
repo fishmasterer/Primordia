@@ -24,7 +24,7 @@ public final class Handling {
     }
 
     private static void interact(PlayerInteractEvent.EntityInteract e) {
-        if (!(e.getTarget() instanceof CreatureEntity c) || !c.isAlive()) return;
+        if (!(e.getTarget() instanceof CreatureEntity c) || !c.isAlive() || c.aboard() != null) return;
         ItemStack held = e.getItemStack();
         boolean name = held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME);
         // Whoever already holds its lead can always let go.

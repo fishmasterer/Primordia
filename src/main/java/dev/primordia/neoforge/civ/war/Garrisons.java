@@ -477,10 +477,10 @@ public final class Garrisons {
         LEARNT.get().computeIfAbsent(town, k -> new HashMap<>()).merge(stack, xp, Double::sum);
     }
 
-    /** A town's fight is over, won or lost: its troops have learnt from every blow they struck, and the fallen are hurt or, if it was lost, some are gone. */
-    static void fought(MinecraftServer server, Town t, boolean won, int raiders) {
+    /** A town's fight is over, won or lost: its troops have learnt from every blow they struck, and the fallen are dead or hurt. */
+    static void fought(MinecraftServer server, Town t, int raiders, boolean seen) {
         // Raiders are worth half a Guard each, as in a raid nobody sees.
-        settle(server, t, won, SquadRules.worth(defence(server, t).strength(), raiders / 2.0));
+        settle(server, t, SquadRules.worth(defence(server, t).strength(), raiders / 2.0), seen);
     }
 
     /** The same for a raid nobody was home to see: who fell comes from how strong the town is. Returns whether it held. */
@@ -512,17 +512,17 @@ public final class Garrisons {
     static void raid(MinecraftServer server, Town t, double foes) {
         double ours = strength(server, t.id());
         unseen(server, t, ours, (int) Math.round(foes * 2)); // two raiders to a Guard, as in a raid on the town
-        settle(server, t, ours >= foes, SquadRules.worth(ours, foes));
+        settle(server, t, SquadRules.worth(ours, foes), false);
     }
 
-    private static void settle(MinecraftServer server, Town t, boolean won, double worth) {
+    private static void settle(MinecraftServer server, Town t, double worth, boolean seen) {
         Map<UUID, Double> learnt = Objects.requireNonNullElse(LEARNT.get().remove(t.id()), Map.of());
         Map<UUID, Integer> fell = Muster.settle(server, t.id());
         Garrison g = of(server, t.id());
         long day = day(server, t.id());
         List<Squad> stacks = g.roster().stacks();
         List<Integer> down = stacks.stream().map(s -> Math.min(s.fit(day), fell.getOrDefault(s.id(), 0))).toList();
-        List<Integer> gone = RosterRules.lost(down, won, new Random(server.overworld().getRandom().nextLong()));
+        List<Integer> gone = RosterRules.dead(down, stacks.stream().map(s -> s.rank().tier()).toList(), seen, new Random(server.overworld().getRandom().nextLong()));
         List<Squad> after = new ArrayList<>();
         for (int i = 0; i < stacks.size(); i++) {
             Squad s = stacks.get(i), now = RosterRules.resting(SquadRules.after(SquadRules.learnt(s, learnt.getOrDefault(s.id(), 0.0) * worth), down.get(i), gone.get(i), day, false), day);
@@ -557,7 +557,7 @@ public final class Garrisons {
         for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.setSquadMarks(marks(tribe, m, c));
         boolean alarm = GuardPosts.alarmed(server, t.id());
         Muster.count(t.id());
-        if (!alarm && (Muster.anyFell(t.id()) || LEARNT.get().containsKey(t.id()))) settle(server, t, true, SquadTuning.now().weakFoe()); // a skirmish or a rival tribe's raid: nobody is lost, and they learn a little
+        if (!alarm && (Muster.anyFell(t.id()) || LEARNT.get().containsKey(t.id()))) settle(server, t, SquadTuning.now().weakFoe(), true); // a skirmish or a rival tribe's raid: they learn a little
         Muster.keep(level, t, alarm);
         Set<UUID> armed = MILITIA.get().get(t.id());
         if (alarm && armed == null) {
@@ -742,7 +742,7 @@ public final class Garrisons {
         struck(server, town, who, tier, 1, true);
     }
 
-    public static void forTestsFought(MinecraftServer server, Town t, boolean won) {
-        fought(server, t, won, 100);
+    public static void forTestsFought(MinecraftServer server, Town t) {
+        fought(server, t, 100, true);
     }
 }

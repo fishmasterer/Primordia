@@ -187,5 +187,9 @@ public final class Sleep {
     /** How curled up the sleeper is, 0 (standing) to 1. */
     public static double curled(double t) { return soft(0.2, BESIDE - 0.3, t); }
 
-    public static double title(double t) { return soft(45, 46, t) * (1 - soft(48.7, 49.6, t)); }
+    /** When the logo begins to put itself together ({@link Logo}). */
+    public static final double TITLE = 45;
+
+    /** How strongly the logo shows. */
+    public static double title(double t) { return t < TITLE ? 0 : 1 - soft(48.7, 49.6, t); }
 }
