@@ -822,7 +822,10 @@ public final class CreatureGameTests {
         helper.assertTrue(c.has(dev.primordia.core.companion.Abilities.GLIDE) && c.has(dev.primordia.core.companion.Abilities.SWIM),
                 "Wing and fin should give glide and swim");
         helper.assertFalse(c.causeFallDamage(20, 1, helper.getLevel().damageSources().fall()), "Gliders take no fall damage");
-        helper.assertFalse(c.canDrownInFluidType(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()), "Swimmers don't drown");
+        var water = net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value();
+        helper.assertTrue(c.canDrownInFluidType(water), "Fins alone don't keep it from drowning (docs/elements.md)");
+        c.setGenome(GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:gill_slits").orElseThrow()));
+        helper.assertFalse(c.canDrownInFluidType(water), "Gills do");
         helper.succeed();
     }
 
