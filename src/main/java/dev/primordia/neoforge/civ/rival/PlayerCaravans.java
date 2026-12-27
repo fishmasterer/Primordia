@@ -71,19 +71,22 @@ public final class PlayerCaravans {
         return r.roster().stacks().stream().mapToDouble(SquadRules::wage).sum() / SquadTuning.now().armyCost() / 5;
     }
 
-    /** Its morning: it pays its guards and its owner, who adds to a purse that is nearly empty. Nothing while nobody of the town is on. */
+    /** Its morning: it pays its guards and its owner, who adds to a purse that is nearly empty if they are on themselves. Nothing while nobody of the town is on. */
     static Caravans.Trade dawn(MinecraftServer server, @org.jetbrains.annotations.Nullable Roamer r, Caravans.Trade t) {
         Caravans.Owner o = t.owner().orElseThrow();
         if (r == null || !on(server, o)) return t;
-        CaravanRules.Morning m = CaravanRules.morning(t.money(), wages(r));
+        CaravanRules.Morning m = CaravanRules.morning(t.money(), wages(r), server.getPlayerList().getPlayer(o.player()) != null);
+        double earned = CaravanRules.earned(t.money(), o.own(), m.pays());
         Money.earn(server, o.player(), money(m.pays()), MoneyRules.CARAVAN);
-        if (m.pays() > 0) {
-            Markets.learned(server, o.player(), m.pays());
-            CaravanLeaders.paid(server, o.hero(), m.pays());
+        if (earned > 0) { // their own money coming back teaches nobody anything
+            Markets.learned(server, o.player(), earned);
+            CaravanLeaders.paid(server, o.hero(), earned);
         }
         double scale = money(1_000) / 1_000.0;
         int adds = scale <= 0 ? 0 : (int) Math.min(money(m.asks()), Money.balance(server, o.player()));
-        return t.withMoney(m.money() + (adds > 0 && Money.pay(server, o.player(), adds, MoneyRules.CARAVAN) ? adds / scale : 0));
+        double added = adds > 0 && Money.pay(server, o.player(), adds, MoneyRules.CARAVAN) ? adds / scale : 0;
+        double own = Math.max(0, o.own() - (m.pays() - earned)) + added;
+        return new Caravans.Trade(t.crates(), m.money() + added, t.home(), Optional.of(new Caravans.Owner(o.player(), o.hero(), o.large(), o.ending(), own)));
     }
 
     public static boolean out(MinecraftServer server, UUID caravan) {
@@ -100,7 +103,7 @@ public final class PlayerCaravans {
     public static void callIn(MinecraftServer server, UUID caravan) {
         Caravans.Trade t = Caravans.trade(server, caravan);
         t.owner().filter(o -> !o.ending() && out(server, caravan)).ifPresent(o ->
-                Caravans.keep(server, caravan, new Caravans.Trade(t.crates(), t.money(), t.home(), Optional.of(new Caravans.Owner(o.player(), o.hero(), o.large(), true)))));
+                Caravans.keep(server, caravan, new Caravans.Trade(t.crates(), t.money(), t.home(), Optional.of(new Caravans.Owner(o.player(), o.hero(), o.large(), true, o.own())))));
     }
 
     /** The city it goes to when it is called in: a near one, and most of all one its owner's town holds. */
@@ -188,7 +191,7 @@ public final class PlayerCaravans {
         acts.add(new CityTalkPayload.Action(CityTalk.BACK, "Not now", "Back to the market.", true));
         List<Component> notes = List.of(
                 Component.literal("What you pay is what it trades with. Each dawn it pays its guards, and you a tenth of what it has over " + Money.number(money(CaravanRules.START)) + " [money]."),
-                Component.literal("If it has less than " + Money.number(money(CaravanRules.FLOOR)) + " left, your purse fills it up to that. Robbers can take all of it."),
+                Component.literal("If it has less than " + Money.number(money(CaravanRules.FLOOR)) + " left while you are on, your purse fills it up to that. Robbers can take all of it."),
                 Component.literal("Whoever leads it is away until you call it in, on their page under Heroes. Then you get back all that it has."));
         CityTalk.page(p, c, keeper, "A caravan of your own? Who leads it, and how big?", notes, acts);
         return true;
@@ -199,7 +202,7 @@ public final class PlayerCaravans {
         if (refusal(p, c, t).isPresent() || Money.balance(p) < price || !CaravanLeaders.go(p, hero)) return Optional.empty();
         Money.pay(p, price, MoneyRules.CARAVAN);
         UUID id = Roamers.sendOut(p.server, c, CaravanRules.guards(c.level(), large));
-        Caravans.keep(p.server, id, new Caravans.Trade(Map.of(), CaravanRules.price(large), WorldClock.now(p.server), Optional.of(new Caravans.Owner(p.getUUID(), hero, large, false))));
+        Caravans.keep(p.server, id, new Caravans.Trade(Map.of(), CaravanRules.price(large), WorldClock.now(p.server), Optional.of(new Caravans.Owner(p.getUUID(), hero, large, false, CaravanRules.price(large)))));
         CaravanLeaders.leads(p.server, hero, id);
         Notify.news(p, Notify.Tone.NEWS, "civ.caravan.bought", hero(p.server, Caravans.trade(p.server, id).owner().orElseThrow()), c.name());
         return Optional.of(id);

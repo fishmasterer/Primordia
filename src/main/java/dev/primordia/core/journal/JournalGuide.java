@@ -428,7 +428,7 @@ public final class JournalGuide {
             new Page("own_caravans", "Your own caravans", List.of(
                     "Send out a caravan of your own. Come to a market keeper with one of your heroes beside you, press Send out a caravan and pick who leads it. A large one has more guards and carries more.",
                     "What you pay is what it trades with. It picks its cities by itself: it buys what is cheap in one and sells it where it is dear, like the cities' own caravans.",
-                    "Each dawn it pays its guards, and then you get a tenth of what it has over the sum it needs. When it runs low, your purse fills it up again, so call in one that only costs you.",
+                    "Each dawn you get a tenth of what it has over the sum it needs, and it pays its guards. When it runs low while you are on, your purse fills it up again, so call in one that only costs you.",
                     "More caravans on the same roads earn less each. A trade route with a city draws yours there. It stays away from cities at war with your town, and from besieged ones.",
                     "Robbers go for a caravan if they are stronger than its guards. Then all it has is gone, and its hero is hurt for a day. It stands still and safe while nobody of your town is on.",
                     "To end it, open its hero's page, press Give a duty and call it in. It goes to a city near by and sells all it has. You get the money and your hero back.")),

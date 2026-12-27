@@ -183,6 +183,7 @@ public final class Markets {
                     c.putUUID("Hero", o.hero());
                     c.putBoolean("Large", o.large());
                     c.putBoolean("Ending", o.ending());
+                    c.putDouble("Own", o.own());
                 });
                 ca.put(id.toString(), c);
             });
@@ -234,7 +235,7 @@ public final class Markets {
                 Map<String, Integer> crates = new TreeMap<>();
                 for (String item : goods.getAllKeys()) if (RivalCityRules.GOODS.contains(item) && goods.getInt(item) > 0) crates.put(item, goods.getInt(item));
                 d.caravans.put(UUID.fromString(id), new Caravans.Trade(crates, clean(c.getDouble("Money")), c.getLong("Home"),
-                        c.hasUUID("Owner") && c.hasUUID("Hero") ? Optional.of(new Caravans.Owner(c.getUUID("Owner"), c.getUUID("Hero"), c.getBoolean("Large"), c.getBoolean("Ending"))) : Optional.empty()));
+                        c.hasUUID("Owner") && c.hasUUID("Hero") ? Optional.of(new Caravans.Owner(c.getUUID("Owner"), c.getUUID("Hero"), c.getBoolean("Large"), c.getBoolean("Ending"), clean(c.getDouble("Own")))) : Optional.empty()));
             });
             for (Tag t : tag.getList("Workshops", Tag.TAG_COMPOUND)) each("workshop", () -> {
                 CompoundTag c = (CompoundTag) t;

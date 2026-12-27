@@ -4548,7 +4548,7 @@
   "primordia.ui.journal.guide.own_caravans.title": "Your own caravans",
   "primordia.ui.journal.guide.own_caravans.0": "Send out a caravan of your own. Come to a market keeper with one of your heroes beside you, press Send out a caravan and pick who leads it. A large one has more guards and carries more.",
   "primordia.ui.journal.guide.own_caravans.1": "What you pay is what it trades with. It picks its cities by itself: it buys what is cheap in one and sells it where it is dear, like the cities' own caravans.",
-  "primordia.ui.journal.guide.own_caravans.2": "Each dawn it pays its guards, and then you get a tenth of what it has over the sum it needs. When it runs low, your purse fills it up again, so call in one that only costs you.",
+  "primordia.ui.journal.guide.own_caravans.2": "Each dawn you get a tenth of what it has over the sum it needs, and it pays its guards. When it runs low while you are on, your purse fills it up again, so call in one that only costs you.",
   "primordia.ui.journal.guide.own_caravans.3": "More caravans on the same roads earn less each. A trade route with a city draws yours there. It stays away from cities at war with your town, and from besieged ones.",
   "primordia.ui.journal.guide.own_caravans.4": "Robbers go for a caravan if they are stronger than its guards. Then all it has is gone, and its hero is hurt for a day. It stands still and safe while nobody of your town is on.",
   "primordia.ui.journal.guide.own_caravans.5": "To end it, open its hero's page, press Give a duty and call it in. It goes to a city near by and sells all it has. You get the money and your hero back.",

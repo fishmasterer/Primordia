@@ -58,10 +58,18 @@ public final class CaravanRules {
      */
     public record Morning(double pays, double asks, double money) {}
 
-    /** @param wages what its guards are paid a day */
-    public static Morning morning(double money, double wages) {
+    /**
+     * @param wages what its guards are paid a day
+     * @param there whether its owner is on: nobody's purse is drawn on while they are away
+     */
+    public static Morning morning(double money, double wages, boolean there) {
         double pays = Math.max(0, money - START) / 10, left = Math.max(0, money - pays - Math.max(0, wages));
-        return new Morning(pays, Math.max(0, FLOOR - left), left);
+        return new Morning(pays, there ? Math.max(0, FLOOR - left) : 0, left);
+    }
+
+    /** How much of what it pays is earned by trade. The rest is its owner's own money coming back, of which {@code own} is still in it. */
+    public static double earned(double money, double own, double pays) {
+        return Math.min(pays, Math.max(0, money - own));
     }
 
     /** Ticks it stays in a city: every hour, a thousand ticks, it has a chance of one in three to go. {@code roll} is from 0 to 1. */

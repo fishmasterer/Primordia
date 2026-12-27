@@ -78,8 +78,10 @@ final class CaravanTests {
     private static void trade() {
         check("a player's caravan costs what it sets out with, and has more guards than a city's", CaravanRules.price(false) == 3_000 && CaravanRules.price(true) == 4_500
                 && CaravanRules.guards(2, false) == 9 && CaravanRules.guards(2, true) == 15 && CaravanRules.room(true) == 20 && CaravanRules.room(false) == CaravanRules.ROOM);
-        check("its owner gets a tenth of what it has over 2,000, and its guards are paid", CaravanRules.morning(3_000, 12).equals(new CaravanRules.Morning(100, 0, 2_888)));
-        check("under 1,000 its owner fills it up", CaravanRules.morning(1_000, 12).equals(new CaravanRules.Morning(0, 12, 988)) && CaravanRules.morning(5, 12).equals(new CaravanRules.Morning(0, 1_000, 0)));
+        check("its owner gets a tenth of what it has over 2,000, and its guards are paid", CaravanRules.morning(3_000, 12, true).equals(new CaravanRules.Morning(100, 0, 2_888)));
+        check("under 1,000 its owner fills it up", CaravanRules.morning(1_000, 12, true).equals(new CaravanRules.Morning(0, 12, 988)) && CaravanRules.morning(5, 12, true).equals(new CaravanRules.Morning(0, 1_000, 0)));
+        check("but not while they are away", CaravanRules.morning(5, 12, false).asks() == 0 && CaravanRules.morning(3_000, 12, false).pays() == 100);
+        check("their own money coming back isn't earned", CaravanRules.earned(4_500, 4_500, 250) == 0 && CaravanRules.earned(3_060, 3_000, 106) == 60 && CaravanRules.earned(4_000, 3_000, 200) == 200);
         check("a village's caravan has 5 guards, a great city's 9", CaravanRules.guards(1) == 5 && CaravanRules.guards(5) == 9);
         check("its owner takes a fifth of what it made each day", CaravanRules.pays(3_000) == 200 && CaravanRules.pays(1_500) == 0);
         double hours = 0;

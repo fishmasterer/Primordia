@@ -44,8 +44,9 @@ public final class Caravans {
      * Whose caravan it is, if it is a player's ({@link PlayerCaravans}).
      *
      * @param ending its owner called it in: it goes to a city near by and is no more
+     * @param own    how much of the player's own money is still in it, before the world's scale: what it brings beyond that is earned
      */
-    public record Owner(UUID player, UUID hero, boolean large, boolean ending) {}
+    public record Owner(UUID player, UUID hero, boolean large, boolean ending, double own) {}
 
     /** A caravan's goods, its money before the world's scale, the tick it was last at home, and its owner if that is a player. */
     public record Trade(Map<String, Integer> crates, double money, long home, Optional<Owner> owner) {
