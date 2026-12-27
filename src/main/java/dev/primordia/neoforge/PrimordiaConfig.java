@@ -22,6 +22,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.IntValue BOARDINGS;
+    public static final ModConfigSpec.IntValue PERSONAL_VEHICLES;
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, VILLAGES, START_VALLEY;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
@@ -183,6 +184,8 @@ public final class PrimordiaConfig {
                 "Off: bore heads dig nothing. Tunnels already dug stay.").define("tunnelBoring", true);
         VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
+        PERSONAL_VEHICLES = b.comment("How many vehicles of their own a player may have, built at a Field Workshop with no town needed. They cost no upkeep, carry no weapons",
+                "and don't count for the town's limit. 0: Field Workshops build nothing, and vehicles there are stay.").defineInRange("personalVehicles", 2, 0, 64);
         VEHICLE_MENDING = b.comment("A town's damaged vehicles mend by themselves on its own land and in cities it holds, for nothing, while nobody fights there.",
                 "Off: only a refit makes one whole. A knocked-out vehicle always has to be mended at a Workshop.").define("vehicleMending", true);
         VEHICLE_ORDERS = b.comment("Guards crewing a vehicle can be sent places on their own: to a city to preach, trade, attack or defend, or wherever they are shown.",

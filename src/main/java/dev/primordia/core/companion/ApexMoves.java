@@ -130,6 +130,8 @@ public final class ApexMoves {
 
     /** How far the wave rolls past its body, blocks, and how far a tick. */
     public static final double WAVE_REACH = 11, WAVE_SPEED = 0.45;
+    /** In its second phase a Drifting Giant's sweep sends out two, this far apart: room to dash through one and meet the gap, blocks. */
+    public static final double SECOND_WAVE_BEHIND = 5.4;
     /** How long it rolls with someone in its jaws, ticks. It bites down as often, and lets go as soon, as a {@link Kind#HUG}. */
     public static final int ROLL_TICKS = 32;
 
@@ -283,6 +285,7 @@ public final class ApexMoves {
             NOT_COLOSSUS = EnumSet.of(Kind.CHARGE, Kind.POUNCE, Kind.STOMP, Kind.TAIL_SLAM, Kind.GORE_SWEEP, Kind.ROAR),
             NOT_RIBWALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.STOMP, Kind.TAIL_SLAM),
             NOT_STILLWARDEN = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.ROAR),
+            NOT_ELDER = EnumSet.of(Kind.LUNGE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM, Kind.POUNCE),
             NOT_UNDERTOW = EnumSet.of(Kind.LUNGE, Kind.STOMP, Kind.TAIL_SLAM),
             NOT_CINDERBACK = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
             NOT_OLD_RIME = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.GORE_SWEEP, Kind.ROAR),
@@ -303,6 +306,7 @@ public final class ApexMoves {
             case DEATH_GLIDE -> with(body, NOT_RIBWALKER, Kind.REAP, Kind.GRASP, Kind.SHROUD);
             case LIGHTS_OUT -> with(body, NOT_STILLWARDEN, Kind.STILTS, Kind.LANTERN, Kind.DUST_STEP);
             case PULL_BITE -> with(body, NOT_UNDERTOW, Kind.DEATH_ROLL, Kind.TAIL_WAVE);
+            case OLD_TIDE -> with(body, NOT_ELDER, Kind.TAIL_WAVE, Kind.BUBBLES);
             case ERUPTION -> with(body, NOT_CINDERBACK, Kind.SHELL_DROP, Kind.LAVA_TRAIL, Kind.EMBERS);
             case HERD_MEMORY -> with(body, NOT_OLD_RIME, Kind.HEAVY_STOMP, Kind.PLOUGH, Kind.BLAST);
             case FALSE_LIGHTS -> with(body, NOT_GLOAMJAW, Kind.HOOD, Kind.SPORES, Kind.LURE);

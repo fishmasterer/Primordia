@@ -198,7 +198,7 @@ def add(m):
         ('roller', 'Roller', drum('x', c, 7, -1, 11, 'engine', roll) + [b(11, 6, 6, 12.4, 10, 10, 'trim', roll)], 6, 8, 45, 5, 0.9, {'iron_ingot': 5}, IRON),
     ]
     for id, name, boxes, mass, hull, carry, top, rough, cost, skin in wheels:
-        part(id, name, 'wheels', mass, f'Carries {carry} weight at up to {top} speed on roads, and {round(rough * 100)}% of that on rough ground.', boxes + axle, cost, join=['left'], hull=hull, carry=carry,
+        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * rough, 1):g} on rough ground.', boxes + axle, cost, join=['left'], hull=hull, carry=carry,
              top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
     hip = [4, 9, 8]
     def stride(k=22):
@@ -227,7 +227,7 @@ def add(m):
         ('runner', 'Sledge runner', [b(4, -1, 2, 7, 1, 26, 'engine'), b(4, 0, 25, 7, 3, 29, 'engine'), b(4, 2, 28, 7, 7, 31, 'engine')] + [b(4.6, 1, z, 6.4, 8, z + 2, 'wood') for z in (4, 13, 22)] + [b(-3, 7, 3, 6.4, 9, 24.5, 'wood')], 3, 2, 40, 5, 0.9, {P: 3, 'iron_ingot': 1}, IRON),
     ]
     for id, name, boxes, mass, hull, carry, top, rough, cost, skin in tracks:
-        part(id, name, 'wheels', mass, f'Carries {carry} weight at up to {top} speed, and {round(rough * 100)}% of that on rough ground.', boxes, cost, join=['left'], size=[1, 1, 2], hull=hull, carry=carry,
+        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * rough, 1):g} on rough ground.', boxes, cost, join=['left'], size=[1, 1, 2], hull=hull, carry=carry,
              top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
 
     # Two axles in a frame, on the gauge of the game's rails.
@@ -416,7 +416,7 @@ def add(m):
     ]
     for id, name, boxes, n, cost, skin in loads:
         cargo, mass, power = size_[n]
-        part(id, name, 'trade', mass, 'Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.', boxes, cost, kin='load', limit=6, cargo=cargo, power=power, on_bed=True, skin=skin, join=['down', 'up'],
+        part(id, name, 'trade', mass, 'Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed, or 10 on a road.', boxes, cost, kin='load', limit=6, cargo=cargo, power=power, on_bed=True, skin=skin, join=['down', 'up'],
              **{'is': 'cargo_crate'})
 
     # ---- sway: masts, horns, drums and strings ---------------------------------------------------------------------

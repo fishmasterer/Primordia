@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Roller",
-  "description": "Carries 45 weight at up to 5 speed on roads, and 90% of that on rough ground.",
+  "description": "Carries 45 weight. Up to 7 speed on roads and 4.5 on rough ground.",
   "mass": 6,
   "cost": {"minecraft:iron_ingot": 5},
   "join": ["left"],
