@@ -27,10 +27,6 @@ public final class KinWear {
     }
 
     private static final Map<Dress.Job, List<Piece>> WORN = Map.of(
-            Dress.Job.LORD, List.of(new Piece("lord_helm", 0.9, 0, TroopBody.Fit.HEAD), new Piece("lord_pauldron", 0.7, 58, true, TroopBody.Fit.CHEST),
-                    new Piece("lord_collar", 0.8, 0, TroopBody.Fit.CHEST), new Piece("lord_train", 0.1, 0, TroopBody.Fit.HIPS)),
-            Dress.Job.RULER, List.of(new Piece("ruler_crown", 0.9, 0, TroopBody.Fit.HEAD), new Piece("ruler_pauldron", 0.7, 58, true, TroopBody.Fit.CHEST),
-                    new Piece("ruler_collar", 0.8, 0, TroopBody.Fit.CHEST), new Piece("ruler_sun", 0.6, 0, TroopBody.Fit.CHEST), new Piece("ruler_train", 0.1, 0, TroopBody.Fit.HIPS)),
             Dress.Job.GATHERER, List.of(new Piece("basket", 0.34, 0, TroopBody.Fit.CHEST)),
             Dress.Job.HUNTER, List.of(new Piece("quiver", 0.46, 0, TroopBody.Fit.CHEST)),
             Dress.Job.BUILDER, List.of(new Piece("tools", 0.36, 0, TroopBody.Fit.CHEST)),
@@ -43,6 +39,16 @@ public final class KinWear {
             TEETH = new Piece("teeth", 0.76, 180, TroopBody.Fit.CHEST);
 
     private static List<Piece> worn(Dress d) {
+        if (d.noble()) { // DRAFT: skill picks the style
+            boolean r = d.job() == Dress.Job.RULER;
+            String w = r ? "ruler_" : "lord_";
+            List<Piece> on = new ArrayList<>();
+            Piece collar = new Piece(w + "collar", 0.8, 0, TroopBody.Fit.CHEST);
+            if (d.skill() == 1) { on.add(collar); on.add(new Piece(w + "cape", 0.66, 0, TroopBody.Fit.CHEST)); }
+            if (d.skill() == 3) { on.add(new Piece(w + "mane", 0.8, 0, TroopBody.Fit.CHEST)); on.add(new Piece(w + "horns", 0.9, 0, TroopBody.Fit.HEAD)); }
+            else if (r) on.add(new Piece("ruler_crown", 0.9, 0, TroopBody.Fit.HEAD));
+            return on;
+        }
         List<Piece> out = new ArrayList<>(WORN.getOrDefault(d.job(), List.of()));
         if (d.skill() > 0) out.add(d.skill() < 3 ? FEATHER : FEATHERS);
         if (d.skill() > 1) out.add(TEETH);
@@ -111,7 +117,7 @@ public final class KinWear {
 
     /** Every part there is, by id. */
     public static List<String> ids() {
-        return Stream.concat(WORN.values().stream().flatMap(List::stream), Stream.of(FEATHER, FEATHERS, TEETH)).map(p -> TroopParts.KIN + p.name).distinct().sorted().toList();
+        return Stream.concat(Stream.of(Dress.Job.LORD, Dress.Job.RULER).flatMap(j -> Stream.of(1, 2, 3).flatMap(k -> worn(Dress.of(j, k, false, 0, 0)).stream())), Stream.concat(WORN.values().stream().flatMap(List::stream), Stream.of(FEATHER, FEATHERS, TEETH))).map(p -> TroopParts.KIN + p.name).distinct().sorted().toList();
     }
 
     /** A creature as it is dressed. */
