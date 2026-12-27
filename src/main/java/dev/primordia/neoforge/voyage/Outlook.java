@@ -47,8 +47,10 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -195,7 +197,7 @@ public final class Outlook {
         int step = Land.step(at.ring());
         LevelChunk chunk = null;
         List<Integer> missing = new ArrayList<>();
-        Map<Biome, PlanetAir.Region> planet = colours(in);
+        Paints paints = new Paints(in, s);
         for (int n = 0; n < Land.ALL; n++) {
             int x = at.x0() + n % Land.POINTS * step, z = at.z0() + n / Land.POINTS * step;
             if (chunk == null || chunk.getPos().x != x >> 4 || chunk.getPos().z != z >> 4) chunk = in.getChunkSource().getChunkNow(x >> 4, z >> 4);
@@ -203,7 +205,7 @@ public final class Outlook {
                 if (t.high[n] == UNKNOWN) missing.add(n);
                 continue;
             }
-            sample(in, chunk, t, n, x, z, planet, s);
+            sample(in, chunk, t, n, x, z, paints, s);
         }
         t.lacks = !missing.isEmpty();
         // One that failed is asked again, but not soon.
@@ -224,7 +226,7 @@ public final class Outlook {
     }
 
     /** Takes down what stands in a loaded chunk at a sample: its ground, the water over it and the tree on it. */
-    private static void sample(ServerLevel in, LevelChunk chunk, Plot t, int n, int x, int z, Map<Biome, PlanetAir.Region> planet, State s) {
+    private static void sample(ServerLevel in, LevelChunk chunk, Plot t, int n, int x, int z, Paints paints, State s) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int low = in.getMinBuildHeight(), y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), crown = y;
         BlockState b = chunk.getBlockState(pos.set(x, y, z));
@@ -244,25 +246,25 @@ public final class Outlook {
         t.leaf[n] = null;
         if (y <= low && b.isAir()) {
             t.high[n] = Land.NOTHING;
-            t.look[n] = look(in, soil(Blocks.STONE.defaultBlockState()), biome, planet);
+            t.look[n] = paints.look(soil(Blocks.STONE.defaultBlockState()), biome);
             return;
         }
         Known known = s.known.computeIfAbsent(biome, k -> new Known());
         if (!b.getFluidState().isEmpty() && !b.blocksMotion()) {
             t.water[n] = y + 1;
             t.high[n] = Math.min(y, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) + 1);
-            t.look[n] = look(in, soil(b.getFluidState().createLegacyBlock().getBlock().defaultBlockState()), biome, planet);
+            t.look[n] = paints.look(soil(b.getFluidState().createLegacyBlock().getBlock().defaultBlockState()), biome);
             return;
         }
         Soil soil = new Soil(plain(b), plain(below(chunk, pos.set(x, y - 1, z), b)), plain(below(chunk, pos.set(x, y - 5, z), b)));
         if (chunk.getBlockState(pos.set(x, y + 1, z)).is(Blocks.SNOW)) soil = snowed(soil);
         t.high[n] = y + 1;
-        t.look[n] = look(in, soil, biome, planet);
+        t.look[n] = paints.look(soil, biome);
         known.seen++;
         if (n % 3 == 0) known.soils.merge(soil, 1, Integer::sum);
         if (leaves == null) return;
         t.tall[n] = crown - y;
-        t.leaf[n] = look(in, leaves, biome, planet);
+        t.leaf[n] = paints.look(leaves, biome);
         known.trees++;
         known.tall += crown - y;
         known.leaves.merge(leaves, 1, Integer::sum);
@@ -296,16 +298,54 @@ public final class Outlook {
                 : leaf.is(Blocks.MANGROVE_LEAVES) ? Blocks.MANGROVE_LOG : Blocks.OAK_LOG).defaultBlockState();
     }
 
-    /** A generated planet's own colours go with it: grass and leaves, or for a fluid the water's. Elsewhere the client asks the biome. */
-    private static Land.Look look(ServerLevel in, Soil s, Biome biome, Map<Biome, PlanetAir.Region> planet) {
-        PlanetAir.Region own = planet.get(biome);
-        int grass = -1, leaves = -1;
-        if (own != null && !s.top.getFluidState().isEmpty()) grass = leaves = own.sky().water() & 0xFFFFFF;
-        else if (own != null && own.plants().isPresent()) {
-            grass = own.plants().get().grass() & 0xFFFFFF;
-            leaves = own.plants().get().leaves() & 0xFFFFFF;
+    /** Looks for the samples of one tile. Most of them are alike, so what was worked out for one is kept for the rest. */
+    private static final class Paints {
+        private final ServerLevel in;
+        private final State state;
+        private final Map<Biome, PlanetAir.Region> planet;
+        private final Map<Biome, Map<Soil, Land.Look>> looks = new IdentityHashMap<>();
+        private final Map<Biome, Soil> soils = new IdentityHashMap<>();
+        private final Map<Biome, Optional<Wood>> woods = new IdentityHashMap<>();
+
+        Paints(ServerLevel in, State state) {
+            this.in = in;
+            this.state = state;
+            planet = colours(in);
         }
-        return new Land.Look(Block.getId(s.top), Block.getId(s.under), Block.getId(s.deep), Math.max(0, in.registryAccess().registryOrThrow(Registries.BIOME).getId(biome)), grass, leaves);
+
+        Land.Look look(Soil s, Biome biome) {
+            return looks.computeIfAbsent(biome, k -> new HashMap<>()).computeIfAbsent(s, k -> make(s, biome));
+        }
+
+        /** A generated planet's own colours go with it: grass and leaves, or for a fluid the water's. Elsewhere the client asks the biome. */
+        private Land.Look make(Soil s, Biome biome) {
+            PlanetAir.Region own = planet.get(biome);
+            int grass = -1, leaves = -1;
+            if (own != null && !s.top.getFluidState().isEmpty()) grass = leaves = own.sky().water() & 0xFFFFFF;
+            else if (own != null && own.plants().isPresent()) {
+                grass = own.plants().get().grass() & 0xFFFFFF;
+                leaves = own.plants().get().leaves() & 0xFFFFFF;
+            }
+            return new Land.Look(Block.getId(s.top), Block.getId(s.under), Block.getId(s.deep), Math.max(0, in.registryAccess().registryOrThrow(Registries.BIOME).getId(biome)), grass, leaves);
+        }
+
+        /** What a biome's ground mostly was where it was seen, or likely is. */
+        Soil soil(Holder<Biome> biome) {
+            return soils.computeIfAbsent(biome.value(), k -> {
+                Known known = state.known.get(k);
+                Soil most = known == null ? null : most(known.soils);
+                return most == null ? ground(in, biome) : most;
+            });
+        }
+
+        /** The trees a biome mostly had where enough of it was seen, or likely has. */
+        Optional<Wood> wood(Holder<Biome> biome) {
+            return woods.computeIfAbsent(biome.value(), k -> {
+                Known known = state.known.get(k);
+                if (known == null || known.seen < 60) return Optional.ofNullable(Outlook.wood(biome));
+                return known.trees == 0 ? Optional.empty() : Optional.of(new Wood((double) known.trees / known.seen, known.tall / known.trees, most(known.leaves)));
+            });
+        }
     }
 
     /** What the terrain function says of the land at one place: its ground, and the fluid that stands {@code water} high over it. */
@@ -328,11 +368,11 @@ public final class Outlook {
             after.execute(() -> {
                 s.waiting--;
                 t.waits = false;
-                Map<Biome, PlanetAir.Region> planet = colours(in);
+                Paints paints = new Paints(in, s);
                 for (int i = 0; i < out.size(); i++) {
                     int n = missing.get(i), x = at.x0() + n % Land.POINTS * step, z = at.z0() + n / Land.POINTS * step;
                     if (t.high[n] != UNKNOWN) continue; // a chunk has told since
-                    dress(in, out.get(i), t, n, x, z, planet, s);
+                    dress(out.get(i), t, n, x, z, paints);
                 }
             });
         });
@@ -368,7 +408,7 @@ public final class Outlook {
     }
 
     /** Puts blocks and trees on land that no chunk has told of, as its biome mostly had them where it was seen. */
-    private static void dress(ServerLevel in, Guess g, Plot t, int n, int x, int z, Map<Biome, PlanetAir.Region> planet, State s) {
+    private static void dress(Guess g, Plot t, int n, int x, int z, Paints paints) {
         Biome biome = g.biome.value();
         t.high[n] = g.high;
         t.water[n] = Land.NOTHING;
@@ -376,18 +416,16 @@ public final class Outlook {
             boolean ice = g.fluid.is(Blocks.WATER) && biome.coldEnoughToSnow(new BlockPos(x, g.water, z));
             if (ice) t.high[n] = g.water;
             else t.water[n] = g.water;
-            t.look[n] = look(in, soil(ice ? Blocks.ICE.defaultBlockState() : g.fluid.getBlock().defaultBlockState()), biome, planet);
+            t.look[n] = paints.look(soil(ice ? Blocks.ICE.defaultBlockState() : g.fluid.getBlock().defaultBlockState()), biome);
             return;
         }
-        Known known = s.known.get(biome);
-        Soil soil = known == null ? null : most(known.soils);
-        if (soil == null) soil = ground(in, g.biome);
+        Soil soil = paints.soil(g.biome);
         if (g.high != Land.NOTHING && biome.hasPrecipitation() && biome.coldEnoughToSnow(new BlockPos(x, g.high, z))) soil = snowed(soil);
-        t.look[n] = look(in, soil, biome, planet);
-        Wood wood = known != null && known.seen >= 60 ? known.trees == 0 ? null : new Wood((double) known.trees / known.seen, known.tall / known.trees, most(known.leaves)) : wood(g.biome);
+        t.look[n] = paints.look(soil, biome);
+        Wood wood = paints.wood(g.biome).orElse(null);
         if (wood == null || g.high == Land.NOTHING || LandShape.chance(x, z, 9) >= wood.share) return;
         t.tall[n] = wood.tall;
-        t.leaf[n] = look(in, wood.leaves, biome, planet);
+        t.leaf[n] = paints.look(wood.leaves, biome);
     }
 
     @Nullable
@@ -547,8 +585,8 @@ public final class Outlook {
     }
 
     /** What a tile says of the land at a place, or empty while it isn't known. */
-    public static java.util.Optional<Land.Tile> forTestsTile(ServerLevel level, Land.Spot at) {
+    public static Optional<Land.Tile> forTestsTile(ServerLevel level, Land.Spot at) {
         Plot t = state.get().worlds.getOrDefault(level.dimension(), Map.of()).get(at);
-        return t == null || t.sent == null ? java.util.Optional.empty() : java.util.Optional.of(Land.Tile.decode(t.sent));
+        return t == null || t.sent == null ? Optional.empty() : Optional.of(Land.Tile.decode(t.sent));
     }
 }
