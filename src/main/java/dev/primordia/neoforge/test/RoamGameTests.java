@@ -80,7 +80,7 @@ public final class RoamGameTests {
     private static RivalCity city(GameTestHelper helper, String name, int x, int z, UUID species) {
         BlockPos c = helper.absolutePos(new BlockPos(2, 1, 2)).offset(x, 0, z);
         RivalCity city = new RivalCity(UUID.randomUUID(), name, species, 0, RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, 12,
-                List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, 100L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of(LEATHER), "minecraft:clay_ball", 0, Long.MAX_VALUE, true);
+                List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, 100L), Stockpile.DEFAULT_CAP), 0, -1, List.of(LEATHER), "minecraft:clay_ball", 0, Long.MAX_VALUE, true);
         RivalCityData.get(helper.getLevel().getServer()).put(city);
         return city;
     }
