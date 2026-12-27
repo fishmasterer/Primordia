@@ -24,7 +24,12 @@ import org.joml.Vector3f;
  */
 final class RideSky extends DimensionSpecialEffects {
     /** Light in the rooms away from the lamps when it is dark outside, as a share of what it is by day. */
-    private static final float NIGHT = 0.55f;
+    private static final float NIGHT = 0.75f;
+    /**
+     * How the rooms' lamps light them: as if each were this much dimmer, over this little light everywhere, so that light lies in pools
+     * under them. Only how it looks: to the game a lamp gives all its light still, and what players grow aboard goes on growing.
+     */
+    private static final float DIMMER = 3.5f, EVERYWHERE = 0.13f;
 
     /** The rooms' own look on this client while it wears another world's, and the colours it had. */
     private static net.minecraft.world.level.biome.BiomeSpecialEffects worn;
@@ -145,15 +150,18 @@ final class RideSky extends DimensionSpecialEffects {
         return true;
     }
 
-    /** The rooms are a little darker away from their lamps when there is no daylight outside. */
+    /** The rooms are lit by their lamps, and a little darker away from their lamps when there is no daylight outside. */
     @Override
-    public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float flicker, float skyLight, int block, int sky, Vector3f colours) {
+    public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float blockLight, float skyLight, int block, int sky, Vector3f colours) {
+        if (sky > 0) return; // no sky is ever let in, so this is what shines of itself: lamps, words and screens
+        float share = Math.max(0, block - DIMMER) / 15, lit = Mth.lerp(EVERYWHERE, share / (4 - 3 * share), 1) * blockLight;
+        colours.set(lit, lit * ((lit * 0.6f + 0.4f) * 0.6f + 0.4f), lit * (lit * lit * 0.6f + 0.4f)).add(0.05f, 0.05f, 0.05f).lerp(new Vector3f(0.75f), 0.04f);
         VoyagePayloads.Ride r = over();
         float day = r == null ? 0 : Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);
         float dim = Mth.lerp(day, NIGHT, 1);
         colours.mul(Mth.lerp(block / 15f, dim, 1));
-        // Red while a system is out, coming and going slowly: never a flash. What is lit in full is left alone: words and screens are drawn by that.
-        if (!(block == 15 && sky == 15) && RideClient.boards().out().isPresent()) {
+        // Red while a system is out, coming and going slowly: never a flash.
+        if (RideClient.boards().out().isPresent()) {
             float red = 0.45f + 0.2f * Mth.sin((level.getGameTime() % 60 + partial) / 60f * Mth.TWO_PI);
             colours.mul(1, 1 - red, 1 - red);
         }

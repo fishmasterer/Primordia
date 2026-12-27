@@ -93,7 +93,7 @@ public final class Abilities {
     public static final ContentRegistry<AbilityDef> REGISTRY = new ContentRegistry<AbilityDef>("abilities")
             .builtin(BITE, AbilityDef.passive(BITE, "Bite", "Bites hit harder on an opening or from behind."))
             .builtin(SPRINT, AbilityDef.passive(SPRINT, "Sprint", "Faster while sprinting or chasing."))
-            .builtin(GLIDE, AbilityDef.passive(GLIDE, "Glide", "Fall slowly and take no fall damage."))
+            .builtin(GLIDE, AbilityDef.passive(GLIDE, "Glide", "Glide on your wings, beat them three times in the air, and take no fall damage."))
             .builtin(SWIM, AbilityDef.passive(SWIM, "Swim", "Fast in water, and holds its breath for two minutes."))
             .builtin(INTIMIDATE, AbilityDef.passive(INTIMIDATE, "Intimidate", "Hostile mobs nearby are weakened."))
             .builtin(DIG, AbilityDef.passive(DIG, "Dig", "Dig soft blocks bare-handed, and hold the Burrow key to tunnel through them."))

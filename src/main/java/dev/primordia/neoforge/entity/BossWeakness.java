@@ -89,9 +89,9 @@ public final class BossWeakness {
     /** Wrapped up so that shots slide off, unless it is spent. */
     private boolean shrouded() { return boss.brain().kit().shrouded() && !boss.isOpen(); }
 
-    /** A shot bounced off its armour. A giant that has taken to throwing earth minds even those. */
+    /** A shot bounced off its armour. A giant that has taken to answering them minds even those. */
     void bounce(DamageSource source) {
-        if (boss.brain().throwsEarth() && BossRecovery.fighter(source.getEntity()) instanceof LivingEntity by) boss.brain().struck(source, by);
+        if (boss.brain().mindsShots() && BossRecovery.fighter(source.getEntity()) instanceof LivingEntity by) boss.brain().struck(source, by);
         if (boss.level() instanceof ServerLevel level) HitSides.clang(level, boss);
     }
 

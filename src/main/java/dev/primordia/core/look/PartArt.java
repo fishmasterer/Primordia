@@ -58,7 +58,8 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
         for (GeoModel.Bone b : other.geo.bones()) {
             List<GeoModel.Cube> cubes = b.cubes().stream().map(c -> new GeoModel.Cube(c.origin(), c.size(), c.u(), c.v() + down, c.inflate(), c.pivot(), c.rotation(), c.px())).toList();
             String parent = b.parent() == null ? "socket" : other.geo.bone(b.parent()).isEmpty() ? b.parent() : prefix + b.parent();
-            GeoModel.Bone now = new GeoModel.Bone(prefix + b.name(), parent, b.pivot(), b.rotation(), cubes);
+            GeoModel.Bone now = new GeoModel.Bone(prefix + b.name(), parent, b.pivot(), b.rotation(), cubes,
+                    b.held().stream().map(h -> new GeoModel.Corner(other.geo.bone(h.bone()).isEmpty() ? h.bone() : prefix + h.bone(), h.at())).toList());
             int at = 0;
             while (at < bones.size() && !bones.get(at).name().equals(now.name())) at++;
             if (at == bones.size()) bones.add(now);

@@ -167,7 +167,7 @@ public final class FightModel {
         final Map<Kind, Integer> used = new EnumMap<>(Kind.class);
         final Map<Kind, Integer> made = new EnumMap<>(Kind.class);
         final EvadeRules.Stamina stamina = new EvadeRules.Stamina();
-        int t, until, phase = 1, lastOpen, lastStruck, signatureAt, tauntUntil, tauntReady;
+        int t, until, phase = 1, stunnedIn, lastOpen, lastStruck, signatureAt, tauntUntil, tauntReady;
         State state = State.FREE;
         Kind kind, last;
         boolean signing, chained;
@@ -279,6 +279,13 @@ public final class FightModel {
             if (kind == Kind.TAIL_SLAM) rearSoft = t + MoveRules.TAIL_SOFT_TICKS;
             if (signing && !left.isEmpty()) {
                 make(left.remove(0));
+                return;
+            }
+            if (kind == Kind.CHARGE && b.signature == Signature.NIGHTFALL && !signing && phase > stunnedIn) { // each phase one of its charges ends at a pillar
+                stunnedIn = phase;
+                rest = MoveRules.WALL_STUN_TICKS;
+                state = State.REST;
+                until = t + rest;
                 return;
             }
             int own = BossHide.rest(b.hide, kind);
@@ -459,6 +466,7 @@ public final class FightModel {
             case "soul_sand" -> Signature.DEATH_GLIDE;
             case "selke" -> Signature.PULL_BITE;
             case "reef" -> Signature.OLD_TIDE;
+            case "caves" -> Signature.NIGHTFALL;
             case "loft" -> Signature.STORMCIRCLE;
             case "verdance" -> Signature.FALSE_LIGHTS;
             case "kiln" -> Signature.REFORGED;
@@ -477,7 +485,7 @@ public final class FightModel {
         return new Boss(design, Plan.APEX, hide, body.sides(), dev.primordia.core.companion.ApexMoves.moves(sign, dev.primordia.core.companion.ApexMoves.charges(sign) ? with(body.moves(), Kind.CHARGE) : body.moves()), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
     }
 
-    static final List<String> LAIRS = List.of("badlands", "jungle", "snowy", "desert", "forest", "swamp", "plains", "savanna", "reef", "coast", "hills"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");
+    static final List<String> LAIRS = List.of("badlands", "jungle", "snowy", "desert", "forest", "swamp", "plains", "savanna", "reef", "caves", "coast", "hills"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");
 
     static Boss giant(String name, String... parts) throws IOException {
         var body = body(List.of(parts));
@@ -487,7 +495,13 @@ public final class FightModel {
     /** A plain giant, and one whose parts give it more to do than stomp. */
     static List<Boss> giants() throws IOException {
         return List.of(giant("plain giant", "leg_fast", "mouth_basic"), giant("armed giant", "leg_stout", "mouth_tusks", "arm_claw", "detail_frill"),
-                giant("drifting giant", "fin_tail", "mouth_filter"));
+                giant("drifting giant", "fin_tail", "mouth_filter"), burrower());
+    }
+
+    /** One of the diggers of the caves. It goes under from half health on; here it always may. */
+    private static Boss burrower() throws IOException {
+        Boss b = giant("burrowing giant", "leg_fast", "mouth_basic", "arm_claw");
+        return new Boss(b.name, b.plan, b.hide, b.sides, with(b.moves, Kind.UPHEAVAL), b.signature, GiantRules.CAVE_HEALTH, b.armour, b.toughness, b.attack);
     }
 
     /** Bodies a rival species might have, from plain to well armed. */

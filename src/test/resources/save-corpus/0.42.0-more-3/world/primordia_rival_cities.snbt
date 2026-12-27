@@ -1,0 +1,137 @@
+{
+    DataVersion: 7,
+    Atlas: {
+        9901953d-246b-47c2-b691-bc32d33d0153: [
+            "aa6ecdee-6f1a-4f5e-af26-2ba8216fcb08"
+        ]
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "market",
+                "workshop"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/aa6ecdee-6f1a-4f5e-af26-2ba8216fcb08",
+                    Hurt: [L;],
+                    Id: [I; -422370182, -788909375, -1689086215, -397870597],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; -1811819769, -2101458589, -1918187215, -626713304],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -1435578898, 1863995230, -1356452952, 560974600],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Gatewick",
+            Pos: [I; -7680518, -59, 7759061],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1811819769, -2101458589, -1918187215, -626713304],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 50L,
+            Trait: "MERCHANT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "grasping",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "loyal",
+                        "generous"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        87530373-f9f0-4b97-9eb5-fa4e00093436: [],
+        a48bc0ca-d225-4d3c-8ddf-b13efadb16a7: [],
+        e1af9598-c950-454c-a884-918df6471f38: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -1435578898, 1863995230, -1356452952, 560974600],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -20,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "you bribed its guards"
+                },
+                {
+                    Amount: 10,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: -10,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            ForceBar: 0,
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            SwayBar: 0,
+            Town: [I; -1727949507, 611010498, -1231963086, -750976685],
+            TradeBar: 0,
+            Treaty: 0b
+        }
+    ],
+    Version: 1
+}

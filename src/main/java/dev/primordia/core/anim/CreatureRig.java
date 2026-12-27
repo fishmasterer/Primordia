@@ -22,8 +22,12 @@ public final class CreatureRig {
     /** Hips sit this fraction of the body radius below the spine, near the belly. */
     static final double HIP_DROP = 0.7;
 
-    /** shoulder = where the leg leaves the spine; draw a link from it to the hip. */
-    public record LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted) {}
+    /** shoulder = where the leg leaves the spine; draw a link from it to the hip. trail = how far the foot streams out behind in a glide, 0 to 1. */
+    public record LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted, double trail) {
+        public LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted) {
+            this(leg, shoulder, hip, knee, foot, planted, 0);
+        }
+    }
 
     public record Pose(List<Vec3> spine, List<LegPose> legs, double bodyHeight) {}
 
@@ -279,12 +283,19 @@ public final class CreatureRig {
      * @param bend        sideways spine curvature from {@link SpineSpring}; positive curves head and tail to +x
      * @param moving      0 = standing still, 1 = walking (blend between idle and walk motion)
      * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
+     * @param soar        what the wings do in a glide, and the lean into its turns
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
                          double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
-                         double descend, double touchdown) {
+                         double descend, double touchdown, Soar soar) {
         public Motion {
             if (life == null) life = Life.NONE;
+        }
+
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                      double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
+                      double descend, double touchdown) {
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, descend, touchdown, Soar.NONE);
         }
 
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
@@ -303,7 +314,7 @@ public final class CreatureRig {
         }
 
         public Motion withLife(Life l) {
-            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown);
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar);
         }
     }
 
@@ -342,7 +353,8 @@ public final class CreatureRig {
         double t = m.timeSeconds();
         return -FLAP_PITCH * beat * Math.cos(flapAngle(t))
                 + 0.04 * hold * Math.sin(2 * Math.PI * 0.35 * t)
-                + FLARE_PITCH * fly * m.descend() * (1 - 0.5 * m.glide()) + TOUCHDOWN_PITCH * touchdownCurve(m.touchdown()) * (winged ? 1 : 0);
+                + 0.2 * fly * m.soar().heave()
+                + FLARE_PITCH * fly * m.descend() * (1 - 0.3 * m.glide()) * (1 - m.soar().tuck()) + TOUCHDOWN_PITCH * touchdownCurve(m.touchdown()) * (winged ? 1 : 0);
     }
 
     /**
@@ -351,8 +363,8 @@ public final class CreatureRig {
      */
     public double flightRoll(Motion m) {
         double fly = flight(m);
-        double bank = MAX_BANK * Math.max(-1, Math.min(1, m.bend() / 0.8));
-        double rock = 0.06 * m.glide() * Math.sin(2 * Math.PI * 0.4 * m.timeSeconds() + 0.7);
+        double bank = MAX_BANK * Math.max(-1, Math.min(1, m.bend() / 0.8)) * (1 - m.glide()) + m.soar().bank();
+        double rock = 0.04 * m.glide() * (1 - m.soar().tuck()) * Math.sin(2 * Math.PI * 0.4 * m.timeSeconds() + 0.7);
         return fly * (bank + rock);
     }
 
@@ -407,7 +419,7 @@ public final class CreatureRig {
         // Flying bodies rise on each downstroke and sink on the upstroke; a glide drifts slowly up and down.
         double fly = flight(m), beat = fly * (1 - m.glide()), hold = fly * m.glide();
         double flap = flapAngle(t);
-        double flapBob = Math.max(0.05, FLAP_BOB * bodyHeight) * (-Math.sin(flap) * beat + 0.3 * Math.sin(2 * Math.PI * 0.35 * t) * hold);
+        double flapBob = Math.max(0.05, FLAP_BOB * bodyHeight) * (-Math.sin(flap) * beat + (0.3 * Math.sin(2 * Math.PI * 0.35 * t) + 1.2 * m.soar().heave()) * hold);
         double bob = (walkBob + breathe) * (1 - m.airborne()) + floatBob + flapBob;
         // Legless bodies slither, and every body undulates while swimming, harder when it swims forward.
         double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving()));
@@ -461,6 +473,9 @@ public final class CreatureRig {
                         ? new Vec3(hip[i].x() + leg.side() * 0.05 * leg.reach(), hip[i].y() - 0.35 * leg.reach() + rock, hip[i].z() + 0.3 * leg.reach())
                         : new Vec3(hip[i].x() + leg.side() * 0.05 * leg.reach(), hip[i].y() - 0.3 * leg.reach() + rock, hip[i].z() - 0.75 * leg.reach());
                 Vec3 reaching = new Vec3(fx, hip[i].y() - 0.95 * leg.reach(), hip[i].z() + 0.25 * leg.reach());
+                // In a glide all of them stream out behind, close under the body.
+                Vec3 trailing = new Vec3(hip[i].x() - leg.side() * 0.04 * leg.reach(), hip[i].y() - (front ? 0.1 : 0.06) * leg.reach(), hip[i].z() - (front ? 0.7 : 0.97) * leg.reach());
+                tucked = tucked.add(trailing.sub(tucked).scale(m.glide()));
                 Vec3 inAir = tucked.add(reaching.sub(tucked).scale(m.descend()));
                 hanging = hanging.add(inAir.sub(hanging).scale(fly));
             }
@@ -533,7 +548,7 @@ public final class CreatureRig {
             Vec3 lifted = target[i].add(new Vec3(0, hop, 0));
             Vec3 knee = LegIK.solveKnee(h, lifted, bone, bone, poleFor(leg));
             Vec3 foot = LegIK.reachedFoot(h, lifted, bone, bone);
-            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01));
+            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01, fly * m.glide() * (1 - m.descend())));
         }
         return new Pose(spine, legs, bodyHeight + terrain.lift() + rise);
     }

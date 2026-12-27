@@ -1,0 +1,188 @@
+{
+    DataVersion: 5,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "test-mock-player",
+                    By: [I; -1984588212, 1885949756, -1789540137, -759630586],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Created: 0L,
+                    Id: [I; 657638116, 1808089620, -1118851493, -58233114],
+                    Locked: 0b,
+                    Name: "Hauler",
+                    Updated: 0L
+                }
+            ],
+            Player: [I; -1984588212, 1885949756, -1789540137, -759630586]
+        }
+    ],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 113268497, -1785180873, -2106818133, -1250903716],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [
+                {
+                    Cargo: [
+                        "3 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -802163893, -915256608, -1581465532, 2103328239],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697434, -20, 7758730]
+                },
+                {
+                    Cargo: [],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -1686656125, 1790529204, -1532869462, -844958296],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697434, -20, 7758730]
+                },
+                {
+                    Cargo: [
+                        "40 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; 1252978980, -1853272887, -1884504675, 1442452462],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697434, -20, 7758730]
+                }
+            ],
+            Shelf: [],
+            Town: [I; -1591009929, -1955446567, -2089729403, -2078591095],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 861136798, 595087334, -1489831773, -1967937275],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -1436684819, 180241387, -1260401929, 370510355],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 1035090406, -1462350445, -1175123914, 316658671],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Design: [I; 657638116, 1808089620, -1118851493, -58233114],
+                    Harvests: 0b,
+                    Id: [I; -931560761, 1376797718, -1095557014, -1226302113],
+                    Name: "Hauler",
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697518, -20, 7758873]
+                    }
+                }
+            ],
+            Lost: [
+                {
+                    Cargo: [
+                        "40 Wheat"
+                    ],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Day: 0L,
+                    Design: [I; 657638116, 1808089620, -1118851493, -58233114],
+                    Dim: "minecraft:overworld",
+                    How: "Hauler was killed",
+                    Id: [I; -931560761, 1376797718, -1095557014, -1226302113],
+                    Plate: {
+                        Built: 0L,
+                        Far: 0.0d,
+                        Fights: 0,
+                        Loads: 0,
+                        Rebuilt: 0
+                    },
+                    Pos: [I; -7697518, -20, 7758873]
+                }
+            ],
+            Shelf: [],
+            Town: [I; 369783783, 258753853, -2062306082, -464992354],
+            Wrecks: [
+                {
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Dim: "minecraft:overworld",
+                    Home: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697518, -20, 7758879]
+                    },
+                    Id: [I; -2131500956, -1686747981, -1459852499, -2126182516],
+                    Items: [
+                        {
+                            count: 40,
+                            id: "minecraft:wheat"
+                        },
+                        {
+                            count: 10,
+                            id: "minecraft:oak_planks"
+                        },
+                        {
+                            count: 4,
+                            id: "minecraft:stick"
+                        },
+                        {
+                            count: 1,
+                            id: "minecraft:chest"
+                        }
+                    ],
+                    Pos: [I; -7697518, -20, 7758873],
+                    Since: 10180L,
+                    Until: 178180L,
+                    Vehicle: [I; -931560761, 1376797718, -1095557014, -1226302113],
+                    Y: -20.0d,
+                    Yaw: 180.0f
+                }
+            ]
+        }
+    ]
+}

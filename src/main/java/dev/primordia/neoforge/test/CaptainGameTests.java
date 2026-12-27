@@ -35,6 +35,13 @@ import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.Fainting;
 import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.neoforge.civ.rival.Caravans;
+import dev.primordia.neoforge.civ.rival.Markets;
+import dev.primordia.neoforge.civ.rival.PlayerCaravans;
+import dev.primordia.neoforge.civ.war.Roamers;
+import dev.primordia.neoforge.money.Money;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -221,6 +228,57 @@ public final class CaptainGameTests {
         int now = Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).mapToInt(q -> q.roster().size()).sum();
         helper.assertTrue(now <= before && now >= before - Math.ceil(before * UnseenFight.LOSERS_FALL), "None but those who fell are dead: " + now + " of " + before);
         at.done(weak.id(), strong.id());
+    }
+
+    /** A hero leads a caravan of their player's: it trades and pays, comes in when it is called with all it has, or is taken with its hero beaten. */
+    @GameTest(template = "floor", batch = "captain_caravan", timeoutTicks = 200)
+    public static void aHeroLeadsACaravan(GameTestHelper helper) {
+        Place at = place(helper, "Caravanton", 0);
+        var server = at.server();
+        RivalCity city = at.foes(24), other = at.foes(24);
+        RivalCityData.get(server).put(other.at(other.x() + 300, other.y(), other.z()));
+        var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), at.p.getX(), at.p.getY(), at.p.getZ());
+        String small = "caravan:buy:small:" + at.id();
+        Money.forget(server, at.p.getUUID(), at.town.id());
+        PlayerCaravans.forTestsPress(at.p, city, at.town, keeper, small);
+        helper.assertTrue(at.now().duty().equals(Duty.NONE) && !at.hero.isRemoved(), "Without money nobody goes");
+        int price = dev.primordia.core.civ.CivTuning.money(CaravanRules.price(false));
+        Money.earn(at.p, 2 * price, "test");
+        PlayerCaravans.forTestsPress(at.p, city, at.town, keeper, "caravan:buy:small:nonsense");
+        PlayerCaravans.forTestsPress(at.p, city, at.town, keeper, small);
+        PlayerCaravans.forTestsPress(at.p, city, at.town, keeper, small);
+        UUID id = at.now().duty().of();
+        helper.assertTrue(at.now().duty().kind() == Duty.Kind.CARAVAN && at.hero.isRemoved() && Money.balance(at.p) == price, "One is out, once, with the hero: " + Money.balance(at.p));
+        Roamer r = Roamers.get(server, id).orElseThrow();
+        helper.assertTrue(r.roster().size() == CaravanRules.guards(city.level(), false) && Caravans.trade(server, id).money() == CaravanRules.price(false), "With its guards and what was paid");
+        helper.assertTrue(Heroes.forTestsAgain(server).equals(Heroes.book(server)), "The duty is kept by a save");
+        var registries = helper.getLevel().registryAccess();
+        var saved = Markets.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), registries);
+        helper.assertTrue(saved.getCompound("Caravans").getCompound(id.toString()).hasUUID("Owner") && Markets.Data.FACTORY.deserializer().apply(saved, registries).save(new net.minecraft.nbt.CompoundTag(), registries).equals(saved), "And whose it is");
+
+        Caravans.dawn(server, Roamers.all(server));
+        double wages = PlayerCaravans.forTestsWages(r);
+        helper.assertTrue(wages > 0 && Math.abs(Caravans.trade(server, id).money() - (2_900 - wages)) < 1e-6 && Money.balance(at.p) == price + dev.primordia.core.civ.CivTuning.money(100), "A tenth of what is over, and wages: " + Caravans.trade(server, id));
+        helper.assertTrue(Math.abs(Caravans.trade(server, id).owner().orElseThrow().own() - 2_900) < 1e-6 && Markets.profit(server, at.p.getUUID()) == 0, "That was the player's own money, and no trade profit");
+        Roamers.forTestsTick(server);
+        helper.assertTrue(PlayerCaravans.out(server, id), "It trades: " + PlayerCaravans.report(server, id).getString());
+
+        int had = Money.balance(at.p);
+        helper.assertTrue(Duties.give(at.p, at.id(), "call_in") && PlayerCaravans.ending(server, id), "It is called in");
+        for (int i = 0; i < 200 && PlayerCaravans.out(server, id); i++) Roamers.forTestsTick(server);
+        helper.assertTrue(!PlayerCaravans.out(server, id) && Money.balance(at.p) > had + 1_000 && at.now().duty().equals(Duty.NONE), "It came in with what it had: " + (Money.balance(at.p) - had));
+        helper.assertTrue(CreatureStorage.get(server).stored(at.p.getUUID(), at.id()).isPresent(), "Too far off, the hero waits in Storage");
+
+        // Taken on the road, all is lost and the hero is beaten.
+        var again = CreatureStorage.release(at.p, at.id(), helper.getLevel(), at.p.blockPosition().below());
+        helper.assertTrue(again != null, "The hero is out again");
+        UUID next = PlayerCaravans.buy(at.p, city, at.town, at.id(), false).orElseThrow();
+        had = Money.balance(at.p);
+        Caravans.carriedOff(server, Roamers.get(server, next).orElseThrow());
+        helper.assertTrue(at.now().duty().equals(Duty.NONE) && Money.balance(at.p) == had && Caravans.trade(server, next).owner().isEmpty(), "Nothing comes back");
+        Roamers.forTestsForget(server, java.util.Set.of(city.id(), other.id()));
+        Money.forget(server, at.p.getUUID(), at.town.id());
+        at.done(city.id(), other.id());
     }
 
     /** A hero governs the town they live in or a city it holds: that place alone has something of it, and loses it with them. */

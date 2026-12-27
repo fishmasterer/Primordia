@@ -14,7 +14,7 @@ A town sends its garrison to raid a village or free city, for captives and loot.
 | Its guards knocked out | up to a quarter | half | half |
 | Its stockpile | nothing | a tenth | a fifth |
 | Its market keeper's purse | nothing | a quarter | half |
-| Captives | none | half of those knocked out who live, as far as the Jail has room | the same |
+| Captives | none | those knocked out who live, as far as the Jail has room | the same |
 
 - Those of its guards who fall die by the chance of their tier, as in any fight nobody sees (`docs/knock-outs.md`). It hires nobody that day or the next. A Hermit city's stores can't be found.
 - **Yours** learn from it, and some are hurt or lost, as in a raid on the town nobody was home for (`docs/squads.md`).

@@ -1,0 +1,263 @@
+{
+    DataVersion: 2,
+    Leaned: [],
+    Players: {
+        05c67926-b57e-48f6-bf22-dd872a9522c9: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:lumen"
+                ]
+            },
+            Sums: {}
+        },
+        0f5409ab-7d74-43ca-9e09-231437af524d: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        1007006c-1412-4512-884d-5c73cff0c415: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        2682581c-e884-4ad3-a63e-375a8b5cc23d: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        2a6451ef-a349-46ed-ba34-fc06016c5064: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        76281d1e-252e-4b95-a8fe-ff7e21cebca1: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        7a9f2aa2-ec40-4c4b-b92d-9e007670edb0: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-push8592/0"
+                ]
+            },
+            Sums: {}
+        },
+        88685d87-745b-4dee-b3f4-0df10b1a24c4: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_12"
+                ]
+            },
+            Sums: {
+                job_done: 1
+            }
+        },
+        989f8b2d-1f2a-48c9-b8bb-472a3b00e51d: {
+            Paid: {},
+            Paths: [
+                "PEACEFUL",
+                "PEACEFUL",
+                "PEACEFUL",
+                "PEACEFUL"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_12"
+                ]
+            },
+            Sums: {
+                job_done: 1
+            }
+        },
+        c629f544-01b2-4429-a497-52a1f0caa6ba: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "NONE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {
+                first_chart: [
+                    "2"
+                ],
+                star_charted: [
+                    "2"
+                ]
+            },
+            Sums: {}
+        },
+        ca1e1e5b-7585-4b53-b587-05387f3ded98: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-species-tools6027/0"
+                ]
+            },
+            Sums: {}
+        },
+        d8d6a51c-fced-4a42-ab77-aa8926339291: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-rough/0"
+                ]
+            },
+            Sums: {}
+        },
+        dbca7019-9588-4296-8f3a-1aad350f81f5: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        dfc7f4d9-73db-4625-a68a-56aba99cc900: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        e97dbe33-eb01-4541-838b-dcd705f5854f: {
+            Paid: {
+                alliance: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "primordia:vashti"
+                ],
+                empire_met: [
+                    "primordia:vashti"
+                ]
+            },
+            Sums: {}
+        },
+        ed9817dd-ff72-4f38-bda9-3b32125a0b5a: {
+            Paid: {
+                colony_founded: 1,
+                corsair_beaten: 1
+            },
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                colony_founded: [
+                    "primordia:the_end"
+                ],
+                planet_landed: [
+                    "primordia:the_end"
+                ]
+            },
+            Sums: {
+                corsair_beaten: 1
+            }
+        },
+        fed5f491-6f56-4779-8435-2c5d72389aee: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        }
+    }
+}

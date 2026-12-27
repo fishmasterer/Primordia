@@ -11,10 +11,10 @@ import java.util.UUID;
  * @param dim    the dimension it is in, which it never leaves by itself
  * @param food   what it carries to eat
  * @param hungry dawns in a row it had too little
- * @param spirit what recent fights did to its morale, above 0 for wins and below for losses; it wears off
+ * @param spirit what recent events did to its morale: fights, and dawns without pay or food; it wears off
  * @param captives beaten foes it takes along, who are none of its troops
  */
-public record Party(UUID id, UUID town, Leader leader, Roster roster, State state, String dim, double x, double z, int food, int hungry, int spirit, Captives captives) {
+public record Party(UUID id, UUID town, Leader leader, Roster roster, State state, String dim, double x, double z, int food, int hungry, double spirit, Captives captives) {
     /** A player, or a befriended creature that commands in its own right. */
     public record Leader(Kind kind, UUID id) {
         public enum Kind { PLAYER, COMPANION }
@@ -60,7 +60,7 @@ public record Party(UUID id, UUID town, Leader leader, Roster roster, State stat
         return new Party(id, town, leader, roster, state, dim, x, z, points, days, spirit, captives);
     }
 
-    public Party withSpirit(int n) {
+    public Party withSpirit(double n) {
         return new Party(id, town, leader, roster, state, dim, x, z, food, hungry, n, captives);
     }
 

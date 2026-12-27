@@ -457,6 +457,8 @@ def make(r):
         for k in DECKS: side(f"{k}_top_{n}", {"up": "#all"}, {"all": of(k, n)})
         if n != "plain": side("ship_deck_odd_" + n, {"up": "#all"}, {"all": of("ship_deck_odd", n)})
         lit = whole({"down": "#all"}); lit[0]["shade"] = False
+        lit[0]["neoforge_data"] = {"block_light": 13, "sky_light": 13}
+        if n == "plain": continue  # make_ship_trim.py hangs a framed one
         r.write("models/block", "ship_lamp_" + n, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"all": of("ship_lamp", n), "particle": of("ship_lamp", n)}, "elements": lit})
     for k in DECKS + ("ship_lamp",):
         parts, top = [], "ship_deck" if k == "ship_lamp" else k

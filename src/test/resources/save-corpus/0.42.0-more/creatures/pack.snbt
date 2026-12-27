@@ -1,0 +1,186 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Biath"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 39.6f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.05176885785336632d,
+        -0.0784000015258789d,
+        0.043805563425943606d
+    ],
+    NeoForgeData: {},
+    OnGround: 1b,
+    Owner: [I; -91838872, 642337590, -1858310384, 1362324543],
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697458.059544903d,
+        -60.0d,
+        7758713.121727021d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:melon_slice",
+            times: [L; 0L, -4611686018427387904L, 240L, 0L, 25196L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "fa86a668-2649-4b36-913c-6f1051336c3f",
+            format: 1,
+            id: "4f54b1c3-6f58-434d-b7ee-471949fbb78e",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    seg: 0.8d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        kept_at: -2115861112049672251L,
+        moult_day: 0L,
+        nest: {
+            pin: "hauler",
+            role: "hauler"
+        },
+        order: "nest",
+        work: {
+            carried: [
+                {
+                    count: 1,
+                    id: "minecraft:apple"
+                }
+            ],
+            job: "hauler",
+            post: [I; -7697458, -59, 7758709]
+        }
+    },
+    PrimordiaGivenName: "Biath",
+    Rotation: [
+        49.41725f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -257282433, 2141012776, -1776589569, 1346600404],
+    attributes: [
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        }
+    ],
+    id: "primordia:creature"
+}

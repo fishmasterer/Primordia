@@ -1,0 +1,113 @@
+{
+    DataVersion: 7,
+    Atlas: {},
+    Charters: {
+        c645f440-3dd1-4d3e-b12b-21fb2bf7d5a1: [
+            "fcba4f9f-ea12-48b3-af11-255db8c0f1ac",
+            "260d28ac-3865-41b2-bf37-c35380d284bf",
+            "b9971940-d3fb-45cf-8e4f-26424de053f3"
+        ]
+    },
+    ChartersTaken: {},
+    Cities: [],
+    MetTowns: {
+        04f8cf75-e0ca-4360-b742-2fb9400d63fe: [
+            "3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6",
+            "8355dc26-1927-422d-9a21-816879accbfa"
+        ],
+        2c08d424-b18b-4db3-ba9a-e39c09f5ed01: [
+            "3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6",
+            "8355dc26-1927-422d-9a21-816879accbfa",
+            "04f8cf75-e0ca-4360-b742-2fb9400d63fe"
+        ],
+        3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6: [
+            "8355dc26-1927-422d-9a21-816879accbfa",
+            "04f8cf75-e0ca-4360-b742-2fb9400d63fe"
+        ],
+        8355dc26-1927-422d-9a21-816879accbfa: [
+            "3b28e1b1-109c-4986-a6b3-eed0b7e0c8a6",
+            "04f8cf75-e0ca-4360-b742-2fb9400d63fe"
+        ],
+        9dc273af-7205-41f4-8dd8-176e86c5e280: [],
+        b74dad94-b27e-4d26-9b6d-46e75d15ad00: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -54898785, -367900493, -1357830819, -1195314772],
+            CutSince: -1L,
+            Events: [],
+            ForceBar: 0,
+            Held: {
+                Kind: "KINDRED",
+                OwnWin: 1b,
+                Seat: 1b,
+                Since: 0L
+            },
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 100,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            SwayBar: 0,
+            Town: [I; -968494016, 1037126974, -1322573317, 737662369],
+            TradeBar: 0,
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; 638396588, 946160050, -1086864557, -2133687105],
+            CutSince: -1L,
+            Events: [],
+            ForceBar: 0,
+            Held: {
+                Kind: "KINDRED",
+                OwnWin: 1b,
+                Seat: 1b,
+                Since: 0L
+            },
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 100,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            SwayBar: 0,
+            Town: [I; -968494016, 1037126974, -1322573317, 737662369],
+            TradeBar: 0,
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; -1181279936, -738507313, -1907415486, 1306547187],
+            CutSince: -1L,
+            Events: [],
+            ForceBar: 0,
+            Held: {
+                Kind: "KINDRED",
+                OwnWin: 1b,
+                Seat: 1b,
+                Since: 0L
+            },
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 100,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            SwayBar: 0,
+            Town: [I; -968494016, 1037126974, -1322573317, 737662369],
+            TradeBar: 0,
+            Treaty: 0b
+        }
+    ],
+    Version: 1
+}
