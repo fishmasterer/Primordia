@@ -101,6 +101,34 @@ public final class DwellGameTests {
         });
     }
 
+    /** A tamed wader walks like any land creature again: it paths over water, not along the bottom, and steps no higher than others. */
+    @GameTest(template = "floor")
+    public static void aTamedWaderPathsOverWater(GameTestHelper helper) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        double step = c.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+        c.setDwelling(Dwelling.WATER);
+        helper.assertTrue(c.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) == 1.0, "A swimmer steps up a block ashore");
+        c.setDwelling(Dwelling.LAND);
+        helper.assertTrue(c.getNavigation().canFloat(), "Back on land its navigation floats");
+        helper.assertTrue(c.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) == step, "And it steps as before");
+        helper.succeed();
+    }
+
+    /** One that is in water away from its home leaves the swimming to others, so the goal that takes it home can run. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void aSwimmerFarFromHomeGoesHome(GameTestHelper helper) {
+        WildSpawnGameTests.pool(helper);
+        CreatureEntity c = WildSpawnGameTests.schoolIn(helper, 1, 9797).get(0);
+        c.setTame(true, false);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.isInWater(), "In the water");
+            c.clearRestriction();
+            helper.assertTrue(dev.primordia.neoforge.wild.spawn.WaterLifeGoal.applies(c), "At home it swims about");
+            c.restrictTo(c.blockPosition().offset(40, 0, 0), 8);
+            helper.assertFalse(dev.primordia.neoforge.wild.spawn.WaterLifeGoal.applies(c), "Far from home it doesn't");
+        });
+    }
+
     /** Goals keep the navigation they were made with. Once a creature lives in the water, that one steers by the new one, or it would neither flee nor follow. */
     @GameTest(template = "floor", timeoutTicks = 200)
     public static void anOldNavigationStillMovesASwimmer(GameTestHelper helper) {

@@ -28,8 +28,8 @@ public final class WaterLifeGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
-    static boolean applies(CreatureEntity c) {
-        return c.isAlive() && c.livesInWater() && (c.isAquatic() || c.isInWater()) && !c.isOrderedToSit() && c.getTarget() == null && !c.isDowned() && !c.isPassenger() && !c.isLeashed()
+    public static boolean applies(CreatureEntity c) {
+        return c.isAlive() && c.livesInWater() && (c.isAquatic() || c.isInWater() && c.isWithinRestriction()) && !c.isOrderedToSit() && c.getTarget() == null && !c.isDowned() && !c.isPassenger() && !c.isLeashed()
                 && !c.isNoAi() && !c.impress().active();
     }
 

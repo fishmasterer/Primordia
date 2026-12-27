@@ -664,14 +664,21 @@ public class CreatureEntity extends TamableAnimal {
     /** The navigation that moves this creature, whatever it rides (compare {@code getNavigation}). */
     net.minecraft.world.entity.ai.navigation.PathNavigation ownNavigation() { return navigation; }
 
+    /** How high a swimmer steps on land. */
+    private static final double SWIMMER_STEP = 1.0;
+
     private void applyMoveMode() {
         boolean amph = isAmphibious();
         if (amph && !(navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation)) {
             navigation = new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level());
             moveControl = new net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl(this, 85, 10, 0.1f, 0.5f, false);
             setPathfindingMalus(PathType.WATER, 0.0f);
+            // A swimmer's move control never jumps, so ashore it steps up a block, as a frog does.
+            if (getAttributeBaseValue(Attributes.STEP_HEIGHT) < SWIMMER_STEP) setBase(Attributes.STEP_HEIGHT, SWIMMER_STEP);
         } else if (!amph && navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation) {
             navigation = createNavigation(level());
+            navigation.setCanFloat(true); // FloatGoal told only the navigation it was made with
+            if (getAttributeBaseValue(Attributes.STEP_HEIGHT) == SWIMMER_STEP) setBase(Attributes.STEP_HEIGHT, Attributes.STEP_HEIGHT.value().getDefaultValue());
             moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this);
             setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         }

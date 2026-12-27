@@ -92,7 +92,7 @@ public final class SpawnProbe {
         topY = Math.min(topY, level.getMaxBuildHeight() - 2);
         List<SpawnPoint> out = new ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int land = 0, caves = 0;
+        int land = 0, caves = level.dimensionType().hasCeiling() ? 2 : 0; // under a roof nothing counts as a cave
         boolean surface = false;
         int waterTop = Integer.MIN_VALUE; // top of the water body being scanned, if any
         for (int y = topY; y >= bottomY - 1; y--) {
@@ -121,11 +121,12 @@ public final class SpawnProbe {
             if (!level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) continue;
             BlockPos at = pos.immutable();
             boolean perch = isPerch(level, at, ground);
-            if (!ground.is(BlockTags.LEAVES) && land < 2) {
+            boolean open = land < 2; // floors below these are only looked at for caves
+            if (open && !ground.is(BlockTags.LEAVES)) {
                 out.add(point(level, Niche.Context.LAND, at, 0, perch));
                 land++;
             }
-            if (perch) out.add(point(level, Niche.Context.AIR, at, 0, true));
+            if (open && perch) out.add(point(level, Niche.Context.AIR, at, 0, true));
             if (caves < 2 && inCave(level, at)) {
                 out.add(point(level, Niche.Context.CAVE, at, 0, perch));
                 caves++;
@@ -163,10 +164,10 @@ public final class SpawnProbe {
                 id -> fluids.computeIfAbsent(id, k -> scanFluid(level, pos, k)));
     }
 
-    /** Whether water has only the sky over it: a sea or a lake, not a flooded cave. Light under water doesn't tell. */
+    /** Whether water has only the sky over it: a sea or a lake, not a flooded cave. Ice over it changes nothing. Light under water doesn't tell. */
     static boolean openWater(ServerLevel level, BlockPos pos) {
         BlockPos.MutableBlockPos p = pos.mutable();
-        while (level.getFluidState(p).is(FluidTags.WATER)) p.move(Direction.UP);
+        while (level.getFluidState(p).is(FluidTags.WATER) || level.getBlockState(p).is(BlockTags.ICE)) p.move(Direction.UP);
         return level.canSeeSky(p);
     }
 
