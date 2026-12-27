@@ -1,0 +1,172 @@
+package dev.primordia.core.civ.rival;
+
+import dev.primordia.core.civ.IncomeTuning;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What a city has of each good, and the price that makes ({@code docs/city-prices.md}). A city uses some of every good each
+ * day and makes some of what its land gives; passing traders bring a little of the rest. The price is the usual one times
+ * what it needs over what it has. All in crates. Pure: the world side is {@code neoforge/civ/rival/CityMarket}, and the
+ * Market screen works out the same sums from the same {@link Good}.
+ */
+public final class CityGoods {
+    private CityGoods() {}
+
+    /** What a crate of each good is usually worth, out of 100. */
+    private static final Map<String, Integer> WORTH = Map.ofEntries(Map.entry("minecraft:oak_log", 100), Map.entry("minecraft:spruce_log", 100),
+            Map.entry("minecraft:sand", 70), Map.entry("minecraft:cobblestone", 60), Map.entry("minecraft:wheat", 90), Map.entry("minecraft:iron_ingot", 200),
+            Map.entry("minecraft:copper_ingot", 140), Map.entry("minecraft:leather", 150), Map.entry("minecraft:white_wool", 110), Map.entry("minecraft:glass", 110),
+            Map.entry("minecraft:clay_ball", 80), Map.entry("minecraft:cod", 100), Map.entry("minecraft:sugar_cane", 80), Map.entry("minecraft:pumpkin", 90),
+            Map.entry("minecraft:honeycomb", 160), Map.entry("minecraft:redstone", 140), Map.entry("minecraft:coal", 120), Map.entry("minecraft:string", 90));
+    /** What a crate of anything a market doesn't deal in is worth. */
+    private static final int ODD = 50;
+
+    /** The usual price of a crate, before the money scale. */
+    public static double worth(String item) {
+        return IncomeTuning.now().crate() * WORTH.getOrDefault(item, ODD) / 100;
+    }
+
+    /** Crates of each good a city of so many people likes to hold: with this many the price is the usual one. */
+    public static double need(int citizens) {
+        MarketTuning t = MarketTuning.now();
+        return t.keep() + Math.max(0, citizens) / t.citizens();
+    }
+
+    /** Crates of a good it uses a day while it holds what it needs. It uses less of what is scarce and more of what is plentiful. */
+    public static double uses(int citizens) {
+        return need(citizens) / MarketTuning.now().days();
+    }
+
+    /** What reaches a city of a good, as a share of what it uses. {@code land} is what its land gives. */
+    public static double share(RivalCity c, String item, Collection<String> land) {
+        MarketTuning t = MarketTuning.now();
+        return item.equals(c.speciality()) ? t.speciality() : c.wants().contains(item) ? t.want() : land.contains(item) ? t.land() : t.other();
+    }
+
+    /** Crates of a good that reach it a day: made there, or brought by passing traders. */
+    public static double makes(RivalCity c, String item, Collection<String> land) {
+        return share(c, item, land) * uses(c.citizens());
+    }
+
+    /** Crates of a good it settles at when nobody trades there. */
+    public static double rest(RivalCity c, String item, Collection<String> land) {
+        return share(c, item, land) * need(c.citizens());
+    }
+
+    /** What it has after some days of making and using. Nothing gets into a {@code shut} city, so it only uses. */
+    public static double after(double stock, double rest, long days, boolean shut) {
+        if (days <= 0) return stock;
+        double to = shut ? 0 : rest;
+        return to + (stock - to) * Math.pow(1 - 1 / MarketTuning.now().days(), Math.min(days, 1000));
+    }
+
+    /** How much more of a good a city needs for what it is going through. */
+    public static double urge(CityPrices.Kind kind, Set<CityPrices.Event> events) {
+        MarketTuning t = MarketTuning.now();
+        if (events.contains(CityPrices.Event.SIEGE)) return t.dire();
+        return switch (kind) {
+            case FOOD -> events.contains(CityPrices.Event.STARVING) ? t.dire() : events.contains(CityPrices.Event.HUNGRY) || events.contains(CityPrices.Event.RAIDED)
+                    || events.contains(CityPrices.Event.FESTIVAL) ? t.trouble() : 1;
+            case MATERIALS -> events.contains(CityPrices.Event.WAR) ? t.trouble() : 1;
+            case OTHER -> 1;
+        };
+    }
+
+    /** The price as a share of the usual one. */
+    public static double ratio(double need, double stock) {
+        MarketTuning t = MarketTuning.now();
+        return Math.max(t.least(), Math.min(t.most(), stock <= 0 ? t.most() : need / stock));
+    }
+
+    /** The keeper's word for a price, which is also what a crate adds to the Trade bar. */
+    public static PriceBand band(double ratio) {
+        return ratio < 0.5 ? PriceBand.GLUT : ratio < 0.85 ? PriceBand.PLENTY : ratio < 1.25 ? PriceBand.FAIR : ratio < 2.2 ? PriceBand.SHORT : PriceBand.SCARCE;
+    }
+
+    /** The stock that gives a price in a band, for worlds from before cities had stock. */
+    public static double stockAt(PriceBand band, double need) {
+        return need / switch (band) {
+            case GLUT -> 0.4;
+            case PLENTY -> 0.7;
+            case FAIR -> 1;
+            case SHORT -> 1.6;
+            case SCARCE -> 2.5;
+        };
+    }
+
+    /** What a market keeper has to spend each day, before the money scale. */
+    public static double purse(int level) {
+        return MarketTuning.now().purse() * Math.max(1, level);
+    }
+
+    /**
+     * Crates a caravan takes of a good: as many as it carries while each still pays more where it goes than where it is from, and never the last.
+     *
+     * @param worth what a crate is usually worth
+     * @param gain  where to put what the load makes, or null
+     */
+    public static int load(double worth, double fromNeed, double fromStock, double toNeed, double toStock, double[] gain) {
+        int n = 0;
+        double sum = 0;
+        while (n < MarketTuning.now().caravan() && fromStock - n >= 2) {
+            double by = worth * (ratio(toNeed, toStock + n + 0.5) - ratio(fromNeed, fromStock - n - 0.5));
+            if (by <= 0) break;
+            sum += by;
+            n++;
+        }
+        if (gain != null) gain[0] = sum;
+        return n;
+    }
+
+    /**
+     * One good at a market, with all that its price takes. A crate changes hands at the price halfway between what it was before and
+     * is after, so a crate bought and sold straight back never makes money.
+     *
+     * @param stock  crates the city has
+     * @param need   crates it needs, with what it is going through
+     * @param usual  the usual price of a crate, in money
+     * @param markUp what the keeper adds when it sells, as a share
+     */
+    public record Good(String item, double stock, double need, int usual, double markUp) {
+        /** Whole crates it can sell. */
+        public int whole() {
+            return (int) Math.floor(stock + 1e-6);
+        }
+
+        /** What it pays for the next crate, after {@code sold} were sold to it (or bought, below 0). */
+        public int pays(int sold) {
+            return (int) Math.max(1, Math.floor(usual * ratio(need, stock + sold + 0.5) + 1e-9));
+        }
+
+        /** What its keeper asks for the next crate, after {@code bought} were bought. */
+        public int asks(int bought) {
+            return (int) Math.max(1, Math.ceil(usual * ratio(need, stock - bought - 0.5) * (1 + markUp) - 1e-9));
+        }
+
+        /** What it pays for so many crates, one after the other. */
+        public int paysFor(int n) {
+            long sum = 0;
+            for (int i = 0; i < n; i++) sum += pays(i);
+            return (int) Math.min(Integer.MAX_VALUE, sum);
+        }
+
+        /** What its keeper asks for so many. */
+        public int asksFor(int n) {
+            long sum = 0;
+            for (int i = 0; i < n; i++) sum += asks(i);
+            return (int) Math.min(Integer.MAX_VALUE, sum);
+        }
+
+        /** The price as a share of the usual one, once its stock has moved by {@code crates}. */
+        public double ratioAt(int crates) {
+            return ratio(need, stock + crates);
+        }
+
+        public PriceBand band() {
+            return CityGoods.band(ratioAt(0));
+        }
+    }
+}

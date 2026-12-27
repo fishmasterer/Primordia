@@ -1,0 +1,206 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.CityGoods;
+import dev.primordia.core.civ.rival.PriceBand;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.CityMarket;
+import dev.primordia.neoforge.civ.rival.MarketDesk;
+import dev.primordia.neoforge.civ.rival.Markets;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.civ.rival.TradeRoutes;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.MarketPayload;
+import dev.primordia.neoforge.network.MarketTradePayload;
+import dev.primordia.neoforge.stage.Stages;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** The Market in the world: a trade of several goods, the keeper's purse, prices seen, and caravans that carry real stock. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class MarketGameTests {
+    private MarketGameTests() {}
+
+    private static final String WHEAT = "minecraft:wheat", CLAY = "minecraft:clay_ball", LEATHER = "minecraft:leather";
+
+    /** A city with a known board, a Builder, at the test's own place or a way off. */
+    private static RivalCity city(MinecraftServer server, UUID id, BlockPos at) {
+        RivalCityData data = RivalCityData.get(server);
+        data.put(TownGameTests.withTrait(data.get(id).orElseThrow(), RivalTrait.BUILDER).withWants(List.of(WHEAT, "minecraft:sand", LEATHER), CLAY, 0).at(at.getX(), at.getY(), at.getZ()));
+        Markets.forTestsForget(server, id);
+        return data.get(id).orElseThrow();
+    }
+
+    @GameTest(template = "floor", batch = "town_market", timeoutTicks = 200)
+    public static void aMarketTradesManyGoodsAtOnce(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        List<UUID> ring = RivalCities.ensureRing(server, town);
+        RivalCity city = city(server, ring.get(0), at);
+        p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        var keeper = new ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(keeper);
+        keeper.getPersistentData().putUUID(RivalCityWorld.TAG_CITY, city.id());
+        keeper.getPersistentData().putString(RivalCityWorld.TAG_ROLE, "keeper");
+        Money.earn(p, 1_000, "test");
+        p.getInventory().add(new ItemStack(Items.WHEAT, 64));
+        Markets.forTestsStock(server, city, CLAY, 9);
+
+        // Two crates of wheat for three of clay: the money, the goods and both stocks move together.
+        double wheat = Markets.stock(server, city, WHEAT), clay = Markets.stock(server, city, CLAY);
+        int purse = Money.balance(p), keeps = Markets.purse(server, city);
+        MarketTradePayload offer = MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(WHEAT, -2, CLAY, 3));
+        MarketDesk.trade(p, offer);
+        helper.assertTrue(Money.balance(p) == purse + offer.gets() - offer.costs() && Markets.purse(server, city) == keeps - offer.gets() + offer.costs(), "The money changes hands: " + offer);
+        helper.assertTrue(p.getInventory().countItem(Items.WHEAT) == 32 && p.getInventory().countItem(Items.CLAY_BALL) == 48, "And the goods");
+        helper.assertTrue(Math.abs(Markets.stock(server, city, WHEAT) - wheat - 2) < 1e-6 && Math.abs(Markets.stock(server, city, CLAY) - clay + 3) < 1e-6, "And the city's stock");
+
+        // The same offer again is at prices that are gone, so nothing happens.
+        purse = Money.balance(p);
+        MarketDesk.trade(p, offer);
+        helper.assertTrue(Money.balance(p) == purse && p.getInventory().countItem(Items.WHEAT) == 32, "Old prices buy nothing");
+        // Nor can more be sold than is there, or numbers too large to be true.
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(WHEAT, -200_000_000), 0, 0));
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(WHEAT, Integer.MIN_VALUE), 0, 0));
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(CLAY, Integer.MAX_VALUE), 0, 0));
+        helper.assertTrue(Money.balance(p) == purse && p.getInventory().countItem(Items.WHEAT) == 32, "A trade that can't be is refused");
+
+        // A keeper with nothing left to spend buys nothing, and has a full purse the next day.
+        Markets.forTestsPurse(server, city, 10);
+        MarketDesk.trade(p, MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(WHEAT, -1)));
+        helper.assertTrue(Money.balance(p) == purse && Markets.purse(server, city) == 10, "An empty purse buys nothing");
+        Markets.forTestsAge(server, city, 1);
+        helper.assertTrue(Markets.purse(server, city) == Markets.full(city), "Full again in the morning");
+
+        // With a route open, a crate sold counts as a delivery. One bought there wins no Trade when it comes back.
+        Money.earnFund(server, town.id(), 5_000, "debug");
+        helper.assertTrue(TradeRoutes.open(p, city.id()), "The route opens");
+        int bar = trade(server, city, town);
+        MarketDesk.trade(p, MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(CLAY, -1)));
+        helper.assertTrue(TradeRoutes.doneToday(server, city.id(), town.id()) == 1 && trade(server, city, town) == bar, "Clay from here counts as a delivery and wins nothing");
+
+        // The screen: what the player has at hand, and the best price seen elsewhere, only once it was seen.
+        RivalCity other = city(server, ring.get(1), at.offset(900, 0, 0));
+        MarketPayload look = MarketDesk.forTestsLook(p, city, town, keeper.getId());
+        var row = look.rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();
+        helper.assertTrue(row.mine() == 2 && row.place().isEmpty(), "Two crates of wheat, and no other price known: " + row);
+        MarketDesk.forTestsSaw(p, other, town);
+        row = MarketDesk.forTestsLook(p, city, town, keeper.getId()).rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();
+        helper.assertTrue(row.place().equals(other.name()) && row.pays() == CityMarket.of(server, other, town.id()).pays(WHEAT) && row.blocks() == 900 && row.daysAgo() == 0, "Now it is: " + row);
+        var buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        MarketPayload.STREAM_CODEC.encode(buf, look);
+        helper.assertTrue(MarketPayload.STREAM_CODEC.decode(buf).equals(look) && buf.readableBytes() == 0, "The screen's numbers arrive whole");
+        MarketTradePayload.STREAM_CODEC.encode(buf, offer);
+        helper.assertTrue(MarketTradePayload.STREAM_CODEC.decode(buf).equals(offer) && buf.readableBytes() == 0, "And so does a trade");
+        keeper.discard();
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    private static int trade(MinecraftServer server, RivalCity c, Town t) {
+        return RivalCityData.get(server).existing(c.id(), t.id()).map(s -> s.bar(dev.primordia.core.civ.rival.Bar.TRADE)).orElse(0);
+    }
+
+    /** A caravan's crates leave one city and reach the other by dusk. A robbed one's lie on the road, and the city that waited stays short. */
+    @GameTest(template = "floor", batch = "town_market", timeoutTicks = 200)
+    public static void aRobbedCaravanLeavesAShortage(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        List<UUID> ring = RivalCities.ensureRing(server, town);
+        RivalCity from = city(server, ring.get(0), at.offset(3000, 0, 0)), to = city(server, ring.get(1), at.offset(3600, 0, 0));
+        Markets.forTestsStock(server, from, LEATHER, 14);
+        Markets.forTestsStock(server, to, LEATHER, 1);
+        long day = helper.getLevel().getDayTime();
+        helper.getLevel().setDayTime(day - Math.floorMod(day, 24000L) + 1000);
+
+        Markets.Load load = Markets.forTestsSend(server, from, to).orElseThrow();
+        helper.assertTrue(load.item().equals(LEATHER) && load.crates() == 3 && Markets.stock(server, from, LEATHER) == 11 && Markets.stock(server, to, LEATHER) == 1, "Three crates set out: " + load);
+        helper.assertTrue(Markets.forTestsSend(server, from, to).isEmpty(), "One caravan at a time");
+        // Kept over a restart while it is on the road.
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag saved = Markets.Data.get(server).save(new CompoundTag(), registries);
+        helper.assertTrue(Markets.Data.FACTORY.deserializer().apply(saved, registries).save(new CompoundTag(), registries).equals(saved) && !saved.getList("Loads", 10).isEmpty(), "Saved whole");
+        // One broken entry of each kind is left out, and never costs the rest.
+        CompoundTag broken = saved.copy(), odd = new CompoundTag();
+        broken.getCompound("Cities").put("not a city", new CompoundTag());
+        odd.putString("Item", LEATHER);
+        broken.getList("Loads", 10).add(0, odd);
+        CompoundTag prices = new CompoundTag();
+        prices.put("not a city", new CompoundTag());
+        broken.getCompound("Seen").put("not a player", new CompoundTag());
+        broken.getCompound("Seen").put(p.getUUID().toString(), prices);
+        CompoundTag read = Markets.Data.FACTORY.deserializer().apply(broken, registries).save(new CompoundTag(), registries);
+        helper.assertTrue(read.getCompound("Cities").equals(saved.getCompound("Cities")) && read.get("Loads").equals(saved.get("Loads"))
+                && !read.getCompound("Seen").contains("not a player") && read.getCompound("Seen").getCompound(p.getUUID().toString()).isEmpty(), "A broken entry is skipped and the rest is read");
+        Markets.forTestsTick(server);
+        helper.assertTrue(Markets.load(server, from.id(), to.id()).isPresent(), "Still on the road in the morning");
+        helper.getLevel().setDayTime(helper.getLevel().getDayTime() + 11_000);
+        Markets.forTestsTick(server);
+        helper.assertTrue(Markets.load(server, from.id(), to.id()).isEmpty() && Markets.stock(server, to, LEATHER) == 4, "There by dusk: " + Markets.stock(server, to, LEATHER));
+
+        Markets.forTestsStock(server, to, LEATHER, 1);
+        helper.getLevel().setDayTime(helper.getLevel().getDayTime() - 11_000);
+        load = Markets.forTestsSend(server, from, to).orElseThrow();
+        int liked = RivalCities.relation(server, from, town), waits = RivalCities.relation(server, to, town);
+        Markets.robbed(helper.getLevel(), at, from.id(), to.id(), p);
+        int lies = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3), e -> e.getItem().is(Items.LEATHER)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+        helper.assertTrue(lies == load.crates() * 16, "Its crates lie on the road: " + lies);
+        helper.getLevel().setDayTime(helper.getLevel().getDayTime() + 11_000);
+        Markets.forTestsTick(server);
+        helper.assertTrue(Markets.stock(server, to, LEATHER) == 1 && CityMarket.of(server, to, town.id()).band(LEATHER) == PriceBand.SCARCE, "And the city goes without");
+        helper.assertTrue(RivalCities.relation(server, from, town) < liked && RivalCities.relation(server, to, town) < waits, "Both think less of whoever did it");
+        for (ItemEntity e : helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3))) e.discard();
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A world from before cities had stock: each good starts with the stock its old price stood for, and everything else at rest. */
+    @GameTest(template = "floor", batch = "town_market", timeoutTicks = 200)
+    public static void oldPricesBecomeStock(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        RivalCity c = city(server, RivalCities.ensureRing(server, town).get(0), helper.absolutePos(new BlockPos(1, 1, 1)).offset(3000, 0, 0));
+        RivalCityData.get(server).forTestsLegacyShelf(c.id(), LEATHER, 6, WorldClock.day(server));
+        CityMarket m = CityMarket.of(server, c, town.id());
+        helper.assertTrue(m.band(LEATHER) == PriceBand.GLUT, "A flooded market is still flooded: " + m.band(LEATHER));
+        helper.assertTrue(m.band(WHEAT) == PriceBand.SHORT && m.band(CLAY) == PriceBand.PLENTY, "The rest starts where it would settle");
+        helper.assertTrue(Markets.purse(server, c) == Markets.full(c) && CityGoods.need(c.citizens()) > 0, "With a full purse");
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
+    }
+}
