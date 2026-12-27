@@ -196,7 +196,8 @@ public final class TradeAgreements {
         return seat(server, with).filter(c -> !RealmWars.atWar(server, ruler.get().id(), c.id()) && !Dealings.atWar(server, ruler.get(), c)).isPresent();
     }
 
-    private static boolean peace(MinecraftServer server, RivalCity ruler, Town t) {
+    /** Whether a ruler and a town deal and aren't at war. */
+    static boolean peace(MinecraftServer server, RivalCity ruler, Town t) {
         return Dealings.open(server, ruler, t) && Dealings.standing(server, ruler.id(), t.id()).met() && !Dealings.paused(server, ruler.id(), t.id())
                 && RivalCityData.get(server).all().stream().filter(c -> Civilizations.together(server, c.id(), ruler.id()))
                 .noneMatch(c -> Sieges.on(server, c.id()).filter(s -> s.town.equals(t.id())).isPresent());

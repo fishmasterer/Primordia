@@ -21,7 +21,7 @@ public final class HudSync {
     private HudSync() {}
 
     static final int PERIOD = 10;
-    static final double NEAR = 48, IMPRESS_RANGE = 24;
+    static final double NEAR = 48;
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, HudStatePayload>> last = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new ConcurrentHashMap<>()); // memory-only: the last HUD sent, so only changes are sent
 
     public static void register() {
@@ -55,11 +55,7 @@ public final class HudSync {
                     dev.primordia.neoforge.nest.PackSkills.skill(c).code()));
         }
         int impressId = -1, rapport = 0, misses = 0;
-        CreatureEntity best = null;
-        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(IMPRESS_RANGE),
-                c -> c.impress().active() && c.impress().includes(p))) {
-            if (best == null || c.distanceToSqr(p) < best.distanceToSqr(p)) best = c;
-        }
+        CreatureEntity best = dev.primordia.neoforge.social.Social.wooed(p).orElse(null);
         if (best != null) {
             impressId = best.getId();
             rapport = best.impress().rapport();

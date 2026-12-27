@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.nest.MigrationRules;
 import dev.primordia.core.nest.NestLevels;
 import dev.primordia.core.nest.NestPlace;
+import dev.primordia.core.nest.NestShots;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.wild.HerdNestRules;
@@ -25,6 +26,7 @@ public final class NestTests {
         herdNestsFollowTheCatalogue();
         nestLevelsFollowTheTable();
         aNestStandsInALayer();
+        thePagesLookAtTheNest();
         System.out.println("Nest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -180,6 +182,55 @@ public final class NestTests {
         for (int x = -200; x < 200; x += 7) for (int z = -200; z < 200; z += 11) seen[HerdNestRules.speciesIndex(x, z, 3)]++;
         check("nests spread over all three species", seen[0] > 100 && seen[1] > 100 && seen[2] > 100);
         check("species fixed by spot", HerdNestRules.speciesIndex(40, -12, 3) == HerdNestRules.speciesIndex(40, -12, 3));
+    }
+
+    /** Where a spot is in a view, 0 to 1 each way from the top left, in a window {@code wide} times as wide as it is high; null behind the viewer. */
+    private static double[] seen(dev.primordia.core.tribe.CampShots.Shot s, double wide, double x, double y, double z) {
+        double ax = s.at()[0] - s.eye()[0], ay = s.at()[1] - s.eye()[1], az = s.at()[2] - s.eye()[2], flat = Math.hypot(ax, az), len = Math.hypot(flat, ay);
+        double vx = x - s.eye()[0], vy = y - s.eye()[1], vz = z - s.eye()[2], along = (vx * ax + vz * az) / flat;
+        double ahead = (along * flat + vy * ay) / len, up = (vy * flat - along * ay) / len, right = (vz * ax - vx * az) / flat;
+        if (ahead <= 0) return null;
+        double tall = Math.tan(Math.toRadians(s.fov()) / 2) * ahead;
+        return new double[]{(1 + right / (tall * wide)) / 2, (1 - up / tall) / 2};
+    }
+
+    private static boolean in(double[] at, double left, double top, double right, double low) {
+        return at != null && at[0] >= left && at[0] <= right && at[1] >= top && at[1] <= low;
+    }
+
+    /** The Nest's pages: everybody and everything they show is in the picture, clear of each other and of the words. */
+    static void thePagesLookAtTheNest() {
+        double[] nest = {10.5, 64, -4.5};
+        for (int eighth = 0; eighth < 8; eighth++) for (double size : new double[]{0.4, 1, 1.8, 3}) {
+            double[] dir = dev.primordia.core.tribe.CampShots.turned(new double[]{0, 1}, eighth);
+            String of = " (from " + eighth + ", " + size + " blocks)";
+            var home = NestShots.home(nest, dir, size);
+            var all = new java.util.ArrayList<>(NestShots.residents(nest, dir, NestShots.RESIDENTS, size));
+            check("six live round the Nest" + of, all.size() == 6 && NestShots.residents(nest, dir, 9, size).size() == 6);
+            all.add(NestShots.you(nest, dir, size));
+            boolean framed = in(seen(home, 16 / 9.0, nest[0], nest[1] + 0.5, nest[2]), 0.3, 0.2, 0.7, 0.8);
+            for (double[] a : all) framed &= in(seen(home, 16 / 9.0, a[0], a[1], a[2]), 0.02, 0.1, 0.98, 0.92) && in(seen(home, 16 / 9.0, a[0], a[1] + size * 0.8, a[2]), 0.02, 0.02, 0.98, 0.92);
+            check("everybody at home is in the picture" + of, framed);
+            double least = 99;
+            for (int i = 0; i < all.size(); i++) {
+                least = Math.min(least, Math.hypot(all.get(i)[0] - nest[0], all.get(i)[2] - nest[2]));
+                for (int j = 0; j < i; j++) least = Math.min(least, Math.hypot(all.get(i)[0] - all.get(j)[0], all.get(i)[2] - all.get(j)[2]));
+            }
+            check("nobody at home stands in another or in the Nest: " + least + of, least > size * 0.6 + 0.6);
+            var stores = NestShots.stores(nest, dir);
+            var goods = NestShots.goods(nest, dir, 40);
+            boolean over = in(seen(stores, 16 / 9.0, nest[0], nest[1] + 0.4, nest[2]), 0.3, 0.05, 0.7, 0.5);
+            for (double[] a : goods) over &= in(seen(stores, 16 / 9.0, a[0], a[1], a[2]), 0.1, 0.2, 0.9, 0.62);
+            check("what is kept lies over the slots, under the Nest" + of, goods.size() == NestShots.GOODS && over);
+        }
+        double[] dir = {0, 1};
+        for (double reach : new double[]{2, 9, 15}) {
+            var work = NestShots.work(nest, dir, reach);
+            boolean all = true;
+            for (double a = 0; a < 6.2; a += 0.4) all &= in(seen(work, 16 / 9.0, nest[0] + Math.cos(a) * reach * 0.9, nest[1], nest[2] + Math.sin(a) * reach * 0.9), 0, 0.02, 1, 1);
+            check("work is seen from above as far as they go: " + reach, all && work.eye()[1] > work.at()[1] + 5);
+        }
+        check("nothing lies there when nothing came", NestShots.goods(nest, dir, 0).isEmpty());
     }
 
     static void check(String name, boolean ok) {
