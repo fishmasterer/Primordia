@@ -290,7 +290,7 @@ public final class Captains {
         ServerPlayer owner = player(server, p);
         if (owner != null) Notify.event(owner, "town", f.won() ? "civ.heroes.captain_won" : "civ.heroes.captain_lost", h.name(), city, f.own());
         RivalArmies.fought(server, a.id(), f.won() ? Armies.Outcome.LOST : Armies.Outcome.WON);
-        Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST, RosterRules.won(power(own, tiers), power(foes, tiers)));
+        Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST, RosterRules.won(power(own, tiers), power(foes, tiers), RosterRules.IN_THE_FIELD));
     }
 
     private static double power(List<UUID> who, Map<UUID, Integer> tiers) {

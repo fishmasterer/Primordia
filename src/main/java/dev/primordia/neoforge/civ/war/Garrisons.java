@@ -487,7 +487,7 @@ public final class Garrisons {
     static void fought(MinecraftServer server, Town t, boolean won, int raiders, boolean seen) {
         // Raiders are worth half a Guard each, as in a raid nobody sees.
         double ours = defence(server, t).strength(), theirs = raiders / 2.0;
-        settle(server, t, SquadRules.worth(ours, theirs), seen, won ? RosterRules.won(ours, theirs) : RosterRules.LOST);
+        settle(server, t, SquadRules.worth(ours, theirs), seen, won ? pride(server, t, ours, theirs) : RosterRules.LOST);
     }
 
     /** The same for a raid nobody was home to see: who fell comes from how strong the town is. Returns whether it held. */
@@ -519,7 +519,15 @@ public final class Garrisons {
     static void raid(MinecraftServer server, Town t, double foes) {
         double ours = strength(server, t.id());
         unseen(server, t, ours, (int) Math.round(foes * 2)); // two raiders to a Guard, as in a raid on the town
-        settle(server, t, SquadRules.worth(ours, foes), false, ours >= foes ? RosterRules.won(ours, foes) : RosterRules.LOST);
+        settle(server, t, SquadRules.worth(ours, foes), false, ours >= foes ? pride(server, t, ours, foes) : RosterRules.LOST);
+    }
+
+    /** What a win over foes of this strength adds to a garrison's morale. Its troops count by their tier; what is there besides, and the foes, are told only in Guards. */
+    private static double pride(MinecraftServer server, Town t, double ours, double theirs) {
+        long day = day(server, t.id());
+        List<Squad> stacks = of(server, t.id()).roster().stacks();
+        double troops = stacks.stream().mapToDouble(s -> s.fit(day) * SquadRules.power(s.rank().tier())).sum(), guard = SquadRules.power(2);
+        return RosterRules.won(troops + Math.max(0, ours - SquadRules.strength(stacks, day)) * guard, theirs * guard, RosterRules.AT_A_PLACE);
     }
 
     private static void settle(MinecraftServer server, Town t, double worth, boolean seen, double pride) {

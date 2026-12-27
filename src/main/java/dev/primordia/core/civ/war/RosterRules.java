@@ -71,7 +71,7 @@ public final class RosterRules {
 
     /** What is left after a dawn with this morale: each may leave by its own chance, the last stack asked first, and in a stack the hurt. */
     public static Roster disheartened(Roster r, double morale, java.util.Random luck) {
-        int most = (int) Math.round(r.size() * leaves(MANY_LEVEL, morale));
+        int most = (int) (r.size() * leaves(MANY_LEVEL, morale));
         List<Squad> out = new ArrayList<>(r.stacks());
         for (int i = out.size() - 1; i >= 0 && most > 0; i--) {
             Squad s = out.get(i);
@@ -143,9 +143,10 @@ public final class RosterRules {
         return out;
     }
 
-    /** The share of them who weren't paid at the last dawn. */
+    /** The share of their wages that wasn't paid at the last dawn. */
     public static double unpaid(Roster r) {
-        return r.isEmpty() ? 0 : r.stacks().stream().filter(s -> s.unpaid() > 0).mapToInt(Squad::size).sum() / (double) r.size();
+        double all = r.stacks().stream().mapToDouble(SquadRules::wage).sum();
+        return all <= 0 ? 0 : r.stacks().stream().filter(s -> s.unpaid() > 0).mapToDouble(SquadRules::wage).sum() / all;
     }
 
     /** 0 to 100, as it is shown and as they fight. */
@@ -168,15 +169,19 @@ public final class RosterRules {
         return Math.max(-MOST_SPIRIT, Math.min(MOST_SPIRIT, was + more));
     }
 
+    /** What a win counts for by where it is: in the open, or at a town that is raided or goes out to raid. */
+    public static final double IN_THE_FIELD = 0.5, AT_A_PLACE = 0.6;
+
     /**
      * What a won fight adds to them: half of the renown it is worth, and a little. Beating a few weak foes is next to nothing.
      *
      * @param ours   the power of the winners as it began ({@link SquadRules#power}), and {@code theirs} of the beaten
+     * @param where  {@link #IN_THE_FIELD} or {@link #AT_A_PLACE}
      */
-    public static double won(double ours, double theirs) {
+    public static double won(double ours, double theirs, double where) {
         if (theirs <= 0) return 0.5;
-        double odds = Math.min(10, theirs / Math.max(0.01, ours));
-        return 0.5 + 0.5 * 0.75 * 0.5 * Math.pow(theirs, 0.75) * Math.pow(odds, 0.45);
+        double odds = Math.min(10, (theirs + 10) / (ours + 10)); // so that a handful who beat a few more are not proud beyond measure
+        return 0.5 + 0.5 * 0.75 * where * Math.pow(theirs, 0.75) * Math.pow(odds, 0.45);
     }
 
     /** Recent events a dawn later: a tenth of them has worn off, and going without pay or food adds to them. {@code was} is the share unpaid the dawn before. */

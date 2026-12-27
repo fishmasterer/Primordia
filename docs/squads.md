@@ -101,8 +101,8 @@ cost half of the difference between two tiers.
 - **Size.** 16, or 24 with a Marshal in the town. More may come along: morale falls by the square root of how many are over, and a quarter of those, one at least, leave each dawn.
 - **Food.** It packs 3 days' food from the store as it sets out, and each of them eats one a day.
 - **Morale** (`RosterRules.reasons`) begins at 50, by Bannerlord's sums. Recent events (`Party.spirit`) add to it, and a tenth of them wears off each dawn:
-  a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, far more against the odds), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
-  While unpaid it is 20 lower, for a part of them a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
+  a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, more against the odds, and a fifth more at a town that is raided or raids), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
+  While unpaid it is 20 lower, for a part of their wages a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
   Kinds of food don't count yet. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.

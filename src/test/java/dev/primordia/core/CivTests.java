@@ -3058,8 +3058,8 @@ public final class CivTests {
         check("nobody leaves with morale of 10, and under it the weakest soonest", RosterRules.disheartened(big, 10, luck) == big || RosterRules.disheartened(big, 10, luck).equals(big));
         check("the chances are Bannerlord's: 13, 25, 43 and 57 in a hundred of tier I, 6, 11, 21 and 30 of tier VI", List.of(5, 0, -10, -20).stream().map(m -> Math.round(100 * RosterRules.leaves(6, m))).toList().equals(List.of(13L, 25L, 43L, 57L))
                 && List.of(5, 0, -10, -20).stream().map(m -> Math.round(100 * RosterRules.leaves(31, m))).toList().equals(List.of(6L, 11L, 21L, 30L)));
-        check("and never more than a middling troop's chance takes: " + RosterRules.disheartened(big, 0, luck).size(), RosterRules.disheartened(big, 0, luck).size() == 851);
-        check("the hurt leave first", RosterRules.disheartened(big, 0, luck).fit(5) == 851 && RosterRules.gone(big, 60).fit(5) == 900 && RosterRules.gone(big, 5000).isEmpty());
+        check("and never more than a middling troop's chance takes: " + RosterRules.disheartened(big, 0, luck).size(), RosterRules.disheartened(big, 0, luck).size() == 852);
+        check("the hurt leave first", RosterRules.disheartened(big, 0, luck).fit(5) == 852 && RosterRules.gone(big, 60).fit(5) == 900 && RosterRules.gone(big, 5000).isEmpty());
         check("a quarter of those too many leave, and one at least", RosterRules.crowded(16, 16) == 0 && RosterRules.crowded(17, 16) == 1 && RosterRules.crowded(28, 16) == 3);
         check("from the last stack on", RosterRules.gone(raised, 1).stacks().get(0).size() == 8 && RosterRules.gone(raised, 1).stacks().get(1).size() == 1 && RosterRules.gone(raised, 4).size() == 6);
         Roster ill = Roster.NONE.with(RosterRules.marching(of.apply(40).withHurt(java.util.Collections.nCopies(40, 9L)), 5));
@@ -3093,7 +3093,8 @@ public final class CivTests {
         var why = RosterRules.reasons(r, 8, 1, 20);
         check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 30 - 1 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0 && RosterRules.sum(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == -10);
         check("a lost fight takes 20, and a tenth wears off each dawn", RosterRules.spirit(5, RosterRules.LOST) == -15 && RosterRules.spirit(-95, RosterRules.LOST) == -100 && Math.abs(RosterRules.dawn(-20, 0, 0, 0) + 18) < 1e-9);
-        check("a won one adds a little, and more against the odds", Math.abs(RosterRules.won(10.56, 10.56) - 1.6) < 0.01 && RosterRules.won(100, 1) < 0.6 && RosterRules.won(10, 80) > 10);
+        check("a won one adds a little, and more against the odds", Math.abs(RosterRules.won(10.56, 10.56, RosterRules.IN_THE_FIELD) - 1.6) < 0.01 && RosterRules.won(100, 1, RosterRules.IN_THE_FIELD) < 0.6 && RosterRules.won(10, 80, RosterRules.IN_THE_FIELD) > 8
+                && RosterRules.won(10, 10, RosterRules.AT_A_PLACE) > RosterRules.won(10, 10, RosterRules.IN_THE_FIELD));
         double events = 0;
         List<Long> unpaidDays = new java.util.ArrayList<>();
         for (int d = 0; d < 10; d++) { events = RosterRules.dawn(events, d == 0 ? 0 : 1, 1, 0); unpaidDays.add(Math.round(50 - RosterRules.UNPAID + events)); }

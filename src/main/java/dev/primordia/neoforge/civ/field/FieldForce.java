@@ -119,7 +119,7 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     }
 
     void fought(MinecraftServer server, Armies.Outcome how, FieldForce foes) {
-        if (ledger != null) ledger.fought(server, how, dev.primordia.core.civ.war.RosterRules.won(power(), foes.power()));
+        if (ledger != null) ledger.fought(server, how, dev.primordia.core.civ.war.RosterRules.won(power(), foes.power(), dev.primordia.core.civ.war.RosterRules.IN_THE_FIELD));
     }
 
     private double power() {
