@@ -54,6 +54,7 @@ import org.joml.Vector3f;
 import javax.annotation.Nullable;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -72,8 +73,10 @@ public final class FarLand {
 
     private static final org.slf4j.Logger LOG = LogUtils.getLogger();
     private static final VertexFormat FORMAT = DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
-    /** Tiles being laid out at once, and how many go to the graphics card in one frame. */
-    private static final int AT_ONCE = 4, A_FRAME = 2;
+    /** Tiles being laid out at once, or laid out and waiting for their turn. */
+    private static final int AT_ONCE = 12;
+    /** Nanoseconds of a frame after which no further tile goes to the graphics card. One always does. */
+    private static final long A_FRAME = 2_000_000;
     /** How far off, in blocks, about two thirds of the land's colour is lost in the haze. */
     private static final float THICK = 1300;
     /** How much lighter water is than its picture, as its bed shows through it close by. */
@@ -102,6 +105,7 @@ public final class FarLand {
 
     private static final class Patch {
         Land.Tile tile;
+        byte[] told;
         /** Each sample's colour from above. */
         int[] rgb;
         boolean stale = true, shown;
@@ -158,6 +162,8 @@ public final class FarLand {
         }
         Land.Spot at = new Land.Spot(msg.ring(), msg.x(), msg.z());
         Patch p = land.computeIfAbsent(at, k -> new Patch());
+        if (Arrays.equals(p.told, msg.tile())) return;
+        p.told = msg.tile();
         p.tile = tile;
         p.rgb = colours(level, at, tile);
         p.stale = true;
@@ -307,16 +313,17 @@ public final class FarLand {
         TextureAtlasSprite now = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ResourceLocation.withDefaultNamespace("block/grass_block_top"));
         if (now != known) land.values().forEach(p -> p.stale = true);
         known = now;
-        int busy = 0, taken = 0;
+        int busy = 0;
+        long until = 0;
         List<Map.Entry<Land.Spot, Patch>> waiting = new ArrayList<>();
         for (Map.Entry<Land.Spot, Patch> e : land.entrySet()) {
             Patch p = e.getValue();
             if (p.work != null) {
-                if (!p.work.isDone() || taken >= A_FRAME) {
+                if (!p.work.isDone() || until != 0 && System.nanoTime() > until) {
                     busy++;
                     continue;
                 }
-                taken++;
+                if (until == 0) until = System.nanoTime() + A_FRAME;
                 take(e.getKey(), p);
             }
             if (p.stale) waiting.add(e);
