@@ -106,7 +106,9 @@ public final class DevShots {
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = ELEMENTS || OPENING || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
+    static final boolean LIVED = "lived".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = LIVED || ELEMENTS || OPENING || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -188,6 +190,10 @@ public final class DevShots {
         if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
+        if (LIVED) {
+            LivedShots.tick(mc, tick);
+            return;
+        }
         if (ELEMENTS) {
             ElementsShots.tick(mc, tick);
             return;

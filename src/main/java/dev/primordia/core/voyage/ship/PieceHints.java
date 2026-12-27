@@ -19,7 +19,8 @@ public final class PieceHints {
     private static final Set<Rooms.Piece> SPOKEN = EnumSet.of(Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.HELM, Rooms.Piece.DASH,
             Rooms.Piece.SEAT, Rooms.Piece.CONSOLE, Rooms.Piece.BAY, Rooms.Piece.HATCH, Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER,
             Rooms.Piece.STOVE, Rooms.Piece.BENCH, Rooms.Piece.GUN_DESK,
-            Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD, Rooms.Piece.STUDY_BENCH, Rooms.Piece.CHART_TABLE);
+            Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD, Rooms.Piece.STUDY_BENCH, Rooms.Piece.CHART_TABLE,
+            Rooms.Piece.CABINET, Rooms.Piece.TABLE, Rooms.Piece.COUNTER, Rooms.Piece.COUCH);
 
     /** The pieces a Ship Seat can stand before: it does what they do, so it reads as they do. */
     private static final Set<Rooms.Piece> SEATED = EnumSet.of(Rooms.Piece.HELM, Rooms.Piece.DASH, Rooms.Piece.CONSOLE);
@@ -53,6 +54,16 @@ public final class PieceHints {
      */
     public static Rooms.Piece reads(Rooms.Piece looked, Rooms.Piece before) {
         return looked == Rooms.Piece.SEAT && before != null && SEATED.contains(before) ? before : looked;
+    }
+
+    /** The key of what Use does at what is fixed to a wall, if it does anything. A ship of plain parts shows no lockers, so it has none. */
+    public static Optional<String> use(Inside style, Inside.Detail fixed) {
+        return switch (fixed) {
+            case LOCKER -> style == Inside.PLAIN ? Optional.empty() : Optional.of("primordia.ui.voyage.look.cabinet");
+            case CARGO -> Optional.of("primordia.ui.voyage.look.bay");
+            case OUTSIDE -> Optional.of("primordia.ui.voyage.look.display");
+            default -> Optional.empty();
+        };
     }
 
     /** The key of what Use does at a piece. Its text takes one thing: the name of the Use key. */
