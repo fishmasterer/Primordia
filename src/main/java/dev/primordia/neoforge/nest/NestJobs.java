@@ -207,6 +207,9 @@ public final class NestJobs {
             }
         }
         NestDawnPay.watched(level, yard, 40);
+        yard.dim.clear();
+        for (Resident r : nest.residents().values())
+            if (level.getEntity(r.id()) instanceof CreatureEntity c && NestPlaces.sight(level, nest, c) < 1) yard.dim.add(r.id());
         if (level.getGameTime() % 200 < 40) yard.beds = ground(level, nest).beds().size();
         if (yard.land == dev.primordia.core.nest.NestDawn.Land.UNSEEN || level.getGameTime() % LOOK_TICKS < 40) yard.land = NestLand.look(level, nest);
         if (level.getGameTime() % LOOK_TICKS < 40) NestScouts.lookRound(level, nest);
@@ -252,7 +255,7 @@ public final class NestJobs {
 
     // ---- the ground ----------------------------------------------------------------------------------------------
 
-    /** What stands in a Nest's ground: Straw Beds, eggs and the campfire nearest the Nest. Looked up again every ten seconds. */
+    /** What stands in a Nest's ground: beds of any kind, eggs and the campfire nearest the Nest. Looked up again every ten seconds. */
     record Ground(long found, List<BlockPos> beds, Optional<BlockPos> fire, List<BlockPos> eggs) {}
 
     private static final ServerScoped<Map<GlobalPos, Ground>> GROUND = ServerScoped.of(() -> new HashMap<>()); // memory-only: rebuilt from the world
@@ -262,10 +265,10 @@ public final class NestJobs {
         long now = level.getGameTime();
         Ground g = GROUND.get().get(key);
         if (g != null && now >= g.found() && now - g.found() < 200) return g;
-        List<BlockPos> found = find(level, nest.getBlockPos(), nest.radius(), 12, s -> s.is(TribePaint.STRAW_BED.get()) || s.getBlock() instanceof CampfireBlock || s.is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get()), 128);
+        List<BlockPos> found = find(level, nest.getBlockPos(), nest.radius(), 12, s -> s.is(TribePaint.NEST_BEDS) || s.getBlock() instanceof CampfireBlock || s.is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get()), 128);
         found.sort(Comparator.comparingDouble(p -> p.distSqr(nest.getBlockPos())));
-        g = new Ground(now, found.stream().filter(p -> level.getBlockState(p).is(TribePaint.STRAW_BED.get())).toList(),
-                found.stream().filter(p -> level.getBlockState(p).getBlock() instanceof CampfireBlock).findFirst(),
+        g = new Ground(now, found.stream().filter(p -> level.getBlockState(p).is(TribePaint.NEST_BEDS)).toList(),
+                found.stream().filter(p -> level.getBlockState(p).getBlock() instanceof CampfireBlock && level.getFluidState(p).isEmpty()).findFirst(), // none burns under water
                 found.stream().filter(p -> level.getBlockState(p).is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get())).toList());
         GROUND.get().put(key, g);
         return g;
@@ -312,13 +315,14 @@ public final class NestJobs {
     // ---- goods ---------------------------------------------------------------------------------------------------
 
     /**
-     * Food points one of this item gives the Nest: its hunger, and a little for wheat, pumpkins and melons, which a
-     * Gatherer brings whole. 0 for anything that isn't food, or that does something to whoever eats it.
+     * Food points one of this item gives the Nest: its hunger, and a little for wheat, pumpkins, melons, sea plants and
+     * mushrooms, which a Gatherer brings as they are. 0 for anything that isn't food, or that does something to whoever eats it.
      */
     static int foodValue(ItemStack s) {
         if (s.is(Items.WHEAT)) return 2;
         if (s.is(Items.PUMPKIN)) return 3;
         if (s.is(Items.MELON)) return 6;
+        if (s.is(Items.KELP) || s.is(Items.SEAGRASS) || s.is(Items.SEA_PICKLE) || s.is(Items.BROWN_MUSHROOM) || s.is(Items.RED_MUSHROOM)) return 1;
         FoodProperties f = s.get(DataComponents.FOOD);
         return f == null || !f.effects().isEmpty() && !s.is(Items.CHICKEN) ? 0 : f.nutrition();
     }

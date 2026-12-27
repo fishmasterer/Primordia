@@ -39,7 +39,7 @@ import java.util.Optional;
  * Your home. The first right-click hatches you: you become your creature. After that, right-clicking it opens
  * the editor for your own body. Either way it becomes your respawn point, like a bed you can use by day.
  */
-public class NestBlock extends BaseEntityBlock {
+public class NestBlock extends BaseEntityBlock implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
     public static final MapCodec<NestBlock> CODEC = simpleCodec(NestBlock::new);
 
     /** How close to a Nest you must be to save edits to your body. */
@@ -60,14 +60,42 @@ public class NestBlock extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty LEVEL =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("level", 1, dev.primordia.core.nest.NestLevels.MAX);
 
+    /** What a Nest is grown of: straw on land, coral on the seabed, stone and fungus in the rock. */
+    public enum Look implements net.minecraft.util.StringRepresentable {
+        LAND, REEF, DEN;
+
+        @Override
+        public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+
+        public static Look of(dev.primordia.core.dwell.Dwelling place) {
+            return switch (place) {
+                case WATER -> REEF;
+                case UNDERGROUND -> DEN;
+                case LAND, AIR -> LAND;
+            };
+        }
+    }
+
+    /** The layer it stands in, only to be looked at: the Nest reads its place from the blocks round it and keeps this in step. */
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<Look> LOOK =
+            net.minecraft.world.level.block.state.properties.EnumProperty.create("look", Look.class);
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WATERLOGGED =
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+
     public NestBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(CAMP, false).setValue(LEVEL, 1));
+        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(CAMP, false).setValue(LEVEL, 1)
+                .setValue(LOOK, Look.LAND).setValue(WATERLOGGED, false));
+    }
+
+    @Override
+    protected net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING, CAMP, LEVEL);
+        b.add(FACING, CAMP, LEVEL, LOOK, WATERLOGGED);
     }
 
     /** True if a founded (carved) Totem stands right above {@code pos}: the Nest is its tribe's camp. */
@@ -85,6 +113,7 @@ public class NestBlock extends BaseEntityBlock {
     @Override
     protected BlockState updateShape(BlockState state, net.minecraft.core.Direction dir, BlockState neighbour,
                                      net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
         if (dir == net.minecraft.core.Direction.UP) state = state.setValue(CAMP, totemAbove(level, pos));
         return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
     }
@@ -142,7 +171,7 @@ public class NestBlock extends BaseEntityBlock {
             resyncHeld(p);
             return null;
         }
-        return super.getStateForPlacement(ctx);
+        return defaultBlockState().setValue(WATERLOGGED, ctx.getLevel().getFluidState(ctx.getClickedPos()).getType() == net.minecraft.world.level.material.Fluids.WATER);
     }
 
     /**
@@ -158,7 +187,11 @@ public class NestBlock extends BaseEntityBlock {
         String no = dev.primordia.neoforge.nest.NestLedger.placeRefusal(p, level, pos);
         if (no.isEmpty()) return false;
         int evo = dev.primordia.neoforge.data.Evolution.get(p).level();
-        Notify.bar(p, Notify.Tone.DANGER, no, no.equals("entity.nest_block.too_many") ? dev.primordia.core.nest.NestLevels.maxNests(evo) : dev.primordia.core.nest.NestLevels.MIN_SPACING);
+        Notify.bar(p, Notify.Tone.DANGER, no, switch (no) {
+            case "entity.nest_block.too_many" -> dev.primordia.core.nest.NestLevels.maxNests(evo);
+            case "entity.nest_block.near_monument" -> dev.primordia.core.nest.NestPlace.MONUMENT;
+            default -> dev.primordia.core.nest.NestLevels.MIN_SPACING;
+        });
         return true;
     }
 

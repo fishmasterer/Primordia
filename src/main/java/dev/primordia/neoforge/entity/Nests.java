@@ -107,14 +107,24 @@ public final class Nests {
 
     /** Where the player can stand up at {@code nest} right now: the usual spot if it is free, else another round it. */
     @Nullable
-    static net.minecraft.core.BlockPos freeSpot(net.minecraft.server.level.ServerLevel level, NestBlockEntity nest) {
+    public static net.minecraft.core.BlockPos freeSpot(net.minecraft.server.level.ServerLevel level, NestBlockEntity nest) {
         var pos = nest.getBlockPos();
         var spot = respawnSpot(level, pos);
         if (standable(level, spot)) return spot;
         for (var q : net.minecraft.core.BlockPos.withinManhattan(pos, 3, 2, 3)) {
             if (!q.equals(pos) && standable(level, q)) return q.immutable();
         }
+        // On the seabed there is no dry spot: they come back in the water over it.
+        if (nest.place() == dev.primordia.core.dwell.Dwelling.WATER)
+            for (var q : net.minecraft.core.BlockPos.withinManhattan(pos, 3, 2, 3)) if (!q.equals(pos) && swimmable(level, q)) return q.immutable();
         return null;
+    }
+
+    /** Open water with room for a body. */
+    private static boolean swimmable(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos q) {
+        for (var p : new net.minecraft.core.BlockPos[]{q, q.above()})
+            if (!level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) || !level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return false;
+        return true;
     }
 
     /** True if the game would let a player respawn standing at {@code q}: room for the body, and no falling. */
