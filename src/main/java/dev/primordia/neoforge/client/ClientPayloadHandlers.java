@@ -273,5 +273,7 @@ public final class ClientPayloadHandlers {
 
     public static void fieldBlow(dev.primordia.neoforge.network.FieldBlowPayload msg) { BattleHud.accept(msg); }
 
+    public static void fieldFall() { BattleView.fell(); }
+
     public static void fieldMap(dev.primordia.neoforge.network.FieldMapPayload msg) { FieldMapView.accept(msg); }
 }

@@ -214,10 +214,8 @@ public final class ElementsGameTests {
                     pet.elements().secondForTest();
                 })
                 .thenWaitUntil(() -> helper.assertTrue(pet.elements().waits(), "Its time is up, so it waits: " + pet.elements().clock()))
-                .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater() && pet.elements().clock() == 0, "Ashore, and rested"))
-                // It strolls about there and may dip a foot in, but goes no further.
-                .thenExecuteFor(60, () -> helper.assertTrue(pet.elements().waits() && pet.elements().clock() < 0.2, "It stays there: waits " + pet.elements().waits() + ", " + pet.elements().clock()))
-                .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater(), "And ashore"))
+                .thenWaitUntil(() -> helper.assertTrue(pet.onGround() && !pet.isInWater() && pet.elements().clock() == 0, "Ashore, and rested")) // standing: in the middle of its hop out it may yet fall back
+                .thenExecuteFor(60, () -> helper.assertTrue(pet.elements().waits() && !pet.isInWater(), "It stays there"))
                 .thenExecute(() -> {
                     pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
                     dunk(helper, pet);
