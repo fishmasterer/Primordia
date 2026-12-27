@@ -59,6 +59,7 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
     public static java.util.Optional<LookInfoPayload> answer(ServerPlayer p, int entityId) {
         if (!(p.serverLevel().getEntity(entityId) instanceof CreatureEntity c) || c.distanceTo(p) > RANGE)
             return java.util.Optional.empty();
+        if (c.aboard() != null) return dev.primordia.neoforge.voyage.AboardBodies.look(p.server, c).map(a -> new LookInfoPayload(entityId, "", a[0], a[1], "", "", "crew", "", ""));
         var rival = dev.primordia.neoforge.tribe.Rivals.lookAt(p, c);
         if (rival.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, rival.get()[0], "",
                 dev.primordia.neoforge.tribe.RivalCamps.isChief(c) ? "chief" : "", "", "", rival.get()[1], rival.get()[2], "")).map(i -> champion(i, p, c));
