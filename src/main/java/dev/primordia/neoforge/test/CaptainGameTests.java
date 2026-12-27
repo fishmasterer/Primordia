@@ -218,6 +218,8 @@ public final class CaptainGameTests {
         helper.assertTrue(dev.primordia.neoforge.tribe.KinStories.of(server, at.id()).deeds().stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.WON_BATTLE), "A battle won is told of them");
 
         RivalCity strong = at.foes(200);
+        strong = strong.withGarrison(java.util.Collections.nCopies(5, strong.roster().garrison().getFirst()).stream().map(s -> new dev.primordia.core.civ.war.Squad(UUID.randomUUID(), s.rank(), s.troop(), 8, List.of(), s.species(), s.home(), 0, 0)).toList());
+        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(strong);
         RivalArmies.Army host = at.send(strong, x - 10, z);
         there = RivalArmies.number(server, host.id());
         helper.assertTrue(there > 20, "A host: " + there);

@@ -3249,18 +3249,18 @@ public final class TownGameTests {
             return id;
         };
 
-        // A Merchant hires a fifth more guards (10 wealth each), and at half meter pays a fifth of its wealth for you to leave.
+        // A Merchant hires 2 guards (20 wealth), and at half meter pays a fifth of its wealth for you to leave.
         UUID merchant = besiege.apply(0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
         int base = dev.primordia.core.civ.war.SiegeRules.defending(data.get(merchant).orElseThrow().guards(dev.primordia.neoforge.clock.WorldClock.day(server)), 0);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) == base + 5
-                && data.get(merchant).orElseThrow().amount(W) == 50, "Five hired guards, for 50 wealth: " + (dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) - base) + " for what leaves " + data.get(merchant).orElseThrow().amount(W));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) == base + 2
+                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth: " + (dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) - base) + " for what leaves " + data.get(merchant).orElseThrow().amount(W));
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "No offer before half meter");
         for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
         SiegeGameTests.fight(server, merchant);
         long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "The pay-off is taken");
-        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 500 && dev.primordia.neoforge.civ.war.Sieges.on(server, merchant).isEmpty()
-                && !data.existing(merchant, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false), "500 credits, the siege over, the city not won");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 800 && dev.primordia.neoforge.civ.war.Sieges.on(server, merchant).isEmpty()
+                && !data.existing(merchant, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false), "800 credits, the siege over, the city not won");
 
         // A Devout city rings its second bell at three quarters: its downed guards rise.
         UUID devout = besiege.apply(1, dev.primordia.core.civ.rival.RivalTrait.DEVOUT);
