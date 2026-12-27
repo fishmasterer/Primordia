@@ -185,6 +185,15 @@ again in one. A Den's Gatherers do both. Wild herds do too, with `mobGriefing` o
 Meat-eaters of the caves are as bold as others are at night, at any hour. Those with eyes notice a player who glows, or
 who stands in light of 8 or more, from twice as far. Monsters go only by a glow, as they do everywhere.
 
+### Burrowing
+
+A body with claws that dig (the Dig ability) tunnels through soft ground while its player holds the Burrow key, B
+(`core/dwell/BurrowRules`, `neoforge/dwell/Burrowing`): earth, sand, gravel, clay, mud and moss (block tag
+`primordia:burrows`), a block each half second. Looking up or down more than 30 degrees slopes the tunnel, and looking at your
+feet digs straight down. It is as wide and as tall as its digger, or as the largest of the pack close behind, up to 2 wide and 3
+high. Nothing drops, and sand or gravel over it is packed so that it holds. As with the boring wagon it stops at stone, at
+water and lava, 3 blocks short of anything built, and at somebody else's land.
+
 ## Gliders
 
 A niche with `"context": "air"` spawns on perches: leaves, or a ledge with an 8-block drop beside it (add

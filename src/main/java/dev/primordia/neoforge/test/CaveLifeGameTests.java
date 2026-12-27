@@ -14,6 +14,7 @@ import dev.primordia.core.wild.spawn.HerdRhythm;
 import dev.primordia.core.wild.spawn.Niche;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.dwell.Burrowing;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.progress.WildSpawns;
@@ -283,6 +284,53 @@ public final class CaveLifeGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(c.tickCount > DeepLife.FORGETS && c.getTarget() == null, "It loses who keeps still: " + c.getTarget());
             clear(helper, floor);
+        });
+    }
+
+    // ---- burrowing ---------------------------------------------------------------------------------------------------
+
+    /** Claws push a tunnel as wide as their owner through soft ground: never through stone, nor near what somebody built. */
+    @GameTest(template = "floor", batch = "burrow", timeoutTicks = 200)
+    public static void clawsBurrowThroughSoftGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos floor = cave(helper);
+        ServerPlayer p = player(helper, floor, "mouth_fangs");
+        fill(level, floor.offset(1, 0, -4), floor.offset(8, 2, 4), Blocks.DIRT.defaultBlockState());
+        fill(level, floor.offset(1, 3, -4), floor.offset(8, 3, 4), Blocks.SAND.defaultBlockState());
+        fill(level, floor.offset(1, 2, 0), floor.offset(1, 2, 0), Blocks.SAND.defaultBlockState());
+        level.setBlockAndUpdate(floor.offset(4, 0, 0), Blocks.STONE.defaultBlockState());
+        p.setYRot(-90);
+        p.setXRot(0);
+        Burrowing.hold(p, true);
+        helper.onEachTick(() -> { if (helper.getTick() < 36) Burrowing.tick(p); }); // nobody ticks a player of a test
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(!level.getBlockState(floor.east()).isAir(), "Without claws nothing gives");
+            var form = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+            dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(GenomeEdits.addPart(form, PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(level.getBlockState(floor.east()).isAir() && level.getBlockState(floor.east().above()).isAir(), "A block in half a second, as high as it is");
+            helper.assertTrue(!level.getBlockState(floor.east().south()).isAir() && !level.getBlockState(floor.east().north()).isAir(), "And no wider");
+            helper.assertTrue(level.getBlockState(floor.offset(1, 2, 0)).is(Blocks.SANDSTONE), "Sand over it is packed: " + level.getBlockState(floor.offset(1, 2, 0)));
+            Burrowing.hold(p, false);
+            p.moveTo(Vec3.atBottomCenterOf(floor.east()));
+            helper.assertTrue(Burrowing.dig(p) == null && level.getBlockState(floor.east(2)).isAir(), "On it goes");
+            p.moveTo(Vec3.atBottomCenterOf(floor.east(2)));
+            helper.assertTrue(Burrowing.dig(p) == null, "And on");
+            p.moveTo(Vec3.atBottomCenterOf(floor.east(3)));
+            helper.assertTrue(Burrowing.dig(p) == Burrowing.No.HARD, "Stone holds");
+            level.setBlockAndUpdate(floor.offset(4, 0, 0), Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(floor.offset(7, 1, 1), Blocks.OAK_PLANKS.defaultBlockState());
+            helper.assertTrue(Burrowing.dig(p) == Burrowing.No.BUILT && !level.getBlockState(floor.offset(4, 0, 0)).isAir(), "Not near a wall somebody made");
+            level.setBlockAndUpdate(floor.offset(7, 1, 1), Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(floor.offset(4, 0, 1), Blocks.WATER.defaultBlockState());
+            helper.assertTrue(Burrowing.dig(p) == Burrowing.No.FLUID, "Nor into water");
+            level.setBlockAndUpdate(floor.offset(4, 0, 1), Blocks.DIRT.defaultBlockState());
+            p.setXRot(45);
+            fill(level, floor.offset(3, -1, -1), floor.offset(6, -1, 1), Blocks.DIRT.defaultBlockState());
+            helper.assertTrue(Burrowing.dig(p) == null && level.getBlockState(floor.offset(4, -1, 0)).isAir() && level.getBlockState(floor.offset(4, 1, 0)).isAir(), "Looking down it slopes down, with head room");
+            clear(helper, floor);
+            helper.succeed();
         });
     }
 }

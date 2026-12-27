@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -166,8 +166,8 @@ public final class JournalGuide {
                     "Gardens grow in the dark: a mossy grove in lush and wet caves, a pale mat on plain stone, and a tangle of roots under forests. A herd that eats one bare walks on to the next.",
                     "With an empty hand, a plant eater bites off the ground of a garden and the fungus on it. It grows back in two days. A mouth that bites, or a body that digs, opens a Grub Nest for meat. It fills again in a day.",
                     "A blind hunter has no eyes and goes by sound. It hears you sprint from 16 blocks and walk from 8. It never hears you sneak or stand still, and it loses you after 3 quiet seconds.",
-                    "Droppers hang from the roof and fall on what walks under them. Grit comes down first: step aside at once.",
-                    "Grub diggers run into a crack in the rock where hunters can't follow. Roof gliders hang in high halls and glide from one side to the other.",
+                    "Droppers hang from the roof and fall on what walks under them. Grit comes down first, so step aside. Grub diggers hide in cracks where no hunter fits, and roof gliders hang in high halls.",
+                    "With claws that dig, hold [key:burrow] to tunnel through earth, sand, gravel, clay or moss the way you look, with your pack behind you. Not through stone, not within 3 blocks of anything built, and not on someone else's land.",
                     "Light is a choice. A Lure light or a torch lifts the dark, but the hunters of the caves that have eyes see you in it from twice as far.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",

@@ -357,6 +357,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Surge, beached | Undertow's, the Tidecrown Elder's or a Drifting Giant's charge through water; ended on land it lies spent | wave, stranded |
 | Garden (in a cave) | A patch of life in a cave that herds and players eat: a **glowcap grove**, a **pale mat** or a **root tangle**. Bitten bare, it is **Grazed Ground** until it grows back | farm, plot |
 | Grub Nest | A mound in a cave garden with Grubs in it; opened, it fills again in a day | larva, spawner |
+| Burrow | To tunnel through soft ground with claws, holding a key | dig (that is by hand), bore (that is a wagon's) |
 | Blind hunter, dropper, grub digger, mat grazer, roof glider | The five kinds that live only in caves. Never call where they live "the Deep": that is the space ships fly in | cave monster |
 | Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |

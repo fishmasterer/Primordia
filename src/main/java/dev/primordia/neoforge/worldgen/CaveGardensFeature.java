@@ -120,8 +120,7 @@ public class CaveGardensFeature extends Feature<NoneFeatureConfiguration> {
 
         /** What grows in caves by itself. */
         private static boolean wild(BlockState s) {
-            return s.is(BlockTags.CAVE_VINES) || s.is(Blocks.SPORE_BLOSSOM) || s.is(Blocks.BIG_DRIPLEAF) || s.is(Blocks.BIG_DRIPLEAF_STEM)
-                    || s.is(Blocks.SMALL_DRIPLEAF) || s.is(Blocks.AZALEA) || s.is(Blocks.FLOWERING_AZALEA);
+            return s.is(dev.primordia.neoforge.dwell.Burrowing.CAVE_GROWN);
         }
 
         /** A chunk that is done keeps no heights of its making. */

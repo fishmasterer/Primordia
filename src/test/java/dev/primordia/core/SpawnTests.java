@@ -5,6 +5,7 @@ import dev.primordia.core.social.Approach;
 import dev.primordia.core.social.Memory;
 import dev.primordia.core.wild.Currents;
 import dev.primordia.core.wild.FoodChain;
+import dev.primordia.core.dwell.BurrowRules;
 import dev.primordia.core.wild.CaveGardens;
 import dev.primordia.core.wild.DeepLife;
 import dev.primordia.core.wild.SeaLife;
@@ -123,6 +124,9 @@ public final class SpawnTests {
         check("a walk from 8", DeepLife.hears(true, false, false, 7.9) && !DeepLife.hears(true, false, false, 8.1));
         check("a crouch never, nor who stands still", !DeepLife.hears(true, false, true, 1) && !DeepLife.hears(false, false, false, 1));
         check("only its own kinds live so", DeepLife.of("blind_hunters") == DeepLife.Way.LISTEN && DeepLife.of("cave_lurker") == DeepLife.Way.NONE && DeepLife.of(null) == DeepLife.Way.NONE);
+        var way = new BurrowRules.Way(1, 0, 0);
+        check("it burrows the way it looks", BurrowRules.way(-90, 0).equals(way) && BurrowRules.way(-90, 45).equals(new BurrowRules.Way(1, -1, 0)) && BurrowRules.way(180, -45).equals(new BurrowRules.Way(0, 1, -1)));
+        check("and straight down when it looks at its feet", BurrowRules.way(33, 80).equals(new BurrowRules.Way(0, -1, 0)));
         check("lush and wet caves grow a grove", CaveGardens.of(true, false, true, 5) == CaveGardens.Kind.GROVE && CaveGardens.of(false, true, false, 90) == CaveGardens.Kind.GROVE);
         check("roots hang under a forest, near the top", CaveGardens.of(false, false, true, 20) == CaveGardens.Kind.TANGLE && CaveGardens.of(false, false, true, 60) == CaveGardens.Kind.MAT);
         check("plain stone has a mat", CaveGardens.of(false, false, false, 20) == CaveGardens.Kind.MAT);

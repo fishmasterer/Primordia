@@ -412,6 +412,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.wild.SeaMeals.register(modBus);
         dev.primordia.neoforge.wild.CaveMeals.register(modBus);
+        dev.primordia.neoforge.dwell.Burrowing.register(modBus);
         dev.primordia.neoforge.worldgen.CaveGardensFeature.register(modBus);
         dev.primordia.neoforge.entity.Nests.register();
         dev.primordia.neoforge.home.HomeFindsSetup.register(modBus);
