@@ -1357,6 +1357,7 @@ public final class SiegeGameTests {
 
     @GameTest(template = "floor", batch = "siege_lift", timeoutTicks = 200)
     public static void aSiegeIsLiftedFromItsScreen(GameTestHelper helper) {
+        helper.getLevel().setDayTime(helper.getLevel().getDayTime() + 3 * 24000L); // a world that isn't new
         Field f = Field.of(helper, 32600);
         helper.runAfterDelay(5, () -> {
             f.level.setBlockAndUpdate(f.banner, Sieges.WAR_BANNER.get().defaultBlockState());

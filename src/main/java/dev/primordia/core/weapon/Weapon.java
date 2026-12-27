@@ -22,7 +22,9 @@ public record Weapon(UUID id, Design design, Quality quality, String from, boole
 
     public String title() { return (quality == Quality.PLAIN ? "" : quality.title + " ") + (quality == Quality.PLAIN ? design.title() : design.title().toLowerCase(java.util.Locale.ROOT)); }
 
-    public int worth() { return (int) Math.round(worth(design) * quality.worth); }
+    public int worth() { return worth(design, quality); }
+
+    public static int worth(Design d, Quality q) { return (int) Math.round(worth(d) * q.worth); }
 
     /** What it is worth when it comes out plain. Between two tiers it rises by the same share for each step. */
     static double worth(Design d) {

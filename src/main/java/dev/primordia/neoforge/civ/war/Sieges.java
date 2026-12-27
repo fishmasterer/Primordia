@@ -1773,7 +1773,7 @@ public final class Sieges {
     /** A siege of a city by a town, as if its banner had been planted by day. */
     public static void forTestsDeclared(MinecraftServer server, UUID city, UUID town, String dim, BlockPos banner) {
         Siege s = new Siege(city, town, dim, banner);
-        s.declaredDay = WorldClock.day(server);
+        s.declaredDay = WorldClock.day(server); // else the siege is as old as the world, which earlier tests have aged
         Data.get(server).put(s);
     }
 

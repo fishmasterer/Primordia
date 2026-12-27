@@ -38,8 +38,8 @@ final class MarketShots {
             case 210 -> ask(mc, MarketShots::open);
             case 238 -> clear(mc);
             case 240 -> DevShots.shot(mc, "market-1-empty");
-            case 245 -> { if (mc.screen instanceof MarketScreen s) s.forShots(); }
-            case 250 -> DevShots.shot(mc, "market-2-trade");
+            case 241 -> { if (mc.screen instanceof MarketScreen s) s.forShots(); }
+            case 254 -> DevShots.shot(mc, "market-2-trade");
             case 255 -> {
                 mc.setScreen(null);
                 ask(mc, p -> RivalCities.townOf(p.server, p.getUUID()).ifPresent(t -> {
@@ -47,7 +47,7 @@ final class MarketShots {
                 }));
             }
             case 260 -> ask(mc, MarketShots::open);
-            case 275 -> { if (mc.screen instanceof MarketScreen s) s.forShots(); }
+            case 266 -> { if (mc.screen instanceof MarketScreen s) s.forShots(); }
             case 278 -> clear(mc);
             case 280 -> DevShots.shot(mc, "market-3-seen-elsewhere");
             case 285 -> {
@@ -59,7 +59,7 @@ final class MarketShots {
                 clear(mc);
                 if (mc.screen instanceof MarketScreen s) s.forShots();
             }
-            case 300 -> DevShots.shot(mc, "market-4-smallest");
+            case 309 -> DevShots.shot(mc, "market-4-smallest");
             case 310 -> mc.stop();
             default -> {}
         }

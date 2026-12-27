@@ -45,10 +45,12 @@ public final class NestKeeping {
         NestBlockEntity nest = Nests.home(owner);
         if (nest == null) return "you have no Nest";
         if (nest.getLevel() != c.level()) return "your Nest is in another dimension";
+        if (!c.elements().canLiveAt(nest.place())) return "it can't breathe at your Reef Nest";
         if (!nest.addResident(c)) return "your Nest is full (" + nest.residentCapacity() + " live there)";
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
         c.keepAt(pos, nest.radius());
+        c.setReefHome(nest.place() == dev.primordia.core.dwell.Dwelling.WATER);
         return null;
     }
 
@@ -59,10 +61,12 @@ public final class NestKeeping {
     @Nullable
     public static String settle(NestBlockEntity nest, CreatureEntity c) {
         if (nest.getLevel() != c.level()) return "that Nest is in another dimension";
+        if (!c.elements().canLiveAt(nest.place())) return "it can't breathe at that Reef Nest";
         if (!nest.addResident(c)) return "that Nest is full (" + nest.residentCapacity() + " live there)";
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
         c.keepAt(pos, nest.radius());
+        c.setReefHome(nest.place() == dev.primordia.core.dwell.Dwelling.WATER);
         return null;
     }
 
@@ -108,6 +112,7 @@ public final class NestKeeping {
             return;
         }
         at.refresh(c);
+        c.setReefHome(at.place() == dev.primordia.core.dwell.Dwelling.WATER);
         dev.primordia.neoforge.nest.NestJobs.sync(at, c);
         if (dev.primordia.neoforge.nest.NestJobs.lives(c)) dev.primordia.neoforge.nest.NestJobs.watch(c);
         if (c.getRestrictRadius() != at.radius()) c.restrictTo(nest, at.radius()); // the Nest went up a level, or just loaded
