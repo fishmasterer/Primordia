@@ -86,7 +86,10 @@ public final class Openings {
 
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
-        bus.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        bus.addListener((ServerTickEvent.Post e) -> {
+            tick(e.getServer());
+            Sleeps.tick(e.getServer());
+        });
         bus.addListener(EventPriority.HIGHEST, (LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && taken(p)) e.setCanceled(true);
         });
@@ -106,10 +109,16 @@ public final class Openings {
             if (e.getLevel() instanceof ServerLevel l) e.getAffectedBlocks().removeIf(b -> inUse(l, b));
         });
         bus.addListener(EventPriority.HIGHEST, (PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) finish(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                finish(p);
+                Sleeps.finish(p);
+            }
         });
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) cancel(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                cancel(p);
+                Sleeps.cancel(p);
+            }
         });
     }
 
@@ -119,11 +128,12 @@ public final class Openings {
 
     private static Map<UUID, Take> takes(MinecraftServer server) { return TAKES.get(); }
 
-    /** Whether the ship has this player, from their choice until the stone breaks open. */
-    public static boolean taken(ServerPlayer p) { return takes(p.server).containsKey(p.getUUID()); }
+    /** Whether an opening has this player: the ship, from their choice until the stone breaks open, or the long sleep ({@link Sleeps}). */
+    public static boolean taken(ServerPlayer p) { return takes(p.server).containsKey(p.getUUID()) || Sleeps.asleep(p); }
 
     /** Whether a scene is playing at the Nest at {@code pos}. */
     static boolean inUse(ServerLevel level, BlockPos pos) {
+        if (Sleeps.inUse(level, pos)) return true;
         Map<UUID, Take> all = takes(level.getServer());
         if (all.isEmpty()) return false;
         for (Take t : all.values()) if (t.level == level && t.nest.equals(pos)) return true;
@@ -216,6 +226,7 @@ public final class Openings {
 
     /** The player held the skip key: straight to the splash. */
     public static void skip(ServerPlayer p) {
+        Sleeps.skip(p);
         Take t = takes(p.server).get(p.getUUID());
         if (t == null) return;
         int now = p.server.getTickCount();

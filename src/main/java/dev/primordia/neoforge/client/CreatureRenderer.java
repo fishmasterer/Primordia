@@ -185,6 +185,18 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
     }
 
+    /** A body that moves over flat ground, whatever the world has there: a staged moment's giant crosses a lake that only its own picture has frozen. */
+    public static void renderOnFlat(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureRig.Motion motion, double pitch, float bodyYaw, float scale,
+                                    PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        flatGround = true;
+        try {
+            renderBody(entity, genome, rig, motion, 0, pitch, bodyYaw, false, scale, entity.getX(), entity.getY(), entity.getZ(),
+                    net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), false, poseStack, buffers, packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        } finally {
+            flatGround = false;
+        }
+    }
+
     public static void renderBody(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureRig.Motion motion,
                                   double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
