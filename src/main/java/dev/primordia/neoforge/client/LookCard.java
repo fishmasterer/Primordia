@@ -116,7 +116,7 @@ public final class LookCard {
                 if (!seasoned.isEmpty()) lines.add(Component.translatable("primordia.look.seasoned", String.join(", ", seasoned.stream().map(dev.primordia.neoforge.client.ui.WorkPips::name).toList()))
                         .withStyle(st -> st.withColor(dev.primordia.neoforge.client.ui.WorkPips.ON & 0xFFFFFF)));
                 // What it does by itself in your pack: always on your own, and on Shift for one you might befriend.
-                if (c.isTame() && c.isOwnedBy(mc.player) && c.order().inPack() || !c.isTame() && PadKeys.details())
+                if (c.isTame() && c.isOwnedBy(mc.player) && c.order().inPack() && c.belonging() == dev.primordia.core.tribe.Belonging.NONE || !c.isTame() && PadKeys.details())
                     c.genome().map(b -> dev.primordia.core.companion.FieldSkills.of(dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.client.ui.WorkPips.of(b), seasoned), seasoned))
                             .filter(s -> !s.none()).ifPresent(s -> lines.add(Component.translatable("primordia.look.field",
                                     Component.translatable("primordia.look.field." + s.role())).withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF))));

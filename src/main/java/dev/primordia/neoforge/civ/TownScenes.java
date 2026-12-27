@@ -38,9 +38,11 @@ import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voice.Voices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -55,6 +57,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -141,6 +145,7 @@ public final class TownScenes {
         @Nullable private final Vec3 focus;
         @Nullable private final Fire fire;
         @Nullable private Entity prop;
+        private BlockState propLook;
         private int walked, tick = -1;
         private Scene.Step last;
 
@@ -224,6 +229,12 @@ public final class TownScenes {
     /** Whether this creature is in a scene now: its day waits for it. */
     public static boolean holds(UUID creature) {
         return held.get().containsKey(creature);
+    }
+
+    /** The shipped scene this creature is acting in, for the look card and the Kin page, or empty. */
+    public static String sceneOf(UUID creature) {
+        Playing p = held.get().get(creature);
+        return p != null && p.id.startsWith("primordia:") ? p.id.substring(10) : "";
     }
 
     public static List<Playing> playing(UUID place) {
@@ -515,11 +526,13 @@ public final class TownScenes {
     }
 
     /** Where each actor stands, if there is room for all of them on this place's own land, clear of doors and vehicles. */
-    private static Optional<List<Vec3>> room(Site s, Scene scene, BlockPos at) {
+    private static Optional<List<Vec3>> room(Site s, Scene scene, BlockPos at, List<CreatureEntity> cast) {
         List<Vec3> out = new ArrayList<>();
         Claimant land = s.land();
         for (Scene.Place p : scene.places()) {
-            double x = at.getX() + 0.5 + p.x(), z = at.getZ() + 0.5 + p.z();
+            // Round a prop, a big body stands further out, so that it isn't in it.
+            double far = scene.prop().isEmpty() ? 1 : Scenes.beside(Math.hypot(p.x(), p.z()), cast.get(out.size()).getBbWidth());
+            double x = at.getX() + 0.5 + p.x() * far, z = at.getZ() + 0.5 + p.z() * far;
             BlockPos col = BlockPos.containing(x, s.centre.getY(), z);
             if (!s.level.isLoaded(col)) return Optional.empty();
             BlockPos feet = null;
@@ -547,8 +560,6 @@ public final class TownScenes {
 
     /** Sends the nearest free citizens to their places, a young one where one is asked for. */
     private static boolean begin(Site s, String id, Scene scene, BlockPos at, List<CreatureEntity> free, @Nullable Vec3 focus, @Nullable Fire fire) {
-        Optional<List<Vec3>> spots = room(s, scene, at);
-        if (spots.isEmpty()) return false;
         List<CreatureEntity> left = new ArrayList<>(free), cast = new ArrayList<>();
         left.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(at.getX(), at.getY(), at.getZ())));
         for (Scene.Place p : scene.places()) {
@@ -557,6 +568,8 @@ public final class TownScenes {
             left.remove(who.get());
             cast.add(who.get());
         }
+        Optional<List<Vec3>> spots = room(s, scene, at, cast);
+        if (spots.isEmpty()) return false;
         Playing p = new Playing(s, id, scene, at, spots.get(), cast, focus, fire);
         playing.get().computeIfAbsent(s.id, k -> new ArrayList<>()).add(p);
         for (CreatureEntity c : cast) held.get().put(c.getUUID(), p);
@@ -578,7 +591,7 @@ public final class TownScenes {
         for (CreatureEntity c : p.cast) if (!may(p, c)) return false;
         if (p.tick < 0) {
             boolean there = true;
-            for (int i = 0; i < p.cast.size(); i++) there &= walk(p.cast.get(i), p.spots.get(i), p.fire == null ? 1.0 : 1.4);
+            for (int i = 0; i < p.cast.size(); i++) there &= walk(p.cast.get(i), p.spots.get(i), p.fire == null ? 1.0 : 1.4) && clear(p, p.cast.get(i));
             if (!there) return (p.walked += STEP_TICKS) < Scenes.GIVE_UP; // somebody can't get there: everyone goes back
             p.tick = 0;
             Capture taken = p.scene.when().after().equals("captured") ? captures.get().get(p.site.id) : null;
@@ -614,15 +627,40 @@ public final class TownScenes {
         return false;
     }
 
+    /** Whether this actor stands beside the scene's prop, not in it. */
+    private static boolean clear(Playing p, CreatureEntity c) {
+        return p.scene.prop().isEmpty() || Math.hypot(c.getX() - p.at.getX() - 0.5, c.getZ() - p.at.getZ() - 0.5) >= Scenes.PROP / 2 + c.getBbWidth() / 2;
+    }
+
+    /** What the scene is about, set down in the middle. It is only shown, so a full block is made small enough to be a thing they brought along. */
     @Nullable
     private static Entity prop(Playing p) {
         var block = p.scene.prop().isEmpty() ? null : BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(p.scene.prop())).orElse(Blocks.AIR);
-        if (block == null || block == Blocks.AIR || !open(p.site.level, BlockPos.containing(p.at.getX(), p.spots.get(0).y, p.at.getZ()))) return null;
-        return display(p.site.level, block.defaultBlockState(), new Vec3(p.at.getX(), p.spots.get(0).y, p.at.getZ()), Scene.LONGEST + 100, false);
+        BlockPos at = BlockPos.containing(p.at.getX(), p.spots.get(0).y, p.at.getZ());
+        if (block == null || block == Blocks.AIR || !open(p.site.level, at)) return null;
+        var state = block.defaultBlockState();
+        if (state.hasProperty(BlockStateProperties.FACING)) state = state.setValue(BlockStateProperties.FACING, Direction.UP); // a barrel stands on its end
+        double size = state.isCollisionShapeFullBlock(p.site.level, at) ? Scenes.PROP : 1;
+        Entity shown = display(p.site.level, state, new Vec3(p.at.getX() + (1 - size) / 2, p.spots.get(0).y, p.at.getZ() + (1 - size) / 2), Scene.LONGEST + 100, false, size);
+        p.propLook = state;
+        put(p, state, true);
+        return shown;
+    }
+
+    /** The sound and dust of the prop being set down, or taken away. */
+    private static void put(Playing p, BlockState state, boolean down) {
+        Vec3 at = new Vec3(p.at.getX() + 0.5, p.spots.get(0).y, p.at.getZ() + 0.5);
+        var sound = state.getSoundType();
+        p.site.level.playSound(null, at.x, at.y, at.z, down ? sound.getPlaceSound() : sound.getHitSound(), SoundSource.NEUTRAL, 0.5f, 0.9f);
+        p.site.level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y + 0.1, at.z, 10, 0.3, 0.05, 0.3, 0);
     }
 
     /** A block that is only shown, for so many ticks. {@code yields}: it goes at once when a real block is put there. */
-    private static Entity display(ServerLevel level, net.minecraft.world.level.block.state.BlockState state, Vec3 at, int ticks, boolean yields) {
+    private static Entity display(ServerLevel level, BlockState state, Vec3 at, int ticks, boolean yields) {
+        return display(level, state, at, ticks, yields, 1);
+    }
+
+    private static Entity display(ServerLevel level, BlockState state, Vec3 at, int ticks, boolean yields, double size) {
         Display.BlockDisplay d = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level) {
             private int left = ticks;
 
@@ -637,6 +675,9 @@ public final class TownScenes {
         };
         CompoundTag tag = new CompoundTag();
         tag.put("block_state", NbtUtils.writeBlockState(state));
+        float k = (float) size;
+        if (size != 1) com.mojang.math.Transformation.EXTENDED_CODEC.encodeStart(NbtOps.INSTANCE, new com.mojang.math.Transformation(null, null, new org.joml.Vector3f(k, k, k), null))
+                .result().ifPresent(t -> tag.put("transformation", t));
         d.load(tag);
         d.setPos(at);
         level.addFreshEntity(d);
@@ -739,7 +780,10 @@ public final class TownScenes {
             l.remove(p);
             if (l.isEmpty()) playing.get().remove(p.site.id);
         }
-        if (p.prop != null) p.prop.discard();
+        if (p.prop != null) {
+            p.prop.discard();
+            put(p, p.propLook, false);
+        }
         Capture capture = p.begun() || !p.scene.when().after().equals("captured") ? null : captures.get().get(p.site.id);
         if (capture != null) capture.shown--; // they never got to their places: others are called instead
         if (p.fire != null && p.tick >= p.scene.lasts()) for (Entity e : List.copyOf(p.fire.embers)) if (!e.isRemoved()) quench(p, e); // called away, they leave it for others
