@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
@@ -58,12 +59,12 @@ public final class HitSides {
             case GUARDED -> clang(sl, victim);
             case SOFT -> {
                 sl.playSound(null, x, y, z, PrimordiaSounds.HIT_SOFT.get(), SoundSource.HOSTILE, 1.0f, 0.9f);
-                sl.sendParticles(ParticleTypes.CRIT, x, y, z, 10, w, 0.25, w, 0.25);
+                sl.sendParticles(Motes.HIT.type(), x, y, z, 10, w, 0.25, w, 0.25);
             }
             case OPEN -> {
                 sl.playSound(null, x, y, z, PrimordiaSounds.HIT_OPEN.get(), SoundSource.HOSTILE, 1.0f, 0.8f);
                 sl.playSound(null, x, y, z, PrimordiaSounds.BONE_CRACK.get(), SoundSource.HOSTILE, 1.0f, 0.9f);
-                sl.sendParticles(ParticleTypes.CRIT, x, y, z, 16, w, 0.3, w, 0.35);
+                sl.sendParticles(Motes.HIT.type(), x, y, z, 16, w, 0.3, w, 0.35);
                 if (source.getEntity() instanceof ServerPlayer p)
                     dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.2));
             }

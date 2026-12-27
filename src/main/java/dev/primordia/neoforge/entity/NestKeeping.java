@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.companion.Order;
@@ -80,7 +81,7 @@ public final class NestKeeping {
         }
         if (!placed) c.teleportTo(nest.getX() + 0.5, nest.getY() + 1, nest.getZ() + 0.5);
         c.getNavigation().stop();
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.4, 0.4, 0.4, 0);
+        level.sendParticles(Motes.KIN.type(), c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.4, 0.4, 0.4, 0);
     }
 
     /** The creature stops living at {@code nest}: frees its place there if the Nest is loaded. */

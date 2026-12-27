@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.moment.Opening;
+import dev.primordia.neoforge.PrimordiaClientConfig;
+import dev.primordia.neoforge.client.moment.MomentPlayer;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.HatchChoicePayload;
@@ -42,11 +45,16 @@ public class HatchChoiceScreen extends Screen {
             boolean sea = i == 0;
             choices[i] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(card(f, i),
                     Component.literal(Tidepool.tr(sea ? "hatch.sea" : "hatch.land")), () -> {
-                PacketDistributor.sendToServer(new HatchChoicePayload(msg.pos(), sea));
+                PacketDistributor.sendToServer(new HatchChoicePayload(msg.pos(), sea, MomentPlayer.length()));
                 onClose();
             }));
             choices[i].active = !sea || msg.sea();
         }
+        if (msg.sea()) addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(shipRow(f), Component.literal(shipLine()), () -> {
+            var all = Opening.Length.values();
+            PrimordiaClientConfig.STAGED_MOMENTS.set(all[(MomentPlayer.length().ordinal() + 1) % all.length]);
+            PrimordiaClientConfig.STAGED_MOMENTS.save();
+        }));
     }
 
     @Override
@@ -60,7 +68,16 @@ public class HatchChoiceScreen extends Screen {
     }
 
     private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, 300, 30 + cardHeight() + 28);
+        return Tidepool.frame(width, height, 300, 30 + cardHeight() + (msg.sea() ? 42 : 28));
+    }
+
+    /** Under the cards: how much of the ship's opening to see. */
+    private static Tidepool.Rect shipRow(Tidepool.Rect f) {
+        return new Tidepool.Rect(f.x() + 14, f.bottom() - 36, f.w() - 28, 13);
+    }
+
+    private static String shipLine() {
+        return Tidepool.tr("hatch.ship", Tidepool.tr("hatch.ship." + MomentPlayer.length().name().toLowerCase(java.util.Locale.ROOT)));
     }
 
     /** What a card says under its heading: what the choice is, or why the sea is closed. */
@@ -111,6 +128,12 @@ public class HatchChoiceScreen extends Screen {
             }
             if (focused) { tipX = r.right() - 8; tipY = r.y() + 8; }
             if (r.contains(mouseX, mouseY) || focused) tip = List.of(title, Tidepool.tr(sea ? "hatch.sea.tip" : "hatch.land.tip"));
+        }
+        if (msg.sea()) {
+            Tidepool.Rect r = shipRow(f);
+            boolean hot = r.contains(mouseX, mouseY) || getFocused() != null && getFocused() != choices[0] && getFocused() != choices[1];
+            Tidepool.centred(g, font, shipLine(), f.cx(), r.y() + 3, hot ? T.text() : T.cardMuted(), false);
+            if (hot) tip = List.of(shipLine(), Tidepool.tr("hatch.ship.tip"));
         }
         Tidepool.centred(g, font, Tidepool.tr("hatch.foot"), f.cx(), f.bottom() - 18, T.text(), false);
         if (tip != null) T.tooltip(g, font, tip, tipX, tipY, width, height);

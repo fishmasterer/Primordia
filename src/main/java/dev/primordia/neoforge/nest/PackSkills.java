@@ -6,6 +6,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.nest.NestService;
 import dev.primordia.core.sim.Roles;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -14,7 +15,6 @@ import dev.primordia.neoforge.tribe.TribeGoals;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
@@ -180,7 +180,7 @@ public final class PackSkills {
             dev.primordia.neoforge.entity.BossThreat.healed(c, hurt, FieldSkills.MENDS);
             hurt.heal(FieldSkills.MENDS);
             own.mended = now;
-            p.serverLevel().sendParticles(ParticleTypes.HEART, hurt.getX(), hurt.getY() + hurt.getBbHeight(), hurt.getZ(), 1, 0.2, 0.1, 0.2, 0);
+            p.serverLevel().sendParticles(Motes.BOND.type(), hurt.getX(), hurt.getY() + hurt.getBbHeight(), hurt.getZ(), 1, 0.2, 0.1, 0.2, 0);
             return;
         }
     }
@@ -235,7 +235,7 @@ public final class PackSkills {
             boolean boss = m instanceof CreatureEntity w && (w.isApex() || w.isGiant() || w.isAlpha());
             c.drawAttention(m, boss ? ticks / 2 : ticks);
         }
-        p.serverLevel().sendParticles(ParticleTypes.ANGRY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
+        p.serverLevel().sendParticles(Motes.ANGRY.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
         return true;
     }
 

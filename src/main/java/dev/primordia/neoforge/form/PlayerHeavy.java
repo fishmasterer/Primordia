@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.companion.HeavyMoves;
@@ -132,7 +133,7 @@ public final class PlayerHeavy {
             default -> PrimordiaSounds.HIT_SWIPE.get();
         }, 1.0f, 0.8f);
         double fy = Math.toRadians(yaw + (k == Kind.TAIL_SLAM ? 180 : 0)), d = r + 1;
-        p.serverLevel().sendParticles(k == Kind.STOMP ? ParticleTypes.CLOUD : ParticleTypes.SWEEP_ATTACK,
+        p.serverLevel().sendParticles(k == Kind.STOMP ? Motes.CHARGE.type() : Motes.CLAW.type(),
                 p.getX() - Math.sin(fy) * (k == Kind.STOMP ? 0 : d), p.getY(0.4), p.getZ() + Math.cos(fy) * (k == Kind.STOMP ? 0 : d),
                 k == Kind.STOMP ? 16 : 1, k == Kind.STOMP ? 1.2 : 0, 0, k == Kind.STOMP ? 1.2 : 0, 0);
         return hits;

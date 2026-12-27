@@ -1,9 +1,9 @@
 package dev.primordia.neoforge.social;
 
 import dev.primordia.core.social.Approach;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.util.Notify;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -76,7 +76,7 @@ public final class WarnGoal extends Goal {
         c.getNavigation().stop();
         if (warned % 20 == 0) { // a growl a second, with a mark over its head
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.GROWL);
-            ((ServerLevel) c.level()).sendParticles(ParticleTypes.ANGRY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.1, 0.1, 0.1, 0);
+            ((ServerLevel) c.level()).sendParticles(Motes.ANGRY.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.1, 0.1, 0.1, 0);
         }
         warned++;
         out = c.attacksOnSight(p) ? 0 : out + 1;

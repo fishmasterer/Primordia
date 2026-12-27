@@ -152,7 +152,7 @@ public final class TestToolsGameTests {
         p.moveTo(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5);
         var run = helper.startSequence().thenIdle(1);
         for (TestGuides.Guide g : TestGuides.ALL) run.thenExecute(() -> {
-            String said = TestTools.tryOut(p, g.id(), g.id().equals("founding"));
+            String said = TestTools.tryOut(p, g.id(), g == TestGuides.ALL.getFirst()); // from scratch, and each goes on from the one before
             ok(helper, g.id() + ": " + said, said);
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
             // The elements come first and need only a Nest, and weapons only a tribe. The founding step is the player's: the next setup finds a tribe and goes on from there.

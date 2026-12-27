@@ -6,8 +6,8 @@ import dev.primordia.core.companion.PackPlays;
 import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.core.companion.SignatureMoves.Signature;
 import dev.primordia.core.companion.StaggerRules;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -146,7 +146,7 @@ final class AllyMoves {
             taunt(m, c, SignatureMoves.GUARD_TAUNT_TICKS);
         }
         if (c.level() instanceof ServerLevel sl)
-            sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 3, 0.3, 0.1, 0.3, 0);
+            sl.sendParticles(Motes.ANGRY.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 3, 0.3, 0.1, 0.3, 0);
     }
 
     private boolean inCone(LivingEntity t, MoveRules.Kind k) {

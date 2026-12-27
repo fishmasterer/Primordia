@@ -27,6 +27,20 @@ public final class Journals {
         if (after != before) player.setData(Primordia.JOURNAL, after);
     }
 
+    /**
+     * On joining: species a journal from 0.40.1 or before has under their alpha's name get their own back, where the
+     * species is known here. One that isn't (a far planet's) gets it when the player next sees one ({@link #spotTick}).
+     */
+    public static void plainNames(ServerPlayer p) {
+        if (get(p).species().values().stream().noneMatch(r -> java.util.Arrays.stream(dev.primordia.core.progress.StageGoals.Rank.values())
+                .anyMatch(k -> !k.title.isEmpty() && r.name().startsWith(k.title + " ")))) return;
+        var bodies = metBodies(p);
+        update(p, j -> {
+            for (var e : bodies.entrySet()) j = j.plainName(e.getKey(), e.getValue().name());
+            return j;
+        });
+    }
+
     private static long day(ServerPlayer p) {
         return dev.primordia.neoforge.clock.WorldClock.day(p.server);
     }
@@ -316,12 +330,15 @@ public final class Journals {
         Journal j = get(p);
         java.util.Set<String> spotted = new java.util.HashSet<>();
         java.util.Map<String, net.minecraft.core.BlockPos> sighted = new java.util.HashMap<>();
+        java.util.Map<String, String> names = new java.util.HashMap<>();
         for (var c : p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
                 p.getBoundingBox().inflate(SEE_RANGE), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
             String id = dev.primordia.neoforge.social.Social.species(c);
             if (id.isEmpty()) continue;
-            if (j.hasMet(id)) sighted.putIfAbsent(id, c.blockPosition());
-            else if (!j.hasSeen(id)) spotted.add(id);
+            if (j.hasMet(id)) {
+                sighted.putIfAbsent(id, c.blockPosition());
+                names.putIfAbsent(id, c.speciesName());
+            } else if (!j.hasSeen(id)) spotted.add(id);
         }
         if (spotted.isEmpty() && sighted.isEmpty()) return;
         long day = day(p);
@@ -329,6 +346,7 @@ public final class Journals {
         // update() only saves when something changed: a herd you stand among is written once a day.
         update(p, jj -> {
             for (String id : spotted) jj = jj.see(id);
+            for (var e : names.entrySet()) jj = jj.plainName(e.getKey(), e.getValue());
             for (var e : sighted.entrySet()) jj = jj.sighted(e.getKey(), day, e.getValue().getX(), e.getValue().getZ(), dimension);
             return jj;
         });
