@@ -926,6 +926,8 @@ if __name__ == "__main__":
     make_ui_nest.run()
     import make_ui_contexts
     make_ui_contexts.run()
+    import make_ui_hide
+    make_ui_hide.run()
     import make_hazards
     make_hazards.run()
     print("wrote", OUT)
