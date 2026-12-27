@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Server → client, when it changes (checked every two seconds): every tribe in the player's dimension as its Totem,
- * land and colours, which tint hut paint and Totems; and the huts the player's own tribe is building, whose ghost
+ * Server → client, when it changes (checked every two seconds): every tribe in the player's dimension, and every rival's
+ * camp near them, as its Totem, land and colours, which tint hut paint and Totems; and the huts the player's own tribe is building, whose ghost
  * stays up over the site until they are done.
  */
 public record TribeViewPayload(List<Look> looks, List<Site> sites) implements CustomPacketPayload {

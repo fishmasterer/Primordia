@@ -70,6 +70,36 @@ public final class SwimParts {
         FOUND_ON = java.util.Collections.unmodifiableMap(m);
     }
 
+    /**
+     * The choice at each growth step from 1 to 4: a hunter's part, then a grazer's. You pick one, unlocked free, and the
+     * other can still be found on the swimmer that wears it. So both ways of living get a tool of their own at every size.
+     */
+    public static final List<List<String>> OFFERS = List.of(
+            List.of("primordia:mouth_fangs", "primordia:spikes_back"),
+            List.of(JET, "primordia:detail_quills"),
+            List.of(BARB, SPARK),
+            List.of(SUCKER, INK));
+
+    /** The two parts to choose from on reaching this step; empty if it has no choice. */
+    public static List<String> offerAt(int step) {
+        return step >= 1 && step <= OFFERS.size() ? OFFERS.get(step - 1) : List.of();
+    }
+
+    /** Open choices are kept as one bit a step. */
+    public static int withOffer(int offers, int step) {
+        return offerAt(step).isEmpty() ? offers : offers | 1 << step;
+    }
+
+    public static int withoutOffer(int offers, int step) {
+        return offers & ~(1 << step);
+    }
+
+    /** The lowest step with an open choice, or 0. */
+    public static int firstOffer(int offers) {
+        for (int s = 1; s <= OFFERS.size(); s++) if ((offers & 1 << s) != 0) return s;
+        return 0;
+    }
+
     /** Chance that a micro-swimmer you kill leaves one of its found parts you lack. */
     public static final double FIND_CHANCE = 0.4;
     /** Bite added per snout barb, in half-hearts, and the most barbs can add. */
