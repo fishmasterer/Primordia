@@ -126,7 +126,7 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
-                case "wars", "lord_sieges" -> wars(p);
+                case "wars", "lord_sieges", "tribe_raids" -> wars(p);
                 case "leaders" -> lords(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
@@ -989,13 +989,19 @@ public final class CivTests {
     public static String roam(ServerPlayer p, String what) {
         if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
         MinecraftServer server = p.server;
-        if (what.equals("war") || what.equals("peace") || what.equals("enemy")) {
+        if (what.equals("war") || what.equals("peace") || what.equals("enemy") || what.equals("raid")) {
             boolean begin = what.equals("war");
             RivalCity[] two = dev.primordia.neoforge.civ.war.RealmWars.forTestsNear(p, !begin).orElse(null);
             if (two == null) return NO + (begin ? "no two sides that could go to war are here" : "the nearest city's side is at war with nobody. Press Go to war first");
             if (what.equals("enemy")) {
                 var r = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, two[1].id(), p.getX() + p.getLookAngle().x * 30, p.getZ() + p.getLookAngle().z * 30);
                 return dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + " of the enemy is 30 blocks ahead, " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong";
+            }
+            if (what.equals("raid")) {
+                var ahead = p.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(40));
+                var tribe = dev.primordia.neoforge.tribe.Villages.forTests(p.serverLevel(), two[0], net.minecraft.core.BlockPos.containing(ahead));
+                var r = dev.primordia.neoforge.civ.war.Roamers.forTestsRaider(server, two[1].id(), tribe);
+                return "the " + tribe.name() + " of " + two[0].name() + " settle 40 blocks ahead, and " + dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + " of the enemy comes to raid them, " + r.roster().size() + " strong";
             }
             if (begin) dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, two[0].id(), two[1].id());
             else dev.primordia.neoforge.civ.war.RealmWars.forTestsPeace(server, two[0].id(), two[1].id());
@@ -1016,7 +1022,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "raid");
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;
