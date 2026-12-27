@@ -183,16 +183,18 @@ Rival cities show up to 80 people living their day.
 
 ### City prices
 
-A city pays more for what it is short of, and less for what it has plenty of.
+A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.
 
 **Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants and money to spend.
 
-- [ ] Use the market keeper, by the stall, with an empty hand.
-  - **Should happen:** It shows what each thing it wants pays now, and what it sells.
-- [ ] Hold the goods you were given and use the keeper four times.
-  - **Should happen:** It takes 16 each time. After the third crate it pays less.
-- [ ] Buy a crate from the keeper, then hold it and look at what it pays.
-  - **Should happen:** Less than you paid: selling straight back never makes money.
+- [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
+  - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
+- [ ] Press Trade, then look at what the city asks for one of its own goods and what it pays.
+  - **Should happen:** Your purse went up by what it said and the keeper has less to spend. It always asks more than it pays.
+- [ ] Press Next dawn, then open the market again.
+  - **Should happen:** The keeper's purse is full again, and the price of what you sold has begun to climb back.
+- [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
+  - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the chief, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
 

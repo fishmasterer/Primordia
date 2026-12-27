@@ -1,0 +1,416 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.rival.CityGoods;
+import dev.primordia.core.civ.rival.CityPrices;
+import dev.primordia.core.civ.rival.PriceBand;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.road.RoadRules;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * What each rival city has of each good, its market keeper's purse, the caravans on the road between cities and the prices each
+ * player has seen ({@link CityGoods}, {@code docs/city-prices.md}). World data {@code primordia_city_markets}, a file of its own:
+ * nothing of it is in the city's record. A city from before it starts with the stock its old price stood for.
+ */
+public final class Markets {
+    private Markets() {}
+
+    /** Days a town's purchases are remembered, so that what it sells straight back wins nothing, and days a price a player saw is. */
+    static final int BOUGHT_DAYS = 6, SEEN_DAYS = 20;
+    /** What robbing a caravan costs a player's town with the city that sent it, and with the one that waits for it. */
+    static final int ROBBED_FROM = -10, ROBBED_TO = -5;
+
+    static void register() {
+        WorldClock.every(100, Markets::tick);
+    }
+
+    /** Crates of a good that a town bought in a city, and the day of the last. */
+    private record Bought(int crates, long day) {}
+
+    /** One city's shelves, as they were on {@code day}. */
+    private static final class Shelves {
+        final Map<String, Double> stock = new TreeMap<>();
+        List<String> land = List.of();
+        long day;
+        int purse;
+        /** By town and item: "town item". */
+        final Map<String, Bought> bought = new HashMap<>();
+    }
+
+    /** A caravan's goods, on the road for one day. */
+    public record Load(UUID from, UUID to, String item, int crates, long day) {}
+
+    /** What a city paid for each good when a player last looked. */
+    public record Seen(long day, Map<String, Integer> pays) {}
+
+    public static final class Data extends SavedData {
+        public static final String NAME = "primordia_city_markets";
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+
+        private final Map<UUID, Shelves> cities = new HashMap<>();
+        private final List<Load> loads = new ArrayList<>();
+        private final Map<UUID, Map<UUID, Seen>> seen = new HashMap<>();
+
+        public static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            CompoundTag cs = new CompoundTag();
+            cities.forEach((id, s) -> {
+                CompoundTag c = new CompoundTag(), st = new CompoundTag(), bo = new CompoundTag();
+                s.stock.forEach(st::putDouble);
+                s.bought.forEach((k, b) -> bo.putLongArray(k, new long[]{b.crates(), b.day()}));
+                c.put("Stock", st);
+                c.put("Bought", bo);
+                ListTag land = new ListTag();
+                for (String l : s.land) land.add(StringTag.valueOf(l));
+                c.put("Land", land);
+                c.putLong("Day", s.day);
+                c.putInt("Purse", s.purse);
+                cs.put(id.toString(), c);
+            });
+            tag.put("Cities", cs);
+            ListTag ls = new ListTag();
+            for (Load l : loads) {
+                CompoundTag c = new CompoundTag();
+                c.putUUID("From", l.from());
+                c.putUUID("To", l.to());
+                c.putString("Item", l.item());
+                c.putInt("Crates", l.crates());
+                c.putLong("Day", l.day());
+                ls.add(c);
+            }
+            tag.put("Loads", ls);
+            CompoundTag se = new CompoundTag();
+            seen.forEach((player, by) -> {
+                CompoundTag c = new CompoundTag();
+                by.forEach((city, s) -> {
+                    CompoundTag x = new CompoundTag(), pays = new CompoundTag();
+                    s.pays().forEach(pays::putInt);
+                    x.putLong("Day", s.day());
+                    x.put("Pays", pays);
+                    c.put(city.toString(), x);
+                });
+                se.put(player.toString(), c);
+            });
+            tag.put("Seen", se);
+            return Versioned.stamp(tag, SaveFormats.CITY_MARKETS);
+        }
+
+        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
+            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.CITY_MARKETS);
+            Data d = new Data();
+            CompoundTag cs = tag.getCompound("Cities");
+            for (String id : cs.getAllKeys()) {
+                CompoundTag c = cs.getCompound(id), st = c.getCompound("Stock"), bo = c.getCompound("Bought");
+                Shelves s = new Shelves();
+                for (String item : st.getAllKeys()) s.stock.put(item, clean(st.getDouble(item)));
+                for (String k : bo.getAllKeys()) if (bo.getLongArray(k).length == 2) s.bought.put(k, new Bought((int) bo.getLongArray(k)[0], bo.getLongArray(k)[1]));
+                List<String> land = new ArrayList<>();
+                for (Tag t : c.getList("Land", Tag.TAG_STRING)) land.add(t.getAsString());
+                s.land = List.copyOf(land);
+                s.day = c.getLong("Day");
+                s.purse = Math.max(0, c.getInt("Purse"));
+                d.cities.put(UUID.fromString(id), s);
+            }
+            for (Tag t : tag.getList("Loads", Tag.TAG_COMPOUND)) {
+                CompoundTag c = (CompoundTag) t;
+                d.loads.add(new Load(c.getUUID("From"), c.getUUID("To"), c.getString("Item"), c.getInt("Crates"), c.getLong("Day")));
+            }
+            CompoundTag se = tag.getCompound("Seen");
+            for (String player : se.getAllKeys()) {
+                Map<UUID, Seen> by = new HashMap<>();
+                CompoundTag c = se.getCompound(player);
+                for (String city : c.getAllKeys()) {
+                    CompoundTag pays = c.getCompound(city).getCompound("Pays");
+                    Map<String, Integer> m = new HashMap<>();
+                    for (String item : pays.getAllKeys()) m.put(item, pays.getInt(item));
+                    by.put(UUID.fromString(city), new Seen(c.getCompound(city).getLong("Day"), Map.copyOf(m)));
+                }
+                d.seen.put(UUID.fromString(player), by);
+            }
+            return d;
+        }
+
+        private static double clean(double n) {
+            return Double.isFinite(n) ? Math.max(0, Math.min(1e6, n)) : 0;
+        }
+
+        /** A city is gone. */
+        void forgetCity(UUID city) {
+            cities.remove(city);
+            loads.removeIf(l -> l.from().equals(city) || l.to().equals(city));
+            seen.values().forEach(m -> m.remove(city));
+            setDirty();
+        }
+    }
+
+    // ---- stock ----------------------------------------------------------------------------------------------------------
+
+    private static CityPrices.Kind kind(String item) {
+        return CityMarket.kind(item);
+    }
+
+    /** A city's shelves, made up to today. */
+    private static Shelves shelves(MinecraftServer server, RivalCity c) {
+        Data d = Data.get(server);
+        long today = WorldClock.day(server);
+        Shelves s = d.cities.get(c.id());
+        if (s == null) {
+            s = new Shelves();
+            s.land = RivalCities.landGoods(server, c);
+            s.day = today;
+            s.purse = full(c);
+            double need = CityGoods.need(c.citizens());
+            Map<String, Double> stock = s.stock;
+            for (String item : RivalCityRules.GOODS) stock.put(item, CityGoods.rest(c, item, s.land));
+            // What was sold and bought there before cities had stock: the price it stood at, kept.
+            RivalCityData.get(server).legacyShelves(c, today).forEach((item, over) -> {
+                PriceBand was = CityPrices.band(c, item, kind(item), Set.of(), over);
+                if (was != CityPrices.rest(c, item, kind(item), Set.of())) stock.put(item, CityGoods.stockAt(was, need));
+            });
+            d.cities.put(c.id(), s);
+            d.setDirty();
+        } else if (s.day != today) {
+            long days = today - s.day;
+            if (days > 0) {
+                boolean shut = Sieges.on(server, c.id()).isPresent();
+                s.land = RivalCities.landGoods(server, c);
+                List<String> land = s.land;
+                s.stock.replaceAll((item, n) -> CityGoods.after(n, CityGoods.rest(c, item, land), days, shut));
+                s.stock.entrySet().removeIf(e -> !RivalCityRules.GOODS.contains(e.getKey()) && Math.abs(e.getValue() - CityGoods.rest(c, e.getKey(), land)) < 0.05);
+                s.bought.values().removeIf(b -> today - b.day() >= BOUGHT_DAYS);
+            }
+            s.day = today;
+            s.purse = full(c);
+            d.setDirty();
+        }
+        return s;
+    }
+
+    /** Crates of a good a city has today. */
+    public static double stock(MinecraftServer server, RivalCity c, String item) {
+        Shelves s = shelves(server, c);
+        Double n = s.stock.get(item);
+        return n != null ? n : CityGoods.rest(c, item, s.land);
+    }
+
+    /** Crates come to a city or, below 0, leave it. */
+    public static void move(MinecraftServer server, RivalCity c, String item, double crates) {
+        double now = Math.max(0, stock(server, c, item) + crates);
+        shelves(server, c).stock.put(item, now);
+        Data.get(server).setDirty();
+    }
+
+    /** Every city's day, whether or not anybody asks after it. */
+    static void newDay(MinecraftServer server) {
+        tick(server); // yesterday's caravans are in before today's prices are made
+        for (RivalCity c : RivalCityData.get(server).all()) shelves(server, c);
+    }
+
+    // ---- the keeper's purse ---------------------------------------------------------------------------------------------
+
+    /** What a keeper has to spend each morning. */
+    public static int full(RivalCity c) {
+        return CivTuning.money(CityGoods.purse(c.level()));
+    }
+
+    public static int purse(MinecraftServer server, RivalCity c) {
+        return shelves(server, c).purse;
+    }
+
+    static void pay(MinecraftServer server, RivalCity c, int by) {
+        Shelves s = shelves(server, c);
+        s.purse = (int) Math.max(0, Math.min(Integer.MAX_VALUE, (long) s.purse + by));
+        Data.get(server).setDirty();
+    }
+
+    // ---- what a town bought there ---------------------------------------------------------------------------------------
+
+    static void bought(MinecraftServer server, RivalCity c, UUID town, String item, int crates) {
+        Shelves s = shelves(server, c);
+        Bought was = s.bought.get(town + " " + item);
+        s.bought.put(town + " " + item, new Bought((was == null ? 0 : was.crates()) + crates, s.day));
+        Data.get(server).setDirty();
+    }
+
+    /** Whether a crate a town brings is one it bought there in the last days. Each counts once. */
+    static boolean broughtBack(MinecraftServer server, RivalCity c, UUID town, String item) {
+        Shelves s = shelves(server, c);
+        String key = town + " " + item;
+        Bought was = s.bought.get(key);
+        if (was == null) return false;
+        if (was.crates() <= 1) s.bought.remove(key);
+        else s.bought.put(key, new Bought(was.crates() - 1, was.day()));
+        Data.get(server).setDirty();
+        return true;
+    }
+
+    // ---- the prices a player has seen -----------------------------------------------------------------------------------
+
+    /** A player reads a city's prices. */
+    static void saw(ServerPlayer p, RivalCity c, Map<String, Integer> pays) {
+        Data d = Data.get(p.server);
+        long today = WorldClock.day(p.server);
+        Map<UUID, Seen> by = d.seen.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+        by.values().removeIf(s -> today - s.day() > SEEN_DAYS);
+        by.put(c.id(), new Seen(today, Map.copyOf(pays)));
+        d.setDirty();
+    }
+
+    /** A city to sell a good in, by what a player saw there. */
+    public record Place(String city, int pays, int blocks, int daysAgo) {}
+
+    /** Where a good sold best of all the places whose prices this player has seen, other than here. */
+    public static Optional<Place> best(ServerPlayer p, RivalCity here, String item) {
+        long today = WorldClock.day(p.server);
+        Place best = null;
+        for (Map.Entry<UUID, Seen> e : Data.get(p.server).seen.getOrDefault(p.getUUID(), Map.of()).entrySet()) {
+            Integer pays = e.getValue().pays().get(item);
+            Optional<RivalCity> c = RivalCityData.get(p.server).get(e.getKey());
+            if (pays == null || c.isEmpty() || e.getKey().equals(here.id()) || today - e.getValue().day() > SEEN_DAYS || !c.get().dim().equals(here.dim())) continue;
+            if (best == null || pays > best.pays())
+                best = new Place(c.get().name(), pays, (int) RivalActs.distance(here, c.get()), (int) Math.max(0, today - e.getValue().day()));
+        }
+        return Optional.ofNullable(best);
+    }
+
+    // ---- caravans between cities ----------------------------------------------------------------------------------------
+
+    /** The goods on the road from one city to another today, if a caravan carries any. */
+    public static Optional<Load> load(MinecraftServer server, UUID from, UUID to) {
+        return Data.get(server).loads.stream().filter(l -> l.from().equals(from) && l.to().equals(to)).findFirst();
+    }
+
+    /** A city's caravan sets out with whatever makes the most where it goes. The crates leave its own stock now and reach the other's by dusk. */
+    static Optional<Load> send(MinecraftServer server, RivalCity from, RivalCity to) {
+        if (load(server, from.id(), to.id()).isPresent() || Sieges.on(server, to.id()).isPresent()) return Optional.empty();
+        CityMarket a = CityMarket.of(server, from, null), b = CityMarket.of(server, to, null);
+        String best = null;
+        int crates = 0;
+        double most = 0;
+        for (String item : RivalCityRules.GOODS) {
+            CityGoods.Good x = a.good(item), y = b.good(item);
+            double[] gain = {0};
+            int n = CityGoods.load(CityGoods.worth(item), x.need(), x.stock(), y.need(), y.stock(), gain);
+            if (n == 0 || gain[0] <= most) continue;
+            most = gain[0];
+            best = item;
+            crates = n;
+        }
+        if (best == null) return Optional.empty();
+        move(server, from, best, -crates);
+        Load l = new Load(from.id(), to.id(), best, crates, WorldClock.day(server));
+        Data.get(server).loads.add(l);
+        Data.get(server).setDirty();
+        return Optional.of(l);
+    }
+
+    /** Caravans arrive before dusk. One whose city has been shut in or is gone turns back. */
+    static void tick(MinecraftServer server) {
+        Data d = Data.get(server);
+        if (d.loads.isEmpty()) return;
+        long today = WorldClock.day(server);
+        boolean in = Math.floorMod(WorldClock.dayTime(server), 24000L) >= RoadRules.ARRIVE;
+        RivalCityData cities = RivalCityData.get(server);
+        for (Iterator<Load> i = d.loads.iterator(); i.hasNext(); ) {
+            Load l = i.next();
+            if (l.day() == today && !in) continue;
+            i.remove();
+            d.setDirty();
+            Optional<RivalCity> to = cities.get(l.to()).filter(c -> Sieges.on(server, c.id()).isEmpty());
+            to.or(() -> cities.get(l.from())).ifPresent(c -> move(server, c, l.item(), l.crates()));
+        }
+    }
+
+    /**
+     * A caravan's trader was beaten on the road: its crates lie there, and the city that waited for them goes without. If a
+     * town's member did it, both cities think less of the town.
+     */
+    public static void robbed(ServerLevel level, BlockPos at, UUID from, UUID to, @org.jetbrains.annotations.Nullable ServerPlayer by) {
+        MinecraftServer server = level.getServer();
+        Optional<Load> load = load(server, from, to);
+        if (load.isEmpty()) return;
+        Load l = load.get();
+        Data.get(server).loads.remove(l);
+        Data.get(server).setDirty();
+        BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(l.item())).ifPresent(item -> {
+            for (int i = 0; i < l.crates(); i++) Block.popResource(level, at, new ItemStack(item, dev.primordia.core.civ.rival.TradeRoute.CRATE));
+        });
+        RivalCityData cities = RivalCityData.get(server);
+        String sent = cities.get(from).map(RivalCity::name).orElse("?"), waits = cities.get(to).map(RivalCity::name).orElse("?");
+        for (var t : RivalActs.townsKnowing(server, to))
+            RivalActs.tell(server, t, Notify.text("civ.market.robbed", sent, waits, l.crates(), RivalCityWorld.itemName(l.item())).withStyle(ChatFormatting.YELLOW));
+        if (by == null) return;
+        RivalCities.townOf(server, by.getUUID()).ifPresent(t -> {
+            RivalCities.addRelation(server, from, t.id(), ROBBED_FROM, "a robbed caravan");
+            RivalCities.addRelation(server, to, t.id(), ROBBED_TO, "a robbed caravan");
+            Notify.news(by, Notify.Tone.DANGER, "civ.market.you_robbed", sent, ROBBED_FROM, waits, ROBBED_TO);
+        });
+    }
+
+    // ---- tests ----------------------------------------------------------------------------------------------------------
+
+    public static void forTestsNewDay(MinecraftServer server) {
+        newDay(server);
+    }
+
+    public static Optional<Load> forTestsSend(MinecraftServer server, RivalCity from, RivalCity to) {
+        return send(server, from, to);
+    }
+
+    /** Puts a good's stock where a test wants it. */
+    public static void forTestsStock(MinecraftServer server, RivalCity c, String item, double crates) {
+        move(server, c, item, crates - stock(server, c, item));
+    }
+
+    public static void forTestsPurse(MinecraftServer server, RivalCity c, int left) {
+        pay(server, c, left - purse(server, c));
+    }
+
+    /** As if a city's market was last looked at some days ago. */
+    public static void forTestsAge(MinecraftServer server, RivalCity c, int days) {
+        shelves(server, c).day -= days;
+    }
+
+    public static void forTestsTick(MinecraftServer server) {
+        tick(server);
+    }
+
+    public static void forTestsForget(MinecraftServer server, UUID city) {
+        Data.get(server).forgetCity(city);
+    }
+}

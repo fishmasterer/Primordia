@@ -2354,6 +2354,7 @@ public final class TownGameTests {
         helper.assertTrue(band.apply("minecraft:wheat") == dev.primordia.core.civ.rival.PriceBand.SHORT && band.apply("minecraft:clay_ball") == dev.primordia.core.civ.rival.PriceBand.PLENTY && band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.FAIR,
                 "Short of its wants, plenty of what it sells");
         long food = data.get(id).orElseThrow().amount(dev.primordia.core.sim.Resource.FOOD);
+        double had = dev.primordia.neoforge.civ.rival.Markets.stock(server, city, "minecraft:wheat");
         int first = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100).orElseThrow().paid();
         dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100);
         int third = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100).orElseThrow().paid();
@@ -2369,10 +2370,14 @@ public final class TownGameTests {
                 new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 16), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 16));
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.pick(server, java.util.List.of(store), id, town).equals(Optional.of("minecraft:sand")), "Sand pays the most");
 
-        // It is kept, and it evens out day by day.
+        // It is kept, and used up day by day.
         var registries = helper.getLevel().registryAccess();
-        var back = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), registries), registries);
-        helper.assertTrue(back.over(city, "minecraft:wheat", today) == 3 && back.over(city, "minecraft:wheat", today + 2) == 1 && back.over(city, "minecraft:wheat", today + 9) == 0, "Kept, and used up in days");
+        var markets = dev.primordia.neoforge.civ.rival.Markets.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), registries);
+        double now = dev.primordia.neoforge.civ.rival.Markets.stock(server, city, "minecraft:wheat");
+        helper.assertTrue(Math.abs(now - had - 3) < 1e-6 && Math.abs(markets.getCompound("Cities").getCompound(id.toString()).getCompound("Stock").getDouble("minecraft:wheat") - now) < 1e-6,
+                "Three crates more on its shelves, and saved: " + had + ", " + now);
+        double rest = dev.primordia.core.civ.rival.CityGoods.after(now, had, 9, false);
+        helper.assertTrue(rest < now && rest - had < 1, "Used up in days: " + rest);
 
         // Trouble moves it, and a chief of any met city tells the town.
         data.put(data.standing(id, town.id(), online).metNow());
@@ -2392,7 +2397,7 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    /** The market keeper sells its speciality: 4 lots a day, cheaper once the city is yours. Its wards put citizens to work by day. */
+    /** The market keeper sells what its city has, cheaper once the city is yours. Its wards put citizens to work by day. */
     @GameTest(template = "floor", batch = "town_living_cities", timeoutTicks = 200)
     public static void aWonCityHasAMarketAndCitizensAtWork(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -2410,18 +2415,26 @@ public final class TownGameTests {
         city = data.get(cityId).orElseThrow();
         helper.assertTrue(!dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town), "Nothing for nothing");
         dev.primordia.neoforge.money.Money.earn(p, 1_000, "test");
-        int bought = 0;
-        // What each lot costs is what the city would then pay for it, and a fifth: plenty, two at the usual price, then short.
-        var share = dev.primordia.neoforge.civ.SellBack.difficulty(server);
-        int cost = 0;
-        for (int pays : new int[]{75, 100, 100, 150}) cost += (int) Math.ceil(share.pays(pays) * 1.2 - 1e-9);
-        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town)) bought++;
-        helper.assertTrue(bought == 4 && dev.primordia.neoforge.money.Money.balance(p) == 1_000 - cost, "4 lots for " + cost + ", then sold out: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
-        helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == 64, "4 lots of 16 clay");
+        // It sells what it has and no more, each crate dearer than the last, and the money goes into its keeper's purse.
+        final var asked = city;
+        java.util.function.IntSupplier price = () -> dev.primordia.neoforge.civ.rival.CityMarket.of(server, data.get(cityId).orElseThrow(), town.id()).asks(town).orElse(0);
+        dev.primordia.neoforge.civ.rival.Markets.forTestsStock(server, asked, "minecraft:clay_ball", 3.5);
+        int cost = 0, bought = 0, last = 0, till = dev.primordia.neoforge.civ.rival.Markets.purse(server, asked);
+        for (int i = 0; i < 5; i++) {
+            int asks = price.getAsInt();
+            if (!dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town)) break;
+            helper.assertTrue(asks >= last, "No crate is cheaper than the one before: " + last + ", " + asks);
+            last = asks;
+            cost += asks;
+            bought++;
+        }
+        helper.assertTrue(bought == 3 && dev.primordia.neoforge.money.Money.balance(p) == 1_000 - cost, "3 crates for " + cost + ", then it has none: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.purse(server, asked) == till + cost, "The keeper has the money");
+        helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == 48, "3 crates of 16 clay");
+        dev.primordia.neoforge.civ.rival.Markets.forTestsStock(server, asked, "minecraft:clay_ball", 5);
+        int dear = price.getAsInt();
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, cityId, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 80);
-        towns.tickOnlineDay(town.id());
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 1_000 - cost - share.pays(150),
-                "It has lots again, still dear, and a Partner adds nothing to the price");
+        helper.assertTrue(price.getAsInt() < dear, "A Partner's keeper adds nothing to the price: " + price.getAsInt() + " after " + dear);
         dev.primordia.neoforge.money.Money.pay(p, dev.primordia.neoforge.money.Money.balance(p) - 100, "test");
 
         // Its keeper changes emeralds, for the purse and never for an item.
@@ -2433,15 +2446,18 @@ public final class TownGameTests {
         p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 30));
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.CHANGE);
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 1_600 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
-        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
-        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 1_600 - share.pays(200), "And its screen sells a lot, dearer again");
+        java.util.function.Supplier<dev.primordia.neoforge.network.MarketTradePayload> offer = () -> dev.primordia.neoforge.civ.rival.MarketDesk.forTestsOffer(p, data.get(cityId).orElseThrow(), town, keeper.getId(), java.util.Map.of("minecraft:clay_ball", 1));
+        int asks = offer.get().costs();
+        dev.primordia.neoforge.civ.rival.MarketDesk.trade(p, offer.get());
+        helper.assertTrue(asks > 0 && dev.primordia.neoforge.money.Money.balance(p) == 1_600 - asks, "And its market sells a crate for " + asks);
         // Under siege nobody there trades, not even on a screen that was already open (playtest 23 Dec).
         int purse = dev.primordia.neoforge.money.Money.balance(p);
+        var open = offer.get();
         dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, cityId, town.id(), helper.getLevel().dimension().location().toString(), centre.offset(0, 0, -60));
-        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
+        dev.primordia.neoforge.civ.rival.MarketDesk.trade(p, open);
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == purse, "A besieged city's keeper sells nothing");
         dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, cityId);
-        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
+        dev.primordia.neoforge.civ.rival.MarketDesk.trade(p, offer.get());
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) < purse, "And sells again once the siege is over");
         keeper.discard();
 
@@ -3525,7 +3541,8 @@ public final class TownGameTests {
             var partner = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).partner(merchant.id());
             helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
             var pc = data.get(partner.get()).orElseThrow();
-            helper.assertTrue(pc.wants().isEmpty() || data.over(pc, pc.wants().get(0), today) == dev.primordia.core.civ.rival.CityPrices.RIVAL_CARAVAN, "Its caravan brings its partner's first want");
+            var load = dev.primordia.neoforge.civ.rival.Markets.load(server, merchant.id(), pc.id());
+            helper.assertTrue(load.isPresent() && load.get().crates() > 0, "Its caravan sets out with goods of its own");
             helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
 
             // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).

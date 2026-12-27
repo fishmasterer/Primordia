@@ -89,6 +89,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.influence.InfluenceData.NAME, SaveFormats.INFLUENCE, dev.primordia.neoforge.civ.influence.InfluenceData.FACTORY);
         world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.RivalCityData.NAME, SaveFormats.RIVAL_CITIES, dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Markets.Data.NAME, SaveFormats.CITY_MARKETS, dev.primordia.neoforge.civ.rival.Markets.Data.FACTORY);
         world("primordia_robbery", SaveFormats.ROBBERY, dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY);
         world("primordia_tribe_offers", SaveFormats.TRIBE_OFFERS, dev.primordia.neoforge.tribe.TribeOffers.Data.FACTORY);
         world("primordia_wellsprings", SaveFormats.WELLSPRINGS, dev.primordia.neoforge.civ.rival.WellspringWorld.Data.FACTORY);

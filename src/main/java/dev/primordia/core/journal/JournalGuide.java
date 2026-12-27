@@ -394,12 +394,12 @@ public final class JournalGuide {
                     "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. The map gives no orders: guards and vehicles wait for yours.",
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
-                    "What a city pays for a crate follows how much of that good it has. A crate is 16 of one item. It pays 50 [money] when it has far too much, 100 for a fair price and 200 when it has almost none.",
-                    "Each 2 crates you sell there make that good a step cheaper, 3 in a stone city, and the city evens out one crate a day. So bring a few of each thing it wants, not one big pile.",
-                    "A crate it is short of also fills your Trade bar faster. The keeper's screen shows what each want pays now, and what it pays for the crate in your hand.",
-                    "The market keeper sells too: up to 4 crates a day of what the city makes, from your own purse. Carry them to a city that is short of it to earn money. Sold straight back they never do.",
-                    "War, hunger and festivals make some goods dear. Ask a chief for News: the last line is price news. The Trade page of your Atlas shows prices too, while you know the city's true numbers.",
-                    "Try this: ask a chief for News, buy a crate of what one city makes, and sell it where the news says it is dear.")),
+                    "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, down to a third of the usual price. What it is short of costs up to three times as much.",
+                    "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
+                    "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. The city uses up what you sold over about a week. The keeper has only so much to spend, and a full purse again each morning.",
+                    "Bring goods in your bag, or in a town vehicle parked near by. With a trade route open, the crates you sell also fill your Trade bar, as many a day as the route carries. Goods it wants fill it fastest.",
+                    "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
+                    "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
