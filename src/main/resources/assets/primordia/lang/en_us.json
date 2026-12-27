@@ -9569,6 +9569,7 @@
   "primordia.ui.tribe_camp.mark_tip": "Puts a light over their camp until you get there.",
   "primordia.ui.tribe_camp.all_won": "Every rival is won.",
   "primordia.ui.tribe_camp.way": "%s %s of %s",
+  "primordia.ui.tribe_camp.offers": "They offer to join: use their Totem with an empty hand",
   "primordia.ui.tribe.take_meal": "Take a meal",
   "primordia.ui.journal.pack.job.scout": "Scout",
   "primordia.ui.work.good_at": "Good at",
