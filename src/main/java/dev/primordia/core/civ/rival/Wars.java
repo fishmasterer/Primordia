@@ -105,9 +105,19 @@ public final class Wars {
      * @param troops how many troops it has, and {@code cities} how many cities
      * @param valour steps of valour of its ruler, and {@code caution}
      */
-    public record Realm(UUID id, double land, double strength, int troops, int cities, int valour, int caution) {
+    public record Realm(UUID id, double land, double strength, double walls, int troops, int cities, int valour, int caution) {
+        /** A side with nobody behind walls. */
+        public Realm(UUID id, double land, double strength, int troops, int cities, int valour, int caution) {
+            this(id, land, strength, 0, troops, cities, valour, caution);
+        }
+
         WarRules.Side side() {
             return new WarRules.Side(land, strength);
+        }
+
+        /** As an enemy weighing peace sees it: {@code walls}, the part of its strength in garrisons, counts {@link WarRules#BEHIND_WALLS}. */
+        WarRules.Side asEnemy() {
+            return new WarRules.Side(land, strength - (1 - WarRules.BEHIND_WALLS) * Math.min(strength, walls));
         }
     }
 
@@ -160,6 +170,12 @@ public final class Wars {
                     now = now.peace(w.a(), w.b(), day);
                     continue;
                 }
+                // Two that no longer border each other: the war is over as soon as either asks.
+                if (border.applyAsDouble(us.id(), them.id()) <= 0 && border.applyAsDouble(them.id(), us.id()) <= 0) {
+                    now = now.peace(w.a(), w.b(), day);
+                    events.add(new Event(Event.Kind.PEACE, us.id(), them.id()));
+                    continue;
+                }
                 double ours = peace(now, realms, w, us, them, border, dislike, day), theirs = peace(now, realms, w, them, us, border, dislike, day);
                 if (WarRules.wantsPeace(us.side(), ours) && WarRules.granted(us.side(), them.side(), ours, theirs, day - w.began())) {
                     now = now.peace(w.a(), w.b(), day);
@@ -174,7 +190,7 @@ public final class Wars {
     public static double peace(State state, List<Realm> realms, War w, Realm us, Realm them, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, long day) {
         double ours = w.tally(us.id(), them.troops(), them.cities()), theirs = w.tally(them.id(), us.troops(), us.cities());
         double b = Math.min(1.4 * (0.8 + border.applyAsDouble(us.id(), them.id())), 0.8 + border.applyAsDouble(them.id(), us.id()));
-        return WarRules.peace(us.side(), them.side(), others(state, realms, us.id(), them.id()), b, dislike.applyAsDouble(us.id(), them.id()),
+        return WarRules.peace(us.side(), them.asEnemy(), others(state, realms, us.id(), them.id()), b, dislike.applyAsDouble(us.id(), them.id()),
                 WarRules.tired(day - w.began(), w.losses(), w.troops()), WarRules.going(ours, theirs));
     }
 

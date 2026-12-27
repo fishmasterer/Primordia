@@ -9,6 +9,10 @@ public final class WarRules {
     private WarRules() {}
 
     /** A side goes to war when the score is this share of the other's land, and makes peace when it is this share of its own. */
+    /** Weighing peace, an enemy's troops in garrisons count this much of what those in the field do. */
+    public static final double BEHIND_WALLS = 0.7;
+    /** The dawns of a war in which a side far ahead refuses peace. */
+    public static final int EARLY = 37;
     public static final double ENOUGH = 1.0 / 6;
     /** The chance each dawn that a side weighs war with one neighbour, and peace with one enemy; and that a war it wants goes ahead. */
     public static final double WEIGHS = 0.8, GOES_AHEAD = 0.85;
@@ -126,13 +130,13 @@ public final class WarRules {
     }
 
     /**
-     * Whether the other side lets us have the peace we ask for. One that is crushing a small side refuses in the first 30 dawns: it
+     * Whether the other side lets us have the peace we ask for. One that is crushing a small side refuses in the first {@link #EARLY} dawns: it
      * refuses when what peace would cost it is more than all our land.
      *
      * @param theirScore what peace is worth to them, by the same sum
      */
     public static boolean granted(Side us, Side them, double ourScore, double theirScore, long days) {
         double gap = wantsPeace(them, theirScore) ? theirScore - ourScore : ENOUGH * them.land() - theirScore;
-        return days > 30 || gap <= us.land();
+        return days > EARLY || gap <= us.land();
     }
 }

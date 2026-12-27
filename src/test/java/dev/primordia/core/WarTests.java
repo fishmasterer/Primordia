@@ -58,14 +58,24 @@ final class WarTests {
                 WarRules.wantsPeace(weak, WarRules.peace(weak, strong, 0, 1.3, 0, 1, WarRules.going(0, 200))) && !WarRules.wantsPeace(strong, WarRules.peace(strong, weak, 0, 1.3, 0, 1, WarRules.going(200, 0))));
         Side crushed = new Side(1, 0.5), crusher = new Side(5, 5);
         double plea = WarRules.peace(crushed, crusher, 0, 1.3, 0, 1, WarRules.going(0, 400)), theirs = WarRules.peace(crusher, crushed, 0, 1.3, 0, 1, WarRules.going(400, 0));
-        check("one who is crushing a small side refuses its plea, until the war is old", WarRules.wantsPeace(crushed, plea) && !WarRules.granted(crushed, crusher, plea, theirs, 10) && WarRules.granted(crushed, crusher, plea, theirs, 31));
+        check("one who is crushing a small side refuses its plea, until the war is old", WarRules.wantsPeace(crushed, plea) && !WarRules.granted(crushed, crusher, plea, theirs, 10) && WarRules.granted(crushed, crusher, plea, theirs, WarRules.EARLY + 1));
         check("two sides of a size let each other go", WarRules.granted(weak, strong, 0.5, -0.5, 10));
+        walls();
         dawns();
     }
 
     private static final UUID A = new UUID(0, 1), B = new UUID(0, 2), C = new UUID(0, 3);
 
     /** Dawn after dawn for civilizations of 3, 2 and 2 cities, each touching both others: how many wars there are, and that they end. */
+    private static void walls() {
+        Wars.War w = new Wars.War(A, B, 0, 100, 0, 0, 0, 0, 0, 0);
+        Wars.State at = Wars.State.NONE.with(w);
+        Wars.Realm us = new Wars.Realm(A, 2, 2, 40, 2, 0, 0), field = new Wars.Realm(B, 2, 2, 0, 40, 2, 0, 0), behind = new Wars.Realm(B, 2, 2, 2, 40, 2, 0, 0);
+        check("an enemy behind walls is less to be afraid of: peace with them is worth less", Wars.peace(at, List.of(us, behind), w, us, behind, (a, b) -> 1, (a, b) -> 0, 10) < Wars.peace(at, List.of(us, field), w, us, field, (a, b) -> 1, (a, b) -> 0, 10));
+        Wars.Dawn d = Wars.dawn(at, List.of(us, field), (a, b) -> 0, (a, b) -> 0, 1, () -> 0);
+        check("two that no longer border each other make peace as soon as either weighs it", d.state().wars().isEmpty() && d.events().size() == 1 && d.events().get(0).kind() == Wars.Event.Kind.PEACE);
+    }
+
     private static void dawns() {
         List<Wars.Realm> realms = List.of(new Wars.Realm(A, 3, 3, 60, 3, 0, 0), new Wars.Realm(B, 2, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
         int worlds = 400, by10 = 0, by30 = 0, most = 0, largeBegan = 0, smallOnLarge = 0, ended = 0, twoAtOnce = 0;

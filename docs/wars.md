@@ -47,8 +47,9 @@ A war keeps what each side has lost: troops fallen, cities taken (counted from `
   and raids made.
 - **Tired**: a little more each day the war lasts and with every troop lost.
 - A side at war, 8 dawns in 10, weighs **peace** with one enemy: the war sum turned round, plus how tired it is, minus how well it is
-  going. Peace when that reaches a sixth of its own land and the other side grants it. In the first 30 dawns of a war a side far ahead
-  refuses.
+  going. Peace when that reaches a sixth of its own land and the other side grants it. In the first 37 dawns of a war a side far ahead
+  refuses. Weighing peace, an enemy's troops in garrisons count 0.7 of those in the field. Two sides that no longer border each
+  other make peace as soon as either weighs it.
 - After a peace the two have a **truce** of 5 dawns.
 - The towns that have met a city of either side hear of the war and of the peace. The war map (`docs/player-wars.md`) begins a
   civilization's line with who it is at war with.
@@ -72,6 +73,9 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
   raided again that day. Not past a lord of that city's ruler who stands there and would dare to fight. Then home.
 - A city a player's town holds is never raided by a lord, whether its holder is on or not.
 - At peace, lords of different sides pass each other by.
+- Ours: in Bannerlord a beaten party is gone and its lord captured or in hiding for days, lords raid villages and not towns, and a
+  side with fewer than two parties begins no war. Here a beaten lord with 6 or more left runs home, lords raid cities, and a side of
+  one city may begin a war.
 
 ## Trying it
 

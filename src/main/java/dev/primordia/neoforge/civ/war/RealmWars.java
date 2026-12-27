@@ -135,13 +135,14 @@ public final class RealmWars {
     /** A side as its dawn sees it: its land, and its troops at home with a full party for each lord it may have. */
     private static Wars.Realm realm(MinecraftServer server, UUID side, List<RivalCity> cities) {
         long day = WorldClock.day(server);
-        double land = 0, strength = 0;
+        double land = 0, strength = 0, walls = 0;
         int troops = 0;
         RivalCity capital = cities.get(0);
         for (RivalCity c : cities) {
             land += WarRules.city(c.level());
             List<Squad> home = c.roster() == null ? List.of() : c.roster().garrison();
             strength += SquadRules.strength(home, day);
+            walls += SquadRules.strength(home, day);
             troops += SquadRules.fit(home, day);
             boolean ruler = Civilizations.isSeat(server, c.id()) && cities.size() > 1;
             if (ruler) capital = c;
@@ -151,7 +152,7 @@ public final class RealmWars {
             strength += Math.max(out.map(r -> Roamers.strength(server, r)).orElse(0.0), full * Squad.Rank.LEVY.strength());
             troops += Math.max(out.map(r -> r.roster().size()).orElse(0), full);
         }
-        return new Wars.Realm(side, land, strength, troops, cities.size(), capital.trait() == RivalTrait.MARTIAL ? 1 : 0, capital.trait() == RivalTrait.BUILDER ? 1 : 0);
+        return new Wars.Realm(side, land, strength, walls, troops, cities.size(), capital.trait() == RivalTrait.MARTIAL ? 1 : 0, capital.trait() == RivalTrait.BUILDER ? 1 : 0);
     }
 
     /** Of all foreign cities within reach of a side's own, the share that is another's. With none, the two share no border. */
