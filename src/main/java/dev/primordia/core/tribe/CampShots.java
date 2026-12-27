@@ -166,4 +166,23 @@ public final class CampShots {
 
     /** The yaw (degrees, as a creature's body has it) that looks from one spot to another. */
     public static double facing(double[] from, double[] to) { return Math.toDegrees(Math.atan2(from[0] - to[0], to[2] - from[2])); }
+
+    /**
+     * Whether a body stands in the way of a view: it is nearer than what is looked at and would fill a large part of the picture.
+     * What is looked at itself never is.
+     *
+     * @param middle the middle of the body, and {@code half} half its longest side
+     */
+    public static boolean inTheWay(double[] eye, double[] at, double fov, double[] middle, double half) {
+        double ax = at[0] - eye[0], ay = at[1] - eye[1], az = at[2] - eye[2], far = Math.sqrt(ax * ax + ay * ay + az * az);
+        double bx = middle[0] - eye[0], by = middle[1] - eye[1], bz = middle[2] - eye[2], off = Math.sqrt(bx * bx + by * by + bz * bz);
+        if (Math.sqrt(sq(middle[0] - at[0]) + sq(middle[1] - at[1]) + sq(middle[2] - at[2])) < half + 0.5) return false;
+        if (off < half + 1) return true; // the viewer is in it, or as good as
+        double ahead = (bx * ax + by * ay + bz * az) / far, tall = Math.tan(Math.toRadians(fov) / 2);
+        if (ahead <= 0 || ahead > far * 0.75) return false;
+        double aside = Math.sqrt(Math.max(0, off * off - ahead * ahead));
+        return aside < half + tall * 1.8 * ahead && half / ahead > tall * 0.4;
+    }
+
+    private static double sq(double v) { return v * v; }
 }

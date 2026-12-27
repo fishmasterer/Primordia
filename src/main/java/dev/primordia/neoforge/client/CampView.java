@@ -13,9 +13,11 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +29,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 import javax.annotation.Nullable;
@@ -67,7 +71,19 @@ public final class CampView {
         return eye != null && Minecraft.getInstance().screen instanceof Shown;
     }
 
+    /** Where the view was when its screen closed, and when: one that opens in its place at once goes on from there. */
+    @Nullable private static Vec3 lastEye, lastAt;
+    private static double lastFov;
+    private static long leftAt;
+
     public static void end() {
+        if (eye != null) {
+            double k = gone();
+            lastEye = fromEye.lerp(eye, k);
+            lastAt = fromAt.lerp(at, k);
+            lastFov = Mth.lerp(k, fromFov, fov);
+            leftAt = Util.getMillis();
+        }
         eye = at = fromEye = fromAt = null;
         cast = List.of();
         left = Set.of();
@@ -85,6 +101,10 @@ public final class CampView {
             fromEye = fromEye.lerp(eye, k);
             fromAt = fromAt.lerp(at, k);
             fromFov = Mth.lerp(k, fromFov, fov);
+        } else if (lastEye != null && Util.getMillis() - leftAt < 400) {
+            fromEye = lastEye;
+            fromAt = lastAt;
+            fromFov = lastFov;
         } else {
             Camera c = mc.gameRenderer.getMainCamera();
             fromEye = c.getPosition();
@@ -109,7 +129,25 @@ public final class CampView {
     public static void more(@Nullable More what) { more = what; }
 
     /** Whether a real creature is left out of the picture. */
-    static boolean without(Entity e) { return !left.isEmpty() && left.contains(e.getId()) && on(); }
+    static boolean without(Entity e) { return on() && (left.contains(e.getId()) || inTheWay(e)); }
+
+    /** Whether somebody stands large between the viewer and what is looked at. */
+    private static boolean inTheWay(Entity e) {
+        double half = (e instanceof CreatureEntity c ? PlaceScreen.size(c) : Math.max(e.getBbHeight(), e.getBbWidth())) / 2;
+        Vec3 m = e.getBoundingBox().getCenter();
+        return CampShots.inTheWay(new double[]{eye.x, eye.y, eye.z}, new double[]{at.x, at.y, at.z}, fov, new double[]{m.x, m.y, m.z}, half);
+    }
+
+    /** Other players and animals too. The player's own body doesn't show at all ({@code CameraMixin}): a page that has them in it stands one there. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void player(RenderPlayerEvent.Pre e) {
+        if (on() && (e.getEntity() == Minecraft.getInstance().player || inTheWay(e.getEntity()))) e.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void animal(RenderLivingEvent.Pre<?, ?> e) {
+        if (without(e.getEntity())) e.setCanceled(true);
+    }
 
     /** The shot if nothing is in its way, or as much nearer as it must be; {@link #shows} says how good that is. */
     static CampShots.Shot fit(CampShots.Shot s) {
@@ -130,10 +168,13 @@ public final class CampView {
                     && mc.level.getBlockState(BlockPos.containing(w)).getCollisionShape(mc.level, BlockPos.containing(w)).isEmpty()) seen++;
         // Spots spread over the picture, one to three blocks off.
         Vec3 right = ahead.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(ahead);
+        boolean wet = mc.level.getFluidState(BlockPos.containing(vec(s.at()).add(0, 0.5, 0))).is(FluidTags.WATER);
         int near = 0, all = 0;
         for (int far = 1; far <= 3; far++) for (int x = -2; x <= 2; x++) for (int y = -1; y <= 1; y++) {
             all++;
-            if (!mc.level.getBlockState(BlockPos.containing(e.add(ahead.add(right.scale(x * 0.38)).add(up.scale(y * 0.42)).scale(far)))).isAir()) near++;
+            var there = mc.level.getBlockState(BlockPos.containing(e.add(ahead.add(right.scale(x * 0.38)).add(up.scale(y * 0.42)).scale(far))));
+            // At a Nest on the sea floor there is water all round, and that is nothing in the way.
+            if (!there.isAir() && !(wet && there.getBlock() instanceof LiquidBlock)) near++;
         }
         return (double) seen / what.size() - 1.2 * near / all;
     }
@@ -156,7 +197,8 @@ public final class CampView {
     static Vec3 floor(double[] at) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 up = new Vec3(at[0], at[1] + 2.6, at[2]);
-        BlockHitResult hit = mc.level.clip(new ClipContext(up, up.subtract(0, 6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mc.player));
+        BlockHitResult hit = mc.level.clip(new ClipContext(up, up.subtract(0, 6, 0), ClipContext.Block.COLLIDER,
+                mc.level.getFluidState(BlockPos.containing(vec(at).add(0, 0.5, 0))).isEmpty() ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, mc.player)); // the sea floor, not the sea
         return hit.getType() == HitResult.Type.MISS || hit.isInside() ? vec(at) : hit.getLocation();
     }
 

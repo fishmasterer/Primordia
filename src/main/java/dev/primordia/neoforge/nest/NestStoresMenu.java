@@ -17,21 +17,22 @@ import net.minecraft.world.item.ItemStack;
 
 /** The Nest's Stores tab: its item store, as many slots as the Nest's level opens, over your own inventory. */
 public final class NestStoresMenu extends AbstractContainerMenu {
-    /** What the frame and the card beside the slots show; read once when the tab opens. {@code chests}: how many the Haulers can reach. */
-    public record View(BlockPos pos, OpenCreaturesPayload.Shell shell, int food, int chests) {
+    /** What the page says beside the slots; read once when the tab opens. {@code days}: how long the food lasts. {@code chests}: those the Haulers can reach, nearest first. */
+    public record View(BlockPos pos, OpenCreaturesPayload.Shell shell, int food, int days, java.util.List<BlockPos> chests) {
         void write(RegistryFriendlyByteBuf b) {
             BlockPos.STREAM_CODEC.encode(b, pos);
             OpenCreaturesPayload.Shell.CODEC.encode(b, shell);
             b.writeVarInt(food);
-            b.writeVarInt(chests);
+            b.writeVarInt(days);
+            b.writeCollection(chests, BlockPos.STREAM_CODEC);
         }
 
         static View read(RegistryFriendlyByteBuf b) {
-            return new View(BlockPos.STREAM_CODEC.decode(b), OpenCreaturesPayload.Shell.CODEC.decode(b), b.readVarInt(), b.readVarInt());
+            return new View(BlockPos.STREAM_CODEC.decode(b), OpenCreaturesPayload.Shell.CODEC.decode(b), b.readVarInt(), b.readVarInt(), b.readList(BlockPos.STREAM_CODEC));
         }
     }
 
-    /** Where the slots are, from the frame's top left: the store, your inventory, your hotbar. */
+    /** Where the slots are before the screen lays them out for its window: the store, your inventory, your hotbar. */
     public static final int X = 11, STORE_Y = 51, BAG_Y = 123, HOTBAR_Y = 181;
 
     private final Container store;
@@ -62,7 +63,8 @@ public final class NestStoresMenu extends AbstractContainerMenu {
     }
 
     public static View view(ServerPlayer p, NestBlockEntity nest) {
-        return new View(nest.getBlockPos(), CreatureMoves.shell(p, nest), nest.food(), NestJobs.chests(p.serverLevel(), nest).size());
+        return new View(nest.getBlockPos(), CreatureMoves.shell(p, nest), nest.food(), NestCare.days(nest.food(), nest.residents().values()),
+                NestJobs.chests(p.serverLevel(), nest).stream().map(c -> ((net.minecraft.world.level.block.entity.BlockEntity) c).getBlockPos()).toList());
     }
 
     public static NestStoresMenu of(int id, Inventory inv, NestBlockEntity nest, View view) {
