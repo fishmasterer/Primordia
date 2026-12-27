@@ -461,7 +461,8 @@ public final class TroopMoveTests {
             OrientedBox b = mesh.boxes().get(k);
             int o = mesh.owners().get(k);
             String id = o < 0 ? "body" : g.parts().get(o).partId();
-            for (int c = 0; c < 8; c++) if (b.corner(c).y() < low) {
+            boolean hair = Math.min(b.hx(), Math.min(b.hy(), b.hz())) < 0.005; // a mane painted on a plane may brush the ground
+            for (int c = 0; c < 8 && !hair; c++) if (b.corner(c).y() < low) {
                 low = b.corner(c).y();
                 lowest = id;
             }

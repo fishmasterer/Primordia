@@ -35,6 +35,7 @@ public final class NestDawnTests {
         check("a watched day brings nothing more", NestDawn.made(two, farm, NestDawn.share(NestDawn.WORK_TICKS + 40), 1).isEmpty());
         check("an unwatched one brings all", NestDawn.share(0) == 1);
         check("a quarter faster", sum(NestDawn.made(two, farm, 1, 1.25)) == 10);
+        check("one in the dark brings half", sum(NestDawn.made(List.of(new Worker(two.get(0).role(), two.stream().mapToInt(Worker::pips).sum(), 0.5)), farm, 1, 1)) == 4);
         check("builders bring wood and stone as the land has them", NestDawn.made(List.of(new Worker(Roles.BUILDER, 1)), farm, 1, 1).equals(Map.of("oak_log", 1, "cobblestone", 3)));
         check("hunters bring meat, leather and bone", NestDawn.made(List.of(new Worker(Roles.HUNTER, 1)), farm, 1, 1).equals(Map.of("beef", 2, "leather", 1, "bone", 1)));
         check("no more is picked than grows, then they forage at half", NestDawn.made(two, new Land(Map.of(Roles.GATHERER, Map.of("wheat", 2)), "beetroot"), 1, 1).equals(Map.of("wheat", 2, "beetroot", 3)));

@@ -21,6 +21,7 @@ to the server only. What is drawn (light, shadows, dust) goes by where the body 
   navigation was swapped: `WideGroundNavigation` hands on to the new one. Wild schools now flee, which they couldn't before.
 - At home underground: its spawn spots are cave floors, counted apart from the herds on the surface so neither fills the
   other's room, and it doesn't wander out under the sky.
+- One with gills that lives at a Reef Nest swims like one at home in the water for as long as it lives there ([nest.md](nest.md)).
 - An egg takes the dwelling of the mother, who lays it.
 
 ## Tribes and cities (the record and the rules, no building)

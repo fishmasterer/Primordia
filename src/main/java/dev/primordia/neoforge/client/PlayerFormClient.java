@@ -53,6 +53,8 @@ public final class PlayerFormClient {
     public static final KeyMapping HEAVY = new KeyMapping("key.primordia.heavy", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
     /** Client guess of when Heavy was last used, for the HUD. */
     static long heavyUsed = -100000;
+    /** Ticks it takes to come again: a crafted tail's are its own, as the server says when one is used. */
+    static int heavyTicks = dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS;
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     /** Hold with the Bone Whistle in hand: the one order wheel, for the pack, the tribe or the town's guards. */
@@ -323,13 +325,18 @@ public final class PlayerFormClient {
         var self = ClientForms.self().orElse(null);
         if (mc.level == null || self == null || ClientState.socialStance || !hasHeavy(self.genome)) return;
         long now = mc.level.getGameTime();
-        if (now - heavyUsed >= dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS) heavyUsed = now;
+        if (now - heavyUsed >= heavyTicks) heavyUsed = now;
         PacketDistributor.sendToServer(new UseAbilityPayload(dev.primordia.neoforge.form.PlayerHeavy.SLOT));
     }
 
     /** The server says how long an ability really has left (e.g. a missed lunge refunded half). */
     static void syncCooldown(int slot, int ticksLeft) {
         var mc = Minecraft.getInstance();
+        if (slot == dev.primordia.neoforge.form.PlayerHeavy.SLOT && mc.level != null) {
+            heavyUsed = mc.level.getGameTime();
+            heavyTicks = ticksLeft;
+            return;
+        }
         var ability = ActiveAbility.slot(slot, selfAbilities()).orElse(null);
         if (mc.level == null || ability == null || slot < 0 || slot >= lastUsed.length) return;
         lastUsed[slot] = mc.level.getGameTime() + ticksLeft - ability.cooldownTicks;

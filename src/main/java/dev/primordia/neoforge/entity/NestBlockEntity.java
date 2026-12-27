@@ -139,12 +139,32 @@ public class NestBlockEntity extends BlockEntity {
         showLevel();
     }
 
-    /** The block looks its level ({@link NestBlock#LEVEL}); clients read the ground's size from it too. */
+    /** The layer it stands in as last read, or null before the first look. Never saved. */
+    @Nullable private dev.primordia.core.dwell.Dwelling place;
+
+    /** Where it stands: on land, on the seabed (a Reef Nest) or in the rock (a Den). Read again every few seconds. */
+    public dev.primordia.core.dwell.Dwelling place() {
+        return place != null || !(level instanceof ServerLevel server) ? java.util.Objects.requireNonNullElse(place, dev.primordia.core.dwell.Dwelling.LAND)
+                : (place = dev.primordia.neoforge.nest.NestPlaces.at(server, worldPosition));
+    }
+
+    /** Reads its place again and shows it: after its surroundings changed. */
+    public void lookRound() {
+        place = null;
+        showLevel();
+    }
+
+    /**
+     * The block looks its level ({@link NestBlock#LEVEL}) and its place; clients read the ground's size from it too. A
+     * Nest under water from before there were Reef Nests loses its pocket of air.
+     */
     private void showLevel() {
         if (level == null || level.isClientSide) return;
         BlockState s = level.getBlockState(worldPosition);
-        if (s.hasProperty(NestBlock.LEVEL) && s.getValue(NestBlock.LEVEL) != nestLevel())
-            level.setBlock(worldPosition, s.setValue(NestBlock.LEVEL, nestLevel()), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        if (!s.hasProperty(NestBlock.LEVEL)) return;
+        BlockState now = s.setValue(NestBlock.LEVEL, nestLevel()).setValue(NestBlock.LOOK, NestBlock.Look.of(place()));
+        if (place() == dev.primordia.core.dwell.Dwelling.WATER) now = now.setValue(NestBlock.WATERLOGGED, true);
+        if (now != s) level.setBlock(worldPosition, now, net.minecraft.world.level.block.Block.UPDATE_ALL);
     }
 
     /** True if a Totem stands on this Nest: it is its tribe's camp (Nest levels design, step 4). */
@@ -282,7 +302,7 @@ public class NestBlockEntity extends BlockEntity {
         // A camp from before the Nest grew into the Totem's foot catches up (and a lone Nest drops it).
         if (level.getGameTime() % CARE_INTERVAL == 0 && state.hasProperty(NestBlock.CAMP) && state.getValue(NestBlock.CAMP) != NestBlock.totemAbove(level, pos))
             level.setBlock(pos, state.setValue(NestBlock.CAMP, !state.getValue(NestBlock.CAMP)), net.minecraft.world.level.block.Block.UPDATE_ALL);
-        if (level.getGameTime() % CARE_INTERVAL == 0) nest.showLevel(); // a Nest from before levels had looks
+        if (level.getGameTime() % CARE_INTERVAL == 0 || nest.place == null) nest.lookRound(); // a Nest from before levels had looks; and its layer may have changed
         if (!nest.herd.isEmpty() && nest.owner != null) nest.moveHerdToStorage();
         if (nest.nestLevel == 0 && nest.owner != null && level.getGameTime() % 20 == 0
                 && level.getServer() != null && level.getServer().getPlayerList().getPlayer(nest.owner) instanceof ServerPlayer o) {

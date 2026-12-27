@@ -18,7 +18,7 @@ import java.util.Optional;
 public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean downed, String stage, int tideStep, String born, String weapon) implements CustomPacketPayload {
     /**
      * {@code stage} is the player's stage id; {@code tideStep} their Tide Pool growth step (0 outside it); {@code born} the element they were born to;
-     * {@code weapon} the design they wear, or "".
+     * {@code weapon} the designs they wear ({@code Design.codes}), or "".
      */
     public static final Type<SyncFormPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_form"));
@@ -30,7 +30,7 @@ public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean dow
             ByteBufCodecs.STRING_UTF8, SyncFormPayload::stage,
             ByteBufCodecs.VAR_INT, SyncFormPayload::tideStep,
             ByteBufCodecs.STRING_UTF8, SyncFormPayload::born,
-            ByteBufCodecs.stringUtf8(128), SyncFormPayload::weapon,
+            ByteBufCodecs.stringUtf8(512), SyncFormPayload::weapon,
             SyncFormPayload::new);
 
     @Override

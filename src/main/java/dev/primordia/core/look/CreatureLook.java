@@ -624,8 +624,10 @@ public final class CreatureLook {
                 // A play-bow stretch lifts the tail high; sitting lays it on the ground.
                 + 0.55 * stretch - 0.3 * sit
                 + fight.get(FightPose.Ch.TAIL);
-        // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
-        double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy()), hop);
+        // Wags now and then, fast and wide when happy or celebrating. A body that sits or lies down keeps its tail still, curled
+        // round to one side.
+        double calm = (1 - life.rest()) * (1 - sit), wags = Math.max(Quirks.wag(seed ^ life.seed(), t, life.happy()), motion == null ? 0 : motion.swim());
+        double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy() * wags), hop) * calm;
         Vec3 tailEnd = joint;
         // A fighting tail goes no higher than nearly upright,
         tilt = Math.max(tilt, Math.min(tilt - fight.get(FightPose.Ch.TAIL), TAIL_LOW)); // nor lower than it can swing free
@@ -637,7 +639,7 @@ public final class CreatureLook {
             double follow = k == Kind.TAIL2 ? 1 : 1.7;
             // Overlapping action: each segment swings a beat (0.6 rad) after the one before it.
             double lag = k == Kind.TAIL2 ? 0 : 0.6;
-            double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t - lag) * (1 - moving) * (1 - glee) * (1 - life.rest())
+            double wag = (0.22 * wags * Math.sin(2 * Math.PI * 0.5 * t - lag) + 0.03 * Math.sin(2 * Math.PI * 0.12 * t - lag)) * (1 - moving) * (1 - glee) * calm
                     + 0.18 * Math.sin(2 * Math.PI * cyc - lag) * moving * (1 - glee)
                     + 0.45 * Math.sin(2 * Math.PI * 2.4 * t - lag) * glee
                     // Asleep it wraps round toward the head on the sleeping tailRight, the tip flicking in dreams.
@@ -1511,12 +1513,15 @@ public final class CreatureLook {
         return onHide(out, from, to, f, 0);
     }
 
+    /** Half the thickness, in blocks, under which a box is a painted plane and not a piece of the body. */
+    private static final double THIN = 0.005;
+
     /** @param broad half the width a box must have to count, so that what lies over the back doesn't perch on a sail or a ridge */
     private static Frame onHide(List<OrientedBox> out, int from, int to, Frame f, double broad) {
         double best = Double.NEGATIVE_INFINITY;
         for (int i = from; i < to && i < out.size(); i++) {
             OrientedBox b = out.get(i);
-            if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < 1e-4) continue;
+            if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < THIN) continue; // hair, quills and fins are pictures: nothing stands on them
             if (broad > 0 && Math.abs(b.ax().dot(f.x())) * b.hx() + Math.abs(b.ay().dot(f.x())) * b.hy() + Math.abs(b.az().dot(f.x())) * b.hz() < broad) continue;
             Vec3 rel = f.o().sub(b.center());
             Vec3[] axes = {b.ax(), b.ay(), b.az()};
@@ -1646,7 +1651,7 @@ public final class CreatureLook {
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel geo = art.geo();
-        Shrunk blade = WeaponLook.blade(art.partId());
+        Shrunk blade = WeaponLook.blade(art.partId(), geo);
         for (GeoModel.Bone b : geo.bones()) {
             if (!which.test(b)) continue;
             Shrunk less = blade != null && b.name().startsWith(blade.bones) ? blade : null;

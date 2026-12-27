@@ -100,7 +100,7 @@ public final class MarketGameTests {
         // A weapon nobody wears is sold for good, once, together with goods. One that is worn stays.
         var kept = Weapons.win(server, p.getUUID(), 2, "Redcrag");
         var worn = Weapons.win(server, p.getUUID(), 1, "Redcrag");
-        Weapons.forTest(server, p.getUUID(), b -> b.wear(worn.id(), p.getUUID()));
+        Weapons.forTest(server, p.getUUID(), b -> b.wear(worn.id(), p.getUUID(), false));
         int pays = MarketRules.weapon(kept.design(), kept.quality());
         MarketTradePayload crate = MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(CLAY, 1));
         MarketTradePayload arms = new MarketTradePayload(keeper.getId(), crate.crates(), Set.of(kept.id()), pays, crate.costs());

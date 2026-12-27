@@ -89,14 +89,8 @@ public final class RivalRules {
     public static final int ROOM_PER_WIN = 1;
 
     // ---- trade ---------------------------------------------------------------------------------------------
-    /**
-     * Route points that fill a trade route (Dec 2026: deals and the pact). A Trader's standing run is a point, at most
-     * one every {@link #DELIVERY_GAP_TICKS} and only up to {@link #TRADER_CAP}; the rest comes from the rival's deals
-     * ({@link TradeDeals}). A full route doesn't win the rival: it opens the pact with its chief ({@link PactRules}).
-     */
-    public static final int TRADE_GOAL = 12;
-    /** Points Traders' standing runs carry a route to on their own: half of it (playtest: "only a matter of time"). */
-    public static final int TRADER_CAP = 6;
+    /** Points of trade ({@link RivalTribe.Trade}) from which a rival's chief talks of a pact ({@link PactRules}): about two deals. */
+    public static final int PACT_POINTS = 4;
     /** A Trader's delivery counts at most once every 5 minutes; extras are thanks, not progress. */
     public static final long DELIVERY_GAP_TICKS = 5 * 60 * 20;
     /**
@@ -122,30 +116,28 @@ public final class RivalRules {
      * costs goods, and you can't trade with someone you're at war with).
      */
     public static final int DELIVERY_FOOD = 10;
+    /** Whether it is something to eat. */
+    public static boolean isFood(Ask ask) {
+        return ask == Ask.MEAT || ask == Ask.FISH || ask == Ask.BERRIES || ask == Ask.CROPS;
+    }
+
     /** What a rival can ask a Trader to carry. The day's ask rotates through the ones its diet allows. */
     public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES, WATER }
 
     // ---- music (the befriending route; the rules of a performance are in MusicRules) --------------------------
-    /**
-     * Passed performances that befriend a rival. They run back to back. (Saved as "trials": before Dec 2026 this
-     * route was the chief's trials, which music replaced after the Tribe playtest.)
-     */
-    public static final int TRIALS_TO_WIN = 3;
-    /** After a failed performance the chief needs a short breather before the next try (1 minute); a Drum Circle or banked goodwill skips it. */
-    public static final long TRIAL_RETRY_TICKS = 60 * 20;
     /** A wild alpha sent against an ally's camp appears this far from it and glows this long (Alliances). */
     public static final int ALPHA_TICKS = 3 * 60 * 20, ALPHA_DISTANCE = 12;
 
     // ---- gifts (Spore: gifts help, and fade) ----------------------------------------------------------------
     /** Goodwill from food the chief carries in, its cap, and the share lost each day. */
     public static final int GOODWILL_PER_GIFT = 10, GOODWILL_MAX = 40, GOODWILL_FADE_PERCENT = 25;
-    /** Banked goodwill a route spends for its small help (one fewer guard, a forgiven missed day, a free retry). */
+    /** Banked goodwill spent at once in a raid: one fewer guard. */
     public static final int GOODWILL_HELP = 20;
 
     // ---- stance (from the relations ledger meter, -100..100) --------------------------------------------------
     public enum Mood { FRIENDLY, WARY, HOSTILE }
-    /** Meter changes: a delivery, a passed performance, a gift, and an attack on their camp. */
-    public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
+    /** Meter changes: a delivery, a gift, and an attack on their camp. Songs and wants: {@link RivalWants}. */
+    public static final int METER_DELIVERY = 6, METER_GIFT = 4, METER_ATTACK = -25;
     /** Meter changes for one of their guards or raiders falling, and for food taken from their store. */
     public static final int METER_GUARD = -10, METER_THEFT = -15;
     /** Items lifted from a rival camp's barrel in one go that count as a full {@link #METER_THEFT}; fewer cost less. */
@@ -163,20 +155,21 @@ public final class RivalRules {
     }
     /** A raider killed defending the camp: they came to you, so they take it less hard than a guard killed at home. */
     public static final int METER_RAIDER = -5;
-    /** Friendly from here up, hostile from here down, wary between. A rival joins by music only once it is friendly. */
+    /** Friendly from here up, hostile from here down, wary between. */
     public static final int FRIEND_METER = 10, HOSTILE_METER = -50;
     /** After a counted gift a hostile camp holds off this long, unless one of them is struck, so there is time to play (1 minute). */
     public static final int FED_TRUCE_TICKS = 60 * 20;
 
-    /** Whether a rival will listen to music: a friendly one always, any other only when fed today (Spore: food first). */
+    /** Whether a rival will listen to music: a hostile one only when fed today (Spore: food first), any other always. */
     public static boolean listens(Mood mood, boolean fedToday) {
-        return mood == Mood.FRIENDLY || fedToday;
+        return mood != Mood.HOSTILE || fedToday;
     }
 
     /**
      * Gifts warm a rival but can't win it (playtest: "I can just spam food at their Totem to ally with them"): only
      * {@link #GIFTS_PER_DAY} a day count, and gifts alone lift the relation no higher than {@link #GIFT_METER_CAP},
-     * short of an alliance. Music and trade carry it the rest of the way.
+     * short of joining. So do Traders' standing runs on their own (playtest: "only a matter of time"). Wants, songs,
+     * deals and the pact carry it the rest of the way.
      */
     public static final int GIFTS_PER_DAY = 3, GIFT_METER_CAP = 55;
 

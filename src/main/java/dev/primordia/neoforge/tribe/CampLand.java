@@ -231,7 +231,7 @@ public final class CampLand {
             if (d == null || d.plan == null) return true; // its chief is away and the camp waits
             if (d.plan.wear().getOrDefault(new CampDress.Cell(dx, dz), 0) >= wearOf(level.getBlockState(p))) return true;
         }
-        return false;
+        return Rivals.campAround(server, dim, p).isPresent();
     }
 
     /** Every member on its way somewhere wears the ground it treads, so paths form where the tribe walks. */
@@ -260,6 +260,15 @@ public final class CampLand {
         }
         BlockState own = Land.of(level, Tribes.totemPos(t), s);
         if (own != s) level.setBlock(p, s = own, Block.UPDATE_CLIENTS);
+        burn(level, p, high);
+    }
+
+    /** From dusk to dawn. */
+    static boolean dark(ServerLevel level) { return TribeLifeRules.phase(level.getDayTime()) != TribeLifeRules.Phase.DAY; }
+
+    /** Sets a firepit's fire high or low. */
+    static void burn(ServerLevel level, BlockPos p, boolean high) {
+        BlockState s = level.getBlockState(p);
         if (s.getBlock() instanceof CampBlocks.Firepit && s.getValue(CampBlocks.Firepit.HIGH) != high)
             level.setBlock(p, s.setValue(CampBlocks.Firepit.HIGH, high).setValue(CampfireBlock.SIGNAL_FIRE, high || level.getBlockState(p.below()).is(Blocks.HAY_BLOCK)), Block.UPDATE_ALL);
     }

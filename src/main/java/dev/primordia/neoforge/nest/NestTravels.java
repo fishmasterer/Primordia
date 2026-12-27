@@ -125,7 +125,7 @@ public final class NestTravels {
     static NestTravel.Traveller traveller(ServerPlayer p, GlobalPos from) {
         NestLedger.Entry e = NestLedger.get(p.server).nests().get(from);
         boolean ring = e != null && inRing(p, from, e) && Teams.allied(p.server, e.owner(), p.getUUID()) && p.isAlive() && !p.isSpectator() && !Forms.isDowned(p);
-        return new NestTravel.Traveller(ring, NestFeatures.get(p).migrating(), Raids.at(from), BossRecovery.fights(p),
+        return new NestTravel.Traveller(ring, Migrations.migrating(p), Raids.at(from), BossRecovery.fights(p),
                 p.level().getGameTime() - hurtAt.get().getOrDefault(p.getUUID(), Long.MIN_VALUE / 2), enemyNear(p));
     }
 
