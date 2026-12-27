@@ -29,7 +29,7 @@ public final class OpeningSigns {
     private static int human;
 
     private static boolean on(Minecraft mc) {
-        return mc.level != null && mc.player != null && mc.level.dimension() == Level.OVERWORLD && OpeningClient.shows().isEmpty()
+        return mc.level != null && mc.player != null && mc.level.dimension() == Level.OVERWORLD && OpeningClient.shows().isEmpty() && SleepClient.shows().isEmpty()
                 && MomentPlayer.length() != Opening.Length.OFF && !mc.player.isSpectator() && ClientForms.self().isEmpty();
     }
 
@@ -59,6 +59,6 @@ public final class OpeningSigns {
         var buffers = mc.renderBuffers().bufferSource();
         VertexConsumer v = buffers.getBuffer(RenderType.dragonRays());
         OpeningArt.glint(v, e.getCamera(), d, 1.5f, new float[]{1, 0.86f, 0.62f}, Math.min(1, k * 1.6f));
-        buffers.endBatch(RenderType.dragonRays());
+        OpeningArt.endOnSky(buffers, e);
     }
 }

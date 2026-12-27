@@ -1073,12 +1073,52 @@ public final class SaveFormats {
      * World data {@code primordia_vehicles} (VehicleSavedData). From v2 a design in the book may be a {@code v3} line, one
      * built from parts; older lines stay as they were written and are read as before.
      * From v3 it says which vehicles harvest and what is being built, for the limit on a town's vehicles.
+     * From v4 a design is an entry with an id and who saved it, players have garages of their own, a vehicle knows the
+     * design it was built from, and lost vehicles are remembered.
      */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
             .step(1, t -> t)
             .step(2, t -> t) // which vehicles harvest is seen again when each loads; builds under way before this aren't counted
+            .step(3, SaveFormats::bookToShelf)
             .build();
+
+    /** vehicles v3 -> v4: each line of a town's book is a design on its shelf, in order, and a vehicle is matched to one by name until it loads and shows its own. */
+    private static CompoundTag bookToShelf(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag town = (CompoundTag) t;
+            net.minecraft.nbt.ListTag shelf = new net.minecraft.nbt.ListTag();
+            java.util.Map<String, java.util.UUID> names = new java.util.HashMap<>();
+            String of = town.hasUUID("Town") ? town.getUUID("Town").toString() : "";
+            for (net.minecraft.nbt.Tag line : town.getList("Book", net.minecraft.nbt.Tag.TAG_STRING)) {
+                String code = line.getAsString();
+                String[] f = code.split("\\|", 4);
+                int at = f[0].equals("v3") ? 2 : 1;
+                String name = f.length > at ? f[at] : "";
+                // The same id however often the same file is read.
+                java.util.UUID id = java.util.UUID.nameUUIDFromBytes((of + "/" + shelf.size() + "/" + code).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                CompoundTag d = new CompoundTag();
+                d.putUUID("Id", id);
+                d.putString("Name", name);
+                d.putString("Code", code);
+                d.putString("Author", ""); // the town
+                d.putLong("Created", 0);
+                d.putLong("Updated", 0);
+                d.putBoolean("Locked", false);
+                shelf.add(d);
+                names.putIfAbsent(name.toLowerCase(java.util.Locale.ROOT), id);
+            }
+            town.remove("Book");
+            town.put("Shelf", shelf);
+            for (net.minecraft.nbt.Tag v : town.getList("Fleet", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag craft = (CompoundTag) v;
+                java.util.UUID design = names.get(craft.getString("Name").toLowerCase(java.util.Locale.ROOT));
+                if (design != null) craft.putUUID("Design", design);
+                craft.putBoolean("Adopt", true); // a name is a guess: a vehicle keeps its own where the book gave its design a number
+            }
+        }
+        return in;
+    }
 
     /** World data {@code primordia_city_markets} (Markets): each rival city's stock and purse, the caravans on the road and the prices each player saw. */
     public static final Migrations<CompoundTag> CITY_MARKETS = Versioned.nbt("city_markets")

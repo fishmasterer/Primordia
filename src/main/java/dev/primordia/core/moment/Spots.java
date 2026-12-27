@@ -27,7 +27,8 @@ public record Spots(double[] beam, double[] rise, double[] far, double[] near) {
                 pick(p, g, -3, -15, 3.2, 2, pool, new double[]{p.poolX(), p.water() + 14, p.poolZ()}));
     }
 
-    private static double[] pick(Place p, Ground g, double side, double ahead, double up, double drop, double[]... seen) {
+    /** The first place near the one it likes (to the {@code side} and {@code ahead} of the Nest) that sees every point in {@code seen}, or null. */
+    static double[] pick(Place p, Ground g, double side, double ahead, double up, double drop, double[]... seen) {
         double r = Math.hypot(side, ahead), a = Math.atan2(side, ahead);
         for (double reach : REACH) for (int turn : TURNS) {
             double b = a + Math.toRadians(turn);
