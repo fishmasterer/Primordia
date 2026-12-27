@@ -23,6 +23,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SHIP_WIND;
     public static final ModConfigSpec.BooleanValue SHIP_LIGHT;
     public static final ModConfigSpec.BooleanValue SHIP_SOUND;
+    public static final ModConfigSpec.BooleanValue PLACE_SOUND;
     public static final ModConfigSpec.BooleanValue WALK_DARK;
     public static final ModConfigSpec.BooleanValue HAZARD_EDGES;
     public static final ModConfigSpec.BooleanValue PLANET_COMPASS;
@@ -74,6 +75,8 @@ public final class PrimordiaClientConfig {
         SHIP_SOUND = b.comment("Layered engine sound for ships: a hum, a burn that follows the throttle, a roar on a boost, wind, and ships going by.",
                 "On a long flight the engines fade out for those aboard.")
                 .define("shipSound", true);
+        PLACE_SOUND = b.comment("Background sound for where you are: wind, insects, far-off calls, a town's crowd. Its loudness is Minecraft's Ambient/Environment slider.")
+                .define("placeSound", true);
         WALK_DARK = b.comment("Building a ship in first person, fade the world out to a dark yard so the ship stands out. Off: the world as it is.")
                 .define("walkDarkYard", true);
         HAZARD_EDGES = b.comment("On a planet that harms you, let the hazard close in from the edge of the screen: frost, heat, the dark. Off: only the row over the food bar.")
