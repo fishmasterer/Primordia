@@ -237,7 +237,7 @@ kinds, and a planet has one to three of them, so the fifth planet still shows so
   its east.
 - **What of.** One people built all of a planet's ruins, in blocks its ground has none of (`PlanetSites.builders`).
 - **From orbit** the scan counts a planet's finds as signals ("2 signals"), never what they are.
-- **Finding one** writes it in the journal's Planets tab, tells one of three lines, and pays DNA once to each player.
+- **Finding one** writes it in the Journal, under Space, tells one of three lines, and pays DNA once to each player.
   Finding all of them pays again (`SurveyRules.SITE_DNA`, `ALL_SITES_DNA`). With fewer a planet, all is an evening.
 - **The Survey Lens** points to the nearest you haven't found: used while crouching, or on a planet with no life, or one
   whose species and apex you are done with.

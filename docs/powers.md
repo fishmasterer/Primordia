@@ -55,7 +55,7 @@ number we use it ("file"); the rest follow how Spore plays. Some carry an extra 
 
 No stage power makes one player hit another harder. Prime Specimen's hull counts in fights between players, as Spore's
 does. Haggler pays only on what colonies make, so nothing bought at a post can be sold back at a profit. The Journal's
-Deeds tab shows all four, with the stage each came from.
+Deeds, under Space, show all four, with the stage each came from.
 
 ## The chief's two powers, in the Tribe stage
 

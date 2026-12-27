@@ -236,3 +236,18 @@ always play.
 - **Sizes settle.** `core/anim/Settle` grows a card at once and shrinks it only after half a second.
 - **Narration.** The look card and new toasts are read by the vanilla narrator through `core/text/Narration`, which
   skips repeats and bursts.
+
+## The Journal
+
+`client/JournalScreen` is a full screen, not a panel, and nothing in it opens a second menu.
+
+- **Picture:** `client/JournalScene` puts what is picked into an `EditorStage` scene. Only one stage may be open at a time, as
+  its textures have fixed names, so it closes the old one first.
+- **Words:** one row along the bottom, You, Species, Parts, Guide, Story, Town and Space (`Word`). Town and Space show only once
+  there is something in them. A word with several kinds of things on its shelf switches between them with small words above it.
+- **Shelf:** one row of tiles. Left and Right move along it.
+- **Paper:** Notes, or Up and Down, brings out one paper that scrolls. Everything about the picked thing is in it, so a new
+  page goes here and never on a pager or a tab.
+- **Search:** typing anywhere looks through every page. Esc goes back.
+- **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page at three sizes, then
+  clicks about at random and logs what throws.

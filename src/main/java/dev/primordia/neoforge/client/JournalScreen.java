@@ -201,8 +201,11 @@ public class JournalScreen extends Screen {
     /** The paper: beside what is chosen, or under a lesson's name. */
     private Tidepool.Rect paper() {
         int w = tab == Tab.GUIDE ? small() ? 194 : 208 : small() ? 176 : 200, y = tab == Tab.GUIDE ? 24 : 30;
-        return new Tidepool.Rect(width - w - EDGE, y, w, wordsY() - 8 - y);
+        return new Tidepool.Rect(width - w - EDGE, y, w, Math.min(wordsY() - 8 - y, Math.max(40, written + 16)));
     }
+
+    /** How long what is on the paper was when last drawn: a short page is on a short paper. */
+    private int written = 9999;
 
     private boolean paperOut() { return tab == Tab.GUIDE || tab != Tab.SEARCH && notes; }
 
@@ -973,7 +976,7 @@ public class JournalScreen extends Screen {
                     h.fact("dna", net.minecraft.client.resources.language.I18n.get("primordia.relic." + id));
                 }
                 h.hero = (g, cx, feet, size, by) -> {
-                    for (int i = 0; i < ids.size(); i++) JournalCatalogue.relic(g, ids.get(i), cx + (i % 3 - (Math.min(3, ids.size()) - 1) / 2f) * size / 3f, feet - size * 0.7f + i / 3 * size / 3f, by);
+                    for (int i = 0; i < ids.size(); i++) JournalCatalogue.relic(g, ids.get(i), cx + (i % 3 - (Math.min(3, ids.size()) - 1) / 2f) * size / 2.4f, feet - size * 0.65f + i / 3 * size / 2.4f, size / (ids.size() == 1 ? 24f : 48f), by);
                 };
             }
             case DEEDS -> {
@@ -1295,6 +1298,7 @@ public class JournalScreen extends Screen {
     }
 
     private void drawHead(GuiGraphics g, Head h, int room) {
+        shade(g, 0, small() ? 130 : 190);
         say(g, Tidepool.title(Tidepool.fitTitle(font, h.name, room)), EDGE, 10, BRIGHT, 0);
         say(g, Tidepool.fit(font, h.sub, room), EDGE, 22, DIM);
         int y = 37, w = small() ? 128 : Math.min(170, width / 2 - 70);
@@ -1452,6 +1456,7 @@ public class JournalScreen extends Screen {
         // What is scrolled off the paper can't be pressed.
         for (int i = links.size() - 1; i >= first; i--) if (links.get(i).r().y() < p.y() || links.get(i).r().bottom() > p.bottom()) links.remove(i);
         int inside = p.h() - 14, all = low - pageTop();
+        written = all;
         paperMost = Math.max(0, all - inside);
         paperAt = Math.min(paperAt, paperMost);
         if (paperMost == 0) return;
@@ -1591,7 +1596,7 @@ public class JournalScreen extends Screen {
         var lessons = lessons();
         int n = lessons.size(), room = small() ? 88 : LIST_W, at = lessonAt(), base = selected - at;
         var sheet = paper();
-        shade(g, 0, small() ? 110 : 140);
+        shade(g, 0, small() ? 130 : 190);
         say(g, Tidepool.title(Tidepool.fitTitle(font, chapterTitle(item.chapter()), sheet.x() - EDGE - 6)), EDGE, 10, BRIGHT, 0);
         int done = (int) lessons.stream().filter(i -> snap.lessonsDone().contains(i.page())).count();
         say(g, Tidepool.fit(font, JournalGuide.LOOK_UP.contains(item.chapter()) ? Tidepool.tr("journal.guide.pages", n) : chapterLater(item.chapter())
@@ -1630,7 +1635,7 @@ public class JournalScreen extends Screen {
 
     /** A dark side to the picture, fading out to the right. */
     private void shade(GuiGraphics g, int from, int to) {
-        for (int x = from; x < to; x += 4) g.fill(x, 0, x + 4, height, (int) (0x96 * Math.pow(1 - (x - from) / (double) (to - from), 0.7)) << 24 | 0x120B08);
+        for (int x = from; x < to; x += 4) g.fill(x, 0, x + 4, height, (int) (0x96 * Math.pow(1 - (x - from) / (double) (to - from), 1.4)) << 24 | 0x120B08);
     }
 
     private void drawLesson(GuiGraphics g, GuideItem it, boolean first) {
@@ -3009,10 +3014,8 @@ public class JournalScreen extends Screen {
         for (ClientNews.Entry e : all) {
             y = drawWrapped(g, e.title().getString(), x, y, w, e.alert() ? ALERT_INK : T.head());
             y = drawWrapped(g, ago(now - e.at()), x, y, w, T.muted());
-            if (!e.detail().getString().isEmpty()) for (FormattedCharSequence line : font.split(e.detail(), w)) {
-                if (seen(y)) g.drawString(font, line, x, y, e.alert() ? ALERT_INK : T.text(), false);
-                y += 10;
-            }
+            // Its own colours were picked for the dark chat, and can't be read on paper.
+            if (!e.detail().getString().isEmpty()) y = drawWrapped(g, e.detail().getString(), x, y, w, e.alert() ? ALERT_INK : T.text());
             y = mark(y + 5);
         }
     }
@@ -3280,7 +3283,7 @@ public class JournalScreen extends Screen {
         } else {
             var goal = goals.get(0);
             JournalPages.GoalPlace place = snap.goal();
-            int ch = 46;
+            int ch = place.known() || goal.need() > 0 ? 46 : 27;
             T.cardSelected(g, x, y, w, ch);
             int tx = x + 6;
             if (place.known()) {
@@ -3376,6 +3379,7 @@ public class JournalScreen extends Screen {
 
     /** A heading at any x on the spread; returns the y under it. */
     private int section(GuiGraphics g, int x, int w, String title, String right, int y) {
+        if (y > pageTop()) y += 4;
         T.heading(g, font, Tidepool.fitTitle(font, title, w - (right.isEmpty() ? 0 : font.width(right) + 8)), x, y, w - (right.isEmpty() ? 0 : font.width(right) + 6));
         if (!right.isEmpty()) Tidepool.right(g, font, right, x + w, y + 2, T.muted(), false);
         return mark(y + 14);

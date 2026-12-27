@@ -18,7 +18,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * The Journal as a player sees it ({@code -Pshots=journal}): every kind of page with its picture and with its paper out, a
+ * The Journal as a player sees it ({@code -Pshots=journal}, and a part of the release scene): every kind of page with its picture and with its paper out, a
  * search, a controller's typing row, half a screen and a small window. Then keys and clicks land on it at random, and anything
  * that throws is in the log.
  */
@@ -28,6 +28,7 @@ final class JournalShots {
     private static final int STEP = 26;
     private static volatile JournalPages.Snapshot told;
     private static int thrown;
+    private static int[] before;
 
     /** One picture: its name, what to open, and whether the paper is out. */
     private record View(String name, Tab tab, int row, boolean paper) {}
@@ -46,6 +47,7 @@ final class JournalShots {
 
     static boolean run(Minecraft mc, int t) {
         if (t == 20) {
+            before = new int[]{mc.getWindow().getScreenWidth(), mc.getWindow().getScreenHeight(), mc.options.guiScale().get()};
             size(mc, 1708, 960, 4);
             server(mc, false);
         }
@@ -98,7 +100,7 @@ final class JournalShots {
             }
             default -> {
                 LogUtils.getLogger().info("JOURNAL: {} errors", thrown);
-                size(mc, 1708, 960, 4);
+                size(mc, before[0], before[1], before[2]);
                 return true;
             }
         }
@@ -119,22 +121,25 @@ final class JournalShots {
                 for (String id : PartDataLoader.INSTANCE.all().keySet().stream().sorted().toList()) if (i++ % 3 != 1) dev.primordia.neoforge.progress.Progression.unlockPart(p, id);
                 return;
             }
-            var all = Journals.snapshot(p).catalogue();
-            for (int i = 0; i < Math.min(9, all.size()); i++) {
-                String id = all.get(i).id();
+            // Nine species of our own, as a new world may have none near: five met, two only seen, two unknown.
+            var kinds = dev.primordia.neoforge.entity.Presets.ALL.keySet().stream().sorted().toList();
+            List<JournalPages.CatalogueEntry> all = new java.util.ArrayList<>();
+            String[] biomes = {"Plains", "Forest", "Savanna", "Swamp", "Desert"};
+            for (int i = 0; i < 9; i++) {
+                String id = "primordia:shot_" + i, name = i < 5 ? "Species " + (i + 1) : "";
                 int x = p.getBlockX() + 80 * i, z = p.getBlockZ() - 60;
-                if (i < 5) {
-                    Journals.met(p, id, "Rinlop " + (i + 1));
-                    if (i < 2) Journals.befriended(p, id, "Rinlop " + (i + 1));
-                }
+                if (i < 5) Journals.met(p, id, name);
+                if (i < 2) Journals.befriended(p, id, name);
                 if (i < 7) Journals.update(p, j -> j.sighted(id, 3, x, z, "minecraft:overworld"));
+                var body = i < 7 ? Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get(kinds.get(i % kinds.size())).apply(new java.util.UUID(5, i))) : Optional.<Genome>empty();
+                all.add(new JournalPages.CatalogueEntry(id, name, biomes[i % 5], i < 5 ? JournalPages.Known.MET : i < 7 ? JournalPages.Known.SEEN : JournalPages.Known.UNKNOWN, body, ""));
             }
-            Journals.update(p, j -> j.wore(EditorShots.sample(), 2).note(Chronicle.Kind.FELL, "a wolf", "", 3));
+            Journals.update(p, j -> j.wore(EditorShots.sample(), 2).note(Chronicle.Kind.FELL, "Wolf", "", 3));
             var snap = Journals.snapshot(p);
             Optional<Genome> kin = Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(new java.util.UUID(3, 9)));
             String here = p.level().dimension().location().toString();
             var home = p.blockPosition();
-            told = snap.withStage(dev.primordia.core.stage.Stage.VOYAGE, JournalPages.YouCard.NONE)
+            told = snap.withCatalogue(all).withStage(dev.primordia.core.stage.Stage.VOYAGE, JournalPages.YouCard.NONE)
                     .withCompanions(List.of(
                             new JournalPages.CompanionRow("a", "Bramble", kin, "follow", "", 18, 24, false, 60, "", 0, "", here, home.getX(), home.getY(), home.getZ(), true),
                             new JournalPages.CompanionRow("b", "Moss", Optional.of(EditorShots.sample()), "stay", "", 9, 24, false, 20, "", 0, "", here, home.getX() + 30, home.getY(), home.getZ(), true)))

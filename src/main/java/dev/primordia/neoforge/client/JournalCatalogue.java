@@ -306,8 +306,8 @@ public final class JournalCatalogue {
     }
 
     /** A relic by its id, swaying. */
-    static void relic(GuiGraphics g, String id, float cx, float cy, float dragged) {
-        item(g, RelicHunt.RelicItem.of(id), cx, cy, 2.2f, BlueprintPreview.yaw(dragged));
+    static void relic(GuiGraphics g, String id, float cx, float cy, float scale, float dragged) {
+        item(g, RelicHunt.RelicItem.of(id), cx, cy, scale, BlueprintPreview.yaw(dragged));
     }
 
     /** A planet as the galaxy map paints one: patches of land on low ground, lit from the upper left, turning. */
