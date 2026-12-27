@@ -127,6 +127,7 @@ public final class RivalCities {
         }
         FreeCities.ensure(server);
         Civilizations.ensure(server);
+        for (Town t : TownSavedData.get(server).all()) Castles.ensure(server, t);
     }
 
     /**
@@ -304,7 +305,7 @@ public final class RivalCities {
         return v != null && Math.hypot(v.getX() - x, v.getZ() - z) < VILLAGE_BUFFER;
     }
 
-    private static UUID idOf(long seed) {
+    static UUID idOf(long seed) {
         return new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L);
     }
 
@@ -381,6 +382,7 @@ public final class RivalCities {
                 Notify.event(p, "rival", "civ.rival_cities.have_come_upon_another", other.name());
         }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
+        Castles.meet(p, town.get(), online);
         for (UUID id : data.atlas(town.get().id())) {
             Optional<RivalCity> c = data.get(id);
             if (c.isEmpty() || !c.get().dim().equals(dim)) continue;
@@ -419,6 +421,7 @@ public final class RivalCities {
             data.evenOut(next, today);
             dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
         }
+        Castles.newDay(server, today);
         Markets.newDay(server);
         dev.primordia.neoforge.tribe.Villages.newDay(server);
         TownSavedData towns = TownSavedData.get(server);

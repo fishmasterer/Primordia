@@ -54,7 +54,13 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
                 guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, where, castle);
     }
 
-    /** The same place as a castle. Only as it is founded. */
+    /** The same place as a castle, founded with a garrison of its own size. */
+    public RivalCity newCastle() {
+        return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, null, dwelling, true);
+    }
+
+    /** The same place as a castle, with the garrison it has. */
     public RivalCity asCastle() {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
                 guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, true);
@@ -69,7 +75,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         level = Math.max(1, Math.min(dev.primordia.core.civ.TownLevel.MAX, level));
         citizens = Math.max(1, citizens);
         guardBonus = Math.max(0, guardBonus);
-        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, guardsAtMost(citizens, buildings.size(), guardBonus)),
+        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, castle, guardsAtMost(citizens, buildings.size(), guardBonus, castle)),
                 Voice.cast(id.getMostSignificantBits()));
     }
 
@@ -120,11 +126,13 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     /** The most troops its garrison has room for. Research 11.3: 2 + strength / 2, plus {@link #guardBonus}. */
     public int guardsAtMost() {
-        return guardsAtMost(citizens, buildings.size(), guardBonus);
+        return guardsAtMost(citizens, buildings.size(), guardBonus, castle);
     }
 
-    private static int guardsAtMost(int citizens, int buildings, int bonus) {
-        return 2 + strength(citizens, buildings) / 2 + bonus;
+    /** A castle has half as many again: a garrison is what it is for. */
+    private static int guardsAtMost(int citizens, int buildings, int bonus, boolean castle) {
+        int city = 2 + strength(citizens, buildings) / 2;
+        return (castle ? city * 3 / 2 : city) + bonus;
     }
 
     /** How many live here, families and all ({@link CityRoutine#PEOPLE}): what players are told and see. {@link #citizens} is what the rules reckon by. */
@@ -155,7 +163,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     /** With its garrison at its full size and trained at once, as when it was founded. What happens in the world goes by {@link Garrisons#dawn}. */
     public RivalCity mustered() {
-        return withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, guardsAtMost())));
+        return withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, castle, guardsAtMost())));
     }
 
     public RivalCity withGarrison(List<dev.primordia.core.civ.war.Squad> squads) {

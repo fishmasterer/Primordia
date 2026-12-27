@@ -3476,6 +3476,33 @@ public final class CivTests {
         return false;
     }
 
+    /** Castles beside the cities: how many, how strong, and their day. */
+    private static void castleRules() {
+        check("7 cities have 3 castles beside them, one in the middle band and two further out", dev.primordia.core.civ.rival.RivalCityRules.castles(7) == 3
+                && java.util.Arrays.equals(dev.primordia.core.civ.rival.RivalCityRules.castleQuota(3), new int[] {0, 1, 2}) && dev.primordia.core.civ.rival.RivalCityRules.castles(0) == 0);
+        boolean strong = true, better = true;
+        for (int level : new int[] {1, 2, 4}) {
+            var s = dev.primordia.core.civ.rival.RivalCityRules.castleStart(level);
+            var city = new dev.primordia.core.civ.rival.RivalCity(new java.util.UUID(level, 7), "Keepton", new java.util.UUID(0, 1), 0, dev.primordia.core.civ.rival.RivalTrait.BUILDER, "minecraft:overworld", 0, 64, 0,
+                    level, level, s.citizens(), s.buildings(), s.stock(), 0, -1, java.util.List.of(), "minecraft:wheat", 0, 0, false);
+            var castle = city.newCastle();
+            strong &= castle.guardsAtMost() == city.guardsAtMost() * 3 / 2 && castle.roster().size() == castle.guardsAtMost();
+            better &= castle.roster().garrison().get(0).rank().compareTo(city.roster().garrison().get(0).rank()) > 0 || city.roster().garrison().get(0).rank() == dev.primordia.core.civ.war.Squad.Rank.VETERAN;
+            var fed = dev.primordia.core.civ.rival.RivalCityRules.catchUp(castle, 5);
+            var starved = dev.primordia.core.civ.rival.RivalCityRules.catchUp(castle, 5, false, 0);
+            check("a castle of level " + level + " eats and never grows", fed.level() == level && fed.citizens() == castle.citizens() && fed.buildings().equals(castle.buildings())
+                    && fed.amount(dev.primordia.core.sim.Resource.FOOD) + dev.primordia.core.civ.rival.RivalCityRules.upkeep(castle) >= castle.amount(dev.primordia.core.sim.Resource.FOOD) && starved.amount(dev.primordia.core.sim.Resource.FOOD) < fed.amount(dev.primordia.core.sim.Resource.FOOD));
+        }
+        check("a castle's garrison is half as many again as a city's, and better", strong && better);
+        int half = dev.primordia.core.civ.CastlePlan.HALF + 1, further = dev.primordia.core.civ.rival.VillageRules.further(half);
+        boolean apart = true;
+        for (int n = 0; n < 40; n++) {
+            int[] at = dev.primordia.core.civ.rival.VillageRules.spot(99, n % 2, 2, n, 0, 0, further);
+            apart &= Math.hypot(at[0], at[1]) >= half + 70 && dev.primordia.core.civ.rival.VillageRules.fits(at[0], at[1], 0, 0, further, java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of());
+        }
+        check("its tribes stand as far from its wall as a city's do", apart && dev.primordia.core.civ.rival.VillageRules.further(dev.primordia.core.civ.rival.RivalCityLayout.USUAL_HALF) == 0);
+    }
+
     static void castles() {
         var size = dev.primordia.core.civ.CitySize.CASTLE;
         int ring = RivalCityLayout.wallRing(size);
@@ -3530,6 +3557,7 @@ public final class CivTests {
         check("two wide places keep their banks apart, two cities what they always kept", RivalCityRules.apart(43, 43) == 256 && RivalCityRules.apart(140, 140) == 390
                 && !RivalCityRules.spaced(0, 0, 77, java.util.List.of(new int[] {320, 0, 140}), java.util.List.of(), java.util.List.of())
                 && RivalCityRules.spaced(0, 0, 77, java.util.List.of(new int[] {330, 0, 140}), java.util.List.of(), java.util.List.of()));
+        castleRules();
         check("no town is ever a castle", dev.primordia.core.civ.CitySize.of(new dev.primordia.core.civ.CitySize.State(5, 500, 9, 9)) == dev.primordia.core.civ.CitySize.CITY
                 && size.next() == size && !dev.primordia.core.civ.CitySize.TOWNS.contains(size));
     }

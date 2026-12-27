@@ -274,6 +274,7 @@ public final class RivalCityWorld {
         MinecraftServer server = level.getServer();
         if (EarlyCities.asleep(server, c.id())) return (x, z) -> EarlyCities.mayMove(level, c.id(), x, z);
         RivalCityData data = RivalCityData.get(server);
+        if (c.castle()) return Castles.mayStand(server, c);
         List<dev.primordia.core.civ.rival.DryLand.Spot> all = new ArrayList<>();
         for (Town t : TownSavedData.get(server).all()) {
             if (!t.hall().dim().equals(c.dim()) || !data.atlas(t.id()).contains(c.id())) continue;
@@ -856,6 +857,10 @@ public final class RivalCityWorld {
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         list.removeIf(id -> !(find(level.getServer(), id) instanceof CreatureEntity e) || !e.isAlive());
         boolean standing = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).isPresent();
+        if (c.castle()) {
+            if (standing) Castles.watch(level, c, list);
+            return;
+        }
         chief(level, c, list, standing);
         if (standing && c.buildings().contains(TownBuilding.MARKET)) keeper(level, c, list);
         townsfolk(level, c, list);

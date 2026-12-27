@@ -38,6 +38,8 @@ public final class RivalCityData extends SavedData {
 
     private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
     private final Map<UUID, RivalCity> castles = new LinkedHashMap<>();
+    /** castle id → the city whose lord holds it. */
+    private final Map<UUID, UUID> lords = new HashMap<>();
     private final Map<String, CityStanding> standings = new LinkedHashMap<>();
     private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
     /** Before cities had stock ({@link Markets}): crates more or fewer of a good than a city usually has, and the server day that was so ({@link CityPrices}). */
@@ -118,6 +120,16 @@ public final class RivalCityData extends SavedData {
 
     public List<RivalCity> castles() {
         return List.copyOf(castles.values());
+    }
+
+    /** The city whose lord holds a castle; empty for a city, and for a castle whose lord has lost theirs. */
+    public Optional<UUID> lord(UUID castle) {
+        return Optional.ofNullable(lords.get(castle));
+    }
+
+    /** Gives a castle to a city's lord, or to nobody. */
+    public void setLord(UUID castle, UUID city) {
+        if (city == null ? lords.remove(castle) != null : !city.equals(lords.put(castle, city))) setDirty();
     }
 
     /** Every city and castle: whatever stands behind a wall. */
@@ -266,6 +278,8 @@ public final class RivalCityData extends SavedData {
     public void forgetCity(UUID city) {
         cities.remove(city);
         castles.remove(city);
+        lords.remove(city);
+        lords.values().removeIf(city::equals);
         standings.values().removeIf(s -> s.city().equals(city));
         atlas.values().forEach(l -> l.remove(city));
         charters.values().forEach(l -> l.remove(city));
@@ -298,6 +312,9 @@ public final class RivalCityData extends SavedData {
         ListTag forts = new ListTag();
         for (RivalCity c : castles.values()) forts.add(write(c));
         tag.put("Castles", forts);
+        CompoundTag of = new CompoundTag();
+        lords.forEach((castle, lord) -> of.putUUID(castle.toString(), lord));
+        tag.put("Lords", of);
         ListTag ss = new ListTag();
         for (CityStanding s : standings.values()) ss.add(write(s));
         tag.put("Standings", ss);
@@ -309,9 +326,9 @@ public final class RivalCityData extends SavedData {
         });
         tag.put("Atlas", at);
         CompoundTag sv = new CompoundTag();
-        shelves.forEach((city, of) -> {
+        shelves.forEach((city, goods) -> {
             CompoundTag x = new CompoundTag();
-            of.forEach((item, s) -> x.putLongArray(item, new long[]{s.over(), s.day()}));
+            goods.forEach((item, s) -> x.putLongArray(item, new long[]{s.over(), s.day()}));
             sv.put(city.toString(), x);
         });
         tag.put("Shelves", sv);
@@ -370,6 +387,8 @@ public final class RivalCityData extends SavedData {
             RivalCity c = readCity((CompoundTag) t);
             if (c != null) d.castles.put(c.id(), c.asCastle());
         }
+        CompoundTag of = tag.getCompound("Lords");
+        for (String k : of.getAllKeys()) d.lords.put(UUID.fromString(k), of.getUUID(k));
         for (Tag t : tag.getList("Standings", Tag.TAG_COMPOUND)) {
             CityStanding s = readStanding((CompoundTag) t);
             if (s != null) d.standings.put(key(s.city(), s.town()), s);
@@ -382,12 +401,12 @@ public final class RivalCityData extends SavedData {
         }
         CompoundTag sv = tag.getCompound("Shelves");
         for (String k : sv.getAllKeys()) {
-            Map<String, Shelf> of = new HashMap<>();
+            Map<String, Shelf> goods = new HashMap<>();
             for (String item : sv.getCompound(k).getAllKeys()) {
                 long[] v = sv.getCompound(k).getLongArray(item);
-                if (v.length == 2) of.put(item, new Shelf((int) v[0], v[1]));
+                if (v.length == 2) goods.put(item, new Shelf((int) v[0], v[1]));
             }
-            d.shelves.put(UUID.fromString(k), of);
+            d.shelves.put(UUID.fromString(k), goods);
         }
         CompoundTag ch = tag.getCompound("Charters");
         for (String k : ch.getAllKeys()) {

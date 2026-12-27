@@ -297,11 +297,16 @@ public class AtlasScreen extends Screen {
         painted.upload();
     }
 
+    private static boolean castle(OpenAtlasPayload.TribeMark t) {
+        return t.kind().equals(dev.primordia.core.civ.rival.AtlasView.CASTLE);
+    }
+
     /** Every picture on the map, the ones that matter most last, so they lie on top. */
     private List<AtlasPainter.Mark> marks() {
         List<AtlasPainter.Mark> out = new ArrayList<>();
         if (!war) lesser(out);
         for (var t : atlas.towns()) out.add(new AtlasPainter.Mark("hall", t.x(), t.z(), 0, stance(t.stance())));
+        for (var t : atlas.tribes()) if (castle(t)) out.add(new AtlasPainter.Mark("castle", t.x(), t.z(), t.colour(), CREAM));
         for (var c : atlas.cities()) {
             if (!c.met()) out.add(new AtlasPainter.Mark("rumour", c.x(), c.z(), onPaper(c.colour()), CREAM));
             else out.add(new AtlasPainter.Mark(picture(c.size()), c.x(), c.z(), c.colour(), edge(c)));
@@ -339,7 +344,7 @@ public class AtlasScreen extends Screen {
         for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
         for (var w : atlas.springs()) out.add(new AtlasPainter.Mark(w.cave().isEmpty() ? "spring" : "spring_" + w.cave(), w.x(), w.z(),
                 switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
-        for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
+        for (var t : atlas.tribes()) if (!castle(t)) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
     }
 
     private static String picture(String size) {
@@ -586,6 +591,7 @@ public class AtlasScreen extends Screen {
             tip(tip, t.name(), t.x(), t.z(), Tidepool.tr("atlas.town." + (t.stance().equals("war") || t.stance().equals("allied") ? t.stance() : "neutral")));
             return;
         }
+        for (var t : atlas.tribes()) if (castle(t) && over(t.x(), t.z(), 6, mouseX, mouseY)) { tip(tip, t.name(), t.x(), t.z(), t.line()); return; }
         if (war) return;
         for (var t : atlas.tribes()) if (over(t.x(), t.z(), 4, mouseX, mouseY)) { tip(tip, t.name(), t.x(), t.z(), t.line()); return; }
         for (var w : atlas.springs()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, w.name(), w.x(), w.z(), w.line()); return; }
@@ -771,6 +777,7 @@ public class AtlasScreen extends Screen {
         g.drawString(font, Tidepool.tr("atlas.key.free2"), x + 22, y - 12, T.cardText(), false);
         y += 6;
         y = keyRow(g, "rumour", RUMOUR, CREAM, "rumour", x, y);
+        if (atlas.tribes().stream().anyMatch(AtlasScreen::castle)) y = keyRow(g, "castle", 0xC84848, CREAM, "castle", x, y);
         if (war) {
             y = keyRow(g, "due", WAR, CREAM, "due", x, y);
             y = keyRow(g, "pin", GOLD, CREAM, "pin", x, y);

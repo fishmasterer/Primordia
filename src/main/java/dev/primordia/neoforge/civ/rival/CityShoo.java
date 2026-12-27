@@ -38,7 +38,7 @@ public final class CityShoo {
         if (p.isCreative() || p.isSpectator() || !p.isAlive() || !RivalCities.enabled()) return;
         if (!Forms.isEvolved(p) || !Stage.CREATURE.equals(Stages.current(p)) || RivalCities.townOf(p.server, p.getUUID()).isPresent()) return;
         String dim = p.level().dimension().location().toString();
-        for (RivalCity c : RivalCityData.get(p.server).all())
+        for (RivalCity c : RivalCityData.get(p.server).places())
             if (c.placed() && c.dim().equals(dim) && onLand(c, p.getX(), p.getZ()) && RivalActs.holder(p.server, c.id()).isEmpty()) {
                 shoo(p, c);
                 return;
@@ -46,6 +46,7 @@ public final class CityShoo {
     }
 
     static boolean onLand(RivalCity c, double x, double z) {
+        if (c.castle()) return dev.primordia.core.civ.CastlePlan.out((int) Math.floor(x) - c.x(), (int) Math.floor(z) - c.z()) <= 4;
         int half = RivalCityLayout.footprint(c.size());
         return Math.abs(x - c.x()) <= half && Math.abs(z - c.z()) <= half;
     }
