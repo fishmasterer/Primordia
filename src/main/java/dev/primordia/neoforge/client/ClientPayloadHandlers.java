@@ -182,6 +182,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> TownCrewsPage.view = msg);
     }
 
+    public static void campScene(dev.primordia.neoforge.network.CampScenePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> CampScreen.scene = msg);
+    }
+
     public static void totemTabs(dev.primordia.neoforge.network.TotemTabsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TotemScreen.tabs = msg);
     }

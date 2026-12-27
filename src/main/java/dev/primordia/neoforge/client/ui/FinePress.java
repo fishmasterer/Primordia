@@ -10,6 +10,7 @@ import java.util.function.BooleanSupplier;
 /** Something to press in the thin style ({@link Fine}): the bone button, once on a screen for what it is all for, or a bare outlined word. */
 public final class FinePress extends Button {
     private final boolean bone;
+    private boolean gold;
     private BooleanSupplier on = () -> false;
     /** Where it is, in fine pixels, and how wide. */
     private double fx, fy;
@@ -23,6 +24,13 @@ public final class FinePress extends Button {
 
     public static FinePress plaque(String text, Runnable run) { return new FinePress(Component.literal(text), run, true); }
 
+    /** The bone button in gold: at most one on a screen that has several. */
+    public static FinePress gold(String text, Runnable run) {
+        FinePress b = plaque(text, run);
+        b.gold = true;
+        return b;
+    }
+
     /** A word, with a bone line under it while it is {@link #on}. */
     public static FinePress word(String text, Runnable run) { return new FinePress(Component.literal(text), run, false); }
 
@@ -33,6 +41,9 @@ public final class FinePress extends Button {
         super.setMessage(text);
         wide = Tidepool.font().width(text) + (bone ? 15 : 0);
     }
+
+    /** Whether it is the bone button, and not a word. */
+    public boolean bone() { return bone; }
 
     /** How wide it is, in fine pixels. */
     public int wide() { return wide; }
@@ -58,7 +69,9 @@ public final class FinePress extends Button {
         boolean hot = active && isHoveredOrFocused(), lit = on.getAsBoolean();
         try (Fine f = Fine.open(g)) {
             if (bone) {
+                if (gold && active) g.setColor(1, 0.87f, 0.52f, 1);
                 f.plaque(!active ? "off" : hot ? "hot" : "", fx, fy, wide);
+                g.setColor(1, 1, 1, 1);
                 g.pose().pushPose();
                 g.pose().translate(Math.round(fx + 8), fy + 3.5, 0);
                 g.drawString(Tidepool.font(), getMessage(), 0, 0, active ? 0xFF33200F : 0xFF5A4A38, false);

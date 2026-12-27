@@ -1,0 +1,236 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.moment.Ease;
+import dev.primordia.core.tribe.CampShots;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.Util;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * A view that moves through the real camp while a screen of the tribe is open (docs/tribe-screens.md): from one {@link CampShots.Shot} to
+ * the next. It can stand creatures in places of their own for the picture, with the real ones left out meanwhile, and says where a
+ * spot of the world is on the screen. The player stays where they are. It all ends with the screen ({@link Shown}).
+ */
+@EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
+public final class CampView {
+    private CampView() {}
+
+    /** A screen this view is open behind. */
+    public interface Shown {}
+
+    /** Somebody standing in the picture: whose body, where its feet are, which way it looks and how large it is. */
+    public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale) {}
+
+    /** How long the view takes from one place to the next, in milliseconds. */
+    private static final long GLIDE = 750;
+    /** Nearer to what it looks at than this share of the way, a shot is no good. */
+    private static final double ENOUGH = 0.8;
+
+    @Nullable private static Vec3 eye, at, fromEye, fromAt;
+    private static double fov, fromFov;
+    private static long since;
+    private static List<Stands> cast = List.of();
+    private static Set<Integer> left = Set.of();
+    private static List<GhostBlocks.Ghost> ghost = List.of();
+
+    /** Whether the view is in the camp. */
+    public static boolean on() {
+        return eye != null && Minecraft.getInstance().screen instanceof Shown;
+    }
+
+    public static void end() {
+        eye = at = fromEye = fromAt = null;
+        cast = List.of();
+        left = Set.of();
+        ghost = List.of();
+    }
+
+    /** Moves to a shot. The first one is reached from the player's own eyes. */
+    public static void to(CampShots.Shot s) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 e = vec(s.eye()), a = vec(s.at());
+        if (e.equals(eye) && a.equals(at)) return;
+        if (on()) {
+            double k = gone();
+            fromEye = fromEye.lerp(eye, k);
+            fromAt = fromAt.lerp(at, k);
+            fromFov = Mth.lerp(k, fromFov, fov);
+        } else {
+            Camera c = mc.gameRenderer.getMainCamera();
+            fromEye = c.getPosition();
+            fromAt = fromEye.add(new Vec3(c.getLookVector()).scale(e.distanceTo(a)));
+            fromFov = mc.options.fov().get();
+        }
+        eye = e;
+        at = a;
+        fov = s.fov();
+        since = Util.getMillis();
+    }
+
+    /** Who stands in the picture, and the ids of the real creatures left out of it. */
+    public static void cast(List<Stands> who, Set<Integer> without) {
+        cast = List.copyOf(who);
+        left = Set.copyOf(without);
+    }
+
+    /** A building shown see-through. */
+    public static void ghost(List<GhostBlocks.Ghost> blocks) { ghost = blocks; }
+
+    /** Whether a real creature is left out of the picture. */
+    static boolean without(Entity e) { return !left.isEmpty() && left.contains(e.getId()) && on(); }
+
+    /** The shot if nothing is in its way, or as much nearer as it must be; {@link #clear} says how good that is. */
+    static CampShots.Shot fit(CampShots.Shot s) {
+        Vec3 a = vec(s.at()), e = vec(s.eye());
+        double share = Math.max(0.2, share(s));
+        Vec3 in = share >= 1 ? e : a.add(e.subtract(a).scale(share));
+        return new CampShots.Shot(new double[]{in.x, in.y, in.z}, s.at(), s.fov());
+    }
+
+    /** Whether a shot can be taken about as it was meant. */
+    static boolean clear(CampShots.Shot s) { return share(s) >= ENOUGH; }
+
+    /** How much of the way from what is looked at to the viewer is open, 0 to 1. */
+    private static double share(CampShots.Shot s) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return 1;
+        Vec3 a = vec(s.at()).add(0, 0.6, 0), e = vec(s.eye());
+        double all = a.distanceTo(e);
+        // From the viewer's side: a hut or the Totem right at what is looked at is part of the picture, not in its way.
+        Vec3 near = a.lerp(e, Math.min(0.5, 2.5 / all));
+        HitResult hit = mc.level.clip(new ClipContext(near, e, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.MISS ? 1 : Math.max(0, a.distanceTo(hit.getLocation()) - 0.4) / all;
+    }
+
+    // ---- between the world and the screen -------------------------------------------------------------------------------
+
+    /** Where a spot is on the screen, 0 to 1 each way from the top left, or null when it is behind the viewer. */
+    @Nullable
+    public static double[] on(Vec3 spot) {
+        if (eye == null) return null;
+        Minecraft mc = Minecraft.getInstance();
+        double k = gone(), yaw = Math.toRadians(yaw(k)), pitch = Math.toRadians(pitch(k));
+        Vec3 v = spot.subtract(fromEye.lerp(eye, k));
+        double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        double flat = -sy * v.x + cy * v.z, ahead = flat * cp - v.y * sp, up = flat * sp + v.y * cp, right = -cy * v.x - sy * v.z;
+        if (ahead < 0.05) return null;
+        double tall = Math.tan(Math.toRadians(Mth.lerp(k, fromFov, fov)) / 2) * ahead, wide = tall * mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+        return new double[]{(1 + right / wide) / 2, (1 - up / tall) / 2};
+    }
+
+    /** How far the view has come to where it goes, 0 to 1. At once for players who turned the game's own screen effects off. */
+    static double gone() {
+        if (Minecraft.getInstance().options.screenEffectScale().get() <= 0) return 1;
+        return Ease.soft(0, GLIDE, Util.getMillis() - since);
+    }
+
+    private static double yaw(double k) {
+        Vec3 d = fromAt.lerp(at, k).subtract(fromEye.lerp(eye, k));
+        return Math.toDegrees(Math.atan2(-d.x, d.z));
+    }
+
+    private static double pitch(double k) {
+        Vec3 d = fromAt.lerp(at, k).subtract(fromEye.lerp(eye, k));
+        return -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+    }
+
+    private static Vec3 vec(double[] v) { return new Vec3(v[0], v[1], v[2]); }
+
+    // ---- the view -------------------------------------------------------------------------------------------------------
+
+    /** Where the camera stands, or null to leave it ({@code CameraMixin}). */
+    @Nullable
+    public static Vec3 place() { return on() ? fromEye.lerp(eye, gone()) : null; }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void angles(ViewportEvent.ComputeCameraAngles e) {
+        if (!on()) return;
+        double k = gone();
+        e.setYaw((float) yaw(k));
+        e.setPitch((float) pitch(k));
+        e.setRoll(0);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void fov(ViewportEvent.ComputeFov e) {
+        if (on() && e.usedConfiguredFov()) e.setFOV(Mth.lerp(gone(), fromFov, fov));
+    }
+
+    @SubscribeEvent
+    public static void hand(RenderHandEvent e) {
+        if (on()) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void outline(RenderHighlightEvent.Block e) {
+        if (on()) e.setCanceled(true);
+    }
+
+    /** Nothing but the camp and what the screen says. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void hud(RenderGuiEvent.Pre e) {
+        if (on()) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void draw(RenderLevelStageEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !on() || mc.level == null) return;
+        Vec3 cam = e.getCamera().getPosition();
+        PoseStack pose = e.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        for (Stands s : cast) stand(mc, s, cam, pose, buffers);
+        buffers.endBatch();
+        if (!ghost.isEmpty()) GhostBlocks.render(pose, cam, ghost, 0.6f);
+    }
+
+    private static void stand(Minecraft mc, Stands s, Vec3 cam, PoseStack pose, MultiBufferSource buffers) {
+        TroopLooks.Look look = TroopLooks.of(s.body());
+        if (look == null || look.rig() == null) return;
+        CreatureEntity c = s.body();
+        // Its eyes go by its head, which is turned with the body for as long as it is drawn.
+        float head = c.yHeadRot, headO = c.yHeadRotO, x = c.getXRot(), xO = c.xRotO;
+        c.yHeadRot = c.yHeadRotO = s.yaw();
+        c.setXRot(0);
+        c.xRotO = 0;
+        pose.pushPose();
+        try {
+            pose.translate(s.at().x - cam.x, s.at().y - cam.y, s.at().z - cam.z);
+            double time = Util.getMillis() / 1000.0 + (c.getUUID().hashCode() & 1023) / 100.0; // not all in one breath
+            CreatureRenderer.renderBody(c, look.genome(), look.rig(), new CreatureRig.Motion(0, time, 0, 0), 0, 0, s.yaw(), false, s.scale(), s.at().x, s.at().y, s.at().z,
+                    cam, false, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(s.at().add(0, 0.5, 0))), OverlayTexture.NO_OVERLAY);
+        } finally {
+            pose.popPose();
+            c.yHeadRot = head;
+            c.yHeadRotO = headO;
+            c.setXRot(x);
+            c.xRotO = xO;
+        }
+    }
+}
