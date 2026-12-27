@@ -678,6 +678,11 @@ public final class TribeTests {
             var s = dev.primordia.core.tribe.CampShots.shot(page, totem, fire, dir, size, 12);
             check("camp view: " + page + " stands on the viewer's side, over the ground", s.eye()[2] > s.at()[2] && s.eye()[1] > 64.5 && s.eye()[1] > s.at()[1]);
         }
+        var low = dev.primordia.core.tribe.CampShots.shot(dev.primordia.core.tribe.CampShots.Page.KIN, totem, fire, dir, 1, 9);
+        var high = dev.primordia.core.tribe.CampShots.lifted(low, 2.6);
+        check("camp view: a lifted view looks at the same place from higher up", Math.abs(high.eye()[1] - low.eye()[1] - 2.6) < 1e-9 && high.at() == low.at() && high.eye()[2] == low.eye()[2]);
+        check("camp view: the plain view is first, the furthest from it last", dev.primordia.core.tribe.CampShots.trouble(0, 0, 0) == 0
+                && dev.primordia.core.tribe.CampShots.trouble(-1, 0, 0) < dev.primordia.core.tribe.CampShots.trouble(4, 4.2, 7) && dev.primordia.core.tribe.CampShots.trouble(4, 4.2, 7) < 1);
         var rows = dev.primordia.core.tribe.CampShots.rows(fire, dir, 10, 1.2);
         check("camp view: ten kin stand in rows of six and four, behind the fire", rows.size() == 10 && rows.stream().allMatch(r -> r[2] < fire[2]) && rows.get(9)[2] < rows.get(0)[2]);
         double least = Double.MAX_VALUE;

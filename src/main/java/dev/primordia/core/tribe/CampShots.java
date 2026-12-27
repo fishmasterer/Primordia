@@ -55,12 +55,21 @@ public final class CampShots {
         double big = Math.clamp(size, 1, 3), far = Math.clamp(reach, 8, 18);
         return switch (page) {
             case CAMP -> new Shot(up(spot(totem, dir, 5.4, -1.6), 1.9), up(spot(totem, dir, 0, 0.9), 1.25), 50);
-            case KIN -> new Shot(up(spot(fire, dir, 4.4 + 3 * big, 0), 1.4 + big), up(spot(fire, dir, -2, 0), 0.35 + 0.45 * big), 50);
+            case KIN -> new Shot(up(spot(fire, dir, 4.4 + 3 * big, 0), 1.4 + big), up(spot(fire, dir, -1, 0), 0.1 + 0.3 * big), 50);
             case WORK -> new Shot(up(spot(totem, dir, far * 0.95, 0), far * 1.1), up(spot(totem, dir, far * 0.12, 0), 0), 55);
             case HUTS -> new Shot(up(spot(totem, dir, far * 1.35, 0), far * 0.85), up(spot(totem, dir, far * 0.1, 0), 0.5), 55);
             case RIVALS -> new Shot(up(spot(fire, dir, 5.6 + 1.6 * big, 0), 1.6 + 1.1 * big), up(spot(fire, dir, -2.4, 0), 0.4 + 0.4 * big), 55);
         };
     }
+
+    /** How much higher than meant a view may stand, to look over what is in its way. */
+    public static final double[] LIFTS = {0, 1.2, 2.6, 4.2};
+
+    /** The same view from higher up. */
+    public static Shot lifted(Shot s, double by) { return by == 0 ? s : new Shot(up(s.eye(), by), s.at(), s.fov()); }
+
+    /** How much more another view must show to be taken before the plain one: turned by eighths, lifted, or with everyone {@code out} before the fire. */
+    public static double trouble(int eighths, double lift, double out) { return 0.03 * Math.abs(eighths) + 0.03 * lift + 0.02 * out; }
 
     /** Where {@code n} kin stand: up to {@link #ROW} in front, the rest behind and higher in the picture, with the middle left open for the fire. */
     public static List<double[]> rows(double[] fire, double[] dir, int n, double size) {

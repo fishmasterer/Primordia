@@ -49,8 +49,6 @@ public final class CampView {
 
     /** How long the view takes from one place to the next, in milliseconds. */
     private static final long GLIDE = 750;
-    /** Nearer to what it looks at than this share of the way, a shot is no good. */
-    private static final double ENOUGH = 0.8;
 
     @Nullable private static Vec3 eye, at, fromEye, fromAt;
     private static double fov, fromFov;
@@ -105,7 +103,7 @@ public final class CampView {
     /** Whether a real creature is left out of the picture. */
     static boolean without(Entity e) { return !left.isEmpty() && left.contains(e.getId()) && on(); }
 
-    /** The shot if nothing is in its way, or as much nearer as it must be; {@link #clear} says how good that is. */
+    /** The shot if nothing is in its way, or as much nearer as it must be; {@link #shows} says how good that is. */
     static CampShots.Shot fit(CampShots.Shot s) {
         Vec3 a = vec(s.at()), e = vec(s.eye());
         double share = Math.max(0.2, share(s));
@@ -113,8 +111,24 @@ public final class CampView {
         return new CampShots.Shot(new double[]{in.x, in.y, in.z}, s.at(), s.fov());
     }
 
-    /** Whether a shot can be taken about as it was meant. */
-    static boolean clear(CampShots.Shot s) { return share(s) >= ENOUGH; }
+    /** How much of what should be seen is, 0 to 1. Leaves and grass right before the viewer count against a shot. */
+    static double shows(CampShots.Shot s, List<Vec3> what) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || what.isEmpty()) return 1;
+        Vec3 e = vec(s.eye()), ahead = vec(s.at()).subtract(e).normalize();
+        int seen = 0;
+        for (Vec3 w : what)
+            if (mc.level.clip(new ClipContext(e, w, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS
+                    && mc.level.getBlockState(BlockPos.containing(w)).getCollisionShape(mc.level, BlockPos.containing(w)).isEmpty()) seen++;
+        // Spots spread over the picture, one to three blocks off.
+        Vec3 right = ahead.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(ahead);
+        int near = 0, all = 0;
+        for (int far = 1; far <= 3; far++) for (int x = -2; x <= 2; x++) for (int y = -1; y <= 1; y++) {
+            all++;
+            if (!mc.level.getBlockState(BlockPos.containing(e.add(ahead.add(right.scale(x * 0.38)).add(up.scale(y * 0.42)).scale(far)))).isAir()) near++;
+        }
+        return (double) seen / what.size() - 1.2 * near / all;
+    }
 
     /** How much of the way from what is looked at to the viewer is open, 0 to 1. */
     private static double share(CampShots.Shot s) {

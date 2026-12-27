@@ -71,6 +71,9 @@ The templates are vanilla blocks only, with tag swaps as in the spec. The script
 
 ## 5. Totem screen (07 to 11, CAMP skin, 400x226)
 
+A tribe's Totem opens on the camp itself now: see [tribe-screens.md](tribe-screens.md). What follows is the first design; founding and a
+town's pages still look like it.
+
 There are five tabs: Tribe, Roles, Huts, Members and **Stores**. There is no Close button, because Esc closes it as it does vanilla container screens. One primary button per screen.
 
 - **Tribe:**

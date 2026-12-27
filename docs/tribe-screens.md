@@ -1,0 +1,37 @@
+# The Totem's screen
+
+Opening your Totem moves the view through your real camp. Each page is one spot in it, with small words over the picture and no panel.
+The player stays where they are, the game goes on, and being hit closes the screen. Sky picked this from drawings (27 Dec 2026).
+
+| Page | What it looks at | What is there to do |
+| --- | --- | --- |
+| Camp | The Totem, with a line to each rival won and to who may be next | Take a meal, the ability card, a contest, rename, disband (two presses) |
+| Kin | Everyone in two rows by the fire; those too far off are named as away | Pick somebody, meet them (their own page), hatch, train kin |
+| Work | The camp from above, each kin with what it does | Pick a job on the shelf, click a kin to give it, set how many, order, master, let kin choose |
+| Huts | The chosen hut, see-through, where it would go | Style, turn, flip, another spot, build here, or carry the stake |
+| Rivals | The other chiefs round your fire, the warmest nearest | How to win, mark the way (a light over their camp), a player tribe's acts |
+
+Stores and Nest on the same row open the Nest's screens. Founding a tribe, one kin's page and a town's pages are still `TotemScreen`.
+
+## Code
+
+- `core/tribe/CampShots`: where the view stands for each page and where people stand in it. No game classes, tested in `TribeTests`.
+- `client/CampView`: the camera. `to(shot)` glides there, `cast(...)` stands creatures in the picture and leaves the real ones out,
+  `ghost(...)` shows a building see-through, `on(spot)` says where a spot of the world is on the screen. A screen that uses it is marked
+  `CampView.Shown`, and the view ends with the screen. With the game's screen effects turned off the view cuts instead of gliding.
+- `client/CampScreen`: the five pages. `show(page)` turns to one, `meet(totem, id)` opens one kin's page. Words and buttons are `Fine` and
+  `FinePress` (docs/ui-kit.md).
+- `client/WayMark`: the light over a marked rival's camp.
+- `CampScenePayload`: where the fire, the huts and the rivals' camps are, sent before the screen's other facts.
+- `TotemActionPayload.BUILD_HUT`: builds at the spot shown. The server checks the place as it does for a stake, and that it is within 48 blocks.
+
+## How the view finds its place
+
+A camp can be full of huts, drums and tall grass. `CampScreen.look()` tries eight ways round, four heights and, for the kin, three places
+to stand, and takes the one where most of what the page is about can be seen (`CampView.shows`). Turning, rising and moving cost a little
+(`CampShots.trouble`), so an open camp is seen from the fire's side and low. A kin or chief whose place is taken steps aside. Creatures
+right before the viewer are left out.
+
+## Looking at it
+
+`-Pshots=tribe` takes every page, also in the smallest window and at dusk.

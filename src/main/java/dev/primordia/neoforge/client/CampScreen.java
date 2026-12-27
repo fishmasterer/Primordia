@@ -47,7 +47,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -71,8 +70,8 @@ public class CampScreen extends Screen implements CampView.Shown {
 
     private OpenTotemPayload totem;
     private Page page;
-    /** The way from the fire to the viewer, by page: the first way round that nothing stands in. */
-    private final Map<Page, double[]> ways = new EnumMap<>(Page.class);
+    /** The views worked out so far, by page and what is shown on it. */
+    private final Map<String, Look> looks = new HashMap<>();
     private double w, h;
 
     @Nullable private UUID kin;
@@ -132,21 +131,66 @@ public class CampScreen extends Screen implements CampView.Shown {
         return new double[]{at[0] + dir[0] * 2.5, at[1], at[2] + dir[1] * 2.5};
     }
 
-    private CampShots.Shot shot(double[] dir) { return CampShots.shot(page, foot(), fire(dir), dir, size(), reach()); }
+    /** How a page is looked at: the way from the fire to the viewer, the middle that people stand round, and the view itself. */
+    private record Look(double[] dir, double[] middle, CampShots.Shot shot) {}
 
-    /** The way to look for this page: from the fire's side, or the first way round from there with a clear view. */
-    private double[] way() {
-        return ways.computeIfAbsent(page, p -> {
-            boolean lit = scene.fire().closerThan(totem.pos(), 24);
-            double[] first = CampShots.dir(totem.pos().getX(), totem.pos().getZ(), lit ? scene.fire().getX() : totem.pos().getX(), lit ? scene.fire().getZ() : totem.pos().getZ(),
-                    minecraft.player.getYRot());
-            for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) {
-                double[] d = CampShots.turned(first, eighths);
-                if (CampView.clear(shot(d))) return d;
+    /** The best view of this page: from the fire's side and low if that shows enough, else from further round or higher up. */
+    private Look look() {
+        BlockPos at = page == Page.HUTS && tabs().building().isEmpty() ? chosenSpot() : null;
+        String key = page + (at == null ? "" : at.toShortString()) + (page == Page.KIN ? "#" + shownKin().size() : "");
+        Look was = looks.get(key);
+        if (was != null) return was;
+        BlockPos t = totem.pos(), lit = scene.fire().closerThan(t, 24) ? scene.fire() : t;
+        double[] first = CampShots.dir(t.getX(), t.getZ(), lit.getX(), lit.getZ(), minecraft.player.getYRot());
+        double reach = at == null ? reach() : Math.max(8, Math.sqrt(at.distSqr(t)) * 0.6 + 5), best = Double.NEGATIVE_INFINITY;
+        for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) {
+            double[] dir = CampShots.turned(first, eighths), foot = foot();
+            if (at != null) foot = new double[]{foot[0] + (at.getX() + 0.5 - foot[0]) * 0.6, foot[1], foot[2] + (at.getZ() + 0.5 - foot[2]) * 0.6};
+            for (double out : page == Page.KIN ? new double[]{0, 4, 7} : new double[]{0}) {
+                double[] fire = fire(dir), middle = {fire[0] + dir[0] * out, fire[1], fire[2] + dir[1] * out};
+                List<Vec3> see = seen(dir, middle, at);
+                CampShots.Shot low = CampShots.shot(page, foot, middle, dir, size(), reach);
+                for (double lift : CampShots.LIFTS) {
+                    CampShots.Shot whole = CampShots.lifted(low, lift);
+                    for (CampShots.Shot s : new CampShots.Shot[]{whole, CampView.fit(whole)}) {
+                        double good = CampView.shows(s, see) - CampShots.trouble(eighths, lift, out) - (s == whole ? 0 : 0.1);
+                        if (good > best) {
+                            best = good;
+                            was = new Look(dir, middle, s);
+                        }
+                    }
+                }
             }
-            return first;
-        });
+        }
+        looks.put(key, was);
+        return was;
     }
+
+    /** What a page is there to show, as spots that should be in sight. A spot inside something counts as hidden. */
+    private List<Vec3> seen(double[] dir, double[] middle, @Nullable BlockPos hut) {
+        List<Vec3> out = new ArrayList<>();
+        Vec3 pole = Vec3.atBottomCenterOf(totem.pos());
+        double tall = Math.clamp(size(), 0.8, 3);
+        switch (page) {
+            case CAMP -> {
+                for (double up : new double[]{0.3, 1, 1.9}) out.add(pole.add(dir[0] * 0.8, up, dir[1] * 0.8));
+                if (!scene.fire().equals(totem.pos())) out.add(Vec3.atBottomCenterOf(scene.fire()).add(0, 0.9, 0));
+            }
+            case KIN, RIVALS -> {
+                List<double[]> at = page == Page.KIN ? CampShots.rows(middle, dir, Math.max(1, shownKin().size()), size()) : CampShots.round(middle, dir, meters());
+                for (double[] a : at) for (double up : new double[]{0.4, 0.85}) out.add(free(a, dir).add(0, tall * up, 0));
+            }
+            default -> {
+                out.add(pole.add(dir[0] * 0.8, 1.6, dir[1] * 0.8));
+                for (int x = -6; x <= 6; x += 4) for (int z = -6; z <= 6; z += 4) out.add(floor(new double[]{pole.x + x, pole.y, pole.z + z}).add(0, 0.8, 0));
+                // The spot for the new hut matters as much as all the rest.
+                if (hut != null) for (int i = 0; i < 16; i++) out.add(Vec3.atBottomCenterOf(hut).add(i % 4 - 1.5, 1.2 + i / 8, (i / 4) % 2 * 2 - 1));
+            }
+        }
+        return out;
+    }
+
+    private static List<Integer> meters() { return tabs().rivals().stream().map(r -> r.won() ? 100 : r.meter()).toList(); }
 
     /** How large the kin are, in blocks. */
     private double size() {
@@ -182,6 +226,23 @@ public class CampScreen extends Screen implements CampView.Shown {
         return hit.getType() == HitResult.Type.MISS || hit.isInside() ? new Vec3(at[0], at[1], at[2]) : hit.getLocation();
     }
 
+    /** The steps aside that somebody takes whose place is taken by a wall or a drum, to the side and to the back. */
+    private static final double[][] ASIDE = {{0, 0}, {0.9, 0}, {-0.9, 0}, {0, 1.2}, {1.6, 0.6}, {-1.6, 0.6}, {0, 2.4}, {2.4, 0}, {-2.4, 0}};
+
+    /** The floor at a spot, or at the first one beside it that has room to stand on. */
+    private Vec3 free(double[] at, double[] dir) {
+        for (double[] by : ASIDE) {
+            Vec3 to = floor(new double[]{at[0] + dir[1] * by[0] - dir[0] * by[1], at[1], at[2] - dir[0] * by[0] - dir[1] * by[1]});
+            if (to.y - at[1] <= 1.6 && at[1] - to.y <= 3.2 && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
+        }
+        return floor(at);
+    }
+
+    private boolean open(Vec3 at) {
+        BlockPos p = BlockPos.containing(at);
+        return minecraft.level.getBlockState(p).getCollisionShape(minecraft.level, p).isEmpty();
+    }
+
     // ---- who stands in the picture ---------------------------------------------------------------------------------------
 
     private record Standing(String id, Vec3 feet, double tall, boolean front) {}
@@ -199,7 +260,9 @@ public class CampScreen extends Screen implements CampView.Shown {
     private int kinPages() { return Math.max(1, Math.ceilDiv((int) tabs().workers().stream().filter(k -> bodies().containsKey(k.id())).count(), CampShots.ROW * CampShots.ROWS)); }
 
     private void gather() {
-        double[] dir = way(), fire = fire(dir), eye = shot(dir).eye();
+        Look look = look();
+        CampView.to(look.shot());
+        double[] dir = look.dir(), fire = look.middle(), eye = look.shot().eye();
         List<CampView.Stands> cast = new ArrayList<>();
         List<Standing> now = new ArrayList<>();
         Set<Integer> out = new HashSet<>();
@@ -209,25 +272,27 @@ public class CampScreen extends Screen implements CampView.Shown {
             List<double[]> at = CampShots.rows(fire, dir, who.size(), size());
             for (int i = 0; i < who.size(); i++) {
                 CreatureEntity c = bodies().get(who.get(i).id());
-                stand(cast, now, who.get(i).id().toString(), c, at.get(i), eye, c.getScale() * c.getAgeScale(), i < CampShots.ROW);
+                stand(cast, now, who.get(i).id().toString(), c, free(at.get(i), dir), eye, c.getScale() * c.getAgeScale(), i < CampShots.ROW);
             }
         }
         if (page == Page.RIVALS) {
             List<Rival> all = tabs().rivals();
-            List<double[]> at = CampShots.round(fire, dir, all.stream().map(r -> r.won() ? 100 : r.meter()).toList());
+            List<double[]> at = CampShots.round(fire, dir, meters());
             for (int i = 0; i < all.size(); i++) {
                 CreatureEntity c = i < scene.rivals().size() ? chief(i, scene.rivals().get(i).body()) : null;
-                if (c != null) stand(cast, now, all.get(i).name(), c, at.get(i), new double[]{(fire[0] + eye[0]) / 2, 0, (fire[2] + eye[2]) / 2}, 1.1f, false);
+                if (c != null) stand(cast, now, all.get(i).name(), c, free(at.get(i), dir), new double[]{(fire[0] + eye[0]) / 2, 0, (fire[2] + eye[2]) / 2}, 1.1f, false);
             }
         }
+        // Nobody walks through the picture right before the viewer.
+        Vec3 from = new Vec3(eye[0], eye[1], eye[2]);
+        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity && e.getBoundingBox().inflate(2.5).contains(from)) out.add(e.getId());
         standing = now;
         CampView.cast(cast, out);
         CampView.ghost(page == Page.HUTS ? ghost() : List.of());
     }
 
-    private void stand(List<CampView.Stands> cast, List<Standing> now, String id, CreatureEntity c, double[] at, double[] to, float scale, boolean front) {
-        Vec3 feet = floor(at);
-        cast.add(new CampView.Stands(c, feet, (float) CampShots.facing(at, to), scale));
+    private void stand(List<CampView.Stands> cast, List<Standing> now, String id, CreatureEntity c, Vec3 feet, double[] to, float scale, boolean front) {
+        cast.add(new CampView.Stands(c, feet, (float) CampShots.facing(new double[]{feet.x, feet.y, feet.z}, to), scale));
         now.add(new Standing(id, feet, Math.max(c.getBbHeight() * scale / Math.max(0.1f, c.getScale() * c.getAgeScale()), 0.6), front));
     }
 
@@ -382,7 +447,6 @@ public class CampScreen extends Screen implements CampView.Shown {
             case HUTS -> hutButtons();
             case RIVALS -> rivalButtons();
         }
-        CampView.to(CampView.fit(shot(way())));
         gather();
     }
 
@@ -727,9 +791,12 @@ public class CampScreen extends Screen implements CampView.Shown {
         tip = font.getSplitter().splitLines(text, 200, net.minecraft.network.chat.Style.EMPTY).stream().map(q -> q.getString().strip()).toList();
     }
 
+    /** The lines under the page's name have the whole of a narrow window. */
+    private double headRoom() { return w < 300 ? w - 2 * EDGE : w * 0.6; }
+
     private double fact(Fine f, String icon, String text, double y, int colour) {
         f.icon(icon, EDGE, y);
-        line(f, text, EDGE + 12, y, w * 0.6, colour);
+        line(f, text, EDGE + 12, y, headRoom(), colour);
         return y + 12;
     }
 
@@ -740,7 +807,7 @@ public class CampScreen extends Screen implements CampView.Shown {
     }
 
     private void drawTags(Fine f) {
-        tags.sort(Comparator.comparingDouble((Tag t) -> t.y()).reversed()); // the lowest stay put, and others make way upward
+        tags.sort(Comparator.comparing((Tag t) -> !t.chosen()).thenComparing(Comparator.comparingDouble((Tag t) -> t.y()).reversed())); // the chosen one and then the lowest stay put, and others make way upward
         List<Spot> laid = new ArrayList<>();
         for (Tag t : tags) {
             double tw = Math.max(font.width(t.line()), font.width(t.under())) + 8, x = Math.clamp(t.x() - tw / 2, EDGE, Math.max(EDGE, w - EDGE - tw)), y = Math.min(t.y() - t.high(), factsY() - 22 - t.high());
@@ -766,7 +833,9 @@ public class CampScreen extends Screen implements CampView.Shown {
     /** A name over a spot in the world, if it is in sight. */
     private void tag(Vec3 at, String line, int colour, String under, int underColour, boolean chosen, String id) {
         double[] s = CampView.on(at);
-        if (s == null || s[0] < -0.02 || s[0] > 1.02 || s[1] < 0 || s[1] > 1) return;
+        if (s == null) return;
+        if (chosen) s[1] = Math.max(s[1], 62 / h); // what is chosen keeps its name, also with its top out of the picture
+        if (s[0] < -0.02 || s[0] > 1.02 || s[1] < 0 || s[1] > 1) return;
         tags.add(new Tag(s[0] * w, s[1] * h, line, colour, under, underColour, chosen, id));
     }
 
@@ -830,7 +899,7 @@ public class CampScreen extends Screen implements CampView.Shown {
 
     /** Lines from the Totem to the rivals it has won, and who may be next. */
     private void poleLines(Fine f) {
-        double[] dir = way();
+        double[] dir = look().dir();
         Vec3 pole = Vec3.atBottomCenterOf(totem.pos()).add(dir[1] * 0.45, 0, -dir[0] * 0.45);
         List<String> says = new ArrayList<>();
         for (Rival r : tabs().rivals()) if (r.won() && says.size() < 5) says.add(tr(r.route().isEmpty() ? "won" : "won_" + r.route(), r.name()));
@@ -855,10 +924,10 @@ public class CampScreen extends Screen implements CampView.Shown {
 
     private void drawKin(Fine f, @Nullable String hot) {
         double y = head(f, tr("page.kin"));
-        line(f, tr("kin_of", totem.population(), totem.cap()), EDGE, y, w * 0.6, SOFT);
-        if (totem.freeLeft() > 0) line(f, Tidepool.tr("tribe.free_left", totem.freeLeft()), EDGE, y += 12, w * 0.6, GOOD);
+        line(f, tr("kin_of", totem.population(), totem.cap()), EDGE, y, headRoom(), SOFT);
+        if (totem.freeLeft() > 0) line(f, Tidepool.tr("tribe.free_left", totem.freeLeft()), EDGE, y += 12, headRoom(), GOOD);
         List<String> away = tabs().workers().stream().filter(k -> !bodies().containsKey(k.id())).map(Worker::name).toList();
-        if (!away.isEmpty()) line(f, tr("away", String.join(", ", away)), EDGE, y + 12, w * 0.6, SOFT);
+        if (!away.isEmpty()) line(f, tr("away", String.join(", ", away)), EDGE, y + 12, headRoom(), SOFT);
         for (Standing s : standing) {
             Worker k = tabs().workers().stream().filter(q -> q.id().toString().equals(s.id())).findFirst().orElse(null);
             if (k == null) continue;
@@ -880,10 +949,10 @@ public class CampScreen extends Screen implements CampView.Shown {
     private void drawWork(Fine f, float pt, @Nullable String hot) {
         double y = head(f, tr("page.work"));
         var n = tabs().needs();
-        line(f, n.pulling().isEmpty() ? tr("no_need") : Tidepool.tr("jobs.pulling." + n.pulling(), n.hands()), EDGE, y, w * 0.6, n.pulling().isEmpty() ? SOFT : GOLD);
-        if (tabs().idle() > 0) line(f, Tidepool.tr("tribe.idle", tabs().idle()), EDGE, y += 12, w * 0.6, SOFT);
-        if (!tabs().command()) line(f, Tidepool.tr("tribe.no_command"), EDGE, y + 12, w * 0.6, SOFT);
-        else if (tabs().boards() > 0) line(f, Tidepool.tr("jobs.boards", tabs().boards()), EDGE, y + 12, w * 0.6, SOFT);
+        line(f, n.pulling().isEmpty() ? tr("no_need") : Tidepool.tr("jobs.pulling." + n.pulling(), n.hands()), EDGE, y, headRoom(), n.pulling().isEmpty() ? SOFT : GOLD);
+        if (tabs().idle() > 0) line(f, Tidepool.tr("tribe.idle", tabs().idle()), EDGE, y += 12, headRoom(), SOFT);
+        if (!tabs().command()) line(f, Tidepool.tr("tribe.no_command"), EDGE, y + 12, headRoom(), SOFT);
+        else if (tabs().boards() > 0) line(f, Tidepool.tr("jobs.boards", tabs().boards()), EDGE, y + 12, headRoom(), SOFT);
         Role r = role();
         for (Worker k : tabs().workers()) {
             CreatureEntity c = bodies().get(k.id());
@@ -906,13 +975,13 @@ public class CampScreen extends Screen implements CampView.Shown {
         if (r == null) return;
         String title = TotemScreen.jobName(r.role()) + (r.mastery() > 0 ? " " + "\u2605".repeat(r.mastery()) : "") + (r.unlocked() ? "  " + tr("of", r.count(), r.target()) : "");
         String today = r.today() > 0 ? TotemScreen.today(r) : "";
-        facts(f, title + (today.isEmpty() ? "" : "  " + today), GOLD, !r.unlocked() ? r.hint() : (tabs().command() ? tr("click_kin") + " " : "") + TotemScreen.does(r.role()), SOFT);
+        facts(f, title + (today.isEmpty() ? "" : "  " + today), GOLD, !r.unlocked() ? r.hint() : Character.toUpperCase(TotemScreen.does(r.role()).charAt(0)) + TotemScreen.does(r.role()).substring(1) + (tabs().command() ? " " + tr("click_kin") : ""), SOFT);
     }
 
     private void drawHuts(Fine f) {
         double y = head(f, tr("page.huts"));
-        line(f, tabs().building().isEmpty() ? tr("huts_stand", scene.huts().size()) : tabs().building(), EDGE, y, w * 0.6, tabs().building().isEmpty() ? SOFT : GOLD);
-        if (!tabs().camp().isEmpty()) line(f, tabs().camp(), EDGE, y + 12, w * 0.6, SOFT);
+        line(f, tabs().building().isEmpty() ? tr("huts_stand", scene.huts().size()) : tabs().building(), EDGE, y, headRoom(), tabs().building().isEmpty() ? SOFT : GOLD);
+        if (!tabs().camp().isEmpty()) line(f, tabs().camp(), EDGE, y + 12, headRoom(), SOFT);
         Hut q = hut();
         for (var s : scene.huts()) {
             HutKind kind = HutKind.parse(s.kind()).orElse(null);
@@ -948,9 +1017,13 @@ public class CampScreen extends Screen implements CampView.Shown {
     private void drawRivals(Fine f, @Nullable String hot) {
         double y = head(f, tr("page.rivals"));
         line(f, tr("won_of", tabs().won(), tabs().total()), EDGE, y, w * 0.7, SOFT);
-        if (howTo) for (String route : new String[]{"raid", "trade", "trials"}) {
-            for (var part : font.getSplitter().splitLines(Tidepool.tr("tribe.how." + route), (int) Math.min(300, w * 0.75), net.minecraft.network.chat.Style.EMPTY)) f.say(Component.literal(part.getString().strip()), EDGE, y += 11, WHITE, 0);
-            y += 3;
+        if (howTo) {
+            int wide = (int) Math.min(300, w * 0.75);
+            List<String> lines = new ArrayList<>();
+            for (String route : new String[]{"raid", "trade", "trials"})
+                for (var part : font.getSplitter().splitLines(Tidepool.tr("tribe.how." + route), wide, net.minecraft.network.chat.Style.EMPTY)) lines.add(part.getString().strip());
+            f.box(EDGE - 4, y + 12, wide + 8, lines.size() * 11 + 5, 0xB0160F0B);
+            for (String s : lines) f.say(Component.literal(s), EDGE, y += 11 + (y < 30 ? 4 : 0), WHITE, 0);
         }
         Rival r = rival();
         for (Standing s : standing) for (Rival q : tabs().rivals()) if (q.name().equals(s.id()) && (!howTo || q == r))

@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Totem's screens, on the camp hide skin. Before founding: Found a tribe, with the founder body, what comes with
- * you and what changes, the trait from your play style and the tribe's name. After: the Totem screen with its Tribe and
- * Members tabs. Esc closes it, as vanilla container screens do.
+ * you and what changes, the trait from your play style and the tribe's name. After: one kin's page, and a town's
+ * pages; a tribe's own pages are {@link CampScreen}'s. Esc closes it, as vanilla container screens do.
  */
 public class TotemScreen extends Screen {
     /** The camp's hide skin, or the town's when the screen was opened from a Town Hall tab. */
