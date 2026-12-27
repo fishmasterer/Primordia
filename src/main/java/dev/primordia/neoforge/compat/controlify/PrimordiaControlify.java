@@ -15,6 +15,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.HeroScreen;
 import dev.primordia.neoforge.client.PartyScreen;
 import dev.primordia.neoforge.client.RecruitsScreen;
+import dev.primordia.neoforge.client.TakeScreen;
 import dev.primordia.neoforge.client.TroopScreen;
 import dev.primordia.neoforge.client.BeltClient;
 import dev.primordia.neoforge.client.EvadeClient;
@@ -209,6 +210,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(dev.primordia.neoforge.client.CampScreen.class);
         pointer(dev.primordia.neoforge.client.KinScreen.class);
         pointer(PartyScreen.class);
+        pointer(TakeScreen.class);
         pointer(HeroScreen.class);
         pointer(RecruitsScreen.class);
         pointer(TroopScreen.class);

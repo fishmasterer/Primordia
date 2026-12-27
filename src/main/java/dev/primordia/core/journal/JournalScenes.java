@@ -433,6 +433,10 @@ public final class JournalScenes {
                     step("Win a fight.", "Half of the fallen foes are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),
                     step("Take them in, or sell them.", "Any city pays for them.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)))),
+            new Scene("won_field", List.of(
+                    step("Win a battle.", "Your banner stands on the field.", you(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Choose what comes along.", "Captives first, then the spoils.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:barrel", Spot.RIGHT)),
+                    step("Put a weapon on at your Nest.", "You, or a companion.", you(Spot.LEFT), item("primordia:nest", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("battles", List.of(
                     step("Form up behind the line.", "You have a minute.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),
                     step("The horn sounds.", "Now cross it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),
