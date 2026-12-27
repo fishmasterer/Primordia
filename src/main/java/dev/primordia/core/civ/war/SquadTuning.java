@@ -6,7 +6,8 @@ import java.util.Map;
 
 /**
  * The numbers of squads, in a player's town and in a rival city alike: the {@code squads} section of {@code civ_tuning.json}.
- * Ranks, wages, prices and what soldiers learn follow Mount & Blade II: Bannerlord ({@link Squad.Rank}); the rest is ours.
+ * Ranks, prices and what soldiers learn follow Mount & Blade II: Bannerlord ({@link Squad.Rank}); the rest is ours. So are the wages: at
+ * Bannerlord's, better troops here lost to as many Levies as the same pay keeps. These make it an even fight ({@code BattleTests}).
  *
  * @param size            members of a rival city's full squad
  * @param levyStrength    how strong a Levy is, a Guard being 1
@@ -33,7 +34,7 @@ import java.util.Map;
  * @param eats            the food a troop eats a day, at home from its town's store and on the road from its party's
  */
 public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double eats, double levyPrice, double guardPrice, double veteranPrice, double elitePrice, double championPrice, double paragonPrice) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 1, 25, 50, 125, 250, 500, 1000);
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.25, 3, 3.75, 4.75, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 1, 25, 50, 125, 250, 500, 1000);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
