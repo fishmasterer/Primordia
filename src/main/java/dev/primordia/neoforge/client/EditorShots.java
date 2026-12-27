@@ -25,7 +25,7 @@ final class EditorShots {
     private EditorShots() {}
 
     static boolean done;
-    private static final int STEP = 30;
+    private static final int STEP = 30, LAST = 39;
     private static int thrown;
 
     static boolean run(Minecraft mc, int t) {
@@ -49,6 +49,14 @@ final class EditorShots {
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.getToasts().clear();
         }
+        if (n == LAST + 1) { // Save closes the editor by itself, once the DNA is in
+            if (at == 0) LogUtils.getLogger().info("EDITOR: {} after Save", mc.screen == null ? "closed" : "STILL OPEN");
+            size(mc, 1708, 960, 4);
+            mc.setScreen(null);
+            done = true;
+            return true;
+        }
+        if (n == LAST && at == 0) mc.setScreen(new EditorScreen(mc.player, sample()));
         if (!(mc.screen instanceof EditorScreen s)) return false;
         String name = null;
         switch (n) {
@@ -74,22 +82,34 @@ final class EditorShots {
             case 19 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); size(mc, 960, 1080 * 960 / 1080, 3); } if (at == 3) s.forTestsList(Category.EYES); if (at == 5) s.forTestsPad(2); name = "20-half-screen-controller"; }
             case 20 -> { if (at == 0) { s.padInUse(false, java.util.List.of()); size(mc, 1440, 540, 2); } name = "21-top-half"; }
             case 21 -> { if (at == 0) { size(mc, 1708, 960, 3); s.mouseClicked(s.width / 2.0, 12, 0); s.mouseReleased(s.width / 2.0, 12, 0); } if (at == 2 && !s.padOnShelf()) s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); name = "22-bigger-window"; }
-            default -> {
-                if (at == 0 && n == 22) typing(s);
-                if (at == 0 && n == 22) LogUtils.getLogger().info("EDITOR: clicking about at random");
-                poke(s, new Random(t));
-                if (n >= 32) {
-                    LogUtils.getLogger().info("EDITOR: {} errors", thrown);
-                    s.forTestsStage(null, Daylight.DAY);
-                    size(mc, 1708, 960, 4);
-                    mc.setScreen(null);
-                    done = true;
-                    return true;
+            // What moves is caught part way.
+            case 22 -> { if (at == 0) { size(mc, 1708, 960, 4); s.padMode(-1); s.padMode(1); } if (at == 3) { stage(mc, s, Setting.FOREST, Daylight.DAY); s.forTestsList(Category.ARMOUR); } if (at == STEP - 6) click(s, tileX(s, 0), s.height - 30); name = "23-part-springs-out"; }
+            case 23 -> { if (at == STEP - 9) s.keyPressed(GLFW.GLFW_KEY_DELETE, 0, 0); name = "24-part-drops-off"; }
+            case 24 -> {
+                if (at == 4) {
+                    double[] p = s.forTestsAt("primordia:leg_fast", false);
+                    if (p == null) LogUtils.getLogger().error("EDITOR: no leg in sight");
+                    else { s.mouseClicked(p[0], p[1], 0); for (int d = 1; d < 6; d++) s.mouseDragged(p[0] + d * 3, p[1] - d, 0, 3, -1); }
                 }
+                name = "25-part-in-hand";
+            }
+            case 25 -> { if (at == 0) { s.mouseReleased(s.width / 2.0, s.height / 2.0, 0); s.forTestsLook(null, HideIdeas.IDEAS.get(0).paint()); } if (at == STEP - 8) s.forTestsLook(null, HideIdeas.IDEAS.get(2).paint()); name = "26-paint-runs"; }
+            case 26 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); s.padMode(-1); s.keyPressed(GLFW.GLFW_KEY_W, 0, 0); } if (at == 12) { s.keyReleased(GLFW.GLFW_KEY_W, 0, 0); s.keyPressed(GLFW.GLFW_KEY_B, 0, 0); } name = "27-dummy"; }
+            case 27 -> { if (at == 0) { s.padLeaveTestPen(); stage(mc, s, Setting.SAVANNA, Daylight.DUSK); s.keyPressed(GLFW.GLFW_KEY_P, 0, 0); } if (at == 10) click(s, s.width / 2.0, s.height - 40); name = "28-picture"; }
+            case LAST -> {
+                if (at == 1) { s.forTestsSilhouette(false); stage(mc, s, Setting.FOREST, Daylight.DAY); s.forTestsList(Category.ARMOUR); click(s, tileX(s, 0), s.height - 30); }
+                if (at == 5) click(s, s.width - 50, 34);
+                name = "29-saving";
+            }
+            default -> {
+                if (at == 0 && n == 28) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); typing(s); }
+                if (at == 0 && n == 28) LogUtils.getLogger().info("EDITOR: clicking about at random");
+                poke(s, new Random(t));
+                if (n == LAST - 1 && at == STEP - 1) LogUtils.getLogger().info("EDITOR: {} errors", thrown);
                 return false;
             }
         }
-        if (at == STEP - 2) DevShots.shot(mc, "editor-" + name);
+        if (at == (n == LAST ? 17 : STEP - 2)) DevShots.shot(mc, "editor-" + name);
         return false;
     }
 
@@ -150,7 +170,7 @@ final class EditorShots {
                     if (r.nextBoolean()) for (int d = 1; d < 5; d++) s.mouseDragged(x + d * 9, y - d * 11, 0, 9, -11);
                     s.mouseReleased(x, y, 0);
                 } else if (what < 9) s.mouseScrolled(x, y, 0, r.nextBoolean() ? 1 : -1);
-                else s.keyPressed(new int[]{GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_M, GLFW.GLFW_KEY_DELETE, GLFW.GLFW_KEY_O}[r.nextInt(6)], 0, 0);
+                else s.keyPressed(new int[]{GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_M, GLFW.GLFW_KEY_DELETE, GLFW.GLFW_KEY_O, GLFW.GLFW_KEY_P}[r.nextInt(7)], 0, 0);
             } catch (RuntimeException e) {
                 thrown++;
                 LogUtils.getLogger().error("EDITOR: at {} {} doing {}", x, y, what, e);
