@@ -17,6 +17,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
+    public static final ModConfigSpec.EnumValue<ShipDoors> SHIP_DOORS;
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
     public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
     public static final ModConfigSpec.BooleanValue LOOK_AROUND_TOGGLE;
@@ -39,6 +40,9 @@ public final class PrimordiaClientConfig {
 
     /** How much is drawn around creatures' bodies. */
     public enum CreatureGraphics { PLAIN, RICH }
+
+    /** How a ship's open door shows what is behind it. */
+    public enum ShipDoors { AUTO, SEE_THROUGH, SIMPLE }
 
     /** When bracing turns the view to the attacker. */
     public enum FaceAttacker { CONTROLLER, ON, OFF }
@@ -68,6 +72,10 @@ public final class PrimordiaClientConfig {
                 .define("instinctPrompts", true);
         SHIP_OUTLOOK = b.comment("Show the land and other ships outside the windows of a ship you are inside. Off, there is only sky and haze, and the server sends less.")
                 .define("shipOutlook", true);
+        SHIP_DOORS = b.comment("A ship's open door shows the land outside from its rooms, and its rooms from outside, and you walk through it.",
+                "AUTO: on, unless the graphics are Fabulous or a shader mod is loaded. SEE_THROUGH: on with any graphics but Fabulous, and further out to the side the door faces.",
+                "SIMPLE: off. Walking into the open door takes you through with the screen dark for a moment, and the server sends less.")
+                .defineEnum("shipDoors", ShipDoors.AUTO);
         SHIP_LEANS = b.comment("Tip the view from a ship's seats and outside its windows as it turns, climbs and dives, and from a vehicle's seat as it banks or rocks. Turn it off if that makes you feel unwell.")
                 .define("shipLeans", true);
         STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")

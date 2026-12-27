@@ -214,6 +214,9 @@ HudAnim.flash("dna");                                           // milestone glo
 HudAnim.reset("dna");                                           // next value snaps (a new level starts empty)
 ```
 
+Anything drawn over the whole view, such as the dark edge under a roof at night, goes through `core.anim.Ebb` as well: a
+bar may drop at once, but an edge that did would blink out, so it fades.
+
 ## Toasts
 
 Send toasts with `Notify.Toast`, never vanilla toasts. A toast has a group: toasts of one group that arrive while one is
@@ -286,3 +289,8 @@ always play.
 - **Search:** typing anywhere looks through every page. Esc goes back.
 - **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page, some with a group open, at three sizes, then
   clicks about at random and logs what throws.
+
+## The hall of the bargaining table
+
+`client/editor/Hall` is a lamplit room with a table and two bodies sat at it, drawn on an `EditorStage` behind `client/BargainScreen`.
+`lay` puts things on the table; the balance tips the scales and moves the ruler. Words lie straight on the picture, with one short list open at most.

@@ -176,7 +176,7 @@ public final class ChiefTalk {
     // ---- dealings ---------------------------------------------------------------------------------------------------
 
     /** What a chief answers to a dealing ({@link CityDealings}). */
-    public enum Reply { GIFT, KIND, HARD, PACT, NO_PACT, BROKEN, HIRED, PAID, REFUSED, STOPPED, RESUMED,
+    public enum Reply { GIFT, KIND, HARD, PACT, BROKEN, HIRED, PAID, REFUSED, STOPPED, RESUMED,
         /** An offer of a pact turned down, and one it won't pay more for; its enemy's trade stopped as it asked, or not. */
         TURNED_DOWN, NO_MORE, CUT_OFF, KEPT_ON,
         /** What a town asks by its weight ({@link CityDemands}): tribute paid or not, trade with its enemy stopped, and being named its enemy. */
@@ -194,7 +194,6 @@ public final class ChiefTalk {
                     "Plain words, well spoken. I'll tell my captains.",
                     "Say that again outside the walls. No? Then get out of my sight.",
                     "Then {x} has two enemies. Here is our share of the cost. We march.",
-                    "Not today. I won't spend soldiers on your quarrel.",
                     "So {t}'s word is worth nothing. I'll remember that longer than your coin.",
                     "Good pay for good work. {x} will hear our drums at dawn.",
                     "Wise. My soldiers will look the other way for a while.",
@@ -214,7 +213,6 @@ public final class ChiefTalk {
                     "Flattery is free, and I'll take all you have.",
                     "Insults are bad for business, friend. Yours, mostly.",
                     "{x} has been undercutting us for years. Agreed, and here is our stake.",
-                    "The sums don't add up today. Ask me another day.",
                     "A broken contract! Everyone on the road will hear about {t}.",
                     "Paid in full, delivered at dawn. {x} won't enjoy it.",
                     "A pleasure. Your roads are safe with us for a while.",
@@ -234,7 +232,6 @@ public final class ChiefTalk {
                     "Kind words are half a prayer. Go well.",
                     "I'll pray for your temper, and for {t}.",
                     "{x} has turned from the light. We stand with you, and give this for the cause.",
-                    "The signs are against it today. Ask again when they change.",
                     "You swore it before our altar. That can't be unsaid.",
                     "We'll go to {x} at dawn, and ask forgiveness after.",
                     "Peace on your house, then, for a while.",
@@ -254,7 +251,6 @@ public final class ChiefTalk {
                     "Good words, well laid. Thank you.",
                     "You knock things down even when you talk.",
                     "{x} has it coming. Agreed: our word, and our share.",
-                    "No. We've walls to finish before we go to war.",
                     "A cracked promise is like a cracked wall. It never holds again.",
                     "We'll go at dawn. {x}'s stores will come in handy.",
                     "That will cover the repairs. We'll leave {t} standing.",
@@ -274,7 +270,6 @@ public final class ChiefTalk {
                     "That was... nice. You can go now.",
                     "And there's the door.",
                     "{x} is too loud. Fine. Take this and don't make a speech.",
-                    "No. Leave us out of it.",
                     "This is why we don't talk to people.",
                     "At dawn. Then nobody speaks of it.",
                     "Good. We won't bother you. Don't bother us.",

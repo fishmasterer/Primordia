@@ -160,7 +160,7 @@ public final class RideOutside {
     }
 
     /** The same view, from a hand's breadth to past the haze. */
-    private static Matrix4f reaching(Matrix4f projection) {
+    static Matrix4f reaching(Matrix4f projection) {
         float near = 0.2f, far = Land.END * 2, a = (far + near) / (far - near), b = -2 * far * near / (far - near);
         Matrix4f m = new Matrix4f(projection);
         return m.m02(-a * -m.m03()).m12(-a * -m.m13()).m22(-a * -m.m23()).m32(-a * -m.m33() + b);

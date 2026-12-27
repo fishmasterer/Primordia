@@ -14,6 +14,7 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.ThreatRules;
+import dev.primordia.core.anim.Ebb;
 import dev.primordia.core.anim.Eased;
 import dev.primordia.core.companion.StuckLadder;
 import dev.primordia.core.companion.StuckLadder.Step;
@@ -49,6 +50,7 @@ public final class FoundationSystemsTests {
         easedLossHoldsATrail();
         easedGainLeadsWithATrail();
         easedFlashFades();
+        ebbFadesAwayInsteadOfDropping();
         statusShowsTheMostUrgent();
         statusRoundTrips();
         crowdCapsNearbyCalls();
@@ -529,6 +531,22 @@ public final class FoundationSystemsTests {
         check("while the bar fills up toward it", e.shown() > 0.2 && e.shown() < 0.9);
         for (long t = 32; t < 2000; t += 16) e.update(0.9, t);
         check("bar and trail meet", near(e.shown(), 0.9) && near(e.trail(), 0.9));
+    }
+
+    static void ebbFadesAwayInsteadOfDropping() {
+        Ebb e = new Ebb();
+        check("it comes on as told", near(e.update(1, 1000), 1));
+        double before = 1, most = 0;
+        for (long t = 1016; t <= 1160; t += 16) {
+            double now = e.update(0, t);
+            most = Math.max(most, before - now);
+            before = now;
+        }
+        check("no frame drops far", most < 0.08);
+        check("a moment later it is still there", before > 0.4 && before < 0.7);
+        check("it comes back from where it was, with no dip", e.update(0.9, 1192) == 0.9);
+        for (long t = 1208; t <= 4000; t += 16) e.update(0, t);
+        check("and in the end it is gone", e.update(0, 4016) == 0);
     }
 
     static void easedFlashFades() {

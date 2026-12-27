@@ -80,7 +80,7 @@ public final class SiegeGameTests {
             UUID city = RivalCities.ensureRing(server, t).get(0);
             BlockPos centre = helper.absolutePos(new BlockPos(3, 1, 3)).offset(away, 0, 0);
             RivalCity c = TownGameTests.withTrait(data.get(city).orElseThrow(), RivalTrait.MERCHANT)
-                    .grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP), Stockpile.EMPTY)
+                    .grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP), Stockpile.EMPTY).mustered()
                     .at(centre.getX(), centre.getY(), centre.getZ());
             data.put(c);
             data.setShown(city, 0, CitySize.TOWN.ordinal() + 1);

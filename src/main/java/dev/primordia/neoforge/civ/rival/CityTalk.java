@@ -43,8 +43,8 @@ public final class CityTalk {
     private CityTalk() {}
 
     public static final String ROUTE = "route", SIGN = "sign", MARKET = "market", PRICE = "price", OFFER = "offer:", BACK = "back",
-            GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
-            DEMANDS = "demands", TRIBUTE = "tribute", EMBARGO = "embargo", ENEMY = "enemy", ENEMY_YES = "enemy:yes",
+            GIFT = "gift", KIND = "kind", HARD = "hard", BARGAIN = "bargain", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
+            DEMANDS = "demands", TRIBUTE = "tribute", ENEMY = "enemy", ENEMY_YES = "enemy:yes",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
@@ -187,6 +187,8 @@ public final class CityTalk {
             acts.add(action(PAY, "Pay " + sum(sum), c.name() + " leaves " + t.name() + " be for " + Dealings.spareDays() + " days.", rank));
             acts.add(action(REFUSE, "Refuse to pay", "Relation " + CityDealings.refusal() + ".", rank));
         }
+        if (speaker != null) acts.add(action(BARGAIN, "Bargain", sum > 0 ? "Pay what it wants in goods as well as credits." : "Lay credits and goods on the table, and ask for a war, an end to trade or goods of its own.",
+                rank.isPresent() ? rank : Bargains.open(p, c, t) ? Optional.empty() : Optional.of(Notify.text("civ.bargain.rested", c.name()))));
         acts.add(action(GIFT, "Give a gift", "From your own purse. One a day from " + t.name() + ".",
                 Demands.noGifts(server, c, t) ? Optional.of(Notify.text("civ.dealings.no_gifts", c.name())) : Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
         Optional<Component> word = rank.isPresent() ? rank
@@ -203,9 +205,6 @@ public final class CityTalk {
             if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + Civilizations.label(server, on.get()) + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".",
                     (Dealings.mayBreakWord(p, t) ? Optional.<Component>empty() : Optional.of(Dealings.wordRank(t)))
                             .or(() -> Civilizations.isSeat(server, c.id()) ? Optional.empty() : Optional.of(Dealings.askRuler(server, c, t)))));
-            else acts.add(action(PACT, "Stand together", "Ask it to go to war with another city beside you. "
-                    + CityDealings.pactWord(Dealings.pactTargets(server, c, t).stream().mapToDouble(o -> Dealings.pactChance(server, c, t, o)).max().orElse(CityDealings.pactChance(relation))),
-                    Dealings.pactRefusal(p, c, t)));
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
         if (TradeRoutes.isOpen(server, c.id(), t.id()))
@@ -227,9 +226,6 @@ public final class CityTalk {
         if (Dealings.may(p, t) && Demands.canDemand(server, c, t))
             acts.add(action(TRIBUTE, "Demand tribute", sum(Demands.tribute(server, c)) + " from its stock. " + CityDemands.word(Demands.chance(server, c, t)) + " Relation " + CityDemands.thinks()
                     + " either way. If it pays, you leave it be for " + CityDemands.sparedDays() + " days. If not, it may set itself against you.", Optional.empty()));
-        List<RivalCity> partners = Dealings.may(p, t) ? Demands.partners(server, c, t) : List.of();
-        if (!partners.isEmpty()) acts.add(action(EMBARGO, "Ask for an embargo", "It stops trading with your enemy " + String.join(" or ", partners.stream().map(RivalCity::name).toList()) + " for "
-                + CityDemands.embargoDays() + " days.", Optional.empty()));
         if (Demands.mayName(p, t) && Demands.canName(server, c, t))
             acts.add(action(ENEMY, "Name it your enemy", "For " + CityDemands.enemyDays() + " days. Its enemies like that.", Optional.empty()));
         return acts;
@@ -292,6 +288,11 @@ public final class CityTalk {
         chief(p, c, speaker, said, notes, acts);
     }
 
+    /** The chief's page again once a bargain is struck ({@link Bargains}), opening with its answer. */
+    static void answered(ServerPlayer p, RivalCity c, Town t, Entity speaker, ChiefTalk.Reply r, String other) {
+        replied(p, c, t, speaker, ChiefTalk.reply(r, c.trait(), c.name(), t.name(), other));
+    }
+
     /** A page of choices under one dealing, with a way back. */
     private static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, String note, List<CityTalkPayload.Action> choices) {
         List<CityTalkPayload.Action> acts = new ArrayList<>(choices);
@@ -352,29 +353,14 @@ public final class CityTalk {
         else if (byLetter(action)) chiefAct(p, c, t, null, action);
     }
 
-    /** The cities a pact or a raid may be against, the nearest few: as many as the screen has room for beside the way back. */
+    /** The cities a raid may be against, the nearest few: as many as the screen has room for beside the way back. */
     private static List<CityTalkPayload.Action> targets(ServerPlayer p, RivalCity c, Town t, String act) {
         List<CityTalkPayload.Action> out = new ArrayList<>();
-        for (RivalCity o : targeted(p, c, t, act)) {
+        for (RivalCity o : Dealings.targets(p.server, c, t, true)) {
             if (out.size() == CityTalkPayload.MAX_ACTIONS - 1) break;
             out.add(new CityTalkPayload.Action(act + ":" + shortId(o), o.name(), o.trait().displayName + ", level " + o.level() + ". It will take this as your declaration of war.", true));
         }
         return out;
-    }
-
-    private static List<RivalCity> targeted(ServerPlayer p, RivalCity c, Town t, String act) {
-        return switch (act) {
-            case EMBARGO -> Demands.partners(p.server, c, t);
-            case PACT -> Dealings.pactTargets(p.server, c, t);
-            default -> Dealings.targets(p.server, c, t, true);
-        };
-    }
-
-    /** The town's enemies that the city could stop trading with, at its price. */
-    private static List<CityTalkPayload.Action> embargoes(ServerPlayer p, RivalCity c, Town t, int price) {
-        Optional<Component> no = price > 0 && Money.payer(p, t.id(), price).isEmpty() ? Optional.of(Notify.text("civ.dealings.no_money", Money.text(price))) : Optional.empty();
-        return targeted(p, c, t, EMBARGO).stream().limit(CityTalkPayload.MAX_ACTIONS - 1).map(o -> action(EMBARGO + ":" + shortId(o), o.name(),
-                "No trade between them for " + CityDemands.embargoDays() + " days" + (price > 0 ? ", for " + sum(price) : "") + ".", no)).toList();
     }
 
     /** Enough of a city's id to tell it from the others in the payload's short action id. */
@@ -385,7 +371,7 @@ public final class CityTalk {
     private static Optional<UUID> target(ServerPlayer p, RivalCity c, Town t, String action, String act) {
         if (!action.startsWith(act + ":")) return Optional.empty();
         String id = action.substring(act.length() + 1);
-        return targeted(p, c, t, act).stream().filter(o -> shortId(o).equals(id)).map(RivalCity::id).findFirst();
+        return Dealings.targets(p.server, c, t, true).stream().filter(o -> shortId(o).equals(id)).map(RivalCity::id).findFirst();
     }
 
     /** A button on the chief's screen. */
@@ -426,10 +412,9 @@ public final class CityTalk {
             }
             case KIND -> r = Dealings.word(p, c, t, true);
             case HARD -> r = Dealings.word(p, c, t, false);
-            case PACT -> {
-                if (Dealings.pactRefusal(p, c, t).isEmpty()) {
-                    page(p, c, e, "Stand with " + t.name() + "? Against whom?", "If it agrees it pays your town's fund " + sum(Dealings.pactPays(p.server))
-                            + " and goes to war with that city, which takes it as your declaration too. One answer a day.", targets(p, c, t, PACT));
+            case BARGAIN -> {
+                if (e != null && Bargains.open(p, c, t)) {
+                    Bargains.show(p, c, t, e);
                     return;
                 }
             }
@@ -458,15 +443,6 @@ public final class CityTalk {
                 }
             }
             case TRIBUTE -> r = Demands.demand(p, c, t);
-            case EMBARGO -> {
-                int price = Demands.price(p.server, c, t);
-                List<CityTalkPayload.Action> can = Dealings.may(p, t) ? embargoes(p, c, t, price) : List.of();
-                if (!can.isEmpty()) {
-                    page(p, c, e, price > 0 ? "Stop trading with them? That will cost us, so it will cost you." : "Stop trading with them? For you, gladly.",
-                            price > 0 ? "It asks " + sum(price) + ", from your town's fund, or your own purse if the fund can't. Its price stands for " + CityDemands.embargoDays() + " days." : "It asks for nothing.", can);
-                    return;
-                }
-            }
             case ENEMY -> {
                 if (Demands.mayName(p, t) && Demands.canName(p.server, c, t)) {
                     page(p, c, e, "You have something to say to me, " + t.name() + "?", Civilizations.label(p.server, c) + " thinks " + -CityDemands.named().amount() + " less of " + t.name() + " for " + CityDemands.enemyDays()
@@ -497,11 +473,9 @@ public final class CityTalk {
                 }
             }
             default -> {
-                Optional<UUID> pact = target(p, c, t, action, PACT), raid = target(p, c, t, action, HIRE), embargo = target(p, c, t, action, EMBARGO);
-                other = pact.or(() -> raid).or(() -> embargo).flatMap(id -> RivalCityData.get(p.server).get(id)).map(RivalCity::name).orElse("");
-                if (pact.isPresent()) r = Dealings.askPact(p, c, t, pact.get());
-                else if (raid.isPresent()) r = Dealings.hire(p, c, t, raid.get());
-                else if (embargo.isPresent()) r = Demands.embargo(p, c, t, embargo.get());
+                Optional<UUID> raid = target(p, c, t, action, HIRE);
+                other = raid.flatMap(id -> RivalCityData.get(p.server).get(id)).map(RivalCity::name).orElse("");
+                if (raid.isPresent()) r = Dealings.hire(p, c, t, raid.get());
                 else if (action.startsWith(GIFT + ":") && action.length() == GIFT.length() + 2) r = Dealings.gift(p, c, t, action.charAt(GIFT.length() + 1) - '0');
             }
         }

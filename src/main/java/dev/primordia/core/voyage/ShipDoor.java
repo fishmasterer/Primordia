@@ -24,7 +24,9 @@ public final class ShipDoor {
         /** On the ground, but not at rest: it turns, creeps or has only just touched down. */
         MOVING,
         /** Its ramp is on its way down. */
-        RAMP;
+        RAMP,
+        /** Something stands in the doorway, on one side or the other. */
+        BLOCKED;
 
         /** What the display beside the door reads. */
         public String key() {
@@ -51,5 +53,137 @@ public final class ShipDoor {
         if (!ground) return State.FLYING;
         if (!still) return State.MOVING;
         return ramp > 0 ? State.RAMP : State.OPEN;
+    }
+
+    // ---- where it stands, and what is the same place on its other side ------------------------------------------
+
+    /**
+     * How far out from a ramp's hinge the doorway stands on a hull, in blocks: someone walks through it before they touch the hull
+     * behind, which begins 0.05 before the hinge ({@code tools/ship-parts/landers.py}, {@code frame}) and stops them with half their
+     * width to go.
+     */
+    public static final double OUT = 0.42;
+    /** How near the side of the doorway the middle of someone may be as they come out of it: half of a player and a little. */
+    public static final double JAMB = 0.32;
+    /** From how far a doorway is watched, and at how far that ends, in blocks. */
+    public static final double NEAR = 12, FAR = 16;
+    /** How far past the doorway someone may walk on before the other side has answered, in blocks. */
+    public static final double ON = 1.5;
+    /** How long someone who came through waits before going back, in ticks: each time is a change of world. */
+    public static final int AGAIN = 10;
+
+    /**
+     * A doorway as it stands in one world: an upright rectangle {@link #WIDE} by {@link #HIGH}.
+     *
+     * @param x  the middle of its sill
+     * @param ox which way is out of the ship, level and of length one, with {@code oz}: on the hull that is away from it, and in
+     *           its rooms into the wall
+     */
+    public record Frame(double x, double y, double z, double ox, double oz) {
+        /** How far out of the ship a place is: nought in the doorway, less inside. */
+        public double out(double px, double pz) {
+            return (px - x) * ox + (pz - z) * oz;
+        }
+
+        /** How far to the side of its middle a place is. */
+        public double across(double px, double pz) {
+            return (px - x) * oz - (pz - z) * ox;
+        }
+
+        /** Whether a place is in the upright doorway, give or take, whatever its distance out. */
+        public boolean holds(double px, double py, double pz, double give) {
+            return Math.abs(across(px, pz)) <= WIDE / 2 + give && py >= y - 0.6 - give && py <= y + HIGH - 0.3 + give;
+        }
+
+        /** How far the feet of someone are from the middle of the doorway. */
+        public double apart(double px, double py, double pz) {
+            return Math.sqrt((px - x) * (px - x) + (py - y) * (py - y) + (pz - z) * (pz - z));
+        }
+
+        /** The place so far out, so far across and so far up from the middle of the sill. */
+        public double[] at(double out, double across, double up) {
+            return new double[]{x + ox * out + oz * across, y + up, z + oz * out - ox * across};
+        }
+
+        /** How far one turns going through to another doorway, in radians, as {@code Vec3.yRot} takes it. */
+        public double turn(Frame to) {
+            return Math.atan2(to.ox, to.oz) - Math.atan2(ox, oz);
+        }
+
+        /** The same place on the other side: as far out, across and up from that doorway as it is from this. */
+        public double[] through(Frame to, double px, double py, double pz) {
+            return to.at(out(px, pz), across(px, pz), py - y);
+        }
+
+        /** A way to go, a speed or a look, turned as going through turns it. */
+        public double[] turned(Frame to, double vx, double vy, double vz) {
+            double a = turn(to), cos = Math.cos(a), sin = Math.sin(a);
+            return new double[]{vx * cos + vz * sin, vy, vz * cos - vx * sin};
+        }
+
+        /** The way someone faces on the other side, in degrees. */
+        public float yaw(Frame to, float yaw) {
+            return (float) (yaw - Math.toDegrees(turn(to)));
+        }
+
+        /**
+         * Whether a step from one place to another goes through the doorway.
+         *
+         * @param outward out of the ship; else into it
+         */
+        public boolean crossed(double[] from, double[] to, boolean outward) {
+            double a = out(from[0], from[2]), b = out(to[0], to[2]);
+            if (outward ? !(a < 0 && b >= 0) : !(a > 0 && b <= 0)) return false;
+            double t = a / (a - b);
+            return holds(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t, 0);
+        }
+
+        /**
+         * Where someone who goes through at a place stands on the other side: the same place there, but clear of the jambs, and
+         * never under the sill.
+         */
+        public double[] lands(Frame to, double px, double py, double pz) {
+            double across = Math.max(-(WIDE / 2 - JAMB), Math.min(WIDE / 2 - JAMB, across(px, pz)));
+            return to.at(out(px, pz), across, Math.max(0, py - y));
+        }
+
+        /**
+         * Where someone on their way through may be before the other side has answered: in a passage as wide as the doorway that
+         * runs level from its sill {@link #ON} on, as there is on neither side to walk on yet.
+         *
+         * @param outward the way they went through
+         */
+        public double[] held(double px, double py, double pz, boolean outward) {
+            double out = out(px, pz), across = Math.max(-(WIDE / 2 - JAMB), Math.min(WIDE / 2 - JAMB, across(px, pz)));
+            out = outward ? Math.min(out, ON) : Math.max(out, -ON);
+            return at(out, across, Math.max(0, py - y));
+        }
+    }
+
+    /**
+     * The doorway on a hull, in blocks of the ship's own space (unturned, from its middle and foot): {@link #OUT} before its
+     * ramp's hinge, in the middle of the ramp, its sill as high as the hinge.
+     */
+    public static Frame onHull(ShipRamp ramp) {
+        boolean alongX = ramp.out()[0] != 0;
+        double mid = (ramp.from() + ramp.to()) / 2, ox = ramp.out()[0], oz = ramp.out()[2];
+        return new Frame(alongX ? ramp.hinge()[0] + ox * OUT : mid, ramp.hinge()[1], alongX ? mid : ramp.hinge()[2] + oz * OUT, ox, oz);
+    }
+
+    /** A doorway of a ship's own space as it stands in the world, for a ship there that faces {@code yaw} degrees. */
+    public static Frame placed(Frame rig, double shipX, double shipY, double shipZ, float yaw) {
+        double a = -Math.toRadians(yaw), cos = Math.cos(a), sin = Math.sin(a);
+        return new Frame(shipX + rig.x * cos + rig.z * sin, shipY + rig.y, shipZ + rig.z * cos - rig.x * sin, rig.ox * cos + rig.oz * sin, rig.oz * cos - rig.ox * sin);
+    }
+
+    /**
+     * The doorway in the wall of a ship's rooms, from where someone who comes in by the door stands: a block in from the wall,
+     * facing the room. It stands in the far face of the wall, so the door's own blocks are a short passage to it.
+     *
+     * @param yaw the way they face there, in degrees
+     */
+    public static Frame inWall(double entryX, double floor, double entryZ, float yaw) {
+        double a = Math.toRadians(yaw), ox = Math.sin(a), oz = -Math.cos(a);
+        return new Frame(entryX + ox * 1.5, floor, entryZ + oz * 1.5, ox, oz);
     }
 }

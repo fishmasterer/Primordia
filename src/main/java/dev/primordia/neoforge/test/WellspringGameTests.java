@@ -66,7 +66,7 @@ public final class WellspringGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos c = helper.absolutePos(new BlockPos(3, 1, 3)).offset(offsetX, 0, 0);
         RivalCity city = new RivalCity(UUID.randomUUID(), "Gatewick", UUID.randomUUID(), 0, trait, level.dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, 24,
-                new ArrayList<>(List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP)), Stockpile.EMPTY, 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                new ArrayList<>(List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP)), Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         RivalCityData.get(level.getServer()).put(city);
         RivalCityData.get(level.getServer()).addToAtlas(t.id(), city.id());
         return city;

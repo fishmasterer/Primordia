@@ -98,6 +98,8 @@ public final class DevShots {
     static final boolean TRY = "try".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=market}: a city's Market screen ({@link MarketShots}). */
     static final boolean MARKET = "market".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=bargain}: the bargaining table with a chief ({@link BargainShots}). */
+    static final boolean BARGAIN = "bargain".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
     static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots")) || BattleShots.ORDERS;
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
@@ -225,6 +227,10 @@ public final class DevShots {
         }
         if (ELEMENTS) {
             ElementsShots.tick(mc, tick);
+            return;
+        }
+        if (BARGAIN) {
+            BargainShots.tick(mc, tick);
             return;
         }
         if (NEW) {

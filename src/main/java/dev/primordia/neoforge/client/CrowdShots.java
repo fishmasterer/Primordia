@@ -54,7 +54,7 @@ final class CrowdShots {
             SpeciesRegistry.get(p.server).ensureWild(body, body.name());
             var s = RivalCityRules.start(4);
             data.put(new RivalCity(CITY, "Crowdholm", body.id(), 0, RivalTrait.MERCHANT, level.dimension().location().toString(), p.getBlockX(), RivalCity.UNPLACED, p.getBlockZ(),
-                    4, 4, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false));
+                    4, 4, s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false));
         }
         var c = data.get(CITY).orElse(null);
         if (c == null) return;
