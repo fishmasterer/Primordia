@@ -226,6 +226,15 @@ public final class Weapons {
         return "";
     }
 
+    /** What a body has to have for it. */
+    private static String needs(Family f) {
+        return switch (f) {
+            case CLAW -> "arms";
+            case TAIL -> "tail";
+            case JAW -> "mouth";
+        };
+    }
+
     private static String wear(ServerPlayer p, UUID weapon, UUID wearer) {
         String closed = closed(p);
         if (!closed.isEmpty()) return closed;
@@ -234,8 +243,8 @@ public final class Weapons {
         if (!wearer.equals(p.getUUID())) {
             if (!(p.serverLevel().getEntity(wearer) instanceof CreatureEntity c) || !c.isAlive() || !c.ownCompanion() || !p.getUUID().equals(c.getOwnerUUID())
                     || c.distanceTo(p) > HAND_OVER) return "companion";
-            if (!fits(c.genome(), w.family())) return w.family() == Family.CLAW ? "arms" : "tail";
-        } else if (!fits(Forms.genome(p), w.family())) return w.family() == Family.CLAW ? "arms" : "tail";
+            if (!fits(c.genome(), w.family())) return needs(w.family());
+        } else if (!fits(Forms.genome(p), w.family())) return needs(w.family());
         change(p.server, p.getUUID(), b -> b.wear(weapon, wearer, !wearer.equals(p.getUUID())), "worn", weapon);
         w.wearer().filter(was -> !was.equals(wearer)).ifPresent(was -> shown(p.server, was));
         shown(p.server, wearer);

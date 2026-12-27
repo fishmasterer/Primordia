@@ -271,6 +271,21 @@ A crafted weapon for your tail, used with the Heavy move.
 - [ ] Stand with your back to an animal and press the Heavy move key.
   - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
 
+### Jaw weapons
+
+Crafted jaws for your plain blow, which hold on to what they bite.
+
+**Set it up:** A tribe, a body with arms and a mouth, a won pair of jaws, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Jaws. Pick teeth, a brow, a jaw bone and a hinge.
+  - **Should happen:** The jaws change as you pick. They bite harder than claws, and less often.
+- [ ] Press Try it.
+  - **Should happen:** Your creature bites the post.
+- [ ] Open Yours and wear a pair of claws, then wear the won jaws.
+  - **Should happen:** The claws come off, because both are for your plain blow. Your creature has the new jaws in the world too.
+- [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
+  - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.

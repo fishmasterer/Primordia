@@ -1,0 +1,161 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_hook_hinge",
+    "texture_width": 16,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      -14,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.3,
+        -1.5,
+        0
+       ],
+       "size": [
+        1,
+        3,
+        3
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        3.3,
+        -1.5,
+        0
+       ],
+       "size": [
+        1,
+        3,
+        3
+       ],
+       "uv": [
+        8,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -4.7,
+        1,
+        1
+       ],
+       "size": [
+        1,
+        4,
+        1.4
+       ],
+       "uv": [
+        0,
+        6
+       ],
+       "pivot": [
+        0,
+        1,
+        1.5
+       ],
+       "rotation": [
+        -24,
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -4.7,
+        4.2,
+        2.4
+       ],
+       "size": [
+        1,
+        1,
+        2.4
+       ],
+       "uv": [
+        8,
+        6
+       ]
+      },
+      {
+       "origin": [
+        3.7,
+        1,
+        1
+       ],
+       "size": [
+        1,
+        4,
+        1.4
+       ],
+       "uv": [
+        4,
+        6
+       ],
+       "pivot": [
+        0,
+        1,
+        1.5
+       ],
+       "rotation": [
+        -24,
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        3.7,
+        4.2,
+        2.4
+       ],
+       "size": [
+        1,
+        1,
+        2.4
+       ],
+       "uv": [
+        0,
+        11
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

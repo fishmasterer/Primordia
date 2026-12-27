@@ -97,6 +97,7 @@ public final class CivTests {
                 case "contest" -> contest(p);
                 case "diamond" -> diamond(p);
                 case "tails" -> tails(p);
+                case "jaws" -> jaws(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -518,6 +519,13 @@ public final class CivTests {
         var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
         var design = dev.primordia.core.weapon.CarvingRules.prize(family, tier, dev.primordia.neoforge.weapon.Weapons.book(p.server, p.getUUID()).known(), random);
         dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), design, dev.primordia.core.weapon.CarvingRules.prizeQuality(design, random), "Redcrag");
+    }
+
+    private static String jaws(ServerPlayer p) {
+        claws(p);
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(dev.primordia.neoforge.form.Forms.genome(p), dev.primordia.core.weapon.Piece.Family.JAW)) throw new Refused("your body needs a mouth that doesn't shoot");
+        won(p, dev.primordia.core.weapon.Piece.Family.JAW, 2);
+        return "You have a won pair of jaws and two won pairs of claws";
     }
 
     private static String tails(ServerPlayer p) {
