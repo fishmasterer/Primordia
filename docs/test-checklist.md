@@ -487,6 +487,23 @@ Say what becomes of a city and its beaten garrison, then hold it.
 - [ ] Press Next dawn, then the Party key.
   - **Should happen:** The arrows move troops both ways now. The fund has paid them.
 
+### Weapons for your troops
+
+Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.
+
+**Set it up:** A town with a Barracks and a dozen troops. You stand at its Hall with five won weapons.
+
+- [ ] Press the Party key (O), click a row of the garrison, then its +.
+  - **Should happen:** A small panel lists your weapons with the experience each gives.
+- [ ] Click two weapons, then Give.
+  - **Should happen:** The panel said how many could be upgraded, and that many now have a gold arrow.
+- [ ] Press Cancel and look at Yours in the Shape view.
+  - **Should happen:** You still have all your weapons.
+- [ ] Do it again and press Done.
+  - **Should happen:** The weapons are gone, and the troops keep what they learned.
+- [ ] Take some troops with you, walk 100 blocks away and open the Party screen. Try it, then press Camp and try again.
+  - **Should happen:** There is a + on your own row only while you camp.
+
 ### Captives
 
 Foes you beat are taken alive: keep them, take them in, or sell them.

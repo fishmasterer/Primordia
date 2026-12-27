@@ -108,7 +108,7 @@ public final class JournalGuide {
                     "How do I lead an army? Build a Barracks, press [key:party] near your Hall and recruit. Then move troops to your party and press Done. See Your party.",
                     "How do I start a battle? Set out with troops, then walk up to a hostile army or let it come to you, and choose Fight. To just try one, use the test menu: see Trying things out.",
                     "Will I die in a battle? No, and you keep your items. If you fall you wake behind your line and can still give orders. Your troops can be lost for good, though.",
-                    "Can I give my troops weapons? No. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
+                    "Can I give my troops weapons? Only to learn from, which uses the weapon up. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
                     "What if I don't know how to command? Do nothing: your captains lead their groups themselves. Or press [key:orders] once to call everyone to you.",
                     "Are my companions troops? No. Companions and kin have names and follow you. Troops fight for a wage and are counted in stacks. A companion can lead your garrison.")),
             new Page("ask_space", "Ships and planets", List.of(
@@ -613,7 +613,7 @@ public final class JournalGuide {
                     "A place that came over to you in peace asks half. A village or tribe you beat can be made to give everyone it has for nothing, once a day, but thinks less of you for it.",
                     "They are that place's own species, with its land's troops. Press Troops, or right-click a recruit, to see what they become and whom they are good against.")),
             new Page("squad_upgrades", "Better troops", List.of(
-                    "A stack earns experience from every blow it lands, won or lost, and from drill at the Barracks. Drill teaches Levies the most, and nothing above tier III. A stronger foe teaches more.",
+                    "A stack earns experience from every blow it lands, won or lost, from drill at the Barracks and from weapons you give it. Drill teaches Levies the most, and nothing above tier III. Click a stack at home or in camp, then its +.",
                     "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",

@@ -128,6 +128,11 @@ public final class CivTests {
                     yield had.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) ? had : party(p) + ", and a hero is beside you";
                 }
                 case "party" -> party(p);
+                case "arm_troops" -> {
+                    String at = party(p);
+                    for (int tier : new int[] {1, 1, 2, 2, 3}) dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), tier, "Redcrag");
+                    yield at + ". You have 5 won weapons";
+                }
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
                 case "loot" -> loot(p);

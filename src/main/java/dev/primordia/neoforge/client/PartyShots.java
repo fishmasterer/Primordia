@@ -8,6 +8,10 @@ import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.weapon.CarvingRules;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.network.HeroPayload;
@@ -115,9 +119,28 @@ final class PartyShots {
             case 575 -> DevShots.shot(mc, "hero-4-hire");
             case 580 -> HeroScreen.forShotsStory(hero(HeroPayload.About.HERO));
             case 600 -> DevShots.shot(mc, "hero-5-story");
+            case 605 -> arm(mc);
+            case 625 -> DevShots.shot(mc, "party-6-weapons");
+            case 630 -> {
+                size(mc, 1280, 960, 4);
+                arm(mc);
+            }
+            case 650 -> DevShots.shot(mc, "party-7-weapons-small");
             default -> {}
         }
-        return tick > 615;
+        return tick > 665;
+    }
+
+    /** What to give a stack to learn from: a weapon of each kind, and more than fit. */
+    private static void arm(Minecraft mc) {
+        var random = new java.util.Random(4);
+        List<Weapon> weapons = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            var design = CarvingRules.prize(Piece.Family.values()[i % Piece.Family.values().length], 1 + i / 2, java.util.Set.of(), random);
+            weapons.add(new Weapon(new UUID(0, i), design, Quality.values()[i % Quality.values().length], "Redcrag", true, java.util.Optional.empty()));
+        }
+        PartyScreen.forShots(party("", true));
+        mc.setScreen(new ArmScreen(mc.screen, stack(0, "grass_levy", 9, 0, 0.2), weapons, w -> {}));
     }
 
     static void size(Minecraft mc, int w, int h, int scale) {

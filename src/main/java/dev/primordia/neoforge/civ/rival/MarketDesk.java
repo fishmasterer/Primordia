@@ -152,7 +152,7 @@ public final class MarketDesk {
         for (int i = 0; i < slots.size(); i++) if (!ItemStack.matches(slots.get(i).get(), after.get(i))) slots.get(i).set(after.get(i));
         Markets.pay(p.server, c, (int) (ordered - gain)); // what it ordered is paid from money set aside
         if (arms > 0) {
-            Weapons.sold(p, msg.weapons());
+            Weapons.spent(p, msg.weapons());
             Markets.filled(p.server, c, sale.filled().values());
             int orders = sale.filled().size(), others = msg.weapons().size() - orders;
             if (orders > 0) Notify.news(p, Notify.Tone.HINT, orders == 1 ? "civ.market.order" : "civ.market.orders", c.name(), Money.text(ordered), orders);

@@ -12,6 +12,7 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.client.ui.FocusCard;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -334,6 +335,14 @@ public final class PartyScreen extends Screen {
                 hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr((captives || theirs > 0 ? "party.free" : "party.dismiss") + (sure ? ".sure" : ""), muchSaid(theirs > 0 ? theirs : s.size()), name(s))));
                 x -= BUTTON + 1;
             }
+            if (picked.equals(id) && arms(mine, s)) {
+                addRenderableWidget(TidepoolButton.of(Component.literal("+"), b -> minecraft.setScreen(new ArmScreen(this, s, weapons(), given -> {
+                    for (Weapon w : given) draft = draft.with(new Step(What.ARM, mine, s.species(), PartyDraft.kind(s), w.id().toString(), SquadRules.teaches(w)), day());
+                    rebuildWidgets();
+                })), x, y, BUTTON, BUTTON).theme(T));
+                hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr("party.arm", name(s)), Tidepool.tr("party.arm.does")));
+                x -= BUTTON + 1;
+            }
             if (captives) {
                 int would = willing(mine, s);
                 if (would == 0 || !mine && (sells() || !moves())) continue;
@@ -362,12 +371,22 @@ public final class PartyScreen extends Screen {
         return mine + PartyDraft.kind(s) + s.species();
     }
 
+    /** The player's crafted weapons that nobody wears and no troops were given yet. */
+    private List<Weapon> weapons() {
+        return ClientWeapons.book().weapons().stream().filter(w -> w.wearer().isEmpty() && !draft.armed(w.id().toString())).toList();
+    }
+
+    /** Whether a stack could be given weapons to learn from: at home, or in camp. */
+    private boolean arms(boolean mine, Squad s) {
+        return !captives && !captain() && !sells() && (mine ? garrison() || view.state().equals("CAMP") : moves()) && SquadRules.learns(s) && !weapons().isEmpty();
+    }
+
     /** How far left of a row's right edge its buttons begin. */
     private int buttons(Row r) {
         Squad s = r.s();
         boolean may = r.mine() || moves() && !sells();
         if (captives) return ((moves() ? 1 : 0) + (picked.equals(id(r.mine(), s)) ? (s.troop().isPresent() ? 1 : 0) + (may ? 1 : 0) : 0) + (may && willing(r.mine(), s) > 0 ? 1 : 0)) * (BUTTON + 1) + 4;
-        int n = (moves() ? 1 : 0) + (may && picked.equals(id(r.mine(), s)) ? 1 : 0);
+        int n = (moves() ? 1 : 0) + (picked.equals(id(r.mine(), s)) ? (may ? 1 : 0) + (s.troop().isPresent() ? 1 : 0) + (arms(r.mine(), s) ? 1 : 0) : 0);
         if (may && (r.mine() || !post()) && SquadRules.raises(s) > 0) n += (int) s.troop().map(Troop::next).orElse(List.of()).stream().filter(to -> up(s, to).isPresent()).count();
         return n * (BUTTON + 1) + 4;
     }
@@ -516,6 +535,7 @@ public final class PartyScreen extends Screen {
         });
         out.add(Tidepool.tr("party.row.wage", Tidepool.number(CivTuning.money(SquadRules.wage(s))), Tidepool.number(CivTuning.money(SquadRules.wage(s.withSize(1))))));
         if (s.unpaid() > 0) out.add(Tidepool.tr("party.row.unpaid", s.unpaid()));
+        if (arms(mine, s) && !picked.equals(id(mine, s))) out.add(Tidepool.tr("party.row.arm"));
         return out;
     }
 
