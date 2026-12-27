@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
@@ -12,6 +13,7 @@ import dev.primordia.neoforge.client.ui.FocusCard;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.network.RecruitsActionPayload;
 import dev.primordia.neoforge.network.RecruitsPayload;
 import dev.primordia.neoforge.network.RecruitsPayload.Slot;
 import dev.primordia.neoforge.network.RecruitsPayload.Voice;
@@ -20,6 +22,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,9 +56,29 @@ public final class RecruitsScreen extends Screen {
     private final List<Tile> tiles = new ArrayList<>();
     private final List<Hover> hovers = new ArrayList<>();
     private int scroll, voiceScroll;
+    /** Whether taking them by force was clicked once. */
+    private boolean sure;
 
     private RecruitsScreen() {
         super(Component.translatable("primordia.ui.recruits.title", view.place()));
+    }
+
+    /** What the server says about a place: it opens the screen, or tells an open one how things are now. */
+    static void got(RecruitsPayload msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof RecruitsScreen s) {
+            view = msg;
+            s.cart.clear();
+            s.sure = false;
+            s.rebuildWidgets();
+        } else if (msg.open()) {
+            view = msg;
+            mc.setScreen(new RecruitsScreen());
+        }
+    }
+
+    static void forget() {
+        view = RecruitsPayload.NONE;
     }
 
     @Override
@@ -147,6 +170,10 @@ public final class RecruitsScreen extends Screen {
                 tiles.add(new Tile(p, card));
             }
         }
+        if (view.force()) {
+            Tidepool.Rect r = force();
+            addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.recruits.force" + (sure ? ".sure" : "")), b -> takeAll(), r.x(), r.y(), r.w(), r.h()).theme(T));
+        }
         Tidepool.Rect f = frame(), right = column(true);
         int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
         button("hire", right.right() - w, by, w, this::hire).primary().active = !cart.isEmpty();
@@ -164,8 +191,21 @@ public final class RecruitsScreen extends Screen {
         return addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.recruits." + key), b -> press.run(), x, y, w, 18).theme(T));
     }
 
+    /** The place stays on the screen, so that whoever was hired is seen in the party. */
     private void hire() {
-        onClose();
+        PacketDistributor.sendToServer(new RecruitsActionPayload(false, cart.stream().map(p -> new RecruitsActionPayload.Pick(view.voices().get(p.voice()).id(), p.slot(), slot(p).troop())).toList()));
+    }
+
+    /** Where the way to take them by force is: under those who offer them, of whom a beaten place has two at most. */
+    private Tidepool.Rect force() {
+        Tidepool.Rect c = column(false);
+        return new Tidepool.Rect(c.x(), c.bottom() - 20, c.w(), 18);
+    }
+
+    private void takeAll() {
+        if (sure) PacketDistributor.sendToServer(new RecruitsActionPayload(true, List.of()));
+        sure = !sure;
+        rebuildWidgets();
     }
 
     // ---- drawing -----------------------------------------------------------------------------------------------------
@@ -193,6 +233,8 @@ public final class RecruitsScreen extends Screen {
         for (int i = voiceScroll; i < Math.min(view.voices().size(), voiceScroll + fits); i++) voice(g, view.voices().get(i), voice(i - voiceScroll));
         PartyKit.bar(g, left.right() - 3, left.y() + HEADS, fits, VOICE, view.voices().size(), voiceScroll);
         for (Tile t : tiles) tile(g, t, t.card().lit(mx, my));
+        if (view.force()) hovers.add(new Hover(force(), () -> List.of(Tidepool.tr("recruits.force"), Tidepool.tr("recruits.force.what"), "\u00a7c" + Tidepool.tr("recruits.force.cost", view.place(), Offers.FORCE, Offers.FORCE_CITY))));
+        if (!view.stop().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("recruits.stop." + view.stop(), view.town()), left.x() + 2, left.y() + HEADS + Math.min(fits, view.voices().size()) * VOICE + 3, left.w() - 6, PartyKit.BAD);
         party(g, right);
         foot(g, f);
         for (Renderable r : renderables) r.render(g, mx, my, partialTick);

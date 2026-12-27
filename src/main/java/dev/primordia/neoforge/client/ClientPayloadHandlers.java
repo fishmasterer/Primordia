@@ -153,6 +153,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> PartyScreen.got(msg));
     }
 
+    public static void recruits(dev.primordia.neoforge.network.RecruitsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> RecruitsScreen.got(msg));
+    }
+
     public static void townCrews(dev.primordia.neoforge.network.TownCrewsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TownCrewsPage.view = msg);
     }

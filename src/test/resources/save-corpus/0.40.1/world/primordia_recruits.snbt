@@ -1,0 +1,20 @@
+{
+    DataVersion: 1,
+    Places: [
+        {
+            Day: 41L,
+            Forced: 40L,
+            Place: [I; 1, 2, 3, 4],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [{Age: 1, Troop: "sand_levy"}, {Age: 0, Troop: ""}, {Age: 0, Troop: ""}]
+                },
+                {
+                    Id: "captain",
+                    Slots: [{Age: 0, Troop: "sand_levy"}, {Age: 2, Troop: "sand_levy"}, {Age: 0, Troop: ""}]
+                }
+            ]
+        }
+    ]
+}

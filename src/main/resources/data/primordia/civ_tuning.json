@@ -403,6 +403,12 @@
     "lost_share": 0.25,
     "militia_share": 0.1,
     "militia_strength": 0.5,
-    "eats": 1
+    "eats": 1,
+    "levy_price": 25,
+    "guard_price": 50,
+    "veteran_price": 125,
+    "elite_price": 250,
+    "champion_price": 500,
+    "paragon_price": 1000
   }
 }

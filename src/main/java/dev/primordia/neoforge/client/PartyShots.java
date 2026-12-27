@@ -104,7 +104,7 @@ final class PartyShots {
                 new RecruitsPayload.Voice("1", "Marro", "captain", bodies.get(4), 12, List.of(offer(up, s, 125), offer(b, s, 50), thirty)),
                 new RecruitsPayload.Voice("2", "Illi", "merchant", bodies.get(3), 6, List.of(offer(levy, s, 25), ten, thirty)),
                 new RecruitsPayload.Voice("3", "Dov", "priest", bodies.get(4), 41, List.of(dawn, offer(b, s, 50), offer(levy, s, 25)))),
-                bodies, party("", true).party(), "Saltmere", new RecruitsPayload.Numbers(24, 0, 1240, 0xC4622D), "");
+                bodies, party("", true).party(), "Saltmere", new RecruitsPayload.Numbers(24, 0, 1240, 0xC4622D), "", false);
     }
 
     private static RecruitsPayload.Slot offer(Troop t, UUID species, int price) {

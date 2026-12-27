@@ -1,0 +1,381 @@
+package dev.primordia.neoforge.civ.war;
+
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.war.Offers;
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.civ.war.TroopTypes;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.species.GivenNames;
+import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.neoforge.civ.Roles;
+import dev.primordia.neoforge.civ.field.Fields;
+import dev.primordia.neoforge.civ.field.Meetings;
+import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.RecruitsActionPayload;
+import dev.primordia.neoforge.network.RecruitsPayload;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Hiring troops in cities, villages and tribes ({@link Offers}, docs/squads.md): those who speak for a place each offer some of
+ * its own people, trained as its land trains them. Whoever is hired walks with the player from that moment. The town's fund pays.
+ */
+public final class Recruits {
+    private Recruits() {}
+
+    /** Further than this from whoever they spoke to, and a player hires nobody. */
+    private static final double REACH = 16;
+
+    // ---- the places ---------------------------------------------------------------------------------------------------
+
+    /** Somebody of a place who offers troops: the id that their offers are kept by, and what they are, a key under {@code recruits.role}. */
+    private record Speaker(String id, String role) {}
+
+    private static final List<Speaker> CITY = List.of(new Speaker("chief", "elder"), new Speaker("captain", "captain"), new Speaker("keeper", "merchant"), new Speaker("speaker", "priest")),
+            VILLAGE = CITY.subList(0, 2), TRIBE = List.of(new Speaker("chief", "chief"));
+
+    /**
+     * A place that offers troops, as it is to one town.
+     *
+     * @param tribe    whether it is a tribe, and no city or village
+     * @param people   the body of its species
+     * @param standing what it thinks of the town
+     * @param friend   whether it asks half: it came over to the town in peace
+     * @param beaten   whether the town took it by force, and it is too small to refuse to give its troops
+     * @param top      the best tier that waits there
+     */
+    private record Place(UUID id, boolean tribe, String name, Genome people, String land, int standing, boolean hostile, boolean friend, boolean beaten, int top, List<Speaker> speakers) {
+        Claimant home() {
+            return new Claimant(tribe ? Claimant.SETTLEMENT : Claimant.CITY, id);
+        }
+    }
+
+    private static Optional<Genome> people(MinecraftServer server, UUID species) {
+        return SpeciesRegistry.get(server).find(species).map(s -> s.body());
+    }
+
+    private static String land(MinecraftServer server, String dim, int x, int y, int z) {
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim)));
+        return level == null ? "" : Garrisons.land(level, x, y, z);
+    }
+
+    private static Optional<Place> city(MinecraftServer server, UUID id, Town t) {
+        RivalCity c = RivalCityData.get(server).get(id).orElse(null);
+        Genome people = c == null ? null : people(server, c.species()).orElse(null);
+        if (people == null) return Optional.empty();
+        Optional<CityStanding> s = RivalCityData.get(server).existing(id, t.id());
+        Optional<HeldKind> held = s.flatMap(CityStanding::held).map(CityStanding.Held::kind);
+        int standing = RivalCities.relation(server, c, t);
+        boolean village = c.size() == CitySize.VILLAGE;
+        boolean capital = Civilizations.of(server, id).filter(v -> v.capital().equals(id)).isPresent();
+        return Optional.of(new Place(id, false, c.name(), people, land(server, c.dim(), c.x(), c.y() == RivalCity.UNPLACED ? 64 : c.y(), c.z()), standing,
+                held.isEmpty() && standing <= RivalCityRules.HOSTILE, held.isPresent() && held.get() != HeldKind.OCCUPIED, village && held.filter(k -> k == HeldKind.OCCUPIED).isPresent(),
+                capital ? Offers.TOP_CAPITAL : Offers.TOP, village ? VILLAGE : CITY));
+    }
+
+    private static Optional<Place> tribe(MinecraftServer server, UUID id) {
+        RivalTribe r = RivalSavedData.get(server).get(id).orElse(null);
+        Genome people = r == null ? null : people(server, r.species()).orElse(null);
+        if (people == null) return Optional.empty();
+        int standing = Rivals.meter(server, r);
+        boolean beaten = r.wonBy().filter(w -> w == RivalTribe.Route.RAID).isPresent();
+        return Optional.of(new Place(id, true, r.name(), people, land(server, r.camp().dim(), r.camp().x(), r.camp().y() == RivalTribe.UNPLACED ? 64 : r.camp().y(), r.camp().z()), standing,
+                !r.won() && RivalRules.mood(standing) == RivalRules.Mood.HOSTILE, r.won() && !beaten, beaten, Offers.TOP, TRIBE));
+    }
+
+    private static Optional<Place> place(MinecraftServer server, UUID id, boolean tribe, Town t) {
+        return tribe ? tribe(server, id) : city(server, id, t);
+    }
+
+    /** What the place offers now. Looking is what brings the days it wasn't looked at. */
+    private static Offers offers(MinecraftServer server, Place at) {
+        TroopTypes.Fit fit = Garrisons.fit(at.people(), at.land());
+        Data d = Data.get(server);
+        Offers was = d.of(at.id()), now = was.on(WorldClock.day(server), at.id().getLeastSignificantBits(), at.speakers().stream().map(Speaker::id).toList(), fit.lines(), fit::next, at.top());
+        if (now != was) d.put(at.id(), now);
+        return now;
+    }
+
+    private static int price(Troop t, Place at) {
+        return CivTuning.money(Offers.price(t, at.friend()));
+    }
+
+    // ---- the screen ---------------------------------------------------------------------------------------------------
+
+    /** Where a player is hiring, and whom they spoke to. */
+    private record Visit(UUID place, boolean tribe, int speaker) {}
+
+    private static final ServerScoped<Map<UUID, Visit>> VISITS = ServerScoped.perPlayer(HashMap::new); // memory-only: a screen that is open
+
+    /** Shows a player who has a town what a city or village offers. */
+    public static void openCity(ServerPlayer p, RivalCity c, Entity speaker) {
+        open(p, new Visit(c.id(), false, speaker.getId()));
+    }
+
+    /** The same for a tribe. */
+    public static void openTribe(ServerPlayer p, RivalTribe r, Entity speaker) {
+        open(p, new Visit(r.id(), true, speaker.getId()));
+    }
+
+    private static void open(ServerPlayer p, Visit v) {
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        Place at = t == null ? null : place(p.server, v.place(), v.tribe(), t).orElse(null);
+        if (at == null) return;
+        VISITS.get().put(p.getUUID(), v);
+        Net.send(p, view(p, t, at, true));
+    }
+
+    /** What keeps a player from hiring anyone there: a key under {@code recruits.stop}, or "". */
+    private static String stop(ServerPlayer p, Town t, Place at) {
+        if (at.hostile()) return "hostile";
+        if (!Roles.may(p.server, t, p.getUUID(), TownRoles.Act.FUND)) return "not_yours";
+        return away(p, t);
+    }
+
+    /** Why nobody could join the player's party here, or "". */
+    private static String away(ServerPlayer p, Town t) {
+        if (Fields.phase(p).isPresent() || Meetings.fightsHere(p.getUUID())) return "fighting";
+        Optional<Party> army = Armies.of(p);
+        return army.isPresent() && (!army.get().town().equals(t.id()) || Armies.with(p).isEmpty()) ? "apart" : "";
+    }
+
+    private static boolean mayForce(ServerPlayer p, Town t, Place at, Offers now) {
+        return at.beaten() && now.forced() < now.day() && now.by().values().stream().flatMap(List::stream).anyMatch(s -> !s.troop().isEmpty())
+                && away(p, t).isEmpty() && Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER);
+    }
+
+    public static RecruitsPayload view(ServerPlayer p, UUID place, boolean tribe) {
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElseThrow();
+        return view(p, t, place(p.server, place, tribe, t).orElseThrow(), false);
+    }
+
+    private static RecruitsPayload view(ServerPlayer p, Town t, Place at, boolean open) {
+        MinecraftServer server = p.server;
+        Offers now = offers(server, at);
+        Roster party = Armies.of(p).map(Party::roster).orElse(Roster.NONE);
+        List<RecruitsPayload.Voice> voices = new ArrayList<>();
+        Set<String> taken = new HashSet<>();
+        for (Speaker s : at.speakers()) {
+            String name = GivenNames.pick(at.people().name(), at.id().getMostSignificantBits() ^ s.id().hashCode(), taken);
+            taken.add(name);
+            List<RecruitsPayload.Slot> slots = new ArrayList<>();
+            for (int i = 0; i < Offers.SLOTS; i++) {
+                Offers.Slot o = now.of(s.id()).get(i);
+                slots.add(new RecruitsPayload.Slot(o.troop(), at.people().id(), o.who().map(x -> price(x, at)).orElse(0), Offers.needs(i, at.standing())));
+            }
+            voices.add(new RecruitsPayload.Voice(s.id(), name, s.role(), at.people(), at.standing(), slots));
+        }
+        Map<UUID, Genome> bodies = new LinkedHashMap<>();
+        bodies.put(at.people().id(), at.people());
+        for (Squad s : party.stacks()) Garrisons.look(server, s).ifPresent(b -> bodies.putIfAbsent(s.species(), b));
+        return new RecruitsPayload(open, at.name(), at.land(), voices, List.copyOf(bodies.values()), party, t.name(),
+                new RecruitsPayload.Numbers(Armies.most(server, t.id()), Garrisons.day(server, t.id()), Money.fund(server, t.id()), Garrisons.colour(server, t)),
+                stop(p, t, at), mayForce(p, t, at, now));
+    }
+
+    // ---- hiring ---------------------------------------------------------------------------------------------------------
+
+    public static void act(ServerPlayer p, RecruitsActionPayload m) {
+        Visit v = VISITS.get().get(p.getUUID());
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        Entity speaker = v == null ? null : p.level().getEntity(v.speaker());
+        Place at = speaker == null || t == null || !speaker.isAlive() || speaker.distanceTo(p) > REACH ? null : place(p.server, v.place(), v.tribe(), t).orElse(null);
+        if (at == null) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.recruits.left");
+            return;
+        }
+        if (m.force()) force(p, t, at);
+        else hire(p, t, at, m.picks());
+        Net.send(p, view(p, RivalCities.townOf(p.server, p.getUUID()).orElse(t), at, false));
+    }
+
+    /** Hires those a player chose, all of them or nobody. Returns whether they were. */
+    private static boolean hire(ServerPlayer p, Town t, Place at, List<RecruitsActionPayload.Pick> picks) {
+        String no = stop(p, t, at);
+        if (!no.isEmpty()) return no(p, t, no);
+        Offers now = offers(p.server, at);
+        List<Troop> hired = new ArrayList<>();
+        int cost = 0;
+        for (RecruitsActionPayload.Pick x : picks) {
+            // Somebody else may have hired them since the screen was shown.
+            Offers.Slot s = x.slot() < 0 || x.slot() >= Offers.SLOTS ? Offers.Slot.EMPTY : now.of(x.voice()).get(x.slot());
+            if (s.troop().isEmpty() || !s.troop().equals(x.troop()) || at.speakers().stream().noneMatch(y -> y.id().equals(x.voice()))) return no(p, t, "gone");
+            if (Offers.needs(x.slot(), at.standing()) > 0) return no(p, t, "standing");
+            hired.add(s.who().orElseThrow());
+            cost += price(hired.getLast(), at);
+            now = now.without(x.voice(), x.slot());
+        }
+        if (hired.isEmpty()) return false;
+        if (room(p, t) < hired.size()) return no(p, t, "full");
+        if (!Money.charge(p.server, t.id(), cost, MoneyRules.RECRUITS)) return no(p, t, "poor");
+        Data.get(p.server).put(at.id(), now);
+        join(p, t, at, hired);
+        return true;
+    }
+
+    /** Takes whoever is there for nothing, as far as the party has room, which a beaten village or tribe puts up with once a day. */
+    private static boolean force(ServerPlayer p, Town t, Place at) {
+        Offers now = offers(p.server, at);
+        if (!mayForce(p, t, at, now)) return no(p, t, "gone");
+        int room = room(p, t);
+        if (room <= 0) return no(p, t, "full");
+        List<Troop> taken = new ArrayList<>();
+        for (Speaker s : at.speakers()) for (int i = 0; i < Offers.SLOTS && taken.size() < room; i++) {
+            Optional<Troop> who = now.of(s.id()).get(i).who();
+            if (who.isEmpty()) continue;
+            taken.add(who.get());
+            now = now.without(s.id(), i);
+        }
+        Data.get(p.server).put(at.id(), now.forcedOn(now.day()));
+        if (at.tribe()) RivalSavedData.get(p.server).get(at.id()).ifPresent(r -> Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), -Offers.FORCE));
+        else {
+            String why = Notify.text("civ.recruits.forced.why").getString();
+            RivalCities.addRelation(p.server, at.id(), t.id(), -Offers.FORCE, why);
+            UUID seat = Civilizations.seat(p.server, at.id());
+            if (!seat.equals(at.id())) RivalCities.addRelation(p.server, seat, t.id(), -Offers.FORCE_CITY, why);
+        }
+        join(p, t, at, taken);
+        return true;
+    }
+
+    private static int room(ServerPlayer p, Town t) {
+        return Armies.most(p.server, t.id()) - Armies.of(p).map(x -> x.roster().size()).orElse(0);
+    }
+
+    private static void join(ServerPlayer p, Town t, Place at, List<Troop> who) {
+        Garrisons.look(p.server, at.people());
+        Roster more = Armies.of(p).map(Party::roster).orElse(Roster.NONE);
+        for (Troop x : who) more = more.with(new Squad(UUID.randomUUID(), Squad.Rank.at(x.tier()), Optional.of(x), 1, List.of(), at.people().id(), at.home(), 0, 0));
+        Armies.join(p, t, more, who.size());
+        Notify.bar(p, Notify.Tone.NEWS, "civ.recruits.joined", who.size());
+    }
+
+    private static boolean no(ServerPlayer p, Town t, String why) {
+        Notify.bar(p, Notify.Tone.NOTE, "civ.recruits." + why, t.name());
+        return false;
+    }
+
+    // ---- saved --------------------------------------------------------------------------------------------------------
+
+    public static final class Data extends SavedData {
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final String NAME = "primordia_recruits";
+        private final Map<UUID, Offers> places = new LinkedHashMap<>();
+
+        public static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        }
+
+        Offers of(UUID place) {
+            return places.getOrDefault(place, Offers.NONE);
+        }
+
+        void put(UUID place, Offers o) {
+            places.put(place, o);
+            setDirty();
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            ListTag all = new ListTag();
+            places.forEach((id, o) -> {
+                CompoundTag c = new CompoundTag();
+                c.putUUID("Place", id);
+                c.putLong("Day", o.day());
+                c.putLong("Forced", o.forced());
+                ListTag voices = new ListTag();
+                o.by().forEach((who, slots) -> {
+                    CompoundTag v = new CompoundTag();
+                    v.putString("Id", who);
+                    ListTag l = new ListTag();
+                    for (Offers.Slot s : slots) {
+                        CompoundTag x = new CompoundTag();
+                        x.putString("Troop", s.troop());
+                        x.putInt("Age", s.age());
+                        l.add(x);
+                    }
+                    v.put("Slots", l);
+                    voices.add(v);
+                });
+                c.put("Voices", voices);
+                all.add(c);
+            });
+            tag.put("Places", all);
+            return Versioned.stamp(tag, SaveFormats.RECRUITS);
+        }
+
+        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
+            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.RECRUITS);
+            Data d = new Data();
+            for (Tag x : tag.getList("Places", Tag.TAG_COMPOUND)) {
+                CompoundTag c = (CompoundTag) x;
+                if (!c.hasUUID("Place")) continue;
+                Map<String, List<Offers.Slot>> by = new LinkedHashMap<>();
+                for (Tag y : c.getList("Voices", Tag.TAG_COMPOUND)) {
+                    List<Offers.Slot> slots = new ArrayList<>();
+                    for (Tag z : ((CompoundTag) y).getList("Slots", Tag.TAG_COMPOUND)) slots.add(new Offers.Slot(((CompoundTag) z).getString("Troop"), ((CompoundTag) z).getInt("Age")));
+                    by.put(((CompoundTag) y).getString("Id"), slots);
+                }
+                d.places.put(c.getUUID("Place"), new Offers(by, c.getLong("Day"), c.contains("Forced") ? c.getLong("Forced") : -1));
+            }
+            return d;
+        }
+    }
+
+    // ---- for tests ----------------------------------------------------------------------------------------------------
+
+    public static Offers forTestsOffers(ServerPlayer p, UUID place, boolean tribe) {
+        return offers(p.server, place(p.server, place, tribe, RivalCities.townOf(p.server, p.getUUID()).orElseThrow()).orElseThrow());
+    }
+
+    public static boolean forTestsReads(MinecraftServer server) {
+        return Data.load(Data.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess()).places.equals(Data.get(server).places);
+    }
+}

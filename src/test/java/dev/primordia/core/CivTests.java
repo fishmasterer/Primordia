@@ -47,6 +47,7 @@ import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
@@ -2786,6 +2787,22 @@ public final class CivTests {
         check("after two days without, one in ten leaves", RosterRules.leaves(ten, 2) == ten && RosterRules.leaves(ten, 3).size() == 9 && RosterRules.leaves(ten.withSize(1), 3).size() == 0);
         check("one of the worst leaves a party that is too big", RosterRules.crowded(raised, 9, 5).left().size() == 9 && RosterRules.crowded(raised, 9, 5).left().stacks().get(1).size() == 2 && RosterRules.crowded(raised, 10, 5).left() == raised);
         check("one in five of the hurt mends on the road", RosterRules.mended(RosterRules.marching(ten, 5), 5, false).fit(5) == RosterRules.marching(ten, 5).fit(5) + 1 && RosterRules.marching(ten, 5).fit(99) == 8 && RosterRules.resting(ten, 5).fit(6) == 10);
+        List<Troop> starts = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty()).toList();
+        List<String> speak = List.of("chief", "captain");
+        Offers fresh = Offers.NONE.on(100, 7, speak, starts, Troop::next, Offers.TOP);
+        check("each of those who speak for a place offers three at most, the best last", fresh.by().keySet().equals(new java.util.HashSet<>(speak)) && fresh.by().values().stream().allMatch(l -> l.size() == 3
+                && l.stream().allMatch(x -> x.who().isPresent()) && l.get(0).who().get().tier() <= l.get(1).who().get().tier() && l.get(1).who().get().tier() <= l.get(2).who().get().tier()));
+        check("the same place offers the same troops to all who look", fresh.equals(Offers.NONE.on(100, 7, speak, starts, Troop::next, Offers.TOP)) && fresh.on(100, 7, speak, starts, Troop::next, Offers.TOP) == fresh);
+        Offers empty = fresh.without("chief", 0).without("chief", 1).without("chief", 2);
+        check("one new recruit comes to each at dawn", empty.on(101, 7, speak, starts, Troop::next, 3).of("chief").stream().filter(x -> x.who().isPresent()).count() == 1
+                && empty.on(102, 7, speak, starts, Troop::next, 3).of("chief").stream().filter(x -> x.who().isPresent()).count() == 2 && empty.on(101, 7, speak, starts, Troop::next, 3).of("chief").getFirst().who().get().tier() == 1);
+        for (int top : new int[] {Offers.TOP, Offers.TOP_CAPITAL}) {
+            Offers long_ = fresh.on(112, 7, speak, starts, Troop::next, top);
+            check("left alone they learn, up to tier " + top, long_.by().values().stream().allMatch(l -> l.stream().allMatch(x -> x.who().get().tier() <= top && x.who().get().tier() >= 3)) && long_.by().values().stream().anyMatch(l -> l.get(2).who().get().tier() == top));
+        }
+        check("the better one stands, the more places are open", Offers.needs(0, -40) == 0 && Offers.needs(0, 0) == 0 && Offers.needs(1, 9) == 10 && Offers.needs(1, 10) == 0 && Offers.needs(2, 29) == 30 && Offers.needs(2, 30) == 0);
+        check("a recruit costs as in Bannerlord, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(25, 50, 125, 250, 500, 1000).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
+
         var why = RosterRules.reasons(r, 8, 1, 20);
         check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 15 - 2 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0);
         check("fights change it for a while", RosterRules.spirit(25, true) == 30 && RosterRules.spirit(-20, false) == -30 && RosterRules.wornOff(3) == 0 && RosterRules.wornOff(-30) == -25);
