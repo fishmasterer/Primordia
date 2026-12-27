@@ -128,11 +128,21 @@ public final class SaveCorpusWriter {
      * over a whole run, and an earlier, smaller copy is just as real.
      */
     private static <T extends Tag> void keepFullest(Map<String, T> into, String name, T tag) {
+        if (!asText(tag)) return;
         T had = into.get(name);
         int size = tag.sizeInBytes();
         boolean fits = size <= MAX_BYTES;
         if (fits && System.getProperty(PARTS) != null) keepNewFields(folder(into) + name, tag, size);
         if (had == null || (fits && (size > had.sizeInBytes() || had.sizeInBytes() > MAX_BYTES))) into.put(name, tag);
+    }
+
+    /**
+     * Whether a tag can be written as text and read back. A list of a number and a word, as in a line with both that waits
+     * for someone, is kept with a nameless field round each, which a saved world holds but SNBT has no way to say.
+     */
+    private static boolean asText(Tag tag) {
+        if (tag instanceof CompoundTag c) return !c.contains("") && c.getAllKeys().stream().allMatch(k -> asText(c.get(k)));
+        return !(tag instanceof net.minecraft.nbt.ListTag l) || l.stream().allMatch(SaveCorpusWriter::asText);
     }
 
     /** Copies that showed a field no earlier copy of the file had, by the file's place in the group's folder. */
@@ -224,9 +234,14 @@ public final class SaveCorpusWriter {
         return one;
     }
 
-    private static void write(Path file, CompoundTag tag) throws IOException, com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static void write(Path file, CompoundTag tag) throws IOException {
         String snbt = new SnbtPrinterTagVisitor().visit(tag);
-        if (!TagParser.parseTag(snbt).equals(tag)) throw new IllegalStateException("SNBT doesn't read back the same: " + file);
+        try {
+            if (!TagParser.parseTag(snbt).equals(tag)) throw new IllegalStateException("SNBT doesn't read back the same: " + file);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            int at = Math.max(0, e.getCursor() - 200);
+            throw new IllegalStateException("SNBT can't be read back: " + file + ", after " + snbt.substring(at, Math.min(snbt.length(), e.getCursor() + 80)), e);
+        }
         Files.writeString(file, snbt + "\n", StandardCharsets.UTF_8);
     }
 }
