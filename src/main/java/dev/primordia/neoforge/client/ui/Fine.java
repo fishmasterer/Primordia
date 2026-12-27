@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  * <pre>try (Fine f = Fine.open(g)) { f.bar(9, x, y, 108, Fine.YOU, share); }</pre>
  *
  * <p>Between {@link #open} and {@link #close} everything is in fine pixels, {@link #w} by {@link #h} of them on the screen. One is a GUI pixel at an
- * even GUI scale. At an odd one it is a little more, so that each dot of the art still covers whole pixels of the screen.
+ * even GUI scale. At an odd one it is a little less, so that each dot of the art still covers whole pixels of the screen.
  */
 public final class Fine implements AutoCloseable {
     /** The colours a bar comes in. */
@@ -43,7 +43,7 @@ public final class Fine implements AutoCloseable {
 
     /** GUI pixels to a fine one at a GUI scale. */
     static double unit(double scale) {
-        return 2 * Math.max(1, Math.floor(scale / 2 + 0.5)) / scale;
+        return 2 * Math.max(1, Math.floor(scale / 2)) / scale;
     }
 
     public static Fine open(GuiGraphics g) {
