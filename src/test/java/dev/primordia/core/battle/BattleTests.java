@@ -414,6 +414,11 @@ public final class BattleTests {
         for (int i = 0; i < 40; i++) fought.moved(p, 0.28, true);
         Battle.Blow charge = fought.played(p, f[1]);
         check("a long sprint knocks down whoever it meets", charge.met() == Battle.Met.HIT && charge.knocks());
+        p.bulk = 0.4;
+        for (int i = 0; i < 40; i++) fought.moved(p, 0.28, true);
+        charge = fought.played(p, f[3]);
+        check("but not one much bigger, which is hurt as much", charge.met() == Battle.Met.HIT && !charge.knocks() && charge.times() == 1.5);
+        p.bulk = 0.8;
         check("once", !fought.played(p, f[2]).knocks());
         for (int i = 0; i < 20; i++) fought.moved(p, 0.28, true);
         check("a short one doesn't", !fought.played(p, f[2]).knocks());
@@ -441,6 +446,7 @@ public final class BattleTests {
     private static Fighter player(Fighter against, double x, double z) {
         Fighter p = fought.leader(against.army.enemy, new Battle.Body(20, 2, 0.2, 2.5, 0.6));
         p.played = true;
+        p.bulk = 0.8;
         p.x = x;
         p.z = z;
         return p;

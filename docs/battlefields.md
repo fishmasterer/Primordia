@@ -104,12 +104,14 @@ nobody of one side is left standing on the field, and everyone goes home ten sec
 ### The player's own fighting
 
 The rules are `Battle.played`, `roar` and `Group.captainNear`; `FieldBattle.played` brings them to the game's own damage.
+A player's blow does 1.5 times what it does elsewhere (`field_player_hurts` in `civ_tuning.json`), because troops have 2.5 times their health here.
+Troops' blows and shots do 0.65 of it to a player (`field_hurts_player`), whose health is plain while the fight lasts longer.
 
 | What the player does | What comes of it |
 | --- | --- |
 | Strikes a troop from the front | It turns the blow aside as often as it would a quick one of its own kind's, about half the time, unless it is winding up a blow. The player can then strike nobody for 12 ticks, and it hits back |
 | Strikes one that is down, held, off its balance or looking elsewhere | It can't guard, and is hurt 1.5 times as much |
-| Sprints 8 blocks and strikes | A charge: no guard stops it, it does 1.5 times as much and knocks down. One with its horns or shields set stops it, and the player takes that troop's blow, 1.5 times as hard |
+| Sprints 8 blocks and strikes | A charge: no guard stops it, it does 1.5 times as much and knocks down all but a body 1.8 times the player's size or more, as drawn. One with its horns or shields set stops it, and the player takes that troop's blow, 1.5 times as hard |
 | Holds the use button with both hands empty | Braces, as the Evade key does, and never sidesteps. The orders key takes the button for itself |
 | Braces against a troop | It holds as against any creature (`EvadeRules`), and a parry leaves the troop open. A heavy blow or a shove, which glints red, breaks it |
 | Roars | Troops of theirs within 12 blocks get 25 nerve and their group a third of that, once in 45 seconds |

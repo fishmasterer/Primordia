@@ -254,7 +254,7 @@ final class Melee {
     }
 
     private static double size(Fighter f) {
-        return f.body * f.deep;
+        return f.bulk > 0 ? f.bulk : f.body * f.deep;
     }
 
     /** What comes of a blow that lands now. */
@@ -299,7 +299,7 @@ final class Melee {
     Battle.Blow played(Fighter by, Fighter to, int now) {
         boolean charge = by.run >= PLAYER_RUN;
         by.run = 0;
-        if (charge) return Blows.stops(to, by) ? new Battle.Blow(Battle.Met.STOPPED, 1.5, false) : new Battle.Blow(Battle.Met.HIT, OPENING, true);
+        if (charge) return Blows.stops(to, by) ? new Battle.Blow(Battle.Met.STOPPED, 1.5, false) : new Battle.Blow(Battle.Met.HIT, OPENING, size(to) <= size(by) * TOPPLES * TOPPLES);
         if (now < to.downUntil || now < to.openUntil || to.pinned(now) || !Blows.front(to, by.x, by.z)) return new Battle.Blow(Battle.Met.HIT, OPENING, false);
         if (guards(by, to, now) || to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < sees(to) * HARD) {
             by.turnedAt = now;

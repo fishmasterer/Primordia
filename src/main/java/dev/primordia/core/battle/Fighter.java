@@ -22,6 +22,8 @@ public final class Fighter {
     public double x, z, faceX, faceZ, health;
     /** Knocked down until this tick. */
     public int downUntil;
+    /** How big a player is as drawn, width times length, for shoves and charges: their hitbox is slim. 0 to go by the body. */
+    public double bulk;
     /** A player's own body: it moves, strikes and guards as they like. */
     public boolean played;
 
