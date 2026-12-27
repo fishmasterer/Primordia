@@ -341,6 +341,12 @@ public final class SaveGameTests {
         data.put(changed);
         CompoundTag saved = data.save(new CompoundTag(), registries);
         helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.RIVAL_CITIES.current() && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
+        // A city laid on a plan remembers it, and one that stands keeps the ground it has.
+        var plan = dev.primordia.core.civ.rival.CityGround.on(dev.primordia.core.civ.CityShape.HARBOUR_FORT, 3).seen(true);
+        var planned = new dev.primordia.core.civ.rival.RivalCity(java.util.UUID.randomUUID(), "Bigholm", c.species(), 0, c.trait(), c.dim(), 0, dev.primordia.core.civ.rival.RivalCity.UNPLACED, 0,
+                0, 4, 10, c.buildings(), c.stock(), 0, -1, java.util.List.of(), c.speciality(), 0, 0, false).on(plan);
+        helper.assertTrue(planned.ground().equals(plan) && dev.primordia.neoforge.civ.rival.RivalCityData.readCity(dev.primordia.neoforge.civ.rival.RivalCityData.write(planned)).ground().equals(plan), "The plan comes back");
+        helper.assertTrue(c.placed() && !c.ground().planned() && c.on(plan) == c, "A city that stands keeps its ground");
         // Saved before experience, a squad has learnt what it was on its way to.
         CompoundTag wins = saved.copy(), first = wins.getList("Cities", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).filter(x -> x.getUUID("Id").equals(c.id()))
                 .findFirst().orElseThrow().getList("Garrison", Tag.TAG_COMPOUND).getCompound(0);

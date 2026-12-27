@@ -5,7 +5,6 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.roam.CaravanRules;
@@ -306,19 +305,26 @@ public final class Roamers {
         return Caravans.trade(server, caravan.id()).owner().map(o -> dev.primordia.neoforge.civ.rival.PlayerCaravans.on(server, o)).orElseGet(() -> answers(server, caravan.city()));
     }
 
+    /** How far from a city's middle someone stands who comes from that way. */
+    private static double out(RivalCity c, double dx, double dz) {
+        return c.ground().wayOut(dx, dz, c.size()) + 10;
+    }
+
+    /** The farthest anyone who stands outside a city is from its middle. */
     private static int out(RivalCity c) {
-        return RivalCityLayout.footprint(c.size()) + 10;
+        return c.reach() + 10;
     }
 
     /** Where somebody who comes to a city from a place stops: outside its wall, on their side of it. */
     private static double[] gate(RivalCity c, double x, double z) {
         double dx = x - (c.x() + 0.5), dz = z - (c.z() + 0.5), l = Math.hypot(dx, dz);
-        if (l < 1e-6) return new double[]{c.x() + 0.5 + out(c), c.z() + 0.5};
-        return new double[]{c.x() + 0.5 + dx / l * out(c), c.z() + 0.5 + dz / l * out(c)};
+        if (l < 1e-6) return gate(c, x + 1, z);
+        double out = out(c, dx, dz);
+        return new double[]{c.x() + 0.5 + dx / l * out, c.z() + 0.5 + dz / l * out};
     }
 
     static boolean at(Roamer r, RivalCity c) {
-        return r.from(c.x() + 0.5, c.z() + 0.5) <= out(c) + RoamRules.THERE;
+        return r.from(c.x() + 0.5, c.z() + 0.5) <= out(c, r.x() - c.x() - 0.5, r.z() - c.z() - 0.5) + RoamRules.THERE;
     }
 
     // ---- each look --------------------------------------------------------------------------------------------------
@@ -915,7 +921,7 @@ public final class Roamers {
                         && RoamRules.room(w.out.values(), Roamer.Kind.LORD, realm(server, c.id())) && !neighbours(server, c).isEmpty())
                 .min(Comparator.comparingLong((RivalCity c) -> w.rested.getOrDefault(c.id(), -100L)).thenComparing(RivalCity::id));
         if (next.isPresent()) {
-            Roamer r = lord(server, next.get(), next.get().x() + 0.5 + out(next.get()), next.get().z() + 0.5, w.now, w.day);
+            Roamer r = lord(server, next.get(), next.get().x() + 0.5 + out(next.get(), 1, 0), next.get().z() + 0.5, w.now, w.day);
             Want first = RoamRules.best(wants(w, r, next.get()), Optional.empty()).orElseThrow();
             w.out.put(r.id(), r.with(new Purpose(first.goal(), first.target(), first.x(), first.z(), w.now)));
             return;

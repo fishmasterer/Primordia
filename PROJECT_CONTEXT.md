@@ -80,7 +80,7 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
-Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder`) come in six plans, none of them square. Only the plans are in: no city is built on them yet. Ask `CityShape.outside` how far off one a spot is, never a half-width.
+Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder`) come in six plans, none of them square. No city is built on one yet, but each saves the ground it has (`CityGround`). Ask `RivalCity.beyond` and `reach` how far a city goes, never `RivalCityLayout.footprint`.
 
 Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
