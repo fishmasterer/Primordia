@@ -4,11 +4,11 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,8 +31,6 @@ import java.util.List;
  * no block is laid. Not saved.
  */
 final class HartMoves {
-    private static final BlockParticleOption LEAVES = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.RED_TERRACOTTA.defaultBlockState());
-    private static final BlockParticleOption ROOTS = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MANGROVE_ROOTS.defaultBlockState());
     private static final BlockState SAPLING = Blocks.OAK_SAPLING.defaultBlockState();
     /** Blocks over its feet the roots' way is checked: a trunk stops them. */
     private static final double OVER = 1.3;
@@ -64,6 +62,11 @@ final class HartMoves {
         switch (k) {
             case TOSS -> {
                 boss.partMoves().area(Kind.TOSS);
+                double reach = MoveRules.shape(Kind.TOSS).reach();
+                for (int i = -1; i <= 1; i++) ApexShow.once(boss, ApexFx.SLASH, Dye.GOLD, boss.position(), boss.combat().lockedYaw() + 28 * i, boss.getBbWidth() / 2 + reach, -35, 105, 90, boss.getBbHeight() * 0.35, i == 0 ? 1 : 0.6);
+                Vec3 horns = boss.position().add(ahead().scale(boss.getBbWidth() / 2 + 1));
+                ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), horns, 1.3);
+                ApexShow.once(boss, ApexFx.LEAF_BURST, Dye.RED_LEAF, horns.add(0, 1.2, 0), 1.6);
                 boss.playSound(PrimordiaSounds.SWING.get(), 1.4f, 0.6f);
                 boss.combat().strikeDone();
             }
@@ -105,13 +108,14 @@ final class HartMoves {
             case ROOT_ROWS -> {
                 from = boss.position();
                 way = ahead();
-                for (int i = 0; i < ApexMoves.ROWS; i++) row(level, i, Double.NaN, 1.5, 1);
+                for (int i = 0; i < ApexMoves.ROWS; i++) cracks(i, 0, 0);
             }
             case LEAF_FALL -> {
-                ring(level, inner(), 16);
-                ring(level, outer(), 36);
+                ApexShow.lasts(boss, 5, ApexFx.LEAF_RING, Dye.RED_LEAF, boss.position(), inner(), 0.6);
+                ApexShow.lasts(boss, 6, ApexFx.LEAF_RING, Dye.RED_LEAF, boss.position(), outer(), 1.4);
+                ApexShow.lasts(boss, 7, ApexFx.REACH, ApexShow.ground(boss), boss.position(), outer(), 0, 0, inner());
             }
-            case OLD_GROWTH -> level.sendParticles(ParticleTypes.HAPPY_VILLAGER, boss.getX(), boss.getY() + 0.3, boss.getZ(), 10, 1.5, 0.2, 1.5, 0);
+            case OLD_GROWTH -> ApexShow.lasts(boss, 5, ApexFx.MOTES, Dye.GREEN, boss.position(), boss.getBbWidth() / 2 + 1.5, 2.6);
             default -> {}
         }
     }
@@ -131,24 +135,20 @@ final class HartMoves {
     /** How far out row {@code i} comes up, from the middle of its body. */
     private double out(int i) { return boss.getBbWidth() / 2 + ApexMoves.ROW_FIRST + i * ApexMoves.ROW_APART; }
 
-    /** Bits of root along one row, but not in its gap if that is known yet. */
-    private void row(ServerLevel level, int i, double gap, double every, int n) {
-        Vec3 middle = from.add(way.scale(out(i)));
-        for (double s = -ApexMoves.ROW_HALF_LONG; s <= ApexMoves.ROW_HALF_LONG; s += every) {
-            if (Math.abs(s - gap) < ApexMoves.ROW_GAP / 2) continue; // never true for one not known yet
-            level.sendParticles(ROOTS, middle.x - way.z * s, middle.y + 0.15, middle.z + way.x * s, n, 0.1, n > 3 ? 0.5 : 0.03, 0.1, 0.02);
-        }
-    }
+    private double yaw() { return Math.toDegrees(Math.atan2(-way.x, way.z)); }
+
+    /** The ground cracks where row {@code i} will come up, but not in its gap if that is known yet. */
+    private void cracks(int i, double gap, double wide) { ApexShow.lasts(boss, i, ApexFx.ROW_CRACKS, Dye.ROOT, from.add(way.scale(out(i))), yaw(), ApexMoves.ROW_HALF_LONG, gap, wide); }
 
     private void rise(ServerLevel level) {
         rows++;
         for (int i = 0; i < ApexMoves.ROWS; i++) {
             int at = ApexMoves.ROW_WARNS + i * ApexMoves.ROW_EVERY_TICKS;
-            if (rows < at && rows % 2 == 0) row(level, i, gaps[i], 0.6, 1);
+            if (rows < at && rows % 3 == 1) cracks(i, gaps[i], ApexMoves.ROW_GAP);
             if (rows != at) continue;
-            row(level, i, gaps[i], 0.4, 8);
             double out = out(i), gap = gaps[i];
             Vec3 middle = from.add(way.scale(out));
+            ApexShow.once(boss, ApexFx.ROOT_ROW, Dye.ROOT, middle, yaw(), ApexMoves.ROW_HALF_LONG, gap, ApexMoves.ROW_GAP);
             ApexHits.land(boss, Kind.ROOT_ROWS, new AABB(middle, middle).inflate(ApexMoves.ROW_HALF_LONG + 1, 1.2, ApexMoves.ROW_HALF_LONG + 1), from, e -> {
                 Vec3 d = e.position().subtract(from);
                 double along = d.x * way.x + d.z * way.z, side = d.z * way.x - d.x * way.z, half = e.getBbWidth() / 2;
@@ -173,23 +173,16 @@ final class HartMoves {
 
     private double outer() { return boss.getBbWidth() / 2 + ApexMoves.LEAF_REACH; }
 
-    private void ring(ServerLevel level, double r, int n) {
-        for (int i = 0; i < n; i++) {
-            double a = i * 2 * Math.PI / n;
-            level.sendParticles(LEAVES, boss.getX() + Math.cos(a) * r, boss.getY() + 0.1, boss.getZ() + Math.sin(a) * r, 1, 0.03, 0, 0.03, 0);
-        }
-    }
-
     private void fall(ServerLevel level) {
         leaves++;
         boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0);
         double in = inner(), out = outer();
-        for (int i = 0; i < 16; i++) {
-            double a = boss.getRandom().nextDouble() * 2 * Math.PI, r = Math.sqrt(in * in + boss.getRandom().nextDouble() * (out * out - in * in));
-            level.sendParticles(LEAVES, boss.getX() + Math.cos(a) * r, boss.getY() + 0.3 + 2.5 * boss.getRandom().nextDouble(), boss.getZ() + Math.sin(a) * r, 1, 0.1, 0.1, 0.1, 0.05);
+        if (leaves % 3 == 1) {
+            ApexShow.lasts(boss, 7, ApexFx.REACH, ApexShow.ground(boss), boss.position(), out, 0, 0, in);
+            ApexShow.lasts(boss, 8, ApexFx.LEAF_STORM, Dye.RED_LEAF, boss.position(), in, out);
         }
         if (leaves % ApexMoves.LEAF_EVERY_TICKS != 0) return;
-        ring(level, in, 16);
+        ApexShow.once(boss, ApexFx.LEAF_CUTS, Dye.GOLD, boss.position(), in, out);
         ApexHits.land(boss, Kind.LEAF_FALL, boss.getBoundingBox().inflate(ApexMoves.LEAF_REACH + 1, 1, ApexMoves.LEAF_REACH + 1), boss.position(), e -> {
             double far = Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ());
             return far >= in && far - e.getBbWidth() / 2 <= out;
@@ -215,6 +208,7 @@ final class HartMoves {
             if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).isCollisionShapeFullBlock(level, p.below()) || saplings.contains(p)) continue;
             saplings.add(p);
             show(level, p, SAPLING);
+            ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(level, Vec3.atBottomCenterOf(p)), Vec3.atBottomCenterOf(p), 0.8);
         }
     }
 
@@ -232,10 +226,9 @@ final class HartMoves {
                 continue;
             }
             if (grown % 20 == 1) show(level, p, SAPLING); // for whoever has just come near, or hit at one and missed
-            if (grown % 4 == 0) {
-                Vec3 to = boss.position().add(0, boss.getBbHeight() * 0.6, 0).subtract(at);
-                double u = (grown % 20) / 20.0;
-                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x + to.x * u, at.y + 0.5 + to.y * u, at.z + to.z * u, 2, 0.1, 0.1, 0.1, 0);
+            if (grown % 3 == 1) {
+                Vec3 to = boss.position().add(0, boss.getBbHeight() * 0.6, 0).subtract(at).add(0, -0.6, 0);
+                dev.primordia.neoforge.network.ApexFxPayload.show(level, ApexFx.STREAM, Dye.GREEN, (int) p.asLong(), at.add(0, 0.6, 0), to.x, to.y, to.z);
             }
         }
         if (grown % ApexMoves.SAPLING_HEALS_EVERY == 0 && !saplings.isEmpty()) boss.heal((float) (boss.getMaxHealth() * ApexMoves.SAPLING_HEALS * saplings.size()));
@@ -249,7 +242,7 @@ final class HartMoves {
     private void uproot(ServerLevel level, BlockPos p) {
         saplings.remove(p);
         show(level, p, level.isLoaded(p) ? level.getBlockState(p) : Blocks.AIR.defaultBlockState()); // its land may be unloading
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, SAPLING), p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, 14, 0.2, 0.2, 0.2, 0.05);
+        ApexShow.once(boss, ApexFx.LEAF_BURST, Dye.LEAF, Vec3.atCenterOf(p), 0.9);
         level.playSound(null, p, net.minecraft.sounds.SoundEvents.GRASS_BREAK, boss.getSoundSource(), 1, 0.9f);
     }
 

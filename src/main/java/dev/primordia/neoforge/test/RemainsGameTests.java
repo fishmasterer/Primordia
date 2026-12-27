@@ -69,6 +69,43 @@ public final class RemainsGameTests {
     }
 
     /** Step 2: every part of a species you learn fills its body outline and pays "Know its body", with no item for it. */
+    /** An apex takes its time to die and hurts nobody by it. The world may stop halfway: it is still dying when it is back, and leaves one body. */
+    @GameTest(template = "floor", batch = "remains", timeoutTicks = 260)
+    public static void apexDiesInItsOwnTimeEvenIfTheWorldStops(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        var at = helper.absoluteVec(new Vec3(3, 2, 3));
+        p.moveTo(at.x + 1.5, at.y, at.z);
+        CreatureEntity boss = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 2, 2));
+        boss.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), dev.primordia.neoforge.progress.ApexDesigns.SWAMP));
+        boss.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        boss.setNoAi(true);
+        float health = p.getHealth();
+        int whole = dev.primordia.core.anim.DeathMotion.ticks(boss.apexBody(), true);
+        helper.assertTrue("mire".equals(boss.apexBody()) && whole > 60, "The Miremother has a death of her own: " + boss.apexBody() + " " + whole);
+        AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(8);
+        boss.hurt(p.damageSources().playerAttack(p), 100_000);
+        helper.assertTrue(boss.isDeadOrDying(), "It died");
+        CreatureEntity[] back = new CreatureEntity[1];
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(!boss.isRemoved() && helper.getLevel().getEntitiesOfClass(RemainsEntity.class, area).isEmpty(), "Still dying after 30 ticks");
+            CompoundTag tag = new CompoundTag();
+            helper.assertTrue(boss.save(tag), "It is saved while it dies");
+            boss.discard();
+            back[0] = (CreatureEntity) net.minecraft.world.entity.EntityType.create(tag, helper.getLevel()).orElseThrow();
+            helper.getLevel().addFreshEntity(back[0]);
+        });
+        helper.runAfterDelay(60, () -> helper.assertTrue(back[0].isDeadOrDying() && !back[0].isRemoved() && back[0].deathTime > 40, "It goes on dying where it was: " + back[0].deathTime));
+        helper.runAfterDelay(whole + 10, () -> {
+            var found = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, area);
+            helper.assertTrue(back[0].isRemoved() && found.size() == 1 && found.get(0).apex(), "One body lies there, an apex's: " + found.size());
+            helper.assertTrue(p.getHealth() == health, "It hurt nobody as it went");
+            found.get(0).discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "remains")
     public static void piecesFillTheBodyOutline(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
