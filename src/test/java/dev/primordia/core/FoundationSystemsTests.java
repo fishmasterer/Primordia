@@ -315,6 +315,13 @@ public final class FoundationSystemsTests {
         check("its strikes end in time", ApexMoves.lasts(Kind.ROOT_ROWS) + 4 < MoveRules.LEAP_TIMEOUT_TICKS && ApexMoves.lasts(Kind.LEAF_FALL) + 4 < MoveRules.LEAP_TIMEOUT_TICKS);
         check("from the edge of a gap to the middle of the next is a walk between two rows at worst, and rows can be stood between", ApexMoves.ROW_WARNS * walk > ApexMoves.ROW_GAP / 2 + 0.3 && ApexMoves.ROW_APART - 2 * ApexMoves.ROW_HALF_WIDE >= 1.2);
         check("left alone, its saplings give back no more than an eighth of its health", ApexMoves.SAPLINGS * ApexMoves.SAPLING_HEALS * ApexMoves.SAPLING_TICKS / ApexMoves.SAPLING_HEALS_EVERY <= 0.125);
+        var mire = ApexMoves.moves(Signature.DEEP_CROAK, List.of(Kind.SNAP, Kind.STOMP, Kind.CHARGE));
+        check("the Miremother has its tongue, its leap and its bubbles", mire.equals(List.of(Kind.TONGUE, Kind.FLOP, Kind.BUBBLES, Kind.SNAP)) && !ApexMoves.charges(Signature.DEEP_CROAK));
+        check("from afar it leaps, and beyond that it blows bubbles", BossMoves.next(fight(mire, -1, 1, false, false, 8, null), k -> true).move() == Kind.FLOP && BossMoves.next(fight(mire, -1, 1, false, false, 13, null), k -> true).move() == Kind.BUBBLES);
+        check("its strikes end in time", java.util.stream.Stream.of(Kind.TONGUE, Kind.FLOP, Kind.CROAK).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("its shadow can be walked out of, and its bubbles outwalked", (ApexMoves.FLOP_TICKS - 8) * walk > ApexMoves.FLOP_RADIUS + 1 && ApexMoves.BUBBLE_SPEED < walk);
+        check("its tongue draws in from its full reach in time", ApexMoves.TONGUE_REACH / ApexMoves.TONGUE_PULL < ApexMoves.TONGUE_TICKS);
+        check("each croak reaches further than the last", ApexMoves.croakReach(0) < ApexMoves.croakReach(1) && ApexMoves.croakReach(ApexMoves.CROAKS - 1) == ApexMoves.CROAK_REACH);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

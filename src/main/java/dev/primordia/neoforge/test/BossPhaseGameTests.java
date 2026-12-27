@@ -1038,6 +1038,134 @@ public final class BossPhaseGameTests {
         });
     }
 
+    @GameTest(template = "floor", batch = "signMire", timeoutTicks = 600)
+    public static void theMiremotherCroaksThenLeapsAndReaches(GameTestHelper helper) {
+        signs(helper, ApexDesigns.SWAMP, 3, Kind.CROAK, Kind.FLOP, Kind.TONGUE);
+    }
+
+    @GameTest(template = "floor", batch = "mireTongue", timeoutTicks = 600)
+    public static void theMiremothersTongueDrawsIn(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SWAMP, Kind.FLOP, Kind.BUBBLES);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 6);
+        loose(foe);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        double[] near = {99};
+        helper.onEachTick(() -> { if (boss.combatKind() == Kind.TONGUE) near[0] = Math.min(near[0], foe.distanceTo(boss)); });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.combatKind() == Kind.TONGUE && boss.combatPhase() == Phase.RECOVERY, "No tongue yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (near[0] > 2.6 || foe.getHealth() >= full) helper.fail("Drawn to " + near[0] + " blocks, " + full + " to " + foe.getHealth());
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "mireLetGo", timeoutTicks = 600)
+    public static void aBlowMakesTheTongueLetGo(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SWAMP, Kind.FLOP, Kind.BUBBLES);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 6), friend = stands(a, p, boss, 0, -9);
+        loose(foe);
+        BossBrainGameTests.hit(boss, foe, 5);
+        boolean[] seen = {false, false};
+        int[] on = {0};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.TONGUE && boss.combatPhase() == Phase.STRIKE && ++on[0] == 4) {
+                seen[0] = true;
+                BossBrainGameTests.hit(boss, friend, boss.getMaxHealth() * 0.12f);
+            }
+            seen[1] |= seen[0] && boss.combatPhase() == Phase.STUNNED;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[1], "Held on: " + seen[0] + ", last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(foe.distanceTo(boss) > 3, "Let go on the way: " + foe.distanceTo(boss));
+            a.done(boss, foe, friend);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "mireFlop", timeoutTicks = 600)
+    public static void theMiremotherLandsWhereItsShadowIs(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SWAMP, Kind.TONGUE, Kind.BUBBLES);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 8), muddied = stands(a, p, boss, 4, 8);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.FLOP, foe, muddied);
+        double ground = boss.getY();
+        double[] top = {0};
+        helper.onEachTick(() -> top[0] = Math.max(top[0], boss.getY() - ground));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No leap yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < ApexMoves.FLOP_TICKS - 2 || w.at[1] >= 0 || top[0] < 3.5 || !muddied.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN))
+                helper.fail("Landed on one and splashed the other: " + w + ", " + top[0] + " up, " + a.where(boss));
+            a.done(boss, foe, muddied);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "mireBubbles", timeoutTicks = 600)
+    public static void bubblesDriftAfterYouUnlessYouBurstThem(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SWAMP, Kind.TONGUE, Kind.FLOP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 9);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        int[] step = {0};
+        helper.onEachTick(() -> {
+            int n = boss.brain().kit().bubbles();
+            if (step[0] == 0 && n == ApexMoves.BUBBLE_COUNT) {
+                step[0] = 1;
+                helper.assertTrue(foe.getHealth() == full, "None has come near yet");
+            } else if (step[0] == 1 && foe.getHealth() < full) {
+                helper.assertTrue(n < ApexMoves.BUBBLE_COUNT, "The one that hurt has burst");
+                step[0] = 2;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(step[0] == 2, "At step " + step[0] + ", last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "mirePop", timeoutTicks = 600)
+    public static void aBlowBurstsABubbleHarmlessly(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SWAMP, Kind.TONGUE, Kind.FLOP);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 9);
+        BossBrainGameTests.hit(boss, foe, 5);
+        faces(foe, boss, true);
+        float full = foe.getHealth();
+        boolean[] seen = {false};
+        helper.onEachTick(() -> {
+            seen[0] |= boss.brain().kit().bubbles() > 0;
+            faces(foe, boss, true);
+            foe.swinging = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && boss.brain().kit().bubbles() == 0, "Bubbles " + boss.brain().kit().bubbles() + ", last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (foe.getHealth() < full) helper.fail("They hurt all the same");
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "mireCroak", timeoutTicks = 600)
+    public static void aDryMoundIsSafeFromTheCroaks(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.SWAMP);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        a.fill(5, 0, -1, 7, 0, 1, net.minecraft.world.level.block.Blocks.PACKED_MUD);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity close = stands(a, p, boss, 0, 3), far = stands(a, p, boss, 0, -9), dry = stands(a, p, boss, 6, 0);
+        dry.moveTo(dry.position().add(0, 1, 0));
+        worn(boss, close, 0.2);
+        var w = new HurtBy(helper, boss, Kind.CROAK, close, far, dry);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No croak yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || w.at[1] <= w.at[0] || w.at[2] >= 0) helper.fail("The near one first, the far one last, the dry one never: " + w);
+            a.done(boss, close, far, dry);
+        });
+    }
+
     /** Turned with its head towards {@code at}, or away from it. */
     private static void faces(CreatureEntity c, CreatureEntity at, boolean towards) {
         float yaw = (float) MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()) + (towards ? 0 : 180);

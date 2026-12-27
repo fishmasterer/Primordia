@@ -118,6 +118,8 @@ public final class BossPhases {
         SINKHOLE(ApexMoves.SINK_REACH, Kind.SINKHOLE, Kind.CLAMP, Kind.STING),
         /** Rootcrown Hart: saplings that heal it, and roots and antlers to keep you off them. */
         OLD_GROWTH(ApexMoves.ROOT_REACH, Kind.OLD_GROWTH, Kind.ROOT_ROWS, Kind.TOSS),
+        /** Miremother: three croaks, then it comes down on whoever they threw, and reaches for whoever got away. */
+        DEEP_CROAK(ApexMoves.CROAK_REACH, Kind.CROAK, Kind.FLOP, Kind.TONGUE),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 
