@@ -118,7 +118,7 @@ public final class Villages {
     }
 
     /** Raiders have had it all: it gives nothing until it has mended. */
-    static void raided(MinecraftServer server, UUID tribe) {
+    public static void raided(MinecraftServer server, UUID tribe) {
         Data.get(server).update(s -> s.of(tribe).map(v -> s.with(v.raidedOn(WorldClock.day(server)))).orElse(s));
     }
 

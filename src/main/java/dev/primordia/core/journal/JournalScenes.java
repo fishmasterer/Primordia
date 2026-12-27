@@ -356,6 +356,10 @@ public final class JournalScenes {
                     step("Pick who leads it.", "One of your heroes, at a market keeper.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("It trades by itself.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("Take your share.", "A part of what it earns, each day.", kin(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
+            new Scene("buy_city", List.of(
+                    step("Trade a lot.", "Trade rank 4 opens this.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Sit down with a ruler.", "Ask for one of their cities.", you(Spot.LEFT), kin(Spot.RIGHT)),
+                    step("Money, or a city of yours.", "The scales say when it is fair.", item("minecraft:emerald", Spot.LEFT), item("minecraft:bell", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("trade_agreements", List.of(
                     step("Ask a ruler.", "At the bell of its capital, about trade.", you(Spot.LEFT), kin(Spot.RIGHT)),
                     step("Caravans come.", "Each visit to your cities pays.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),

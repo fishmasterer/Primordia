@@ -302,19 +302,14 @@ public final class WildSpawnGameTests {
         });
     }
 
-    /** Water that earlier tests left near by, which a herd would go to instead of the test's own. */
-    private static void drainAround(GameTestHelper helper) {
-        net.minecraft.server.level.ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
-        int r = dev.primordia.core.wild.spawn.HerdRhythm.DRINK_RANGE + 1;
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -4, -r), at.offset(r, 2, r)))
-            if (level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-    }
-
     /** Around noon a herd walks to water to drink. */
     @GameTest(template = "floor", batch = "rhythm_noon", timeoutTicks = 400)
     public static void herdWalksToWaterAtNoon(GameTestHelper helper) {
-        drainAround(helper);
+        // Water that other tests left near by would be nearer. This one runs alone, so nobody misses it.
+        BlockPos mid = helper.absolutePos(new BlockPos(1, 2, 1));
+        int r = dev.primordia.core.wild.spawn.HerdRhythm.DRINK_RANGE + 1;
+        for (BlockPos at : BlockPos.betweenClosed(mid.offset(-r, -4, -r), mid.offset(r, 2, r)))
+            if (helper.getLevel().getFluidState(at).is(net.minecraft.tags.FluidTags.WATER)) helper.getLevel().setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         helper.setBlock(new BlockPos(5, 1, 5), net.minecraft.world.level.block.Blocks.WATER);
         var herd = liveHerd(helper, 1, 4545, 6000);
         BlockPos water = helper.absolutePos(new BlockPos(5, 1, 5));

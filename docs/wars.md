@@ -66,22 +66,27 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 | --- | --- | --- |
 | Hunt a lord | An enemy lord within 128 blocks whom they would dare to fight, friends beside each counted: 6, less the nearer to even, down to half if slower. Given up after 90 seconds | |
 | Defend | An enemy lord is on the way to raid a city of their ruler's and they can be there first: as for raiders | |
-| Raid | An enemy city within 1,500 blocks, not beaten today, when the lord has three quarters of the strength of its garrison and the lords beside it: up to 5 | |
-| Besiege | The same, when the lord has twice what stands there with its walls counted: up to about 6, 1.3 times that on the way and 4 times once there, less as food runs out. Whoever dares to besiege a city doesn't raid it (`docs/sieges.md`, "Lords who besiege") | |
+| Help a tribe | An enemy lord raids a tribe of a city of their ruler's, or is on the way to, and they can be there before it is over: 1.28 / 1.75 of what a city counts for. One who is as strong as the raider walks no quiet road meanwhile | |
+| Raid a tribe | A tribe (`docs/villages.md`) of an enemy city, not mending, within five usual gaps between cities, with a day's food left and three quarters of the strength of its people and the lords near it: up to 5, and half as much again for one who is at it | |
+| Raid a city | Only one that has no tribes, within 1,500 blocks, not beaten today, with three quarters of the strength of its garrison and the lords beside it: up to 5 | |
+| Besiege | An enemy city within 1,500 blocks, not beaten today, when the lord has twice what stands there with its walls counted: up to about 6, 1.3 times that on the way and 4 times once there, less as food runs out. Whoever dares to besiege a city doesn't raid the city itself; its tribes they still may (`docs/sieges.md`, "Lords who besiege") | |
 
 - A lord who sees (64 blocks) an enemy lord who would dare to fight them **runs for home**, whatever they were about, and goes in.
 - Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. The fallen are counted
   for the war. The loser runs for home; with fewer than 6 left they are off the roads and their city sends nobody for a day. The
   towns that know either city hear who beat whom.
-- A lord who reaches an enemy city raids it as a city's raiders do (`docs/rivals-act.md`): a fifth of its stock, and it cannot be
+- A lord who reaches a tribe (`LordRaids`) fights its people first, by `UnseenFight`; each of them counts as militia. Beaten, the lord goes home. If not, they
+  stay for as long as a player's raid takes: 4 to 5 minutes for 12 to 40 troops. Then the tribe has to mend for 8 days, their own city gets 2 crates of its good,
+  they have food for the way, and it counts as a raid in the war. A raid broken off starts again from nothing, as does one the server stops in.
+- A lord who reaches an enemy city without tribes raids it as a city's raiders do (`docs/rivals-act.md`): a fifth of its stock, and it cannot be
   raided again that day. Not past a lord of that city's ruler who stands there and would dare to fight. Then home.
-- A city a player's town holds is never raided by a lord, whether its holder is on or not.
+- A city a player's town holds, and its tribes, are never raided by a lord, whether its holder is on or not.
 - At peace, lords of different sides pass each other by.
-- Ours: in Bannerlord a beaten party is gone and its lord captured or in hiding for days, lords raid villages and not towns, and a
-  side with fewer than two parties begins no war. Here a beaten lord with 6 or more left runs home, lords raid cities, and a side of
+- Ours: in Bannerlord a beaten party is gone and its lord captured or in hiding for days, poor lords raid more and those who like the owner less, and a
+  side with fewer than two parties begins no war. Here a beaten lord with 6 or more left runs home, and a side of
   one city may begin a war.
 
 ## Trying it
 
 Every Test menu setup begins with empty roads and no wars, so that one setup's war can't spoil the next.
-Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`. "Rival lords besiege a city": `test roam siege`, `test roam storm`.
+Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`. "Rival lords besiege a city": `test roam siege`, `test roam storm`. "Lords raid tribes": `test roam raid`.
