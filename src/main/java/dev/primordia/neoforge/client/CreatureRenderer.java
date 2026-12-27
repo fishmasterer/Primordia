@@ -342,7 +342,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.popPose();
     }
 
-    private static final ResourceLocation CLOAK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/cloak.png");
+    /** The cloth of a {@link dev.primordia.core.anim.Cloak}, grey, to be tinted. */
+    public static final ResourceLocation CLOAK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/cloak.png");
     /** Each body's cloak, cut once. Render thread only. */
     private static final java.util.Map<CreatureRig, dev.primordia.core.anim.Cloak> CLOAKS = new java.util.WeakHashMap<>();
 
