@@ -445,6 +445,14 @@ public final class JournalScenes {
                     step("Plant a War Banner.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Watch for the wind-up.", "Step aside, then strike back.", you(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("siege_ends", List.of(
+                    step("Fight your way in.", "Whoever you beat is missing next time.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Or keep your camp.", "They eat a day of food each day.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:bread", Spot.RIGHT)),
+                    step("Watch your banner at night.", "They may come out to break it.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("city_taken", List.of(
+                    step("Say what becomes of it.", "Mercy, pillage or devastate.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Deal with its troops.", "Captives, or guards of yours.", kin(Spot.LEFT), item("minecraft:iron_bars", Spot.MID), wild(Spot.RIGHT)),
+                    step("Leave enough of them there.", "One for every 6 citizens.", kin(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("town_wars", List.of(
                     step("Name a town your rival.", "Both towns must be Open.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
                     step("Declare war a full day later.", "For tribute, or for one city.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),

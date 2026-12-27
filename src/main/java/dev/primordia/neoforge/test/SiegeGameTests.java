@@ -37,7 +37,7 @@ import dev.primordia.neoforge.civ.war.Harbours;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
 import dev.primordia.neoforge.civ.war.SiegeLadders;
 import dev.primordia.neoforge.civ.war.CityTroops;
-import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.DawnRaids;
 import dev.primordia.neoforge.civ.war.HeldCities;
 import dev.primordia.neoforge.civ.war.PartyOrders;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -1176,6 +1176,47 @@ public final class SiegeGameTests {
         return dev.primordia.core.civ.rival.Garrisons.home(RivalCityData.get(f.server).get(f.city).orElseThrow());
     }
 
+    @GameTest(template = "floor", batch = "dawn_raid", timeoutTicks = 200)
+    public static void aGarrisonRaidsACityAtDawn(GameTestHelper helper) {
+        Field f = Field.of(helper, 36600);
+        helper.runAfterDelay(5, () -> {
+            Sieges.forTestsForget(f.server, f.city);
+            var data = RivalCityData.get(f.server);
+            var stock = Stockpile.EMPTY.withCap(1000).add(dev.primordia.core.sim.Resource.MATERIALS, 200);
+            RivalCity c = data.get(f.city).orElseThrow();
+            c = c.grown(c.level(), c.citizens(), c.buildings(), stock);
+            data.put(c);
+            data.put(data.standing(f.city, f.town.id(), 0));
+            int theirs = c.roster().size(), relation = RivalCities.relation(f.server, c, f.town);
+            helper.assertTrue(!DawnRaids.order(f.p, c, f.town), "Nobody at home can go");
+            var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+            Garrisons.look(f.server, body);
+            var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 2 && !t.elite()).findFirst().orElseThrow();
+            java.util.function.IntConsumer home = n -> Garrisons.forTestsPut(f.server, f.town.id(), new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(),
+                    dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.of(troop), n, body.id(), new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id())))));
+
+            home.accept(1);
+            helper.assertTrue(DawnRaids.order(f.p, c, f.town) && !DawnRaids.order(f.p, c, f.town) && DawnRaids.callOff(f.p, c, f.town) && DawnRaids.ordered(f.server, f.town.id()).isEmpty(), "Ordered once, and called off");
+            DawnRaids.dawn(f.server, f.town);
+            helper.assertTrue(data.get(f.city).orElseThrow().roster().size() == theirs, "So nobody went");
+            helper.assertTrue(DawnRaids.order(f.p, c, f.town), "Ordered again");
+            DawnRaids.dawn(f.server, f.town);
+            RivalCity held = data.get(f.city).orElseThrow();
+            helper.assertTrue(held.stock().equals(stock) && RivalCities.relation(f.server, held, f.town) <= relation - 30, "One guard is beaten off, and the city is angry: " + RivalCities.relation(f.server, held, f.town));
+
+            home.accept(theirs * 8);
+            helper.assertTrue(DawnRaids.odds(f.server, held, f.town) == dev.primordia.core.civ.war.DawnRaidRules.Odds.EASILY && DawnRaids.order(f.p, held, f.town), "A large one goes too");
+            int guards = held.guards(WorldClock.day(f.server));
+            DawnRaids.dawn(f.server, f.town);
+            RivalCity raided = data.get(f.city).orElseThrow();
+            helper.assertTrue(raided.stock().amount(dev.primordia.core.sim.Resource.MATERIALS) == 160, "It takes twice a tenth: " + raided.stock());
+            helper.assertTrue(raided.guards(WorldClock.day(f.server)) == guards - (guards + 1) / 2, "Half of the guards are out of the fight: " + raided.guards(WorldClock.day(f.server)) + " of " + guards);
+            helper.assertTrue(DawnRaids.ordered(f.server, f.town.id()).isEmpty(), "One order is one raid");
+            f.done();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "siege_won", timeoutTicks = 200)
     public static void aCityThatWasTakenKeepsTheGarrisonYouLeaveIt(GameTestHelper helper) {
         Field f = Field.of(helper, 34600);
@@ -1189,6 +1230,9 @@ public final class SiegeGameTests {
             int all = before.size(), limit = HeldCities.forTestsLimit(f.server, f.city, f.town.id());
             var theirs = before.stacks().stream().max(java.util.Comparator.comparing(dev.primordia.core.civ.war.Squad::size)).orElseThrow();
             helper.assertTrue(theirs.size() >= 5 && limit >= 400, "It has troops left, and a wage limit that pays them: " + before + ", " + limit);
+            HeldCities.forTestsLed(f.server, f.city, f.town.id(), UUID.randomUUID());
+            helper.assertTrue(!HeldCities.forTestsDecide(f.p, f.city, f.town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.PILLAGE), "It is for whoever led the siege to say");
+            HeldCities.forTestsLed(f.server, f.city, f.town.id(), f.p.getUUID());
             helper.assertTrue(HeldCities.forTestsDecide(f.p, f.city, f.town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.MERCY)
                     && data.existing(f.city, f.town.id()).orElseThrow().loyalty() == 50, "Mercy costs nothing");
 
@@ -1211,6 +1255,8 @@ public final class SiegeGameTests {
             int wages = c.roster().garrison().stream().mapToInt(s -> dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.SquadRules.wage(s))).sum();
             dev.primordia.neoforge.money.Money.earnFund(f.server, f.town.id(), wages, "debug");
             int fund = dev.primordia.neoforge.money.Money.fund(f.server, f.town.id());
+            Garrisons.payHeld(f.server, f.town);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund && home(f).size() == all, "A town that never paid one is told a day ahead");
             Garrisons.payHeld(f.server, f.town);
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund - wages, "The town's fund pays them: " + wages);
             helper.assertTrue(c.guards(WorldClock.day(f.server) + 1) == all, "All of them can fight tomorrow");

@@ -104,6 +104,7 @@ public final class Storm {
         if (!Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return Optional.of(Notify.text("civ.storm.rank", t.name()));
         Optional<MutableComponent> no = refusal(p.serverLevel(), s);
         if (no.isPresent()) return no;
+        s.led = p.getUUID();
         Sieges.open(p.server, p.serverLevel(), s, c, t);
         return Optional.empty();
     }

@@ -53,6 +53,7 @@ Numbers: `BlockadeRules` and `SiegeTuning`.
 | --- | --- |
 | A catapult at the camp, finished | throws a stone every minute while a member of the town is near. They go at the nearest gate and the walls in turn |
 | Health of a palisade wall, a stone wall | 400, 800. A stone does 40 |
+| Mending | none while the siege is on. Once it is lifted all wear is gone, as it is kept with the siege, so a city that was hit is not open for good. Its dead stay dead |
 | A worn wall | carries fewer guards: at half, half of them wait in the square instead. It never breaks open |
 | Food | 4 days, and up to 1 more for each level with a full store: 4 for a village, 8 for a great city |
 | Shut in | a day counts when somebody was at the camp for half of it or more. The city eats a day, earns nothing, builds nothing and hires nobody. Any other day gives one back |
@@ -125,10 +126,12 @@ Party screen there. Whoever hasn't said by the next dawn has shown mercy. A city
 | Pillage | a fifth | all | -10 | -15 | no change |
 | Devastate | two fifths | all | -20 | -30 | one lower |
 
-A Hermit city's stores can't be found, so only its purse can. The money goes to the town's fund, the rest to its stockpile.
+It is for whoever led the siege to say, and for nobody else in the town: whoever sounded the last assault, or planted the banner. It is asked only of a rival city, never of
+another player's town. A Hermit city's stores can't be found, so only its purse can. The money goes to the town's fund, the rest to its stockpile.
 
 Then the Party screen, opened in the city, shows its garrison on the left. That day the city's own troops can be made captives (as many as the party can guard) or let
-go. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
+go. The assault itself takes no captives: one in 4 of the beaten is dead and the rest are still in the roster, so all of them can be chosen here. The half of `docs/captives.md`
+is for foes who can run away; these gave up with their city. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
 city's garrison is paid and grows: `docs/city-sheet.md`, "The garrison of a city you hold".
 
 ## The locked ground
@@ -163,7 +166,7 @@ Mount & Blade II: Bannerlord. Every number here is ours, and none has been playt
 ## Saves
 
 `SaveFormats.SIEGES` v2 gives each vehicle a camp was assembling a plot. A gate's meter was a share from 0 to 1 and still is, now of its
-health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay` and `Sally`.
+health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay`, `Sally` and `Led`.
 A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes on as an assault with 15 minutes left.
 
 ## Not built yet

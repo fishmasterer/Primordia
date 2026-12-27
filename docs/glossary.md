@@ -138,6 +138,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
 | Assault | Your town's attack on a rival city, from the signal at the War Banner until the city falls or 15 minutes are up. A siege is the whole of it, camp and all | storm, raid (that comes to you), battle |
 | Starve out | To keep a city shut in until its food is gone and it opens its gates | blockade (a sea word), hunger victory |
+| Raid at dawn | Your garrison's attack on a city, ordered on the Atlas, for captives and loot | foray, sack |
 | Sally | The garrison of a besieged city coming out at night to break your War Banner | sortie, counter-attack |
 | Mercy, pillage, devastate | What a town does with a city it has just taken: nothing, take some of its goods, or take more and leave it a level lower | sack, raze, loot (that is from the fallen) |
 | Wave (of an assault) | One of the three groups of defenders that hold a city's square before its chief does | round, phase |

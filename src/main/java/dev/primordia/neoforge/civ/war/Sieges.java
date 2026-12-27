@@ -189,6 +189,14 @@ public final class Sieges {
         long sallyDay = -1;
         @javax.annotation.Nullable
         UUID sally;
+        /** Who leads it: whoever planted the banner, and then whoever sounded the last assault. What becomes of the city is theirs to say. */
+        @javax.annotation.Nullable
+        UUID led;
+        /** What the camp has done to the city so far, in words. */
+        public String forTestsState() {
+            return "walls " + walls + ", food " + food + " of " + holds + ", empty " + empty + ", bombard " + bombard + (sally == null ? ", no sally" : ", a sally");
+        }
+
         /** The ladders against the wall now. */
         final List<SiegeLadders.Ladder> ladders = new ArrayList<>();
 
@@ -307,6 +315,7 @@ public final class Sieges {
                 t.putIntArray("Food", new int[]{s.food, s.holds});
                 if (s.sallyDay >= 0) t.putLong("SallyDay", s.sallyDay);
                 if (s.sally != null) t.putUUID("Sally", s.sally);
+                if (s.led != null) t.putUUID("Led", s.led);
                 t.put("Ladders", SiegeLadders.save(s.ladders));
                 if (s.surveyed) t.putIntArray("Harbour", s.harbour == null ? new int[0] : new int[]{s.harbour.gate().ordinal(), s.harbour.docks(), s.harbour.quay()});
                 l.add(t);
@@ -362,6 +371,7 @@ public final class Sieges {
                 }
                 if (t.contains("SallyDay")) s.sallyDay = t.getLong("SallyDay");
                 if (t.hasUUID("Sally")) s.sally = t.getUUID("Sally");
+                if (t.hasUUID("Led")) s.led = t.getUUID("Led");
                 s.ladders.addAll(SiegeLadders.load(t.getList("Ladders", Tag.TAG_COMPOUND)));
                 s.surveyed = t.contains("Harbour", Tag.TAG_INT_ARRAY);
                 int[] h = t.getIntArray("Harbour");
@@ -720,6 +730,7 @@ public final class Sieges {
         Siege siege = new Siege(c.id(), t.id(), dim, pos);
         siege.declaredDay = WorldClock.day(server);
         siege.war = war.isPresent();
+        siege.led = p.getUUID();
         Data.get(server).put(siege);
         siege.food = siege.holds = BlockadeRules.store(c);
         war.flatMap(w -> TownSavedData.get(server).get(w.defender())).ifPresent(h -> {
@@ -1281,7 +1292,7 @@ public final class Sieges {
                 .withStyle(ChatFormatting.GOLD));
         after(server, s);
         endAndClear(server, level, s);
-        if (joined) RivalCityData.get(server).get(c.id()).ifPresent(x -> HeldCities.taken(server, x, t));
+        if (joined) RivalCityData.get(server).get(c.id()).ifPresent(x -> HeldCities.taken(server, x, t, s.led));
         war.ifPresent(w -> PlayerSieges.settle(server, w.attacker(), w.defender(), true));
     }
 

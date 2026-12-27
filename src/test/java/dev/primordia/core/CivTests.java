@@ -43,6 +43,7 @@ import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.civ.war.DawnRaidRules;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
@@ -2680,6 +2681,11 @@ public final class CivTests {
         check("a wave of nobody is over", AssaultRules.meter(1, 0, 0, 0) == 0.5);
         check("the last blow of each wave lands on its beat", SiegeRules.beat(AssaultRules.meter(1, 0, 3, 4), AssaultRules.meter(1, 0, 4, 4)) == SiegeRules.Beat.RALLY
                 && SiegeRules.secondBell(AssaultRules.meter(2, 0, 3, 4), AssaultRules.meter(2, 0, 4, 4)) && SiegeRules.beat(AssaultRules.meter(3, 0, 3, 4), 1) == SiegeRules.Beat.CAPTAIN);
+        // A raid at dawn: strength decides, and an easy one brings twice the loot.
+        check("a raid is won by a garrison as strong as theirs", DawnRaidRules.odds(5, 5) == DawnRaidRules.Odds.WINS && DawnRaidRules.odds(4.9, 5) == DawnRaidRules.Odds.BEATEN
+                && DawnRaidRules.odds(10, 5) == DawnRaidRules.Odds.EASILY && DawnRaidRules.odds(1, 0) == DawnRaidRules.Odds.EASILY && DawnRaidRules.odds(0, 0) == DawnRaidRules.Odds.BEATEN);
+        check("half of the guards fall in a raid they lose, and at most a quarter in one they beat off", DawnRaidRules.falls(5, 5, 9) == 5 && DawnRaidRules.falls(4, 8, 16) == 2 && DawnRaidRules.falls(0, 5, 9) == 0 && DawnRaidRules.falls(3, 1, 0) == 0);
+
         // A city that was taken: its garrison is the holder's, for what they may cost.
         check("a held city may cost 200 a level until its town says otherwise", HeldRules.limit(3, -1) == 600 && HeldRules.limit(3, 50) == 50 && HeldRules.limit(0, -1) == 200);
         check("the limit goes in steps of 50", HeldRules.stepped(200, true) == 250 && HeldRules.stepped(200, false) == 150 && HeldRules.stepped(210, false) == 200 && HeldRules.stepped(210, true) == 250

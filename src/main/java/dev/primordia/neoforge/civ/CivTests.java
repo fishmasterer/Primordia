@@ -107,6 +107,7 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
+                case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
                 case "party" -> party(p);
@@ -704,6 +705,19 @@ public final class CivTests {
             return "Your War Banner stands before " + c.name() + ". Use it to run the camp";
         }
         throw new Refused(c.name() + " has water before all its gates");
+    }
+
+    private static String dawnRaid(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.level() < 2).toList().forEach(b -> data.putBuilding(t.id(), b.finished(2)));
+        byDay(server);
+        RivalCity c = city(server, t, false, CitySize.VILLAGE);
+        meet(server, t, c);
+        toHall(p, t);
+        for (int i = 0; i < 3; i++) dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(server, t);
+        return ready(p, t) + ". Raid " + c.name() + " from your Atlas";
     }
 
     private static String cityTaken(ServerPlayer p) {

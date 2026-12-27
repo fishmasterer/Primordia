@@ -48,7 +48,8 @@ city join its garrison again. What a choice after a win does to Order belongs in
 Rules: `core/civ/war/HeldRules`; world side: `neoforge/civ/war/HeldCities`. Open the Party screen in the city to see it.
 
 - **It is yours.** Leaders and stewards move troops between it and their party. It is the garrison that defends the city.
-- **Wages** come from the town's fund at the town's own dawn, as for the troops at home. Without pay for 2 days they leave. The city's own stores feed them.
+- **Wages** come from the town's fund at the town's own dawn, as for the troops at home. Without pay for 2 days they leave. A town that
+  held a city before garrisons were paid, or that a city has just joined of its own will, is told a day ahead what it will cost. The city's own stores feed them.
 - **Wage limit.** 200 a day for each level of the city, before the money scale, in steps of 50 up to 5000. Once the city has a governor, which is
   after its unrest, it hires one troop a dawn from each voice while the wages stay within the limit. The limit only stops hiring: nobody is sent away for it.
 - **Rebellion.** A city whose loyalty is too low doesn't rebel while one troop for every 6 citizens can fight there.

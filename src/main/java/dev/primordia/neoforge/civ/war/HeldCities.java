@@ -42,7 +42,7 @@ public final class HeldCities {
     private HeldCities() {}
 
     /** Kept with the town's standing there: the wage limit, one higher so that 0 is none; and the day it was taken and the day it is still to be decided what becomes of it, likewise. */
-    private static final String ROUTE = "held", WAGES = "wages", TAKEN = "taken", SPOILS = "spoils";
+    private static final String ROUTE = "held", WAGES = "wages", TAKEN = "taken", SPOILS = "spoils", LED = "led", TOLD = "told";
     /** How far outside a city its troops can still be spoken to. */
     private static final int NEAR = 16;
 
@@ -116,6 +116,11 @@ public final class HeldCities {
         for (UUID id : data.citiesOf(t.id())) {
             RivalCity c = data.get(id).orElse(null);
             if (c == null || RivalCities.holder(server, id).filter(t.id()::equals).isEmpty() || c.roster().garrison().isEmpty()) continue;
+            if (RivalCities.progress(server, id, t.id(), ROUTE, TOLD) == 0) { // held since before garrisons were paid, or it joined of its own will: a day's notice
+                RivalCities.putProgress(server, id, t.id(), ROUTE, TOLD, 1);
+                Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.held_costs", c.name(), t.name(), Money.text(wages(c.roster().garrison())));
+                continue;
+            }
             int[] went = {0, 0}; // without pay, and gone for it
             List<Squad> now = c.roster().garrison().stream().map(s -> pay.apply(s, went)).filter(s -> s.size() > 0).toList();
             if (!now.equals(c.roster().garrison())) data.put(c.withGarrison(now));
@@ -132,12 +137,20 @@ public final class HeldCities {
     // ---- a city that was just taken ----------------------------------------------------------------------------------
 
     /** A town has taken a city: until the next dawn its beaten troops can be made captives, and the town says what becomes of the city. */
-    static void taken(MinecraftServer server, RivalCity c, Town t) {
+    static void taken(MinecraftServer server, RivalCity c, Town t, @javax.annotation.Nullable UUID led) {
         int today = (int) WorldClock.day(server);
         RivalCities.putProgress(server, c.id(), t.id(), ROUTE, TAKEN, today + 1);
         RivalCities.putProgress(server, c.id(), t.id(), ROUTE, SPOILS, today + 1);
+        RivalCities.putProgress(server, c.id(), t.id(), ROUTE, LED, led == null ? 0 : led.hashCode());
+        RivalCities.putProgress(server, c.id(), t.id(), ROUTE, TOLD, 1);
         limit(server, c, t.id(), Math.max(HeldRules.limit(c.level(), -1), HeldRules.covering(wages(c.roster().garrison()))));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (here(p, t).filter(x -> x.id().equals(c.id())).isPresent()) ask(p, t);
+    }
+
+    /** Whether it is this player's to say what becomes of a city: they led the siege, or nobody knows who did, and nothing is said yet. */
+    private static boolean says(ServerPlayer p, UUID city, Town t) {
+        int led = RivalCities.progress(p.server, city, t.id(), ROUTE, LED);
+        return RivalCities.progress(p.server, city, t.id(), ROUTE, SPOILS) == WorldClock.day(p.server) + 1 && (led == 0 || led == p.getUUID().hashCode());
     }
 
     static boolean beaten(MinecraftServer server, UUID city, UUID town) {
@@ -147,7 +160,7 @@ public final class HeldCities {
     /** Asks a player what becomes of the city they stand in, if that is still open and theirs to say. Returns whether it did. */
     static boolean ask(ServerPlayer p, Town t) {
         RivalCity c = here(p, t).orElse(null);
-        if (c == null || RivalCities.progress(p.server, c.id(), t.id(), ROUTE, SPOILS) != WorldClock.day(p.server) + 1 || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return false;
+        if (c == null || !says(p, c.id(), t) || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return false;
         Net.send(p, new CityTakenPayload(c.id(), c.name(), c.level(), Markets.purse(p.server, c), java.util.Arrays.stream(Resource.values()).map(r -> hidden(c) ? 0 : (int) Math.min(Integer.MAX_VALUE, c.amount(r))).toList()));
         return true;
     }
@@ -157,7 +170,7 @@ public final class HeldCities {
         MinecraftServer server = p.server;
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
         RivalCity c = t == null ? null : here(p, t).filter(x -> x.id().equals(city)).orElse(null);
-        if (c == null || RivalCities.progress(server, city, t.id(), ROUTE, SPOILS) != WorldClock.day(server) + 1 || !Roles.check(p, t, TownRoles.Act.WAR_BANNER)) return;
+        if (c == null || !says(p, city, t) || !Roles.check(p, t, TownRoles.Act.WAR_BANNER)) return;
         RivalCities.putProgress(server, city, t.id(), ROUTE, SPOILS, 0);
         spoil(server, c, t, how);
         PartyOrders.open(p);
@@ -168,28 +181,40 @@ public final class HeldCities {
         return c.trait() == RivalTrait.HERMIT;
     }
 
-    private static void spoil(MinecraftServer server, RivalCity c, Town t, HeldRules.Spoils how) {
-        StringBuilder loot = new StringBuilder();
+    /** Takes a share of a city's stockpile and of its market keeper's purse to a town. Returns what that was, in words. */
+    static String loot(MinecraftServer server, RivalCity c, Town t, double stock, double purse) {
+        List<String> out = new java.util.ArrayList<>();
         for (Resource r : Resource.values()) {
-            long take = hidden(c) ? 0 : RivalCities.takeStock(server, c.id(), r, how.of(c.amount(r)));
+            long take = hidden(c) ? 0 : RivalCities.takeStock(server, c.id(), r, (long) Math.floor(c.amount(r) * stock));
             if (take <= 0) continue;
             TownStores.add(server, t.id(), r, take, MoneyRules.LOOT);
-            loot.append(loot.isEmpty() ? "" : ", ").append(Sieges.amount(r, take));
+            out.add(Sieges.amount(r, take));
         }
-        int purse = how.purse ? Markets.purse(server, c) : 0;
-        if (purse > 0) {
-            Markets.pay(server, c, -purse);
-            Money.earnFund(server, t.id(), purse, MoneyRules.LOOT);
-            loot.append(loot.isEmpty() ? "" : ", ").append(Money.text(purse).getString());
+        int money = (int) Math.floor(Markets.purse(server, c) * purse);
+        if (money > 0) {
+            Markets.pay(server, c, -money);
+            Money.earnFund(server, t.id(), money, MoneyRules.LOOT);
+            out.add(Money.text(money).getString());
         }
+        return String.join(", ", out);
+    }
+
+    private static void spoil(MinecraftServer server, RivalCity c, Town t, HeldRules.Spoils how) {
+        String loot = loot(server, c, t, how.share, how.purse ? 1 : 0);
         RivalCityData data = RivalCityData.get(server);
         if (how.loyalty != 0) data.existing(c.id(), t.id()).ifPresent(s -> RivalCities.setLoyalty(server, c.id(), t.id(), s.loyalty() + how.loyalty, how == HeldRules.Spoils.PILLAGE ? "you pillaged it" : "you devastated it"));
         if (how.relation != 0) RivalCities.addRelation(server, c.id(), t.id(), how.relation, how == HeldRules.Spoils.PILLAGE ? "you pillaged us" : "you devastated us");
         if (how.levels > 0) data.get(c.id()).ifPresent(x -> data.put(x.grown(Math.max(1, x.level() - how.levels), x.citizens(), x.buildings(), x.stock())));
-        Sieges.tell(server, t, Notify.text("civ.taken." + how.key(), t.name(), c.name(), loot.isEmpty() ? "0" : loot.toString()).withStyle(ChatFormatting.GOLD));
+        Sieges.tell(server, t, Notify.text("civ.taken." + how.key(), t.name(), c.name(), loot.isEmpty() ? "0" : loot).withStyle(ChatFormatting.GOLD));
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------------
+
+    /** As if this player had led the siege that took the city, and as if the town held it since before garrisons were paid. */
+    public static void forTestsLed(MinecraftServer server, UUID city, UUID town, UUID by) {
+        RivalCities.putProgress(server, city, town, ROUTE, LED, by.hashCode());
+        RivalCities.putProgress(server, city, town, ROUTE, TOLD, 0);
+    }
 
     public static int forTestsLimit(MinecraftServer server, UUID city, UUID town) {
         return limit(server, RivalCityData.get(server).get(city).orElseThrow(), town);
