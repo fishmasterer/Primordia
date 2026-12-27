@@ -58,7 +58,7 @@ final class DressPainter {
     /** Where the eyes are, or null. */
     private Vec3 eyes;
     private final int[] cloth, straw = Ramp.of(0xC9A24E), leather = Ramp.of(0x7A4F2C), fur = Ramp.of(0x5A4030), wool = Ramp.of(0xE6DAC0), herb = Ramp.of(0x6E8F3C);
-    private static final int[] GOLD = Ramp.of(0xAB7F35);
+    private static final int[] IRON = Ramp.of(0x9AA6AE), GOLD = Ramp.of(0xE3AC2C);
 
     private DressPainter(Dress dress) {
         this.dress = dress;
@@ -400,9 +400,27 @@ final class DressPainter {
                     return Ramp.tone(cloth, t + (mod(a.w, 7) < 1 ? 0.7 : 0));
                 }
             }
+            case LORD, RULER -> { // plate over the chest, mail at the neck, and a long cloak with a border and a sign on each side
+                int[] metal = dress.job() == Dress.Job.RULER ? GOLD : IRON;
+                double hem = 0.8;
+                if ((chest || hips) && over(a, hem, 0, a.longs) && !(chest && a.side == 'F')) {
+                    double up = a.tall * hem - a.v;
+                    if (up < 1.6) return Ramp.tone(GOLD, t - 0.3);
+                    if (dress.job() == Dress.Job.RULER && up > 2.8 && up < 4) return Ramp.tone(GOLD, t - 0.3);
+                    double w = a.w - a.longs / 2, v = a.v - a.tall * 0.36, r = Math.abs(w) + Math.abs(v);
+                    if (hips && a.side == 'S' && (r < 1.6 || r > 2.6 && r < 4.2)) return Ramp.tone(GOLD, t - 0.3);
+                    return Ramp.tone(cloth, t + (mod(a.w, 5) < 1 ? 0.8 : 0));
+                }
+                if (chest) return Ramp.tone(metal, t + (Math.abs(a.u) < 0.7 ? -0.9 : mod(a.v, 4) < 1 ? 0.9 : 0));
+                if (neck) return Ramp.tone(metal, t + 0.6 + (mod(a.w + (mod(Math.floor(a.round() / 1.5), 2) < 1 ? 0 : 1), 2) < 1 ? 0.9 : -0.3));
+            }
             default -> { }
         }
-        if (dress.noble()) return -1;
+        if (dress.noble()) { // greaves
+            if (a.on != Region.LEG || a.tall <= 4 || a.down() < 0.25 || a.down() > 0.85) return -1;
+            boolean rim = a.down() < 0.36 || a.down() > 0.74;
+            return Ramp.tone(rim || dress.job() == Dress.Job.RULER ? GOLD : IRON, 1.6 + (rim ? 0 : a.side == 'F' ? -0.6 : 0.5));
+        }
         // Wraps round the shins of all who work.
         if (a.on == Region.LEG && dress.job() != Dress.Job.PLAIN && a.tall > 4 && a.down() > 0.3 && a.down() < 0.8 && mod(a.v + a.w * 0.4, 3) < 1.9) return Ramp.tone(dress.job() == Dress.Job.HEALER ? wool : leather, 1.8 + (mod(a.v + a.w * 0.4, 3) < 0.9 ? 0.8 : 0));
         return -1;

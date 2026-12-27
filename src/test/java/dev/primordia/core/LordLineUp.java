@@ -27,7 +27,7 @@ import java.util.List;
  */
 public final class LordLineUp {
     private static final PartLookup PARTS = TroopParts.with(RealParts.PARTS);
-    static final double LORD = 1.2, RULER = 1.4;
+    static final double LORD = 1.25, RULER = 1.5;
 
     private record Group(List<OrientedBox> boxes, Img skin) {}
 
@@ -73,7 +73,7 @@ public final class LordLineUp {
         double size;
         if (noble) {
             Genome own = TroopLook.lord(g, RealParts.PARTS);
-            KinWear.Look of = KinWear.dressed(own, Dress.of(ruler ? Dress.Job.RULER : Dress.Job.LORD, Integer.parseInt(s[6]), false, colour, own.paint().base()));
+            KinWear.Look of = KinWear.dressed(own, Dress.of(ruler ? Dress.Job.RULER : Dress.Job.LORD, 0, false, colour, own.paint().base()));
             on = of.genome();
             body = of.body();
             size = ruler ? RULER : LORD;
@@ -91,7 +91,7 @@ public final class LordLineUp {
         if (noble) { // nobody small is overlooked
             double tall = 0;
             for (OrientedBox b : boxes) for (int k = 0; k < 8; k++) tall = Math.max(tall, b.corner(k).y());
-            size = Math.max(size, (ruler ? 2.2 : 1.9) / tall);
+            size = Math.max(size, (ruler ? 3 : 2.2) / tall);
         }
         List<Group> out = new ArrayList<>(List.of(new Group(turned(boxes, size, yaw), skin)));
         if (!s[2].equals("-")) out.add(new Group(turned(held(s[2], BodyMesher.holdPoint(on, PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), KinWear.toolSize(on.maxRadius()) * 1.25), size, yaw),
