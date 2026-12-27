@@ -91,7 +91,7 @@ class Saves(unittest.TestCase):
                 (corpus / f).parent.mkdir(parents=True, exist_ok=True)
                 (corpus / f).write_text('{\n    f: 1\n}\n' if f == '0.39.1/world/a.snbt' else f)
             one = self.group(d, '1', {'world/a': (10, 'small'), 'world/big': (30000, 'huge'), 'world/two': (4, '{\n    kept: 1\n}\n'), 'player/p': (5, '{\n    "m:p": 1\n}\n'), 'creatures/wild': (9, 'w')})
-            two = self.group(d, '2', {'world/a': (20, 'full'), 'world/big': (9, 'fits'), 'world/two': (3, '{\n    gone: 1\n}\n'), 'player/q': (5, '{\n    "m:q": {\n        x: 2\n    }\n}\n')})
+            two = self.group(d, '2', {'world/a': (20, 'full'), 'world/big': (9, 'fits'), 'world/two~1': (3, '{\n    gone: 1\n}\n'), 'player/q': (5, '{\n    "m:q": {\n        x: 2\n    }\n}\n')})
             self.assertEqual(('0.40.0', ['world/a.snbt: f', 'world/gone.snbt']), merge_saves.merge(corpus, [one, two]))
             got = {f.relative_to(corpus / '0.40.0').as_posix(): f.read_text() for f in (corpus / '0.40.0').rglob('*.snbt')}
             self.assertEqual({'world/a.snbt': 'full', 'world/big.snbt': 'fits', 'world/two.snbt': '{\n    kept: 1\n}\n', 'creatures/wild.snbt': 'w', 'chunks/c.snbt': '0.39.1/chunks/c.snbt',

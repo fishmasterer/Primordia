@@ -5,8 +5,8 @@
 
 Each group's folder holds <version>/ as SaveCorpusWriter's parts() leaves it. Of each file the fullest copy is kept, by the
 writer's own rule: the biggest that isn't over MAX_BYTES. A group has fewer tests than a whole run, so its fullest copy can lack
-fields that another group's has: copies that add fields go in <version>-more, then <version>-more-2 and so on, which the save
-tests read like any other folder. The chunk files, which no test writes, come from the release before.
+fields that another copy has: those that add fields (a group keeps them as <file>~<n>) go in <version>-more, then <version>-more-2
+and so on, which the save tests read like any other folder. The chunk files, which no test writes, come from the release before.
 Prints the version. Files and fields the release before had and this one lacks are warnings: SaveGameTests decides if they matter.
 """
 import re
@@ -33,7 +33,7 @@ def copies(groups):
         for line in (group / 'sizes.txt').read_text(encoding='utf8').splitlines():
             name, size = line.rsplit(' ', 1)
             size = int(size)
-            found.setdefault(name, []).append(((1, size) if size <= MAX_BYTES else (0, -size), group / (name + '.snbt')))
+            found.setdefault(name.split('~')[0], []).append(((1, size) if size <= MAX_BYTES else (0, -size), group / (name + '.snbt')))
     out = {}
     for name, all_copies in found.items():
         left = [(f, fields(f.read_text(encoding='utf8'))) for _, f in sorted(all_copies, key=lambda c: c[0], reverse=True)]

@@ -33,7 +33,8 @@ import java.util.Map;
  *
  * <p>{@code -PwriteSaveCorpus=<folder>} writes there instead, for one group of tests out of several ({@link TestGroups}):
  * each player attachment in a file of its own ({@code player/<name>.snbt}), and {@code sizes.txt} with how full each file
- * is, from which {@code .github/ci/merge_saves.py} takes the fullest copy any group had. CI does this for each release.
+ * is. {@code .github/ci/merge_saves.py} takes the fullest copy any group had, and others that show fields it lacks: so a group
+ * also keeps each copy that showed a field for the first time ({@code <file>~<n>.snbt}). CI does this for each release.
  *
  * <p>Nothing here runs unless {@value #PROPERTY} is set.
  */
@@ -130,8 +131,43 @@ public final class SaveCorpusWriter {
         T had = into.get(name);
         int size = tag.sizeInBytes();
         boolean fits = size <= MAX_BYTES;
+        if (fits && System.getProperty(PARTS) != null) keepNewFields(folder(into) + name, tag, size);
         if (had == null || (fits && (size > had.sizeInBytes() || had.sizeInBytes() > MAX_BYTES))) into.put(name, tag);
     }
+
+    /** Copies that showed a field no earlier copy of the file had, by the file's place in the group's folder. */
+    private static final Map<String, java.util.List<Tag>> SHOWED = new java.util.TreeMap<>();
+    private static final Map<String, java.util.Set<String>> FIELDS = new HashMap<>();
+    private static final Map<String, Integer> LAST_SIZE = new HashMap<>();
+    /** Enough for any file; a file with names for keys would go on for ever. */
+    private static final int MAX_COPIES = 40;
+
+    private static String folder(Map<String, ?> of) {
+        return of == WORLD ? "world/" : of == PLAYER ? "player/" : "creatures/";
+    }
+
+    private static void keepNewFields(String file, Tag tag, int size) {
+        Integer last = LAST_SIZE.put(file, size);
+        if (last != null && last == size) return; // most ticks change nothing
+        java.util.List<Tag> kept = SHOWED.computeIfAbsent(file, k -> new java.util.ArrayList<>());
+        if (kept.size() < MAX_COPIES && addFields(tag, FIELDS.computeIfAbsent(file, k -> new java.util.HashSet<>()))) kept.add(tag.copy());
+    }
+
+    /** Adds the names of the tag's fields; true if any was new. Keys that aren't plain words are ids, not fields. */
+    private static boolean addFields(Tag tag, java.util.Set<String> into) {
+        boolean added = false;
+        if (tag instanceof CompoundTag c) {
+            for (String k : c.getAllKeys()) {
+                if (FIELD.matcher(k).matches()) added |= into.add(k);
+                added |= addFields(c.get(k), into);
+            }
+        } else if (tag instanceof net.minecraft.nbt.ListTag l) {
+            for (Tag t : l) added |= addFields(t, into);
+        }
+        return added;
+    }
+
+    private static final java.util.regex.Pattern FIELD = java.util.regex.Pattern.compile("[A-Za-z_]\\w*");
 
     private static final int MAX_BYTES = 24 * 1024;
     private static final int OVERSIZED_WAIT = 1200;
@@ -165,14 +201,27 @@ public final class SaveCorpusWriter {
         java.util.List<String> sizes = new java.util.ArrayList<>();
         WORLD.forEach((name, tag) -> sizes.add("world/" + name + " " + tag.sizeInBytes()));
         CREATURES.forEach((name, tag) -> sizes.add("creatures/" + name + " " + tag.sizeInBytes()));
-        Files.createDirectories(dir.resolve("player"));
+        for (String folder : new String[]{"player", "creatures"}) Files.createDirectories(dir.resolve(folder));
         for (var p : PLAYER.entrySet()) {
-            CompoundTag one = new CompoundTag();
-            one.put(SaveFiles.attachmentId(p.getKey()), p.getValue());
-            write(dir.resolve("player").resolve(p.getKey() + ".snbt"), one);
+            write(dir.resolve("player").resolve(p.getKey() + ".snbt"), attachment(p.getKey(), p.getValue()));
             sizes.add("player/" + p.getKey() + " " + p.getValue().sizeInBytes());
         }
+        for (var s : SHOWED.entrySet()) {
+            int n = 0;
+            for (Tag tag : s.getValue()) {
+                String name = s.getKey() + "~" + ++n;
+                String player = s.getKey().startsWith("player/") ? s.getKey().substring("player/".length()) : null;
+                write(dir.resolve(name + ".snbt"), player != null ? attachment(player, tag) : (CompoundTag) tag);
+                sizes.add(name + " " + tag.sizeInBytes());
+            }
+        }
         Files.write(dir.resolve("sizes.txt"), sizes);
+    }
+
+    private static CompoundTag attachment(String name, Tag value) {
+        CompoundTag one = new CompoundTag();
+        one.put(SaveFiles.attachmentId(name), value);
+        return one;
     }
 
     private static void write(Path file, CompoundTag tag) throws IOException, com.mojang.brigadier.exceptions.CommandSyntaxException {
