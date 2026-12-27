@@ -314,6 +314,21 @@ A town lets you learn and make tier III weapons.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
+### Weapons a city orders
+
+A city asks for a certain weapon every 3 days, and pays six times what its market does.
+
+**Set it up:** You in a friendly city, with three won weapons. One of them fits an order.
+
+- [ ] Use the market keeper with an empty hand. Press Open the market, then click Orders.
+  - **Should happen:** Up to three weapons, with what each pays. The price is green where you have one that fits.
+- [ ] Click each order.
+  - **Should happen:** It says how long it stays open, and whether you have one, can make one, or haven't learned to.
+- [ ] Press the arrow of the green one, then Trade.
+  - **Should happen:** You were paid what it said, and the order is gone. The keeper still has as much to spend.
+- [ ] Press Next dawn three times, then open the market again.
+  - **Should happen:** There is a new order.
+
 ### Workshops in other cities
 
 Buy a workshop from a market keeper. It uses and makes goods there each day and pays you a share.
@@ -976,7 +991,7 @@ Rival cities show up to 80 people living their day.
 
 A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.
 
-**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, two won weapons and money to spend.
+**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.
 
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
   - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.

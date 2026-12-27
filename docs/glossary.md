@@ -465,6 +465,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
 | Crate | 16 of one item, what a city's market keeper takes or sells at a time. A city is "short of" a good or "has plenty"; it "pays" for a crate | lot (at a keeper), bundle, shipment |
 | Market | A rival city's shop, opened from its market keeper. Goods are "on sale" or "yours"; the keeper "has money to spend" | store, trade screen, stock (to a player) |
+| Order (of a weapon) | A weapon a city asks for at its market, by its blade. A weapon "fits" an order and "fills" it. Not the order wheel's orders to a crew | request, commission, bounty |
 | Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 | Home find, Find | A place on the home world with something for each player once: a bone field, an empty nest, a crashed ship, a giant's bone heap, an old camp (docs/home-finds.md) | landmark, point of interest, dungeon |
 | Bone field | A home find: a herd guards old bones; dig four ribs, then the skull holds a fossil part | fossil site, excavation |
