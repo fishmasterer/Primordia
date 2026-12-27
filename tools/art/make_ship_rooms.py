@@ -297,3 +297,5 @@ if __name__ == "__main__":
     models()
     import make_ship_insides
     make_ship_insides.make(sys.modules[__name__])
+    import make_ship_trim
+    make_ship_trim.make(sys.modules[__name__])

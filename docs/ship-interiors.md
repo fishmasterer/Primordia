@@ -15,7 +15,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 ## Where it is
 
 - One world, `primordia:aboard`, holds the insides of all ships. `Interiors` opens it in code as the server starts, as the
-  Deep is, so old worlds have it too. It is empty, always lit, and nothing spawns there.
+  Deep is, so old worlds have it too. It is empty, its lamps are always on, and nothing spawns there.
 - A ship gets a plot when someone first goes in: a number on its record (`ShipRecord.plot`), kept in the hangar and from
   one body to the next, and never used again. Plots lie 1024 blocks apart (`Rooms`, pure), so nobody keeps another ship's inside loaded.
 - `primordia_voyage` keeps the last number given out and, for each plot, the ship's owner and where the ship was last seen.
@@ -61,7 +61,7 @@ all it holds and lies by the door.
 ### Every maker its own rooms
 
 A module's file may say whose rooms it has (`"inside"`, `Inside`); one that doesn't is fitted out as the ship's cockpit is. So
-a ship of one maker is of one piece, and in a mixed one each side of a wall belongs to its own room. A ship of plain parts looks as before.
+a ship of one maker is of one piece, and in a mixed one each side of a wall belongs to its own room. A ship of plain parts is dressed by what each room is for (below).
 
 | Inside | Cockpits | What it is like |
 | --- | --- | --- |
@@ -74,6 +74,23 @@ a ship of one maker is of one piece, and in a mixed one each side of a wall belo
 Screens, lockers, shelves, pictures and pipes on the walls, pipes and lamps under the ceiling and the rims of doorways only stand out by a few
 pixels and nobody bumps into them: they take no room from what players place, so old ships get them with nothing moved.
 `Rooms.looks` picks them by what the room is for, and `tools/art/make_ship_insides.py` draws them all.
+
+### What each room is dressed in
+
+Each floor tells what its room is for (`Zone`, a state of the deck blocks), and the client works out the rest from the blocks round a
+wall as it draws it (`RoomTrim`, pure; `RoomDress` on the client). So nothing of it is saved, and a ship from before has it from the next
+time someone goes in.
+
+- **Plain walls** have a panel by the room: tan pads over wood in the Quarters, teal in the Bunk room, cream over brown doors in the
+  Galley, charcoal and hazard stripes round the engines, blue-grey in the stores, dark panels with switches on the bridge, white and
+  sea green in the Sick bay and the Lab. Along the top runs a trough of pipes, and dark posts stand where a wall ends.
+- **Every ship**, a maker's too, has a thin lit strip along its walls in the room's colour, and a beam over each doorway that says what is
+  through it, with a strip in the light of that room. A floor plan reads by its colours: red is the engines.
+- **At eye height the panels are flat**, so a picture, a frame or a torch that a player hung on a wall is still seen.
+- **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
+  they did. Below that a room is a quarter darker at most when it is night outside.
+- `tools/art/make_ship_trim.py` draws the parts. A big class C ship has about 7,000 faces more than bare walls, drawn up once with the walls.
+  Look at the rooms with `-Pshots=dress`.
 
 | Starfield | Ours | Differences |
 | --- | --- | --- |
