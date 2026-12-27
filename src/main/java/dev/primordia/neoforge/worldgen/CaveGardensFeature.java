@@ -17,8 +17,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -71,7 +73,7 @@ public class CaveGardensFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The garden of one chunk, if it has one. */
-    static boolean lay(WorldGenLevel level, RandomSource r, BlockPos origin) {
+    public static boolean lay(WorldGenLevel level, RandomSource r, BlockPos origin) {
         int x0 = origin.getX() & ~15, z0 = origin.getZ() & ~15;
         var look = new Home(level, r, origin, Kind.MAT);
         boolean here = r.nextInt(CaveGardens.CHUNKS) == 0;
@@ -118,23 +120,29 @@ public class CaveGardensFeature extends Feature<NoneFeatureConfiguration> {
 
         /** What grows in caves by itself. */
         private static boolean wild(BlockState s) {
-            return s.is(BlockTags.CAVE_VINES) || s.is(net.minecraft.world.level.block.Blocks.SPORE_BLOSSOM) || s.is(net.minecraft.world.level.block.Blocks.BIG_DRIPLEAF) || s.is(net.minecraft.world.level.block.Blocks.BIG_DRIPLEAF_STEM)
-                    || s.is(net.minecraft.world.level.block.Blocks.SMALL_DRIPLEAF) || s.is(net.minecraft.world.level.block.Blocks.AZALEA) || s.is(net.minecraft.world.level.block.Blocks.FLOWERING_AZALEA);
+            return s.is(BlockTags.CAVE_VINES) || s.is(Blocks.SPORE_BLOSSOM) || s.is(Blocks.BIG_DRIPLEAF) || s.is(Blocks.BIG_DRIPLEAF_STEM)
+                    || s.is(Blocks.SMALL_DRIPLEAF) || s.is(Blocks.AZALEA) || s.is(Blocks.FLOWERING_AZALEA);
+        }
+
+        /** A chunk that is done keeps no heights of its making. */
+        @Override
+        int top(int x, int z) {
+            return level instanceof ServerLevel ? level.getHeight(Heightmap.Types.OCEAN_FLOOR, x0 + x, z0 + z) - 1 : super.top(x, z);
         }
 
         @Override
         boolean rock(int x, int y, int z) {
             if (y > top(x, z) - UNDER || y < low) return false;
             BlockState s = at(x, y, z);
-            return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.DIRT) || s.is(net.minecraft.world.level.block.Blocks.GRAVEL) || s.is(net.minecraft.world.level.block.Blocks.CLAY)
-                    || s.is(net.minecraft.world.level.block.Blocks.DRIPSTONE_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.CALCITE);
+            return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.DIRT) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY)
+                    || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.CALCITE);
         }
 
         @Override
         void grow(int x, int y, int z) {
             if (kind.grubs > 0 && r.nextDouble() < kind.grubs / dev.primordia.core.galaxy.CaveLife.GROWN && at(x, y, z).isAir()) set(x, y, z, CaveMeals.GRUB_NEST.get().defaultBlockState());
             else if (kind != Kind.GROVE || r.nextInt(5) != 0 || !at(x, y, z).isAir()) super.grow(x, y, z);
-            else set(x, y, z, net.minecraft.world.level.block.Blocks.GLOW_LICHEN.defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(net.minecraft.core.Direction.DOWN), true));
+            else set(x, y, z, Blocks.GLOW_LICHEN.defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(net.minecraft.core.Direction.DOWN), true));
         }
     }
 }
