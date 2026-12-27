@@ -136,6 +136,11 @@ public final class MarketDesk {
         for (int i = 0; i < slots.size(); i++) if (!ItemStack.matches(slots.get(i).get(), after.get(i))) slots.get(i).set(after.get(i));
         Markets.pay(p.server, c, (int) (costs - gets));
         dev.primordia.neoforge.civ.hero.Heroes.traded(p, gets + costs);
+        int more = dev.primordia.neoforge.civ.hero.Heroes.sold(p, c.id(), gets, costs);
+        if (more > 0) {
+            Money.earn(p, more, MoneyRules.MARKET);
+            Notify.news(p, Notify.Tone.HINT, "civ.heroes.sold", Money.text(more));
+        }
 
         int counted = 0, won = 0;
         for (var x : msg.crates().entrySet()) {

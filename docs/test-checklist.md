@@ -468,6 +468,23 @@ Troops at home and on the road are stacks on one screen, as in Bannerlord.
 - [ ] Press Next dawn.
   - **Should happen:** The party has eaten, and wages have left the town's fund.
 
+### Heroes
+
+Kin and companions with a name learn six skills and are never troops.
+
+**Set it up:** A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.
+
+- [ ] Press the Party key (O) and click the hero's navy card.
+  - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
+- [ ] Click Leading, which is gold, and choose one of the two talents.
+  - **Should happen:** The pop-up closes and Leading shows a gold mark. The other talent is gone for good.
+- [ ] At your Hall open People, pick one of your kin and press Hero, then Raise to hero.
+  - **Should happen:** Their page shows all six skills at 0. They still live in your town.
+- [ ] Press Knock out, then Heal.
+  - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
+- [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
+  - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
+
 ### Recruiting
 
 Cities, villages and tribes offer their own troops, as Bannerlord's notables do.

@@ -47,8 +47,13 @@ public final class SquadRules {
 
     /** What a squad is paid a day, before the money scale. The hurt are paid too. */
     public static double wage(Squad s) {
+        return s.size() * wage(s.rank());
+    }
+
+    /** What one soldier of a rank is paid a day, before the money scale. */
+    public static double wage(Rank r) {
         SquadTuning n = SquadTuning.now();
-        return s.size() * s.rank().wage() * n.wage() * n.hire();
+        return r.wage() * n.wage() * n.hire() * n.armyCost();
     }
 
     public static Squad paid(Squad s) {
@@ -121,7 +126,7 @@ public final class SquadRules {
 
     /** What one member's better parts cost to go up to {@code r}, before the money scale: half of what such a soldier's hire is more. */
     public static double cost(Rank r) {
-        return r == Rank.LEVY ? 0 : (r.hire() - Rank.at(r.tier() - 1).hire()) / 2 * SquadTuning.now().hire();
+        return r == Rank.LEVY ? 0 : (r.hire() - Rank.at(r.tier() - 1).hire()) / 2 * SquadTuning.now().hire() * SquadTuning.now().armyCost();
     }
 
     /** The Barracks level an upgrade to this rank takes. */

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.field;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.server.MinecraftServer;
@@ -21,6 +22,11 @@ public interface FieldLedger {
 
     /** What their morale adds to the nerve they begin with. */
     default double nerve(MinecraftServer server) {
+        return 0;
+    }
+
+    /** How many of a squad have learnt enough for the next rank. */
+    default int ready(MinecraftServer server, UUID squad) {
         return 0;
     }
 
@@ -47,6 +53,11 @@ public interface FieldLedger {
         @Override
         public double nerve(MinecraftServer server) {
             return RosterRules.nerve(RosterRules.morale(Armies.morale(server, party)));
+        }
+
+        @Override
+        public int ready(MinecraftServer server, UUID squad) {
+            return Armies.get(server, party.id()).stream().flatMap(p -> p.roster().stacks().stream()).filter(s -> s.id().equals(squad)).mapToInt(SquadRules::raises).sum();
         }
 
         @Override

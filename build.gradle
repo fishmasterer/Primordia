@@ -27,11 +27,14 @@ neoForge {
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
             if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'scenes', 'shape', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'market', 'seats', 'battle', 'party', 'ground', 'opening', 'sleep', 'elements', 'creatures', 'orders', 'wheel'] ? project.property('shots') : 'true')
 
-            if (project.findProperty('shots') == 'journal') systemProperty 'primordia.shots', 'journal'
         }
         server {
             server()
             programArgument '--nogui'
+        }
+        // Any name after -Pshots= goes through, listed above or not: a new kind of pictures needs only its constant in DevShots.
+        client {
+            if (project.findProperty('shots')) systemProperty 'primordia.shots', project.property('shots').toString()
         }
         // Headless server that runs the mod's in-game tests and exits: ./gradlew runGameTestServer
         gameTestServer {
@@ -138,6 +141,14 @@ tasks.register('groundTests', JavaExec) {
     mainClass = 'dev.primordia.core.GroundTests'
 }
 tasks.named('check') { dependsOn 'groundTests' }
+
+tasks.register('homeAirTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the air of the home world, and its birds and fish.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.HomeAirTests'
+}
+tasks.named('check') { dependsOn 'homeAirTests' }
 
 tasks.register('livingSkinTests', JavaExec) {
     group = 'verification'

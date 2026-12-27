@@ -391,6 +391,7 @@ public final class Garrisons {
         });
         Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry));
         dev.primordia.neoforge.civ.hero.Heroes.townDawn(server, t.id());
+        dev.primordia.neoforge.civ.hero.Heroes.payDawn(server, t);
         Armies.dawn(server, t, s -> pay(server, t, SquadRules.healed(s, day), unpaid, left));
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());

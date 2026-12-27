@@ -39,7 +39,11 @@ public enum Motes {
     /** Over the badly hurt. */ FLY,
     /** Over a sleeper. */ SLEEP,
     /** Bits of a body, in its colours. */ FUR, FEATHER, SCALE, PLATE,
-    /** DNA on its way to the player. */ DNA;
+    /** DNA on its way to the player. */ DNA,
+    /** Life in the air of a place. */ INSECT, FIREFLY, SEED,
+    /** What the wind carries: sand, snow, wisps of cloud. */ STREAK,
+    /** In water. */ BUBBLE, PLANKTON,
+    /** Under the ground. */ SPORE, GLOWDUST;
 
     /** What stands in for it where creatures are drawn plainly, or null: nothing. */
     @Nullable public final SimpleParticleType plain;
