@@ -851,7 +851,7 @@ public final class SiegeGameTests {
             SiegeCamp.forTestsWork(f.server, f.city, CampWork.RAM.ticks() / 2);
             camp(f, 1);
             helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 2 && SiegeCamp.forTestsFrame(f.city, 0) == 7 && SiegeCamp.forTestsFrame(f.city, 1) > 1, "The ladders are made and their rack stands; the ram has grown");
-            var ladders = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(10), e -> e.getItem().is(SiegeLadders.ITEM.get()));
+            var ladders = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(10, 32, 10), e -> e.getItem().is(SiegeLadders.ITEM.get())); // it may lie on the roof of a house an earlier test left
             helper.assertTrue(ladders.stream().mapToInt(e -> e.getItem().getCount()).sum() == 2, "Two ladders lie by it");
 
             // Struck by one of the city's engines, a quarter of the work is lost.
