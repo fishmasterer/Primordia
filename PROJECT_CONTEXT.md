@@ -222,7 +222,7 @@ recap card at each stage change.
   to have a file for every format in `neoforge/save/SaveFiles.java` and a hand-built file for every older version
   an upgrade step reads. **Each release adds its folder**, which CI writes: on a PR
   that changes `mod_version`, the test groups keep the fullest copy of each file they save, and the `saves` job puts them together on the
-  branch `saves/pr-<number>`. Don't wait for it to release: once the release is merged, open a PR from that branch (only the tests that
+  branch `saves/pr-<number>` (copies that show other fields than the fullest go in `<release>-more`; its log warns of any the last release had and this one lacks). Don't wait for it to release: once the release is merged, open a PR from that branch (only the tests that
   read the saves run on it). By hand it takes over 17 minutes: delete `run/world`, run `./gradlew runGameTestServer -PwriteSaveCorpus`. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
   No test writes `chunks/`: CI copies that folder from the last release (edit it if a chunk format changed).

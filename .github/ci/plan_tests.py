@@ -72,7 +72,7 @@ def plan(files, root=Path('.')):
                 only += names
                 continue
         return f'{file} changed', None
-    return 'nothing else can be affected', only
+    return 'nothing else can be affected', list(dict.fromkeys(only))
 
 
 def new_version(base):
