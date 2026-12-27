@@ -558,7 +558,7 @@ Rival sides go to war and make peace by themselves, and their lords fight it on 
 - [ ] Press Open the war map.
   - **Should happen:** The civilization's line begins with who it is at war with.
 - [ ] Close the map and press Why that?
-  - **Should happen:** The lord's list now has raiding the enemy's city in it, with what it is worth.
+  - **Should happen:** The lord's list now has raiding the enemy in it, with what it is worth.
 - [ ] Press Enemy lord.
   - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight chat says who beat whom.
 - [ ] Press Make peace.
@@ -1204,6 +1204,21 @@ The Hall's map of who holds what, where fights are due and what your town plans.
   - **Should happen:** It is gone from the map and the list.
 - [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
+
+### Lords raid tribes
+
+In a war a lord raids the tribes of the enemy's cities, and another comes to help if one is near.
+
+**Set it up:** The same land as in Civilizations at war: you stand outside the capital by day. The cities take a while to build the first time.
+
+- [ ] Press Raid a tribe.
+  - **Should happen:** A tribe settles 40 blocks ahead, and chat names the enemy lord who comes for it.
+- [ ] Use the lord's bearer as they come.
+  - **Should happen:** They say that they are going to raid that tribe.
+- [ ] Watch the camp once they stand in it.
+  - **Should happen:** Some of its people are gone, and the lord stays.
+- [ ] Wait for 6 minutes.
+  - **Should happen:** Chat says who raided the tribe. The camp smokes, and the lord leaves.
 
 ### Laying siege
 

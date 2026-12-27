@@ -7,6 +7,7 @@ import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.Img;
 import dev.primordia.core.look.LivingSkin;
+import dev.primordia.core.look.SeaFace;
 import dev.primordia.core.look.TroopBody;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ground.Grounding;
@@ -40,7 +41,7 @@ public final class CreatureLooks {
         public double lift() { return look == null ? 0 : look.lift(); }
     }
 
-    private record Key(Genome genome, TroopBody troop) {}
+    private record Key(Genome genome, TroopBody troop, boolean sea) {}
 
     private static final Map<Key, Entry> CACHE = new LinkedHashMap<>(16, 0.75f, true);
     private static int counter;
@@ -55,10 +56,19 @@ public final class CreatureLooks {
     }
 
     public static Entry get(Genome genome, CreatureRig rig, TroopBody troop) {
-        Key key = new Key(genome, troop);
+        return get(genome, rig, troop, SeaFace.of(genome, PARTS));
+    }
+
+    /** Whether a body has the face of a small swimmer. Ask it of the whole body: with its legs left out, any plain body would. */
+    public static boolean sea(Genome body) {
+        return SeaFace.of(body, PARTS);
+    }
+
+    public static Entry get(Genome genome, CreatureRig rig, TroopBody troop, boolean sea) {
+        Key key = new Key(genome, troop, sea);
         Entry e = CACHE.get(key);
         if (e != null) return e;
-        CreatureLook look = CreatureLook.build(genome, PARTS, rig, PartArtLoader.INSTANCE.lookup(), troop);
+        CreatureLook look = CreatureLook.build(genome, PARTS, rig, PartArtLoader.INSTANCE.lookup(), troop, sea);
         int id = counter++;
         LivingSkin skin = Grounding.on() ? LivingSkin.of(look, look.mesh(PARTS, rig, rig.pose(REST, CreatureRig.FLAT, look.lift()), REST, 0, FaceInput.NONE)) : null;
         Img img = skin == null ? look.atlas() : skin.atlas(), lit = look.glow();

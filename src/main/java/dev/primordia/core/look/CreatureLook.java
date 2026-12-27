@@ -374,7 +374,7 @@ public final class CreatureLook {
     private final boolean alien;
     private final boolean lidless;
 
-    private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow) {
+    private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow, boolean sea) {
         this.genome = genome;
         this.pieces = pieces;
         this.atlas = atlas;
@@ -384,7 +384,7 @@ public final class CreatureLook {
         this.headRaisePx = headRaisePx;
         this.anyGlow = anyGlow;
         String body = dev.primordia.core.part.HomeBodies.body(genome);
-        this.lidless = body != null && LIDLESS.contains(body);
+        this.lidless = sea || body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
     }
 
@@ -449,6 +449,12 @@ public final class CreatureLook {
 
     /** @param troop how much younger or older than the genome's own build it is drawn, for a troop ({@link TroopLook}) */
     public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup art, TroopBody troop) {
+        return build(g, parts, rig, art, troop, SeaFace.of(g, parts));
+    }
+
+    /** @param sea whether it wears the face of a small swimmer ({@link SeaFace}) */
+    public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup landArt, TroopBody troop, boolean sea) {
+        ArtLookup art = sea ? SeaFace.art(landArt) : landArt;
         double len = g.spineLength();
         // The body build: a deeper torso is taller and narrower for the same girth; the head scales on its own.
         BodyBuild form = g.build();
@@ -594,7 +600,7 @@ public final class CreatureLook {
         }
 
         int pupilRow = diet == Diet.HERBIVORE ? 1 : diet == Diet.CARNIVORE ? 2 : 0;
-        CreatureLook look = new CreatureLook(g, List.copyOf(pieces), atlas, glow, pupilRow, seed, headRaise, anyGlow);
+        CreatureLook look = new CreatureLook(g, List.copyOf(pieces), atlas, glow, pupilRow, seed, headRaise, anyGlow, sea);
         for (var e : used.entrySet()) {
             int[] pos = at.get("part:" + e.getKey());
             atlas.blit(e.getValue().colour(ramps, pattern, seed), pos[0], pos[1]);
@@ -1302,8 +1308,8 @@ public final class CreatureLook {
             if (TroopParts.is(p.partId())) TroopMotion.add(bp, art, "", fight, t);
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
-            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f, seated(p.partId()));
-            double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL)) * (TroopParts.is(p.partId()) ? TroopMotion.swell(p.partId(), fight) : 1);
+            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onBack(out, f, p.partId());
+            double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL)) * (TroopParts.is(p.partId()) ? TroopMotion.swell(p.partId(), fight) : 1) * inProportion(art, onHead);
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             int partFrom = out.size();
             pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
@@ -1586,6 +1592,37 @@ public final class CreatureLook {
         return fit != null ? fit : detail ? PartTiers.lookScale(partId, false) : 1;
     }
 
+    /** The most of its head, seen from the side, that a wild creature's horns, jowls or other head piece may be, and of its chest what stands on its back. */
+    private static final double HEAD_SHARE = 0.5, BACK_SHARE = 0.6;
+
+    /**
+     * How big an extra is on a wild creature beside its own size: its parts are drawn for a body of middle size, so they grow and
+     * shrink with the body and the head they are on, and are never so big that they hide them. A player sizes their own.
+     */
+    private double inProportion(PartArt art, boolean onHead) {
+        if (!dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) || TroopParts.is(art.partId())) return 1;
+        return proportions.computeIfAbsent(art.partId() + onHead, k -> {
+            double by = kit == null ? 1 : onHead ? kit.headSize() : kit.scale("chest", 1).x(), body = 0;
+            if (kit == null) {
+                Piece piece = piece(onHead ? Kind.HEAD : Kind.CHEST);
+                body = (double) piece.h() * piece.d();
+            } else for (GeoModel.Bone b : kit.art().geo().bones()) if (kit.has(b.name()) && kit.groupOf(b).equals(onHead ? "head" : "chest"))
+                for (GeoModel.Cube c : b.cubes()) body = Math.max(body, side(c, by));
+            double[] part = new double[3];
+            for (GeoModel.Bone b : art.geo().bones()) for (GeoModel.Cube c : b.cubes()) if (Math.min(c.size().x(), Math.min(c.size().y(), c.size().z())) > 0)
+                for (int i = 0; i < 3; i++) part[i] += i == 0 ? c.size().y() * c.size().z() : i == 1 ? c.size().x() * c.size().z() : c.size().x() * c.size().y();
+            double most = Math.max(part[0], Math.max(part[1], part[2]));
+            return most <= 0 || body <= 0 ? by : Math.min(by, Math.sqrt((onHead ? HEAD_SHARE : BACK_SHARE) * body / most));
+        });
+    }
+
+    private final Map<String, Double> proportions = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The side of a box as seen from the creature's side, in square pixels. */
+    private static double side(GeoModel.Cube c, double by) {
+        return c.size().y() * c.size().z() * by * by;
+    }
+
     /** How wide a piece of the drawn body is, in blocks, however it is posed. */
     private double across(String group) {
         if (kit == null) return piece(group.equals("chest") ? Kind.CHEST : Kind.HIPS).w() * PX;
@@ -1816,6 +1853,29 @@ public final class CreatureLook {
             if (lo <= hi) best = Math.max(best, hi);
         }
         return best == Double.NEGATIVE_INFINITY ? f : new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
+    }
+
+    /** Is this point inside the body's solid hide? */
+    private boolean inHide(List<OrientedBox> out, Vec3 p) {
+        for (int i = hideFrom; i < hideTo && i < out.size(); i++) {
+            OrientedBox b = out.get(i);
+            if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < THIN) continue;
+            Vec3 at = p.sub(b.center());
+            if (Math.abs(at.dot(b.ax())) < b.hx() && Math.abs(at.dot(b.ay())) < b.hy() && Math.abs(at.dot(b.az())) < b.hz()) return true;
+        }
+        return false;
+    }
+
+    /** The same for what stands on the back. On a wild creature it doesn't perch on a ridge or a hump narrower than it: it goes down to the back under it, if there is room. */
+    private Frame onBack(List<OrientedBox> out, Frame f, String partId) {
+        boolean wild = dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) && !TroopParts.is(partId);
+        Frame on = wild ? onHide(out, hideFrom, hideTo, f, 0.25 * across("chest")) : f;
+        Frame top = onHide(out, hideFrom, hideTo, f, seated(partId));
+        if (on == f || on.o().distanceTo(top.o()) < PX) return top;
+        int buried = 0; // a thin ridge over the seat is fine; a hump that would swallow the part isn't
+        for (int up = 1; up <= 6; up++) if (inHide(out, on.o().add(f.y().scale(up * PX)))) buried++;
+        if (buried > 3) return top;
+        return on;
     }
 
     /** The same for what rides the head. A line that misses the whole body, past the end of a short skull, comes down on the nearest of the head instead. */

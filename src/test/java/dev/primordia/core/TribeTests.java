@@ -751,6 +751,12 @@ public final class TribeTests {
         double[] far = chiefs.stream().mapToDouble(c -> Math.hypot(c[0] - fire[0], c[2] - fire[2])).toArray();
         check("camp view: the warmer a chief's people, the nearer your fire", far[0] < far[2] && far[2] < far[1]);
         check("camp view: a chief behind the fire looks at it", Math.abs(dev.primordia.core.tribe.CampShots.facing(new double[]{0, 0, 0}, new double[]{0, 0, 5})) < 1e-9);
+        double[] eye = {0, 66, 10}, seen = {0, 65, 0};
+        check("camp view: a big body right before the viewer, or off to the side, is in the way", dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 65, 6}, 1.5)
+                && dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{2.5, 65, 7}, 1.5) && dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 66, 10.5}, 0.5));
+        check("camp view: what is looked at isn't, nor what is small, behind it or behind the viewer", !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0.5, 65, 0.5}, 4)
+                && !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 65, 5}, 0.4) && !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 65, -6}, 2)
+                && !dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 66, 14}, 2));
         // A town: people in the street with the House behind them, and the crews from above.
         for (double size : new double[]{0.5, 1.5, 3}) {
             var street = dev.primordia.core.tribe.CampShots.street(fire, dir, size);

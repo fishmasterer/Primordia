@@ -40,7 +40,7 @@ public final class NestList {
         NestTravels.teamNests(p).forEach((at, e) -> out.add(card(p, at, e, List.of(), new OpenNestsPayload.Travel(ownerName(p, e.owner()), refusal(p, who, from, at), OpenNestsPayload.Travel.ALONE))));
         // The empty nests the player has held: places to arrive, nothing more (docs/home-finds.md).
         for (GlobalPos at : dev.primordia.neoforge.home.HomeNests.travelSpots(p))
-            out.add(new OpenNestsPayload.Card(at, false, "", 1, 0, 0, 0, false, List.of(),
+            out.add(new OpenNestsPayload.Card(at, false, "", 1, 0, 0, 0, 0, false, List.of(),
                     new OpenNestsPayload.Travel("~", refusal(p, who, from, at), OpenNestsPayload.Travel.FIND)));
         return out;
     }
@@ -59,7 +59,7 @@ public final class NestList {
 
     private static OpenNestsPayload.Card card(ServerPlayer p, GlobalPos at, NestLedger.Entry e, List<GlobalPos> home, OpenNestsPayload.Travel travel) {
         return new OpenNestsPayload.Card(at, !home.isEmpty() && home.get(0).equals(at), e.biome(),
-                Math.max(1, e.level()), e.residentCapacity(), e.food(), NestLedger.yard(p.server, at).store().items(), NestDawnPay.goesHome(p.server, at, e), e.living().stream().map(Resident::body).toList(), travel);
+                Math.max(1, e.level()), e.residentCapacity(), e.food(), NestCare.days(e.food(), e.living()), NestLedger.yard(p.server, at).store().items(), NestDawnPay.goesHome(p.server, at, e), e.living().stream().map(Resident::body).toList(), travel);
     }
 
     /** The team mark on the Nests tab open at {@code pos}: whether teammates may travel to the player's Nest at {@code target}. */

@@ -356,6 +356,7 @@ public final class Roamers {
             if (next == null) w.out.remove(r.id());
             else w.out.put(r.id(), next);
         }
+        LordRaids.prune(w.out);
         meet(w);
         LordSieges.step(w, look);
         LordArmies.step(w, look);
@@ -426,12 +427,22 @@ public final class Roamers {
                     return null;
                 }
                 case RAID -> {
-                    RivalCity victim = w.city(now.purpose().target()).orElse(null);
+                    var camp = LordRaids.tribe(server, now.purpose().target()).orElse(null);
+                    RivalCity victim = camp == null ? w.city(now.purpose().target()).orElse(null) : dev.primordia.neoforge.tribe.Villages.city(server, camp.id()).orElse(null);
                     // Not past a lord of theirs who stands there and would dare to fight: that one has to be beaten first.
                     Roamer at = now;
                     double guards = victim == null ? 0 : w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && realm(server, victim.id()).contains(o.city()) && o.from(at.x(), at.z()) <= RoamRules.DEFENDS)
                             .mapToDouble(o -> strength(server, o)).sum();
-                    if (victim != null && RivalActs.free(server, victim.id()) && RealmWars.atWar(server, r.city(), victim.id()) && victim.lastDefeatDay() < w.day && !RoamRules.runs(strength(server, now), guards)) RivalActs.raidCity(server, home, victim);
+                    boolean may = victim != null && RivalActs.free(server, victim.id()) && RealmWars.atWar(server, r.city(), victim.id()) && !RoamRules.runs(strength(server, now), guards);
+                    if (may && camp != null) {
+                        LordRaids.Went went = LordRaids.step(server, now, home, camp, w.day);
+                        now = went.lord().with(fewer(went.lord().roster(), went.fell()));
+                        if (went.step() == LordRaids.Step.GOES_ON) break; // they stay until they have everything
+                        if (went.step() == LordRaids.Step.BEATEN && now.roster().size() < RoamRules.BROKEN) {
+                            w.rested.put(r.city(), w.day);
+                            return null;
+                        }
+                    } else if (may && victim.lastDefeatDay() < w.day) RivalActs.raidCity(server, home, victim);
                     return go(w, now.with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)));
                 }
                 case GARRISON -> {
@@ -483,7 +494,7 @@ public final class Roamers {
         return switch (r.purpose().goal()) {
             case PATROL, RECRUIT, SUPPLY, HOME, GARRISON -> w.city(r.purpose().target()).map(c -> at(r, c)).orElse(true);
             case HUNT -> r.from(r.purpose().x(), r.purpose().z()) <= RoamRules.THERE;
-            case RAID -> w.city(r.purpose().target()).map(c -> at(r, c)).orElse(true);
+            case RAID -> w.city(r.purpose().target()).map(c -> at(r, c)).or(() -> LordRaids.tribe(w.server, r.purpose().target()).map(t -> r.from(t.camp().x() + 0.5, t.camp().z() + 0.5) <= RoamRules.THERE)).orElse(true);
             case FLEE -> w.city(r.city()).map(c -> at(r, c)).orElse(true);
             default -> false;
         };
@@ -507,6 +518,8 @@ public final class Roamers {
             case PATROL, RECRUIT, SUPPLY, HOME, DEFEND, RAID, BESIEGE, GARRISON, MUSTER -> {
                 RivalCity c = w.city(p.target()).orElse(null);
                 if (c != null) return gate(c, r.x(), r.z());
+                var camp = LordRaids.tribe(w.server, p.target()).orElse(null);
+                if (camp != null) return new double[]{camp.camp().x() + 0.5, camp.camp().z() + 0.5};
             }
             default -> {}
         }
@@ -556,6 +569,7 @@ public final class Roamers {
             long chased = r.purpose().same(Goal.HUNT, band.id()) ? w.now - r.purpose().since() : 0;
             out.add(new Want(Goal.HUNT, band.id(), x, z, RoamRules.hunt(own, strength(server, band), RoamRules.far(r.from(x, z), w.gap), seen ? 0 : w.now - t.tick(), chased, pace / (pace(band) * FLEES))));
         }
+        boolean called = false;
         // In a war: enemy lords in sight, enemy cities to raid, and their own that an enemy lord is making for.
         for (Roamer o : w.out.values()) {
             if (!o.lord() || o.inside(w.now) || !o.dim().equals(r.dim()) || !RealmWars.atWar(server, r.city(), o.city())) continue;
@@ -572,11 +586,27 @@ public final class Roamers {
                 out.add(new Want(Goal.DEFEND, aim.id(), g[0], g[1], (LordSieges.on(server, aim.id()).isPresent() ? dev.primordia.core.civ.war.LordSiegeRules.RELIEF : 1) * RoamRules.defend(blocks, RoamRules.far(blocks, w.gap), pace, besieges ? Long.MAX_VALUE : Math.round(o.from(g[0], g[1]) / Math.max(0.1, pace(o)) * 20), // a siege can still be broken once it stands
                         Civilizations.isSeat(server, aim.id()), own / Math.max(0.01, strength(server, o)))));
             }
+            // Or a tribe of theirs, for which they can still come while the raid goes on.
+            var camp = o.purpose().goal() == Goal.RAID && aim == null ? LordRaids.tribe(server, o.purpose().target()).orElse(null) : null;
+            if (camp != null && dev.primordia.neoforge.tribe.Villages.city(server, camp.id()).filter(c -> realm.contains(c.id()) && stands(server, c)).isPresent()) {
+                double x = camp.camp().x() + 0.5, z = camp.camp().z() + 0.5, blocks = r.from(x, z);
+                out.add(new Want(Goal.DEFEND, camp.id(), x, z, RoamRules.defendTribe(blocks, RoamRules.far(blocks, w.gap), pace, LordRaids.left(o, pace(o), camp, w.day), own / Math.max(0.01, strength(server, o)))));
+                called |= own >= strength(server, o) && out.get(out.size() - 1).worth() > 0;
+            }
         }
         if (RealmWars.atWar(server, home.id()))
             for (RivalCity c : RivalCityData.get(server).all()) {
                 // A city a player's town holds is left alone: its holder may be away.
-                if (!c.dim().equals(r.dim()) || !stands(server, c) || !RivalActs.free(server, c.id()) || c.lastDefeatDay() >= w.day && !r.purpose().same(Goal.BESIEGE, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH) continue;
+                if (!c.dim().equals(r.dim()) || !stands(server, c) || !RivalActs.free(server, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH) continue;
+                // Its tribes are what they raid. Only a city that has none is raided itself.
+                var tribes = dev.primordia.neoforge.tribe.Villages.of(server, c.id());
+                for (var t : tribes) {
+                    if (dev.primordia.neoforge.tribe.Villages.mends(server, t.id()) > 0) continue;
+                    double x = t.camp().x() + 0.5, z = t.camp().z() + 0.5, meet = LordRaids.folk(t);
+                    for (Roamer o : w.out.values()) if (o.lord() && o.dim().equals(r.dim()) && o.from(x, z) <= RoamRules.DEFENDS && realm(server, c.id()).contains(o.city())) meet += strength(server, o);
+                    out.add(new Want(Goal.RAID, t.id(), x, z, RoamRules.raidTribe(own, meet, RoamRules.far(r.from(x, z), w.gap), r.food(), r.purpose().same(Goal.RAID, t.id()))));
+                }
+                if (c.lastDefeatDay() >= w.day && !r.purpose().same(Goal.BESIEGE, c.id())) continue;
                 double there = SquadRules.strength(c.roster() == null ? List.<Squad>of() : c.roster().garrison(), w.day);
                 for (Roamer o : w.out.values()) if (o.lord() && realm(server, c.id()).contains(o.city()) && o.from(c.x(), c.z()) <= out(c) + RoamRules.DEFENDS) there += strength(server, o);
                 double[] g = gate(c, r.x(), r.z());
@@ -586,7 +616,7 @@ public final class Roamers {
                         c.level(), RoamRules.near(far), headed, headed && at(r, c), full <= 0 ? 1 : (double) troops / full, (double) r.food() / RoamRules.FOOD) : 0;
                 out.add(new Want(Goal.BESIEGE, c.id(), g[0], g[1], siege));
                 // Whoever dares to take a city doesn't rob it, and nobody robs one that is besieged.
-                if (siege <= 0 && LordSieges.on(server, c.id()).isEmpty()) out.add(new Want(Goal.RAID, c.id(), g[0], g[1], RoamRules.raid(own, there, far)));
+                if (tribes.isEmpty() && siege <= 0 && LordSieges.on(server, c.id()).isEmpty()) out.add(new Want(Goal.RAID, c.id(), g[0], g[1], RoamRules.raid(own, there, far)));
             }
         // Troops for a city of their ruler's that has too few.
         for (UUID id : realm) {
@@ -595,6 +625,8 @@ public final class Roamers {
             double[] g = gate(c, r.x(), r.z());
             out.add(new Want(Goal.GARRISON, c.id(), g[0], g[1], dev.primordia.core.civ.war.LordSiegeRules.leave(c.roster().size(), c.guardsAtMost(), troops, full, RoamRules.near(RoamRules.far(r.from(c.x(), c.z()), w.gap)))));
         }
+        // One in an army is not called away: its leader goes on weighing the siege, and an army defends nothing smaller than a city.
+        if (called && LordArmies.of(server, r.city()).isEmpty()) return out; // nobody keeps to a quiet road while a tribe they could save is raided
         // And the roads of their own city, walked from whichever end they are nearer to the other.
         for (RivalCity n : neighbours(server, home)) {
             double toHome = r.from(home.x(), home.z()), toThere = r.from(n.x(), n.z());
@@ -1156,7 +1188,7 @@ public final class Roamers {
         Optional<Roamer> lord = r.purpose().goal() == Goal.HUNT ? get(server, r.purpose().target()).filter(Roamer::lord) : Optional.empty();
         if (lord.isPresent()) return Notify.text("civ.roam.doing.hunt_lord", who(server, lord.get()));
         if (r.purpose().goal() == Goal.FOLLOW) return Notify.text("civ.roam.doing.follow", get(server, r.purpose().target()).map(o -> who(server, o).getString()).orElse("?"));
-        String target = RivalCityData.get(server).get(r.purpose().target()).map(RivalCity::name).orElse("");
+        String target = RivalCityData.get(server).get(r.purpose().target()).map(RivalCity::name).or(() -> LordRaids.tribe(server, r.purpose().target()).map(dev.primordia.core.tribe.RivalTribe::name)).orElse("");
         return Notify.text("civ.roam.doing." + r.purpose().goal().name().toLowerCase(java.util.Locale.ROOT), target);
     }
 
@@ -1256,8 +1288,23 @@ public final class Roamers {
         if (home == null) return Optional.empty();
         StringBuilder out = new StringBuilder(who(p.server, r).getString()).append(", ").append(doing(p.server, r).getString()).append(" (x").append(RoamRules.KEEPS).append(" for that):");
         wants(w, r, home).stream().sorted(Comparator.comparingDouble(Want::worth).reversed()).forEach(want -> out.append(String.format(java.util.Locale.ROOT, " %s %s %.2f;",
-                want.goal().name().toLowerCase(java.util.Locale.ROOT), w.city(want.target()).map(RivalCity::name).orElse(Optional.ofNullable(w.out.get(want.target())).filter(Roamer::lord).map(o -> who(p.server, o).getString()).orElse("robbers")), want.worth())));
+                want.goal().name().toLowerCase(java.util.Locale.ROOT), w.city(want.target()).map(RivalCity::name).or(() -> LordRaids.tribe(p.server, want.target()).map(dev.primordia.core.tribe.RivalTribe::name)).orElse(Optional.ofNullable(w.out.get(want.target())).filter(Roamer::lord).map(o -> who(p.server, o).getString()).orElse("robbers")), want.worth())));
         return Optional.of(out.toString());
+    }
+
+    /** What a city's lord weighs now, as its goal and whom or what it is about. */
+    public static List<Purpose> forTestsWants(MinecraftServer server, UUID city) {
+        Work w = new Work(server);
+        Roamer r = w.out.values().stream().filter(x -> x.kind() == Roamer.Kind.LORD && x.city().equals(city)).findFirst().orElseThrow();
+        return wants(w, r, w.city(city).orElseThrow()).stream().map(x -> new Purpose(x.goal(), x.target(), x.x(), x.z(), w.now)).toList();
+    }
+
+    /** The Test menu: a city's lord sets out 40 blocks from a tribe to raid it. */
+    public static Roamer forTestsRaider(MinecraftServer server, UUID city, dev.primordia.core.tribe.RivalTribe tribe) {
+        double x = tribe.camp().x() + 0.5, z = tribe.camp().z() + 0.5;
+        Roamer r = forTestsLord(server, city, x + 40, z).with(new Purpose(Goal.RAID, tribe.id(), x, z, WorldClock.now(server)));
+        forTestsPut(server, r);
+        return r;
     }
 
     public static List<Trouble> forTestsTrouble(MinecraftServer server) {

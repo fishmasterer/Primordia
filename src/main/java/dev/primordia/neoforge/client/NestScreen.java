@@ -1,452 +1,378 @@
 package dev.primordia.neoforge.client;
 
-import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.nest.NestLevels;
 import dev.primordia.core.nest.NestNeeds;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.nest.NestScouting;
+import dev.primordia.core.nest.NestShots;
 import dev.primordia.core.nest.NestWork;
-import dev.primordia.neoforge.client.ui.CreaturePortrait;
-import dev.primordia.neoforge.client.ui.FocusCard;
-import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.client.ui.WorkPips;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.nest.NestYard;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload.Row;
 import dev.primordia.neoforge.network.OpenNestPayload;
 import dev.primordia.neoforge.util.Where;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-
-import static dev.primordia.neoforge.client.NestFrame.GOOD;
-import static dev.primordia.neoforge.client.NestFrame.RUST;
-import static dev.primordia.neoforge.client.NestFrame.skin;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
- * The Nest tab (Nest system design, mockups v4). Left: the Nest at dusk with you in the middle and each resident in its
- * place, named and wearing the mark of what it does best; clicking it opens the Creatures tab. Under it, the Nest's
- * needs. Right: growing the Nest, with what is still missing marked; what this morning brought; Evolve and Sleep; and
- * New Generation, which asks twice. Top right is "Home Nest" on your home, or Make Home on another of your Nests.
+ * The Nest page: the real Nest with everybody who lives there round it and you before it, and what this morning brought on the ground
+ * (docs/nest.md, "The Nest screen"). A click on a resident opens it on the Creatures page. Top left is how the Nest is doing, down the
+ * right side Evolve and what else you can do, and at the foot what growing it takes. New Generation asks twice.
  */
-public class NestScreen extends Screen {
+public class NestScreen extends NestSceneScreen {
     private OpenNestPayload nest;
-    /** When New Generation was first clicked; a second click within {@link #CONFIRM_MS} starts it. */
+    /** When New Generation was first pressed; a second press within {@link #CONFIRM_MS} starts it. */
     private long armedAt;
     private static final int CONFIRM_MS = 4000;
-    /** The scene is a picture of the night, whatever frame it hangs in. */
-    private static final Theme NIGHT = Theme.NEST;
-    private static final int SCENE_W = 198, SCENE_H = 126, RIGHT_W = 176, GROW_H = 106;
-
-    private FocusCard sea, scene;
-    private TidepoolButton evolve, sleep, grow, makeHome;
+    @Nullable private NestView.Look look;
+    @Nullable private FinePress sea;
 
     public NestScreen(OpenNestPayload nest) {
-        super(Component.literal("Nest"));
+        super(Component.literal("Nest"), NestFrame.TAB_NEST);
         this.nest = nest;
     }
 
     static void open(OpenNestPayload msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof NestScreen s && s.nest.pos().equals(msg.pos())) s.nest = msg;
-        else mc.setScreen(new NestScreen(msg));
-    }
-
-    private Tidepool.Rect frame() {
-        return NestFrame.frame(width, height);
-    }
-
-    /** What a town's shorter frame takes off the sky of the scene, and off the goals a camp doesn't have. */
-    private static int cut() {
-        return NestFrame.town() ? NestFrame.TOWN_CUT : 0;
-    }
-
-    private Tidepool.Rect scene(Tidepool.Rect f) {
-        return new Tidepool.Rect(f.x() + 10, f.y() + NestFrame.top(), SCENE_W, SCENE_H - cut());
-    }
-
-    private static int rightX(Tidepool.Rect f) {
-        return f.x() + 214;
-    }
-
-    private void send(int action) {
-        PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), action));
+        if (mc.screen instanceof NestScreen s && s.nest.pos().equals(msg.pos())) {
+            if (s.nest.living().size() != msg.living().size()) s.look = null;
+            s.nest = msg;
+            s.refresh();
+        } else mc.setScreen(new NestScreen(msg));
     }
 
     @Override
-    protected void init() {
-        this.font = Tidepool.font();
-        NestFrame.camp = nest.camp();
-        NestFrame.at(nest.pos());
-        for (var b : NestFrame.buttons(font, NestFrame.frame(width, height), NestFrame.TAB_NEST, nest.pos())) addRenderableWidget(b);
-        Tidepool.Rect f = frame();
-        int top = f.y() + NestFrame.top() - cut(), rx = rightX(f);
-        evolve = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.evolve")), b -> send(NestActionPayload.EVOLVE),
-                rx, top + 154, 100, 20).theme(NestFrame.face(Theme.NEST_EMBER)).primary().icon("nest_evolve", 16));
-        sleep = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.sleep")), b -> {
+    BlockPos place() { return nest.pos(); }
+
+    @Override
+    boolean camp() { return nest.camp(); }
+
+    @Override
+    Set<UUID> people() { return nest.living().stream().map(Row::id).collect(Collectors.toSet()); }
+
+    private int level() { return NestLevels.clamp(nest.level()); }
+
+    /** Whether its needs are told: a camp's are its tribe's, and another's Nest is theirs. */
+    private boolean told() { return nest.mine() && !nest.camp(); }
+
+    // ---- the picture -----------------------------------------------------------------------------------------------------
+
+    private List<Row> shown() { return nest.living().subList(0, Math.min(NestShots.RESIDENTS, nest.living().size())); }
+
+    /** Their bodies: the real ones where this game can see them, else ones made like them. */
+    @Nullable
+    private CreatureEntity body(Row r) {
+        CreatureEntity c = bodies().get(r.id());
+        return c != null ? c : made("resident " + r.id(), r.genome().orElse(null));
+    }
+
+    private double size() { return nest.living().stream().map(this::body).filter(java.util.Objects::nonNull).mapToDouble(PlaceScreen::size).average().orElse(1.2); }
+
+    @Override
+    void gather() {
+        double[] foot = foot();
+        double size = size();
+        List<Row> who = shown();
+        if (look == null) look = NestView.look(place(), dir -> List.of(new NestView.Try(NestShots.home(foot, dir, size), 0)), dir -> {
+            List<Vec3> out = new ArrayList<>(List.of(Vec3.atBottomCenterOf(place()).add(0, 1.1, 0), CampView.free(NestShots.you(foot, dir, size), dir).add(0, 0.7, 0)));
+            for (double[] a : NestShots.residents(foot, dir, Math.max(2, who.size()), size)) for (double up : new double[]{0.4, 0.9}) out.add(CampView.free(a, dir).add(0, up * Math.min(size, 2), 0));
+            return out;
+        });
+        double[] dir = look.dir(), eye = look.shot().eye();
+        CampView.to(look.shot());
+        List<CampView.Stands> cast = new ArrayList<>();
+        List<Standing> now = new ArrayList<>();
+        Set<Integer> without = new HashSet<>();
+        bodies().values().forEach(c -> without.add(c.getId()));
+        List<double[]> at = NestShots.residents(foot, dir, who.size(), size);
+        for (int i = 0; i < who.size(); i++) {
+            CreatureEntity c = body(who.get(i));
+            if (c != null) stand(cast, now, who.get(i).id().toString(), c, CampView.free(at.get(i), dir), eye, c.getScale() * c.getAgeScale());
+        }
+        ClientForms.self().ifPresent(form -> {
+            CreatureEntity c = made("you", form.genome);
+            if (c != null) stand(cast, now, "you", c, CampView.free(NestShots.you(foot, dir, size), dir), eye, form.drawScale(minecraft.player));
+        });
+        cast(cast, now, without, eye);
+        CampView.more(NestView.goods(place(), dir, morning().stream().map(Brought::what).toList()));
+    }
+
+    /** Something that came in at the last dawn. Food of every kind is counted together, and an apple stands for it. */
+    private record Brought(int count, boolean food, ItemStack what) {
+        String says() { return count + " " + (food ? tr("food") : what.getHoverName().getString().toLowerCase(Locale.ROOT)); }
+    }
+
+    private List<Brought> morning() {
+        List<Brought> out = new ArrayList<>();
+        for (String line : nest.morning()) {
+            String[] p = line.split(" ", 2);
+            boolean food = p[1].equals("food");
+            out.add(new Brought(Integer.parseInt(p[0]), food, new ItemStack(food ? Items.APPLE : BuiltInRegistries.ITEM.get(ResourceLocation.parse(p[1])))));
+        }
+        return out;
+    }
+
+    // ---- what is chosen --------------------------------------------------------------------------------------------------
+
+    @Override
+    int tiles() { return 0; }
+
+    @Override
+    List<String> ids() { return List.of(); }
+
+    @Override
+    String chosen() { return ""; }
+
+    /** A resident opens on the Creatures page. */
+    @Override
+    void press(String id) {
+        if (!nest.mine()) return;
+        Tidepool.click();
+        CreaturesScreen.meet(UUID.fromString(id));
+        send(NestActionPayload.CREATURES);
+    }
+
+    // ---- the buttons -----------------------------------------------------------------------------------------------------
+
+    private boolean armed() { return armedAt != 0 && System.currentTimeMillis() - armedAt < CONFIRM_MS; }
+
+    @Override
+    void buttons() {
+        down(FinePress.gold(Tidepool.tr("nest.evolve"), () -> send(NestActionPayload.EVOLVE)));
+        down(FinePress.word(Tidepool.tr("nest.sleep"), () -> {
             send(NestActionPayload.SLEEP);
             onClose();
-        }, rx + 103, top + 154, RIGHT_W - 103, 20).theme(NestFrame.face(Theme.NEST_NIGHT)).icon("icon_role_idle", 9));
-        grow = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.level.grow")), b -> send(NestActionPayload.UPGRADE),
-                rx + RIGHT_W - 8 - 58, top + 81, 58, 18).theme(skin()));
+        }));
+        makeHome(nest.mine(), nest.home());
         // A new generation can't be undone until it grows up: the first press only arms it.
-        sea = addRenderableWidget(new FocusCard(new Tidepool.Rect(rx, top + 176, RIGHT_W, 11), Component.literal(Tidepool.tr("nest.sea")), () -> {
+        boolean free = nest.seaBlocked().isEmpty();
+        sea = down(tip(FinePress.word(Tidepool.tr(armed() ? "nest.sea.confirm" : "nest.sea"), () -> {
             if (!armed()) {
                 armedAt = System.currentTimeMillis();
+                rebuildWidgets();
                 return;
             }
             armedAt = 0;
             send(NestActionPayload.NEW_GENERATION);
             onClose();
-        }));
-        scene = addRenderableWidget(new FocusCard(scene(f), Component.literal(Tidepool.tr("nest.tab.creatures")), () -> send(NestActionPayload.CREATURES)));
-        Tidepool.Rect mh = NestFrame.makeHome(f);
-        makeHome = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.make_home")), b -> send(NestActionPayload.MAKE_HOME),
-                mh.x(), mh.y(), mh.w(), mh.h()).theme(NestFrame.face(Theme.NEST_NIGHT)));
-    }
-
-    private boolean armed() {
-        return armedAt != 0 && System.currentTimeMillis() - armedAt < CONFIRM_MS;
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Drawn first in render, under the panel: Screen.render would draw it again over everything drawn before it.
+        }), Component.literal((free ? "" : Tidepool.tr(nest.seaBlocked()) + "\n") + Tidepool.tr("nest.sea.tip") + (free ? "\n" + Tidepool.tr("nest.sea.tip2") + "\n" + Tidepool.tr("nest.sea.tip3") : ""))));
+        sea.active = free;
+        FinePress grow = null;
+        if (level() < NestLevels.MAX && nest.mine()) {
+            grow = tip(FinePress.plaque(Tidepool.tr("nest.level.grow"), () -> send(NestActionPayload.UPGRADE)), Component.literal(String.join("\n", growTip())));
+            grow.active = nest.upgradeRefusal().isEmpty();
+            addRenderableWidget(grow).at(w - EDGE - grow.wide(), h - 8 - Fine.PLAQUE_H);
+        }
+        // What it costs is beside the button, or over it in a narrow window.
+        costEnd = grow == null ? w - EDGE : beside() ? w - EDGE - grow.wide() - 10 : w - EDGE;
+        double left = grow == null ? w - EDGE : Math.min(w - EDGE - grow.wide(), costEnd - costWide()) - 12;
+        rows = goalRows(left - EDGE);
+        room[0] = room[1] = left;
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        NestFrame.camp = nest.camp();
-        NestFrame.at(nest.pos());
-        return NestFrame.clickTab(font, frame(), mx, my, NestFrame.TAB_NEST, nest.pos()) || super.mouseClicked(mx, my, button);
-    }
-
-    private int living() {
-        return nest.mine() ? nest.living().size() : nest.residents();
-    }
-
-    private int level() {
-        return NestLevels.clamp(nest.level());
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Tidepool.scrim(g, width, height);
-        Tidepool.Rect f = frame();
-        NestFrame.camp = nest.camp();
-        NestFrame.at(nest.pos());
-        NestFrame.draw(g, font, f, nest.owner(), NestFrame.TAB_NEST, nest.home(), mouseX, mouseY);
-        makeHome.visible = nest.mine() && !nest.home();
-        sea.active = nest.seaBlocked().isEmpty();
-        grow.visible = level() < NestLevels.MAX;
-        grow.active = nest.upgradeRefusal().isEmpty();
-        grow.primary(grow.active);
-
-        int top = f.y() + NestFrame.top(), rx = rightX(f);
-        drawScene(g, scene(f), mouseX, mouseY);
-        drawNeeds(g, f.x() + 10, top + SCENE_H - cut() + 4);
-        drawGrow(g, rx, top);
-        drawMorning(g, rx, top + GROW_H - cut() + 3);
-        for (TidepoolButton b : List.of(evolve, sleep, grow)) NestFrame.shadow(g, b);
-        drawSea(g, rx, top - cut() + 178, mouseX, mouseY);
-        super.render(g, mouseX, mouseY, partialTick);
-
-        if (sea.isMouseOver(mouseX, mouseY)) {
-            List<String> tip = nest.seaBlocked().isEmpty()
-                    ? List.of(Tidepool.tr("nest.sea"), Tidepool.tr("nest.sea.tip"), Tidepool.tr("nest.sea.tip2"), Tidepool.tr("nest.sea.tip3"))
-                    : List.of(Tidepool.tr("nest.sea"), Tidepool.tr(nest.seaBlocked()), Tidepool.tr("nest.sea.tip"));
-            skin().tooltip(g, font, tip, mouseX, mouseY, width, height);
-        } else if (grow.visible && new Tidepool.Rect(rx + 4, top + 79 - cut(), RIGHT_W - 8, 24).contains(mouseX, mouseY)) {
-            skin().tooltip(g, font, growTip(), mouseX, mouseY, width, height);
-        } else if (lead().isPresent() && new Tidepool.Rect(rx, top + GROW_H - cut() + 3, RIGHT_W, 42).contains(mouseX, mouseY)) {
-            NestScouting.Sight s = lead().get();
-            skin().tooltip(g, font, List.of(Tidepool.tr("nest.lead." + s.kind().name().toLowerCase(java.util.Locale.ROOT), s.what()),
-                    Where.describe(minecraft.player, minecraft.level.dimension().location().toString(), s.x(), s.y(), s.z())), mouseX, mouseY, width, height);
-        } else if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) {
-            NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
+    public void tick() {
+        super.tick();
+        if (armedAt != 0 && !armed()) { // it was left at one press
+            armedAt = 0;
+            if (minecraft.screen == this) rebuildWidgets();
         }
     }
 
-    // ---- the Nest itself -----------------------------------------------------------------------------------------
+    private boolean beside() { return w >= 600; }
 
-    /** Where residents sit in the scene, relative to its top left: two at the sides, two in front, two behind. */
-    private static final int[][] SPOTS = {{36, 90}, {SCENE_W - 36, 90}, {58, 103}, {SCENE_W - 58, 103}, {62, 80}, {SCENE_W - 62, 80}};
+    // ---- growing ---------------------------------------------------------------------------------------------------------
 
-    private void drawScene(GuiGraphics g, Tidepool.Rect p, int mouseX, int mouseY) {
-        int x = p.x(), y = p.y() - cut(), cx = p.cx();
-        g.enableScissor(p.x(), p.y(), p.right(), p.bottom());
-        g.blitSprite(Tidepool.sprite("nest_scene"), x, y, SCENE_W, SCENE_H);
-        List<Row> living = nest.living();
-        int shown = Math.min(SPOTS.length, living.size());
-        for (int i = 4; i < shown; i++) resident(g, x, y, i, living.get(i));
-        for (int i = 0; i < Math.min(2, shown); i++) resident(g, x, y, i, living.get(i));
-        NestFrame.ellipse(g, cx - 34, y + 92, cx + 34, y + 102, 0xFF1E120A);
-        ClientForms.self().ifPresent(form -> CreaturePortrait.draw(g, form.genome, cx - 42, y + 22 + cut(), cx + 42, y + 102,
-                (float) (CreaturePortrait.FRONT + Math.sin(System.currentTimeMillis() / 2400.0) * 25), 12, false,
-                new FaceInput(0, 0, form.genome.name().hashCode(), false, true)));
-        front(g, () -> g.blitSprite(Tidepool.sprite("nest_scene_front"), x, y, SCENE_W, SCENE_H));
-        for (int i = 2; i < Math.min(4, shown); i++) resident(g, x, y, i, living.get(i));
-        front(g, () -> {
-            for (int i = 0; i < shown; i++) tag(g, x, y, i, living.get(i));
-            if (shown < SPOTS.length) nextPlace(g, x, y, shown);
-            sceneText(g, p);
-        });
-        g.disableScissor();
-        if (scene.lit(mouseX, mouseY)) NestFrame.dashed(g, p.x(), p.y(), p.w(), p.h(), NIGHT.head());
-    }
+    private double costEnd;
 
-    /** Portraits stand forward of the screen, so what overlaps them is drawn forward too. */
-    private static void front(GuiGraphics g, Runnable draw) {
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 250);
-        draw.run();
-        g.pose().popPose();
-    }
-
-    private void resident(GuiGraphics g, int x, int y, int i, Row r) {
-        int sx = x + SPOTS[i][0], sy = y + SPOTS[i][1];
-        NestFrame.ellipse(g, sx - 16, sy - 4, sx + 16, sy + 4, 0xFF1E120A);
-        r.genome().ifPresent(genome -> CreaturePortrait.draw(g, genome, sx - 18, sy - 27, sx + 18, sy + 5,
-                CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, genome.name().hashCode(), false, true)));
-    }
-
-    /** A resident's name on a dark tag with the mark of its role. The two at the back show the mark alone. */
-    private void tag(GuiGraphics g, int x, int y, int i, Row r) {
-        int sx = x + SPOTS[i][0], sy = y + SPOTS[i][1];
-        String role = r.role();
-        if (i >= 4) {
-            if (!role.isEmpty()) NestFrame.medal(g, role, sx - 7, sy - 38, !r.here());
-            return;
-        }
-        int mark = role.isEmpty() ? 4 : 18;
-        String name = Tidepool.fit(font, r.name(), 48);
-        int w = mark + font.width(name) + 4;
-        int tx = Math.max(x + 3, Math.min(sx - w / 2, x + SCENE_W - 3 - w)), ty = i < 2 ? sy - 40 : sy + 4;
-        plate(g, tx + (role.isEmpty() ? 0 : 6), ty + 1, w - (role.isEmpty() ? 0 : 6), 13);
-        if (!role.isEmpty()) NestFrame.medal(g, role, tx, ty, !r.here());
-        g.drawString(font, name, tx + mark, ty + 4, r.here() ? NIGHT.text() : NIGHT.muted(), false);
-    }
-
-    private static void plate(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x + 1, y, x + w - 1, y + h, 0xD7070D10);
-        g.fill(x, y + 1, x + 1, y + h - 1, 0xD7070D10);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, 0xD7070D10);
-    }
-
-    /** The next place: free, or locked with the level that opens it. */
-    private void nextPlace(GuiGraphics g, int x, int y, int i) {
-        if (!nest.mine() || i >= 4) return;
-        boolean free = i < nest.residentCapacity();
-        if (!free && (nest.camp() || level() >= NestLevels.MAX)) return;
-        int sx = x + SPOTS[i][0], sy = y + SPOTS[i][1];
-        NestFrame.ellipse(g, sx - 16, sy - 4, sx + 16, sy + 4, 0xFF1E120A);
-        String s = free ? Tidepool.tr("nest.room") : Tidepool.tr("creatures.locked", CreaturesScreen.levelOpening(i));
-        int w = font.width(s) + (free ? 8 : 18), tx = sx - w / 2, ty = i < 2 ? sy - 14 : sy + 5;
-        plate(g, tx, ty, w, 13);
-        if (!free) Tidepool.icon(g, "lock", tx + 3, ty + 2);
-        g.drawString(font, s, tx + (free ? 4 : 14), ty + 3, NestFrame.SOFT, false);
-    }
-
-    private void sceneText(GuiGraphics g, Tidepool.Rect p) {
-        int x = p.x(), y = p.y();
-        g.drawString(font, Tidepool.tr("nest.living"), x + 6, y + 6, NestFrame.SOFT, false);
-        g.drawString(font, Tidepool.title(Tidepool.tr("of", living(), nest.residentCapacity())), x + 6, y + 17, NIGHT.head(), false);
-        int right = p.right() - 38; // clear of the moon
-        ClientForms.self().ifPresent(form -> {
-            Component c = Tidepool.title(Tidepool.fitTitle(font, form.genome.name(), 90));
-            g.drawString(font, c, right - font.width(c), y + 6, NIGHT.text(), false);
-        });
-        Tidepool.right(g, font, Tidepool.tr("nest.you_level", nest.evolutionLevel()), right, y + 18, NestFrame.SOFT, false);
-    }
-
-    // ---- needs ---------------------------------------------------------------------------------------------------
-
-    /** Food, Beds and Safety in three wells, and one line under them: what is short and its fix, or that all is well. */
-    private void drawNeeds(GuiGraphics g, int x, int y) {
-        NestNeeds.Look look = nest.how().look();
-        boolean told = nest.mine() && !nest.camp(); // a camp's needs are its tribe's
-        String food = told && look.working() > 0 ? Tidepool.tr(look.days() == 1 ? "nest.need.day" : "nest.need.days", look.days())
-                : Tidepool.tr("nest.goal.count", nest.food(), nest.foodCapacity());
-        need(g, x, y, "icon_food", 9, "nest.need.food", food, told && look.working() > 0 ? part(look, NestNeeds.Need.FOOD) : nest.food() / (double) Math.max(1, nest.foodCapacity()),
-                nest.food() <= 0 || told && !look.met(NestNeeds.Need.FOOD));
-        need(g, x + 67, y, "nest_bed", 12, "nest.need.beds", told ? Tidepool.tr("of", look.beds(), look.residents()) : "-", told ? part(look, NestNeeds.Need.BEDS) : 0,
-                told && !look.met(NestNeeds.Need.BEDS));
-        need(g, x + 134, y, "icon_role_guard", 9, "nest.need.safety", !told ? "-" : look.raiders() > 0 ? Tidepool.tr("of", look.guards(), look.raiders()) : Tidepool.tr("nest.need.safe"),
-                told ? part(look, NestNeeds.Need.SAFETY) : 0, told && !look.met(NestNeeds.Need.SAFETY));
-        var shortOf = told ? look.shortOf().orElse(null) : null;
-        String line = !told || look.residents() == 0 ? Tidepool.tr("nest.food.tip")
-                : shortOf == null ? Tidepool.tr(nest.how().thriving() ? "nest.need.thriving" : "nest.need.all_met")
-                : switch (shortOf) {
-                    case FOOD -> Tidepool.tr("nest.need.food.short");
-                    case BEDS -> Tidepool.tr("nest.need.beds.short", nest.living().size() > look.beds() ? nest.living().get(look.beds()).name() : "");
-                    case SAFETY -> Tidepool.tr("nest.need.safety.short", look.raiders());
-                };
-        g.drawString(font, Tidepool.fit(font, line, SCENE_W - 4), x + 2, y + 38, shortOf != null && look.residents() > 0 ? NestFrame.alertText()
-                : told && nest.how().thriving() ? skin().head() : skin().muted(), false);
-    }
-
-    private static double part(NestNeeds.Look look, NestNeeds.Need n) {
-        return look.met(n) ? 1 : look.have(n) / (double) look.wants(n);
-    }
-
-    private void need(GuiGraphics g, int x, int y, String icon, int size, String key, String value, double frac, boolean bad) {
-        NestFrame.well(g, x, y, 64, 30, bad);
-        int s = size == 9 ? 18 : size;
-        g.blitSprite(Tidepool.sprite(icon), x + 11 - s / 2, y + 15 - s / 2, s, s);
-        g.drawString(font, Tidepool.tr(key), x + 22, y + 4, skin().muted(), false);
-        g.drawString(font, Tidepool.fit(font, value, 39), x + 22, y + 14, bad ? NestFrame.alertText() : skin().text(), false);
-        NestFrame.thinBar(g, x + 22, y + 24, 37, frac, bad ? NestFrame.BERRY : NestFrame.MOSS, NestFrame.trough());
-    }
-
-    // ---- growing, this morning, New Generation -----------------------------------------------------------------------
-
-    /** One cost line from the payload: count, item, and how many the player holds. */
+    /** One part of what the next level costs: how many, of what, and how many the player holds. */
     private record Cost(int count, ItemStack stack, int held) {}
 
     private List<Cost> costs() {
         List<Cost> out = new ArrayList<>();
         for (String line : nest.upgradeItems()) {
             String[] p = line.split(" ");
-            if (p.length < 2) continue;
-            var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(p[1]));
-            out.add(new Cost(Integer.parseInt(p[0]), new ItemStack(item), p.length > 2 ? Integer.parseInt(p[2]) : 0));
+            if (p.length > 1) out.add(new Cost(Integer.parseInt(p[0]), new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(p[1]))), p.length > 2 ? Integer.parseInt(p[2]) : 0));
         }
         return out;
     }
 
-    /** What the next level opens, the goals before it ticked or red, its cost, and Grow Nest. */
-    private void drawGrow(GuiGraphics g, int x, int y) {
-        NestFrame.card(g, x, y, RIGHT_W, GROW_H - cut(), false);
-        int level = level(), tx = x + 8, right = x + RIGHT_W - 8;
-        boolean max = level >= NestLevels.MAX;
-        g.drawString(font, Tidepool.title(max ? Tidepool.tr("nest.level.heading", level) : Tidepool.tr("nest.level.grow_to", level + 1)), tx, y + 7, NestFrame.cardTitle(), false);
-        NestFrame.eggs(g, level, right - NestFrame.EGGS_W, y + 5);
-        if (max) {
-            g.drawString(font, Tidepool.tr("nest.level.now", NestLevels.residents(level), NestLevels.radius(level)), tx, y + 19, skin().cardText(), false);
-            NestFrame.rule(g, tx, y + 38, right - tx, true);
-            g.drawString(font, Tidepool.tr("nest.level.max"), tx, y + 43, skin().cardMuted(), false);
-            return;
+    private double costWide() {
+        double x = 12 + font.width(String.valueOf(nest.upgradeDna()));
+        for (Cost c : costs()) x += 22 + font.width(String.valueOf(c.count()));
+        return x;
+    }
+
+    private void drawCost(Fine f) {
+        double x = costEnd - costWide(), y = beside() ? h - 18 : h - 36;
+        for (Cost c : costs()) {
+            f.g.pose().pushPose();
+            f.g.pose().translate(x, y - 2, 0);
+            f.g.pose().scale(0.75f, 0.75f, 1);
+            f.g.renderFakeItem(c.stack(), 0, 0);
+            f.g.pose().popPose();
+            f.say(Component.literal(String.valueOf(c.count())), x += 14, y, c.held() >= c.count() ? GOOD : BAD, 0);
+            x += font.width(String.valueOf(c.count())) + 8;
         }
-        List<String> roles = NestWork.WORKING.stream().filter(r -> NestRoles.opensAt(r) == level + 1).toList();
-        int ox = tx;
-        for (String r : roles) {
-            NestFrame.medal(g, r, ox, y + 20, false);
-            ox += 17;
-        }
-        if (!roles.isEmpty()) ox += 1;
-        String opens = !roles.isEmpty() ? String.join(", ", roles.stream().map(r -> Tidepool.tr("journal.pack.job." + r)).toList())
-                : Tidepool.tr(NestLevels.storeSlots(level + 1) > NestLevels.storeSlots(level) ? "nest.level.opens_store" : "nest.level.opens_room");
-        g.drawString(font, Tidepool.fit(font, roles.isEmpty() ? opens : Tidepool.tr("nest.level.opens", opens), right - ox), ox, y + 19, skin().cardText(), false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.level.next", NestLevels.residents(level + 1), NestLevels.radius(level + 1)), right - ox), ox, y + 29, skin().cardMuted(), false);
-        NestFrame.rule(g, tx, y + 40, right - tx, true);
-        int gy = y + 44;
-        if (nest.how().goals().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr(nest.camp() ? "nest.goal.camp" : "nest.goal.none"), tx, gy, right - tx, skin().cardMuted());
+        f.icon("dna", x, y);
+        f.say(Component.literal(String.valueOf(nest.upgradeDna())), x + 12, y, nest.dna() >= nest.upgradeDna() ? GOOD : BAD, 0);
+    }
+
+    /** Why the Nest can't grow now, and what growing it takes. */
+    private List<String> growTip() {
+        List<String> out = new ArrayList<>();
+        out.add(Tidepool.tr(nest.upgradeRefusal().isEmpty() ? "nest.level.ready" : nest.upgradeRefusal()));
+        for (Cost c : costs()) out.add(tr("have", c.held(), c.count(), c.stack().getHoverName().getString()));
+        out.add(tr("have", nest.dna(), nest.upgradeDna(), "DNA"));
+        return out;
+    }
+
+    /** One thing the next level asks for. */
+    private record Goal(String says, boolean met) {}
+
+    private List<List<Goal>> rows = List.of();
+
+    /** The goals before the next level, as many to a line as fit. */
+    private List<List<Goal>> goalRows(double room) {
+        List<List<Goal>> out = new ArrayList<>();
+        if (level() >= NestLevels.MAX || !nest.mine()) return out;
+        double x = room;
         for (String line : nest.how().goals()) {
             String[] p = line.split(" ");
             int have = Integer.parseInt(p[1]), need = Integer.parseInt(p[2]);
-            goal(g, tx, gy, right, Tidepool.tr("nest.goal." + p[0], need), have, need);
-            gy += 11;
+            Goal g = new Goal(Tidepool.tr("nest.goal." + p[0], need) + (need > 1 && have < need ? "  " + Tidepool.tr("nest.goal.count", have, need) : ""), have >= need);
+            double wide = goalWide(g);
+            if (x + wide > room) {
+                out.add(new ArrayList<>());
+                x = 0;
+            }
+            out.getLast().add(g);
+            x += wide + 14;
         }
-        y -= cut();
-        NestFrame.rule(g, tx, y + 77, right - tx, true);
-        int cx = tx;
-        Tidepool.icon(g, "dna", cx, y + 86);
-        cx = cost(g, cx + 11, y + 87, nest.upgradeDna(), nest.dna());
-        for (Cost c : costs()) {
-            NestFrame.smallItem(g, c.stack(), cx, y + 85, 11);
-            cx = cost(g, cx + 13, y + 87, c.count(), c.held());
-        }
+        return out;
     }
 
-    /** One part of the level's cost: green when the player holds enough, red when not. Returns where the next one goes. */
-    private int cost(GuiGraphics g, int x, int y, int need, int held) {
-        String n = String.valueOf(need);
-        g.drawString(font, n, x, y, held >= need ? GOOD : RUST, false);
-        return x + font.width(n) + 4;
-    }
+    private double goalWide(Goal g) { return 9 + font.width(g.says()); }
 
-    /** Why the Nest can't grow now, or what growing it takes, over its cost and button. */
-    private List<String> growTip() {
-        List<String> tip = new ArrayList<>();
-        String why = nest.upgradeRefusal();
-        tip.add(Tidepool.tr(why.isEmpty() ? "nest.level.ready" : why));
-        tip.add(Tidepool.tr("nest.goal.count", nest.dna(), nest.upgradeDna()) + " DNA");
-        for (Cost c : costs()) tip.add(Tidepool.tr("nest.goal.count", c.held(), c.count()) + " " + c.stack().getHoverName().getString());
-        return tip;
-    }
+    @Override
+    double factsY() { return h - 31 - 12 * rows.size(); }
 
-    /** One thing the next level asks for: a tick or an empty ring, its name, and how much of it is met. */
-    private void goal(GuiGraphics g, int x, int y, int right, String name, int have, int need) {
-        boolean ok = have >= need;
-        NestFrame.ellipse(g, x, y, x + 7, y + 7, ok ? GOOD : RUST);
-        NestFrame.ellipse(g, x + 1, y + 1, x + 6, y + 6, ok ? 0xFF5E9A4A : 0xFFFBF5E6);
-        if (ok) for (int[] d : TICK) g.fill(x + d[0], y + d[1], x + d[0] + 1, y + d[1] + 1, 0xFFFFFFFF);
-        String n = Tidepool.tr("nest.goal.count", Math.min(have, need), need);
-        g.drawString(font, Tidepool.fit(font, name, right - x - 16 - font.width(n)), x + 12, y, ok ? skin().cardText() : RUST, false);
-        Tidepool.right(g, font, n, right, y, ok ? skin().cardMuted() : RUST, false);
-    }
-
-    private static final int[][] TICK = {{2, 4}, {3, 5}, {4, 4}, {5, 3}, {5, 2}};
-
-    /** The Scout's lead, if it has told of one. */
-    private java.util.Optional<NestScouting.Sight> lead() {
-        return NestScouting.Sight.parse(nest.how().lead());
-    }
-
-    private String way(NestScouting.Sight s) {
-        return Where.compass(s.x() - nest.pos().getX(), s.z() - nest.pos().getZ());
-    }
-
-    private void drawMorning(GuiGraphics g, int x, int y) {
-        NestFrame.card(g, x, y, RIGHT_W, 42, false);
-        g.drawString(font, Tidepool.title(Tidepool.tr("nest.morning")), x + 8, y + 7, NestFrame.cardTitle(), false);
-        String raid = nest.how().raid();
-        if (nest.mine() && !nest.camp()) Tidepool.right(g, font, Tidepool.fit(font, raid.isEmpty() ? Tidepool.tr("nest.raid.none")
-                : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? Tidepool.tr("nest.raid.held") : Tidepool.tr("nest.raid.took", raid), 84),
-                x + RIGHT_W - 8, y + 8, raid.isEmpty() ? skin().cardMuted() : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? GOOD : RUST, false);
-        int end = x + RIGHT_W - 4;
-        var lead = lead();
-        if (lead.isPresent()) {
-            String way = way(lead.get());
-            end -= 24 + font.width(way);
-            NestFrame.medal(g, dev.primordia.core.job.JobCatalogue.SCOUT, end + 3, y + 20, false);
-            g.drawString(font, way, end + 21, y + 24, skin().cardText(), false);
-        }
-        if (nest.morning().isEmpty()) {
-            if (lead.isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.none"), x + 8, y + 19, RIGHT_W - 16, skin().cardMuted());
+    private void drawGrow(Fine f) {
+        double y = factsY();
+        int level = level();
+        if (!nest.mine() || level >= NestLevels.MAX) {
+            facts(f, Tidepool.tr("nest.level.heading", level), GOLD, Tidepool.tr("nest.level.now", NestLevels.residents(level), NestLevels.radius(level)), SOFT);
             return;
         }
-        int gx = x + 8;
-        for (String line : nest.morning()) {
-            String[] p = line.split(" ", 2);
-            int w = 18 + font.width(p[0]) + 7;
-            if (gx + w > end) break;
-            if (p[1].equals("food")) Tidepool.icon(g, "food", gx + 4, y + 23);
-            else NestFrame.smallItem(g, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(p[1]))), gx + 1, y + 20, 14);
-            g.drawString(font, p[0], gx + 18, y + 24, skin().cardText(), false);
-            gx += w;
+        List<String> roles = NestWork.WORKING.stream().filter(r -> NestRoles.opensAt(r) == level + 1).map(WorkPips::name).toList();
+        String opens = !roles.isEmpty() ? Tidepool.tr("nest.level.opens", String.join(", ", roles))
+                : Tidepool.tr(NestLevels.storeSlots(level + 1) > NestLevels.storeSlots(level) ? "nest.level.opens_store" : "nest.level.opens_room");
+        facts(f, Tidepool.tr("nest.level.grow_to", level + 1), GOLD, opens + ", " + Tidepool.tr("nest.level.next", NestLevels.residents(level + 1), NestLevels.radius(level + 1)), WHITE);
+        y += 26;
+        for (List<Goal> row : rows) {
+            double x = EDGE;
+            for (Goal g : row) {
+                f.box(x, y + 1, 5, 5, g.met() ? GOOD : SOFT);
+                if (!g.met()) f.box(x + 0.5, y + 1.5, 4, 4, 0xFF1C120C);
+                f.say(Component.literal(g.says()), x + 9, y, g.met() ? GOOD : SOFT, 0);
+                x += goalWide(g) + 14;
+            }
+            y += 12;
         }
+        drawCost(f);
     }
 
-    private void drawSea(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
-        boolean blocked = !nest.seaBlocked().isEmpty(), lit = !blocked && (armed() || sea.lit(mouseX, mouseY));
-        String s = Tidepool.fit(font, Tidepool.tr(armed() && !blocked ? "nest.sea.confirm" : "nest.sea.link"), RIGHT_W);
-        int w = font.width(s), sx = x + (RIGHT_W - w) / 2;
-        g.drawString(font, s, sx, y, blocked ? NestFrame.faint() : armed() ? NestFrame.alertText() : lit ? skin().head() : skin().muted(), false);
-        if (lit) g.fill(sx, y + 9, sx + w, y + 10, armed() ? NestFrame.alertText() : skin().head());
+    // ---- drawing ---------------------------------------------------------------------------------------------------------
+
+    private Optional<NestScouting.Sight> lead() { return NestScouting.Sight.parse(nest.how().lead()); }
+
+    @Override
+    void draw(Fine f, float pt, @Nullable String hot) {
+        double y = head(f, NestFrame.title(nest.owner()));
+        int living = nest.mine() ? nest.living().size() : nest.residents(), room = nest.residentCapacity() - living;
+        line(f, tr(nest.home() ? "home_level" : "level", level()) + ". " + (room > 0 ? tr("living_room", living, room) : tr("living_full", living)), EDGE, y, headRoom(), SOFT);
+        y = needs(f, y + 14);
+        linesEnd = y;
+        var lead = lead();
+        String told = lead.map(s -> tr("lead." + s.kind().name().toLowerCase(Locale.ROOT), s.what(), Where.compass(s.x() - place().getX(), s.z() - place().getZ()))).orElse("");
+        boolean scout = false;
+        for (Standing s : standing) {
+            Vec3 at = s.feet().add(0, s.tall() + 0.4, 0);
+            if (s.id().equals("you")) {
+                tag(at, ClientForms.self().map(q -> q.genome.name()).orElse(""), WHITE, tr("you"), SOFT, false, "");
+                continue;
+            }
+            Row r = nest.living().stream().filter(q -> q.id().toString().equals(s.id())).findFirst().orElse(null);
+            if (r == null) continue;
+            boolean over = s.id().equals(hot), tells = !told.isEmpty() && !scout && r.role().equals(JobCatalogue.SCOUT);
+            scout |= tells;
+            tag(at, r.name(), tells ? GOLD : WHITE, tells ? told : over ? doing(r) : "", SOFT, tells, s.id());
+            body(s, s.id());
+            if (over && tells) tip = List.of(told, where(lead.get()));
+        }
+        if (!told.isEmpty() && !scout) {
+            double ly = y;
+            linesEnd = fact(f, "role_scout", told, y, GOLD);
+            if (mx >= EDGE && mx < w * 0.5 && my >= ly - 1 && my < ly + 10) tip = List.of(told, where(lead.get()));
+        }
+        var brought = morning();
+        if (nest.mine() && look != null) {
+            double[] at = before();
+            String says = brought.isEmpty() ? tr("morning_none") : tr("morning", brought.stream().map(Brought::says).collect(Collectors.joining(", ")));
+            if (!brought.isEmpty()) tag(new Vec3(at[0], at[1], at[2]), Tidepool.fit(font, says, (int) (w - 2 * EDGE - 10)), SOFT, "", 0, false, "");
+            else if (h > 300) tag(new Vec3(at[0], at[1], at[2]), says, SOFT, "", 0, false, "");
+        }
+        drawGrow(f);
+    }
+
+    /** Just before what lies on the ground. */
+    private double[] before() {
+        double[] d = look.dir(), at = foot();
+        Vec3 v = CampView.floor(new double[]{at[0] + d[0] * 2.3, at[1], at[2] + d[1] * 2.3});
+        return new double[]{v.x, v.y, v.z};
+    }
+
+    private String where(NestScouting.Sight s) { return Where.describe(minecraft.player, minecraft.level.dimension().location().toString(), s.x(), s.y(), s.z()); }
+
+    private static String doing(Row r) { return !r.here() ? Tidepool.tr("creatures.away") : r.role().isEmpty() ? Tidepool.tr("nest.work.no_role") : WorkPips.name(r.role()); }
+
+    /** Food, safety and beds in a line each, red with its fix where one is short, and how the night went. */
+    private double needs(Fine f, double y) {
+        NestNeeds.Look n = nest.how().look();
+        if (!told()) return fact(f, "food", tr("food_of", nest.food(), nest.foodCapacity()), y, nest.food() <= 0 ? BAD : WHITE);
+        boolean fed = n.met(NestNeeds.Need.FOOD) && nest.food() > 0;
+        String food = nest.food() <= 0 ? tr("food_none") : n.working() == 0 ? tr("food_of", nest.food(), nest.foodCapacity()) : !fed ? tr("food_short") : tr(n.days() == 1 ? "food_day" : "food_days", n.days());
+        y = fact(f, "food", food, y, fed ? WHITE : BAD);
+        y = fact(f, "role_guard", n.raiders() <= 0 ? tr("safe") : n.met(NestNeeds.Need.SAFETY) ? tr("guarded") : Tidepool.tr("nest.need.safety.short", n.raiders()), y, n.met(NestNeeds.Need.SAFETY) ? WHITE : BAD);
+        if (n.residents() > 0) {
+            boolean beds = n.met(NestNeeds.Need.BEDS);
+            y = fact(f, "role_idle", beds ? tr("beds") : Tidepool.tr("nest.need.beds.short", nest.living().size() > n.beds() ? nest.living().get(n.beds()).name() : tr("somebody")), y, beds ? WHITE : BAD);
+        }
+        if (nest.how().thriving()) y = fact(f, "heart_social", Tidepool.tr("nest.need.thriving"), y, GOOD);
+        String raid = nest.how().raid();
+        if (!raid.isEmpty()) y = fact(f, "attack", raid.equals(NestYard.HELD) ? tr("raid_held") : tr("raid_took", raid), y, raid.equals(NestYard.HELD) ? GOOD : BAD);
+        return y;
     }
 }

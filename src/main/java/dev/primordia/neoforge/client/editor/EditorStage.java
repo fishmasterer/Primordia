@@ -261,6 +261,27 @@ public final class EditorStage {
     /** How far off the viewer's eye is in the wide scenes, in screen heights: a view 32 degrees tall. */
     private static final float EYE = 1.74f;
 
+    /** Somebody else in a wide scene, whose boxes are already where they stand. */
+    public record Guest(List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome) {}
+
+    private List<Guest> guests = List.of();
+    /** How far from the middle the guests stand, with room round them; 0 without any. */
+    private double reach;
+
+    /** Who else is in the scene, all within {@code reach} blocks of its middle. The creature itself may then be nobody, with no boxes. */
+    public void guests(List<Guest> all, double reach) {
+        guests = all;
+        this.reach = reach;
+    }
+
+    /** Where a spot of a wide scene is on the screen, 0 to 1 each way, or null when it is behind the viewer. */
+    public static double[] on(int w, int h, Matrix4f view, double x, double y, double z) {
+        float eye = EYE * h, middle = view.transformPosition(new Vector3f()).z;
+        Vector3f p = view.transformPosition(new Vector3f((float) x, (float) y, (float) z));
+        double off = 1 + (middle - p.z) / eye;
+        return off < 0.02 ? null : new double[]{0.5 + (p.x / w - 0.5) / off, 0.5 + (p.y / h - 0.5) / off};
+    }
+
     private void wide(int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, Daylight hour, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, double time) {
         float eye = EYE * h, middle = view.transformPosition(new Vector3f()).z;
         Vec3 right = row(view, 0, 1 / scale), near = right.cross(Vec3.UP).normalize();
@@ -270,7 +291,7 @@ public final class EditorStage {
         int haze = Backdrop.haze(setting, hour, low, scene == Scene.SHORE);
         far(w, h, yaw, horizon, eye, hour);
         StageLight light = StageLight.of(setting, hour);
-        List<StageLight.Glow> glows = dark || look.glow() == null || look.look() == null ? List.of() : Glows.of(boxes, look.look().glow());
+        List<StageLight.Glow> glows = dark || look == null || look.glow() == null || look.look() == null ? List.of() : Glows.of(boxes, look.look().glow());
         // How high over the creature's ground the eye is.
         boolean above = new Matrix4f(view).invert().transformPosition(new Vector3f(w / 2f, h / 2f, middle + eye)).y > 0.15f;
         Matrix4f lens = lens(w, h, middle, eye, scale), plain = new Matrix4f();
@@ -288,10 +309,12 @@ public final class EditorStage {
             wide.ground(view, lens, light, hour, glows, haze, right, near, size / 2, eye / scale);
             List<OrientedBox> cast = new ArrayList<>(boxes);
             cast.addAll(wide.solid);
-            shade(view, cast, Stage.sun(right, near), light, 0, 0, Math.max(Stage.radius(size), (int) Math.ceil(ring) + 1) + 1, wide.country::firm);
+            for (Guest q : guests) cast.addAll(q.boxes());
+            shade(view, cast, Stage.sun(right, near), light, 0, 0, Math.max(Math.max(Stage.radius(size), (int) Math.ceil(ring) + 1), (int) Math.ceil(reach)) + 1, wide.country::firm);
         }
         if (dark) flatCreature(view, boxes, look, genome, SHAPE);
-        else creature(view, boxes, look, genome, light, glows, right, near);
+        else if (look != null) creature(view, boxes, look, genome, light, glows, right, near);
+        for (Guest q : guests) creature(view, q.boxes(), q.look(), q.genome(), light, List.of(), right, near);
         if (above) wide.water(view, lens, haze);
         halos(view, scale, glows, light);
         motes(view, scale, time, hour, size);
@@ -314,7 +337,7 @@ public final class EditorStage {
         if (wide != null) wide.close();
         ring = nest;
         if (seaward == null) seaward = near.scale(-1);
-        Country c = scene == Scene.SHORE ? Country.shore(setting, cover, clear, size / 2 + 0.8, seaward.x(), seaward.z(), seed) : Country.land(setting, cover, clear, nest > 0 ? nest + 1.9 : 0, seed);
+        Country c = scene == Scene.SHORE ? Country.shore(setting, cover, clear, size / 2 + 0.8, seaward.x(), seaward.z(), seed) : Country.land(setting, cover, clear, nest > 0 ? Math.max(nest + 1.9, reach) : 0, seed);
         wide = new WideGround(this, setting, c, nest > 0 ? NestBed.of(nest, seaward, seed) : List.of(), scene == Scene.SHORE);
         com.mojang.logging.LogUtils.getLogger().debug("Laid {} {} in {} ms", setting, scene, (System.nanoTime() - from) / 1_000_000);
     }

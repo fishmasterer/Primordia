@@ -4,7 +4,6 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.social.Display;
-import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.social.Social;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
@@ -66,13 +64,9 @@ public class HideDrumItem extends Item {
     /** Music as a Dance for the wild creatures the player is impressing. Returns how many encounters it answered. */
     public static int dance(ServerPlayer p) {
         int power = Math.max(0, Social.power(p, Display.DANCE)) + BONUS;
-        int answered = 0;
-        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class,
-                new AABB(p.blockPosition()).inflate(dev.primordia.core.social.SocialRules.RANGE), c -> c.impress().includes(p))) {
-            c.impress().answer(c, p, Display.DANCE, power);
-            answered++;
-        }
-        return answered;
+        var wooed = Social.wooed(p);
+        wooed.ifPresent(c -> c.impress().answer(c, p, Display.DANCE, power));
+        return wooed.isPresent() ? 1 : 0;
     }
 
     @Override

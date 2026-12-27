@@ -19,6 +19,9 @@ import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.TradeAgreements;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.Villages;
+import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.war.Leaders;
@@ -471,6 +474,54 @@ public final class RoamGameTests {
             helper.assertTrue(at.out(other) && at.get(other).roster().size() == other.roster().size() && at.get(other).purpose().goal() != Goal.FLEE, "At peace lords leave each other be");
         } finally {
             RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** In a war a lord raids the tribes of the enemy's city, not the city, and a lord of that side comes to help. */
+    @GameTest(template = "floor", batch = "roam_war_tribes")
+    public static void lordsRaidTribes(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 8);
+        Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        BlockPos camp = new BlockPos(at.b.x() - 150, at.b.y(), at.b.z());
+        var tribe = Villages.forTests(helper.getLevel(), at.b, camp);
+        try {
+            RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), camp.getX() - 60, camp.getZ());
+            Roamers.forTestsPut(at.server, lord.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), lord.roster().stacks().get(0).home())))));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(lord).purpose().same(Goal.RAID, tribe.id()), "They go for the tribe, not its city: " + at.get(lord).purpose());
+            // A lord of the other side who is strong enough makes for it too.
+            Roamer helps = Roamers.forTestsLord(at.server, at.b.id(), at.b.x() + 60, at.b.z());
+            Roamers.forTestsPut(at.server, helps.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 40, at.b.species(), helps.roster().stacks().get(0).home())))));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(helps).purpose().same(Goal.DEFEND, tribe.id()), "Its own side's lord comes to help it: " + at.get(helps).purpose());
+            // One who leads an army is not called away, and an army defends nothing smaller than a city.
+            LordArmies.forTestsPut(at.server, new dev.primordia.core.civ.war.LordArmy(at.b.id(), List.of(), List.of(), at.a.id(), at.b.id(), 0, 1, true, 100, 0));
+            var weighs = Roamers.forTestsWants(at.server, at.b.id());
+            helper.assertTrue(weighs.stream().noneMatch(x -> x.target().equals(tribe.id())) && weighs.stream().allMatch(x -> x.goal() == Goal.BESIEGE || x.goal() == Goal.DEFEND || x.goal() == Goal.SUPPLY), "An army's leader weighs no tribe: " + weighs);
+            LordArmies.forTestsForget(at.server, Set.of(at.b.id()));
+            helper.assertTrue(Roamers.forTestsWants(at.server, at.b.id()).stream().anyMatch(x -> x.same(Goal.DEFEND, tribe.id())), "Without the army they would come");
+            Roamers.forTestsForget(at.server, Set.of(at.b.id()));
+            String good = Villages.good(at.server, tribe.id()).orElseThrow();
+            double had = Markets.stock(at.server, at.a, good);
+            for (int i = 0; i < 30 && at.get(lord).from(camp.getX(), camp.getZ()) > RoamRules.THERE + 1; i++) ticks(at, 1);
+            ticks(at, 5);
+            int people = RivalSavedData.get(at.server).get(tribe.id()).orElseThrow().members();
+            helper.assertTrue(people < tribe.members() && at.get(lord).purpose().same(Goal.RAID, tribe.id()) && Villages.mends(at.server, tribe.id()) == 0, "They beat its people, and stay for the rest: " + people + " of " + tribe.members());
+            for (int i = 0; i < 160 && at.get(lord).purpose().goal() == Goal.RAID; i++) ticks(at, 1);
+            var war = RealmWars.state(at.server).war(RealmWars.side(at.server, at.a.id()), RealmWars.side(at.server, at.b.id())).orElseThrow();
+            helper.assertTrue(at.get(lord).purpose().goal() == Goal.HOME && war.raidsA() + war.raidsB() == 1 && Villages.mends(at.server, tribe.id()) > 0, "Then it has to mend, and they turn for home: " + at.get(lord).purpose() + ", " + war);
+            helper.assertTrue(Math.abs(Markets.stock(at.server, at.a, good) - had - VillageRules.CRATES) < 1e-6, "Their city has its goods");
+            helper.assertTrue(RivalCityData.get(at.server).get(at.b.id()).orElseThrow().amount(Resource.FOOD) == 100, "The city itself lost nothing");
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(lord).purpose().goal() != Goal.RAID, "And there is nothing left to raid there: " + at.get(lord).purpose());
+        } finally {
+            RealmWars.forTestsForget(at.server, both);
+            Villages.forget(at.server, at.b.id());
+            RivalSavedData.get(at.server).remove(tribe.id());
             at.leave();
         }
         helper.succeed();

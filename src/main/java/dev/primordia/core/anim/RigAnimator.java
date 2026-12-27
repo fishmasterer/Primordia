@@ -360,11 +360,12 @@ public final class RigAnimator {
                 && ph == dev.primordia.core.companion.MoveRules.Phase.NONE && !(kit != null && ready) && talk == BodyTalk.NONE;
         stillTicks = still ? stillTicks + 1 : 0;
         int restAfter = seed == 0 ? REST_AFTER : personality.restAfter;
-        boolean resting = c.activity() == Activity.REST || (c.mayRest() && stillTicks > restAfter);
+        boolean aside = talk == BodyTalk.ASIDE && effective < 0.05 && m.onGround() && !m.inWater() && c.hurtTime() == 0;
+        boolean resting = aside || c.activity() == Activity.REST || (c.mayRest() && stillTicks > restAfter);
         prevRest = rest;
         // Waking up slowly (not startled by a hit or by moving off) gets a stretch and a yawn.
         boolean calmWake = !resting && rest > 0.6 && still;
-        rest += ((resting ? 1 : 0) - rest) * (resting ? 0.04 : calmWake ? 0.12 : 0.3);
+        rest += ((resting ? 1 : 0) - rest) * (aside ? 0.1 : resting ? 0.04 : calmWake ? 0.12 : 0.3);
         tickAct(c, still && !resting && rest < 0.3, calmWake);
 
         // Out of the water after a swim: shake it off.

@@ -83,8 +83,6 @@ public final class Hud {
             if ((e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.EXPERIENCE_BAR)
                     || e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.EXPERIENCE_LEVEL))
                     && hidesXpBar(Minecraft.getInstance())) e.setCanceled(true);
-            // Seen from the side, the middle of the screen is not where you aim.
-            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR) && BefriendView.on()) e.setCanceled(true);
             // The name of a new friend stands where the last lines of chat do, for a few seconds. They are still in the chat's history.
             if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT) && Befriending.naming()) e.setCanceled(true);
             // A Spawnling never runs out of air: its moisture has that place (HazardHud).
