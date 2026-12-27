@@ -22,15 +22,20 @@ public final class CityBargain {
      * @param wants    what the goods it asks for are worth
      * @param promises what the city's promises, a war or an end to trade, cost the town: below 0 for one the city would pay for
      * @param demands  what the city asked for by itself, as tribute
+     * @param cities   what the ruler counts the cities as that the town lays down ({@link CityWorth})
      */
-    public record Deal(int pays, double goods, int asks, double wants, int promises, int demands) {
+    public record Deal(int pays, double goods, int asks, double wants, int promises, int demands, int cities) {
+        public Deal(int pays, double goods, int asks, double wants, int promises, int demands) {
+            this(pays, goods, asks, wants, promises, demands, 0);
+        }
+
         public Deal credits(int pays, int asks) {
-            return new Deal(pays, goods, asks, wants, promises, demands);
+            return new Deal(pays, goods, asks, wants, promises, demands, cities);
         }
 
         /** Whether the town asks for nothing and was asked for nothing. */
         public boolean gift() {
-            return asks == 0 && wants == 0 && promises == 0 && demands == 0;
+            return asks == 0 && wants == 0 && promises == 0 && demands == 0 && cities == 0;
         }
     }
 
@@ -40,7 +45,7 @@ public final class CityBargain {
 
     /** What the deal comes to for the chief: 0 is fair, and below 0 it refuses. */
     public static double sum(Deal d) {
-        double n = d.pays + d.goods * t().gets() - d.asks - d.wants * t().gives() - d.promises - d.demands;
+        double n = d.pays + d.goods * t().gets() + d.cities - d.asks - d.wants * t().gives() - d.promises - d.demands;
         return Math.round(n * 1000) / 1000.0; // so that a fair deal is 0, and not a hair under it
     }
 
@@ -50,7 +55,7 @@ public final class CityBargain {
 
     /** Where the mark stands between far too little, -1, and generous, 1: what the deal comes to beside the larger of its two sides. */
     public static double balance(Deal d) {
-        double in = d.pays + d.goods * t().gets() + Math.max(0, -(double) d.promises), out = d.asks + d.wants * t().gives() + Math.max(0, d.promises) + d.demands;
+        double in = d.pays + d.goods * t().gets() + d.cities + Math.max(0, -(double) d.promises), out = d.asks + d.wants * t().gives() + Math.max(0, d.promises) + d.demands;
         double most = Math.max(in, out);
         return most <= 0 ? 0 : sum(d) / most;
     }
