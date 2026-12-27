@@ -527,7 +527,7 @@ def render():
     return S
 
 
-def write_ogg(x, path, wav_dir=None):
+def write_ogg(x, path, wav_dir=None, quality=3):
     """x is one channel, or two rows for a stereo bed (the game can't place a stereo sound in the world)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     pcm = (np.clip(np.atleast_2d(x).T, -1, 1) * 32767).astype("<i2").tobytes()
@@ -537,7 +537,7 @@ def write_ogg(x, path, wav_dir=None):
             w.setsampwidth(2)
             w.setframerate(SR)
             w.writeframes(pcm)
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", "3",
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", str(quality),
                         "-map_metadata", "-1", "-fflags", "+bitexact", str(path)], check=True)
         if wav_dir:
             out = pathlib.Path(wav_dir) / (str(path.relative_to(OUT)).replace("/", "_")[:-4] + ".wav")
@@ -551,7 +551,7 @@ def one(job):
     name, wav_dir = job
     seed, fn = render()[name]
     p = OUT / (name + ".ogg")
-    write_ogg(fn(np.random.default_rng(seed)), p, wav_dir)
+    write_ogg(fn(np.random.default_rng(seed)), p, wav_dir, 8 if name.startswith("opening/") and p.stem in opening.LOOPS else 3)  # low steady loops tick at the join in a rougher file
     return p.stat().st_size
 
 
