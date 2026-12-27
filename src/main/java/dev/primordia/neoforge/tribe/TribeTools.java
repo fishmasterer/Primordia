@@ -230,9 +230,13 @@ public final class TribeTools {
         return true;
     }
 
-    /** Picks the weapon a job takes. */
+    /** Picks the weapon a job takes, or the next one the tribe owns when it doesn't own that. */
     public static boolean pick(ServerPlayer p, Tribe t, String role, Weapon weapon) {
         if (!TribeRoles.mayCommand(p, t) || !TribeCombatRules.fighter(role)) return false;
+        var owns = owns(p.server, t);
+        if (owns.isEmpty()) return false;
+        Weapon[] all = Weapon.values();
+        while (!owns.contains(weapon)) weapon = all[(weapon.ordinal() + 1) % all.length];
         put(p.server, t, TribeRoles.work(p.server, t).gear().withPick(role, weapon));
         return true;
     }

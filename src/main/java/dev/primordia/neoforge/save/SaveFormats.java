@@ -1446,6 +1446,7 @@ public final class SaveFormats {
             else if (!a.equals(theirs)) any.add(w);
         }
         java.util.List<String> from = own.isEmpty() ? any : own;
+        if (own.isEmpty() && any.size() == had.size()) return; // no rack was set for one of the two: the hardest hitter they have, as before
         if (!from.isEmpty() && !from.contains(usual)) jobs.putString(job, from.get(0));
     }
 

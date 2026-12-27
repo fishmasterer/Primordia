@@ -452,9 +452,9 @@ public class CreatureEntity extends TamableAnimal {
         showWeapon(weapon.orElse(null));
     }
 
-    /** Stops it where it stands, open, for {@code ticks}. */
+    /** Stops it where it stands, open, for {@code ticks}. A longer stun it is already in runs its course. */
     public void stunned(int ticks) {
-        if (!isDowned()) combat.stun(ticks);
+        if (!isDowned() && combat.stunLeft() < ticks) combat.stun(ticks);
     }
 
     /** For a weapon that is there to be seen and changes nothing about how it fights. */
@@ -3133,8 +3133,13 @@ public class CreatureEntity extends TamableAnimal {
         setHealth(getMaxHealth() * dev.primordia.core.nest.Recovery.WAKES_AT);
     }
 
+    /** One that is down is carried: it doesn't steer the healer under it, which would stop the healer's own walk. */
+    @Override
+    public boolean canControlVehicle() { return !isDowned() && super.canControlVehicle(); }
+
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */
     public void getUp(float healthShare) {
+        if (getVehicle() instanceof CreatureEntity) stopRiding(); // a healer was carrying it
         clearOut();
         entityData.set(DOWNED, false);
         downedTicks = 0;

@@ -197,10 +197,13 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
     }
 
     /** The same work with the six jobs of a tribe ({@link dev.primordia.core.job.JobFold}). Pins wait for their member, whose body may not be able to build. */
-    public TribeWork folded() {
+    public TribeWork folded() { return folded(Map.of(), job -> true); }
+
+    /** The same, with each place going where its member goes ({@link dev.primordia.core.job.JobFold#seats}). */
+    public TribeWork folded(Map<String, List<String>> went, java.util.function.Predicate<String> open) {
         var into = dev.primordia.core.job.JobFold.INTO.keySet();
         if (java.util.Collections.disjoint(targets.keySet(), into) && java.util.Collections.disjoint(locked, into)) return this;
-        return new TribeWork(tribe, dev.primordia.core.job.JobFold.counts(targets), order, huts, startTool, auto, dev.primordia.core.job.JobFold.held(locked), pins, jobOrder, gear);
+        return new TribeWork(tribe, dev.primordia.core.job.JobFold.seats(targets, locked, auto, went, open), order, huts, startTool, auto, dev.primordia.core.job.JobFold.held(locked), pins, jobOrder, gear);
     }
 
     public TribeWork withStartTool(String tool) {

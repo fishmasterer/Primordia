@@ -49,6 +49,14 @@ public final class JobTests {
         var counts = Map.of(Roles.GATHERER, 3, JobCatalogue.FISHER, 2, JobCatalogue.HAULER, 1, Roles.TRADER, 1);
         check("fold: no pair of hands is lost", JobFold.counts(counts).equals(Map.of(Roles.GATHERER, 5, Roles.BUILDER, 1, Roles.TRADER, 1)));
         check("fold: twice is once", JobFold.counts(JobFold.counts(counts)).equals(JobFold.counts(counts)));
+        var old = Map.of(Roles.GATHERER, 1, Roles.BUILDER, 1, JobCatalogue.HAULER, 2, JobCatalogue.SCOUT, 2);
+        var none = java.util.Set.<String>of();
+        check("fold: haulers without arms take their places along to gathering", JobFold.seats(old, none, false,
+                Map.of(JobCatalogue.HAULER, List.of(Roles.GATHERER, Roles.GATHERER)), j -> true).equals(Map.of(Roles.GATHERER, 3, Roles.BUILDER, 1, Roles.GUARD, 2)));
+        check("fold: with no Watch Post, scouts gather rather than stand idle", JobFold.seats(old, none, false, Map.of(), j -> !j.equals(Roles.GUARD))
+                .equals(Map.of(Roles.GATHERER, 3, Roles.BUILDER, 3)));
+        check("fold: under Auto a count held by hand stays that number", JobFold.seats(old, java.util.Set.of(Roles.BUILDER), true, Map.of(), j -> true).get(Roles.BUILDER) == 1
+                && JobFold.seats(old, java.util.Set.of(Roles.BUILDER, JobCatalogue.HAULER), true, Map.of(), j -> true).get(Roles.BUILDER) == 3);
         var learnt = JobFold.learnt(Map.of(Roles.GATHERER, 100L, JobCatalogue.FISHER, 50L));
         check("fold: what was learnt counts for the new job, and the old entry waits for a town", learnt.equals(Map.of(Roles.GATHERER, 150L, JobCatalogue.FISHER, 50L)));
         var ranks = JobFold.ranks(Map.of(Roles.GUARD, 1, JobCatalogue.SCOUT, 3));

@@ -314,6 +314,32 @@ public final class TribeToolsGameTests {
         });
     }
 
+    /** A world saved while a healer carried someone: the healer takes the walk up again, and one that gets up by itself is let down. */
+    @GameTest(template = "floor", batch = "tribe_tools", timeoutTicks = 300)
+    public static void healersCarryOnAfterALoad(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        dev.primordia.neoforge.tribe.Healers.reset();
+        List<CreatureEntity> kin = new java.util.ArrayList<>();
+        Tribe t = tribe(helper, kin);
+        huts(helper, t, dev.primordia.core.tribe.HutKind.MENDER);
+        CreatureEntity healer = more(helper, t.id(), dev.primordia.core.job.JobCatalogue.HEALER, new BlockPos(2, 1, 4)), fallen = kin.get(0);
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        for (int i = 0; i < 2 && !fallen.isDowned(); i++) {
+            fallen.invulnerableTime = 0;
+            fallen.hurt(helper.getLevel().damageSources().generic(), 1000);
+        }
+        helper.assertTrue(fallen.isDowned() && fallen.startRiding(healer, true), "on the healer's back, with nothing remembered");
+        fallen.getUp(0.2f);
+        helper.assertTrue(!fallen.isPassenger(), "one that gets up is let down");
+        fallen.invulnerableTime = 0;
+        fallen.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(fallen.isDowned() && fallen.startRiding(healer, true), "and down again");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(dev.primordia.neoforge.tribe.Healers.forTestsMending(fallen) && !fallen.isPassenger(), "The healer carries on and lays it down");
+            TribeSavedData.get(server).remove(t.id());
+        });
+    }
+
     /** Under the alarm a member out of a fighting job takes a weapon too; standing down puts it back. */
     @GameTest(template = "floor", batch = "tribe_tools")
     public static void alarmArmsEveryone(GameTestHelper helper) {

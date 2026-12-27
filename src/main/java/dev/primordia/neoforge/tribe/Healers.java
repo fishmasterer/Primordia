@@ -82,11 +82,11 @@ public final class Healers {
 
     static boolean mending(CreatureEntity c) { return MENDING.get().containsKey(c.getUUID()); }
 
-    /** The nearest fallen member within {@link KinBlows#CARRY_RANGE} that nobody carries or tends yet. */
+    /** The nearest fallen member within {@link KinBlows#CARRY_RANGE} that nobody carries or tends yet, or the one on its own back since before the world was saved. */
     static Optional<CreatureEntity> fallen(CreatureEntity healer, Tribe t) {
         ServerLevel level = (ServerLevel) healer.level();
         return t.members().stream().map(m -> level.getEntity(m.id())).filter(e -> e instanceof CreatureEntity).map(e -> (CreatureEntity) e)
-                .filter(c -> c != healer && c.isAlive() && c.isDowned() && !c.isPassenger() && !mending(c) && c.distanceTo(healer) <= KinBlows.CARRY_RANGE)
+                .filter(c -> c != healer && c.isAlive() && c.isDowned() && (!c.isPassenger() || c.getVehicle() == healer) && !mending(c) && c.distanceTo(healer) <= KinBlows.CARRY_RANGE)
                 .min(java.util.Comparator.comparingDouble(healer::distanceToSqr));
     }
 

@@ -269,7 +269,8 @@ public final class TribeRoles {
         TribeWork w = work(server, t.get());
         RoleAssignment.Unlocks u = unlocks(server, t.get());
         Map<String, Integer> counts = new HashMap<>();
-        boolean folds = folds(server, tribe), armed = !TribeTools.owns(server, t.get()).isEmpty();
+        boolean folds = folds(server, tribe);
+        var owns = TribeTools.owns(server, t.get());
         for (TribeMember m : t.get().members()) counts.merge(folds ? JobFold.of(m.role()) : m.role(), 1, Integer::sum);
         Map<String, dev.primordia.core.job.JobDef> defs = dev.primordia.neoforge.job.Jobs.all();
         List<RoleRow> out = new ArrayList<>();
@@ -279,7 +280,7 @@ public final class TribeRoles {
             if (defs.containsKey(r) && dev.primordia.core.job.JobDef.TOWN.equals(defs.get(r).unlock()) && !u.unlocked(r)) continue;
             String icon = defs.containsKey(r) ? defs.get(r).icon() : "";
             out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0), icon, w.isLocked(r),
-                    TribeCombatRules.fighter(r) && folds && armed ? w.gear().pick(r).id() : ""));
+                    TribeCombatRules.fighter(r) && folds ? w.gear().weaponFor(r, owns).map(dev.primordia.core.tribe.Weapon::id).orElse("") : ""));
         }
         return out;
     }
@@ -563,7 +564,12 @@ public final class TribeRoles {
         TribeWork w = data.of(t);
         TribeWork cleaned = w.pinsOnly(t.members().stream().map(TribeMember::id).collect(java.util.stream.Collectors.toSet()));
         if (folds(server, t.id())) {
-            cleaned = cleaned.folded();
+            RoleAssignment.Unlocks open = unlocks(server, t);
+            Map<String, List<String>> went = new HashMap<>();
+            for (TribeMember m : t.members())
+                if (JobFold.INTO.containsKey(m.role()) && level.getEntity(m.id()) instanceof CreatureEntity c && !c.isBaby())
+                    went.computeIfAbsent(m.role(), k -> new ArrayList<>()).add(folded(server, t, c, m.role()));
+            cleaned = cleaned.folded(went, open::unlocked);
             for (var pin : w.pins().entrySet()) // its body says what a pin from before the six jobs becomes, so it waits for it to load
                 if (JobFold.INTO.containsKey(pin.getValue()) && level.getEntity(pin.getKey()) instanceof CreatureEntity c && !c.isBaby())
                     cleaned = cleaned.withPin(pin.getKey(), folded(server, t, c, pin.getValue()));

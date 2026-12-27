@@ -4,14 +4,17 @@ import dev.primordia.core.sim.Roles;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BinaryOperator;
+import java.util.function.Predicate;
 
 /**
  * The Tribe stage's six jobs (Tribe plan, step 6). Fisher, hauler and scout are jobs of a town and a Nest only: in a tribe
  * a gatherer fishes the water near it, a builder with nothing to build hauls, and the Watch Post sees raids coming. A
- * tribe from before keeps what it had under the job that does the work now. Folding twice changes nothing.
+ * tribe from before keeps what it had under the job that does the work now. Folding jobs, counts, holds or ranks twice
+ * changes nothing; {@link #learnt} and {@link #served} add up, so they are only ever read from what was saved.
  */
 public final class JobFold {
     private JobFold() {}
@@ -33,6 +36,27 @@ public final class JobFold {
     /** Head counts: a folded job's hands join the job that does its work. */
     public static Map<String, Integer> counts(Map<String, Integer> counts) {
         return gather(counts, Integer::sum);
+    }
+
+    /**
+     * The same for a tribe whose members are known: {@code went} says which job each one at a folded job goes to, and its
+     * place goes with it, so nobody is left without one. A place nobody held goes to the job that does the work now. A
+     * place in a job that isn't {@code open} (guards need a Watch Post) becomes a gatherer's. While Auto runs, a count
+     * the chief holds by hand stays the number they set, unless they held the folded job too.
+     */
+    public static Map<String, Integer> seats(Map<String, Integer> counts, Set<String> locked, boolean auto, Map<String, List<String>> went, Predicate<String> open) {
+        Map<String, Integer> out = new HashMap<>();
+        counts.forEach((job, n) -> { if (!INTO.containsKey(job)) out.merge(job, n, Integer::sum); });
+        for (String job : INTO.keySet()) {
+            List<String> to = went.getOrDefault(job, List.of());
+            for (int i = 0; i < counts.getOrDefault(job, 0); i++) {
+                String dest = i < to.size() ? to.get(i) : of(job);
+                if (!open.test(dest)) dest = Roles.GATHERER;
+                if (auto && locked.contains(dest) && !locked.contains(job)) continue; // Auto finds it another place
+                out.merge(dest, 1, Integer::sum);
+            }
+        }
+        return out;
     }
 
     /** Ticks spent at each job: what was learnt at a folded job counts toward its new one, which keeps the old entry too. */
