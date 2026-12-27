@@ -65,6 +65,8 @@ public class CreaturesScreen extends Screen {
     private boolean turning;
     private long landed;
     @Nullable private EditorStage stage;
+    /** What the stage shows: the Nest for those who live in it, open country for the rest. */
+    @Nullable private EditorStage.Scene shown;
 
     /** Everything is laid out in fine pixels. */
     private double w, h;
@@ -497,7 +499,12 @@ public class CreaturesScreen extends Screen {
 
     /** The picked creature, dropped onto the ground as it is picked and breathing after that. */
     private void onStage(GuiGraphics g, Genome genome) {
-        if (stage == null) stage = new EditorStage(minecraft.player, false);
+        EditorStage.Scene scene = place == NEST ? EditorStage.Scene.NEST : EditorStage.Scene.WIDE;
+        if (stage == null || shown != scene) {
+            if (stage != null) stage.close();
+            stage = new EditorStage(minecraft.player, false).scene(scene);
+            shown = scene;
+        }
         var parts = PartDataLoader.INSTANCE;
         CreatureRig rig = rigs.computeIfAbsent(genome, k -> new CreatureRig(k, parts));
         double time = Util.getNanos() / 1e9, since = (Util.getMillis() - landed) / 1000.0;
@@ -512,14 +519,14 @@ public class CreaturesScreen extends Screen {
         ps.translate(width * (w < 360 ? 0.55f : 0.5f), height * (rowsShown() > 1 ? 0.62f : 0.7f), 150);
         ps.scale(scale, scale, -scale);
         ps.mulPose(Axis.ZP.rotationDegrees(180));
-        ps.mulPose(Axis.XP.rotationDegrees(-10));
+        ps.mulPose(Axis.XP.rotationDegrees(-9));
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
         ps.scale(-1, 1, 1);
         Matrix4f at = new Matrix4f(ps.last().pose());
         ps.popPose();
         if (drop != 0 || give != 0) boxes = boxes.stream().map(b -> new dev.primordia.core.anim.OrientedBox(
                 new dev.primordia.core.anim.Vec3(b.center().x(), b.center().y() * (1 - give) + drop, b.center().z()), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz(), b.paint(), b.skin())).toList();
-        stage.draw(g, width, height, at, scale, yaw, 10, size, false, 0, 0, Daylight.DAY, boxes, look, genome, Util.getMillis() / 1000.0, null);
+        stage.draw(g, width, height, at, scale, yaw, 9, size, false, 0, 0, Daylight.DAY, boxes, look, genome, Util.getMillis() / 1000.0, null);
         com.mojang.blaze3d.systems.RenderSystem.clear(256, Minecraft.ON_OSX);
     }
 
