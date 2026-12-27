@@ -204,7 +204,10 @@ final class SmallFight {
     /** It is decided, or with null it isn't and both go their way. */
     private void end(@Nullable FieldSide won) {
         over = 1;
-        for (Fighter f : fighters) if (f.body != null) f.body.setTarget(null);
+        for (Fighter f : fighters) if (f.body != null) {
+            f.body.setTarget(null);
+            if (f.side == won && !f.down && f.body.isAlive()) f.body.celebrate();
+        }
         forces.forEach((side, force) -> {
             for (FieldForce.Unit u : force.units()) {
                 Double xp = u.squad() == null ? null : lessons.remove(u.squad());

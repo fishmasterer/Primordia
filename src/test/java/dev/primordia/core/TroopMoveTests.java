@@ -43,6 +43,9 @@ public final class TroopMoveTests {
         MOMENTS.put(TroopMovesPreview.SHOT + 6, "coil");
         MOMENTS.put(TroopMovesPreview.SHOT + 10, "hit");
         MOMENTS.put(TroopMovesPreview.SHOT + 25, "charge");
+        MOMENTS.put(TroopMovesPreview.HIT + 2, "hurt");
+        MOMENTS.put(TroopMovesPreview.CHEER + 12, "cheer");
+        MOMENTS.put(TroopMovesPreview.CHEER + 22, "cheer");
     }
 
     private static int failed;
@@ -57,6 +60,8 @@ public final class TroopMoveTests {
         timing();
         jolts();
         tails();
+        variety();
+        repertoire();
         farOff();
         bodies(a.length > 0);
         cost();
@@ -81,7 +86,7 @@ public final class TroopMoveTests {
     }
 
     private static CreatureRig.Motion step(RigAnimator anim, CreatureRig rig, Genome g, FightStyle.Kit kit, RigAnimator.Combat c, boolean swung) {
-        anim.fights(kit, true, swung).tick(rig.plan(), g.spineLength(), new RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false),
+        anim.fights(kit, true, swung, false).tick(rig.plan(), g.spineLength(), new RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false),
                 new RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, c));
         return anim.motion(1);
     }
@@ -107,24 +112,119 @@ public final class TroopMoveTests {
         }
         check("a blow is furthest out in the very tick it lands", lands);
         check("and is drawn back half way through its warning", before);
-        RigAnimator anim = new RigAnimator();
-        anim.seed(0);
-        double most = 0, turned = 0, last = 0;
-        boolean told = true;
-        for (int i = 0; i < 60; i++) {
-            Phase p = i < 20 ? Phase.NONE : i < 32 ? Phase.TELL : i < 36 ? Phase.STRIKE : Phase.NONE;
-            anim.fights(club, true, false);
-            CreatureRig.Motion m = step(anim, rig, g, club, now(p, Kind.SNAP, i - 20, p == Phase.TELL ? 12 : p == Phase.STRIKE ? 4 : 0), false);
-            double at0 = CreatureRig.spin(anim.motion(0)), at1 = CreatureRig.spin(m);
-            // What is seen between two ticks goes on from where the tick before left off, give or take whole turns.
-            double jump = at0 - last;
-            told &= Math.abs(jump - 360 * Math.rint(jump / 360)) < 1e-6;
-            most = Math.max(most, Math.abs(at1 - at0));
-            turned += at1 - at0;
-            last = at1;
+        // Whichever blows a club has, for many of them: each turns right round or not at all.
+        double most = 0;
+        int round = 0;
+        boolean told = true, whole = true;
+        for (int who = 0; who < 40; who++) {
+            RigAnimator anim = new RigAnimator();
+            anim.seed(who);
+            double turned = 0, last = 0;
+            for (int i = 0; i < 62; i++) {
+                Phase p = i < 20 ? Phase.NONE : i < 32 ? Phase.TELL : i < 36 ? Phase.STRIKE : Phase.NONE;
+                CreatureRig.Motion m = step(anim, rig, g, club, now(p, Kind.SNAP, i - 20, p == Phase.TELL ? 12 : p == Phase.STRIKE ? 4 : 0), false);
+                double at0 = CreatureRig.spin(anim.motion(0)), at1 = CreatureRig.spin(m);
+                // What is seen between two ticks goes on from where the tick before left off, give or take whole turns.
+                double jump = at0 - last;
+                told &= Math.abs(jump - 360 * Math.rint(jump / 360)) < 1e-6;
+                most = Math.max(most, Math.abs(at1 - at0));
+                turned += at1 - at0;
+                last = at1;
+            }
+            whole &= Math.abs(turned - 360 * Math.rint(turned / 360)) < 60 && Math.abs(turned) < 420;
+            if (Math.abs(turned) > 300) round++;
         }
-        check("a whirl goes round once and doesn't unwind: " + Math.round(turned), Math.abs(Math.abs(turned) - 360) < 30);
+        check("a whirl goes round once and doesn't unwind: " + round + " of 40 whirled", whole && round > 10);
         check("and is never seen to jump: " + Math.round(most) + " degrees in a tick", told && most < 90);
+    }
+
+    /** Of 64 who are all the same troop, few do the same thing at the same time as the one beside them, or as they did last. */
+    private static void variety() {
+        for (String id : new String[]{"wallwarden", "great_maul", "ironhold", "venom_rain", "sand_levy"}) {
+            List<double[]> last = null;
+            int same = 0, again = 0, looked = 0;
+            for (int i = 0; i < 64; i++) {
+                TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(RealParts.species(3, 2, 1), Troop.byId(id).orElseThrow(), 9000 + i);
+                List<double[]> now = new ArrayList<>();
+                for (int at : new int[]{20, TroopMovesPreview.BLOW + 7, TroopMovesPreview.GUARD + 10, TroopMovesPreview.SECOND + 7, TroopMovesPreview.HIT + 1, TroopMovesPreview.CHEER + 20}) {
+                    while (one.tick < at) one.step();
+                    now.add(one.anim.motion(1).life().fight().of());
+                }
+                if (last != null) for (int k = 0; k < now.size(); k++) {
+                    looked++;
+                    if (near(now.get(k), last.get(k))) same++;
+                }
+                if (near(now.get(1), now.get(3))) again++;
+                last = now;
+            }
+            check(id + ": two side by side seldom look alike: " + same + " of " + looked + ", and one after another " + again + " of 64", same * 8 <= looked && again <= 6);
+        }
+    }
+
+    /** One and the same troop, blow after blow: it uses all it knows, to both sides, and no two of them look the same. */
+    private static void repertoire() {
+        int fewest = 99;
+        String who = "", alike = "";
+        boolean all = true, twice = false;
+        for (Troop t : Troop.all()) {
+            FightStyle.Kit kit = FightStyle.of(t);
+            List<String> knows = RigAnimator.blows(kit, false);
+            if (knows.size() < fewest) {
+                fewest = knows.size();
+                who = t.id();
+            }
+            TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(RealParts.species(3, 2, 1), t, 77);
+            java.util.Map<String, double[]> coils = new java.util.HashMap<>(), hits = new java.util.HashMap<>();
+            Set<String> made = new HashSet<>(), left = new HashSet<>(), right = new HashSet<>();
+            String last = "";
+            one.script = false;
+            for (int n = 0; n < 9 * knows.size(); n++) {
+                boolean told = n < knows.size();
+                if (told) one.anim.nextBlow(knows.get(n), true);
+                one.say(Phase.TELL, Kind.SNAP, 16);
+                for (int i = 0; i < 8; i++) one.step();
+                double[] coil = one.anim.motion(1).life().fight().of();
+                for (int i = 0; i < 8; i++) one.step();
+                one.say(Phase.STRIKE, Kind.SNAP, 4);
+                one.step();
+                double[] hit = one.anim.motion(1).life().fight().of();
+                String blow = one.anim.blow();
+                if (told) {
+                    coils.put(blow, coil);
+                    hits.put(blow, hit);
+                } else {
+                    twice |= blow.equals(last);
+                    made.add(blow);
+                    double way = coil[dev.primordia.core.anim.FightPose.Ch.YAW.ordinal()];
+                    if (Math.abs(way) > 0.05) (way > 0 ? left : right).add(blow);
+                }
+                last = blow;
+                for (int i = 0; i < 3; i++) one.step();
+                one.say(Phase.NONE, Kind.SNAP, 0);
+                for (int i = 0; i < 12; i++) one.step();
+            }
+            all &= coils.size() == knows.size() && made.size() == knows.size() && !java.util.Collections.disjoint(left, right);
+            for (String a : knows) for (String b : knows) if (a.compareTo(b) < 0 && near(coils.get(a), coils.get(b)) && near(hits.get(a), hits.get(b))) alike += " " + t.id() + ":" + a + "=" + b;
+        }
+        check("every troop has at least six ways to attack: " + who + " " + fewest, fewest >= 6);
+        check("one troop uses all of them, and the same one to either side", all);
+        check("never the same twice running", !twice);
+        check("and no two of its attacks look the same:" + alike, alike.isEmpty());
+    }
+
+    /** Whether two poses would be taken for the same one: no part of either is held much differently. */
+    private static boolean near(double[] a, double[] b) {
+        double most = 0;
+        for (var c : dev.primordia.core.anim.FightPose.Ch.values()) {
+            double d = Math.abs(a[c.ordinal()] - b[c.ordinal()]);
+            most = Math.max(most, switch (c) {
+                case SPIN, KEEL -> d / 20;
+                case HEAD, YAW, ROLL, JAW, TAIL, CURL, FLARE, WORK, NECK, FEET, KICK, OVER -> d / 0.3;
+                case LEAN, SINK, REACH, STEP, HOP, TWIST -> d / 0.08;
+                case ON, PAW -> 0;
+            });
+        }
+        return most < 1;
     }
 
     private static double front(CreatureRig rig, CreatureRig.Motion m) {
@@ -189,7 +289,7 @@ public final class TroopMoveTests {
             }
             most = Math.max(most, seen.size());
         }
-        check("far off no troop needs more than a few poses: " + most, most > 4 && most <= 20);
+        check("far off no troop needs many poses: " + most, most > 4 && most <= 32);
     }
 
     /** Every tier-4-and-up line of each land on every kind of body. */
@@ -205,7 +305,7 @@ public final class TroopMoveTests {
             for (Troop t : Troop.all()) {
                 // Each troop on every fourth body, a different one for each, and all bodies by many troops.
                 if (t.tier() < 2 || (n++ + row * 4 + i) % 4 != 0) continue;
-                TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(g, t);
+                TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(g, t, 77L * row + 13 * i + t.index() * 31L);
                 legs.add(one.rig.plan().legs().size());
                 for (var p : g.parts()) if (PARTS.get(p.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isPresent()) mouths.add(p.partId());
                 Seen rest = see(one, one.anim.motion(1));
@@ -238,14 +338,15 @@ public final class TroopMoveTests {
     /** How much of its eyes is behind a troop's parts from ahead, how low it reaches and what does, and pieces that touch nothing. */
     private record Seen(double hidden, double low, String lowest, int loose) {}
 
-    /** How low the same body goes as any creature: running, and crouched to pounce. Thick legs fold a little into the ground. */
+    /** How low the same body goes as any creature: running, crouched to pounce, and hit. Thick legs fold a little into the ground. */
     private static double any(TroopMovesPreview.Actor one) {
         double low = 0;
-        for (boolean runs : new boolean[]{true, false}) {
+        for (int way = 0; way < 3; way++) {
+            boolean runs = way == 0, hit = way == 2;
             RigAnimator anim = new RigAnimator();
             for (int i = 0; i < 24; i++) {
                 anim.tick(one.rig.plan(), one.of.genome().spineLength(), new RigAnimator.Move(0, runs ? 0.32 : 0, 0, true, 0, 1, false, false, false),
-                        new RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, runs ? RigAnimator.Combat.NONE : now(Phase.TELL, Kind.POUNCE, i, 12)));
+                        new RigAnimator.Cues(hit ? 10 : 0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, runs || hit ? RigAnimator.Combat.NONE : now(Phase.TELL, Kind.POUNCE, i, 12)));
                 if (i % 3 == 2) low = Math.min(low, see(one, anim.motion(1)).low);
             }
         }
