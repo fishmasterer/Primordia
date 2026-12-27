@@ -135,10 +135,13 @@ public final class ChoreGameTests {
         CrafterBlockEntity x = (CrafterBlockEntity) helper.getBlockEntity(SPOT);
         x.setItem(0, new ItemStack(Items.OAK_LOG, 1));
         CreatureEntity c = resident(helper, nest, NestWorkGameTests.owner, Roles.BUILDER, "");
+        boolean[] seen = new boolean[1];
+        helper.onEachTick(() -> seen[0] |= c.activity() == dev.primordia.core.anim.Activity.CRAFT);
         helper.succeedWhen(() -> {
             int planks = chest.countItem(Items.OAK_PLANKS) + nest.yard().store().countItem(Items.OAK_PLANKS);
             helper.assertTrue(planks >= 8, "Planks came home: " + planks + ", carrying " + c.work.carriedCopy() + ", doing " + Activities.of(c.getUUID()));
             helper.assertTrue(x.getItem(0).is(Items.OAK_LOG), "The pattern is still set");
+            helper.assertTrue(seen[0], "It was seen at its work");
         });
     }
 
