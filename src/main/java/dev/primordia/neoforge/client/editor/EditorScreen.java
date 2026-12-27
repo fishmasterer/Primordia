@@ -2137,8 +2137,11 @@ public class EditorScreen extends Screen {
             if (tryRig == null || !shown.equals(tryRigFor)) tryRig = new CreatureRig(tryRigFor = shown, PartDataLoader.INSTANCE);
             shownRig = tryRig;
         }
-        CreatureRig.Pose pose = shownRig.pose(motion, CreatureRig.FLAT);
+        if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
         var look = dev.primordia.neoforge.client.look.CreatureLooks.get(shown, shownRig);
+        raised = look.lift();
+        double up = raised + (stage.underWater() && shownRig.plan().legs().isEmpty() ? dev.primordia.core.diorama.Stage.afloat(animTime) : 0);
+        CreatureRig.Pose pose = shownRig.pose(motion, CreatureRig.FLAT, up);
         BodyMesher.Built drawn = BodyMesher.built(shown, PartDataLoader.INSTANCE, shownRig, pose, motion, mood.attack(), look.look(),
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
         // What the mouse takes hold of is where everything belongs; what is seen may still be on its way there.
@@ -2149,7 +2152,7 @@ public class EditorScreen extends Screen {
         // Between the panels, where they leave little else.
         boolean tight = width < 640 && !pen && paintSlot < 0 && !confirmLeave && cardH > 0;
         int cx = tight ? (EDGE + (wide ? 164 : 60) + width - EDGE - 150) / 2 : (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
-        double size = Math.max(draft.spineLength() + 0.6, Math.max(rig.bodyHeight() + draft.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
+        double size = rig.viewSize();
         if (pen) size *= 2.2;
         float yaw = (float) camera.yaw(), pitch = (float) camera.pitch();
         Vec3 focus = camera.focus();
@@ -2164,7 +2167,7 @@ public class EditorScreen extends Screen {
         ps.mulPose(Axis.ZP.rotationDegrees(180));
         ps.mulPose(Axis.XP.rotationDegrees(-pitch));
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
-        ps.translate(0, -(rig.bodyHeight() + draft.maxRadius()) / 2, 0);
+        ps.translate(0, -bodyMiddle().y(), 0);
         ps.scale(-1, 1, 1);
         if (!pen) ps.translate(-focus.x(), -focus.y(), -focus.z());
         Matrix4f ground = new Matrix4f(ps.last().pose());
@@ -2187,7 +2190,6 @@ public class EditorScreen extends Screen {
         PoseStack.Pose last = ps.last();
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
         else {
-            if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
             if (forTestsScene != EditorStage.Scene.SLICE) stage.scene(forTestsScene);
             double unzoomed = pen ? size / 2.2 : size;
             stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime, pen ? dummy : null);
@@ -2428,9 +2430,16 @@ public class EditorScreen extends Screen {
         camera.reset();
     }
 
-    /** The middle of the body in rig space: where the view centres when focus is zero. */
+    /** How far what it wears underneath holds the body up. */
+    private double raised;
+
+    /**
+     * The middle of the body in rig space: where the view centres when focus is zero. It goes up with the body, so when a part
+     * dragged underneath holds that higher, the ground sinks away and the part stays under the mouse.
+     */
     private Vec3 bodyMiddle() {
-        return new Vec3(0, (rig.bodyHeight() + draft.maxRadius()) / 2, 0);
+        boolean floats = stage != null && stage.underWater() && rig.plan().legs().isEmpty();
+        return new Vec3(0, rig.highest() / 2 + raised + (floats ? dev.primordia.core.diorama.Stage.AFLOAT : 0), 0);
     }
 
     /** F: centre and zoom in on the selected part or vertebra; F again goes back to the whole body. */
@@ -2884,9 +2893,11 @@ public class EditorScreen extends Screen {
             dragAxis = spineScreenAxes(draft.segments().get(vi).t());
         } else if (sh != null && onSpine(sh[1], mx, my)) {
             drag = Drag.SPINE_HEAD;
+            handleFrom = sh[0];
             handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
         } else if (sh != null && onSpine(sh[0], mx, my)) {
             drag = Drag.SPINE_TAIL;
+            handleFrom = sh[1];
             handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
         } else {
             int owner = ownerAt(mx, my);
@@ -2987,10 +2998,9 @@ public class EditorScreen extends Screen {
                 updateShape(current().shape().withBend(start.bend() + sign * out / 30));
             }
             case SPINE_HEAD, SPINE_TAIL -> {
-                double[][] sh = spineHandles();
-                if (sh == null) break;
-                double[] fixed = drag == Drag.SPINE_HEAD ? sh[0] : sh[1];
-                double dist = Math.hypot(mx - fixed[0], my - fixed[1]);
+                // Measured from where the other end was when it was taken hold of: a longer body may lie higher and is drawn smaller.
+                if (handleFrom == null) break;
+                double dist = Math.hypot(mx - handleFrom[0], my - handleFrom[1]);
                 draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.stretch(dragStart, dist / handleStartDist));
             }
             default -> {}

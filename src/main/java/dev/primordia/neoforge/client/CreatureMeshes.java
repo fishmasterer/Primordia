@@ -34,7 +34,7 @@ public final class CreatureMeshes {
             this.troop = troop;
             this.rig = rig;
             this.keyframes = new MeshLod.Keyframes(m -> {
-                CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
+                CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look().lift());
                 return new MeshLod.Posed(pose, BodyMesher.build(genome, PARTS, rig, pose, m, 0, look().look(), FaceInput.NONE));
             });
         }
