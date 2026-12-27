@@ -22,15 +22,18 @@ import java.util.List;
  * @param treaty   whether a gift counts for a third
  * @param markUp   the share the city adds to its own goods
  * @param rows     every good either side has
- * @param promises what it could promise
+ * @param promises what it could promise, and the cities that could change hands
  */
 public record BargainPayload(int entity, String chief, String city, String town, int relation, int fund, int purse, int demands, boolean asks, boolean gift, boolean treaty,
                              double markUp, List<Row> rows, List<Promise> promises) implements CustomPacketPayload {
     /** One good: what the city has and needs, its usual price, and the crates the player has at hand. */
     public record Row(String item, double stock, double supply, double need, int usual, int mine) {}
 
-    /** Something the city could promise: a war beside the town, or an end to its trade, with another city. {@code price} is below 0 for one it would pay for. */
-    public record Promise(String id, boolean war, String with, int price) {}
+    /** A war beside the town on another city, an end to trade with one, one of the ruler's own cities, or one the town holds and could give. */
+    public enum Kind { WAR, END, CITY, OURS }
+
+    /** Something other than goods to put on the table. {@code price} is what the city counts it as: below 0 for a war it would pay for. */
+    public record Promise(String id, Kind kind, String with, int price) {}
 
     private static final int MOST = 64;
 
@@ -64,7 +67,7 @@ public record BargainPayload(int entity, String chief, String city, String town,
         b.writeVarInt(n);
         for (Promise x : m.promises.subList(0, n)) {
             b.writeUtf(x.id, 64);
-            b.writeBoolean(x.war);
+            b.writeEnum(x.kind);
             b.writeUtf(x.with, 64);
             b.writeInt(x.price);
         }
@@ -79,7 +82,7 @@ public record BargainPayload(int entity, String chief, String city, String town,
         List<Row> rows = new ArrayList<>();
         for (int n = Math.min(MOST, b.readVarInt()); n > 0; n--) rows.add(new Row(b.readUtf(128), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt(), b.readVarInt()));
         List<Promise> promises = new ArrayList<>();
-        for (int n = Math.min(MOST, b.readVarInt()); n > 0; n--) promises.add(new Promise(b.readUtf(64), b.readBoolean(), b.readUtf(64), b.readInt()));
+        for (int n = Math.min(MOST, b.readVarInt()); n > 0; n--) promises.add(new Promise(b.readUtf(64), b.readEnum(Kind.class), b.readUtf(64), b.readInt()));
         return new BargainPayload(entity, chief, city, town, relation, fund, purse, demands, asks, gift, treaty, markUp, List.copyOf(rows), List.copyOf(promises));
     }
 

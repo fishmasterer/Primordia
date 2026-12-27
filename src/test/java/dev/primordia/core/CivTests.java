@@ -35,6 +35,7 @@ import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.BargainTuning;
 import dev.primordia.core.civ.rival.CityBargain;
+import dev.primordia.core.civ.rival.CityWorth;
 import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
@@ -230,6 +231,7 @@ public final class CivTests {
         cityOffers();
         cityDemands();
         cityBargain();
+        cityWorth();
         chiefFavours();
         tradeContracts();
         guardRules();
@@ -1993,6 +1995,27 @@ public final class CivTests {
         }
     }
 
+    /** Bannerlord's sum for a town, with its money at a fifth. */
+    static void cityWorth() {
+        int scale = dev.primordia.core.civ.CivTuning.money(1);
+        var three = java.util.Collections.nCopies(3, new CityWorth.Tribe(8, false));
+        check("a town of 3,000 with three villages of 400 hearths is 4,350,000", CityWorth.base(3, three) == 4_350_000);
+        check("and counts for a fifth of 1,435,500", CityWorth.worth(CityWorth.base(3, three), false, false, 1) == 287_100 * scale);
+        check("a tenth more each for its own and for its own kind", CityWorth.worth(1_000_000, true, true, 1) == 79_860 * scale);
+        check("a raided tribe counts for a fifth less", CityWorth.base(1, List.of(new CityWorth.Tribe(4, true))) == 1_750_000 + 120_000);
+        check("deep in its own land it counts more, up to four times", CityWorth.place(true, 0, 500, 500) == 1 && CityWorth.place(true, 400, 500, 500) == 4 && CityWorth.place(true, 250, 500, 500) == 2 && CityWorth.place(true, 0, 5000, 500) == 1);
+        check("far from it, less", CityWorth.place(false, 500, 500, 500) == 1 && CityWorth.place(false, 1000, 500, 500) == 0.5 && CityWorth.place(true, 1500, 500, 500) == 1 / 3.0);
+        check("it is never endless", CityWorth.place(false, 0, 5000, 500) == 4 && CityWorth.place(true, 0, Double.MAX_VALUE, 500) == 1);
+        var swap = new CityBargain.Deal(0, 0, 0, 0, 300_000, 0, 250_000);
+        check("a city for a city, with money for the rest", !swap.gift() && !CityBargain.accepts(swap) && CityBargain.fair(swap, 60_000, 0).pays() == 50_000 && CityBargain.fair(swap, 60_000, 0).cities() == 250_000);
+        StringBuilder table = new StringBuilder("What cities cost, with two tribes of 7, at place 1 and 4:");
+        for (int l = 1; l <= 5; l++) {
+            double b = CityWorth.base(l, List.of(new CityWorth.Tribe(7, false), new CityWorth.Tribe(7, false)));
+            table.append(" level ").append(l).append(' ').append(CityWorth.worth(b, true, true, 1)).append(" to ").append(CityWorth.worth(b, true, true, 4)).append(';');
+        }
+        System.out.println(table);
+    }
+
     static void cityBargain() {
         int scale = dev.primordia.core.civ.CivTuning.money(1);
         var none = new CityBargain.Deal(0, 0, 0, 0, 0, 0);
@@ -2002,7 +2025,7 @@ public final class CivTests {
         int far = CityBargain.war(0.01), sure = CityBargain.war(0.95);
         check("a war costs near 4,000 of a cool city, and a friend pays 2,000 for it: " + far + ", " + sure, far > 3900 * scale && far <= 4000 * scale && sure == -2000 * scale && CityBargain.war(0.5) < CityBargain.war(0.4));
         check("an end to trade costs 2,000, less the better it likes you", CityBargain.embargo(0) == 2000 * scale && CityBargain.embargo(40) == 1000 * scale && CityBargain.embargo(80) == 0 && CityBargain.embargo(100) == 0);
-        check("a quarter of its purse at most, and its own pay for a war it wants", CityBargain.most(1200, 0) == 300 && CityBargain.most(1200, 500) == 300 && CityBargain.most(1200, -2000) == 2300 && CityBargain.most(-5, 0) == 0);
+        check("all of its purse at most, and its own pay for a war it wants", CityBargain.most(1200, 0) == 1200 && CityBargain.most(1200, 500) == 1200 && CityBargain.most(1200, -2000) == 3200 && CityBargain.most(-5, 0) == 0);
         var short1 = new CityBargain.Deal(100, 500, 0, 0, 1000, 0);
         var fair = CityBargain.fair(short1, 5000, 300);
         check("making it fair changes the credits only", fair.pays() == 800 && fair.asks() == 0 && fair.goods() == 500 && CityBargain.sum(fair) == 0 && CityBargain.balance(fair) == 0 && CityBargain.balance(short1) < 0);

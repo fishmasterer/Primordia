@@ -33,7 +33,7 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         ESCORT,
         /** A lord is after robbers that somebody saw. */
         HUNT,
-        /** A lord stands at a city of their ruler's that raiders are coming to. */
+        /** A lord stands at a city of their ruler's, or a tribe of one, that raiders are coming to. */
         DEFEND,
         /** A lord goes to a city of their ruler's for new troops. */
         RECRUIT,
@@ -51,7 +51,7 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         FLEE,
         /** A caravan goes to a city to trade. */
         TRADE,
-        /** A lord goes to raid a city of a side theirs is at war with. */
+        /** A lord goes to raid a tribe of a city, or a city without any, of a side theirs is at war with. */
         RAID,
         /** A lord goes to besiege such a city, or stands before it. */
         BESIEGE,

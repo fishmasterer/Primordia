@@ -10,7 +10,7 @@ stopping trade and buying the city do. Rules:
 | --- | --- | --- |
 | Gift | any member, own purse, one a day for the town | 1,000, 2,000 or 4,000 for relation +10, +20 or +40; a third of that under a treaty |
 | Kind or hard word | leader, steward or Envoy, one a day | relation +10 or -10 |
-| Bargain | leader, steward or Envoy, once in 3 online days for each city | credits and goods for credits, goods, a war beside the town or an end to trade: see "The bargaining table" |
+| Bargain | leader, steward or Envoy, once in 3 online days for each city | credits and goods for credits, goods, a war beside the town or an end to trade, and with a ruler whole cities: see "The bargaining table" |
 | Break the pact | leader or Envoy only, asked twice | the town pays 4,000, relation -50, the treaty ends |
 | Pay for a raid | leader, steward or Envoy | 600 a level of the city paid; at dawn it raids a weaker city, which takes it as the town's war |
 | Tribute | leader, steward or Envoy answers | 600 a level of the city that demands it |
@@ -42,8 +42,8 @@ screen: `client/BargainScreen` over `client/editor/Hall`; numbers: the `bargain`
 
 - **The sum.** Everything on the table has one worth, and the governor says yes when what it gets counts for as much as what it gives. Credits count in
   full. Goods are worth what the city's market pays or asks for them now, and count 40% for the side that gets them and 210% for the city that
-  gives them. So a swap of goods is always poor, and credits close the gap. The 40%, the 210%, the quarter and the 3 days follow Bannerlord.
-- **What the town may ask for:** credits, up to a quarter of the market keeper's purse; goods from its stock; one war; one end to trade.
+  gives them. So a swap of goods is always poor, and credits close the gap. The 40%, the 210% and the 3 days follow Bannerlord.
+- **What the town may ask for:** credits, up to all of the market keeper's purse, as in Bannerlord (it was a quarter until December 2026); goods from its stock; one war; one end to trade; or cities.
 - **A war beside the town** costs 4,000 with a city that barely likes it, less the better it does, and one that surely would (relation 80) pays 2,000 for it itself.
   Only a ruler makes war, on the cities a pact could be against. A shared enemy is cheaper, from a relation of 0.
 - **An end to trade** with the town's enemy, for 5 online days, costs 2,000 at a relation of 0 and nothing from 80 up.
@@ -54,6 +54,39 @@ screen: `client/BargainScreen` over `client/editor/Hall`; numbers: the `bargain`
 - **Tribute** it demands can be met at the table too, part of it in goods. Nothing can be asked for until it is.
 - The server works every sum out again, and all of a deal happens or none of it. The last day is kept as progress (`bargained`), so the save format is unchanged.
 - **To try it:** the Test menu's The bargaining table. Pictures: `./gradlew runClient -Pshots=bargain`.
+
+## Buying a city from its ruler
+
+At the table a ruler sells whole cities, and takes the town's for them. The rules are Bannerlord's for a town (`3g-buying-a-town-exact.md` in the
+project's files), with its money at a fifth. The sum: `core/civ/rival/CityWorth`; world side: `Bargains.cities`.
+
+- **Who.** The player who sits down needs trade rank 4 (`docs/city-prices.md`), which stands for Bannerlord's Trade skill of 300. Without it no city is shown. The leader, a steward
+  or an Envoy may buy. Only the leader may lay down one of the town's.
+- **Which.** Every city of the ruler's side, the last one too. The town's: any it holds in the same world, but not one it founded with a Charter. Not one that a town besieges, and none while the two are at war.
+- **What it is worth**, to the ruler, whichever way it goes. What they think of the town changes nothing.
+
+| | |
+| --- | --- |
+| A city | 750,000 + 1,000 x its prosperity, which is 1,000 a level |
+| Each of its tribes whose Totem stands | + 100,000 + 250 x 50 a member, and a fifth less for 8 days after a raid |
+| Counts for | 0.33 of that, and a fifth of it in our money |
+| The ruler's already; of their capital's species | x 1.1 each |
+| Place, for one of theirs nearer to their middle city than anybody else's is | x gap / (border - distance), from 1 to 4 |
+| Place, for any other | x 1 / (1 + (distance - border) / gap), 4 at most |
+
+`distance` is from the ruler's middle city, `border` from there to the nearest city or town of anybody else, and `gap` how far a city usually is from its nearest neighbour.
+
+| Level, with two tribes of 7 | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| At a usual place | 170,000 | 250,000 | 329,000 | 409,000 | 489,000 |
+| In the best one | 679,000 | 998,000 | 1,318,000 | 1,637,000 | 1,957,000 |
+
+- A city whose Trade bar the town filled still sells itself for about 3,000 a level (`CityPrice`). That is ours and has nothing to do with this.
+- **Bought**, it joins as a Partner with a full loyalty. Its troops, tribes, stores and buildings stay as they are. **Laid down**, it joins the ruler's civilization with its troops.
+- A city is never given for nothing, and no war or end to trade goes on the table beside one.
+
+**Not as in Bannerlord:** there any clan's leader sells their own towns, and a ruler thinks less of one who does; here a city's owner is its ruler. A steward or an
+Envoy may buy too. A besieged city isn't sold. A city keeps its loyalty there, and here it comes to a buyer with a full one. Harbours add nothing. Rivals don't sell to each other, as there.
 
 ## Cities that come to you
 
