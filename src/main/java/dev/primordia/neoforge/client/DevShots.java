@@ -106,7 +106,11 @@ public final class DevShots {
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = ELEMENTS || OPENING || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=new}: what 0.41.0 added, on flat land ({@link NewShots}). */
+    static final boolean NEW = "new".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=valley}: a new world's first moments, as whoever made it sees them ({@link NewShots}). */
+    static final boolean VALLEY = "valley".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = NEW || VALLEY || SCENES || ELEMENTS || OPENING || MARKET || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -172,7 +176,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || VALLEY ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -190,6 +194,14 @@ public final class DevShots {
         var c = mc.player.connection;
         if (ELEMENTS) {
             ElementsShots.tick(mc, tick);
+            return;
+        }
+        if (NEW) {
+            NewShots.tick(mc, tick);
+            return;
+        }
+        if (VALLEY) {
+            NewShots.valley(mc, tick);
             return;
         }
         if (MARKET) {

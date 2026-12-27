@@ -54,7 +54,7 @@ nobody on the server, so it can't change who wins. `core/battle/Impact` says how
 | Moment | What is seen and heard |
 | --- | --- |
 | A blow lands | The struck body is thrown back 0.06 to 0.5 blocks, further by a bigger striker or a harder blow, and walks back into its place (`Shove`). Both hold still for two ticks, three when it takes 15% of the health or more. One that is winding up is never held, so its own blow still lands when it is seen to |
-| What flies off | Chips of the struck body in its own colours, and dust under a hard blow. It is red only for the first three ticks |
+| What flies off | Chips of the struck body in its own colours, and dust under a hard blow. No troop turns red on a battlefield, hurt or dead |
 | What is heard | The part that struck (`Thud`), or a glance off a shell; bone when it was open. Deeper for bigger bodies. No cry of pain. Beyond 8 blocks at most three blows a tick are heard |
 | A guard | The parry sound and a few sparks. The guard is pushed half as far, the striker reels |
 | A charge | The target is thrown half a block and lies there, up to four beside it are pushed, a ring of dust, and a thud heard 48 blocks off. A charge that runs onto spikes or shields throws the charger instead |
