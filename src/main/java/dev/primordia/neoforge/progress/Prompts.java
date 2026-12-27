@@ -256,8 +256,7 @@ public final class Prompts {
     private static void greet(ServerPlayer p, int[] c) {
         if (retired(p, Prompt.GREET)) return;
         boolean near = !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(InstinctPrompts.GREET_RANGE),
-                w -> !w.isTame() && w.aboard() == null && w.genome().isPresent() && w.getTarget() != p && !w.isApex() && !w.isDowned()
-                        && !dev.primordia.neoforge.civ.influence.Visitors.isVisitor(w) && !dev.primordia.neoforge.civ.war.Armies.madeHere(w)).isEmpty();
+                w -> !dev.primordia.neoforge.social.Belongs.toSomebody(w) && w.genome().isPresent() && w.getTarget() != p && !w.isApex() && !w.isDowned()).isEmpty();
         c[0] = near ? c[0] + 1 : 0;
         if (InstinctPrompts.greetStuck(c[0], Social.inStance(p), everBefriended(p))) show(p, Prompt.GREET);
     }

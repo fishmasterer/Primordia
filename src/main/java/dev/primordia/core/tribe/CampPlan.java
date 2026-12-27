@@ -424,6 +424,14 @@ public final class CampPlan {
         return finished(p, b, hi);
     }
 
+    /** A camp of a people of the sea floor or of the caves (docs/low-tribes.md), in the colour {@code hi}. */
+    public static Map<Pos, String> low(dev.primordia.core.dwell.Dwelling home, String hi, int seed, RivalKind kind) {
+        Piece p = home == dev.primordia.core.dwell.Dwelling.WATER ? LowCamp.sea(kind, hi, seed) : LowCamp.cave(kind, hi, seed);
+        Map<Pos, String> out = new LinkedHashMap<>();
+        for (var e : p.b.entrySet()) out.put(e.getKey(), e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue());
+        return out;
+    }
+
     /** One of a tribe's five rivals' camps: {@link KindCamp}. */
     public static Map<Pos, String> camp(Biome b, String hi, int seed, Mood mood, RivalKind kind) {
         return finished(KindCamp.camp(b, hi, seed, mood, kind), b, hi);

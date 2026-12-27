@@ -105,6 +105,11 @@ public final class Social {
             p.displayClientMessage(Notify.text("social.social.in_no_mood_be", c.getName().getString()), true);
             return false;
         }
+        // One of somebody's people says so, or its chief speaks, and you don't take up the social stance for it.
+        if (Belongs.toSomebody(c)) {
+            if (c.aboard() == null) Belongs.refuse(p, c, true);
+            return false;
+        }
         if (!inStance(p)) {
             setStance(p, true);
             if (!inStance(p)) return false; // refused, with its reason (a Spawnling, or not hatched)

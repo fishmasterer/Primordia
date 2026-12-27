@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:chest",
+    "minecraft:trapped_chest",
+    "minecraft:barrel",
+    "minecraft:ender_chest",
+    "#minecraft:shulker_boxes",
+    "primordia:ship_locker",
+    "primordia:weapon_wall",
+    "minecraft:decorated_pot"
+  ]
+}

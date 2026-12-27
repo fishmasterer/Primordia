@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.primordia.core.voyage.ship.Lamps;
 import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
@@ -27,9 +28,9 @@ final class RideSky extends DimensionSpecialEffects {
     private static final float NIGHT = 0.75f;
     /**
      * How the rooms' lamps light them: as if each were this much dimmer, over this little light everywhere, so that light lies in pools
-     * under them. Only how it looks: to the game a lamp gives all its light still, and what players grow aboard goes on growing.
+     * under them, and at the ship's night dimmer by this much more. Only how it looks: to the game a lamp gives all its light still, and what players grow aboard goes on growing.
      */
-    private static final float DIMMER = 3.5f, EVERYWHERE = 0.13f;
+    private static final float DIMMER = 3.5f, LATE = 1.8f, EVERYWHERE = 0.13f;
 
     /** The rooms' own look on this client while it wears another world's, and the colours it had. */
     private static net.minecraft.world.level.biome.BiomeSpecialEffects worn;
@@ -154,7 +155,7 @@ final class RideSky extends DimensionSpecialEffects {
     @Override
     public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float blockLight, float skyLight, int block, int sky, Vector3f colours) {
         if (sky > 0) return; // no sky is ever let in, so this is what shines of itself: lamps, words and screens
-        float share = Math.max(0, block - DIMMER) / 15, lit = Mth.lerp(EVERYWHERE, share / (4 - 3 * share), 1) * blockLight;
+        float share = Math.max(0, block - DIMMER - LATE * Lamps.night(level.getDayTime())) / 15, lit = Mth.lerp(EVERYWHERE, share / (4 - 3 * share), 1) * blockLight;
         colours.set(lit, lit * ((lit * 0.6f + 0.4f) * 0.6f + 0.4f), lit * (lit * lit * 0.6f + 0.4f)).add(0.05f, 0.05f, 0.05f).lerp(new Vector3f(0.75f), 0.04f);
         VoyagePayloads.Ride r = over();
         float day = r == null ? 0 : Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);

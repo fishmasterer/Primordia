@@ -64,6 +64,11 @@ public final class ShipPowers {
     private static final ServerScoped<Map<UUID, Sway>> swayed = ServerScoped.of(HashMap::new); // memory-only: a restart ends every power
     /** The tag on a Conqueror's raiders. One left over from a session that ended goes when its chunk loads. */
     static final String TAG_CALLED = "PrimordiaCalledRaider";
+
+    public static boolean called(net.minecraft.world.entity.Entity e) {
+        return e.getPersistentData().contains(TAG_CALLED);
+    }
+
     /** How far one on your side looks for a fight, and how high over the ground raiders can still be called. */
     static final int FIGHT = 24, LOW = 48;
     /** A Warden this close to their pad is home already. */
