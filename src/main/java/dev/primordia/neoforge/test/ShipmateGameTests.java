@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.Meal;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.CrewWork.Job;
@@ -15,6 +16,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.voyage.AboardBodies;
 import dev.primordia.neoforge.voyage.Berths;
+import dev.primordia.neoforge.voyage.Galleys;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.ShipEntity;
@@ -348,6 +350,45 @@ public class ShipmateGameTests {
             helper.assertTrue(!Turrets.forTestsVolley(r.ship), "Off duty, it doesn't");
         } finally {
             r.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A meal at the stove comes out of the hold, whole or not at all, and the last one eaten is the one that counts. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void aMealIsCookedFromTheHold(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        y.ship.discard();
+        ShipEntity s = ShipTools.forTestsShip(p, y.level, y.pad.above(), home().withName("Kettle"));
+        s.setNoGravity(true);
+        try {
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            BlockPos stove = BlockPos.betweenClosedStream(Interiors.forTestsBounds(plot(p))).filter(b -> p.level().getBlockState(b).is(Interiors.STOVE.get())).findFirst().orElseThrow().immutable();
+            p.teleportTo(stove.getX() + 0.5, stove.getY() + 1, stove.getZ() + 0.5);
+            var bay = s.bay();
+            bay.setItem(0, new ItemStack(Items.COOKED_BEEF, 1));
+            bay.setItem(1, new ItemStack(Items.POTATO, 5));
+            Galleys.forTestsCook(p, Meal.STEW);
+            helper.assertTrue(Galleys.eaten(p).isEmpty() && bay.getItem(0).getCount() == 1 && bay.getItem(1).getCount() == 5, "With too little meat nothing is spent");
+            bay.setItem(2, new ItemStack(Items.COOKED_CHICKEN, 3));
+            Galleys.forTestsCook(p, Meal.STEW);
+            helper.assertTrue(Galleys.eaten(p).equals(Optional.of(Meal.STEW)) && bay.getItem(0).isEmpty() && bay.getItem(2).getCount() == 2 && bay.getItem(1).getCount() == 3, "Two kinds of meat make a stew");
+            Galleys.forTestsCook(p, Meal.STEW);
+            helper.assertTrue(bay.getItem(2).getCount() == 2, "The same meal isn't eaten twice");
+            bay.setItem(3, new ItemStack(Items.HONEY_BOTTLE, 1));
+            bay.setItem(4, new ItemStack(Items.SWEET_BERRIES, 2));
+            Galleys.forTestsCook(p, Meal.TEA);
+            helper.assertTrue(Galleys.eaten(p).equals(Optional.of(Meal.TEA)) && bay.getItem(3).is(Items.GLASS_BOTTLE) && bay.getItem(4).isEmpty(), "The tea takes the stew's place, and its bottle is back in the hold");
+            Galleys.forTestsSecond(p);
+            helper.assertTrue(Galleys.eaten(p).isPresent(), "Aboard it waits for the landing");
+            for (Meal m : Meal.values()) for (Meal.Need n : m.needs)
+                helper.assertTrue(y.level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ITEM)
+                        .getTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "meal/" + n.id())))
+                        .filter(t -> t.size() > 0).isPresent(), "Something counts as " + n.id());
+        } finally {
+            s.discard();
+            y.cleanUp();
         }
         helper.succeed();
     }

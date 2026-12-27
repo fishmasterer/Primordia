@@ -261,6 +261,10 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.tidepool.SpawnlingData.NONE)
                     .serialize(dev.primordia.neoforge.tidepool.SpawnlingData.CODEC).copyOnDeath().build());
 
+    /** The meal a player ate in a ship's Galley. It isn't kept through death. */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.voyage.Galleys.Eaten>> EATEN = ATTACHMENTS.register("eaten",
+            () -> AttachmentType.builder(() -> dev.primordia.neoforge.voyage.Galleys.Eaten.NOTHING).serialize(dev.primordia.neoforge.voyage.Galleys.EATEN).build());
+
     /** What waits in the Nest for a player the ship took ({@code neoforge.moment.LeftThings}). */
     public static final Supplier<AttachmentType<dev.primordia.neoforge.moment.LeftThings>> LEFT_THINGS = ATTACHMENTS.register("left_things",
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.moment.LeftThings.NONE)
