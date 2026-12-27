@@ -104,8 +104,8 @@ public final class RivalLife {
     private static final double LORD = 1.2, RULER = 1.4, LORD_TALL = 1.9, RULER_TALL = 2.2, MOST = 3;
 
     /** Dresses who leads a city's troops on the roads: bigger than those they lead, in a cloak of their side's colour, a ruler with a crown. */
-    public static void cloak(CreatureEntity c, int colour, boolean ruler) {
-        c.setDress(Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, 0, false, colour));
+    public static void cloak(CreatureEntity c, int colour, boolean ruler, int look) {
+        c.setDress(Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, colour, look));
         c.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         double size = Math.min(MOST, Math.max(ruler ? RULER : LORD, (ruler ? RULER_TALL : LORD_TALL) / Math.max(0.1, c.getBbHeight())));
         var scale = c.getAttribute(Attributes.SCALE);

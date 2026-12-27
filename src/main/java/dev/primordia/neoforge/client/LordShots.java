@@ -94,7 +94,7 @@ final class LordShots {
             for (int i = 0; i < 4; i++) {
                 CreatureEntity lord = body(level, i, i * 5 - 7.5, 0);
                 if (lord == null) continue;
-                RivalLife.cloak(lord, SIDES[i], i % 2 == 1);
+                RivalLife.cloak(lord, SIDES[i], i % 2 == 1, dev.primordia.core.look.Dress.leader(i));
                 if (i == 0) lord.setArmyFlag(24);
                 for (int k = 0; k < 2; k++) {
                     CreatureEntity troop = body(level, i, i * 5 - 8.5 + k * 2, -4);
@@ -118,7 +118,7 @@ final class LordShots {
             OUT.clear();
             for (int i = 0; i < MANY; i++) {
                 CreatureEntity c = body(level, i % 4, i % 8 * 3 - 10.5, i / 8 * -3.2);
-                if (c != null) RivalLife.cloak(c, SIDES[i % 4], i % 5 == 0);
+                if (c != null) RivalLife.cloak(c, SIDES[i % 4], i % 5 == 0, dev.primordia.core.look.Dress.leader(i));
             }
             CivShotsWorld.view(p, 0, Y + 6, 11, 0, Y, -4);
         }

@@ -5,7 +5,8 @@
     "top": "primordia:block/ship_dash_top_iron",
     "screen": "primordia:block/ship_dash_screen_iron",
     "dark": "primordia:block/ship_deck_cockpit_iron",
-    "particle": "primordia:block/ship_dash_side_iron"
+    "particle": "primordia:block/ship_dash_side_iron",
+    "mug": "primordia:block/ship_trim_plaid"
   },
   "elements": [
     {
@@ -210,6 +211,70 @@
         },
         "down": {
           "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        11,
+        9.5
+      ],
+      "to": [
+        2.8,
+        13.4,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mug"
+        },
+        "south": {
+          "texture": "#mug"
+        },
+        "east": {
+          "texture": "#mug"
+        },
+        "west": {
+          "texture": "#mug"
+        },
+        "up": {
+          "texture": "#mug"
+        },
+        "down": {
+          "texture": "#mug"
+        }
+      }
+    },
+    {
+      "from": [
+        2.8,
+        11.6,
+        10.2
+      ],
+      "to": [
+        3.5,
+        12.8,
+        10.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mug"
+        },
+        "south": {
+          "texture": "#mug"
+        },
+        "east": {
+          "texture": "#mug"
+        },
+        "west": {
+          "texture": "#mug"
+        },
+        "up": {
+          "texture": "#mug"
+        },
+        "down": {
+          "texture": "#mug"
         }
       }
     }

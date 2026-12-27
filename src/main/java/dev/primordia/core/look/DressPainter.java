@@ -72,7 +72,7 @@ final class DressPainter {
         return (long) (f[0] * 8) << 48 ^ (long) (f[1] * 8) << 32 ^ (long) (f[20] * 8) << 16 ^ (long) (f[21] * 8);
     }
 
-    static Dressed paint(Dress dress, Img atlas, Img glow, List<OrientedBox> boxes, List<Region> regions, Vec3 eyes) {
+    static Dressed paint(Dress dress, Img atlas, Img glow, List<OrientedBox> boxes, List<Region> regions, Set<Integer> hard, Vec3 eyes) {
         DressPainter p = new DressPainter(dress);
         p.eyes = eyes;
         int down = atlas.h();
@@ -80,6 +80,14 @@ final class DressPainter {
         to.blit(atlas, 0, 0);
         lit.blit(glow, 0, 0);
         if (dress.trait(3) > 0) p.shade(to, down);
+        // What isn't hide keeps its colour: gold stays gold on a dark ruler.
+        for (int i = 0; i < boxes.size(); i++) {
+            Skin s = boxes.get(i).skin();
+            if (!hard.contains(i) || s == null) continue;
+            for (int f = 0; f < 24; f += 4) for (int x = (int) Math.floor(Math.min(s.uv()[f], s.uv()[f + 2])); x < Math.max(s.uv()[f], s.uv()[f + 2]); x++)
+                for (int y = (int) Math.floor(Math.min(s.uv()[f + 1], s.uv()[f + 3])); y < Math.max(s.uv()[f + 1], s.uv()[f + 3]); y++)
+                    if (x >= 0 && x < to.w() && y >= 0 && y < down) to.set(x, y, atlas.get(x, y));
+        }
         Map<Region, Bounds> bounds = new EnumMap<>(Region.class);
         for (int i = 0; i < boxes.size(); i++) {
             Region r = regions.get(i);
@@ -133,7 +141,7 @@ final class DressPainter {
             int c = to.get(x, y);
             if (Img.alpha(c) < 128) continue;
             int out = c & 0xFF000000;
-            for (int i = 0; i < 3; i++) out |= (int) Math.min(255, (c >> 16 - 8 * i & 255) * by[i]) << 16 - 8 * i;
+            for (int i = 0; i < 3; i++) out |= (int) Math.min(255, (c >> 16 - 8 * i & 255) * (dress.noble() ? 1 + (by[i] - 1) * 1.7 : by[i])) << 16 - 8 * i;
             to.set(x, y, out);
         }
     }
@@ -216,6 +224,7 @@ final class DressPainter {
     /** The marking someone was born with, at a place: 1 for pale, -1 for dark, each the other way on a pale hide; 0 for none. */
     private int marking(At a) {
         if (dress.face() == 0) return 0;
+        if (dress.scar() && a.on == Region.HEAD && a.side == 'S' && a.u > 0 && Math.abs(a.w - a.eye - (a.v - a.brow) * 0.45) < 0.6 && Math.abs(a.v - a.brow) < 4.5) return 1;
         if (a.on == Region.HEAD) return switch (dress.trait(0) + 1) {
             case 1 -> (a.side == 'T' || a.side == 'F') && Math.abs(a.u) < Math.max(1.1, a.wide * 0.13) ? 1 : 0; // a blaze
             case 2 -> a.u > 0.5 && a.side != 'B' && Math.hypot(a.w - a.eye, a.v - a.brow) < 3.6 ? -1 : 0; // a patch over one eye
@@ -237,6 +246,7 @@ final class DressPainter {
 
     /** Something small of their own: beads or a scarf at the neck, or a cord round the tail. 0xRRGGBB, or -1. */
     private int keepsake(At a) {
+        if (dress.noble()) return -1;
         int what = dress.trait(2), own = PIGMENTS[Math.floorMod(dress.face(), PIGMENTS.length)];
         if (what == 1 && a.on == Region.NECK && Math.abs(a.w - a.longs * 0.3) < 0.9) return mod(a.round(), 2) < 1 ? own : 0xF2E9D0;
         if (what == 2 && a.on == Region.NECK && Math.abs(a.w - a.longs * 0.3) < 1.7) return Ramp.tone(Ramp.of(own), tone(a));

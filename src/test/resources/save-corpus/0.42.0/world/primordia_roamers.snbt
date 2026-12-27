@@ -1,0 +1,77 @@
+{
+    DataVersion: 1,
+    Day: -1L,
+    Out: [
+        {
+            City: [I; 470615138, -833962492, -101513115, -485988755],
+            Dim: "minecraft:overworld",
+            Food: 3,
+            HideX: -7697550.5d,
+            HideZ: 7765484.5d,
+            Id: [I; 932073366, 1985038357, -1521596677, -1777137024],
+            Inside: 0L,
+            Kind: "LORD",
+            Name: "Houbiak",
+            Purpose: {
+                Goal: "patrol",
+                Since: 44598L,
+                Target: [I; 470615138, -832962489, -776459232, -1396749844],
+                X: -7697003.176276417d,
+                Z: 7765354.271255484d
+            },
+            SetOut: 1L,
+            Stacks: [
+                {
+                    Home: "city/1c0d0462-ce4a-be04-f9f3-0865e308666d",
+                    Hurt: [L;],
+                    Id: [I; 1607338086, 862668403, -1790979378, 874304071],
+                    Rank: "LEVY",
+                    Size: 20,
+                    Species: [I; 802355032, -1515719034, 335457302, 2084231184],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/1c0d0462-ce4a-be04-f9f3-0865e308666d",
+                    Hurt: [L;],
+                    Id: [I; 452868178, 563235784, -1213923927, 58358351],
+                    Rank: "GUARD",
+                    Size: 5,
+                    Species: [I; 802355032, -1515719034, 335457302, 2084231184],
+                    Troop: "domehead",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/1c0d0462-ce4a-be04-f9f3-0865e308666d",
+                    Hurt: [L;],
+                    Id: [I; -1884442627, 454378835, -1759221271, 924442324],
+                    Rank: "VETERAN",
+                    Size: 4,
+                    Species: [I; 802355032, -1515719034, 335457302, 2084231184],
+                    Troop: "shovers",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/1c0d0462-ce4a-be04-f9f3-0865e308666d",
+                    Hurt: [L;],
+                    Id: [I; 128821808, 431965229, -1557150389, -1539150030],
+                    Rank: "ELITE",
+                    Size: 3,
+                    Species: [I; 802355032, -1515719034, 335457302, 2084231184],
+                    Troop: "spike_dome",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697472.822565079d,
+            Z: 7765461.251224518d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

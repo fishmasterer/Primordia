@@ -23,7 +23,11 @@
           "cullface": "down"
         }
       },
-      "shade": false
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 13,
+        "sky_light": 13
+      }
     }
   ]
 }
