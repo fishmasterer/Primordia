@@ -217,6 +217,21 @@ public final class NestWorkGameTests {
         });
     }
 
+    /** Whoever looks at a Nest reads whose it is and how full, and nobody reads one from afar. */
+    @GameTest(template = "floor", batch = "nestwork_look", timeoutTicks = 100)
+    public static void aNestSaysHowItStands(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 2);
+        nest.addFood(12);
+        ServerPlayer p = owner;
+        p.moveTo(nest.getBlockPos().getCenter().add(0, 0, 3));
+        var a = dev.primordia.neoforge.network.LookNest.answer(p, nest.getBlockPos()).orElseThrow();
+        helper.assertTrue(a.yours() && a.owner().equals(nest.ownerName()) && a.food() == nest.food() && a.residents() == nest.residentCount() && a.room() == nest.residentCapacity(), "It tells its owner: " + a);
+        helper.assertTrue(dev.primordia.neoforge.network.LookNest.answer(p, nest.getBlockPos().above()).isEmpty(), "Air has nothing to say");
+        p.moveTo(nest.getBlockPos().getCenter().add(0, 0, 60));
+        helper.assertTrue(dev.primordia.neoforge.network.LookNest.answer(p, nest.getBlockPos()).isEmpty(), "Too far to be looked at");
+        helper.succeed();
+    }
+
     /** A Builder raises a plan in the Nest's ground from the chests near the Nest. */
     @GameTest(template = "floor", batch = "nestwork_build", timeoutTicks = 1600)
     public static void builderBuildsNearTheNest(GameTestHelper helper) {

@@ -725,17 +725,22 @@ public final class CivTests {
                 .sorted(Comparator.comparingDouble(c -> c.distanceTo(t.hall().x(), t.hall().z()))).toList();
         RivalCity c = free.stream().filter(x -> Civilizations.isSeat(server, x.id()) && x.trait() != dev.primordia.core.civ.rival.RivalTrait.HERMIT)
                 .flatMap(x -> built(server, t, x, CitySize.CITY).stream()).findFirst().orElseThrow(() -> new Refused("no capital found ground to stand on. Try Start as a new player"));
-        // The nearest capital of another side trades with it, and the nearest city besides is one to fight. Both must stand somewhere.
-        List<RivalCity> others = free.stream().filter(x -> !Civilizations.together(server, x.id(), c.id())).sorted(Comparator.comparingDouble(x -> x.distanceTo(c.x(), c.z()))).toList();
+        // The nearest capital of another side trades with it, and a city besides is one to fight. Both must stand somewhere.
+        // A city that is a whole civilization by itself isn't together with anyone, itself included.
+        List<RivalCity> others = free.stream().filter(x -> !x.id().equals(c.id()) && !Civilizations.together(server, x.id(), c.id())).sorted(Comparator.comparingDouble(x -> x.distanceTo(c.x(), c.z()))).toList();
         RivalCity enemy = others.stream().filter(x -> Civilizations.isSeat(server, x.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst()
                 .orElseThrow(() -> new Refused("no other civilization is near. Try Start as a new player"));
-        others.stream().filter(x -> !x.id().equals(enemy.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst().ifPresent(x -> meet(server, t, x));
         relation(server, t, c, 40);
         meet(server, t, c);
         meet(server, t, enemy);
         RivalCities.addRelation(server, enemy.id(), t.id(), -40 - RivalCities.relation(server, enemy, t), "debug");
         dev.primordia.neoforge.civ.rival.Bargains.forTestsTrade(server, c, enemy);
         Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
+        // The nearest may be out of the capital's reach, or its friend: the next is met until there is one it could fight.
+        for (RivalCity x : others) {
+            if (dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) break;
+            if (!x.id().equals(enemy.id())) built(server, t, x, x.size()).ifPresent(o -> meet(server, t, o));
+        }
         toCity(p, t, c);
         if (!dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) throw new Refused(c.name() + " has no war and no end to trade to offer now. Try Start as a new player");
         give(p, net.minecraft.world.item.Items.OAK_LOG, 4 * TradeRoute.CRATE);
