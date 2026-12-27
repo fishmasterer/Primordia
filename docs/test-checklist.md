@@ -499,8 +499,8 @@ Build a vehicle from parts on the Workshop's pad and drive it.
   - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen.
 - [ ] Pick the Cart, change one part and build it.
   - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
-- [ ] Get in, drive it 30 blocks over road and grass and get out. Press it twice in the Workshop's list.
-  - **Should happen:** It is faster on the road. It says it is towed home, and it stands on the pad after 10 seconds. Only there can it be changed or scrapped.
+- [ ] Drive it 30 blocks over road and grass and get out. Then press it twice in the Workshop's list.
+  - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
 - [ ] Use the Bone Whistle on it.
   - **Should happen:** One of your town's guards climbs aboard.
 
