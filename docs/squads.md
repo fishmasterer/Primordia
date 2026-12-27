@@ -5,7 +5,7 @@ one species. A player's garrison and party are each a `Roster` of stacks. A riva
 eight, with the same `Squad`.
 
 Troops are numbers, not citizens: nobody in a stack has a name, a House, a job or a place in the town's head count. Whoever has a name,
-a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The screens keep them apart: names are navy cards, stacks are cream rows (`client/PartyKit`).
+a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The Party screen has them stand by the way between the two sides, and lists keep them apart as navy cards and cream rows (`client/PartyKit`).
 
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
 the `squads` section of `civ_tuning.json` (`SquadTuning`). Prices and experience follow Bannerlord's figures; drill, the
@@ -134,19 +134,27 @@ cost half of the difference between two tiers.
 
 ## A troop's page
 
-`client/TroopScreen`, from the ? of a picked row on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It shows the
+`client/TroopScreen`, from About them on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It shows the
 tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, traits, and the groups it does more to and that do more to it (`SquadRules.edge`).
 
 ## The Party screen
 
 `client/PartyScreen`, opened by its key, the action wheel or a troop of the column; `PartyPayload`, `PartyActionPayload`, `PartyOrders`.
 
+- It is a place, a `PlaceScreen` as the Totem's and the Nest's pages are (`docs/tribe-screens.md`): the town's yard, with the garrison on the left and
+  the party on the right. `PartyPayload.Yard` says what they stand before, the first Barracks or else the Hall, and `client/MusterYard` finds the
+  first flat, dry and open ground there. In a held city, beside a captain and on the road it is where the player is.
+- **Who stands there** (`core/civ/war/YardRanks`, `YardTests`): three kinds of a side at once, the best in front, and up to four with a name by the way
+  between the sides. More have further pages. A kind has 8 bodies at most, and the number over it is how many there are. Large bodies are drawn two blocks large.
+- A click on a troop, its name, or the wheel chooses a kind. The buttons at the bottom are for it, and do it to 1, 5 or all. Those who change sides
+  walk across (`CampView.Walk`). With all of a kind gone the next on that side is chosen, never the same kind on the other side.
+- Recruit a citizen says why it isn't possible: no Barracks, no room, nobody left today, or changes that aren't settled.
 - The garrison is on the left while the player and the party are within 96 blocks of the Hall. Away from it the left side is the party's orders.
 - In a city the town holds the left side is that city's garrison, with its wage limit (`docs/city-sheet.md`).
 - It is no page of the Hall's menu. The lines under "Needs you" that are about troops open it.
 - What the player changes is a `PartyDraft`: a list of steps, each a move, a raise or a dismissal. Done sends the steps, and the server
   does them again from what is true there. Nothing is trusted but the steps, and either all of them count or none.
-- The + of a picked row gives those troops crafted weapons to learn from (`ArmScreen`, `docs/weapon-parts.md`), at home or in camp.
+- Give weapons gives the chosen troops crafted weapons to learn from (`ArmScreen`, `docs/weapon-parts.md`), at home or in camp.
 - Leaders and stewards may move the garrison (`WAR_BANNER`) and spend the fund (`FUND`).
 
 ## Old worlds

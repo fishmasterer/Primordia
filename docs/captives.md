@@ -24,7 +24,7 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 
 ## What to do with them
 
-- **Take them in:** the gold + on the Party screen makes those who offered into troops of the party or garrison, for nothing.
+- **Take them in:** Let them join on the Party screen makes those who offered into troops of the party or garrison, for nothing.
 - **Sell them** to any city or village: speak to its chief with the party beside you. It pays a quarter of the recruit price of their tier
   (`docs/squads.md`), as in Bannerlord, before the money scale. Those of its own serve it again. It goes to the town's fund (`MoneyRules.RANSOM`)
   and comes out of the city's market purse (`docs/city-prices.md`), which trade spends too: with that empty it buys no more until morning.
@@ -33,8 +33,8 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 
 ## On the screen
 
-Captives is a page of the Party screen: the Jail on the left and those with the party on the right, or the buying city on the left. Bars
-and a grey back set the rows apart from troops. It is all one `PartyDraft`: `HAND_OVER`, `ENLIST` and `FREE` are its steps.
+Captives is a page of the Party screen: the Jail on the left and those with the party on the right, or the buying city on the left. They
+stand in the yard as troops do, in grey. It is all one `PartyDraft`: `HAND_OVER`, `ENLIST` and `FREE` are its steps.
 
 ## Saved
 

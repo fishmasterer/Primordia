@@ -139,6 +139,15 @@ final class Muster {
         return out;
     }
 
+    /** What the garrison stands before on the Party screen: its first Barracks, or the Hall while there is none. */
+    static dev.primordia.neoforge.network.PartyPayload.Yard yard(MinecraftServer server, Town t) {
+        return TownSavedData.get(server).buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.done()).findFirst().map(b -> {
+            BlockPos door = Arrivals.door(server, t, b);
+            int half = dev.primordia.core.civ.CityPlan.PLOT / 2;
+            return new dev.primordia.neoforge.network.PartyPayload.Yard(new BlockPos(t.hall().x() + b.plot().minX() + half, door.getY(), t.hall().z() + b.plot().minZ() + half), door);
+        }).orElseGet(() -> new dev.primordia.neoforge.network.PartyPayload.Yard(TownRaids.hall(t), TownRaids.hall(t).offset(0, 0, 4)));
+    }
+
     /** Where the {@code nth} who holds no post stands: in rows before the doors of the Barracks, or of the Hall while there is none. */
     static BlockPos rest(MinecraftServer server, Town t, int nth) {
         List<TownBuilding.Placed> barracks = new ArrayList<>(TownSavedData.get(server).buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.done()).toList());

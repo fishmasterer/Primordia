@@ -1,7 +1,7 @@
 # Heroes
 
 A hero is somebody with a name who goes with a player: one of their kin, or a companion. Heroes are never troops (`docs/squads.md`):
-no stack holds one, and they don't count for a party's size. The screens show them as navy cards.
+no stack holds one, and they don't count for a party's size. The Party screen has them stand beside the troops, and others show them as navy cards.
 
 Rules: `core/civ/hero` (`Hero`, `HeroRules`, `HeroSkill`, `HeroPerk`, `HeroGift`), tested by `HeroTests` in `./gradlew civTests`.
 In the world: `neoforge/civ/hero/Heroes`. Saved in `primordia_heroes`, which holds who is a hero, whose, what they learnt and what
@@ -51,7 +51,7 @@ At 50 and at 100 a skill offers two talents (`HeroPerk` in code; players never r
 
 ## The page
 
-`client/HeroScreen`, one panel over the screen it was opened from: click a navy card on the Party screen, Hero on a citizen's page, or
+`client/HeroScreen`, one panel over the screen it was opened from: click them on the Party screen and press Meet, Hero on a citizen's page, or
 Playhouse on the Recruits screen. It has their skills, what they do and what they wear, and no tabs. A gold skill opens a pop-up of its
 two talents, and Story one of the deeds told of them (`KinStories`, the same as on the page of a kin). The same page makes a companion a hero, raises kin and hires. The server's side is `HeroDesk`. Pictures:
 `./gradlew runClient -Pshots=party`.
