@@ -31,6 +31,14 @@ body can do them. `RigAnimator.talks` eases them in over the walk. A creature's 
 with `BodyTalkPayload`, so everyone near sees your body do the display. Pack creatures that join in do it too. The moments that count
 (`BodyTalk.inTime`) and the pose come from the same clock.
 
+## Who can be befriended
+
+Only a wild creature. One of somebody's people never takes an interest, lies down for another or can be won with food or after a
+knock-out: `social/Belongs.toSomebody` is the one rule, on the server, and the client only shows what the server began. It covers
+tribes' and cities' people, visitors, travellers, every army's bearer and troops, shipmates and fighters sent by a tribe, an empire or
+pirates. A click on one says why, or does what it is for: your own bearer opens your party, a rival chief speaks. A Nest's raiders are
+wild and can still be calmed. Whoever adds a new kind of person gives it a `groupOwner`, which is enough.
+
 ## Which one it is
 
 - **One at a time.** Of all the wild ones close by, the one you look at takes an interest, or else the nearest (`SocialRules.notice`). Until

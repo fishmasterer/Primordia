@@ -559,6 +559,12 @@ public final class Alliances {
 
     static final String TAG_ALPHA = "PrimordiaRivalAlpha";
 
+    /** A fighter one tribe sent to help or attack another. The alpha that comes for a tribe is a wild one. */
+    public static boolean sent(net.minecraft.world.entity.Entity e) {
+        var tag = e.getPersistentData();
+        return tag.getBoolean(TAG_HELPER) || tag.getBoolean(TAG_ATTACKER) && !tag.getBoolean(TAG_ALPHA);
+    }
+
     /** A strong wild creature of another species near the camp, out for the rival's food. */
     static CreatureEntity spawnAlpha(ServerLevel level, RivalTribe r) {
         Random rng = new Random(r.seed() ^ level.getGameTime());
