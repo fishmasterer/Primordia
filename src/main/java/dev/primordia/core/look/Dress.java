@@ -75,6 +75,9 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
         return own + 1;
     }
 
+    /** How a leader looks, by the number they were born with and that of whoever led before them: 0 if they are no family. */
+    public static int leader(long born, long parent) { return parent == 0 ? leader(born) : heir(born, parent); }
+
     /** A leader's build: 0 as their kind's, 1 heavy, 2 lean. */
     int build() { return face == 0 || !noble() ? 0 : (face - 1) / FACES; }
 
