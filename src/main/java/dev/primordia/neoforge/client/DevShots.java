@@ -1117,6 +1117,11 @@ public final class DevShots {
                 }
                 for (var e : sp.serverLevel().getAllEntities()) if (e instanceof dev.primordia.neoforge.entity.CreatureEntity k) k.setAge(0);
             });
+            case 500 -> {
+                mc.getWindow().setWindowed(1280, 720);
+                mc.options.guiScale().set(2);
+                mc.resizeDisplay();
+            }
             case 520 -> onServer.accept(sp -> {
                 if (sp.serverLevel().getBlockEntity(new net.minecraft.core.BlockPos(0, -60, 0)) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be)
                     dev.primordia.neoforge.tribe.Tribes.openScreen(sp, be);
@@ -1140,7 +1145,7 @@ public final class DevShots {
         var kin = new java.util.ArrayList<dev.primordia.neoforge.entity.CreatureEntity>();
         for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.primordia.neoforge.entity.CreatureEntity k) kin.add(k);
         kin.sort(java.util.Comparator.comparingInt(net.minecraft.world.entity.Entity::getId));
-        var free = new net.minecraft.world.phys.Vec3(4.5, -60, 9.5);
+        var free = new net.minecraft.world.phys.Vec3(3.5, -60, 7.5);
         var camp = mc.screen instanceof CampScreen c ? c : null;
         double[] to = tick < 640 ? CampView.on(free) : tick < 690 ? CampView.on(new net.minecraft.world.phys.Vec3(-7.5, -59, -0.5)) : tick < 770 ? CampView.on(free)
                 : tick < 860 && !kin.isEmpty() ? CampView.on(CampView.where(kin.get(kin.size() - 1), 1).add(0, 0.5, 0)) : tick < 930 && camp != null && camp.standing.size() > 2 ? CampView.on(camp.standing.get(2).feet().add(0, 0.5, 0)) : null;

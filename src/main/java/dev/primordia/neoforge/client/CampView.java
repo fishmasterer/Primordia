@@ -435,7 +435,7 @@ public final class CampView {
             double time = Util.getMillis() / 1000.0 + (c.getUUID().hashCode() & 1023) / 100.0; // not all in one breath
             float lit = LIT.getOrDefault(c, 0.0).floatValue(); // paler and a little larger under the mouse
             CreatureRenderer.renderBody(c, look.genome(), look.rig(), moves != null ? moves : new CreatureRig.Motion(0, time, 0, 0), 0, 0, s.yaw(), false, s.scale() * (1 + 0.04f * lit), s.at().x, s.at().y, s.at().z,
-                    cam, false, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(s.at().add(0, 0.5, 0))), OverlayTexture.pack(OverlayTexture.u(0.3f * lit), OverlayTexture.v(false)));
+                    cam, false, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(s.at().add(0, 0.5, 0))), OverlayTexture.pack(OverlayTexture.u(0.2f * lit), OverlayTexture.v(false)));
         } finally {
             pose.popPose();
             c.yHeadRot = head;
