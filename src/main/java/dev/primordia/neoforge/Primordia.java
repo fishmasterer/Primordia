@@ -798,6 +798,16 @@ public final class Primordia {
     }
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */
+    private static int lowTribe(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, dev.primordia.core.dwell.Dwelling home) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var r = dev.primordia.neoforge.tribe.LowTribes.visit(c.getSource().getPlayerOrException(), home);
+        if (r == null) {
+            c.getSource().sendFailure(Component.literal("There is no room for them near here. They need deep sea or wide caves"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("You are at the gate of the " + r.name()), false);
+        return 1;
+    }
+
     private static void commands(RegisterCommandsEvent e) {
         dev.primordia.neoforge.progress.DailyInstincts.registerCommand(e);
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
@@ -895,7 +905,9 @@ public final class Primordia {
                     var r = dev.primordia.neoforge.tribe.EarlyPeoples.forTests(player.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5);
                     c.getSource().sendSuccess(() -> Component.literal("The " + r.name() + " settle about 40 blocks ahead. Give them a few seconds to build"), false);
                     return 1;
-                })).then(Commands.literal("village").executes(c -> {
+                })).then(Commands.literal("sea_tribe").executes(c -> lowTribe(c, dev.primordia.core.dwell.Dwelling.WATER)))
+                .then(Commands.literal("cave_tribe").executes(c -> lowTribe(c, dev.primordia.core.dwell.Dwelling.UNDERGROUND)))
+                .then(Commands.literal("village").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     var ahead = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(90));
                     var v = dev.primordia.neoforge.civ.rival.EarlyCities.forTests(player.serverLevel(), net.minecraft.core.BlockPos.containing(ahead));
