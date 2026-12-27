@@ -359,6 +359,7 @@ public final class Roamers {
         LordRaids.prune(w.out);
         meet(w);
         LordSieges.step(w, look);
+        TownSides.seen(w.server);
         LordArmies.step(w, look);
         if (look && !dev.primordia.neoforge.util.SharedTestWorld.is(server)) setOut(w); // on the test server only a test sends anyone out
         w.trouble.removeIf(t -> w.now - t.tick() > RoamRules.TROUBLED || t.band().isPresent() && !w.out.containsKey(t.band().get()) && w.now - t.tick() > RoamRules.FRESH);

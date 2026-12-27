@@ -48,6 +48,21 @@ A lord at war calls the other lords of their side, waits for them, and they marc
 - [ ] Follow them for a while.
   - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
 
+### Your town at war with a rival
+
+Your town is a side in the rivals' wars: its leader declares war and makes peace at a chief's, and rivals may declare war on it.
+
+**Set it up:** You lead a town and stand in a city it has met, by day. Nothing is agreed between you. The city takes a while to build the first time.
+
+- [ ] Right-click the chief, press Be hard on it, then Declare war, twice.
+  - **Should happen:** A red line in chat says your town has declared war. The chief says it is war.
+- [ ] Right-click the chief again and press Ask for peace.
+  - **Should happen:** It is the first button. The chief says yes or no. After a no the button tells you when to ask again.
+- [ ] If the war goes on, press They offer peace. Then right-click the chief.
+  - **Should happen:** A green line says they offer peace. The chief now has Accept the peace and Refuse the peace.
+- [ ] Press Accept the peace.
+  - **Should happen:** Chat says the two have made peace. Declare war is greyed out, and says the truce still holds.
+
 ### Weapons for your troops
 
 Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.
