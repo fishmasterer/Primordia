@@ -27,12 +27,15 @@ public record Skin(float[] uv, boolean glow) {
         f[face * 4 + 3] = (float) (y + h);
     }
 
+    private static final double EDGE = 0.998;
+
     /**
      * Texture coordinates (pixels) for a corner of a face, given the corner's side along each box axis
      * (+1 or -1). Matches the painter in tools/art/make_parts.py.
      */
     public float[] corner(int face, int sx, int sy, int sz) {
-        return at(face, sx, sy, sz);
+        // A hair inside the face's edge: right on it, a stray dot of whatever lies beside it in the atlas shows now and then.
+        return at(face, sx * EDGE, sy * EDGE, sz * EDGE);
     }
 
     /** As {@link #corner}, anywhere on the face: how far along each box axis the point is, from -1 to 1. */
@@ -48,6 +51,15 @@ public record Skin(float[] uv, boolean glow) {
         }
         int i = face * 4;
         return new float[]{(float) (uv[i] + (uv[i + 2] - uv[i]) * fu), (float) (uv[i + 1] + (uv[i + 3] - uv[i + 1]) * fv)};
+    }
+
+    /**
+     * Whether a face has no picture: the rim of a fin with no thickness. It must not be drawn, as it would show whatever lies
+     * beside its line in the atlas, as dashes round the fin's whole rectangle.
+     */
+    public boolean bare(int face) {
+        int i = face * 4;
+        return Math.abs(uv[i + 2] - uv[i]) < 0.01f || Math.abs(uv[i + 3] - uv[i + 1]) < 0.01f;
     }
 
     /** The same skin with every face shifted by (du, dv) pixels (eye expression frames). */
