@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.Meal;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.fight.BoardRules;
+import dev.primordia.core.voyage.ship.AddOn;
 import dev.primordia.core.voyage.ship.MealShots;
 import dev.primordia.core.voyage.ship.RoomKind;
 import dev.primordia.core.voyage.ship.Rooms;
@@ -35,30 +36,39 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Cooking at a ship's stove ({@link Meal}): what a meal needs comes out of the hold, and it is eaten on the spot. */
 public final class Galleys {
     private Galleys() {}
 
-    /** The meal somebody ate last ("" for none), and whether they have been out on a world with it. Dying ends it. */
-    public record Eaten(String meal, boolean out) {
-        public static final Eaten NOTHING = new Eaten("", false);
+    /**
+     * What somebody ate last ("" for nothing), whether they have been out on a world with it, what they ate besides with a spice rack aboard,
+     * and whether it is still good for one more landing after this. Dying ends it.
+     */
+    public record Eaten(String meal, boolean out, String second, boolean again) {
+        public static final Eaten NOTHING = new Eaten("", false, "", false);
+
+        List<Meal> all() {
+            return java.util.stream.Stream.of(meal, second).flatMap(id -> Meal.byId(id).stream()).toList();
+        }
     }
 
     public static final Codec<Eaten> EATEN = Versioned.codec(RecordCodecBuilder.create(i -> i.group(Codec.STRING.optionalFieldOf("meal", "").forGetter(Eaten::meal),
-            Codec.BOOL.optionalFieldOf("out", false).forGetter(Eaten::out)).apply(i, Eaten::new)), SaveFormats.EATEN);
+            Codec.BOOL.optionalFieldOf("out", false).forGetter(Eaten::out),
+            Codec.STRING.optionalFieldOf("second", "").forGetter(Eaten::second), Codec.BOOL.optionalFieldOf("again", false).forGetter(Eaten::again)).apply(i, Eaten::new)), SaveFormats.EATEN);
 
     /** How near the stove a cook stands, in blocks. */
     private static final double REACH = 8;
 
-    /** The meal a player has eaten that still counts. */
-    public static Optional<Meal> eaten(Player p) {
-        return Meal.byId(p.getData(Primordia.EATEN).meal());
+    /** What a player has eaten that still counts. */
+    public static List<Meal> eaten(Player p) {
+        return p.getData(Primordia.EATEN).all();
     }
 
     /** How fast a planet's hazards get to a player for what they ate, 1 with nothing eaten against them. */
     public static double pace(Player p, Planet planet) {
-        return Meal.pace(eaten(p).orElse(null), planet.hazardList(), Forms.abilities(p), Planets.worn(p));
+        return Meal.pace(eaten(p), planet.hazardList(), Forms.abilities(p), Planets.worn(p));
     }
 
     // ---- how long it lasts -----------------------------------------------------------------------------------------
@@ -66,23 +76,25 @@ public final class Galleys {
     /** Once a second: out on a world the meal is being used, and back aboard it is over. */
     static void second(ServerPlayer p) {
         Eaten now = p.getData(Primordia.EATEN);
-        Meal m = Meal.byId(now.meal()).orElse(null);
-        if (m == null) return;
+        List<Meal> all = now.all();
+        if (all.isEmpty()) return;
         if (now.out()) {
             if (!Interiors.is(p.level()) && !(p.getVehicle() instanceof ShipEntity)) return;
-            p.setData(Primordia.EATEN, Eaten.NOTHING);
-            Notify.bar(p, Notify.Tone.NOTE, "voyage.meal.over", name(m));
+            p.setData(Primordia.EATEN, now.again() ? new Eaten(now.meal(), false, now.second(), false) : Eaten.NOTHING);
+            Notify.bar(p, Notify.Tone.NOTE, now.again() ? "voyage.meal.again" : "voyage.meal.over", names(all));
             return;
         }
         boolean deep = Deep.is(p.level());
         Optional<Planet> here = deep ? Optional.of(Deep.around(p)) : Planets.at(p.level());
         if (here.isEmpty() || p.isSpectator() || Planets.sheltered(p) && !(deep && Deep.scorched(p))) return;
-        p.setData(Primordia.EATEN, new Eaten(now.meal(), true));
-        if (pace(p, here.get()) < 1) Notify.bar(p, Notify.Tone.NEWS, "voyage.meal.helps", name(m));
+        p.setData(Primordia.EATEN, new Eaten(now.meal(), true, now.second(), now.again()));
+        List<Meal> help = all.stream().filter(m -> Meal.pace(m, here.get().hazardList(), Forms.abilities(p), Planets.worn(p)) < 1).toList();
+        if (!help.isEmpty()) Notify.bar(p, Notify.Tone.NEWS, now.again() ? "voyage.meal.helps_twice" : "voyage.meal.helps", names(help));
     }
 
-    private static net.minecraft.network.chat.Component name(Meal m) {
-        return net.minecraft.network.chat.Component.translatable("primordia.ui.voyage.meal." + m.id);
+    private static net.minecraft.network.chat.Component names(List<Meal> of) {
+        var one = net.minecraft.network.chat.Component.translatable("primordia.ui.voyage.meal." + of.getFirst().id);
+        return of.size() == 1 ? one : net.minecraft.network.chat.Component.translatable("primordia.ui.voyage.meal.both", one, net.minecraft.network.chat.Component.translatable("primordia.ui.voyage.meal." + of.get(1).id));
     }
 
     // ---- the hold --------------------------------------------------------------------------------------------------
@@ -102,9 +114,9 @@ public final class Galleys {
         return n;
     }
 
-    private static void take(ServerPlayer p, ShipEntity ship, Meal.Need need) {
+    private static void take(ServerPlayer p, ShipEntity ship, Meal.Need need, boolean pot) {
         SimpleContainer bay = ship.bay();
-        int left = need.count();
+        int left = need.count(pot);
         for (int i = 0; i < bay.getContainerSize() && left > 0; i++) {
             ItemStack st = bay.getItem(i);
             if (!fits(st, need)) continue;
@@ -145,7 +157,14 @@ public final class Galleys {
     private static void send(ServerPlayer p, ShipEntity ship, boolean rooms) {
         int plot = Interiors.plotOf(p);
         CompoundTag t = new CompoundTag();
-        t.putString("Eaten", eaten(p).map(m -> m.id).orElse(""));
+        Eaten had = p.getData(Primordia.EATEN);
+        t.putString("Eaten", had.meal());
+        t.putString("Second", had.second());
+        t.putBoolean("Again", had.again());
+        Set<AddOn> on = AddOns.in(p.server, plot);
+        t.putBoolean("Rack", on.contains(AddOn.SPICE_RACK));
+        t.putBoolean("Box", on.contains(AddOn.COLD_BOX));
+        t.putBoolean("Pot", on.contains(AddOn.STOCK_POT));
         t.putIntArray("Has", java.util.Arrays.stream(Meal.values()).flatMap(m -> m.needs.stream()).mapToInt(n -> has(ship, n)).toArray());
         boolean deep = Deep.is(ship.level());
         Planets.at(ship.level()).ifPresent(planet -> {
@@ -175,10 +194,12 @@ public final class Galleys {
         if (ship == null) return;
         BlockPos at = stove(p, plot).map(s -> Interiors.place(plot, s)).orElse(null);
         if (at == null || at.distToCenterSqr(p.position()) > REACH * REACH) return;
-        if (eaten(p).orElse(null) != m && m.needs.stream().allMatch(n -> has(ship, n) >= n.count())) {
-            for (Meal.Need n : m.needs) take(p, ship, n);
+        Set<AddOn> on = AddOns.in(p.server, plot);
+        boolean pot = on.contains(AddOn.STOCK_POT);
+        if (!eaten(p).contains(m) && m.needs.stream().allMatch(n -> has(ship, n) >= n.count(pot))) {
+            for (Meal.Need n : m.needs) take(p, ship, n, pot);
             ship.bay().setChanged();
-            p.setData(Primordia.EATEN, new Eaten(m.id, false));
+            p.setData(Primordia.EATEN, with(p.getData(Primordia.EATEN), m, on));
             p.getFoodData().eat(Meal.FOOD, Meal.SATURATION);
             Rested.rest(p);
             p.level().playSound(null, at, SoundEvents.SMOKER_SMOKE, SoundSource.BLOCKS, 1, 1);
@@ -187,13 +208,19 @@ public final class Galleys {
         send(p, ship, false);
     }
 
+    /** What somebody has eaten once they eat this too. With a rack aboard the last one before it still counts. */
+    private static Eaten with(Eaten was, Meal m, Set<AddOn> on) {
+        List<Meal> before = was.all();
+        return new Eaten(m.id, false, on.contains(AddOn.SPICE_RACK) && !before.isEmpty() ? before.getFirst().id : "", on.contains(AddOn.COLD_BOX));
+    }
+
     /** For the tests: cooks as the screen asks for it. */
     public static void forTestsCook(ServerPlayer p, Meal m) {
         cook(p, m.id);
     }
 
     public static void forTestsEat(ServerPlayer p, Meal m) {
-        p.setData(Primordia.EATEN, new Eaten(m.id, false));
+        p.setData(Primordia.EATEN, new Eaten(m.id, false, "", false));
     }
 
     public static void forTestsSecond(ServerPlayer p) {

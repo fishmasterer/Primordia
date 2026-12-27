@@ -234,6 +234,7 @@ public final class Voyage {
                 e.accept(MONOLITH_ITEM.get());
                 e.accept(WorldBreaker.CHARGE.get());
                 e.accept(Lockers.LOCKER_ITEM.get());
+                for (var a : dev.primordia.core.voyage.ship.AddOn.values()) e.accept(AddOns.ITEMS.get(a).get());
             }
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.

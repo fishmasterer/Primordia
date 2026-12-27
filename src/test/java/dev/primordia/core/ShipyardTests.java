@@ -2215,6 +2215,7 @@ public final class ShipyardTests {
             };
             shelf(h, shell, v);
             trophies(h, shell, v);
+            lamps(h, shell);
             for (var e : shell.pieces().entrySet()) {
                 Rooms.Spot s = e.getKey();
                 int up = Math.floorMod(s.y(), Rooms.UP);
@@ -2259,6 +2260,25 @@ public final class ShipyardTests {
             if (up == RoomTrim.LOW) check(h + "'s low shelf is under another", all.subList(0, i).contains(new FindShelf.Niche(new Rooms.Spot(s.x(), s.y() + 1, s.z()), side)));
             check(h + "'s shelf holds each niche once", all.indexOf(all.get(i)) == i);
         }
+    }
+
+    /** The lamps' settings come round again, every one leaves enough light, and the night comes and goes slowly. */
+    private static void lamps(Hull h, Rooms.Shell shell) {
+        for (Rooms.Spot s : shell.all(Rooms.Piece.LIGHT)) for (int x = 1; x < Rooms.ACROSS; x++) for (int z = 1; z < Rooms.ACROSS; z++)
+            check(h + "'s lamp is over its cell", dev.primordia.core.voyage.ship.Lamps.over(s.x() - 3 + x, s.y() - Rooms.UP, s.z() - 2 + z).equals(s));
+        var l = dev.primordia.core.voyage.ship.Lamps.ROOM;
+        for (int i = 0; i < 4; i++) {
+            check(l + " is light enough for crops", l.light >= 9);
+            l = l.next();
+        }
+        check("the lamps' settings come round", l == dev.primordia.core.voyage.ship.Lamps.ROOM);
+        float was = 0;
+        for (long t = 0; t <= 24000; t += 50) {
+            float now = dev.primordia.core.voyage.ship.Lamps.night(t);
+            check("the lamps go down slowly at " + t, now >= 0 && now <= 1 && Math.abs(now - was) < 0.05);
+            was = now;
+        }
+        check("day is bright and night is not", dev.primordia.core.voyage.ship.Lamps.night(6000) == 0 && dev.primordia.core.voyage.ship.Lamps.night(18000) == 1 && dev.primordia.core.voyage.ship.Lamps.night(42000) == 1);
     }
 
     /** Pennants and plates: on bare walls at eye height, each wall once, never the shelf's, and the newest plates of many. */

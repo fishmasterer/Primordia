@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.Moves;
+import dev.primordia.core.voyage.ship.Lamps;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.Zone;
@@ -99,7 +100,7 @@ public final class Interiors {
     public static final DeferredBlock<Block> DECK_CABIN = Voyage.BLOCKS.register("ship_deck_cabin", () -> new DeckBlock(shell()));
     public static final DeferredBlock<Block> DECK_HOLD = Voyage.BLOCKS.register("ship_deck_hold", () -> new DeckBlock(shell()));
     public static final DeferredBlock<Block> DECK_ENGINE = Voyage.BLOCKS.register("ship_deck_engine", () -> new DeckBlock(shell()));
-    public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new DeckBlock(shell().lightLevel(s -> 15)));
+    public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new LampBlock(shell().lightLevel(s -> s.getValue(LampBlock.LAMPS).light)));
     public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new WindowBlock(shell()
             .sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
@@ -209,6 +210,7 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> clearLeftBoardings(e.getServer()));
         Lockers.register();
+        AddOns.register();
         Crates.register();
         Docking.register();
         Boarding.register();
@@ -643,6 +645,7 @@ public final class Interiors {
                 if (!level.getBlockState(at).isAir() && now.at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z()) == null) clear(level, at, loose);
         }
         for (Rooms.Spot s : was.pieces().keySet()) if (now.at(s.x(), s.y(), s.z()) == null) clear(level, place(plot, s), loose);
+        Furniture.Taken refit = taken;
         now.pieces().forEach((s, piece) -> {
             BlockPos at = place(plot, s);
             BlockState there = level.getBlockState(at);
@@ -652,6 +655,7 @@ public final class Interiors {
             } else {
                 BlockState as = want.defaultBlockState();
                 as = dressed(as, now, s);
+                if (refit == null && there.is(want)) as = as.trySetValue(LampBlock.LAMPS, there.getOptionalValue(LampBlock.LAMPS).orElse(Lamps.ROOM)); // mending leaves the lamps as they were set
                 if (there != as) {
                     if (!there.is(want)) pack(level, at, loose); // a table that is only turned keeps what lies on it
                     level.setBlock(at, as, QUIET);
@@ -660,6 +664,11 @@ public final class Interiors {
             }
         });
         if (taken != null) loose.addAll(Furniture.put(level, plot, design, now, taken, d.rooms(plot)));
+        if (taken != null) taken.lamps.forEach((s, set) -> {
+            Rooms.Spot lamp = Lamps.over(s.x(), Math.floorDiv(s.y(), Rooms.UP) * Rooms.UP, s.z());
+            BlockPos at = place(plot, lamp);
+            if (now.at(lamp.x(), lamp.y(), lamp.z()) == Rooms.Piece.LIGHT) level.setBlock(at, level.getBlockState(at).trySetValue(LampBlock.LAMPS, set), QUIET);
+        });
         Rooms.Corner c = Rooms.corner(plot);
         for (ItemStack i : loose) level.addFreshEntity(new ItemEntity(level, c.x() + now.entry().x(), c.y() + now.entry().y() + 0.3, c.z() + now.entry().z(), i, 0, 0, 0));
         if (!x.shape().equals(code)) {
@@ -1510,6 +1519,62 @@ public final class Interiors {
         @Override
         protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
             b.add(STYLE, OTHER, DETAIL, ZONE);
+        }
+    }
+
+    /** A deck with a lamp in it, over the middle of a room. Using it sets all the lamps of that room ({@link Lamps}). */
+    public static class LampBlock extends DeckBlock {
+        public static final Word<Lamps> LAMPS = new Word<>("lamps", Lamps.class, Lamps.values());
+
+        LampBlock(Properties props) {
+            super(props);
+            registerDefaultState(defaultBlockState().setValue(LAMPS, Lamps.ROOM));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            super.createBlockStateDefinition(b);
+            b.add(LAMPS);
+        }
+
+        /** Whether this is a use of the lamp: from below, with nothing in hand to put there. */
+        public static boolean used(Player player, BlockHitResult hit) {
+            return hit.getDirection() == net.minecraft.core.Direction.DOWN && player.getMainHandItem().isEmpty() && !player.isSpectator();
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos at, Player player, BlockHitResult hit) {
+            if (!is(level) || !used(player, hit)) return InteractionResult.PASS;
+            if (level instanceof ServerLevel l) {
+                set(l, at, s.getValue(LAMPS).next());
+                l.playSound(null, at, net.minecraft.sounds.SoundEvents.LEVER_CLICK, net.minecraft.sounds.SoundSource.BLOCKS, 0.4f, 1.3f);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        /** Sets a lamp and all others over the same sort of room that it goes on to, from cell to cell. */
+        static void set(ServerLevel level, BlockPos from, Lamps to) {
+            Zone room = under(level, from);
+            java.util.Set<BlockPos> seen = new java.util.HashSet<>(java.util.Set.of(from));
+            java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(seen);
+            while (!next.isEmpty()) {
+                BlockPos at = next.poll();
+                level.setBlock(at, level.getBlockState(at).setValue(LAMPS, to), QUIET);
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    BlockPos n = at.relative(d, Rooms.ACROSS);
+                    if (level.getBlockState(n).getBlock() instanceof LampBlock && under(level, n) == room && seen.add(n)) next.add(n);
+                }
+            }
+        }
+
+        private static Zone under(ServerLevel level, BlockPos lamp) {
+            return level.getBlockState(lamp.below(Rooms.UP)).getOptionalValue(ZONE).orElse(Zone.NONE);
+        }
+
+        /** The walls take on the light of the room's lamps as they are drawn, so they are drawn again. */
+        @Override
+        public void onBlockStateChange(net.minecraft.world.level.LevelReader level, BlockPos at, BlockState was, BlockState now) {
+            if (level.isClientSide() && was.is(this) && now.is(this) && was.getValue(LAMPS) != now.getValue(LAMPS)) dev.primordia.neoforge.client.RoomDress.relit(at);
         }
     }
 

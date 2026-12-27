@@ -374,15 +374,32 @@ public class ShipmateGameTests {
             helper.assertTrue(Galleys.eaten(p).isEmpty() && bay.getItem(0).getCount() == 1 && bay.getItem(1).getCount() == 5, "With too little meat nothing is spent");
             bay.setItem(2, new ItemStack(Items.COOKED_CHICKEN, 3));
             Galleys.forTestsCook(p, Meal.STEW);
-            helper.assertTrue(Galleys.eaten(p).equals(Optional.of(Meal.STEW)) && bay.getItem(0).isEmpty() && bay.getItem(2).getCount() == 2 && bay.getItem(1).getCount() == 3, "Two kinds of meat make a stew");
+            helper.assertTrue(Galleys.eaten(p).equals(List.of(Meal.STEW)) && bay.getItem(0).isEmpty() && bay.getItem(2).getCount() == 2 && bay.getItem(1).getCount() == 3, "Two kinds of meat make a stew");
             Galleys.forTestsCook(p, Meal.STEW);
             helper.assertTrue(bay.getItem(2).getCount() == 2, "The same meal isn't eaten twice");
             bay.setItem(3, new ItemStack(Items.HONEY_BOTTLE, 1));
             bay.setItem(4, new ItemStack(Items.SWEET_BERRIES, 2));
             Galleys.forTestsCook(p, Meal.TEA);
-            helper.assertTrue(Galleys.eaten(p).equals(Optional.of(Meal.TEA)) && bay.getItem(3).is(Items.GLASS_BOTTLE) && bay.getItem(4).isEmpty(), "The tea takes the stew's place, and its bottle is back in the hold");
+            helper.assertTrue(Galleys.eaten(p).equals(List.of(Meal.TEA)) && bay.getItem(3).is(Items.GLASS_BOTTLE) && bay.getItem(4).isEmpty(), "The tea takes the stew's place, and its bottle is back in the hold");
             Galleys.forTestsSecond(p);
-            helper.assertTrue(Galleys.eaten(p).isPresent(), "Aboard it waits for the landing");
+            helper.assertTrue(!Galleys.eaten(p).isEmpty(), "Aboard it waits for the landing");
+            // The Galley's add-ons, wherever they stand aboard.
+            ServerLevel rooms = p.serverLevel();
+            List<BlockPos> free = Interiors.forTestsFree(p.server, plot(p)).stream().filter(b -> rooms.getBlockState(b).isAir()).toList();
+            int i = 0;
+            for (var a : dev.primordia.core.voyage.ship.AddOn.values()) rooms.setBlockAndUpdate(free.get(i++), dev.primordia.neoforge.voyage.AddOns.BLOCKS.get(a).get().defaultBlockState());
+            bay.setItem(5, new ItemStack(Items.COOKED_BEEF, 1));
+            int potatoes = bay.getItem(1).getCount(), meat = bay.getItem(2).getCount();
+            Galleys.forTestsCook(p, Meal.STEW);
+            helper.assertTrue(Galleys.eaten(p).equals(List.of(Meal.STEW, Meal.TEA)), "With a spice rack both count: " + Galleys.eaten(p));
+            helper.assertTrue(bay.getItem(1).getCount() == potatoes - 1 && bay.getItem(2).getCount() + bay.getItem(5).getCount() == meat, "With a stock pot it takes half");
+            helper.assertTrue(p.getData(Primordia.EATEN).again(), "With a cold box it lasts for two landings");
+            for (int landing = 1; landing <= 2; landing++) {
+                var on = p.getData(Primordia.EATEN);
+                p.setData(Primordia.EATEN, new Galleys.Eaten(on.meal(), true, on.second(), on.again())); // out on a world
+                Galleys.forTestsSecond(p);
+                helper.assertTrue(Galleys.eaten(p).size() == (landing == 1 ? 2 : 0), "After landing " + landing + ": " + Galleys.eaten(p));
+            }
             for (Meal m : Meal.values()) for (Meal.Need n : m.needs)
                 helper.assertTrue(y.level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ITEM)
                         .getTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "meal/" + n.id())))

@@ -1519,4 +1519,50 @@ public class InteriorGameTests {
             y.cleanUp();
         }
     }
+
+    /** Using a lamp sets all of its room's, and only those. They stay so when the rooms are mended, and go with their room in a refit. */
+    @GameTest(template = "floor", batch = "interiors_lamps", timeoutTicks = 200, skyAccess = true)
+    public static void theLampsOfARoomAreSetByHand(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            ShipLayout dart = y.ship.design(), big = ShipyardGameTests.wayfarer();
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            ServerLevel in = rooms(p);
+            Rooms.Corner c = Rooms.corner(plot);
+            java.util.function.Function<ShipLayout, java.util.Map<BlockPos, dev.primordia.core.voyage.ship.Lamps>> lamps = l -> {
+                java.util.Map<BlockPos, dev.primordia.core.voyage.ship.Lamps> all = new java.util.HashMap<>();
+                for (Rooms.Spot s : Rooms.of(l).all(Rooms.Piece.LIGHT)) {
+                    BlockPos at = new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z());
+                    all.put(at, in.getBlockState(at).getValue(Interiors.LampBlock.LAMPS));
+                }
+                return all;
+            };
+            java.util.function.Function<BlockPos, dev.primordia.core.voyage.ship.Zone> room = at -> in.getBlockState(at.below(Rooms.UP)).getValue(Interiors.DeckBlock.ZONE);
+            var ROOM = dev.primordia.core.voyage.ship.Lamps.ROOM;
+            var LOW = dev.primordia.core.voyage.ship.Lamps.LOW;
+            helper.assertTrue(lamps.apply(dart).values().stream().allMatch(l -> l == ROOM), "As the rooms are at first");
+            BlockPos one = lamps.apply(dart).keySet().stream().filter(at -> room.apply(at) == dev.primordia.core.voyage.ship.Zone.BRIDGE).findFirst().orElseThrow();
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(one).add(0, -0.5, 0), net.minecraft.core.Direction.DOWN, one, false);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+            in.getBlockState(one).useWithoutItem(in, p, hit);
+            helper.assertTrue(lamps.apply(dart).get(one) == ROOM, "With something in hand it is only a ceiling");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            for (int i = 0; i < LOW.ordinal(); i++) in.getBlockState(one).useWithoutItem(in, p, hit);
+            var set = lamps.apply(dart);
+            helper.assertTrue(set.get(one) == LOW && in.getBlockState(one).getLightEmission(in, one) == 11, "Turned low: " + set);
+            set.forEach((at, l) -> helper.assertTrue(l == ROOM || room.apply(at) == dev.primordia.core.voyage.ship.Zone.BRIDGE, "And no other room's: " + room.apply(at)));
+            Interiors.forTestsRedraw(p.server, plot, dart);
+            helper.assertTrue(lamps.apply(dart).equals(set), "Mending the rooms leaves them");
+            Interiors.forTestsRedraw(p.server, plot, big);
+            var after = lamps.apply(big);
+            helper.assertTrue(after.entrySet().stream().allMatch(e -> e.getValue() == ROOM || room.apply(e.getKey()) == dev.primordia.core.voyage.ship.Zone.BRIDGE), "A refit gives them to no other room: " + after);
+            boolean same = dev.primordia.core.voyage.ship.Moves.of(dart, big).keySet().stream().anyMatch(m -> dev.primordia.core.voyage.ship.Moves.kind(m.id()).orElse("").equals("cockpit"));
+            helper.assertTrue(after.containsValue(LOW) == same, "They go with their room: " + after);
+            helper.succeed();
+        } finally {
+            y.cleanUp();
+        }
+    }
 }
