@@ -4,8 +4,8 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.PartLookup;
 
 /**
- * How a design fits the world when you play as it: its standing height (kept between {@link #MIN_HEIGHT} and
- * {@link #MAX_HEIGHT} blocks so doors, beds, boats and caves still work), hitbox width, eye height, and how its
+ * How a design fits the world when you play as it: its standing height as drawn (between {@link #MIN_HEIGHT} and
+ * {@link #MAX_HEIGHT} blocks; the hitbox stops at {@link #HITBOX_HEIGHT}), hitbox width, eye height, and how its
  * proportions change speed and jump. Long legs on a light body run faster and jump higher; a heavy, stocky
  * body or no legs at all is a little slower. The effects are kept small so parts still matter most.
  *
@@ -20,8 +20,13 @@ import dev.primordia.core.part.PartLookup;
 public record BodyFit(double height, double width, double eyeHeight, double scale, double legReach,
                       double speedMultiplier, double jumpBonus) {
     public static final double MIN_HEIGHT = 0.5, MAX_HEIGHT = 2.5;
-    /** Hitbox width limits: never thinner than a slab is tall, never too wide for a one-block door or tunnel. */
-    public static final double MIN_WIDTH = 0.3, MAX_WIDTH = 0.9;
+    /**
+     * A player's hitbox is never bigger than a human's, however big the body is drawn: whatever is built for people lets
+     * you through. An open door, a ladder or an open trapdoor leaves only 0.81 of a block, and a doorway is 2 high.
+     */
+    public static final double MIN_WIDTH = 0.3, MAX_WIDTH = 0.6, HITBOX_HEIGHT = 1.8;
+    /** The widest hitbox of a creature that lives among buildings: slim enough for a one-block doorway or tunnel. */
+    public static final double CREATURE_DOOR_WIDTH = 0.9;
     public static final double MIN_SPEED = 0.85, MAX_SPEED = 1.15;
     public static final double MIN_JUMP = -0.06, MAX_JUMP = 0.08;
 
@@ -73,6 +78,9 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
         }
         return new double[]{wide, to - from};
     }
+
+    /** What to multiply a player's hitbox height by, for a body drawn at {@code scale} times a human's size: 1 unless it is taller than one. */
+    public static double hitboxShare(double scale) { return Math.min(1, HITBOX_HEIGHT / (1.8 * Math.max(0.01, scale))); }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
 }

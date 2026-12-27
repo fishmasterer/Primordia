@@ -3148,9 +3148,9 @@ public class CreatureEntity extends TamableAnimal {
         if (genome == null) return super.getDefaultDimensions(pose);
         float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
         // Creatures that live among buildings (companions, kin, citizens, and rival tribes' and cities' members) get
-        // the slim hitbox the player has, so they fit through a one-block door or tunnel and can use the houses built
+        // a slim hitbox, so they fit through a one-block door or tunnel and can use the houses built
         // for them. They still draw full size. Wildlife keeps its real width: a narrow gap stops a big beast.
-        if (isDoorWidth()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
+        if (isDoorWidth()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
         return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());

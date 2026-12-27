@@ -195,13 +195,62 @@ public final class CreatureGameTests {
         var fit = dev.primordia.neoforge.form.Forms.fit(body);
         var box = player.getBoundingBox();
         helper.assertTrue(Math.abs(box.getXsize() - fit.width()) < 0.01, "Hitbox width " + box.getXsize() + " should be " + fit.width());
-        helper.assertTrue(Math.abs(box.getYsize() - fit.height()) < 0.01, "Hitbox height " + box.getYsize() + " should be " + fit.height());
+        double high = Math.min(fit.height(), dev.primordia.core.anim.BodyFit.HITBOX_HEIGHT);
+        helper.assertTrue(Math.abs(box.getYsize() - high) < 0.01, "Hitbox height " + box.getYsize() + " should be " + high);
         helper.assertTrue(player.getEyeHeight() <= fit.height() && player.getEyeHeight() > 0.2, "Eye height " + player.getEyeHeight());
         dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.empty());
         helper.assertTrue(Math.abs(player.getBoundingBox().getXsize() - 0.6) < 0.01, "Back to a human hitbox");
         helper.assertTrue(player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).getValue() == 0.6, "Step height reset");
         helper.succeed();
     }
+
+    /** The biggest body there is walks through an open door upright, and climbs a one-block ladder shaft out through an open trapdoor. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void biggestBodyFitsDoorsAndLadders(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        Genome huge = GenomeEdits.reshape(Presets.ALL.get("starter").apply(p.getUUID()), 2.6, 0.6).withParts(java.util.List.of(
+                new dev.primordia.core.genome.PartPlacement("primordia:leg_fast", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 3, true)));
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(huge));
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.fit(huge).height() == 2.5, "As big as they come: " + dev.primordia.neoforge.form.Forms.fit(huge).height());
+        helper.assertTrue(Math.abs(dev.primordia.neoforge.form.Movement.drawnHeight(p) - 2.5) < 0.01, "Still drawn, and counted, as big");
+        p.setNoGravity(true); // only the moves below move it
+        var B = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        // A wall across z 3 with an open door in it, two high under stone.
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, 3), B);
+        var door = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState().setValue(facing, net.minecraft.core.Direction.SOUTH)
+                .setValue(net.minecraft.world.level.block.DoorBlock.OPEN, true);
+        helper.setBlock(new BlockPos(3, 1, 3), door);
+        helper.setBlock(new BlockPos(3, 2, 3), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 5.5)));
+        for (int i = 0; i < 40; i++) {
+            p.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, 0, -0.1));
+            pose(p);
+            helper.assertTrue(p.getPose() == net.minecraft.world.entity.Pose.STANDING, "Upright all the way, not " + p.getPose() + " at " + helper.relativeVec(p.position()));
+        }
+        helper.assertTrue(helper.relativeVec(p.position()).z < 1.7, "Through the door, at " + helper.relativeVec(p.position()));
+        // A shaft one block wide with a ladder up it and an open trapdoor at the top, over the ladder.
+        clearArena(helper);
+        for (int y = 1; y < 4; y++) for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) if (x != 3 || z != 3) helper.setBlock(new BlockPos(x, y, z), B);
+        for (int y = 1; y < 3; y++) helper.setBlock(new BlockPos(3, y, 3), net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState().setValue(facing, net.minecraft.core.Direction.SOUTH));
+        helper.setBlock(new BlockPos(3, 3, 3), net.minecraft.world.level.block.Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(facing, net.minecraft.core.Direction.SOUTH)
+                .setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN, true));
+        for (int y = 4; y < 7; y++) helper.setBlock(new BlockPos(3, y, 3), net.minecraft.world.level.block.Blocks.AIR);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.6)));
+        for (int i = 0; i < 32; i++) {
+            helper.assertTrue(p.level().noCollision(p), "Room in the shaft at " + helper.relativeVec(p.position()));
+            helper.assertTrue(p.onClimbable(), "On the ladder at " + helper.relativeVec(p.position()));
+            pose(p);
+            helper.assertTrue(p.getPose() == net.minecraft.world.entity.Pose.STANDING, "Upright on the ladder, not " + p.getPose());
+            if (helper.relativeVec(p.position()).y > 3.8) break;
+            p.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, 0.1, 0));
+        }
+        helper.assertTrue(helper.relativeVec(p.position()).y > 3.8, "Up and out, at " + helper.relativeVec(p.position()));
+        helper.succeed();
+    }
+
+    /** One tick of the player, which picks its pose. */
+    private static void pose(ServerPlayer p) { p.doTick(); }
 
     @GameTest(template = "floor")
     public static void validEditChargesDnaAndEvolves(GameTestHelper helper) {

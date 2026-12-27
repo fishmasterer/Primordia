@@ -2073,7 +2073,7 @@ public final class CoreTests {
         var F = dev.primordia.core.anim.BodyFit.class;
         var fit = dev.primordia.core.anim.BodyFit.of(gravelback(), PARTS);
         check("height within limits", fit.height() >= 0.5 && fit.height() <= 2.5);
-        check("width within limits", fit.width() >= 0.3 && fit.width() <= 0.9);
+        check("width within limits", fit.width() >= 0.3 && fit.width() <= 0.6);
         check("eyes below the top", fit.eyeHeight() > 0 && fit.eyeHeight() <= fit.height());
 
         Genome tiny = dev.primordia.core.genome.GenomeEdits.reshape(genome(List.of(place("primordia:leg_stout", 0.5, 90, 0.5, true))), 0.4, 0.08);
@@ -2082,7 +2082,9 @@ public final class CoreTests {
         var h = dev.primordia.core.anim.BodyFit.of(huge, PARTS);
         check("tiny bodies are at least half a block tall", t.height() >= 0.5 && t.height() < 0.7);
         near("huge bodies stop at 2.5 blocks", h.height(), 2.5);
-        check("huge bodies still fit a door", h.width() <= 0.9);
+        check("huge bodies still fit past an open door or a ladder", h.width() <= 0.6);
+        near("a 2.5-block body has a human's hitbox height", 2.5 * dev.primordia.core.anim.BodyFit.hitboxShare(2.5 / 1.8), 1.8);
+        check("a small body keeps its own height", dev.primordia.core.anim.BodyFit.hitboxShare(0.5) == 1);
         check("tiny bodies have a hittable box", t.width() >= 0.3);
         check("small bodies are never shrunk, huge ones are", t.scale() >= 1 && h.scale() < 1);
 

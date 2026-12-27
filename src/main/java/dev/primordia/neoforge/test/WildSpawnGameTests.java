@@ -771,7 +771,7 @@ public final class WildSpawnGameTests {
         float wild = c.getBbWidth();
         helper.assertTrue(wild > 1.0f, "Wild, this body is wider than a block: " + wild);
         c.tame(p);
-        helper.assertTrue(c.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f, "Yours, it fits a one-block door: " + c.getBbWidth());
+        helper.assertTrue(c.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH + 1e-4f, "Yours, it fits a one-block door: " + c.getBbWidth());
         c.setTame(false, false);
         helper.assertTrue(c.getBbWidth() == wild, "Wild again, it has its real width back: " + c.getBbWidth());
         helper.succeed();
@@ -788,7 +788,7 @@ public final class WildSpawnGameTests {
         }
         rival.getPersistentData().putUUID("PrimordiaRival", java.util.UUID.randomUUID()); // RivalCamps' member tag
         helper.succeedWhen(() -> {
-            helper.assertTrue(rival.isDoorWidth() && rival.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f,
+            helper.assertTrue(rival.isDoorWidth() && rival.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH + 1e-4f,
                     "A rival tribe's member fits a one-block door: " + rival.getBbWidth());
             helper.assertTrue(!wild.isDoorWidth() && wild.getBbWidth() > 1.0f, "Wildlife keeps its real width: " + wild.getBbWidth());
         });
