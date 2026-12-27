@@ -276,8 +276,7 @@ public final class Party {
                 c.setActivity(dev.primordia.core.anim.Activity.NONE);
                 return;
             }
-            c.getLookControl().setLookAt(Vec3.atCenterOf(spot));
-            c.setActivity(dev.primordia.core.anim.Activity.WORK);
+            c.workAt(Vec3.atCenterOf(spot), dev.primordia.core.anim.Activity.HARVEST);
             double skill = Math.max(TribeRoles.skill(c, Roles.GATHERER), 0.75);
             BlockState s = level.getBlockState(spot);
             boolean ripe = TribeGoals.harvestValue(level, spot, s) > 0;

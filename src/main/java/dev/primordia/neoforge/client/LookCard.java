@@ -248,7 +248,7 @@ public final class LookCard {
             for (var r : dev.primordia.core.nest.NestRoles.shown(able)) w.more.add(new Bit("role_" + r.role(), WorkPips.name(r.role()), BONE, r.pips()));
             if (!seasoned.isEmpty()) w.more("level", Component.translatable("primordia.look.seasoned", String.join(", ", seasoned.stream().map(WorkPips::name).toList())));
             var skill = dev.primordia.core.companion.FieldSkills.of(able, seasoned);
-            if (!skill.none() && (mine && c.order().inPack() || !c.isTame())) w.more("order_follow", Component.translatable("primordia.look.field", Component.translatable("primordia.look.field." + skill.role())));
+            if (!skill.none() && (mine && c.order().inPack() && c.belonging() == dev.primordia.core.tribe.Belonging.NONE || !c.isTame())) w.more("order_follow", Component.translatable("primordia.look.field", Component.translatable("primordia.look.field." + skill.role())));
         }
         if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(l -> w.more("level", l));
         w.more("health", Component.translatable("primordia.look.health", Math.round(c.getHealth()), Math.round(c.getMaxHealth())));

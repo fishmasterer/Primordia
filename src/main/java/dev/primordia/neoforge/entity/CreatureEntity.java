@@ -1589,6 +1589,23 @@ public class CreatureEntity extends TamableAnimal {
         if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
     }
 
+    /** Server: works at a place: looks at it, turns its whole body to it over a few ticks, and does that work's move. Call it every tick. */
+    public void workAt(net.minecraft.world.phys.Vec3 at, dev.primordia.core.anim.Activity a) {
+        getLookControl().setLookAt(at);
+        double dx = at.x - getX(), dz = at.z - getZ();
+        if (getNavigation().isDone() && dx * dx + dz * dz > 0.04) {
+            float to = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+            setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), to, 12));
+            setYBodyRot(getYRot());
+        }
+        setActivity(a);
+    }
+
+    /** Client: what its work got it this round, to be drawn in its hand, or empty. */
+    public net.minecraft.world.item.ItemStack inHand() { return WorkFx.inHand(animator, plucked); }
+
+    private net.minecraft.world.item.ItemStack plucked = net.minecraft.world.item.ItemStack.EMPTY;
+
     /** Server: plays a short celebration on every watching client (hops, happy eyes, fast tail wag). */
     public void celebrate() { level().broadcastEntityEvent(this, EVENT_CELEBRATE); }
 
@@ -3432,6 +3449,7 @@ public class CreatureEntity extends TamableAnimal {
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
+        if (animator.struck()) plucked = WorkFx.land(this, animator.toil());
     }
 
     /** The kind of blow a troop makes on a battlefield; null for any other move. */
