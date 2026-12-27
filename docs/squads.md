@@ -78,6 +78,8 @@ cost half of the difference between two tiers.
 - **Traits** (`SquadMoves`): the shielded take half from shots in front, the shock troops hit shields and spears harder, spears and
   shields stop a charge, a charge's first blow knocks down, and anyone struck from behind takes more.
 - **Falls.** Whoever falls is out of the fight, and `Garrisons.fought` settles it when the raid is over.
+  Nobody has a second chance, and most of the fallen die, so raids cost a town that wins them: 3 dead at most by the numbers, against 1 citizen in 20 who can be called up a day.
+  A town that calls up 1 a day and draws the largest raid every 3 days just breaks even. Mind that when tuning raids.
 - **Nobody home.** The town holds if its strength is at least half the number of raiders, and its strength decides how many fall
   (`SquadRules.fallenUnseen`).
 - **Militia.** While the alarm lasts, the grown citizens nearest the Hall arm and stand before it. They go down, and never die.
