@@ -18,7 +18,7 @@ public final class FieldCommand {
     public enum Say { GO, ATTACK, FACE, SHAPE, FOLLOW, CHARGE, HOLD, FALL_BACK, RETREAT, SHOTS, OWN_CALL, ATTACK_GROUP, ADVANCE, ROUND_LEFT, ROUND_RIGHT, RESERVE, PLAN, HORN }
 
     /** The plans a player picks from, the three simple ones first. Leaving the field is an order, not a plan. */
-    public static final List<Plan> PLANS = List.of(Plan.WALL_AND_SHOOT, Plan.HAMMER_AND_ANVIL, Plan.ALL_FORWARD, Plan.PUSH_TOGETHER, Plan.TAKE_THE_HILL,
+    public static final List<Plan> PLANS = List.of(Plan.WALL_AND_SHOOT, Plan.PUSH_TOGETHER, Plan.ALL_FORWARD, Plan.TAKE_THE_HILL,
             Plan.HOLD_THE_CROSSING, Plan.RIDERS_FIRST, Plan.WEAR_THEM_DOWN, Plan.RING);
 
     /** Groups there are to pick: the seven sorts of troop. The eighth is kept for engines. */

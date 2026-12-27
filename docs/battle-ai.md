@@ -24,25 +24,37 @@ Commander ── a Plan ──> GroupMind ── a Job, as an Order ──> Dril
 
 ## Plans
 
-| Plan | When it scores well |
-|---|---|
-| Wall and shoot | Defending, more shooters than they have |
-| Take the hill | High ground near the middle that can be had first |
-| Hold the crossing | A ford or a road over a marsh on their way |
-| Stand in a ring | Riders all round, few shots |
-| Push together | A strong line, or being shot at more than shooting |
-| Hammer and anvil | A line to hold them and runners to hit them from behind |
-| Riders first | Many runners against shooters |
-| Wear them down | Many more shooters, and room to give ground |
-| All forward | Rash, or much stronger |
-| Leave together | Much weaker. Whoever crosses the home edge has got away |
+The commander weighs as Mount & Blade II: Bannerlord's does, in our own words. Every 5 seconds it scores each plan it knows and takes the
+best, the one in use counted 1.5 times. Nothing else keeps it at a plan. There is no luck in it. `BattleTuning` holds the figures, the `battles` section
+of `civ_tuning.json`.
 
-A plan is looked at every 5 seconds and kept for 90, unless a group breaks, a side is turned or Nerve is low. A new one must be
-a fifth better. The longer nobody strikes, the more an attacker wants to go forward. A commander's skill (`Plan.Nature`) is which plans it
-knows and how well it judges them. Its troops are never better for it. If nothing it knows can be done,
-such as a herd too small for a ring, they stand close where they are.
+P is our power left beside theirs (each fighter by its wage, 1 for a Levy), and P0 the same when the battle began. Shares are parts of a side's
+number: foot (line and shock), shots (on foot), riders, and those who shoot while they run. The first three are of all but the last.
 
-**Known:** Take the hill is the weakest plan when tried against a crowd, and is scored a little lower for it.
+| Plan | Who may | Score |
+|---|---|---|
+| Push together | both | foot x √P |
+| Riders first | both | riders x √P |
+| Wear them down | attacker | shots x (our shooters' share / theirs, 0.5 to 2) x √P |
+| Take the hill | attacked | (foot + shots) x 1.1 x riders' term x nearness / √P |
+| Wall and shoot | attacked | (foot + shots) x 1.2 x place x riders' term / √P |
+| Stand in a ring | attacked | the smaller of foot and shots x 3 x place x riders' term / √P, if a ring goes round the shooters |
+| Hold the crossing | attacked | (foot + the smaller of the two) x 1.3 x outnumbered (1/3 to 3) x place x riders' term / √P |
+| All forward | both | the largest share (+ 0.33 when attacked) x 1.6 x the greater of: the power both sides have lost, full at half (two thirds when attacked), and P x 0.25 (0.17) |
+| Leave together | attacker | the largest share x P0 / P / 2 x 0.8 to 1.2 by riders x √P, at most 1 |
+
+- **Riders' term:** (their share of fast ones / ours, 1 to 1.5) to the power of 1.5 x the larger of the two.
+- **Place:** slope (to 1.5 at 60 degrees) x whether the line fits (to 0.67) x 1.3 when nobody can walk straight up to it x up to 1.5 for shooters who see over the line x nearness (1 within 50
+  blocks, 0.7 at 150). In a wood riders and shooters count half. It comes from the ground's features. A place past half the way to the enemy is no good.
+- **Shot at.** Who was attacked may wait only while (how badly it is shot at / how badly they are) to the power of 3 x their shooters' share is 1.5 or less. Out-shoot a line on a hill and it comes down.
+- **Two stages.** The second begins when the enemy is 5 seconds from the line at the enemy's own run, or the line charges, and lasts till they are 10 away. Riders first goes by its
+  riders, 7 and 14. Then runners go round, up to a third of the army, and a line that was wearing them down goes in.
+- **Skill** is which plans a commander knows (`Plan.Nature`), by its city's level: 1 only All forward, as raiders and wild packs; from 2 Push together, Take the hill, Wall and shoot and Wear them down; from 4 all.
+  Its troops are never better for it.
+
+**Ours, and not Bannerlord's:** power goes by our wages, which our tests hold each tier to. An army knows only what it has seen. City level
+stands for the leader's skill, and a player's captains know every plan but leaving. No place to wait is further than 50 blocks from where the army formed up, since our
+fields are small and nobody should have to look for them in a corner. An army that leaves runs from 25 blocks off its edge, not 75. The line stops while its shooters wear the enemy down.
 
 ## Nerve
 
@@ -137,10 +149,11 @@ and the place. Call `foiled` when a blow came to nothing for a reason of the gam
 ## Testing it
 
 - `./gradlew battleTests` fights about eighty battles in `BattleSim`, which stands in for the game. The same troops, led this way, must beat as many who
-  each run at the nearest. When this was written they won 20 of its 32 battles, the crowd
+  each run at the nearest. When this was written they won 25 of its 32 battles, the crowd
   striking as often.
 - `./gradlew battleReplay -Pout=battle.mp4` films three of them from above (needs ffmpeg). `-Pfight=close` films two lines meeting,
   before and after `Melee` and `Fear`.
+- `./gradlew battleTables` prints what a change to the AI is judged by: how long battles last, whether any stands still, how often a led army beats a mob, and how many Levies each tier holds.
 - The minds cost about 0.05 ms a tick for 48 a side on a cloud build machine, against the 8 ms a battle may take ([field-bench.md](field-bench.md)).
   Moving the bodies is the game's cost and not in this number.
 - `BattleSim`'s blows are simpler than a creature's own. It shows how armies move, not how strong a troop is.

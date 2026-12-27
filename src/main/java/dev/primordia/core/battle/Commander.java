@@ -1,41 +1,49 @@
 package dev.primordia.core.battle;
 
-import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldPlan;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.SplittableRandom;
 
 /**
  * Leads an army: picks its {@link Plan} by the land, both armies as far as its own can see them, and its nature, changes its mind when the
  * battle turns, and says where each group's post is. What a group does there it decides itself ({@link GroupMind}).
  */
 public final class Commander {
-    /** Ticks between two looks at the plan, how long one is kept, and by how much a new one must be better. */
-    static final int LOOK = 100, KEEP = 1800;
-    static final double BETTER = 1.2;
-    /** The score of a plan that can't be done here, and below which none is worth doing. */
-    private static final double CANNOT = -9, LEAST = -5;
+    /** Ticks between two looks at the plan. */
+    static final int LOOK = 100;
+    /** A running body's pace beside its walk: seconds to contact go by it. */
+    private static final double TOP = 1.6;
+    /** Blocks from its own edge at which an army that leaves stops standing in turns and runs. */
+    private static final double HOMEWARD = 25;
+    /** The furthest from where it formed up that it goes to wait. */
+    private static final double MARCH = 50;
     /** Blocks between the line and the shooters behind it, and the reserve. */
     private static final double BEHIND = 6, RESERVE = 24;
 
     private final Battle battle;
     private final Army army;
-    private final Map<Plan, Double> quirks = new EnumMap<>(Plan.class), scores = new EnumMap<>(Plan.class);
+    private final Map<Plan, Double> scores = new EnumMap<>(Plan.class);
     private Plan plan;
     private Plan told;
-    private int since, brokeSeen, moved, searched;
-    private boolean halfSpent, turned;
+    private int since, moved, searched;
+    /** The sides' power beside each other when the battle began, and all of it together. */
+    private double balance0, power0;
+    /** Whether the second stage of the plan is on: the enemy is a few seconds from the line, or was and hasn't got away again. */
+    boolean joined;
+    /** Whether it leaves the field and is near enough to its edge to run. */
+    boolean nearHome;
     /** Where the middle of the line should be, and which way it faces. */
     double frontX, frontZ, faceX, faceZ;
     /** Where the enemy is, as far as is known. */
     double enemyX, enemyZ;
     private double[][] way;
-    private int wayAt, wayMade = -10_000, noBlow;
+    private int wayAt, wayMade = -10_000;
     private double[] hold;
+    /** The place each plan that waits would take, as last looked for. */
+    private final Map<Plan, Place> found = new EnumMap<>(Plan.class);
     private boolean caught;
     /** How far the line is from the nearest enemy it knows of. */
     double gap = 1e9;
@@ -44,10 +52,9 @@ public final class Commander {
     /** Whose turn it is to hold while the others step back. */
     private int backStep;
 
-    Commander(Battle battle, Army army, SplittableRandom luck) {
+    Commander(Battle battle, Army army) {
         this.battle = battle;
         this.army = army;
-        for (Plan p : Plan.values()) quirks.put(p, (luck.nextDouble() * 2 - 1) * army.nature.noise());
         faceX = -army.home.x;
         faceZ = -army.home.z;
     }
@@ -64,14 +71,16 @@ public final class Commander {
     /** A player picks the plan themselves; null leaves it to the captains. */
     public void pick(Plan p) {
         told = p;
-        if (p != null) take(p);
+        if (p == null || p == plan) return;
+        found.remove(p); // looked for again: it may be long since the captains thought of it
+        take(p);
     }
 
     void tick(int now) {
         if (plan != null && now % 20 != army.id) return;
         if (army.broken) return;
         look();
-        if (told == null && (plan == null || now % LOOK == army.id)) decide(now);
+        if (told == null && (plan == null || now % LOOK == army.id)) decide();
         steer(now);
         posts();
     }
@@ -102,31 +111,24 @@ public final class Commander {
         }
     }
 
-    private void decide(int now) {
-        rate(now);
+    /** The best plan by its own sums, the one in use counted for more: that is all that keeps it at one. */
+    private void decide() {
+        rate();
         Plan best = null;
-        for (var e : scores.entrySet()) if (e.getValue() > LEAST && (best == null || e.getValue() > scores.get(best))) best = e.getKey();
-        if (plan == null) {
-            take(best == null ? standFast() : best);
-            return;
+        double most = 0;
+        for (var e : scores.entrySet()) {
+            double s = e.getValue() * (e.getKey() == plan ? BattleTuning.now().planKeeps() : 1);
+            if (s > most) {
+                most = s;
+                best = e.getKey();
+            }
         }
-        if (best == plan || best == null) return;
-        int broke = 0;
-        for (Group g : army.groups) if (g.broken || g.standing.isEmpty()) broke++;
-        for (Group g : army.enemy.groups) if (g.broken || g.standing.isEmpty()) broke++;
-        boolean half = !halfSpent && army.nerve() < 50, side = !turned && sideTurned(now);
-        boolean why = broke > brokeSeen || half || side;
-        if (now - since < KEEP && !why) return;
-        brokeSeen = broke;
-        halfSpent |= half;
-        turned |= side;
-        double old = scores.getOrDefault(plan, 0.0);
-        if (scores.get(best) > old + Math.abs(old) * (BETTER - 1)) take(best);
+        if (best != null) take(best);
+        else if (plan == null) take(standFast());
     }
 
-    /** When nothing it knows can be done, such as a herd too small for a ring: they stand where they are, close together. */
-    private Plan standFast() {
-        for (Plan p : army.nature.knows()) if (p.waits()) return p;
+    /** When it knows nothing that can be done: they stand where they are. */
+    private static Plan standFast() {
         return Plan.WALL_AND_SHOOT;
     }
 
@@ -137,6 +139,7 @@ public final class Commander {
         way = null;
         hold = null;
         caught = false;
+        joined = nearHome = false;
         gather();
         battle.note(army, "plan", p.displayName);
     }
@@ -154,67 +157,168 @@ public final class Commander {
         frontZ = z / n;
     }
 
-    private boolean sideTurned(int now) {
-        for (Group e : army.enemy.groups) if (e.fights() && army.sight.of(e).now) {
-            double dx = e.x - frontX, dz = e.z - frontZ;
-            if (dx * faceX + dz * faceZ < -4 && Math.hypot(dx, dz) < 50 && met) return true;
+    /** Scores every plan it knows and may think of. The figures are in {@link BattleTuning}, and docs/battle-ai.md has the sums. */
+    private void rate() {
+        scores.clear();
+        BattleTuning t = BattleTuning.now();
+        Sight sight = army.sight;
+        double ours = army.power(g -> true), theirs = sight.power(g -> true), p = (ours + 1) / (theirs + 1);
+        if (balance0 == 0) {
+            balance0 = p;
+            power0 = Math.max(1, ours + theirs);
         }
+        boolean stand = false;
+        for (Group e : army.enemy.groups) stand |= e.fights();
+        double foot = army.part(Group::foot), shots = army.part(Group::shotsOnFoot), riders = army.part(Group::riders), circling = army.part(g -> g.type == dev.primordia.core.civ.war.Troop.Group.RUNNING_SHOTS);
+        double most = Math.max(foot, Math.max(shots, riders)), mounted = riders + circling, chased = sight.part(Group::fast), shot = sight.part(Group::shooters), root = Math.sqrt(p);
+        double mix = 1 / Math.max(0.01, 1 - circling); // shares of those who don't circle
+        double rider = Math.pow(mounted > 0 ? held(chased / mounted, 1, 1.5) : 1.5, 1.5 * Math.max(mounted, chased));
+        boolean mayWait = Math.pow(army.underFire() / army.enemy.underFire(), 3 * shot) <= t.outShot();
+        for (Plan plan : army.nature.knows()) if (plan.openTo(army.attacks)) scores.put(plan, !stand && plan != Plan.ALL_FORWARD || plan.waits() && !mayWait ? 0 : switch (plan) {
+            case PUSH_TOGETHER -> t.pushTogether() * foot * mix * root;
+            case RIDERS_FIRST -> t.ridersFirst() * riders * mix * root;
+            case WEAR_THEM_DOWN -> shots == 0 ? 0 : t.wearThemDown() * shots * mix * (shot > 0 ? held((shots + circling) / shot, 0.5, 2) : 2) * root;
+            case TAKE_THE_HILL -> {
+                Place h = place(plan);
+                yield h == null ? 0 : t.takeTheHill() * (foot + shots) * rider * near(h) / root;
+            }
+            case WALL_AND_SHOOT -> t.wallAndShoot() * (foot + shots) * worth(place(plan), p) * rider / root;
+            case RING -> ringed() ? t.ring() * Math.min(foot, shots) * worth(place(plan), p) * rider / root : 0;
+            case HOLD_THE_CROSSING -> t.holdTheCrossing() * (foot + Math.min(foot, shots)) * held(count(army.enemy) / Math.max(1, count(army)), 1 / 3.0, 3) * worth(place(plan), p) * rider / root;
+            case ALL_FORWARD -> {
+                double heart = t.allForward() * (most + (army.attacks ? 0 : 0.33)), late = army.attacks ? 0.5 : 0.33;
+                double blood = army.attacks && p < 0.5 * balance0 ? 0 : heart * held((1 - (ours + theirs) / power0) / (1 - late), 0, 1);
+                yield !stand ? 1 : Math.max(blood, Math.min(heart, heart * p * late * 0.5));
+            }
+            case LEAVE_TOGETHER -> most * held(balance0 / p, 0, 4) / 2 * (chased > 0 ? 0.8 + 0.2 * Math.min(2, mounted / chased) : 1.2) * Math.min(1, root);
+        });
+    }
+
+    private static double held(double v, double least, double most) {
+        return Math.max(least, Math.min(most, v));
+    }
+
+    /** How many of a side stand, the enemy's as far as is known. */
+    private double count(Army of) {
+        double n = 0;
+        for (Group g : of.groups) if (g.fights()) n += of == army ? g.count() : army.sight.of(g).count();
+        return n;
+    }
+
+    /** Whether some group can stand in a ring with the shooters' square inside it. */
+    private boolean ringed() {
+        double ring = 0, square = 0, body = 1;
+        int shots = 0;
+        for (Group g : army.groups) if (g.fights()) {
+            if (g.foot() && g.count() >= Shape.RING_LEAST) ring = Math.max(ring, Shape.RING.width(g.count(), g.body));
+            if (g.shotsOnFoot()) {
+                shots += g.count();
+                body = Math.max(body, g.body);
+            }
+        }
+        square = (Math.ceil(Math.sqrt(shots)) - 1) * Shape.TIGHT.apart(body);
+        return ring > 0 && ring > square;
+    }
+
+    // ---- places to stand ---------------------------------------------------------------------------------------
+
+    /** Somewhere to wait for the enemy: where the line stands, which way it faces, and how wide the place is. */
+    private record Place(double x, double z, double faceX, double faceZ, double wide, boolean wood) {}
+
+    /** The place a plan would take. One that is under way keeps the place it has. */
+    private Place place(Plan p) {
+        if (p == plan && found.get(p) != null) return found.get(p);
+        Group mid = middle();
+        Place best = null;
+        if (mid != null) switch (p) {
+            case HOLD_THE_CROSSING -> {
+                double[] c = crossing();
+                if (c != null) best = may(mid, new Place(c[0] + c[2] * 11, c[1] + c[3] * 11, -c[2], -c[3], c[4], false));
+            }
+            case TAKE_THE_HILL -> { // the highest that is ours to take, or the best ground near by where no hill is
+                double top = 0;
+                for (FieldPlan.Feature f : battle.ground.features()) if (f.kind() == FieldPlan.Kind.HILL || f.kind() == FieldPlan.Kind.RIDGE || f.kind() == FieldPlan.Kind.STONES || f.kind() == FieldPlan.Kind.RUIN) {
+                    Place h = may(mid, at(f));
+                    double up = h == null ? 0 : battle.ground.height(h.x, h.z) - battle.ground.height(mid.x, mid.z);
+                    if (up > top) {
+                        top = up;
+                        best = h;
+                    }
+                }
+                if (best == null) best = open(mid);
+            }
+            default -> {
+                double most = 0;
+                List<Place> all = new ArrayList<>();
+                for (FieldPlan.Feature f : battle.ground.features()) switch (f.kind()) {
+                    case HILL, RIDGE, STONES, RUIN, WOOD -> all.add(may(mid, at(f)));
+                    default -> {}
+                }
+                if (p == Plan.RING) all.add(open(mid)); // a ring needs nothing behind it
+                for (Place o : all) if (o != null && worth(o, 1) > most) {
+                    most = worth(o, 1);
+                    best = o;
+                }
+            }
+        }
+        found.put(p, best);
+        return best;
+    }
+
+    private Place at(FieldPlan.Feature f) {
+        double[] b = brow(new double[]{f.x(), f.z()});
+        double dx = enemyX - b[0], dz = enemyZ - b[1], d = Math.max(1, Math.hypot(dx, dz));
+        return new Place(b[0], b[1], dx / d, dz / d, f.reach() * 2, f.kind() == FieldPlan.Kind.WOOD);
+    }
+
+    private Place open(Group mid) {
+        double[] s = stand(mid);
+        double dx = enemyX - s[0], dz = enemyZ - s[1], d = Math.max(1, Math.hypot(dx, dz));
+        return new Place(s[0], s[1], dx / d, dz / d, battle.size.half(), false);
+    }
+
+    /** Null for one too far off: past half the way to the enemy they would be there first, and nobody hides in a far corner of the field. */
+    private Place may(Group mid, Place p) {
+        double d = mid.off(p.x, p.z);
+        double out = battle.size.between / 2.0 + 8, from = Math.hypot(p.x - army.home.x * out, p.z - army.home.z * out);
+        return from > MARCH || d > 20 && d > mid.off(enemyX, enemyZ) / 2 ? null : p;
+    }
+
+    private double near(Place p) {
+        Group mid = middle();
+        return mid == null ? 1 : 1 - 0.3 * held((mid.off(p.x, p.z) - 50) / 100, 0, 1);
+    }
+
+    /** How good a place is to be attacked at: high over what lies before it, wide enough for the line, hard to climb, and near. */
+    private double worth(Place p, double balance) {
+        if (p == null) return 0;
+        Ground g = battle.ground;
+        double up = g.height(p.x, p.z) - g.height(p.x + p.faceX * 20, p.z + p.faceZ * 20), line = 0, shots = army.part(Group::shotsOnFoot);
+        for (Group o : army.groups) if (o.fights() && army.line(o)) line += wide(o) + 2.5;
+        double w = 1 + 0.5 * held(Math.toDegrees(Math.atan(up / 20)) / 60, 0, 1);
+        w *= 1 - 0.33 * held((line / Math.max(1, p.wide) - 3) / 3, 0, 1);
+        boolean steep = true;
+        for (int i = -2; i <= 2 && steep; i++) steep = steep(p.x - p.faceZ * line * i / 5, p.z + p.faceX * line * i / 5, p.faceX, p.faceZ);
+        if (steep) w *= 1.3;
+        if (ledge(p.x, p.z, p.faceX, p.faceZ)) w *= 1 + 0.5 * held((shots - 0.05) / 0.2, 0, 1);
+        if (p.wood) { // where riders and shooters count for less, on both sides
+            Sight s = army.sight;
+            double us = army.power(o -> true), them = s.power(o -> true);
+            w *= (us - army.power(Group::fast) / 2 + 1) / (them - s.power(Group::fast) / 2 + 1) / balance;
+            w *= (us - army.power(Group::shooters) / 2 + 1) / (them - s.power(Group::shooters) / 2 + 1) / balance;
+        }
+        return w * near(p);
+    }
+
+    /** Whether nobody can walk straight up to a spot from the front: a step of two blocks or more in the last fifteen. */
+    private boolean steep(double x, double z, double fx, double fz) {
+        for (int s = 0; s < 15; s++) if (battle.ground.height(x + fx * s, z + fz * s) - battle.ground.height(x + fx * (s + 1), z + fz * (s + 1)) >= 2) return true;
         return false;
     }
 
-    private void rate(int now) {
-        scores.clear();
-        double mine = army.strength(), theirs = Math.max(0.1, army.sight.strength()), ratio = mine / theirs, weak = Math.max(0, 1 - ratio), strong = Math.max(0, ratio - 1);
-        double shoot = army.shootShare(), shot = army.sight.share(Group::shooters), fast = army.fastShare(), chased = army.sight.share(Group::fast), braced = army.sight.share(g -> g.has(Troop.Trait.BRACED)), bold = army.nature.boldness();
-        double line = army.share(g -> g.type == Troop.Group.LINE), wait = army.attacks ? -0.25 : 0.25;
-        // Two armies that both wait would wait for ever: the longer nothing happens, the more the one that came to fight wants to.
-        noBlow = battle.lastBlow() > now - 200 ? 0 : noBlow + LOOK;
-        double itch = noBlow / 1200.0 * (army.attacks ? 0.35 : 0.12);
-        for (Plan p : army.nature.knows()) {
-            double s = switch (p) {
-                case WALL_AND_SHOOT -> 0.5 + wait + 0.9 * (shoot - shot) + 0.5 * weak + 0.3 * line - 0.35 * bold - itch - 0.5 * strong;
-                case TAKE_THE_HILL -> {
-                    double[] h = hill();
-                    yield h == null ? CANNOT : 0.3 + wait * 0.6 + h[2] - 0.7 * Math.max(0, shot - shoot) + 0.3 * shoot + 0.3 * weak + 0.2 * line - 0.1 * bold - itch - 0.5 * strong;
-                }
-                case HOLD_THE_CROSSING -> {
-                    double[] c = crossing();
-                    yield c == null ? CANNOT : 0.75 + wait + 0.5 * weak + 0.4 * shoot + 0.3 * chased - 0.35 * bold - itch - 0.5 * strong - (met ? 0.6 : 0);
-                }
-                case RING -> ringers() < Shape.RING_LEAST ? CANNOT : 0.1 + 1.5 * (chased - fast) + 0.5 * weak - 1.4 * shot - itch;
-                case PUSH_TOGETHER -> 0.6 + 0.5 * Math.max(0, shot - shoot) - wait * 0.6 + 0.3 * line + 0.25 * shoot + 0.25 * bold + 0.5 * Math.min(1, strong) - 0.7 * weak + itch;
-                case HAMMER_AND_ANVIL -> fast < 0.1 || line + army.share(g -> g.type == Troop.Group.SHOCK) < 0.3 ? CANNOT
-                        : 0.62 - 1.2 * Math.max(0, 0.5 - line - army.share(g -> g.type == Troop.Group.SHOCK)) + 0.5 * Math.max(0, shot - shoot) - wait * 0.5 + Math.min(0.5, 1.4 * fast) - 0.4 * chased + 0.2 * bold - 0.5 * weak + itch;
-                case RIDERS_FIRST -> fast < 0.3 ? CANNOT : 0.25 - wait * 0.4 + 0.8 * fast + 0.7 * shot - 0.8 * braced + 0.25 * bold - 0.4 * weak + itch;
-                case WEAR_THEM_DOWN -> shoot < 0.15 ? CANNOT : 0.4 + 1.5 * (shoot - shot) - 0.7 * chased - 0.2 * bold + 0.2 * weak + (met ? -0.4 : 0);
-                case ALL_FORWARD -> 0.05 + 0.65 * bold + Math.min(0.8, 0.9 * strong) + (shoot < 0.05 ? 0.8 * shot : 0) - wait * 0.4 - 0.5 * weak + itch;
-                case LEAVE_TOGETHER -> now < 1200 || ratio >= 0.45 && army.nerve() >= 30 ? CANNOT : (ratio < 0.45 ? 0.9 + 1.2 * (0.45 - ratio) : -0.4) - 0.5 * bold + (army.nerve() < 30 ? 0.3 : 0);
-            };
-            scores.put(p, s + (s > LEAST ? quirks.get(p) : 0));
-        }
-    }
-
-    private int ringers() {
-        int most = 0;
-        for (Group g : army.groups) if (g.fights() && !g.fast()) most = Math.max(most, g.count());
-        return most;
-    }
-
-    /** The best high ground that can be had before the enemy has it: where, and how much it is worth. */
-    private double[] hill() {
-        double[] best = null;
-        Group g = middle();
-        if (g == null) return null;
-        for (FieldPlan.Feature f : battle.ground.features()) {
-            if (f.kind() != FieldPlan.Kind.HILL && f.kind() != FieldPlan.Kind.RIDGE && f.kind() != FieldPlan.Kind.STONES && f.kind() != FieldPlan.Kind.RUIN) continue;
-            if (Math.hypot(f.x(), f.z()) > 45) continue; // the one in the middle: a hill of one's own is only a good place for a wall
-            double mine = Math.hypot(f.x() - g.x, f.z() - g.z), theirs = Math.hypot(f.x() - enemyX, f.z() - enemyZ);
-            double up = battle.ground.height(f.x(), f.z()) - (battle.ground.height(g.x, g.z) + battle.ground.height(enemyX, enemyZ)) / 2;
-            double worth = Math.max(-0.4, Math.min(0.45, up * 0.05)) + Math.max(-0.5, Math.min(0.3, (theirs - mine) / 60));
-            if (hold != null && plan == Plan.TAKE_THE_HILL) worth = Math.max(worth, 0.2);
-            if (best == null || worth > best[2]) best = new double[]{f.x(), f.z(), worth};
-        }
-        return best;
+    /** Whether shooters behind a line here see over it. */
+    private boolean ledge(double x, double z, double fx, double fz) {
+        return battle.ground.height(x - fx * BEHIND, z - fz * BEHIND) >= battle.ground.height(x + fx * 20, z + fz * 20) + 4;
     }
 
     /** The narrowest place on the enemy's way here, if there is one: a ford, or an old road over a marsh. */
@@ -232,7 +336,7 @@ public final class Commander {
                     double r = battle.ground.room(x, z, -(to[1] - pz) / d, (to[0] - px) / d, 40);
                     if (r < least) {
                         least = r;
-                        narrow = new double[]{x, z, (to[0] - px) / d, (to[1] - pz) / d};
+                        narrow = new double[]{x, z, (to[0] - px) / d, (to[1] - pz) / d, r};
                     }
                 }
                 px = to[0];
@@ -263,16 +367,13 @@ public final class Commander {
         met = false;
         for (Group g : army.groups) if (g.fights() && army.line(g) && g.engaged(now)) met = true;
         gap = nearest(mid);
+        joins();
         double dx = enemyX - frontX, dz = enemyZ - frontZ, d = Math.max(1e-6, Math.hypot(dx, dz));
         switch (plan) {
-            case WALL_AND_SHOOT, RING, WEAR_THEM_DOWN -> {
-                if (hold == null) hold = stand(mid);
-                go(hold[0], hold[1], dx / d, dz / d);
-            }
-            case TAKE_THE_HILL -> {
+            case WALL_AND_SHOOT, RING, TAKE_THE_HILL -> {
                 if (hold == null) {
-                    double[] h = hill();
-                    hold = h == null ? stand(mid) : brow(h);
+                    Place p = place(plan);
+                    hold = p == null ? stand(mid) : new double[]{p.x, p.z};
                 }
                 // Caught on the way there: a line where they are beats a column on the slope.
                 if (!caught && (met || gap < 26) && mid.off(hold[0], hold[1]) > 14) {
@@ -287,8 +388,9 @@ public final class Commander {
                 if (c == null) go(mid.x, mid.z, dx / d, dz / d);
                 else go(c[0] + c[2] * 11, c[1] + c[3] * 11, -c[2], -c[3]);
             }
-            case PUSH_TOGETHER, HAMMER_AND_ANVIL, RIDERS_FIRST, ALL_FORWARD -> march(now, mid, dx / d, dz / d);
+            case PUSH_TOGETHER, RIDERS_FIRST, ALL_FORWARD, WEAR_THEM_DOWN -> march(now, mid, dx / d, dz / d);
             case LEAVE_TOGETHER -> {
+                nearHome |= battle.size.half() - (mid.x * army.home.x + mid.z * army.home.z) < HOMEWARD;
                 turn(dx / d, dz / d);
                 if (now - moved >= 160) { // in turns: half stand while the others step back
                     moved = now;
@@ -298,6 +400,32 @@ public final class Commander {
                 }
             }
         }
+    }
+
+    /** Whether the second stage of the plan is on. It goes by the seconds the nearest enemy needs to be at the line, or at the riders where they go first. */
+    private void joins() {
+        BattleTuning t = BattleTuning.now();
+        boolean riders = plan == Plan.RIDERS_FIRST;
+        Group first = null;
+        for (Group g : army.groups) if (g.fights() && (riders ? g.riders() : g.foot()) && (first == null || g.strength() > first.strength())) first = g;
+        if (first == null || first.job == Job.CHARGE) {
+            joined = true;
+            return;
+        }
+        double least = Double.MAX_VALUE, time = 0;
+        for (Group e : army.enemy.groups) if (e.fights() && army.sight.knows(e, battle.now())) {
+            Sight.Seen s = army.sight.of(e);
+            double d = Math.max(0, first.off(s.x(), s.z()) - 4);
+            if (d < least) {
+                least = d;
+                time = d / (e.speed() * TOP * 20);
+            }
+        }
+        if (least == Double.MAX_VALUE) { // nobody in sight: none left, or not here yet
+            joined = army.enemyMostlyBroken();
+            return;
+        }
+        joined = time < (joined ? riders ? t.ridersPart() : t.parts() : riders ? t.ridersJoin() : t.joins());
     }
 
     private void go(double x, double z, double fx, double fz) {
@@ -358,12 +486,12 @@ public final class Commander {
         }
         double behind = 0;
         int n = 0;
-        for (Group g : army.groups) if (g.fights() && g.told == null && (g.job == Job.WALK_UP || g.job == Job.HELP)) {
+        for (Group g : army.groups) if (g.fights() && g.told == null && (g.job == Job.WALK_UP || g.job == Job.HELP || g.job == Job.HOLD && plan == Plan.WEAR_THEM_DOWN)) {
             behind = Math.max(behind, g.off(g.postX, g.postZ) - 5 + g.ragged);
             n++;
         }
         boolean riders = plan == Plan.RIDERS_FIRST && gap < 42 && now - since < 1200 && !battle.fightsFast(army);
-        double step = riders ? 0 : mid.speed() * 20 * (plan == Plan.ALL_FORWARD ? 1.4 : 0.95) * (n > 0 && behind > 9 ? 0 : behind > 5 ? 0.5 : 1);
+        double step = riders ? 0 : mid.speed() * 20 * (plan == Plan.ALL_FORWARD ? 1.4 : plan == Plan.WEAR_THEM_DOWN && gap < 60 ? shooting() ? 0 : 0.6 : 0.95) * (n > 0 && behind > 9 ? 0 : behind > 5 ? 0.5 : 1);
         while (step > 0 && wayAt < way.length) {
             double dx = way[wayAt][0] - frontX, dz = way[wayAt][1] - frontZ, d = Math.hypot(dx, dz);
             if (d <= step) {
@@ -381,6 +509,12 @@ public final class Commander {
             double dx = way[wayAt][0] - frontX, dz = way[wayAt][1] - frontZ, d = Math.hypot(dx, dz);
             if (d > 6) turn((dx / d + fx) / 2, (dz / d + fz) / 2);
         } else turn(fx, fz);
+    }
+
+    /** Whether its shooters on foot are shooting: while they do, the line that wears them down waits. */
+    private boolean shooting() {
+        for (Group g : army.groups) if (g.fights() && g.shotsOnFoot() && g.range() > 0 && battle.now() - g.lastLoosed < 200) return true;
+        return false;
     }
 
     /** How far the nearest known enemy that stands is from a group. */
@@ -430,7 +564,7 @@ public final class Commander {
         if (k > 0) end += wide(shock.getFirst()) + 2;
         shots.sort((a, b) -> Double.compare(aside(b), aside(a)));
         // Shooters can't shoot through their own line. From a height they stand behind it and shoot over; on the level, at its ends.
-        boolean over = battle.ground.height(frontX - faceX * BEHIND, frontZ - faceZ * BEHIND) >= battle.ground.height(frontX + faceX * 20, frontZ + faceZ * 20) + 4;
+        boolean over = ledge(frontX, frontZ, faceX, faceZ);
         double sw = 0, wing = end;
         for (Group g : shots) sw += wide(g) + 3;
         double sat = sw / 2;
