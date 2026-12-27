@@ -376,10 +376,10 @@ public final class Markets {
     }
 
     /** Every city's day, whether or not anybody asks after it. */
-    static void newDay(MinecraftServer server) {
-        tick(server); // yesterday's caravans are in before today's prices are made
-        for (RivalCity c : RivalCityData.get(server).all()) shelves(server, c);
-        Workshops.dawn(server);
+    static void dawn(MinecraftServer server, List<Runnable> jobs) {
+        jobs.add(() -> tick(server)); // yesterday's caravans are in before today's prices are made
+        for (RivalCity c : RivalCityData.get(server).all()) jobs.add(() -> RivalCityData.get(server).get(c.id()).ifPresent(now -> shelves(server, now)));
+        jobs.add(() -> Workshops.dawn(server));
     }
 
     /** What a city will have of a good tomorrow if nobody trades there. */
@@ -627,7 +627,9 @@ public final class Markets {
     // ---- tests ----------------------------------------------------------------------------------------------------------
 
     public static void forTestsNewDay(MinecraftServer server) {
-        newDay(server);
+        List<Runnable> jobs = new java.util.ArrayList<>();
+        dawn(server, jobs);
+        jobs.forEach(Runnable::run);
     }
 
     public static Optional<Load> forTestsSend(MinecraftServer server, RivalCity from, RivalCity to) {

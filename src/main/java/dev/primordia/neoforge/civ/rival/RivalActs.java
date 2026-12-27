@@ -251,14 +251,14 @@ public final class RivalActs {
     }
 
     /** Every placed city's outward act for the day. Runs after the cities' own days. */
-    public static void newDay(MinecraftServer server) {
+    static void dawn(MinecraftServer server, List<Runnable> jobs) {
         long today = WorldClock.day(server);
-        Dealings.hiredRaids(server);
-        RivalMinds.newDay(server);
-        TradeAgreements.newDay(server);
-        dev.primordia.neoforge.civ.war.RealmWars.newDay(server);
-        dev.primordia.neoforge.civ.war.Leaders.newDay(server);
-        for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today, true);
+        jobs.add(() -> Dealings.hiredRaids(server));
+        jobs.add(() -> RivalMinds.newDay(server));
+        jobs.add(() -> TradeAgreements.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.war.Leaders.newDay(server));
+        for (RivalCity c : RivalCityData.get(server).all()) jobs.add(() -> RivalCityData.get(server).get(c.id()).ifPresent(now -> act(server, now, today, true)));
     }
 
     /** One city's outward act, if it is due, done at once. Returns whether it acted. */

@@ -21,6 +21,7 @@ import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.rival.FreeCities;
+import dev.primordia.neoforge.civ.rival.RealmBench;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -211,6 +212,7 @@ public final class LordSieges {
         List<Roamer> lords = besiegers(w, c, by.id());
         if (lords.isEmpty()) {
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.lifted", ChatFormatting.GRAY, c.name());
+            RealmBench.note("siege given up, after days", was.stood() / 24000.0);
             return null;
         }
         Camp camp = was.later(PartyRules.STEP);
@@ -223,6 +225,7 @@ public final class LordSieges {
         int many = lords.stream().mapToInt(o -> Roamers.number(server, o)).sum();
         if (BlockadeRules.sally(home.size(), inside, own, false)) {
             UnseenFight fight = UnseenFight.of(inside, own, home.size(), many, luck.nextDouble());
+            RealmBench.note("sally " + (fight.won() ? "won" : "lost"), inside / Math.max(0.01, own));
             fell(w, c, by, home, fight.own());
             lose(w, c, lords, fight.foes(), fight.won());
             if (!fight.won()) return camp;
@@ -238,6 +241,7 @@ public final class LordSieges {
         // The militia go home when it is over: only the city's troops are lost, by their share of those who fell.
         fell(w, c, by, home, a.taken() ? home.size() : (int) Math.round((double) a.defenders() * home.size() / Math.max(1, defend)));
         lose(w, c, lords, a.attackers(), false);
+        RealmBench.note("storm " + (a.taken() ? "won" : "beaten off") + (c.castle() ? " (castle)" : " (city)"), (double) many / Math.max(1, home.size()));
         if (a.taken()) {
             take(w, c, by, lords.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).toList());
             return null;
@@ -363,6 +367,11 @@ public final class LordSieges {
     }
 
     /** A camp stands before a city now, with this much built. */
+    /** How many sieges by lords are going on. */
+    public static int forTestsCount(MinecraftServer server) {
+        return Data.get(server).get().size();
+    }
+
     public static void forTestsCamp(MinecraftServer server, Camp camp) {
         Data.get(server).update(l -> java.util.stream.Stream.concat(l.stream().filter(c -> !c.city().equals(camp.city())), java.util.stream.Stream.of(camp)).toList());
     }

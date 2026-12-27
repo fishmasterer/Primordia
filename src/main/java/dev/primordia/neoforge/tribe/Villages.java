@@ -222,9 +222,24 @@ public final class Villages {
 
     /** Dawn: a tribe that lost nobody grows now and then, and its cart brings its good to the city, unless the city is besieged. */
     public static void newDay(MinecraftServer server) {
+        List<Runnable> jobs = new java.util.ArrayList<>();
+        dawn(server, jobs);
+        jobs.forEach(Runnable::run);
+    }
+
+    /** The same in jobs of a few villages each. */
+    public static void dawn(MinecraftServer server, List<Runnable> jobs) {
         if (!enabled()) return;
         long day = WorldClock.day(server);
-        for (VillageRules.Village v : state(server).villages()) {
+        List<VillageRules.Village> all = state(server).villages();
+        for (int i = 0; i < all.size(); i += 20) {
+            List<VillageRules.Village> some = List.copyOf(all.subList(i, Math.min(all.size(), i + 20)));
+            jobs.add(() -> dawn(server, some, day));
+        }
+    }
+
+    private static void dawn(MinecraftServer server, List<VillageRules.Village> some, long day) {
+        for (VillageRules.Village v : some) {
             RivalTribe r = RivalSavedData.get(server).get(v.tribe()).orElse(null);
             RivalCity c = RivalCityData.get(server).get(v.city()).orElse(null);
             if (r == null || c == null || !r.isFree() || EarlyCities.asleep(server, c.id())) continue;

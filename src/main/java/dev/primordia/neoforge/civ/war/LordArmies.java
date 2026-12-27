@@ -139,7 +139,7 @@ public final class LordArmies {
         RivalCity home = w.city(r.city()).orElse(null);
         if (leader == null || home == null || a.isJoined(r.city())) return wants;
         List<Want> out = new ArrayList<>(wants);
-        boolean fit = ArmyRules.fit(r.roster().size(), full(w.server, home), r.food(), RoamRules.FOOD - 1);
+        boolean fit = ArmyRules.fit(r.roster().size(), full(w.server, home), r.food(), ArmyRules.FED);
         out.add(new Want(Goal.FOLLOW, leader.id(), leader.x(), leader.z(), fit ? ArmyRules.FOLLOWS : ArmyRules.SHORT));
         return out;
     }
@@ -161,7 +161,10 @@ public final class LordArmies {
 
     // ---- each step --------------------------------------------------------------------------------------------------
 
-    /** Every army goes on; {@code look} if lords also weigh gathering a new one. */
+    /** The most lords that weigh gathering an army in one step: each looks at every enemy city. */
+    private static final int WEIGH = 1;
+
+    /** Every army goes on, and a few lords weigh gathering a new one. */
     static void step(Roamers.Work w, boolean look) {
         MinecraftServer server = w.server;
         List<LordArmy> armies = new ArrayList<>();
@@ -170,9 +173,11 @@ public final class LordArmies {
             if (next != null) armies.add(next);
             else ended(w, was);
         }
-        if (look && RealmWars.enabled() && !SharedTestWorld.is(server)) // on the test server only a test gathers one
+        int weighed = 0;
+        if (RealmWars.enabled() && !SharedTestWorld.is(server)) // on the test server only a test gathers one
             for (Roamer r : List.copyOf(w.out.values())) {
                 if (!r.lord() || w.now - WEIGHED.get().getOrDefault(r.city(), -ArmyRules.WEIGHS) < ArmyRules.WEIGHS) continue;
+                if (weighed++ >= WEIGH) break;
                 WEIGHED.get().put(r.city(), w.now);
                 weigh(w, r, armies, server.overworld().getRandom().nextDouble()).ifPresent(armies::add);
             }
@@ -247,7 +252,7 @@ public final class LordArmies {
         RivalCity home = w.city(r.city()).orElse(null);
         if (home == null || r.inside(w.now) || !RealmWars.atWar(server, home.id()) || armies.stream().anyMatch(a -> a.has(r.city())) || Leaders.hiding(server, r.city())
                 || w.day - RESTS.get().getOrDefault(r.city(), -100L) < ArmyRules.RESTS || r.purpose().goal() == Goal.BESIEGE || r.purpose().goal() == Goal.FLEE
-                || !ArmyRules.fit(r.roster().size(), full(server, home), r.food(), RoamRules.FOOD - 1)) return Optional.empty();
+                || !ArmyRules.fit(r.roster().size(), full(server, home), r.food(), ArmyRules.FED)) return Optional.empty();
         List<Roamer> could = callable(w, r, home, armies);
         if (could.isEmpty()) return Optional.empty();
         double own = Roamers.strength(server, r), all = own;
@@ -262,7 +267,7 @@ public final class LordArmies {
             if (with > worth) {
                 worth = with;
                 best = c;
-                alone = LordSiegeRules.worth(own, against, c.level(), near, false, false, filled, (double) r.food() / RoamRules.FOOD);
+                alone = LordSiegeRules.worth(own, against, c.level(), near, false, false, filled, (double) r.food() / RoamRules.FED);
             }
         }
         if (best == null || !ArmyRules.gathers(worth, alone, roll)) return Optional.empty();
@@ -280,7 +285,7 @@ public final class LordArmies {
         int room = Math.min(ArmyRules.room(lords.size(), inArmies), lords.size() - (threatened ? 1 : 0)) - 1; // the leader is one of them
         return lords.stream().filter(o -> !o.id().equals(r.id()) && !o.inside(w.now) && o.dim().equals(r.dim()) && armies.stream().noneMatch(a -> a.has(o.city())) && !Leaders.hiding(server, o.city())
                         && o.purpose().goal() != Goal.BESIEGE && o.purpose().goal() != Goal.FLEE && o.from(r.x(), r.z()) <= ArmyRules.REACH * w.gap
-                        && w.city(o.city()).filter(c -> ArmyRules.fit(o.roster().size(), full(server, c), o.food(), RoamRules.FOOD - 1)).isPresent())
+                        && w.city(o.city()).filter(c -> ArmyRules.fit(o.roster().size(), full(server, c), o.food(), ArmyRules.FED)).isPresent())
                 .sorted(Comparator.comparingDouble((Roamer o) -> Roamers.strength(server, o)).reversed()).limit(Math.max(0, room)).toList();
     }
 
