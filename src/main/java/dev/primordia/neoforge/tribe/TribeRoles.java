@@ -148,6 +148,7 @@ public final class TribeRoles {
      * owner picked stays pinned. A role the tribe has no hut for yet is pinned too, which holds it open ({@link #unlocks}).
      */
     static Tribe arrive(MinecraftServer server, Tribe t, CreatureEntity c, String was) {
+        KinStories.tell(server, c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.JOINED, "");
         String role = folded(server, t, c, c.work.pin().isEmpty() ? was : c.work.pin());
         c.work.setRole("");
         if (!RoleSkills.JOBS.contains(role)) return t;
@@ -177,7 +178,9 @@ public final class TribeRoles {
         long gained = Math.max(0, Math.min(TribeWorkRules.ROLE_RECHECK_TICKS, now - last));
         if (gained == 0 || role.equals(Roles.IDLE)) return;
         var tag = data.getCompound(TAG_PRACTICE);
-        tag.putLong(role, Math.min(dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS, tag.getLong(role) + gained));
+        long had = tag.getLong(role), full = dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS;
+        tag.putLong(role, Math.min(full, had + gained));
+        if (had < full && had + gained >= full && c.getServer() != null) KinStories.tell(c.getServer(), c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.MASTER, role);
         data.put(TAG_PRACTICE, tag);
     }
 

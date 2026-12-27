@@ -463,6 +463,10 @@ public final class GuardPosts {
         return Optional.ofNullable(kits.get().get(c.getUUID())).map(Fit::kit);
     }
 
+    public static Optional<Troop> forTestsTroop(CreatureEntity c) {
+        return troopOf(c);
+    }
+
     /** The troop a guard fights as now. */
     static Optional<Troop> troopOf(net.minecraft.world.entity.Entity c) {
         return Optional.ofNullable(kits.get().get(c.getUUID())).map(Fit::troop);
@@ -476,6 +480,12 @@ public final class GuardPosts {
     /** It guards no longer, or has gone. */
     static void forgetKit(UUID guard) {
         kits.get().remove(guard);
+    }
+
+    /** The same for a city's guard who is a troop: as much better at its post as its tier makes it. */
+    static void kit(CreatureEntity c, GuardRules.Kit kit, Troop troop) {
+        double worth = Math.sqrt(troop.health() * troop.damage());
+        kit(c, new Fit(kit, troop, worth * kit.health, worth * kit.damage, kit.speed));
     }
 
     /** Sets a guard's kit: the species' own stats, scaled (5.1), and by its rank. A null kit is the species' own body. */

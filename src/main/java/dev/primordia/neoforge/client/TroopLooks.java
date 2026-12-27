@@ -87,13 +87,15 @@ final class TroopLooks {
      * war paint on doesn't stop the game: until its turn each keeps what it had on.
      */
     private static Look dressed(CreatureEntity c, Genome g, long key) {
-        long mixed = key ^ (c.dress() * 0x94D049BB133111EBL ^ c.weaponDesign().hashCode() * 0xBF58476D1CE4E5B9L | 1);
+        int face = c.belonging() == dev.primordia.core.tribe.Belonging.RIVAL ? Dress.face(new java.util.UUID(key, c.getUUID().hashCode() & 7)) // a rival's few share faces
+                : Dress.face(c.getUUID());
+        long mixed = key ^ ((c.dress() | (long) face << 32) * 0x94D049BB133111EBL ^ c.weaponDesign().hashCode() * 0xBF58476D1CE4E5B9L | 1);
         Look was = SEEN.get(mixed);
         if (was == null || was.of != g) {
             Look on = WORE.get(c.getId());
             if (on != null && on.of == g && System.nanoTime() - made < APART_NANOS) return on;
             Genome armed = c.weaponDesign().isEmpty() ? g : ClientForms.Shown.of(g, c.weaponDesign()).genome();
-            KinWear.Look looks = KinWear.dressed(armed, Dress.unpack(c.dress(), g.paint().base()));
+            KinWear.Look looks = KinWear.dressed(armed, Dress.unpack(c.dress(), g.paint().base()).with(face));
             SEEN.put(mixed, was = new Look(g, looks.genome(), looks.body(), new CreatureRig(looks.genome(), PARTS), mixed));
             made = System.nanoTime();
         }

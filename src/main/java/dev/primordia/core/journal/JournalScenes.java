@@ -182,7 +182,7 @@ public final class JournalScenes {
                     step("Set jobs on the Totem screen.", "Gatherers, builders, hunters, guards.", kin(Spot.LEFT), glyph("icon_role_builder", Spot.ABOVE_LEFT), kin(Spot.RIGHT), glyph("icon_role_hunter", Spot.ABOVE_RIGHT)),
                     step("Give an order.", "Work, Rally or Defend.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT), glyph("order_rally", Spot.ABOVE_MID)))),
             new Scene("jobs", List.of(
-                    step("Open the Jobs tab.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),
+                    step("Open the Work page.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),
                     step("Each job has its tasks.", "Builders fetch wood when there is nothing to build.", kin(Spot.LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)),
                     step("The tribe keeps a day.", "Work, a midday break, the fire, then sleep.", kin(Spot.LEFT), item("minecraft:campfire", Spot.MID), kin(Spot.RIGHT)),
                     step("In a town, hang tools on boards.", "Up to six per board, one citizen each.", item("primordia:job_board", Spot.LEFT), item("minecraft:iron_pickaxe", Spot.MID), item("minecraft:note_block", Spot.RIGHT)))),
@@ -445,6 +445,14 @@ public final class JournalScenes {
                     step("Plant a War Banner.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Watch for the wind-up.", "Step aside, then strike back.", you(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("siege_ends", List.of(
+                    step("Fight your way in.", "Whoever you beat is missing next time.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Or keep your camp.", "They eat a day of food each day.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:bread", Spot.RIGHT)),
+                    step("Or draw them out.", "They come when your camp is weak.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("city_taken", List.of(
+                    step("Say what becomes of it.", "Mercy, pillage or devastate.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Deal with its troops.", "Captives, or guards of yours.", kin(Spot.LEFT), item("minecraft:iron_bars", Spot.MID), wild(Spot.RIGHT)),
+                    step("Leave enough of them there.", "One for every 6 citizens.", kin(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("town_wars", List.of(
                     step("Name a town your rival.", "Both towns must be Open.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
                     step("Declare war a full day later.", "For tribute, or for one city.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),

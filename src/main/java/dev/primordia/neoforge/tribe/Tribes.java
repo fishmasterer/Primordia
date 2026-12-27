@@ -73,6 +73,7 @@ public final class Tribes {
         TribeRivalry.register();
         NightProwlers.register();
         DuskRitual.register();
+        KinStories.register();
         TribeView.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
@@ -644,6 +645,7 @@ public final class Tribes {
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
         TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
+        KinStories.tell(level.getServer(), c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.HATCHED, "");
         c.celebrate();
         return c;
     }
@@ -883,6 +885,7 @@ public final class Tribes {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
                         : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, scene(p, level, tribe.get()));
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
@@ -954,6 +957,53 @@ public final class Tribes {
                 TribeRoles.work(server, t).auto(), new dev.primordia.neoforge.network.TotemTabsPayload.Needs(n.foodDays(), n.materials(), n.safety(), n.pulling(), n.hands()),
                 workers, dev.primordia.neoforge.civ.JobBoards.Data.get(server).of(t.id()).size(), dev.primordia.neoforge.civ.JobBoards.jobsFirst(p),
                 campLine(server, t));
+    }
+
+    /** Where the camp's fire, its standing huts and its rivals' bodies and camps are, for the Totem's screen. Its rivals are in the order of {@link #tabs}. */
+    public static dev.primordia.neoforge.network.CampScenePayload scene(ServerPlayer p, ServerLevel level, Tribe t) {
+        List<dev.primordia.neoforge.network.CampScenePayload.Hut> huts = new ArrayList<>();
+        var board = dev.primordia.neoforge.work.WorkData.get(p.server).board();
+        String here = level.dimension().location().toString();
+        for (var h : TribeRoles.work(p.server, t).huts()) {
+            var o = board.get(h.order());
+            if (!h.done() || o.isEmpty() || !o.get().dimension().equals(here)) continue;
+            var blocks = TribeHuts.hutBlocks(o.get());
+            if (blocks.isEmpty()) continue;
+            var box = net.minecraft.world.level.levelgen.structure.BoundingBox.encapsulatingPositions(blocks).orElseThrow();
+            huts.add(new dev.primordia.neoforge.network.CampScenePayload.Hut(h.kind().id(), new BlockPos(box.getCenter().getX(), box.maxY() + 1, box.getCenter().getZ())));
+        }
+        List<dev.primordia.neoforge.network.CampScenePayload.Rival> rivals = new ArrayList<>();
+        for (dev.primordia.core.tribe.RivalTribe r : Rivals.of(p.server, t.id())) {
+            long key = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).find(r.species())
+                    .flatMap(s -> dev.primordia.neoforge.data.GenomeCodecs.GENOME.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, s.body()).result())
+                    .map(tag -> {
+                        var body = (net.minecraft.nbt.CompoundTag) tag;
+                        long k = dev.primordia.neoforge.species.GenomeSync.key(body);
+                        dev.primordia.neoforge.species.GenomeSync.ensureSent(p, k, body);
+                        return k;
+                    }).orElse(0L);
+            rivals.add(new dev.primordia.neoforge.network.CampScenePayload.Rival(key, r.camp().dim(), new BlockPos(r.camp().x(), r.camp().y(), r.camp().z())));
+        }
+        for (TribeRivalry.Met m : TribeRivalry.metBy(p.server, t.id())) {
+            var to = m.tribe().totem();
+            rivals.add(new dev.primordia.neoforge.network.CampScenePayload.Rival(0, to.dim(), new BlockPos(to.x(), to.y(), to.z())));
+        }
+        return new dev.primordia.neoforge.network.CampScenePayload(TribeLife.fire(level, t), huts, rivals);
+    }
+
+    /** "den#1#0#120#64#-8": the hut, its style and turn, and where it goes. Everything about the place is checked as for a Hut Stake. */
+    public static boolean buildHut(ServerPlayer p, java.util.UUID tribe, String text) {
+        String[] at = text.split("#");
+        if (at.length != 6 || dev.primordia.core.tribe.HutKind.parse(at[0]).isEmpty()) return false;
+        int[] n = new int[5];
+        try {
+            for (int i = 0; i < 5; i++) n[i] = Integer.parseInt(at[i + 1]);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        BlockPos origin = new BlockPos(n[2], n[3], n[4]);
+        if (!origin.closerThan(p.blockPosition(), 48) || !p.serverLevel().isLoaded(origin)) return false;
+        return TribeHuts.stake(p, new TribeHuts.Stake(at[0], tribe, dev.primordia.core.work.Blueprint.orientation(n[1]), n[0]), origin).isPresent();
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
@@ -1107,6 +1157,7 @@ public final class Tribes {
                 p.closeContainer(); // the Hut Stake is in hand: go and place it
                 return;
             }
+            case dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT -> totem.tribe().ifPresent(id -> buildHut(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.CANCEL_HUT -> totem.tribe().ifPresent(id ->
                     TribeHuts.progress(p.server, id).ifPresent(h -> TribeHuts.cancel(p, id, h.order())));
             case dev.primordia.neoforge.network.TotemActionPayload.DISBAND -> {

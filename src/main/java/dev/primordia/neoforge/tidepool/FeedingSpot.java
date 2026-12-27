@@ -141,6 +141,9 @@ public final class FeedingSpot {
     static void guard(ServerLevel level, Vec3 at, int step) {
         var kind = dev.primordia.core.tidepool.SwimDefence.bloomGuard(step);
         if (kind == null) return;
+        // In a hatchling's calm water the hunter already there is the only one: no second comes with the bloom.
+        long same = level.getEntitiesOfClass(MicroSwimmer.class, net.minecraft.world.phys.AABB.ofSize(at, 48, 48, 48), m -> !m.isMate() && m.kind() == kind).size();
+        if (dev.primordia.core.tidepool.MicroSwimmers.calmed(kind, step, same) != kind) return;
         BlockPos home = BlockPos.containing(at);
         Vec3 pos = at.add(1.5, 0, 0);
         if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW) {

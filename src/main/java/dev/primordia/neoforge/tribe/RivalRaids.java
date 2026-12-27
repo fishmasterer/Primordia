@@ -310,6 +310,7 @@ public final class RivalRaids {
         ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
         switch (outcome) {
             case DEFENDED -> {
+                t.ifPresent(tr -> KinStories.held(server, tr, r.name));
                 t.ifPresent(tr -> dev.primordia.neoforge.weapon.Weapons.win(server, tr.chief(), 1, r.name));
                 if (chief != null) {
                     Notify.event(chief, "tribe", "tribe.rival_raids.tribe_beat_off_raiders", r.name);
