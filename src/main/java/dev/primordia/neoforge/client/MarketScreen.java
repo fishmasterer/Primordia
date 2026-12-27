@@ -3,18 +3,14 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.TradeRank;
-import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
-import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.weapon.Weapon;
-import dev.primordia.core.weapon.WeaponStats;
 import dev.primordia.neoforge.client.editor.WeaponDrawing;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
-import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.MarketPayload;
 import dev.primordia.neoforge.network.MarketTradePayload;
@@ -363,23 +359,20 @@ public class MarketScreen extends Screen {
         say(g, Tidepool.tr("market.weapon.pays", Tidepool.number(price(w))), lx + 32, dy + 23, TEXT, gx - lx - 34);
         Genome own = ClientForms.self().map(f -> f.genome).orElse(null);
         if (own == null) return;
-        WeaponStats is = w.stats(), was = ClientWeapons.book().wornBy(Minecraft.getInstance().player.getUUID()).map(Weapon::stats).orElse(null);
-        double raw = StatCalculator.profile(own, PartDataLoader.INSTANCE).stats().attack() - 1;
-        say(g, Tidepool.tr(was == null ? "market.weapon.bare" : "market.weapon.yours"), gx, dy + 5, MUTED, lx + dw - 4 - gx);
-        compare(g, "damage", was == null ? 1 + CombatRules.playerBodyAttack(raw) : was.blow(raw), is.blow(raw), gx, dy + 14, each);
-        compare(g, "reach", was == null ? 0 : was.reach(), is.reach(), gx + each, dy + 14, each);
-        compare(g, "speed", was == null ? 2 : was.rate(), is.rate(), gx + each * 2, dy + 14, each);
+        WeaponCompare to = WeaponCompare.of(own, w.design(), w.quality());
+        say(g, to.than(), gx, dy + 5, MUTED, lx + dw - 4 - gx);
+        for (int i = 0; i < to.lines().size(); i++) compare(g, to.lines().get(i), gx + each * i, dy + 14, each);
     }
 
-    private void compare(GuiGraphics g, String key, double was, double is, int tx, int ty, int room) {
-        String a = String.format(java.util.Locale.ROOT, "%.1f", was), b = String.format(java.util.Locale.ROOT, "%.1f", is);
-        say(g, Tidepool.tr("won." + key), tx, ty, MUTED, room - 3);
+    private void compare(GuiGraphics g, WeaponCompare.Line l, int tx, int ty, int room) {
+        String a = String.format(java.util.Locale.ROOT, "%.1f", l.was()), b = String.format(java.util.Locale.ROOT, "%.1f", l.is());
+        say(g, Tidepool.tr("won." + l.key()), tx, ty, MUTED, room - 3);
         boolean same = a.equals(b);
         g.drawString(font, a, tx, ty + 9, TEXT, false);
         if (same) return;
         int at = tx + font.width(a) + 2;
         arrow(g, RIGHT, at, ty + 10, TEXT);
-        g.drawString(font, b, at + 8, ty + 9, is > was ? GOOD : BAD, false);
+        g.drawString(font, b, at + 8, ty + 9, l.better() ? GOOD : BAD, false);
     }
 
     private void good(GuiGraphics g, MarketPayload.Row r, boolean mine, int lx, int ry, int mx, int my) {

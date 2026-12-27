@@ -77,16 +77,22 @@ and the rival its colour. The fire, the Totem behind it and the gap in the fence
 
 | Kind | Camp |
 | --- | --- |
-| Hungry | Huts on stilts over a pond, a jetty, three bare drying racks, a thin fence of reeds. No pond in the Nether |
-| Proud | You walk in through a fighting ring. A palisade with skulls, trophy poles, a champion's stand |
-| Musical | Two great drums and two small, chimes of bone, banded roofs, painted posts |
-| Frightened | Two rings of thorns with stakes outside, a bend in the way in, a lookout, huts under leaves, and the place where a beast broke through |
-| Warlike | A skull for a gate, four watchfires on towers, sharpened trunks, dark hides |
+| Hungry | Thatched huts on stilts over a pond, a jetty, three bare drying racks, a fence with rails gone. No pond in the Nether |
+| Proud | You walk in through a fighting ring. Tall painted huts under hides, a palisade with skulls, trophy poles, a champion's stand |
+| Musical | Two great drums and two small, open huts hung with chimes, painted posts long and short as a flute's pipes |
+| Frightened | Two hedges of thorns, a bend in the way in, a lookout, low mossy huts, and the place where a beast broke through |
+| Warlike | A skull for a gate, four watchfires on towers, sharpened trunks, log huts under bark, hung with weapons |
 
+- **The same make as the player's own camp** ([camp-look.md](camp-look.md)): its hut blocks, posts, fire and things, in the land's own materials,
+  with straight fences and square corners. The kind picks the roof, the height, the walls and the carving over the door. They wear the rival's
+  paint and a second colour with it (`CampPlan.paint`, `accent`), which the client is told with the tribes' own (`TribeViewPayload`).
+- **The Totem** has the head of its kind, the same that joins the winner's pole, in the same colour. A Totem from an older world gets its head when
+  its camp is next seen. The rest of a camp that stands already stays as it was built.
+- Hut blocks drop nothing, here as in the player's camp. The barrels are stocked as before.
 - **Worn earth.** The ground is bare by the fire and along the way in and wears off to the land's own towards the fence, in patches.
-- **How it feels about you** shows at the gate (`CampSigns`). A friendly camp flies your colour on the east post beside its own. An
+- **How it feels about you** shows at the gate (`CampSigns`). A friendly camp flies your colour, with your second one as a mark, on the east post beside its own. An
   angry one shuts its gate. The gate is only a sign: you can open it by hand, and it stands open once there is a fight or your kin
   come within 10 blocks. A flag that was taken down stays down.
-- **Camps that stand already** keep their shape, and show their mood too. A planet's people keep the older camp.
+- **Camps that stand already** show their mood too. A planet's people keep the older camp.
 
 Pictures without the game: `CampPreviewExport` into `tools/town-preview/render.py`.

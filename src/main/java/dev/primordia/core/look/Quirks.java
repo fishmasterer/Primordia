@@ -68,6 +68,22 @@ public final class Quirks {
         return Math.min(1, Math.min(g, 3 - g) / 0.5);
     }
 
+    /**
+     * How much a standing body wags its tail, 0 to 1: a few easy swings, then a pause of 4 to 11 seconds. A happy one hardly pauses.
+     *
+     * @param happy 0 to 1
+     */
+    public static double wag(long seed, double t, double happy) {
+        return Math.max(bout(seed ^ 0x6A09E667F3BCC909L, t, 4, 7), happy * bout(seed ^ 0x3BF7CA38B6A5F1D7L, t, 0.6, 1.8));
+    }
+
+    private static double bout(long seed, double t, double gap, double spread) {
+        double b = burst(seed, t, gap, spread, 4);
+        return b < 0 ? 0 : smooth(Math.min(1, Math.min(b, 4 - b) / 1.2));
+    }
+
+    private static double smooth(double x) { return x * x * (3 - 2 * x); }
+
     /** An ear flick: a quick 0.3-second twitch every 3 to 9 seconds; 0 between flicks, peaking at 1. */
     public static double earFlick(long seed, double t) {
         double f = burst(seed ^ 0x1F83D9ABFB41BD6BL, t, 3, 6, 0.3);

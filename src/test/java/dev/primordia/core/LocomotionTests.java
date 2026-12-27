@@ -41,6 +41,21 @@ final class LocomotionTests {
                 .findFirst().orElseThrow().center();
     }
 
+    /** The share of two minutes that a tail club is on the move. */
+    static double wagging(Genome g, double rest, double happy) {
+        CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+        CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, ART);
+        Vec3 last = null;
+        int moved = 0;
+        for (int i = 0; i <= 1200; i++) {
+            CreatureRig.Motion m = new CreatureRig.Motion(0, i / 10.0, 0, 0, 1, 0, 0, 0, 0, 0, new dev.primordia.core.anim.Life(0, 0, 0, 0, rest, 0, 1, happy, false));
+            Vec3 at = club(BodyMesher.build(g, LookPreview.PARTS, rig, rig.pose(m, CreatureRig.FLAT), m, 0, look, FaceInput.NONE));
+            if (last != null && at.sub(last).length() > 0.25 / 16) moved++;
+            last = at;
+        }
+        return moved / 1200.0;
+    }
+
     static double maxAbsX(List<OrientedBox> bs) {
         double x = 0;
         for (OrientedBox b : bs) for (int i = 0; i < 8; i++) x = Math.max(x, Math.abs(b.corner(i).x()));
@@ -93,6 +108,12 @@ final class LocomotionTests {
         // Tail tips sit past the end of the tail and the club swings on an attack.
         Genome clubbed = LocomotionSheet.body(LocomotionSheet.with(stout, LocomotionSheet.at("detail_tail_club", 0.0, 0, false)), paint);
         check("the tail club sits past the tail's end", minZ(boxes(clubbed, LocomotionSheet.still(0), 0)) < minZ(boxes(bare, LocomotionSheet.still(0), 0)) - 0.2);
+        // Sky, 27 Dec 2026: "why does it wag its tail even when resting". Only a dream moves the tail of a body that lies down, and a
+        // standing one wags now and then.
+        double lying = wagging(clubbed, 1, 0), content = wagging(clubbed, 1, 1), standing = wagging(clubbed, 0, 0), happy = wagging(clubbed, 0, 1);
+        check("a resting tail lies still, happy or not (" + lying + ", " + content + ")", lying < 0.1 && content < 0.1);
+        check("a standing tail wags now and then (" + standing + ")", standing > 0.1 && standing < 0.5);
+        check("a happy one wags more (" + happy + ")", happy > standing + 0.15);
         check("the club winds up before the slam", club(boxes(clubbed, LocomotionSheet.still(0), 0.3)).y() > club(boxes(clubbed, LocomotionSheet.still(0), 0)).y() + 0.05);
     }
 }

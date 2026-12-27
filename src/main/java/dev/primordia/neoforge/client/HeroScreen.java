@@ -164,6 +164,7 @@ public final class HeroScreen extends Screen {
         int y = f.bottom() - 27;
         addRenderableWidget(TidepoolButton.of(tr("back"), b -> onClose(), f.right() - 9 - 54, y, 54, 18).theme(T));
         if (view.about() == About.HERO) {
+            addRenderableWidget(TidepoolButton.of(tr("duty"), b -> HeroPickScreen.ask(view.id()), f.right() - 9 - 54 - 4 - 104, y, 104, 18).theme(T)).active = !view.task().equals("hurt") && !view.task().equals("down");
             addRenderableWidget(TidepoolButton.of(tr(sure ? "dismiss.sure" : "dismiss"), b -> {
                 if (sure) {
                     decide(Action.DISMISS, "");
@@ -215,7 +216,7 @@ public final class HeroScreen extends Screen {
     }
 
     /** What is drawn from now on lies over what was, the bodies in it too. */
-    private static void above(GuiGraphics g) {
+    static void above(GuiGraphics g) {
         g.flush();
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
     }
@@ -256,7 +257,7 @@ public final class HeroScreen extends Screen {
         if (view.body().isPresent()) TroopLooks.portrait(g, view.body().get(), null, view.colour(), face.x(), face.y(), face.w(), face.h());
         int y = face.bottom() + 5, x = r.x() + 5, w = r.w() - 10;
         g.drawString(font, Tidepool.fit(font, Tidepool.tr(view.kin() ? "hero.kin" : "hero.companion"), w), x, y, 0xFFFFE7A3, false);
-        String task = Tidepool.tr("hero.task." + view.task(), view.hours());
+        String task = view.task().equals("hurt") ? Tidepool.tr("hero.task.hurt", view.hours()) : view.place().isEmpty() ? Tidepool.tr("hero.task." + view.task()) : Tidepool.tr("hero.task." + view.task() + ".at", view.place());
         g.drawString(font, Tidepool.fit(font, task, w), x, y + 11, 0xFFD5DDEA, false);
         hovers.add(new Hover(new Tidepool.Rect(r.x(), face.bottom(), r.w(), 27), () -> List.of(task, Tidepool.tr("hero.task." + view.task() + ".more"))));
         int ox = r.x() + (r.w() - 4 * 20 + 2) / 2, oy = r.bottom() - 22;
