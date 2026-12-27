@@ -252,7 +252,7 @@ public final class FieldGameTests {
             helper.assertTrue(Math.hypot(x - spot[0], z - spot[1]) < 4, "They stand where they were sent: " + (x - spot[0]) + " " + (z - spot[1]));
             CreatureEntity foe = null;
             for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && c.isAlive() && Fields.foes(p, c).orElse(false)) foe = c;
-            helper.assertTrue(foe != null && foe.hurt(foe.damageSources().playerAttack(p), 1), "The one who leads fights too");
+            helper.assertTrue(foe != null && Fields.forTestsStand(p, foe, -1.5) && foe.hurt(foe.damageSources().playerAttack(p), 1), "The one who leads fights too"); // from behind, where it can't guard
             p.die(p.damageSources().mobAttack(foe));
             foe.invulnerableTime = 0;
             helper.assertTrue(p.isAlive() && !foe.hurt(foe.damageSources().playerAttack(p), 5), "until they fall");

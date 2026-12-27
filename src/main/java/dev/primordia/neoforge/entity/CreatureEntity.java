@@ -978,10 +978,11 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
+        // Not while it waits at the edge of its element: a stroll along the bank would have it slip back in.
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
+                return !elements().waits() && !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
