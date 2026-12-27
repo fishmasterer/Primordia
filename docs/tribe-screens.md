@@ -8,8 +8,16 @@ The player stays where they are, the game goes on, and being hit closes the scre
 | Camp | The Totem, with a line to each rival won and to who may be next | Take a meal, the ability card, a contest, rename, disband (two presses) |
 | Kin | Everyone in two rows by the fire; those too far off are named as away | Pick somebody, meet them (their own page), hatch, train kin |
 | Work | The camp from above, each kin with what it does | Pick a job on the shelf, click a kin to give it, set how many, its weapon, order, master, let kin choose |
-| Huts | The chosen hut, see-through, where it would go | Style, turn, flip, another spot, build here, or carry the stake |
+| Huts | The camp's ground from above, with the chosen hut see-through under the mouse | Click where it should stand; drag the ground to look further; the wheel or R turns it; style and flip |
 | Rivals | The other chiefs round your fire, the warmest nearest | How to win, mark the way (a light over their camp), a player tribe's acts |
+
+**People** can be clicked themselves, on every page that shows them, with some room round them; where two overlap, the one whose middle is nearest the
+mouse is meant. Whoever is pointed at pales a little and has their name lit, and somebody who was walking about stops and looks at you. That is only so in your
+picture (`CampView.point`): the real one goes on with its work, and the picture catches up with it when the mouse leaves.
+
+**A hut's place** is on the natural ground under the mouse, below any tree or building (`TribeHuts.under`), so what is built there shows as in the way.
+`TribeHuts.trouble` says what is wrong with it (off the land, built, water, too steep): the outline turns red and the words say so. The server asks the
+same before it builds. The Totem's name beam isn't drawn on this page, as it would hang before the ground.
 
 Stores and Nest on the same row open the Nest's pages, which work the same way (docs/nest.md, "The Nest screen").
 

@@ -24,6 +24,9 @@ public final class NameBeam {
     /** How high the beam's foot is over the ground: on the bare pole's crown, or on the uppermost of the heads won. */
     public static double foot(int heads) { return heads > 0 ? 32 + 16 * heads : 31; }
 
+    /** The same over the {@code n} small heads round the pole's top, where whole ones have no room. */
+    public static double footOverSmall(int n) { return 31 + 3 * n; }
+
     /** How far the beam reaches from its middle with its wings, in blocks. */
     public static double reach() { return (MOST / 2 + WINGS[WINGS.length - 1][0] + WING) / 16; }
 }

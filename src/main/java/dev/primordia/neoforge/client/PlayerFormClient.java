@@ -165,8 +165,8 @@ public final class PlayerFormClient {
             return Minecraft.renderNames() && p != mc.getCameraEntity() && visible && !p.isVehicle();
         }
 
-        /** In first person your own forelimb or jaw replaces the human arm. */
-        @SubscribeEvent
+        /** In first person your own forelimb or jaw replaces the human arm. Last, after every view that shows no hand has said so. */
+        @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOW)
         public static void hand(RenderHandEvent e) {
             var self = ClientForms.self().orElse(null);
             if (self == null) return;

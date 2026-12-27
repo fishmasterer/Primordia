@@ -24,6 +24,8 @@ side) follow measurements of what many towns have in common. No town of another 
 - **`BigCityBuilder.build(shape, kit, seed)`** gives the blocks, in every look and land but swamp, whose deck and canals
   need drawing at this size. The same three always give the same blocks.
 - **The old town** in the middle is today's city inside its wall street, with its square, Hall and twelve wards.
+- **The colosseum's ground** (`Place.ARENA`) is 72 by 60 in every plan, its front on a street and clear of the wall street.
+  It is open sand until the colosseum itself is built.
 - **The rest** is cut by the seed into uneven blocks of houses, trades, gardens and yards. What stands near each open place
   goes with it: warehouses by the market, cloisters by the temple, barracks by the parade ground.
 - **The edge** is a wall 9 high with towers, a quay, or a parapet over a drop (`CityShape.Edge`).
@@ -39,6 +41,10 @@ no water by it becomes a wall). It is chosen when the city is founded and never 
   `ground().gateTowards` for the gate a road should lead to, and `ground().covers(size)` for the ground itself.
 - As a village a planned city covers 81 blocks of its plan, as a town 153, and as a city all of it.
 - It is saved in `primordia_rival_cities` v8 as `Ground` (`Shape`, `Turn`, `Open`). A square city has none.
+
+`CitySites.choose(land, x, z, seed, may)` picks the plan and its turn from the world's noise, before any ground loads:
+quays go to the water, the hill town to where the land falls away, wide plans come more often than deep ones, and water,
+steep land or an island too small give none. The same spot and seed always give the same.
 
 Still reckoned as a square until their own step: laying, claiming and the crowd (`RivalCityWorld`, `Townsfolk`), choosing a
 site (`RivalCities.fits`), sieges and the wall (`Sieges`, `SiegeLock.side`), and where errands park.

@@ -1020,7 +1020,11 @@ public final class Tribes {
         }
         BlockPos origin = new BlockPos(n[2], n[3], n[4]);
         if (!origin.closerThan(p.blockPosition(), 48) || !p.serverLevel().isLoaded(origin)) return false;
-        return TribeHuts.stake(p, new TribeHuts.Stake(at[0], tribe, dev.primordia.core.work.Blueprint.orientation(n[1]), n[0]), origin).isPresent();
+        TribeHuts.Stake stake = new TribeHuts.Stake(at[0], tribe, dev.primordia.core.work.Blueprint.orientation(n[1]), n[0]);
+        var bp = stake.blueprint();
+        var t = TribeSavedData.get(p.server).get(tribe);
+        if (bp.isEmpty() || t.isEmpty() || TribeHuts.trouble(p.serverLevel(), bp.get(), origin, stake.turns(), c -> TribeHuts.inClaim(p.server, t.get(), p.serverLevel(), c)).isPresent()) return false;
+        return TribeHuts.stake(p, stake, origin).isPresent();
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
@@ -1164,17 +1168,6 @@ public final class Tribes {
             case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
                     .filter(t -> t.chief().equals(p.getUUID()))
                     .ifPresent(t -> { if (text.equals("kin")) TribeUpgradeData.trainKin(p); else if (text.startsWith("mastery:")) TribeUpgradeData.master(p, text.substring(8)); });
-            case dev.primordia.neoforge.network.TotemActionPayload.PLAN_HUT -> {
-                // "den#1": the hut and the style picked on its card.
-                int hash = text.indexOf('#');
-                int style = 0;
-                if (hash >= 0) try { style = Integer.parseInt(text.substring(hash + 1)); } catch (NumberFormatException ignored) {}
-                String hut = hash >= 0 ? text.substring(0, hash) : text;
-                int chosen = style;
-                totem.tribe().ifPresent(id -> TribeHuts.plan(p, id, hut, chosen));
-                p.closeContainer(); // the Hut Stake is in hand: go and place it
-                return;
-            }
             case dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT -> totem.tribe().ifPresent(id -> buildHut(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.CANCEL_HUT -> totem.tribe().ifPresent(id ->
                     TribeHuts.progress(p.server, id).ifPresent(h -> TribeHuts.cancel(p, id, h.order())));

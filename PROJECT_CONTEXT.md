@@ -90,7 +90,7 @@ Rival sides go to war and make peace by themselves (`docs/wars.md`, `core/civ/ri
 Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.
 Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, groups, soldiers. Pure, and it moves nobody: the game moves bodies and deals blows.
 
-A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). One more tribe lives on the sea floor and one in the caves (`docs/low-tribes.md`): ask a tribe's `dwelling()` before you take its camp for dry land. Any loop over all
+A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). One more tribe lives on the sea floor and one in the caves (`docs/low-tribes.md`), each with Meeting Stones on dry land to trade at (`MeetingStones`, world data `primordia_meeting_stones`): ask a tribe's `dwelling()` before you take its camp for dry land. Any loop over all
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
 Each rival city has two or three free tribes that belong to it, feed it and go with it (`docs/villages.md`, `neoforge/tribe/Villages`, world data `primordia_villages`). For free tribes that belong to nobody ask `Villages.onTheirOwn`.
 

@@ -195,8 +195,8 @@ public final class JournalScenes {
                     step("The tribe keeps a day.", "Work, a midday break, the fire, then sleep.", kin(Spot.LEFT), item("minecraft:campfire", Spot.MID), kin(Spot.RIGHT)),
                     step("In a town, hang tools on boards.", "Up to six per board, one citizen each.", item("primordia:job_board", Spot.LEFT), item("minecraft:iron_pickaxe", Spot.MID), item("minecraft:note_block", Spot.RIGHT)))),
             new Scene("huts", List.of(
-                    step("Plan a hut at the Totem.", "You get a Hut Stake.", item("primordia:totem", Spot.LEFT), item("primordia:hut_stake", Spot.RIGHT)),
-                    step("Stake it on your land.", "It takes some food to start.", you(Spot.LEFT), item("primordia:hut_stake", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID)),
+                    step("Pick a hut at the Totem.", "It is on the Huts page.", item("primordia:totem", Spot.LEFT), item("primordia:hut_stake", Spot.RIGHT)),
+                    step("Click where it should stand.", "It takes some food to start.", you(Spot.LEFT), item("primordia:hut_stake", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID)),
                     step("Builders raise it.", "Paid from the Totem's stores and chests.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), glyph("icon_role_builder", Spot.ABOVE_LEFT)),
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("tribe_tools", List.of(
@@ -747,6 +747,10 @@ public final class JournalScenes {
                     step("Find a free tribe.", "Three live near where you began.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), wild(Spot.RIGHT)),
                     step("Keep the peace, or don't.", "It fights back, but won't chase you far.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("City folk shove you out.", "It never hurts.", wild(Spot.LEFT), item("minecraft:stone_bricks", Spot.ABOVE_LEFT), you(Spot.RIGHT)))),
+            new Scene("meeting_stones", List.of(
+                    step("Find a ring of stones.", "On dry land, near a camp below.", you(Spot.LEFT), item("minecraft:prismarine_bricks", Spot.RIGHT)),
+                    step("Right-click who waits there.", "By day only.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Swap what they can't make.", "Glass for the sea, string for the caves.", item("minecraft:glass", Spot.LEFT), item("primordia:air_sac", Spot.ABOVE_LEFT), item("minecraft:string", Spot.RIGHT), item("primordia:glow_jar", Spot.ABOVE_RIGHT)))),
             new Scene("handy", List.of(
                     step("Compass on a sign.", "It points to your home and more.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_LEFT), item("minecraft:oak_sign", Spot.RIGHT)),
                     step("Brush a Fossil.", "Slower, but better odds of a part.", you(Spot.LEFT), item("minecraft:brush", Spot.ABOVE_LEFT), item("primordia:fossil", Spot.RIGHT)),

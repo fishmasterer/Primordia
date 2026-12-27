@@ -8,6 +8,8 @@ import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.CitySites;
+import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.AirRules;
 
@@ -37,6 +39,7 @@ public final class BigCityTests {
         square();
         ground();
         roadsAndSkies();
+        sites();
         System.out.println("Big city tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -61,6 +64,15 @@ public final class BigCityTests {
             List<CityShape.Rect> apart = new ArrayList<>(s.places().stream().map(CityShape.Spot::ground).toList());
             apart.add(s.keepGround());
             apart.add(new CityShape.Rect(-CityShape.OLD_TOWN, -CityShape.OLD_TOWN, CityShape.OLD_TOWN, CityShape.OLD_TOWN));
+            List<CityShape.Spot> arenas = s.places().stream().filter(o -> o.kind() == CityShape.Place.ARENA).toList();
+            check(s + " has room for one colosseum", arenas.size() == 1);
+            CityShape.Rect a = arenas.get(0).ground();
+            int ax = (a.x0() + a.x1()) / 2, az = (a.z0() + a.z1()) / 2, front = arenas.get(0).front();
+            int fx = front == 1 ? a.x0() - 5 : front == 3 ? a.x1() + 5 : ax, fz = front == 0 ? a.z1() + 5 : front == 2 ? a.z0() - 5 : az;
+            check(s + "'s colosseum opens onto a street", s.streets().stream().anyMatch(r -> r.outside(fx, fz) <= 2));
+            boolean clear = true;
+            for (int x = a.x0() - 6; x <= a.x1() + 6; x++) for (int z = a.z0() - 6; z <= a.z1() + 6; z++) clear &= s.has(x, z);
+            check(s + "'s colosseum stands clear of the wall street", clear);
             for (int i = 0; i < apart.size(); i++) {
                 CityShape.Rect r = apart.get(i);
                 boolean inside = true;
@@ -145,6 +157,47 @@ public final class BigCityTests {
         check("the sky over a big city follows its outline", same);
         check("and nothing slides into it", held);
         check("the pilot's game hears of it", AirRules.decode(AirRules.encode(sky)).equals(sky));
+    }
+
+    private static CoastRules.Land land(java.util.function.IntBinaryOperator ground) {
+        return new CoastRules.Land() {
+            @Override public boolean sea(int x, int z) { return ground(x, z) < 63; }
+            @Override public int ground(int x, int z) { return ground.applyAsInt(x, z); }
+            @Override public int seaLevel() { return 63; }
+        };
+    }
+
+    /** Which plan a city is given, by the land. */
+    static void sites() {
+        java.util.function.Predicate<CityShape> any = s -> true, usual = s -> s != CityShape.GREAT;
+        java.util.Map<CityShape, Integer> plain = new java.util.EnumMap<>(CityShape.class);
+        CoastRules.Land flat = land((x, z) -> 70);
+        for (int seed = 0; seed < 300; seed++) CitySites.choose(flat, 0, 0, seed * 7919L, usual).ifPresent(g -> plain.merge(g.shape().get(), 1, Integer::sum));
+        check("a plain takes walled towns, wide ones more often than deep: " + plain, plain.keySet().equals(Set.of(CityShape.CROSSROADS, CityShape.LONG)) && plain.get(CityShape.CROSSROADS) > plain.get(CityShape.LONG) && plain.get(CityShape.LONG) > 30);
+        check("the great city only where it may stand", Stream.iterate(0L, i -> i + 1).limit(50).anyMatch(i -> CitySites.choose(flat, 0, 0, i * 7919, any).get().shape().get() == CityShape.GREAT));
+        // Water 150 blocks off on each side in turn, then a cliff there.
+        for (int[] side : new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}) {
+            int quay = 0, faced = 0, drop = 0;
+            for (int seed = 0; seed < 40; seed++) {
+                CityGround w = CitySites.choose(land((x, z) -> x * side[0] + z * side[1] > 132 ? 50 : 68), 0, 0, seed * 7919L, usual).orElseThrow();
+                if (w.shape().get().open() == CityShape.Edge.QUAY) {
+                    quay++;
+                    int[] p = CityGround.turned(-140, 0, w.turn());
+                    if (p[0] * side[0] + p[1] * side[1] == 140) faced++;
+                }
+                if (CitySites.choose(land((x, z) -> x * side[0] + z * side[1] > 146 ? 64 : 80), 0, 0, seed * 7919L, usual).orElseThrow().shape().get() == CityShape.HILL) drop++;
+            }
+            check("by water a city has a quay, and it is on the water: " + quay + ", " + faced, quay > 30 && faced == quay);
+            check("by a cliff it stands on it: " + drop, drop > 10);
+        }
+        check("none in the sea", CitySites.choose(land((x, z) -> 40), 0, 0, 1, any).isEmpty());
+        check("none on an island too small", CitySites.choose(land((x, z) -> Math.hypot(x, z) < 80 ? 66 : 40), 0, 0, 1, any).isEmpty());
+        check("none in the mountains", CitySites.choose(land((x, z) -> 90 + (int) (30 * Math.sin(x / 40.0) * Math.cos(z / 40.0))), 0, 0, 1, any).isEmpty());
+        CoastRules.Land hills = land((x, z) -> 75 + (int) (9 * Math.sin(x / 90.0) * Math.cos(z / 70.0)));
+        check("the same spot always takes the same", CitySites.choose(hills, 300, -200, 5, any).equals(CitySites.choose(hills, 300, -200, 5, any)));
+        int[] looks = {0};
+        CitySites.choose(land((x, z) -> { looks[0]++; return 70; }), 0, 0, 3, any);
+        check("it reads few columns: " + looks[0], looks[0] < 1800);
     }
 
     /** Walks in from the road and looks for what can't be reached. */

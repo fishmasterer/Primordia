@@ -801,7 +801,8 @@ public final class TownLifeScreen extends SceneScreen {
     /** A crew's name and number, over the one of it in sight who is nearest the middle of them all. */
     private void crewTag(Role q, boolean on, boolean over, float pt) {
         if (q.count() == 0) return;
-        List<Vec3> seen = at(q.role()).stream().map(k -> bodies().get(k.id())).filter(Objects::nonNull).map(c -> c.getPosition(pt).add(0, c.getBbHeight() + 0.5, 0)).filter(v -> {
+        for (Worker k : at(q.role())) if (bodies().get(k.id()) != null) body(bodies().get(k.id()), pt, CREW + q.role());
+        List<Vec3> seen = at(q.role()).stream().map(k -> bodies().get(k.id())).filter(Objects::nonNull).map(c -> CampView.where(c, pt).add(0, c.getBbHeight() + 0.5, 0)).filter(v -> {
             double[] s = CampView.on(v);
             return s != null && s[0] > 0 && s[0] < 1 && s[1] > 0 && s[1] < 1;
         }).toList();
