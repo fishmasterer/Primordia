@@ -79,6 +79,17 @@ public final class TribeWorkGameTests {
                 e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.Mob)) e.discard();
     }
 
+    /** Takes away what a worker would pick or fish within its reach: ripe crops go back to seedlings; berries, water and grass go. */
+    private static void nothingToPick(GameTestHelper helper) {
+        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
+        for (BlockPos q : BlockPos.betweenClosed(at.offset(-48, -3, -48), at.offset(48, 8, 48))) {
+            var ripe = helper.getLevel().getBlockState(q);
+            if (dev.primordia.neoforge.tribe.TribeGoals.harvestValue(helper.getLevel(), q, ripe) > 0 || !ripe.getFluidState().isEmpty() || dev.primordia.neoforge.tribe.TribeGoals.forageValue(helper.getLevel(), q) > 0) {
+                helper.getLevel().setBlock(q, ripe.getBlock() instanceof CropBlock crop ? crop.getStateForAge(0) : Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
     /** The whistle reads what it points at: ripe berries or water mean gather, bare ground means hold there. */
     @GameTest(template = "floor", batch = "tribe_party")
     public static void partyReadsTheTarget(GameTestHelper helper) {
@@ -305,7 +316,8 @@ public final class TribeWorkGameTests {
     public static void buildersFetchWoodAndReplant(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var level = helper.getLevel();
-        alone(helper); // food an earlier test left near sent the builder out foraging
+        alone(helper); // food an earlier test left near sent the builder out foraging, and so did its water and plants
+        nothingToPick(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, UUID.randomUUID(), Diet.HERBIVORE, 1, kin);
         TribeSavedData.get(server).put(t.storeFood(500).tribe()); // fed, so the food need doesn't take the builder
@@ -492,13 +504,7 @@ public final class TribeWorkGameTests {
         }).thenExecute(() -> {
             // Ripe crops other tests left in the arenas round this one draw the gatherer off before it goes home
             // (which arena a test gets depends on how many tests run), and so do berries, water and grass: whatever it would pick goes first.
-            BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
-            for (BlockPos q : BlockPos.betweenClosed(at.offset(-48, -3, -48), at.offset(48, 8, 48))) {
-                var ripe = helper.getLevel().getBlockState(q);
-                if (dev.primordia.neoforge.tribe.TribeGoals.harvestValue(helper.getLevel(), q, ripe) > 0 || !ripe.getFluidState().isEmpty() || dev.primordia.neoforge.tribe.TribeGoals.forageValue(helper.getLevel(), q) > 0) {
-                    helper.getLevel().setBlock(q, ripe.getBlock() instanceof CropBlock crop ? crop.getStateForAge(0) : Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-                }
-            }
+            nothingToPick(helper);
             for (BlockPos p : field) {
                 helper.setBlock(p.below(), Blocks.FARMLAND);
                 helper.setBlock(p, ((CropBlock) Blocks.WHEAT).getStateForAge(7));

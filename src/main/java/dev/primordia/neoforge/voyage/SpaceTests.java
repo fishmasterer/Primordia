@@ -12,6 +12,9 @@ import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Badges.Badge;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.neoforge.civ.CivTests;
+import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.voyage.space.Warps;
@@ -20,6 +23,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.Comparator;
@@ -42,6 +49,95 @@ public final class SpaceTests {
 
     public static int ready(ServerPlayer p) {
         return Voids.ready(p);
+    }
+
+    // ---- systems to try -----------------------------------------------------------------------------------------
+
+    /** The setups by the id of their guide in {@code core.debug.TestGuides}. Empty for an id that has none here. */
+    public static Optional<String> setUp(ServerPlayer p, String id) {
+        return Optional.ofNullable(switch (id) {
+            case "first_flights", "shipyard", "corsairs" -> toShip(p);
+            case "ship_inside" -> {
+                String said = toShip(p);
+                if (!said.startsWith(NO)) {
+                    give(p, Items.CHEST, 1);
+                    give(p, Items.TORCH, 1);
+                }
+                yield said;
+            }
+            case "warps" -> {
+                String said = toShip(p);
+                if (!said.startsWith(NO)) for (String c : List.of("space unlock", "space galaxy reveal 60")) command(p, c);
+                yield said;
+            }
+            case "planet" -> onHush(p);
+            case "colony" -> {
+                String said = onHush(p);
+                if (!said.startsWith(NO)) give(p, Outposts.KIT.get(), 1);
+                yield said;
+            }
+            case "empires" -> {
+                String said = toShip(p);
+                yield said.startsWith(NO) ? said : hail(p);
+            }
+            default -> null;
+        });
+    }
+
+    private static void give(ServerPlayer p, ItemLike item, int n) {
+        if (p.getInventory().countItem(item.asItem()) < n) p.getInventory().placeItemBackInInventory(new ItemStack(item, n));
+    }
+
+    private static void command(ServerPlayer p, String command) {
+        p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withSuppressedOutput(), "primordia " + command);
+    }
+
+    /** To the player's ship on its pad, with a full tank. Without a town, a pad or a ship they get those first. */
+    public static String toShip(ServerPlayer p) {
+        goHome(p);
+        Optional<String> no = Voyage.town(p).isPresent() ? Optional.empty() : CivTests.need(p, Stage.CIVILIZATION);
+        if (no.isPresent()) return no.get();
+        Town town = Voyage.town(p).orElseThrow();
+        ServerLevel level = Jumps.level(p.server, town.hall().dim());
+        if (level == null) return NO + "your town's world isn't open";
+        BlockPos near = Voyage.Data.get(p.server).pad(town.id()).map(Voyage.Site::pos).orElse(Towns.hallOf(town).offset(0, 0, 3));
+        stand(p, level, near);
+        if (ready(p) != 1) return NO + "there is no room for a Launch Pad in " + town.name() + ". Try Start as a new player";
+        BlockPos pad = Voyage.Data.get(p.server).pad(town.id()).orElseThrow().pos();
+        if (Voyage.forTestsBodyOrRemake(p, level, pad.above()).distanceToSqr(pad.getCenter()) > 64) Voyage.forTestsRecall(p, level, pad);
+        stand(p, level, pad.offset(0, 0, 7));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pad.above(2).getCenter());
+        return "Your ship is in front of you with a full tank";
+    }
+
+    private static void stand(ServerPlayer p, ServerLevel level, BlockPos at) {
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        BlockPos g = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+        p.stopRiding();
+        p.teleportTo(level, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, p.getYRot(), 0);
+    }
+
+    /** On foot on Hush, dressed for its air. The ship stays at home. */
+    private static String onHush(ServerPlayer p) {
+        String said = toShip(p);
+        if (said.startsWith(NO)) return said;
+        if (Voids.tp(p, "primordia:hush") != 1) return NO + "Hush isn't open";
+        if (p.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
+        else give(p, Items.TURTLE_HELMET, 1);
+        give(p, Voyage.SURVEY_LENS.get(), 1);
+        return "You are on Hush";
+    }
+
+    /** The first empire on the line, from anywhere. */
+    public static String hail(ServerPlayer p) {
+        if (Voyage.town(p).isEmpty() || !PlanetLife.tools(p)) {
+            String said = toShip(p);
+            if (said.startsWith(NO)) return said;
+        }
+        var realm = EmpireRealms.realms(p.server).values().stream().findFirst();
+        if (realm.isEmpty()) return NO + "this galaxy has no empire with a home star";
+        Empires.open(p, dev.primordia.core.galaxy.EmpireLand.STAR + realm.get().home());
+        return "An empire answers your hail";
     }
 
     // ---- going places -------------------------------------------------------------------------------------------
@@ -90,7 +186,7 @@ public final class SpaceTests {
     /** Takes the ship a player pilots to a star, in space. */
     public static String orbit(ServerPlayer p, Star star) {
         if (!Deep.on()) return NO + "space flight is turned off in the server config";
-        if (Jumps.piloting(p).isEmpty()) return NO + "pilot your ship first (Stage tab, Space, then step into it)";
+        if (Jumps.piloting(p).isEmpty()) return NO + "pilot your ship first (Go somewhere, My ship, then step into it)";
         return Warps.forTestsGo(p, star) ? "At " + star.name() : NO + "the ship couldn't go there";
     }
 
@@ -144,10 +240,13 @@ public final class SpaceTests {
 
     /** Goes to war with an empire, and its war party attacks now. */
     public static String war(ServerPlayer p, String id) {
-        Optional<Town> t = Voyage.town(p);
         Optional<Empire> e = Empires.get(id);
-        if (t.isEmpty()) return NO + "you are in no town (Stage tab, Space)";
         if (e.isEmpty()) return NO + "no empire called " + id;
+        if (Voyage.town(p).isEmpty()) {
+            Optional<String> no = CivTests.need(p, Stage.CIVILIZATION);
+            if (no.isPresent()) return no.get();
+        }
+        Optional<Town> t = Voyage.town(p);
         Relation r = Empires.relation(p.server, t.get().id(), id);
         Relations.restore(p.server, Side.town(t.get().id()), Empire.side(id), new Relation(r.meter(), Stance.WAR, 0, r.giftDay(), r.giftsToday()));
         String planet = Planets.entryAt(p.level()).map(Map.Entry::getKey).orElse("home");
