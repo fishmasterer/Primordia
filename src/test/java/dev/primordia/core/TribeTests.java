@@ -46,6 +46,7 @@ public final class TribeTests {
         tools();
         campTools();
         tribeExtras();
+        campShots();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -719,6 +720,35 @@ public final class TribeTests {
         } catch (java.io.IOException e) {
             check("lang readable", false);
         }
+    }
+
+    /** Where the Totem's screen looks from, and where people stand in it. */
+    static void campShots() {
+        double[] totem = {0.5, 64, 0.5}, fire = {0.5, 64, 4.5}, dir = dev.primordia.core.tribe.CampShots.dir(0.5, 0.5, 0.5, 4.5, 90);
+        check("camp view: it looks from the fire's side", Math.abs(dir[0]) < 1e-9 && Math.abs(dir[1] - 1) < 1e-9);
+        double[] alone = dev.primordia.core.tribe.CampShots.dir(0, 0, 0, 0, 180); // looking north at the Totem, so standing south of it
+        check("camp view: with no fire, from where the player stands", Math.abs(alone[0]) < 1e-9 && Math.abs(alone[1] - 1) < 1e-9);
+        double[] quarter = dev.primordia.core.tribe.CampShots.turned(dir, 2);
+        check("camp view: two eighths are a quarter turn", Math.abs(quarter[0] + 1) < 1e-9 && Math.abs(quarter[1]) < 1e-9);
+        for (var page : dev.primordia.core.tribe.CampShots.Page.values()) for (double size : new double[]{0.5, 1.5, 4}) {
+            var s = dev.primordia.core.tribe.CampShots.shot(page, totem, fire, dir, size, 12);
+            check("camp view: " + page + " stands on the viewer's side, over the ground", s.eye()[2] > s.at()[2] && s.eye()[1] > 64.5 && s.eye()[1] > s.at()[1]);
+        }
+        var low = dev.primordia.core.tribe.CampShots.shot(dev.primordia.core.tribe.CampShots.Page.KIN, totem, fire, dir, 1, 9);
+        var high = dev.primordia.core.tribe.CampShots.lifted(low, 2.6);
+        check("camp view: a lifted view looks at the same place from higher up", Math.abs(high.eye()[1] - low.eye()[1] - 2.6) < 1e-9 && high.at() == low.at() && high.eye()[2] == low.eye()[2]);
+        check("camp view: the plain view is first, the furthest from it last", dev.primordia.core.tribe.CampShots.trouble(0, 0, 0) == 0
+                && dev.primordia.core.tribe.CampShots.trouble(-1, 0, 0) < dev.primordia.core.tribe.CampShots.trouble(4, 4.2, 7) && dev.primordia.core.tribe.CampShots.trouble(4, 4.2, 7) < 1);
+        var rows = dev.primordia.core.tribe.CampShots.rows(fire, dir, 10, 1.2);
+        check("camp view: ten kin stand in rows of six and four, behind the fire", rows.size() == 10 && rows.stream().allMatch(r -> r[2] < fire[2]) && rows.get(9)[2] < rows.get(0)[2]);
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < 10; i++) for (int j = 0; j < i; j++) least = Math.min(least, Math.hypot(rows.get(i)[0] - rows.get(j)[0], rows.get(i)[2] - rows.get(j)[2]));
+        check("camp view: nobody stands in another", least > 1.2);
+        check("camp view: no more stand there than two rows hold", dev.primordia.core.tribe.CampShots.rows(fire, dir, 40, 1).size() == 12);
+        var chiefs = dev.primordia.core.tribe.CampShots.round(fire, dir, java.util.List.of(100, -100, 0));
+        double[] far = chiefs.stream().mapToDouble(c -> Math.hypot(c[0] - fire[0], c[2] - fire[2])).toArray();
+        check("camp view: the warmer a chief's people, the nearer your fire", far[0] < far[2] && far[2] < far[1]);
+        check("camp view: a chief behind the fire looks at it", Math.abs(dev.primordia.core.tribe.CampShots.facing(new double[]{0, 0, 0}, new double[]{0, 0, 5})) < 1e-9);
     }
 
     static void combat() {

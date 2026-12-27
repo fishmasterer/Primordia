@@ -41,6 +41,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int GOAL = 25, SPECIALTY = 26;
     /** The chief enters the championship that is open. */
     public static final int CONTEST = 27;
+    /** Stakes a hut from the Huts page, with no Hut Stake in hand: "hut#style#turns#x#y#z". */
+    public static final int BUILD_HUT = 29;
     /** Which weapon a job takes from the Armoury: "job|weapon". */
     public static final int WEAPON = 28;
     /** Tribe names are short, like a player name with room for "Tribe". */
