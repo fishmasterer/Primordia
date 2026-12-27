@@ -53,7 +53,7 @@ public final class Goals {
     /** Parts this player doesn't have, from {@code preferred} first, then from every non-starter part. */
     static List<String> missingParts(ServerPlayer player, List<String> preferred, int count, net.minecraft.util.RandomSource random) {
         var have = Evolution.get(player).unlockedParts();
-        List<String> own = new ArrayList<>(preferred.stream().filter(id -> !have.contains(id)).distinct().toList());
+        List<String> own = new ArrayList<>(preferred.stream().filter(id -> !have.contains(id) && !dev.primordia.core.look.ApexLook.is(id)).distinct().toList());
         Collections.shuffle(own, new java.util.Random(random.nextLong()));
         List<String> out = new ArrayList<>(own.subList(0, Math.min(count, own.size())));
         if (out.size() < count) {

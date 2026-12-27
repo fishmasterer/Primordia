@@ -32,6 +32,11 @@ public final class RosterRules {
         return GARRISON * barracks.stream().mapToInt(l -> Math.max(1, l)).sum();
     }
 
+    /** How many of its citizens a town can make troops in a day: one for every 20, and one at least. */
+    public static int calls(int citizens) {
+        return Math.max(1, citizens / 20);
+    }
+
     /** How many more fit under a limit; none if there are too many already, and those stay. */
     public static int room(Roster r, int most) {
         return Math.max(0, most - r.size());

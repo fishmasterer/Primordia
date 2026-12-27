@@ -185,6 +185,12 @@ public final class Armies {
         return Optional.empty();
     }
 
+    /** A player's party is made of these from now on, {@code more} of whom have just been hired. Those bring food for their first days. */
+    static void join(ServerPlayer p, Town t, Roster roster, int more) {
+        put(p, t, roster, false);
+        of(p).ifPresent(x -> Data.get(p.server).put(x.withFood(x.food() + RosterRules.eats(more) * RosterRules.PACK_DAYS, x.hungry())));
+    }
+
     /** A player's party is made of these from now on. It packs food for its first days from the town's store, if it stands by it. */
     static void put(ServerPlayer p, Town t, Roster roster, boolean home) {
         MinecraftServer server = p.server;

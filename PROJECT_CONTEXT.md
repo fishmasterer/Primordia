@@ -92,6 +92,9 @@ In-world ways beside the Tribe and Civilization screens (an egg on the Totem, to
 
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
 
+Weapons for the arms (`docs/weapon-parts.md`, `core/weapon`, `neoforge/weapon`) are made of four pieces in the editor's Shape view (`client/editor/ShapeScreen`),
+won from raiders and rival chiefs, and taken apart to learn from. Saved per player in `primordia_weapons`. Pictures: `-Pshots=shape`, or all pieces without the game: `./gradlew weaponSheet`.
+
 Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests
 run with `./gradlew runGameTestServer`. Both run in CI on every pull request.
 
@@ -173,6 +176,10 @@ recap card at each stage change.
   of healing or getting someone up call `BossThreat.healed` / `gotUp`.
 - Moves only one apex has (`core/companion/ApexMoves`, `neoforge/entity/ApexKit`): the Ravager's furrow, club whirl and dust kick,
   and the rubble a pillar of its lair drops when it charges into it. A new one is a `Kind` at the end of the list, with its shape in `MoveRules`.
+- Sculpted apexes (`core/look/ApexLook`, `core/wild/ApexDesign`): a design file in `data/primordia/apex` can name a `body`, drawn from
+  the art `kit_apex_<name>` with `leg_apex_<name>` and `arm_apex_<name>`. The body is not a part (no part file, nobody can find it);
+  the parts the design lists still set its moves, stats and rewards, and only its legs and arms are drawn from them. How it moves in
+  each of its attacks is a list of held poses in `core/anim/ApexMotion`.
 - Boss hide (`core/companion/BossHide`, `neoforge/entity/BossWeakness`): wild giants and apexes take 30% on an armoured
   side and nothing at all from shots there, 50% from shots on a plain side, and 150% from everything while spent or
   stunned. The Ravager, Colossus, Ribwalker and giants have hides of their own (`BossHide.Body`). Anything that hurts

@@ -19,11 +19,15 @@ public final class ClientForms {
     public static final class Form {
         public final Genome genome;
         public final boolean downed;
+        /** The design of the weapon it wears; "" for none. */
+        public final String weapon;
+        private Shown shown;
         private CreatureRig rig;
         public final RigAnimator animator = new RigAnimator();
 
-        Form(Genome genome, boolean downed) {
+        Form(Genome genome, boolean downed, String weapon) {
             this.genome = genome;
+            this.weapon = weapon;
             this.downed = downed;
         }
 
@@ -34,20 +38,36 @@ public final class ClientForms {
             return Math.abs(scale - 1) < 0.03 ? 1.0f : scale;
         }
 
+        /** The body as it is drawn: with its weapon on. Only for drawing. */
+        public Shown shown() {
+            if (shown == null) shown = weapon.isEmpty() ? new Shown(genome, rig()) : Shown.of(genome, weapon);
+            return shown;
+        }
+
         public CreatureRig rig() {
             if (rig == null) rig = new CreatureRig(genome, PartDataLoader.INSTANCE);
             return rig;
         }
     }
 
+    /** A body to draw and its bones. */
+    public record Shown(Genome genome, CreatureRig rig) {
+        private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(PartDataLoader.INSTANCE);
+
+        public static Shown of(Genome g, String weapon) {
+            Genome with = dev.primordia.core.weapon.Design.parse(weapon).map(d -> dev.primordia.core.look.WeaponLook.on(g, d, PartDataLoader.INSTANCE)).orElse(g);
+            return new Shown(with, new CreatureRig(with, PARTS));
+        }
+    }
+
     private static final Map<Integer, Form> forms = new HashMap<>();
 
-    public static void set(int entityId, Optional<Genome> genome, boolean downed) {
+    public static void set(int entityId, Optional<Genome> genome, boolean downed, String weapon) {
         if (genome.isEmpty()) forms.remove(entityId);
         else {
             Form old = forms.get(entityId);
-            if (old != null && old.genome.equals(genome.get()) && old.downed == downed) return;
-            forms.put(entityId, new Form(genome.get(), downed));
+            if (old != null && old.genome.equals(genome.get()) && old.downed == downed && old.weapon.equals(weapon)) return;
+            forms.put(entityId, new Form(genome.get(), downed, weapon));
         }
     }
 
