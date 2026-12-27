@@ -1,5 +1,7 @@
 package dev.primordia.core.progress;
 
+import dev.primordia.core.dwell.Dwelling;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -30,7 +32,9 @@ public final class Instincts {
         // ---- Tribe stage (0.18) ----
         OFFER("Bring %d food offerings to the Totem", "Bring an offering to the Totem", 5, true),
         STAKE_HUT("Stake a new hut", "Stake a new hut", 1, true),
-        RIVAL_GIFT("Bring a rival tribe %d gifts", "Bring a rival tribe a gift", 2, true);
+        RIVAL_GIFT("Bring a rival tribe %d gifts", "Bring a rival tribe a gift", 2, true),
+        /** In place of a new biome for one born to the sea or the caves, which have few: see {@link #homeTo}. */
+        ROAM("Go %d times " + Instincts.ROAM_BLOCKS + " blocks from your Nest", "Go " + Instincts.ROAM_BLOCKS + " blocks from your Nest", 1);
 
         public final String many, one;
         public final int target;
@@ -59,6 +63,8 @@ public final class Instincts {
     }
 
     public static final int PER_DAY = 3;
+    /** How far from every Nest of yours {@link Kind#ROAM} asks you to go, across the ground. */
+    public static final int ROAM_BLOCKS = 250;
     /** Rerolls a day: swap one unfinished instinct for another kind. */
     public static final int REROLLS_PER_DAY = 1;
     /** DNA for each instinct (0.18: six times the 0.14 pay); all three add a part sample, or {@link #ALL_DONE_DNA} if none is left. */
@@ -85,7 +91,12 @@ public final class Instincts {
      * grazing instead, only plant-eaters graze, and a creature with no mouth isn't asked to eat.
      */
     public static List<Kind> pick(long day, long playerSeed, int level, Diet diet) {
-        List<Kind> pool = creaturePool(level, diet);
+        return pick(day, playerSeed, level, diet, Dwelling.LAND);
+    }
+
+    /** As above, for a creature born to this dwelling: each instinct is one it can do at home. */
+    public static List<Kind> pick(long day, long playerSeed, int level, Diet diet, Dwelling born) {
+        List<Kind> pool = homeTo(creaturePool(level, diet), born);
         Random r = new Random(day * 0x9E3779B97F4A7C15L ^ playerSeed);
         List<Kind> out = new ArrayList<>();
         while (out.size() < PER_DAY && !pool.isEmpty()) out.add(pool.remove(r.nextInt(pool.size())));
@@ -97,7 +108,12 @@ public final class Instincts {
      * gifts) mixed with exploring, digging and, for meat-eaters, hunting.
      */
     public static List<Kind> pickTribe(long day, long playerSeed, Diet diet, boolean chief) {
-        List<Kind> pool = tribePool(diet, chief);
+        return pickTribe(day, playerSeed, diet, chief, Dwelling.LAND);
+    }
+
+    /** As above, for a creature born to this dwelling. */
+    public static List<Kind> pickTribe(long day, long playerSeed, Diet diet, boolean chief, Dwelling born) {
+        List<Kind> pool = homeTo(tribePool(diet, chief), born);
         Random r = new Random(day * 0x9E3779B97F4A7C15L ^ playerSeed ^ 0x7121BEL);
         List<Kind> out = new ArrayList<>();
         // At least one tribe task each day, then any.
@@ -107,6 +123,15 @@ public final class Instincts {
         pool.remove(first);
         while (out.size() < PER_DAY && !pool.isEmpty()) out.add(pool.remove(r.nextInt(pool.size())));
         return out;
+    }
+
+    /**
+     * The same pool for one born to this dwelling. The seas have nine biomes in all and the caves three of their own, so
+     * a new one a day soon runs out there: a journey of about the length a new biome takes stands in for it.
+     */
+    static List<Kind> homeTo(List<Kind> pool, Dwelling born) {
+        if (born == Dwelling.WATER || born == Dwelling.UNDERGROUND) pool.replaceAll(k -> k == Kind.BIOME ? Kind.ROAM : k);
+        return pool;
     }
 
     static List<Kind> tribePool(Diet diet, boolean chief) {
@@ -124,7 +149,12 @@ public final class Instincts {
      * when the pool has nothing else.
      */
     public static Kind reroll(List<Kind> today, Kind old, long day, long playerSeed, int level, Diet diet, boolean tribe, boolean chief) {
-        List<Kind> pool = tribe ? tribePool(diet, chief) : creaturePool(level, diet);
+        return reroll(today, old, day, playerSeed, level, diet, tribe, chief, Dwelling.LAND);
+    }
+
+    /** As above, for a creature born to this dwelling. */
+    public static Kind reroll(List<Kind> today, Kind old, long day, long playerSeed, int level, Diet diet, boolean tribe, boolean chief, Dwelling born) {
+        List<Kind> pool = homeTo(tribe ? tribePool(diet, chief) : creaturePool(level, diet), born);
         pool.removeAll(today);
         if (pool.isEmpty()) return null;
         Random r = new Random(day * 0x2545F4914F6CDD1DL ^ playerSeed ^ old.ordinal());
@@ -133,7 +163,7 @@ public final class Instincts {
 
     static List<Kind> creaturePool(int level, Diet diet) {
         List<Kind> pool = new ArrayList<>();
-        for (Kind k : Kind.values()) if (!k.tribe) pool.add(k);
+        for (Kind k : Kind.values()) if (!k.tribe && k != Kind.ROAM) pool.add(k);
         if (level < 2) pool.remove(Kind.NIGHT_HUNT);
         if (!diet.eatsMeat() && diet.eatsPlants()) {
             pool.remove(Kind.HUNT);

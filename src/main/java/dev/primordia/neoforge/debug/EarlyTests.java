@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.debug;
 
+import dev.primordia.core.home.HomeFinds;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.RivalTribe;
@@ -15,6 +16,7 @@ import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.goods.Goods;
+import dev.primordia.neoforge.home.HomeFindsWorld;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.stage.SkipToTribe;
 import dev.primordia.neoforge.stage.StageSkip;
@@ -86,6 +88,7 @@ final class EarlyTests {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "giant");
             });
+            case "low_finds" -> then(creature(p, 0), () -> find(p, "crystal_chamber"));
             case "wild_events" -> then(creature(p, 3), () -> {
                 WorldClock.skipToNight(p.server);
                 return herd(p);
@@ -163,6 +166,34 @@ final class EarlyTests {
     }
 
     /** One of the wild's events, round the player now. */
+    /** What {@link #find} puts down: the finds of the sea and the caves, and the cave apex's hall with nobody in it. */
+    static final List<String> FINDS = java.util.stream.Stream.concat(java.util.Arrays.stream(HomeFinds.Kind.values())
+            .filter(k -> k.layer != HomeFinds.Layer.LAND).map(HomeFinds.Kind::id), java.util.stream.Stream.of("hall")).toList();
+
+    /** Puts a find on the sea floor under the player, or in the rock under them, and them inside it. */
+    static String find(ServerPlayer p, String what) {
+        ServerLevel level = p.serverLevel();
+        int x = p.getBlockX(), z = p.getBlockZ();
+        if (!FINDS.contains(what)) return SpaceTests.NO + "use one of " + String.join(", ", FINDS);
+        int ground = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+        var kind = HomeFinds.Kind.of(what);
+        if (kind.isPresent() && kind.get().layer == HomeFinds.Layer.SEA) {
+            int deep = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - ground;
+            if (deep < HomeFinds.SEA_DEEP) return SpaceTests.NO + "be over water at least " + HomeFinds.SEA_DEEP + " blocks deep";
+            HomeFindsWorld.placeForTest(level, kind.get(), new BlockPos(x, ground, z), 0);
+            p.teleportTo(level, x + 0.5, ground + 4, z + 0.5, p.getYRot(), p.getXRot());
+            return "On the sea floor under you";
+        }
+        int floor = ground - HomeFinds.CAVE_COVER - 2;
+        if (floor < level.getMinBuildHeight() + 8) return SpaceTests.NO + "the rock is too thin here";
+        BlockPos at = new BlockPos(x, floor, z);
+        if (kind.isPresent()) HomeFindsWorld.placeForTest(level, kind.get(), at, 0);
+        else at = dev.primordia.neoforge.progress.Arenas.forTestsHall(level, at).above();
+        p.teleportTo(level, at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 5.5, // beside the great bones, not in them
+                p.getYRot(), p.getXRot());
+        return "In the rock under where you stood";
+    }
+
     static String event(ServerPlayer p, String what) {
         if (!EVENTS.contains(what)) return NO + "use one of " + String.join(", ", EVENTS);
         WildEventKind kind = WildEventKind.valueOf(what.toUpperCase(Locale.ROOT));

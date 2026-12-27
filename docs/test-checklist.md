@@ -202,6 +202,21 @@ A huge creature that wanders in and roams for days.
 - [ ] Beat it.
   - **Should happen:** It leaves DNA, a part sample and bones.
 
+### Finds below
+
+Places to come upon on the sea floor and in the caves, with something for each player once.
+
+**Set it up:** A creature body, inside a hollow with crystal in it.
+
+- [ ] Right-click the three brightest crystals.
+  - **Should happen:** 10 DNA for each, and it goes dull for you alone.
+- [ ] Press Bone pit. Dig the four ribs, then the skull.
+  - **Should happen:** 5 DNA for each rib. The skull gives a part, or 25 DNA.
+- [ ] Press Painted wall, and right-click the middle of the painting.
+  - **Should happen:** It tells an old tale and gives 20 DNA.
+- [ ] Swim out over the sea, 10 blocks deep or more, and press Warm chimneys.
+  - **Should happen:** Bubbles rise from them. The warm water heals you, and three crusts give DNA.
+
 ### Wild events
 
 The shows the wild puts on: hunters, falling stars, a ship that takes a creature.

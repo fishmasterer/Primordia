@@ -225,4 +225,39 @@ public final class NestPlaceGameTests {
             fill(level, floor.offset(-7, 0, -7), floor.offset(36, 9, 7), Blocks.AIR.defaultBlockState());
         }).thenSucceed();
     }
+
+    /** A Den goes from level 1 to 5 on what the caves hold, with rock overhead the whole way. */
+    @GameTest(template = "floor", batch = "nest_den_grows", timeoutTicks = 300)
+    public static void aDenReachesItsLastLevelUnderRock(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos floor = helper.absolutePos(new BlockPos(3, 60, 3)), at = floor.above();
+        fill(level, floor.offset(-8, 0, -8), floor.offset(8, 9, 8), Blocks.STONE.defaultBlockState());
+        fill(level, floor.offset(-5, 1, -5), floor.offset(5, 3, 5), Blocks.AIR.defaultBlockState());
+        ServerPlayer p = owner(helper, at.east(2));
+        dev.primordia.neoforge.dwell.PlayerElements.bear(p, Dwelling.UNDERGROUND);
+        NestBlockEntity nest = nest(helper, p, at);
+        helper.startSequence().thenWaitUntil(() -> {
+            nest.lookRound();
+            helper.assertTrue(nest.place() == Dwelling.UNDERGROUND, "A Den: " + nest.place());
+        }).thenExecute(() -> {
+            dev.primordia.neoforge.progress.Progression.giveDna(p, 20000, "a test");
+            helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).level() == 5, "Level 5, not " + dev.primordia.neoforge.data.Evolution.get(p).level());
+            level.setBlockAndUpdate(at.offset(3, 0, 3), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "moss_bed")).defaultBlockState());
+            for (String kind : new String[]{"test:a", "test:b", "test:c"}) dev.primordia.neoforge.data.Journals.befriended(p, kind, kind);
+            dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.BEAST, "Mat grazer", "alpha");
+            for (int i = 0; i < 3; i++) dev.primordia.neoforge.data.Journals.tally(p, dev.primordia.core.journal.JournalExtras.FOSSILS);
+            dev.primordia.neoforge.data.Journals.tally(p, dev.primordia.core.journal.JournalExtras.MIGRATIONS);
+            dev.primordia.neoforge.data.Journals.tally(p, dev.primordia.core.journal.JournalExtras.BORN_FRIENDS);
+            nest.yard().forTestsDid(5, 1, 1);
+            for (int next = 2; next <= dev.primordia.core.nest.NestLevels.MAX; next++) {
+                for (var cost : dev.primordia.core.nest.NestLevels.items(next, Dwelling.UNDERGROUND))
+                    p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(cost.item())), cost.count()));
+                String why = dev.primordia.neoforge.nest.NestUpgrades.upgrade(p, nest);
+                helper.assertTrue(why.isEmpty() && nest.nestLevel() == next, "Level " + next + ": " + why);
+                nest.lookRound();
+                helper.assertTrue(nest.place() == Dwelling.UNDERGROUND, "Still a Den at level " + next);
+            }
+            fill(level, floor.offset(-8, 0, -8), floor.offset(8, 9, 8), Blocks.AIR.defaultBlockState());
+        }).thenSucceed();
+    }
 }
