@@ -1,0 +1,118 @@
+{
+    DataVersion: 2,
+    Looks: [
+        {
+            author: "b9b6aa60-beb7-4513-887b-309995d7fd24",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "740167e9-336b-42dd-b616-a7486c0eb474",
+            name: "test-mock-player",
+            paint: {
+                accent: "#DAA7C2",
+                base: "#8A3A90",
+                detail: "#2F1D31",
+                pattern: "spots"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.0817833908327454d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.1260227855526876d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 53.89683302341365d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.092737086740682d,
+                    seg: 0.8258093192926995d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
+                }
+            ],
+            spine: {
+                length: 0.8818727494812874d,
+                segments: [
+                    {
+                        radius: 0.089d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.206d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.13d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        }
+    ],
+    Towns: [
+        {
+            Gone: [],
+            Hungry: 0,
+            Stacks: [
+                {
+                    Home: "settlement/813b3b2b-b3e1-4cf1-8197-c9ffc231c047",
+                    Hurt: [L;],
+                    Id: [I; 14814564, 163531106, -1403425167, 1251071817],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; 1946249193, 862667485, -1240029368, 1812903028],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 1200
+                },
+                {
+                    Home: "settlement/813b3b2b-b3e1-4cf1-8197-c9ffc231c047",
+                    Hurt: [L;],
+                    Id: [I; 1400023530, -2047391934, -1785467057, -1921142014],
+                    Rank: "GUARD",
+                    Size: 2,
+                    Species: [I; 1946249193, 862667485, -1240029368, 1812903028],
+                    Troop: "domehead",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/813b3b2b-b3e1-4cf1-8197-c9ffc231c047",
+                    Hurt: [L;],
+                    Id: [I; 2022857985, 418530808, -1419200767, -1798531566],
+                    Rank: "GUARD",
+                    Size: 2,
+                    Species: [I; 1946249193, 862667485, -1240029368, 1812903028],
+                    Troop: "grasper",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Town: [I; -2126824661, -1277080335, -2120758785, -1036926905]
+        }
+    ]
+}

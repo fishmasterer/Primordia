@@ -45,9 +45,9 @@ public final class SaveCorpus {
             "primordia_rival_cities", tag -> tag.getList("Cities", Tag.TAG_COMPOUND).forEach(t -> {
                 if (t instanceof CompoundTag c && !c.contains("Garrison")) for (String key : List.of("GuardsDown", "GuardsDownUntil")) c.remove(key);
             }),
-            // A town whose designs and fleet are all gone is saved with two empty lists and not read back.
+            // A town that has no vehicle, design, build or lost vehicle left is saved with empty lists and not read back.
             "primordia_vehicles", tag -> tag.getList("Towns", Tag.TAG_COMPOUND).removeIf(t -> t instanceof CompoundTag c
-                    && c.getList("Shelf", Tag.TAG_COMPOUND).isEmpty() && c.getList("Fleet", Tag.TAG_COMPOUND).isEmpty()));
+                    && java.util.stream.Stream.of("Shelf", "Fleet", "Builds", "Lost").allMatch(k -> c.getList(k, Tag.TAG_COMPOUND).isEmpty())));
 
     public static Path root() {
         String p = System.getProperty(PROPERTY);

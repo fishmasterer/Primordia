@@ -482,6 +482,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         if (changed) syncKnocks();
     }
 
+    /** Someone aboard mended a system by hand: all the power knocked out of it is back (server). */
+    void fix(PowerSystem sys) {
+        if (knocks.remove(sys) != null) syncKnocks();
+    }
+
     private void syncKnocks() {
         int packed = 0;
         for (var e : knocks.entrySet()) packed |= Math.min(7, e.getValue().size()) << 3 * e.getKey().ordinal();

@@ -1,0 +1,161 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 400,
+        lifetime_dna: 300,
+        stages: {
+            creature: {
+                goals: {
+                    apex_calmed: 1b,
+                    apex_dealt: 1b
+                },
+                social_acts: 10
+            }
+        },
+        unlocked: [
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:detail_horns",
+            "primordia:detail_tail_club",
+            "primordia:mouth_basic",
+            "primordia:ears_round",
+            "primordia:ears_pointed",
+            "primordia:leg_stout"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "bc763e0d-d868-4385-9e5b-cb19230045c4",
+                    format: 1,
+                    id: "3ab82558-2dbf-449b-ba69-31e8aa3d8c9a",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                body: {
+                    author: "bc763e0d-d868-4385-9e5b-cb19230045c4",
+                    evolution: {
+                        dnaSpent: 210,
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "3ab82558-2dbf-449b-ba69-31e8aa3d8c9a",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_fast",
+                            seg: 0.5d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "discover/evolve",
+                kind: "milestone",
+                subject: "New Look"
+            },
+            {
+                detail: "2",
+                kind: "evolved",
+                subject: "test-mock-player"
+            }
+        ],
+        data_version: 3,
+        extras: {
+            unread: [
+                "chronicle"
+            ]
+        }
+    }
+}

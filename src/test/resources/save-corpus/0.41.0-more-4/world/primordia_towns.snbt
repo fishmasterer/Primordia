@@ -1,0 +1,115 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 0,
+            Kind: "barracks",
+            Level: 1,
+            Order: [I; 1555504494, -978629717, -1233349742, 1466969013],
+            Quarter: "SOUTH_EAST",
+            Town: [I; -1969498451, -195475718, -1916924543, 96073988],
+            Ward: 1b
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 0,
+            Kind: "playhouse",
+            Level: 1,
+            Order: [I; 1532302973, 2059420971, -1449431892, 637728380],
+            Quarter: "SOUTH_WEST",
+            Town: [I; -1969498451, -195475718, -1916924543, 96073988],
+            Ward: 1b
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: 0L,
+            Materials: 8L,
+            MaterialsOver: 0,
+            MaterialsToday: 8,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -1296785441, 1724137999, -1459370571, 1361342138],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 38.839999999999996d,
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; 357815199, -1314042264, -1750225167, -1663286295],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            },
+            Walls: 0b
+        }
+    ],
+    OnlineDays: {
+        1553d39f-b1ad-4e68-97ad-aef19cdc43e9: 1L
+    },
+    Posts: [],
+    Sheets: [
+        {
+            Food: {},
+            Security: 20.0d,
+            Town: [I; 357815199, -1314042264, -1750225167, -1663286295],
+            Work: "fields"
+        }
+    ],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697435, -59, 7758774],
+            Id: [I; 357815199, -1314042264, -1750225167, -1663286295],
+            Leader: [I; 331736109, -895070599, -2141451701, -976443970],
+            Level: 0,
+            Name: "Truehold",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758891],
+            Id: [I; -1296785441, 1724137999, -1459370571, 1361342138],
+            Leader: [I; 893525536, 244666056, -1426712776, -388424527],
+            Level: 0,
+            Name: "Tunehold",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7681506, -58, 7759048],
+            Id: [I; -1969498451, -195475718, -1916924543, 96073988],
+            Leader: [I; 316237491, -1349238019, -1371707430, 2071349644],
+            Level: 2,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

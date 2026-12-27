@@ -43,7 +43,8 @@ public final class Boards {
             int plot = Interiors.is(p.level()) ? Interiors.plotOf(p) : 0;
             ShipEntity ship = plot <= 0 ? null : Interiors.body(p.server, plot).orElse(null);
             if (ship == null) {
-                shown.get().remove(p.getUUID());
+                // Someone who went over to a prize, which has no screens of ours, isn't left with their own ship's.
+                if (shown.get().remove(p.getUUID()) != null) Net.send(p, new VoyagePayloads.Boards(ShipBoards.EMPTY));
                 return;
             }
             note(ship, plot);
@@ -108,7 +109,7 @@ public final class Boards {
 
         boolean engines = ship.stats().has(RoomKind.ENGINE_ROOM);
         List<Integer> knocked = new ArrayList<>();
-        for (PowerSystem s : PowerSystem.values()) knocked.add(engines ? ship.knocked(s) : 0);
+        for (PowerSystem s : PowerSystem.values()) knocked.add(ship.knocked(s));
         RoomStore kept = Voyage.Data.get(p.server).rooms(plot);
         return new ShipBoards(Interiors.placeOf(ship), space, dangers, LarderShown.shelf(hold), kept.journey(), Math.max(1, day(ship) - kept.since() + 1), found, all, names, crew, knocked,
                 engines ? ShipBoards.plan(ship.design()) : List.of());
