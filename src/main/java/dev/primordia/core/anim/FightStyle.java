@@ -4,6 +4,7 @@ import dev.primordia.core.battle.BlowKind;
 import dev.primordia.core.civ.war.Troop;
 
 import java.util.ArrayList;
+import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -245,6 +246,11 @@ public enum FightStyle {
             Set<BlowKind> out = EnumSet.noneOf(BlowKind.class);
             for (FightBlow b : knows(false)) if (b.kind() != null) out.add(b.kind());
             return out;
+        }
+
+        /** What one of its blows does, by its name; null for a shot or one it hasn't. */
+        public @Nullable BlowKind kind(String blow) {
+            return knows(false).stream().filter(b -> b.id().equals(blow)).map(FightBlow::kind).findFirst().orElse(null);
         }
 
         private static boolean has(List<FightBlow> blows, String... ids) {

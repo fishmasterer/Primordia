@@ -132,6 +132,21 @@ public final class Fighter {
         return now < holdUntil && (holds != null || heldBy != null);
     }
 
+    /** Whether somebody holds it fast. */
+    public boolean held(int now) {
+        return heldBy != null && now < holdUntil;
+    }
+
+    /** Whether it holds somebody fast. */
+    public boolean holding(int now) {
+        return holds != null && now < holdUntil;
+    }
+
+    /** Whether it has set itself against a shove. */
+    public boolean braces(int now) {
+        return now < bracedUntil;
+    }
+
     /** Whether a hard blow broke off its own in this tick. */
     public boolean broken(int now) {
         return brokenAt == now;
@@ -140,11 +155,6 @@ public final class Fighter {
     /** Whether it steps out of the way of a blow. */
     public boolean steps(int now) {
         return now >= stepAt && now < stepUntil;
-    }
-
-    /** Whether it can't guard just now: down, off its balance, or held. */
-    boolean helpless(int now) {
-        return now < downUntil || now < openUntil || heldBy != null && now < holdUntil;
     }
 
     /** Whether it lost its nerve while its group still stands. */

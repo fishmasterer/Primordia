@@ -22,17 +22,17 @@ final class Melee {
     /** How long a guard is held after the blow it was raised for was due. */
     private static final int LINGER = 3;
     /** The chance to see a blow coming, what each tier and a steady stance add, and how much harder a quick one is to see. */
-    private static final double SEES = 0.70, TIER = 0.03, HELD = 0.15, WALKING = 0.08, HARD = 0.7;
+    private static final double SEES = 0.73, TIER = 0.02, HELD = 0.15, WALKING = 0.08, HARD = 0.7;
     /** Nobody sees every blow. */
     private static final double MOST = 0.90;
     /** Ticks from one blow to the next, waiting included, as they come out. */
     static final int EVEN = 50;
     /** The chance that one picks its blow for the moment and not by whim: at tier 0, and more for each. */
-    private static final double READS = 0.45, READS_TIER = 0.07;
+    private static final double READS = 0.50, READS_TIER = 0.05;
     /** The tiers from which one steps back from a sweep, steps aside from a heavy blow and braces against a shove, and strikes first at a slow one. */
     static final int STEPS_BACK = 2, STEPS_ASIDE = 3, STRIKES_FIRST = 4;
     /** The chance that one who sees such a blow gives that answer, at the tier that first knows it, and for each tier above; and that it strikes first. */
-    private static final double ANSWERS = 0.3, ANSWERS_TIER = 0.25, FIRST = 0.45;
+    private static final double ANSWERS = 0.15, ANSWERS_TIER = 0.25, FIRST = 0.45;
     /** Whom a sweep hits at most, and the cosine of half its arc. */
     static final int SWEPT = 3;
     private static final double ARC = 0.35;
@@ -41,7 +41,7 @@ final class Melee {
     private static final double TOPPLES = 1.35;
     private static final int SHAKEN = 14;
     /** Ticks a hold lasts. */
-    private static final int HOLDS = 20;
+    private static final int HOLDS = 26;
     /** The share of its health elsewhere that breaks off a blow it winds up, what each tier shrugs off, and ticks it is open for then. */
     private static final double BREAKS = 0.13, SHRUGS = 0.02;
     private static final int BROKEN = 8;
@@ -156,9 +156,9 @@ final class Melee {
             };
             // Through a guard, or on one who can't step aside.
             case HEAVY -> helpless >= k.wind * 6 / 10 || e.guards(now) ? n * 7 : e.landsAt >= 0 && e.foe == f ? n * 0.2 : e.group != null && e.group.stance == Group.Stance.HOLD ? n * 1.5 : n;
-            case SHOVE -> Blows.braced(e) || size(e) > size(f) * TOPPLES ? 0.02 : helpless > 0 ? n * 0.2 : f.foes >= SoldierMind.CROWD ? n * 9 : e.group != null && e.group.shape == Shape.TIGHT && f.group != null && f.group.stance != Group.Stance.HOLD ? n * 3 : n;
+            case SHOVE -> Blows.braced(e) || size(e) > size(f) * TOPPLES * TOPPLES ? 0.02 : helpless > 0 ? n * 0.2 : f.foes >= SoldierMind.CROWD ? n * 9 : e.group != null && e.group.shape == Shape.TIGHT && f.group != null && f.group.stance != Group.Stance.HOLD ? n * 3 : n;
             // For a friend to strike.
-            case HOLD -> e.pinned(now) || e.leader() || e.played ? 0 : e.foes >= 2 && f.foes < 2 ? n * 7 : 0.05;
+            case HOLD -> e.pinned(now) || e.leader() || e.played || size(e) > size(f) * TOPPLES * TOPPLES ? 0 : e.foes >= 2 && f.foes < 2 ? n * 7 : 0.05;
         };
     }
 
@@ -266,7 +266,7 @@ final class Melee {
             }
         }
         if (kind == SHOVE) return shoved(by, to, times, now);
-        if (kind == HOLD && !to.played && !to.pinned(now) && !by.pinned(now)) {
+        if (kind == HOLD && !to.played && !to.pinned(now) && !by.pinned(now) && size(to) <= size(by) * TOPPLES * TOPPLES) { // a much bigger one shakes it off
             by.holds = to;
             to.heldBy = by;
             by.holdUntil = to.holdUntil = now + HOLDS;

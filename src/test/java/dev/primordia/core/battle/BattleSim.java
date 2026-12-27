@@ -24,7 +24,7 @@ public final class BattleSim {
     /** Nanoseconds spent in the battle's own minds. */
     public long minds, worst;
     public int blows, flanks, guarded, broken;
-    /** Blows made, by kind, and what came of them. */
+    /** Blows made, by kind, and what came of those that troops dealt troops. */
     public final java.util.Map<String, Integer> made = new java.util.TreeMap<>(), met = new java.util.TreeMap<>();
     /** When each was last hit, and last turned a blow aside, for the replay. */
     final java.util.Map<Fighter, Integer> hitAt = new java.util.HashMap<>(), turnedAt = new java.util.HashMap<>();
@@ -108,7 +108,7 @@ public final class BattleSim {
     }
 
     private void came(Fighter f, Fighter to, Battle.Blow blow, int now) {
-        met.merge((f.blow == null ? "charge" : f.blow.name()) + " " + blow.met(), 1, Integer::sum);
+        if (f.group != null && to.group != null) met.merge((f.blow == null ? "charge" : f.blow.name()) + " " + blow.met(), 1, Integer::sum);
         switch (blow.met()) {
             case GUARDED -> {
                 guarded++;

@@ -167,7 +167,8 @@ public final class FightMoves {
             if (after >= 0) {
                 now = after <= THROUGH ? pose(blow.hit()).to(pose(blow.follow()), after / (double) THROUGH).key(after < 2 ? key(2) : key(3))
                         : pose(blow.follow()).to(base.with(SPIN, base.get(SPIN) + 360 * Math.rint(pose(blow.follow()).get(SPIN) / 360)), smooth((after - THROUGH) / (double) BACK));
-                if (++after > THROUGH + BACK) {
+                boolean holds = phase == Phase.STRIKE && c.blow() == BlowKind.HOLD && after == THROUGH; // for as long as it has hold of somebody
+                if (!holds && ++after > THROUGH + BACK) {
                     after = -1;
                     unwind();
                 }

@@ -156,7 +156,9 @@ public final class FieldGameTests {
         boolean[] wound = {false};
         java.util.Set<Integer> lie = new java.util.HashSet<>(), gone = new java.util.HashSet<>();
         java.util.Set<String> shown = new java.util.HashSet<>();
+        var blows = java.util.EnumSet.noneOf(dev.primordia.core.battle.BlowKind.class);
         helper.onEachTick(() -> {
+            for (CreatureEntity c : bodies) if (c.combatCue().blow() != null) blows.add(c.combatCue().blow());
             wound[0] |= bodies.stream().anyMatch(CreatureEntity::isWindingUp);
             for (CreatureEntity c : bodies) shown.add(c.combatKind() + " " + c.combatPhase());
             if (p.level() instanceof FieldLevel field) for (CreatureEntity c : bodies) if (c.isDeadOrDying() && c.isRemoved())
@@ -180,6 +182,8 @@ public final class FieldGameTests {
         }).thenExecute(() -> helper.assertTrue(p.getInventory().isEmpty(), "and drops nothing: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()))
         .thenExecute(() -> helper.assertTrue(wound[0], "A blow can be seen coming"))
         .thenExecute(() -> helper.assertTrue(shown.containsAll(java.util.List.of("SNAP TELL", "SNAP STRIKE", "SNAP GUARD", "SPIT TELL", "SPIT STRIKE")), "and so can a guard and a shot: " + shown))
+        .thenWaitUntil(() -> helper.assertTrue(blows.size() >= 3 || p.level() == helper.getLevel(), "Different kinds of blow are made"))
+        .thenExecute(() -> helper.assertTrue(blows.size() >= 3, "and which kind goes along to be seen: " + blows))
         .thenWaitUntil(() -> helper.assertTrue(!lie.isEmpty() || p.level() == helper.getLevel(), "Somebody dies"))
         .thenExecute(() -> helper.assertTrue(!lie.isEmpty() && gone.isEmpty(), "The dead lie where they fell: " + lie.size() + " do, " + gone.size() + " are gone"))
         .thenExecute(() -> {

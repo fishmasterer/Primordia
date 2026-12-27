@@ -25,6 +25,8 @@ public final class BattleTests {
         nerve();
         blows();
         impacts();
+        kinds();
+        answers();
         ranks();
         fear();
         fog();
@@ -342,6 +344,96 @@ public final class BattleTests {
         check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
         check("beats a mob far more often than not", won.get() >= n * 0.55);
         check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);
+    }
+
+    /** One of the attackers, one of the defenders and their battle, face to face, with a blow of that kind about to land. */
+    private static Fighter[] duel(BlowKind kind, double wideBy, double wideTo) {
+        Battle b = new Battle(LEVEL, FieldSize.LARGE, 3);
+        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3, 0.8)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3, 0.8));
+        Troop t = Troop.byId("longhorns").orElseThrow();
+        Fighter by = b.group(a, t, 1, new Battle.Body(20, 2.4, 0.11, 1.5, wideBy), false).members().getFirst();
+        List<Fighter> them = b.group(e, t, 4, new Battle.Body(20, 2.4, 0.11, 1.5, wideTo), false).members();
+        by.x = by.z = 0;
+        by.faceX = 0;
+        by.faceZ = 1;
+        for (int i = 0; i < 4; i++) {
+            Fighter o = them.get(i);
+            o.x = new double[] {0, 1, -1, 0}[i];
+            o.z = i == 3 ? -1.2 : 1.2; // two beside it, and one behind the striker
+            o.faceX = 0;
+            o.faceZ = -1;
+        }
+        by.foe = them.getFirst();
+        by.blow = kind;
+        fought = b;
+        return new Fighter[] {by, them.get(0), them.get(1), them.get(2), them.get(3)};
+    }
+
+    private static Battle fought;
+
+    /** Each kind of blow does what is said of it. */
+    private static void kinds() {
+        for (BlowKind k : BlowKind.values()) {
+            Fighter[] f = duel(k, 0.9, 0.9);
+            f[1].guardUntil = 5;
+            Battle.Blow blow = fought.land(f[0]);
+            check(k + " meets a guard: " + blow, blow.met() == (k.guarded() ? Battle.Met.GUARDED : k == BlowKind.HEAVY ? Battle.Met.BROKEN : Battle.Met.HIT));
+            check(k + (k.guarded() ? " turned aside leaves its striker open" : " leaves whoever guards against it open"), (k.guarded() ? f[0] : f[1]).open(1));
+            check("only a sweep reaches those beside", fought.swept(f[0]).size() == (k == BlowKind.SWEEP ? 2 : 0) && !fought.swept(f[0]).contains(f[4]));
+        }
+        Fighter[] f = duel(BlowKind.SHOVE, 0.9, 0.9);
+        Battle.Blow blow = fought.land(f[0]);
+        check("a shove throws one of the same size a block and a half back", Math.abs(f[1].thrownZ - 1.5) < 1e-6 && !blow.knocks());
+        f = duel(BlowKind.SHOVE, 1.5, 0.9);
+        check("and a lighter one goes down", fought.land(f[0]).knocks());
+        f = duel(BlowKind.SHOVE, 0.9, 1.7);
+        fought.land(f[0]);
+        check("a much bigger one stays", f[1].thrownZ == 0 && !f[1].open(1));
+        f = duel(BlowKind.SHOVE, 0.9, 0.9);
+        f[1].still = 1000;
+        fought.land(f[0]);
+        check("and so does one with its horns set", f[1].thrownZ == 0 && !f[1].open(1));
+        f = duel(BlowKind.HOLD, 0.9, 0.9);
+        fought.land(f[0]);
+        check("a hold pins both", f[0].holding(5) && f[1].held(5) && f[0].pinned(5) && f[1].pinned(5) && !f[1].pinned(40));
+        fought.struck(f[1], f[0], 1, false);
+        check("the one held can't free itself", f[1].held(5));
+        fought.struck(f[2], f[0], 1, false);
+        check("its neighbour can", !f[1].pinned(5) && !f[0].pinned(5));
+        f = duel(BlowKind.QUICK, 0.9, 0.9);
+        f[1].landsAt = 9;
+        fought.struck(f[0], f[1], f[1].whole * 0.02, false);
+        check("a light blow breaks off nothing", f[1].landsAt == 9);
+        fought.struck(f[0], f[1], f[1].whole * 0.2, true);
+        check("nor does a shot", f[1].landsAt == 9);
+        fought.struck(f[0], f[1], f[1].whole * 0.2, false);
+        check("a hard one does, and leaves it open", f[1].landsAt < 0 && f[1].open(1) && f[1].broken(0));
+        for (Troop t : Troop.all()) check(t.id() + " has more than one kind of blow", dev.primordia.core.anim.FightStyle.of(t).kinds().size() > 1);
+    }
+
+    /** Which answers a troop knows goes by its tier, and all kinds of blow are made. */
+    private static void answers() {
+        java.util.Map<String, Integer> green = met("sand_levy:24"), best = met("sunwall:8 sunmaul:8 spire_horn:8");
+        check("a Levy never steps aside: " + green, green.keySet().stream().noneMatch(k -> k.endsWith("DODGED")));
+        int heavy = 0;
+        for (var e : best.entrySet()) if (e.getKey().startsWith("HEAVY")) heavy += e.getValue();
+        check("tier V steps aside from some heavy blows: " + best, best.getOrDefault("HEAVY DODGED", 0) > heavy * 0.05);
+        check("and back from some sweeps", best.getOrDefault("SWEEP DODGED", 0) > 0);
+        check("and is caught on its guard less often", best.getOrDefault("HEAVY BROKEN", 0) / (double) heavy < green.getOrDefault("HEAVY BROKEN", 0) / (double) (green.get("HEAVY HIT") + green.get("HEAVY BROKEN")));
+        for (BlowKind k : List.of(BlowKind.QUICK, BlowKind.HEAVY, BlowKind.SHOVE, BlowKind.SWEEP)) check(k + " is made", best.getOrDefault(k + " HIT", 0) > 20);
+    }
+
+    /** What came of the blows of such an army against its like, over a few battles. */
+    private static java.util.Map<String, Integer> met(String troops) {
+        java.util.Map<String, Integer> all = new java.util.TreeMap<>();
+        IntStream.range(0, 4).parallel().forEach(i -> {
+            BattleSim s = Fights.of(LEVEL, side(troops, true), side(troops, false), 40 + i);
+            while (!s.battle.over()) s.tick();
+            synchronized (all) {
+                s.met.forEach((k, v) -> all.merge(k, v, Integer::sum));
+            }
+        });
+        return all;
     }
 
     /** What is seen and heard of a blow says how hard it was. */

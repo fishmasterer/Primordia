@@ -8,7 +8,7 @@ public enum BlowKind {
     /** Lands soon and is hard to see, and does less: a thrust, a snap, a peck. Guard it. */
     QUICK(8, 0.75, 0, 8, false),
     /** Hits up to three in an arc before it: a whirl, a low sweep. Step back from it. */
-    SWEEP(13, 0.6, 20, 16, true),
+    SWEEP(13, 0.5, 20, 16, true),
     /** Slow and hard. A guard only halves it, and breaks: a slam, a stab down. Step aside, and it is open for long. */
     HEAVY(18, 1.5, 6, 26, true),
     /** Pushes back and off balance, and nobody can guard it: a barge, a kick, a ram. Whoever is braced for it stays. */
