@@ -100,6 +100,8 @@ public final class DevShots {
     static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots")) || BattleShots.ORDERS;
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=pad}: a Vehicle Workshop's pad: marked out, blocked, a vehicle going up on it, and its screen ({@link VehicleShots}). */
+    static final boolean PAD = "pad".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=moments}: the staged moments of the Creature stage ({@link MomentShots}). */
     static final boolean MOMENTS = "moments".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
@@ -255,6 +257,10 @@ public final class DevShots {
             if (VehicleShots.seats(mc)) mc.stop();
             return;
         }
+        if (PAD) {
+            if (VehicleShots.pad(mc)) mc.stop();
+            return;
+        }
         if (PLANTS) {
             plants(mc, c);
             return;
@@ -304,6 +310,7 @@ public final class DevShots {
                 case 9 -> { if (CatalogueShots.run(mc, tick)) releaseNext(mc); }
                 case 10 -> { if (ReleaseShots.panels(mc, c, tick)) releaseNext(mc); }
                 case 12 -> { if (VehicleShots.vehicles(mc)) releaseNext(mc); }
+                case 17 -> { if (VehicleShots.pad(mc)) releaseNext(mc); }
                 case 13 -> { if (VehicleShots.city(mc)) releaseNext(mc); }
                 case 15 -> { if (ShapeShots.run(mc, tick)) releaseNext(mc); }
                 case 16 -> { if (JournalShots.run(mc, tick)) releaseNext(mc); }
@@ -742,7 +749,7 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: the Tide Pool, the Journal, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {14, 16, 12, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 15, 8};
+    private static final int[] RELEASE_ORDER = {14, 16, 12, 17, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 15, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
@@ -1072,7 +1079,7 @@ public final class DevShots {
                 mc.setScreen(new VehicleEditorScreen(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open(net.minecraft.core.BlockPos.ZERO,
                         dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Card(java.util.UUID.randomUUID(), starters[3].title, saved, "Dev", false, true, 1)), java.util.List.of(), true,
                         java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Lost(java.util.UUID.randomUUID(), starters[4].title, dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[4].layout(looks)).encode(), 12, "")), "", "", 0, "", java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Cart", old, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.CHANGE),
-                                new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Ram wagon", dev.primordia.core.civ.vehicle.VehicleDesign.framed(wagon).encode(), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.ABOARD)), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2)));
+                                new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Ram wagon", dev.primordia.core.civ.vehicle.VehicleDesign.framed(wagon).encode(), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.ABOARD)), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Pad.NONE)));
                 if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[0].layout(looks), "STARTERS", null, 0, 0, 0); s.devOpen(1, ""); }
             }
             case 70 -> shot(mc, "vehicle-1-starters");
