@@ -85,7 +85,7 @@ public final class SeaCamp {
         level.setBlockAndUpdate(nest.above(2), Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER));
         if (!(level.getBlockEntity(nest.above()) instanceof TotemBlockEntity totem)) return "The Totem doesn't stand";
         totem.setPlacer(p.getUUID());
-        Optional<String> no = Tribes.foundingRefusal(p, totem).map(r -> Tribes.refusal(r).getString());
+        Optional<String> no = Tribes.foundingRefusal(p, totem).map(r -> Tribes.refusal(r, dev.primordia.neoforge.civ.rival.EarlyCities.totemFrom(p.server)).getString());
         if (no.isPresent()) return no.get();
         return Tribes.found(p, totem, "").isPresent() ? "" : "It could not be founded";
     }

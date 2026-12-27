@@ -112,7 +112,7 @@ public final class Castles {
     static DryLand.Spot mayStand(MinecraftServer server, RivalCity castle) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> lord = data.lord(castle.id()).flatMap(data::get);
-        return (x, z) -> lord.map(l -> l.distanceTo(x, z) <= RivalCityRules.CASTLE_REACH).orElse(true);
+        return (x, z) -> lord.map(l -> l.distanceTo(x, z) <= data.rings().wide(RivalCityRules.CASTLE_REACH)).orElse(true);
     }
 
     // ---- whose they are ---------------------------------------------------------------------------------------------
