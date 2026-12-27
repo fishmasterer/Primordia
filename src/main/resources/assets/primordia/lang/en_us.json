@@ -2446,6 +2446,7 @@
  "primordia.ui.hatch.ship.off": "off, start at once",
  "primordia.ui.hatch.ship.tip": "Click to change how much of it you see. What you carry waits for you in your Nest until you come ashore.",
  "primordia.ui.moment.skip": "Hold %s to skip",
+ "primordia.ui.moment.new_species": "New species",
  "primordia.ui.hatch.foot": "This Nest becomes your home either way",
  "item.primordia.drift_plant": "Drift Food (plant)",
  "item.primordia.drift_meat": "Drift Food (meat)",

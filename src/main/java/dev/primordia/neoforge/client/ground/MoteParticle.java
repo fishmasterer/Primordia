@@ -220,6 +220,29 @@ public final class MoteParticle extends TextureSheetParticle {
         if (p != null) p.setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 
+    /** Bits of the body somebody had fall off them, from all over and outward: many at once, or some that were left. */
+    public static void shed(LivingEntity e, Genome old, int n, boolean burst) {
+        if (!Grounding.on()) return;
+        var r = e.getRandom();
+        Motes kind = chip(old);
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, wide = e.getBbWidth() * (0.35 + 0.2 * r.nextDouble()), out = burst ? 0.05 + r.nextDouble() * 0.12 : 0.02;
+            int rgb = r.nextInt(3) == 0 ? old.paint().accent() : r.nextInt(4) == 0 ? old.paint().detail() : old.paint().base();
+            add(kind, e.getX() + Math.cos(a) * wide, e.getY(0.15 + 0.8 * r.nextDouble()), e.getZ() + Math.sin(a) * wide, Math.cos(a) * out, burst ? 0.05 + r.nextDouble() * 0.1 : 0, Math.sin(a) * out, rgb);
+        }
+    }
+
+    /** Light drawn in to a head from round about. */
+    public static void gather(LivingEntity e, int n) {
+        if (!Grounding.on()) return;
+        var r = e.getRandom();
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, up = r.nextDouble() * 1.6 - 0.5, far = 2.2 + r.nextDouble(), flat = Math.cos(up) * far, high = Math.sin(up) * far;
+            // What one covers in its 20 ticks, slowing as it does, is about 11 times its first speed.
+            add(Motes.LEVEL, e.getX() + Math.cos(a) * flat, e.getEyeY() + high, e.getZ() + Math.sin(a) * flat, -Math.cos(a) * flat / 11, -high / 11, -Math.sin(a) * flat / 11, -1);
+        }
+    }
+
     /** Counts them anew, once all have ticked. */
     static void counted() {
         alive = ticked;

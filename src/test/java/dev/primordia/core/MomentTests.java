@@ -5,6 +5,7 @@ import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
 import dev.primordia.core.moment.Spots;
+import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.View;
 
 /** Dependency-free checks of staged moments and the ship's opening. Run with {@code ./gradlew momentTests}. */
@@ -27,6 +28,7 @@ public final class MomentTests {
         views();
         timeline();
         shapes();
+        staged();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -127,6 +129,24 @@ public final class MomentTests {
         check("the world's name comes last, and goes", Opening.title(60) == 0 && Opening.title(68.5) == 1 && Opening.title(Opening.END) < 0.01);
         Place alone = new Place(0.5, 64, 0.5, 0.5, 63, 0.5, 60);
         check("a pool right under the Nest still has a way to face", !Double.isNaN(alone.at(1, 0, 1)[0]) && !bad(Opening.view(30, alone, Spots.find(alone, FLAT), STAND, true)));
+    }
+
+    private static void staged() {
+        for (Staged.Kind k : Staged.Kind.values()) for (boolean full : new boolean[]{true, false}) {
+            double l = Staged.length(k, full), most = 0;
+            boolean fits = Staged.pull(0, l) == 0 && Staged.shown(0, l) == 0 && Staged.pull(l, l) == 0 && Staged.shown(l, l) == 0;
+            for (double t = 0; t < l; t += 0.05) most = Math.max(most, Staged.pull(t, l));
+            check(k + " begins and ends with nothing, and never takes more than half the view", fits && most <= 0.5);
+            check(k + " lasts 3 to 6 seconds the first time and under 2 after", full ? l >= 3 && l <= 6 : l < 2);
+        }
+        check("a name writes itself", Staged.written("Hobkin", 0, true).isEmpty() && Staged.written("Hobkin", 1, true).length() < 6 && Staged.written("Hobkin", 1.8, true).equals("Hobkin")
+                && Staged.written("Hobkin", 0.7, false).equals("Hobkin") && Staged.written("", 1, true).isEmpty());
+        var one = Staged.with(java.util.List.of(), Staged.entry("home", "body"));
+        check("a thing is seen once in a world", Staged.with(one, Staged.entry("home", "body")) == one && Staged.with(one, Staged.entry("away", "body")).size() == 2);
+        var many = one;
+        for (int i = 0; i < Staged.MOST + 10; i++) many = Staged.with(many, Staged.entry("home", "s" + i));
+        check("the list stops growing", many.size() == Staged.MOST);
+        check("a roar's wind runs out and dies", Staged.gust(0) == 0 && Staged.gust(2) > 20 && Staged.gusts(0.5) == 1 && Staged.gusts(3) == 0 && Staged.gusts(-1) == 0);
     }
 
     private static void shapes() {

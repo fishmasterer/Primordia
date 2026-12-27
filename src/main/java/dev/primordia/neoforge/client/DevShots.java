@@ -96,6 +96,8 @@ public final class DevShots {
     static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=moments}: the staged moments of the Creature stage ({@link MomentShots}). */
+    static final boolean MOMENTS = "moments".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
     static final boolean OPENING = "opening".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
@@ -104,7 +106,7 @@ public final class DevShots {
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=air}: the air of the home world by land and hour ({@link AirShots}). */
     static final boolean AIR = "air".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = OPENING || MARKET || PARTY || EDITOR || SHAPE || GROUND || AIR || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = OPENING || MOMENTS || MARKET || PARTY || EDITOR || SHAPE || GROUND || AIR || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -220,6 +222,10 @@ public final class DevShots {
         }
         if (HERD) {
             herd(mc, c);
+            return;
+        }
+        if (MOMENTS) {
+            if (MomentShots.run(mc, tick)) mc.stop();
             return;
         }
         if (OPENING) {

@@ -29,6 +29,20 @@ creature stage graphics too? Not just the creature editor".
 - **Small life**: insects by day, fireflies on warm nights, seeds on the wind, flocks of birds overhead and shoals under the water.
 - **Herds on the horizon**, from 100 blocks off, of the species that live in that land. They are a sight only, and can't be reached.
 
+### Staged moments
+
+| Moment | When | What |
+| --- | --- | --- |
+| A new body | The editor shuts and the body has changed | The view goes round in front while bits in the old colours fall off. The only one that takes the controls; hold Jump to skip |
+| A species | The first look at a wild one, within 24 blocks | The view eases toward it and its name writes itself |
+| An alpha, an apex | The first look, within 24 or 40 blocks | The view sinks, it roars, the grass blows flat and the edges of the screen darken |
+| A new evolution level | As it is reached | Light gathers at the head and the world brightens |
+| Lying downed | All the while | The world goes grey and quiet |
+
+They take 3 to 5 seconds the first time in a world and 1.6 after, without moving the view. None but the apex's begins in a fight or within 5
+seconds of a blow, and a blow ends them. `stagedMoments` in the client's settings makes them all short or turns them off, with the ship's opening.
+In a place too tight for the view, a new body gets the short one.
+
 The setting is `creatureGraphics` in the client's settings: RICH (the default) or PLAIN, which has the game's round shadows and none
 of this. It changes at once. The game's own settings hold too: Entity Shadows turns the shadows off, and
 Particles thins out or stops the specks. Under an Iris shader pack the pack's own shadows are used.
@@ -67,6 +81,12 @@ wild species lives in that land: they can't be reached, hunted or counted, and s
 land only, and sends the list (`FarHerdsPayload`: a design's key, a place, a count and a seed for each, 12 herds at most) if it has
 changed. The client works out every member's place and step from that, 60 figures at most. They are drawn 1.6 to 2.6 times life
 size, as they could not be told from the grass otherwise. With mob spawning off there are none.
+
+### How moments start
+
+`client/moment/StagedMoments` starts each from what this client knows already, so the server sends nothing for them. `core/moment/Staged`
+has their curves (`./gradlew momentTests`), and `MomentPlayer` plays them (`docs/opening.md`). What was seen in which world is in the client's
+own settings (`momentsSeen`), as numbers made from the world's place and the thing. `./gradlew runClient -Pshots=moments` starts each as in play and takes pictures.
 
 ## What it may cost
 
