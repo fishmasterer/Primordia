@@ -23,17 +23,17 @@ import java.util.Optional;
  */
 public enum HutKind {
     DEN("den", "Den", 2, 120, List.of(Roles.BUILDER), "+4 members, straw beds to sleep in, kin hatch here"),
-    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER, dev.primordia.core.job.JobCatalogue.FISHER), "+300 food store, dawn meals that heal, unlocks Traders and Fishers"),
-    WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, shoots at raiders, raids seen early"),
+    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER, dev.primordia.core.job.JobCatalogue.FISHER), "+300 food store, dawn meals that heal, unlocks Traders"),
+    WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, shoots at raiders, sees raids sooner"),
     MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job, the hurt rest here"),
-    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. A failed performance for a rival can be played again at once"),
-    // Spore's three weapons (brief T1): one small rack each, beside the Watch Post. Use one with an empty hand to set
-    // whom it arms.
+    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. Kin at a performance play the drum, flute and horn"),
+    /** The club, the axe and the spear, and the designs the chief hangs for them (Tribe plan, step 6). */
+    ARMOURY("armoury", "Armoury", 1, 90, List.of(), "Arms hunters and guards with clubs, axes and spears"),
+    // Before the Armoury: one small rack for each weapon. None can be planned now, but one that stands still works.
     RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "Clubs: +10% attack, twice the blow on a rival's Totem"),
     RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "Axes: +20% attack up close"),
     RACK_SPEAR("rack_spear", "Spear Rack", 1, 30, List.of(), "Spears: +15% attack, thrown from up to 10 blocks"),
-    // Spore's instruments (brief T2): one small stand each, beside the Drum Circle. Kin at a performance answer the
-    // calls for an instrument the tribe has a stand for.
+    // Before the Drum Circle had a place for each instrument: one small stand each. The same goes for these.
     STAND_DRUM("stand_drum", "Drum Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Hide Drum"),
     STAND_FLUTE("stand_flute", "Flute Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Reed Flute"),
     STAND_HORN("stand_horn", "Horn Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Tusk Horn"),
@@ -61,10 +61,16 @@ public enum HutKind {
     public List<String> tools() { return tools; }
     public String effect() { return effect; }
 
+    /** The huts a tribe can plan, in the Huts tab's order. The rest are racks and stands from before the Armoury. */
+    public static final List<HutKind> PLANNED = List.of(DEN, LARDER, WATCH_POST, MENDER, DRUM_CIRCLE, ARMOURY, SMOKE_RACK);
+
+    /** Whether it is a rack or stand from before the Armoury: what stands works on, and no more can be planned. */
+    public boolean old() { return !PLANNED.contains(this); }
+
     /** Whether it is one of the three weapon racks. */
     public boolean rack() { return this == RACK_CLUB || this == RACK_AXE || this == RACK_SPEAR; }
 
-    /** Whether it is a small hut (a rack, a stand or the Smoke Rack): one look only. */
+    /** Whether it is a small hut (a rack, a stand or the Smoke Rack). */
     public boolean small() { return rack() || instrument().isPresent() || this == SMOKE_RACK; }
 
     /** The instrument this stand holds, if it is one of the three instrument stands. */
@@ -108,6 +114,7 @@ public enum HutKind {
                     new Style("primordia:mender_stone", "Stone hut"));
             case DRUM_CIRCLE -> List.of(new Style("primordia:drum_circle", "Fire ring"), new Style("primordia:drum_circle_stones", "Standing stones"),
                     new Style("primordia:drum_circle_logs", "Log seats"));
+            case ARMOURY -> List.of(new Style(blueprint(), "Weapon wall"));
             case RACK_CLUB, RACK_AXE, RACK_SPEAR -> List.of(new Style(blueprint(), "Rack"));
             case STAND_DRUM, STAND_FLUTE, STAND_HORN -> List.of(new Style(blueprint(), "Stand"));
             case SMOKE_RACK -> List.of(new Style(blueprint(), "Rack"));

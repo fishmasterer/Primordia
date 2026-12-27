@@ -179,21 +179,28 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
     }
 
     /**
-     * The weapons the tribe owns: each rack that stands finished, and the spear rack a tribe from before the racks was
-     * given ({@link TribeGear#freeSpear}).
+     * The weapons the tribe owns: all three with an Armoury, else those of its old racks that stand, and the spear a tribe
+     * from before the racks was given ({@link TribeGear#freeSpear}).
      */
     public java.util.EnumSet<Weapon> weapons() {
         java.util.EnumSet<Weapon> out = java.util.EnumSet.noneOf(Weapon.class);
-        for (Weapon w : Weapon.values()) if (built(w.rack()) > 0) out.add(w);
+        for (Weapon w : Weapon.values()) if (built(HutKind.ARMOURY) > 0 || built(w.rack()) > 0) out.add(w);
         if (gear.freeSpear()) out.add(Weapon.SPEAR);
         return out;
     }
 
-    /** The instruments the tribe has a built stand for (brief T2). */
+    /** The instruments kin can play at a performance: all three with a Drum Circle, else those of its old stands. */
     public java.util.EnumSet<MusicRules.Instrument> stands() {
         java.util.EnumSet<MusicRules.Instrument> out = java.util.EnumSet.noneOf(MusicRules.Instrument.class);
-        for (MusicRules.Instrument i : MusicRules.Instrument.values()) if (built(HutKind.standOf(i)) > 0) out.add(i);
+        for (MusicRules.Instrument i : MusicRules.Instrument.values()) if (built(HutKind.DRUM_CIRCLE) > 0 || built(HutKind.standOf(i)) > 0) out.add(i);
         return out;
+    }
+
+    /** The same work with the six jobs of a tribe ({@link dev.primordia.core.job.JobFold}). Pins wait for their member, whose body may not be able to build. */
+    public TribeWork folded() {
+        var into = dev.primordia.core.job.JobFold.INTO.keySet();
+        if (java.util.Collections.disjoint(targets.keySet(), into) && java.util.Collections.disjoint(locked, into)) return this;
+        return new TribeWork(tribe, dev.primordia.core.job.JobFold.counts(targets), order, huts, startTool, auto, dev.primordia.core.job.JobFold.held(locked), pins, jobOrder, gear);
     }
 
     public TribeWork withStartTool(String tool) {

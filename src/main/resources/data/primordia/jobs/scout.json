@@ -1,7 +1,7 @@
 {
   "scope": "tribe",
   "icon": "minecraft:spyglass",
-  "unlock": "always",
+  "unlock": "town",
   "sim_role": "idle",
   "order": 9,
   "bias": 0.1,
