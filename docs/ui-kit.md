@@ -175,9 +175,15 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
   pulsing countdown when downed; faint when far). No free places: the Creatures screen shows those.
 - Under it, near your tribe: its size and food. For a town, only the three stores (food, materials, credits), each an icon and an
   amount; nothing else about a town goes on the HUD. A raid or an order adds a plate while it lasts.
-- Left of the hotbar: level badge and DNA (moves left when the offhand slot shows).
-- Right of the hotbar: stance medallion (V) then the ability or display slots (moves right for the offhand slot or
-  the hotbar attack indicator).
+- Over the hotbar: the DNA strand (`Fine.strand`), lit as far as the next level is reached. What was just gained shines
+  first, and a new level lights all of it once. Left of the hotbar: your own face, your level and the DNA to spend (moves
+  left when the offhand slot shows).
+- Right of the hotbar: the stance (V) in a ring, then a thin square for each ability you have, with its key under it, or for
+  each of the four displays (moves right for the offhand slot or the hotbar attack indicator). An ability your body lacks
+  isn't there. The one a wish asks for beats in gold. What doesn't fit goes in a second row above.
+- Down the right edge: the stage's goal with a thin line, then the next chore, each with its count in gold. They go under
+  effect icons and toasts, and step aside for a befriending, a performance and any open screen.
+- Over the hotbar for a moment: an instinct prompt, its key drawn as a key.
 - Beside the hunger bar: diet icon (survival only).
 - Over the hunger bar, only while a planet's hazard is reaching you or wearing off (`client/HazardHud.java`): ten marks of
   what it takes from your body (breath, water, inner fire, shell, sight), how it feels for a moment beside them, and from
@@ -226,12 +232,14 @@ amber one for pending ones, and the words up close. Today's reasons: `NEEDS_ITEM
 `Unstick` while it rests after giving up), `HUNGRY` (set at the tribe's dusk meal). Add a new reason to the enum with
 its priority and a `primordia.status.<reason>` lang key; never draw a second marker of your own.
 
-## Look card
+## The look-at label
 
-`client/LookCard.java` shows a small card at the top of the screen for the creature or mod block under the crosshair:
-name, whose it is, an eased health bar and its status line, with growth, training and exact health on Shift. It waits
-for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the Impress banner.
-It sits under the boss bars and the goal lines (`Hud.cardTop`), so it never covers a goal.
+`client/LookCard`, in the thin style: over the head of the creature the crosshair rests on stand its name, a thin health line and one line of what
+matters most (what it is to you or what it is doing, and its Might). More lines come only for what can't wait: why it isn't working, how you and your
+pack compare with a boss, what wins a rival over. Shift (sneak on a controller) opens the rest beside it; a hint says so until the player has done it
+once (`lookMoreKnown` in the client config). The name is teal for your own, warm red for an alpha, apex, giant or an enemy, gold for a tribe's or a city's.
+Mod blocks get their name, and a Nest its level, residents and food (`network/LookNest`). `core/anim/LabelSpot` keeps it whole on the screen and off the
+crosshair, and `core/anim/LookFocus` fades it. A creature with a label shows no name tag. `./gradlew runClient -Pshots=hud` takes pictures.
 
 ## Tooltips
 

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.neoforge.client.ui.FaceStills;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
+import dev.primordia.core.anim.Eased;
 
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.Order;
@@ -37,9 +38,10 @@ import java.util.Set;
  * The Tidepool HUD while you are a creature, laid out so it never covers hearts, hunger or the hotbar:
  * <ul>
  *   <li>top left, the pack: a face, name, order and health per member, and a revive countdown when downed;</li>
- *   <li>left of the hotbar, the level badge (its ring fills toward the next level) and your DNA;</li>
- *   <li>right of the hotbar, the stance medallion and the ability (or display) slots with clockwise cooldowns;</li>
+ *   <li>over the hotbar, a DNA strand that lights up toward the next level, and left of it your face, level and DNA;</li>
+ *   <li>right of the hotbar, the stance and the abilities (or displays) you have, each with its key;</li>
  *   <li>a diet glyph beside the hunger bar;</li>
+ *   <li>down the right edge, the stage's goal and the next chore;</li>
  *   <li>top centre during an Impress, the rapport banner: what the creature wants, its rapport and the misses.</li>
  * </ul>
  * Pack and Impress state come from the server (HudStatePayload); the rest is known on the client.
@@ -49,7 +51,7 @@ public final class Hud {
 
     /** A pack creature's signature move is charged. */
     static final int MOVE_READY = 0xFFFFD24A;
-    static final int ROSTER_X = 4, ROSTER_Y = 6, GOALS_W = 118;
+    static final int ROSTER_X = 4, ROSTER_Y = 6, GOALS_W = 200;
 
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
     private static int bossBottom;
@@ -60,11 +62,11 @@ public final class Hud {
     /** Something else hangs from the top of the screen down to {@code bottom} this frame: the rest goes under it. */
     static void takeTop(int bottom) { bossBottom = Math.max(bossBottom, bottom); }
 
-    /** Bottom of the goal lines this frame, or 0 when none are drawn. */
+    /** Bottom of the goal lines down the right edge this frame, or 0 when none are drawn. */
     private static int goalsBottom;
 
-    /** Where a card at the top of the screen starts: under the boss bars and the goal lines. */
-    static int cardTop() { return Math.max(3, Math.max(bossBottom, goalsBottom) + 2); }
+    /** Where a card at the top of the screen starts: under the boss bars. */
+    static int cardTop() { return Math.max(3, bossBottom + 2); }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
@@ -100,21 +102,19 @@ public final class Hud {
             return;
         }
         if (BattleHud.on()) { // the battle's own screen has the rest; the powers show only while one of them is still coming back
-            if (cooling(mc)) strip(g, font, mc, w, h);
+            if (cooling(mc)) strip(g, mc);
             prompt(g, font, mc, w, h);
             return;
         }
-        bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
+        if (ClientState.hud.impressId() < 0) bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
         calling(g, font, mc, w);
-        // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
-        // a plain text line, square ability slots), so they no longer all look like the same stone plate.
         int under = roster(g, font, mc);
         if (!RhythmClient.active()) tribe(g, font, mc, under); // a song has the top of the screen to itself
-        dnaBar(g, font, w, h);
-        strip(g, font, mc, w, h);
+        dnaBar(g, mc);
+        strip(g, mc);
         diet(g, mc, w, h);
         rapport(g, font, mc, w);
-        goals(g, font, w, h);
+        goals(g, w, h);
         prompt(g, font, mc, w, h);
     }
 
@@ -167,12 +167,35 @@ public final class Hud {
         if (age < 0 || age >= life) { promptShown = -1; return; }
         float alpha = Math.min(1f, Math.min(age, life - age) / 8f);
         if (alpha <= 0.05f) return;
-        int tw = font.width(promptText), y = h - 86;
-        int a = (int) (alpha * 200) << 24;
+        Font body = Tidepool.font();
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
-        g.fill(w / 2 - tw / 2 - 6, y - 3, w / 2 + tw / 2 + 6, y + 11, a | 0x070D10);
-        g.drawString(font, promptText, w / 2 - tw / 2, y, ((int) (alpha * 255) << 24) | (Tidepool.GILT & 0xFFFFFF), true);
+        try (Fine f = Fine.open(g)) {
+            f.alpha(alpha);
+            // Each key in it is drawn as a key; the colon that parted it from the words in the old plain line goes.
+            java.util.List<Component> bits = new java.util.ArrayList<>();
+            for (Component c : promptText.toFlatList()) bits.add(c);
+            double wide = 0;
+            for (int pass = 0; pass < 2; pass++) {
+                double x = f.w / 2 - wide / 2, y = f.h - 86 / f.unit;
+                boolean after = false;
+                for (Component c : bits) {
+                    if (c.getContents() instanceof net.minecraft.network.chat.contents.KeybindContents) {
+                        String k = c.getString();
+                        if (pass == 1) f.key(k, x, y - 1.5, false);
+                        x += Fine.keyWide(k) + 4;
+                        after = true;
+                        continue;
+                    }
+                    String s = c.getString();
+                    if (after) s = s.replaceFirst("^:?\\s+", "");
+                    after = false;
+                    if (pass == 1) f.say(Component.literal(s), x, y, Fine.NEWS, 0);
+                    x += body.width(s) + (s.endsWith(" ") ? 1 : 0);
+                }
+                if (pass == 0) wide = x - f.w / 2;
+            }
+        }
         g.pose().popPose();
     }
 
@@ -186,7 +209,7 @@ public final class Hud {
     static void renderUnhatched(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
         var list = ClientState.hud.goals();
-        if (!list.isEmpty() && !battling()) goalLine(g, Tidepool.font(), g.guiWidth(), list.get(0));
+        if (!list.isEmpty() && !battling() && !covered(mc)) goalsAside(g, null, list.get(0));
     }
 
     /** The creature HUD replaces the vanilla XP bar with its DNA bar (a Spawnling keeps the vanilla one). */
@@ -252,40 +275,55 @@ public final class Hud {
 
     // ---- DNA bar -------------------------------------------------------------------------------------------
 
-    /**
-     * Spore's long DNA bar along the bottom, filling toward the next level, in the XP bar's place, with the level
-     * badge and spendable DNA beside the hotbar (no plate behind them).
-     */
     /** The DNA level last drawn, to spot a level-up (-1 before the first draw). */
     private static int shownLevel = -1;
 
-    static void dnaBar(GuiGraphics g, Font font, int w, int h) {
+    /**
+     * The DNA strand in the XP bar's place: it lights up toward the next level and winds on a little as it fills. What was just gained shines before it
+     * settles, and a new level lights the whole strand once. Left of the hotbar are your own face, your level and the DNA you can spend.
+     */
+    static void dnaBar(GuiGraphics g, Minecraft mc) {
         int lv = DnaRewards.level(ClientState.lifetimeDna());
-        int next = DnaRewards.nextLevelDna(lv);
         double frac = DnaRewards.milestoneProgress(ClientState.lifetimeDna());
-        int x = w / 2 - 91, y = h - 29, bw = 182;
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 200); // over the hotbar layer's depth
-        g.fill(x, y, x + bw, y + 5, 0xFF070D10);
-        g.fill(x + 1, y + 1, x + bw - 1, y + 4, 0xFF1D3236);
-        if (shownLevel >= 0 && lv > shownLevel) { // a new level: the bar starts again from empty, with a glow
+        if (shownLevel >= 0 && lv > shownLevel) { // a new level: the strand starts again from dark, with a glow
             HudAnim.reset("dna");
             HudAnim.of("dna", frac).flash(net.minecraft.Util.getMillis());
         }
         shownLevel = lv;
-        var dna = HudAnim.of("dna", frac);
-        HudAnim.fill(g, x + 1, y + 2, bw - 2, 2, dna, Tidepool.DNA);
-        int fw = HudAnim.px(bw - 2, dna.shown());
-        if (fw > 0) g.fill(x + 1, y + 1, x + 1 + fw, y + 2, Tidepool.DNA_LIGHT);
-        for (int i = 1; i < 4; i++) g.fill(x + bw * i / 4, y, x + bw * i / 4 + 1, y + 5, 0xFF070D10);
+        Eased dna = HudAnim.of("dna", frac);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200); // over the hotbar layer's depth
+        try (Fine f = Fine.open(g)) {
+            double left = f.w / 2 - 91 / f.unit, y = f.h - 26.25 / f.unit - 3.75; // its middle between the hearts and the hotbar
+            int all = (int) Math.round(182 / f.unit * 2), lit = share(all, dna.shown()), trail = share(all, dna.trail()), turn = (int) Math.round(dna.shown() * 120);
+            f.strand("on", left, y, 0, lit, turn);
+            f.strand("off", left, y, lit, all, turn);
+            if (trail > lit) {
+                f.alpha(0.8);
+                f.strand("glow", left, y, lit, trail, turn);
+            }
+            double glow = HudAnim.glow(dna);
+            if (glow > 0) {
+                f.alpha(glow);
+                f.strand("glow", left, y, 0, all, turn);
+            }
+            f.alpha(1);
+            for (double x : new double[]{left - 0.5, left + all / 2.0}) f.box(x, y + 1.5, 0.5, 4.5, 0xFF140D0B); // its ends
+
+            boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
+            double x = left - (offhandLeft ? 29 / f.unit : 0) - 8 - Fine.MEDAL;
+            ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
+            String count = Tidepool.number(ClientState.dna()), level = Tidepool.tr("hud.level", lv);
+            if (Tidepool.font().width(level) > x - 6) level = String.valueOf(lv); // no room for the word in half a splitscreen
+            f.say(Component.literal(level), x - 4, f.h - 23, 0xFFFFFAEA, 1);
+            f.say(Component.literal(count), x - 4, f.h - 12, 0xFF9FF5E4, 1);
+            f.icon("dna", x - 4 - Tidepool.font().width(count) - 9, f.h - 11.5);
+        }
         g.pose().popPose();
-        int bx = x - 8 - 64, by = h - 24;
-        boolean offhandLeft = !Minecraft.getInstance().player.getOffhandItem().isEmpty()
-                && Minecraft.getInstance().player.getMainArm() == HumanoidArm.RIGHT;
-        if (offhandLeft) bx -= 29;
-        Tidepool.levelBadge(g, font, bx, by, lv, -1); // the long bar shows the progress; one bar for one thing
-        Tidepool.icon(g, "dna", bx + 28, by + 8);
-        Tidepool.glowText(g, font, Tidepool.number(ClientState.dna()), bx + 39, by + 9, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
+    }
+
+    private static int share(int all, double of) {
+        return (int) Math.round(all * Math.clamp(of, 0, 1));
     }
 
     /** Whether a screen lies over the HUD: any but the chat, which leaves the top free. */
@@ -296,132 +334,96 @@ public final class Hud {
     // ---- goal line -----------------------------------------------------------------------------------------
 
     /**
-     * Spore's mission line: the next goal as one line of text at the top centre, with a pip per step (or a slim bar
-     * for big counts), and no box. It steps aside while a befriending encounter or a ship's key
-     * hints hold the top of the screen, for the recap card of a stage change, and behind an open screen. The other goals and the daily instincts are in the journal; a finished instinct
-     * shows a short pop-up.
+     * The goals down the right edge: the stage's own with a thin line of how far it is, pinned so the point of it all stays in view, then the
+     * next chore. They step aside for a befriending, a ship's key hints, the recap of a stage, a performance and any open screen.
+     * The other goals and the daily instincts are in the journal; a finished instinct shows here for a moment.
      */
-    static void goals(GuiGraphics g, Font font, int w, int h) {
+    static void goals(GuiGraphics g, int w, int h) {
         if (battling() || covered(Minecraft.getInstance()) || RhythmClient.active()) return;
         var list = ClientState.hud.goals();
-        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing()) {
-            int y = Math.max(6, bossBottom + 4);
-            // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
-            HudStatePayload.Goal stage = ClientState.hud.stage();
-            if (ClientState.tribe.shown()) { // the tribe's strip has the left, so the goals take the right, clear of it and of the raid warning
-                goalsAside(g, font, w, stage, list.isEmpty() ? null : list.get(0));
-                instinctPopup(g, font, w, Math.max(goalsBottom + 6, h / 5));
-                return;
-            }
-            if (stage != null && !stage.text().isEmpty()) y = goalsBottom = stageLine(g, font, w, y, stage);
-            if (!list.isEmpty()) goalLine(g, font, w, y, list.get(0));
-        }
-        instinctPopup(g, font, w, Math.max(30, h / 5));
+        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing())
+            goalsAside(g, ClientState.hud.stage(), list.isEmpty() ? null : list.get(0));
+        instinctDone(g, Math.max(goalsBottom + 6, asideTop()));
     }
 
-    /** The goals down the right edge, as short lines ending there: the stage's own with its slim bar, then the next chore with its count. */
-    private static void goalsAside(GuiGraphics g, Font font, int w, HudStatePayload.Goal stage, HudStatePayload.Goal next) {
-        int right = w - 6, room = Math.min(200, w - 2 * ROSTER_X - TRIBE_W - 14), y = 6;
-        for (var effect : Minecraft.getInstance().player.getActiveEffects()) // the game's own effect icons hang in this corner: one row for the good, one for the bad
+    /** Where the right edge is free: under Minecraft's own effect icons and the toasts, which hang in that corner too. */
+    private static int asideTop() {
+        Minecraft mc = Minecraft.getInstance();
+        int y = 6;
+        for (var effect : mc.player.getActiveEffects()) // one row for the good, one for the bad
             if (effect.showIcon()) y = Math.max(y, effect.getEffect().value().isBeneficial() ? 30 : 56);
-        if (stage != null && !stage.text().isEmpty()) {
-            y = aside(g, font, stage.text(), right, y, room, 0xFFB8C4C0);
-            if (stage.need() > 0) {
-                Tidepool.bar(g, right - 80, y, 80, Math.min(1, stage.have() / (double) stage.need()), Tidepool.GILT);
-                y += 9;
-            }
-        }
-        if (next != null) {
-            String count = next.need() > 0 ? "  " + Tidepool.number(Math.min(next.have(), next.need())) + "/" + Tidepool.number(next.need()) : "";
-            y = aside(g, font, next.text() + count, right, y, room, Tidepool.GILT);
-        }
-        goalsBottom = y;
+        return Math.max(y, mc.getToasts().occupiedSlots.length() * 32 + 4);
     }
 
-    /** One goal in up to two lines that end at {@code right}; returns where the next thing goes. */
-    private static int aside(GuiGraphics g, Font font, String text, int right, int y, int room, int colour) {
-        for (String line : wrap2(font, text, room)) {
-            if (line.isEmpty()) continue;
-            Tidepool.right(g, font, line, right, y, colour, true);
+    private static void goalsAside(GuiGraphics g, @org.jetbrains.annotations.Nullable HudStatePayload.Goal stage, @org.jetbrains.annotations.Nullable HudStatePayload.Goal next) {
+        int w = g.guiWidth(), y = asideTop(), room = Math.min(GOALS_W, w - 2 * ROSTER_X - TRIBE_W - 14);
+        if (bossBottom > 0) { // beside what hangs from the top, or under it where the screen is too narrow for both
+            if (w / 2 - 110 >= 110) room = Math.min(room, w / 2 - 110);
+            else y = Math.max(y, bossBottom + 4);
+        }
+        try (Fine f = Fine.open(g)) {
+            double at = y / f.unit;
+            int wide = (int) (room / f.unit);
+            if (stage != null && !stage.text().isEmpty()) {
+                at = goal(f, stage, at, wide, 0xFFFFFAEA);
+                if (stage.need() > 0) {
+                    f.bar(3, f.w - 6 - 80, at, 80, Fine.GOLD, counted(stage).shown());
+                    at += 7;
+                }
+            }
+            if (next != null) {
+                if (next.need() > 0) counted(next);
+                at = goal(f, next, at, wide, 0xFFD5DDD3);
+            }
+            goalsBottom = (int) Math.ceil(at * f.unit);
+        }
+    }
+
+    /** One goal in up to two lines ending at the edge, its count in gold after the last; returns where the next thing goes. */
+    private static double goal(Fine f, HudStatePayload.Goal goal, double y, int room, int colour) {
+        Font font = Tidepool.font();
+        boolean told = goal.need() <= 0 || goal.text().contains("(" + goal.have() + "/" + goal.need() + ")"); // some goals have their count in their words
+        String count = told ? "" : Tidepool.tr("of", Tidepool.number(Math.min(goal.have(), goal.need())), Tidepool.number(goal.need()));
+        int tail = told ? 0 : font.width(count) + 5;
+        String[] lines = wrap2(font, goal.text(), room - tail);
+        double right = f.w - 6;
+        boolean two = !lines[1].isEmpty();
+        if (two) {
+            f.say(Component.literal(lines[0]), right, y, colour, 1);
             y += 10;
         }
-        return y + 1;
+        if (!told) f.say(Component.literal(count), right, y, 0xFFFFE7A3, 1);
+        f.say(Component.literal(lines[two ? 1 : 0]), right - tail, y, colour, 1);
+        return y + 12;
     }
 
-    /** The pinned stage line: dim text with a slim bar under it; returns where the chore line goes. */
-    static int stageLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal stage) {
-        // Two lines when it is long, never cut short (playtest 0.25.8: "how to know what the goal says?").
-        String[] text = wrap2(font, stage.text(), Math.min(240, w - 160));
-        Tidepool.centred(g, font, text[0], w / 2, y, 0xFFB8C4C0, true);
-        if (!text[1].isEmpty()) Tidepool.centred(g, font, text[1], w / 2, y += 10, 0xFFB8C4C0, true);
-        if (stage.need() > 0) {
-            int bw = 120, x0 = w / 2 - bw / 2;
-            Tidepool.bar(g, x0, y + 11, bw, Math.min(1, stage.have() / (double) stage.need()), Tidepool.GILT);
-        }
-        return y + 20;
+    /** One animated count per goal. */
+    private static Eased counted(HudStatePayload.Goal goal) {
+        return HudAnim.of("goal:" + goal.text(), Math.min(1, goal.have() / (double) goal.need()));
     }
 
-    static void goalLine(GuiGraphics g, Font font, int w, HudStatePayload.Goal goal) {
-        goalLine(g, font, w, Math.max(6, bossBottom + 4), goal);
-    }
-
-    static void goalLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal goal) {
-        String[] text = wrap2(font, goal.text(), Math.min(240, w - 160));
-        Tidepool.centred(g, font, text[0], w / 2, y, Tidepool.GILT, true);
-        if (!text[1].isEmpty()) Tidepool.centred(g, font, text[1], w / 2, y += 10, Tidepool.GILT, true);
-        int n = goal.need(), py = y + 12;
-        goalsBottom = n <= 0 ? py - 2 : py + 8;
-        if (n <= 0) return;
-        // One animated count per goal: pips light one after another, and finishing the goal glows.
-        var count = HudAnim.of("goal:" + goal.text(), Math.min(goal.have(), n) / (double) n);
-        if (goal.have() >= n && count.target() >= 1 && count.shown() < 1 && count.glow(net.minecraft.Util.getMillis()) == 0)
-            count.flash(net.minecraft.Util.getMillis());
-        if (n <= 10) {
-            int pw = 9, x0 = w / 2 - (n * pw - 2) / 2;
-            for (int i = 0; i < n; i++) {
-                int px = x0 + i * pw;
-                boolean on = i < Math.round(count.shown() * n);
-                g.fill(px + 1, py, px + 6, py + 7, 0xFF070D10);
-                g.fill(px, py + 1, px + 7, py + 6, 0xFF070D10);
-                g.fill(px + 1, py + 1, px + 6, py + 6, on ? Tidepool.DNA : 0xFF24363A);
-                if (on) g.fill(px + 2, py + 2, px + 4, py + 3, Tidepool.DNA_LIGHT);
-            }
-        } else {
-            int bw = 80, x0 = w / 2 - bw / 2;
-            Tidepool.bar(g, x0, py + 1, bw, count.shown(), Tidepool.DNA);
-            HudAnim.glowOver(g, x0 + 1, py + 2, HudAnim.px(bw - 2, count.shown()), 3, count);
-            String num = Tidepool.number(Math.min(goal.have(), n)) + " / " + Tidepool.number(n);
-            g.drawString(font, num, x0 + bw + 4, py, Tidepool.DNA_LIGHT, true);
-        }
-    }
-
-    // ---- instinct pop-up -----------------------------------------------------------------------------------
+    // ---- a finished instinct -------------------------------------------------------------------------------
 
     private static java.util.Set<String> instinctsDone;
-    private static String popupText;
-    private static long popupUntil;
+    private static String doneText;
+    private static long doneUntil;
 
-    /** Watches today's instincts and shows "Instinct done" for a few seconds when one completes. */
-    static void instinctPopup(GuiGraphics g, Font font, int w, int y) {
+    /** Watches today's instincts and says "Instinct done" under the goals for a few seconds when one completes. */
+    private static void instinctDone(GuiGraphics g, int y) {
         java.util.Set<String> done = new java.util.HashSet<>();
         for (var i : ClientState.hud.today()) if (i.need() > 0 && i.have() >= i.need()) done.add(i.text());
         if (instinctsDone != null) {
-            for (String t : done) if (!instinctsDone.contains(t)) { popupText = t; popupUntil = System.currentTimeMillis() + 4500; }
+            for (String t : done) if (!instinctsDone.contains(t)) { doneText = t; doneUntil = System.currentTimeMillis() + 4500; }
         }
         instinctsDone = done;
-        long left = popupUntil - System.currentTimeMillis();
-        if (popupText == null || left <= 0) return;
-        float alpha = Math.min(1f, left / 600f);
-        int a = (int) (alpha * 0x8C) << 24, ta = Math.max(4, (int) (alpha * 255)) << 24;
-        int x = w - GOALS_W - 4, textW = GOALS_W - 8;
-        g.fill(x, y, x + GOALS_W, y + 22, a | 0x0B1214);
-        g.fill(x, y, x + 1, y + 22, ta | (Tidepool.GOOD & 0xFFFFFF));
-        g.pose().pushPose();
-        g.pose().translate(x + 4, y + 3, 0);
-        g.pose().scale(0.75f, 0.75f, 1);
-        g.drawString(font, Tidepool.tr("hud.instinct_done"), 0, 0, ta | (Tidepool.GOOD & 0xFFFFFF), false);
-        g.pose().popPose();
-        g.drawString(font, Tidepool.fit(font, popupText, textW), x + 4, y + 11, ta | (Tidepool.TEXT & 0xFFFFFF), true);
+        long left = doneUntil - System.currentTimeMillis();
+        if (doneText == null || left <= 0) return;
+        try (Fine f = Fine.open(g)) {
+            f.alpha(Math.min(1, left / 600.0));
+            double at = y / f.unit;
+            f.say(Component.literal(Tidepool.tr("hud.instinct_done")), f.w - 6, at, 0xFFB9EFB6, 1);
+            f.say(Component.literal(Tidepool.fit(Tidepool.font(), doneText, (int) (GOALS_W / f.unit))), f.w - 6, at + 10, 0xFFFFFAEA, 1);
+        }
     }
 
     /** Up to two lines at word breaks; the second ends in "..." if the text is longer still. */
@@ -511,23 +513,6 @@ public final class Hud {
         g.drawString(font, Tidepool.brief(amount), x + 15, y + 3, out ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
     }
 
-    // ---- DNA and level -------------------------------------------------------------------------------------
-
-    static void dna(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
-        int hx = w / 2 - 91;
-        int x = hx - 8 - 86, y = h - 24;
-        boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
-        if (offhandLeft) x -= 29;
-        int lv = DnaRewards.level(ClientState.lifetimeDna());
-        int next = DnaRewards.nextLevelDna(lv);
-        double frac = DnaRewards.milestoneProgress(ClientState.lifetimeDna());
-        Tidepool.hudPanel(g, x + 14, y + 3, 72, 16);
-        Tidepool.levelBadge(g, font, x, y, lv, frac);
-        Tidepool.icon(g, "dna", x + 27, y + 6);
-        Tidepool.glowText(g, font, Tidepool.number(ClientState.dna()), x + 38, y + 7, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
-        // The badge's ring already shows progress to the next level, so no second gauge under the number.
-    }
-
     // ---- stance and ability strip --------------------------------------------------------------------------
 
     /** Whether any ability isn't ready yet. */
@@ -541,82 +526,92 @@ public final class Hud {
         return now < PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS || ShotClient.on();
     }
 
-    static void strip(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
-        int x = w / 2 + 91 + 6, y = h - 23;
-        boolean offhandRight = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.LEFT;
-        if (offhandRight || mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) x += 23;
+    /** What stands right of the hotbar: a picture with its key, how much of its wait is left (0 to 1) and the seconds, and its pips (-1 for none). */
+    private record Power(String glyph, String key, double left, int seconds, boolean usable, boolean lit, int pips, String name) {}
+
+    /** Fine pixels from one of them to the next, at most and at least, and from one row of them to the one above. */
+    private static final double POWER_STEP = 25, POWER_LEAST = 22.5, POWER_ROW = 33;
+
+    /**
+     * The stance in a round ring, then a thin square for each ability you have (one your body lacks isn't there), or for each display in the
+     * social stance. Where they don't fit beside the hotbar they stand closer, then in a second row above.
+     */
+    static void strip(GuiGraphics g, Minecraft mc) {
+        if (mc.level == null) return;
+        long now = mc.level.getGameTime();
         boolean social = ClientState.socialStance;
-        int tint = social ? Tidepool.SOCIAL : Tidepool.COMBAT;
-        Tidepool.medallion(g, x, y - 1, false);
-        Tidepool.glyph(g, social ? "stance_social" : "stance_combat", x + 4, y + 3);
-        Tidepool.medallionRim(g, x, y - 1, false);
-        drawKey(g, font, key(PlayerFormClient.STANCE), x + 23, y + 14, Tidepool.TEXT);
-        x += 27;
-        long now = mc.level == null ? 0 : mc.level.getGameTime();
-        if (social) {
-            var form = ClientForms.self().orElse(null);
-            if (form == null) return;
-            var powers = SocialRules.powers(form.genome, PartDataLoader.INSTANCE);
-            KeyMapping[] keys = PlayerFormClient.ABILITY;
-            Display wished = wishedDisplay(mc).orElse(null);
-            for (Display d : Display.values()) {
-                int power = powers.get(d);
-                long left = Math.max(0, SocialRules.DISPLAY_COOLDOWN_TICKS - (now - PlayerFormClient.lastDisplay[d.ordinal()]));
-                // The wish names its key (onboarding step 2): the slot it asks for pulses while it waits.
-                if (d == wished) pulse(g, x, y, now);
-                Tidepool.slot(g, font, x, y, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), key(keys[d.ordinal()]),
-                        left / (double) SocialRules.DISPLAY_COOLDOWN_TICKS, power > 0, tint);
-                if (KeyLearning.showing(4 + d.ordinal(), now)) slotName(g, font, d.displayName, x, y);
-                if (power > 0) {
-                    for (int p = 0; p < SocialRules.MAX_POWER; p++) {
-                        int px = x + 2 + p * 6;
-                        g.fill(px, y - 4, px + 4, y - 1, Tidepool.INK);
-                        g.fill(px + 1, y - 3, px + 3, y - 2, p < power ? Tidepool.SOCIAL : Tidepool.TRACK);
-                    }
-                }
-                x += 22;
-            }
-            return;
+        var all = social ? displays(mc, now) : abilities(now);
+        boolean aside = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.LEFT || mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
+        try (Fine f = Fine.open(g)) {
+            double left = Math.round(f.w / 2 + (91 + 7 + (aside ? 23 : 0)) / f.unit), room = f.w - 3 - left, top = f.h - 29;
+            int n = all.size() + 1, row = Math.max(2, (int) Math.floor((room + 3) / POWER_LEAST));
+            double step = Math.min(POWER_STEP, Math.max(POWER_LEAST, (room + 3) / Math.min(n, row)));
+            f.sprite("ring_us", left, top + 1, 38, 40);
+            f.box(left + 2.5, top + 3.5, 12, 12, 0x78140D0B);
+            Tidepool.glyph(g, social ? "stance_social" : "stance_combat", (int) left + 1, (int) Math.round(top) + 2);
+            cap(f, key(PlayerFormClient.STANCE), left + 8.5, top + 16);
+            for (int i = 0; i < all.size(); i++) power(f, all.get(i), left + (i + 1) % row * step, top - (i + 1) / row * POWER_ROW, now);
         }
-        Set<String> abilities = PlayerFormClient.selfAbilities();
+    }
+
+    private static void power(Fine f, Power p, double x, double y, long now) {
+        int px = (int) Math.round(x), py = (int) Math.round(y);
+        f.box(px + 1, py + 1, Fine.FRAME - 2, Fine.FRAME - 2, 0x78140D0B);
+        f.alpha(p.usable ? 1 : 0.4);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        Tidepool.glyph(f.g, p.glyph, px + 2, py + 2);
+        if (p.left > 0) Tidepool.sweep(f.g, px + 1, py + 1, Fine.FRAME - 2, Math.min(1, p.left), 0xBE140D0B);
+        f.alpha(p.usable ? 1 : 0.6);
+        f.frame(p.lit ? "on" : "", px, py);
+        if (p.lit) { // the one asked for beats softly
+            f.alpha(0.5 + 0.5 * Math.sin(now * 0.4));
+            f.frame("hot", px, py);
+        }
+        f.alpha(1);
+        if (p.seconds > 0) f.say(Component.literal(String.valueOf(p.seconds)), px + Fine.FRAME / 2.0 + 0.5, py + 6, 0xFFFFE7A3, 0.5);
+        if (p.pips >= 0) f.pips(p.pips, SocialRules.MAX_POWER, Fine.GOLD, px + (Fine.FRAME - SocialRules.MAX_POWER * 5) / 2.0 + 0.5, py - 5);
+        cap(f, p.key, px + Fine.FRAME / 2.0, py + 17);
+        if (!p.name.isEmpty()) f.say(Component.literal(p.name), Math.min(px + Fine.FRAME / 2.0, f.w - 3 - Tidepool.font().width(p.name) / 2.0), py - (p.pips >= 0 ? 16 : 11), 0xFFFFFAEA, 0.5);
+    }
+
+    /** A key with its middle at x; nothing for one with no name to show. */
+    private static void cap(Fine f, String key, double x, double y) {
+        if (!key.isEmpty()) f.key(key, x - Fine.keyWide(key) / 2.0 - 0.5, y, false);
+    }
+
+    private static java.util.List<Power> displays(Minecraft mc, long now) {
+        var out = new java.util.ArrayList<Power>();
+        var form = ClientForms.self().orElse(null);
+        if (form == null) return out;
+        var powers = SocialRules.powers(form.genome, PartDataLoader.INSTANCE);
+        Display wished = wishedDisplay(mc).orElse(null); // the wish names its key (onboarding step 2)
+        for (Display d : Display.values()) {
+            int power = powers.get(d);
+            long left = Math.max(0, SocialRules.DISPLAY_COOLDOWN_TICKS - (now - PlayerFormClient.lastDisplay[d.ordinal()]));
+            out.add(new Power("display_" + d.name().toLowerCase(java.util.Locale.ROOT), key(PlayerFormClient.ABILITY[d.ordinal()]), left / (double) SocialRules.DISPLAY_COOLDOWN_TICKS, 0,
+                    power > 0, d == wished, power > 0 ? power : -1, KeyLearning.showing(4 + d.ordinal(), now) ? d.displayName : ""));
+        }
+        return out;
+    }
+
+    private static java.util.List<Power> abilities(long now) {
+        var out = new java.util.ArrayList<Power>();
+        Set<String> has = PlayerFormClient.selfAbilities();
         for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
-            ActiveAbility a = ActiveAbility.slot(i, abilities).orElse(null);
-            if (a == null) continue;
-            // The Spit slot only shows once you have something to spit with, so the bar stays at three for most.
-            if (i == ActiveAbility.SPIT.key && !a.availableWith(abilities)) continue;
-            boolean usable = a.availableWith(abilities);
-            boolean runsHot = usable && i == ShotClient.KEY && ShotClient.mine() != null; // a shot heats up instead
-            int left = runsHot ? ShotClient.strain.left(now) : usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
-            Tidepool.slot(g, font, x, y, StatusScreen.glyph(i, abilities), key(PlayerFormClient.ABILITY[i]),
-                    left / (double) Math.max(1, runsHot ? ShotClient.strain.coolTicks() : a.cooldownTicks), usable, tint);
-            if (i == ShotClient.KEY && ShotClient.on()) g.renderOutline(x - 2, y - 2, 26, 26, Tidepool.GILT); // ranged mode
-            if (KeyLearning.showing(i, now)) slotName(g, font, a.displayName, x, y);
-            if (left > 0) {
-                String s = String.valueOf((left + 19) / 20);
-                g.pose().pushPose();
-                g.pose().translate(0, 0, 200);
-                g.drawString(font, s, x + 11 - font.width(s) / 2, y + 7, Tidepool.GILT, true);
-                g.pose().popPose();
-            }
-            x += 22;
+            ActiveAbility a = ActiveAbility.slot(i, has).orElse(null);
+            if (a == null || !a.availableWith(has)) continue;
+            boolean runsHot = i == ShotClient.KEY && ShotClient.mine() != null; // a shot heats up instead
+            int left = runsHot ? ShotClient.strain.left(now) : a.cooldownLeft(PlayerFormClient.lastUsed[i], now);
+            out.add(new Power(StatusScreen.glyph(i, has), key(PlayerFormClient.ABILITY[i]), left / (double) Math.max(1, runsHot ? ShotClient.strain.coolTicks() : a.cooldownTicks), (left + 19) / 20,
+                    true, i == ShotClient.KEY && ShotClient.on(), -1, KeyLearning.showing(i, now) ? a.displayName : ""));
         }
         var self = ClientForms.self().orElse(null);
         if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
-            int left = (int) Math.max(0, PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS - now);
-            Tidepool.slot(g, font, x, y, "ability_heavy", key(PlayerFormClient.HEAVY),
-                    left / (double) dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS, true, tint);
-            if (left > 0) {
-                String s = String.valueOf((left + 19) / 20);
-                g.pose().pushPose();
-                g.pose().translate(0, 0, 200);
-                g.drawString(font, s, x + 11 - font.width(s) / 2, y + 7, Tidepool.GILT, true);
-                g.pose().popPose();
-            }
-            x += 22;
+            int wait = dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS, left = (int) Math.max(0, PlayerFormClient.heavyUsed + wait - now);
+            out.add(new Power("ability_heavy", key(PlayerFormClient.HEAVY), left / (double) wait, (left + 19) / 20, true, false, -1, ""));
         }
-        if (ClientState.style() != StageGoals.Style.NONE) {
-            Tidepool.slot(g, font, x, y, "ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, true, Tidepool.SAND);
-        }
+        if (ClientState.style() != StageGoals.Style.NONE) out.add(new Power("ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, 0, true, false, -1, ""));
+        return out;
     }
 
     /** The display the creature you are impressing wishes for, if its wish is a display (not food). */
@@ -625,27 +620,6 @@ public final class Hud {
         if (hud.impressId() < 0 || mc.level == null) return java.util.Optional.empty();
         if (!(mc.level.getEntity(hud.impressId()) instanceof CreatureEntity c)) return java.util.Optional.empty();
         return dev.primordia.neoforge.social.ImpressEncounter.displayOf(c.wishIcon());
-    }
-
-    /** A soft beating ring round a 22x22 slot. */
-    private static void pulse(GuiGraphics g, int x, int y, long now) {
-        float beat = 0.5f + 0.5f * (float) Math.sin(now * 0.4);
-        int a = (int) (90 + 140 * beat);
-        int colour = (a << 24) | (Tidepool.SOCIAL & 0xFFFFFF);
-        g.fill(x - 3, y - 3, x + 25, y - 1, colour);
-        g.fill(x - 3, y + 23, x + 25, y + 25, colour);
-        g.fill(x - 3, y - 1, x - 1, y + 23, colour);
-        g.fill(x + 23, y - 1, x + 25, y + 23, colour);
-    }
-
-    /** A slot's name over it, for its first presses. */
-    private static void slotName(GuiGraphics g, Font font, String name, int x, int y) {
-        int cx = x + 11, w = font.width(name);
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 300);
-        g.fill(cx - w / 2 - 2, y - 15, cx + w / 2 + 2, y - 5, 0xB0070D10);
-        g.drawString(font, name, cx - w / 2, y - 14, Tidepool.TEXT, true);
-        g.pose().popPose();
     }
 
     private static void drawKey(GuiGraphics g, Font font, String k, int right, int y, int colour) {
