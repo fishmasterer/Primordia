@@ -47,8 +47,7 @@ public final class BossPhase {
             Map.entry(ApexDesigns.idOf(ApexDesigns.KILN), Signature.REFORGED),
             Map.entry(ApexDesigns.idOf(ApexDesigns.DESERT), Signature.SINKHOLE),
             Map.entry(ApexDesigns.idOf(ApexDesigns.FOREST), Signature.OLD_GROWTH),
-            Map.entry(ApexDesigns.idOf(ApexDesigns.SWAMP), Signature.DEEP_CROAK),
-            Map.entry(ApexDesigns.idOf(ApexDesigns.PLAINS), Signature.HARVEST));
+            Map.entry(ApexDesigns.idOf(ApexDesigns.SWAMP), Signature.DEEP_CROAK));
 
     private final CreatureEntity boss;
     private int phase = 1;

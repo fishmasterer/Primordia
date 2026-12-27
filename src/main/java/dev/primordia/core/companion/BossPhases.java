@@ -120,8 +120,6 @@ public final class BossPhases {
         OLD_GROWTH(ApexMoves.ROOT_REACH, Kind.OLD_GROWTH, Kind.ROOT_ROWS, Kind.TOSS),
         /** Miremother: three croaks, then it comes down on whoever they threw, and reaches for whoever got away. */
         DEEP_CROAK(ApexMoves.CROAK_REACH, Kind.CROAK, Kind.FLOP, Kind.TONGUE),
-        /** Goldenreap: it waits for the first to move, then mows and snaps. Nobody moved: it stands there open instead. */
-        HARVEST(ApexMoves.STILL_REACH, Kind.STILLNESS, Kind.MOW, Kind.SCYTHE),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

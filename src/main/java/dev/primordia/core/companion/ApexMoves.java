@@ -43,8 +43,6 @@ import java.util.Set;
  * <p>Rootcrown Hart: {@link Kind#TOSS}, {@link Kind#ROOT_ROWS} and {@link Kind#LEAF_FALL}, and {@link Kind#OLD_GROWTH} at the end.
  *
  * <p>Miremother: {@link Kind#TONGUE}, {@link Kind#FLOP} and {@link Kind#BUBBLES}, and {@link Kind#CROAK} at the end.
- *
- * <p>Goldenreap: {@link Kind#SCYTHE}, {@link Kind#MOW} and {@link Kind#HUSK}, and {@link Kind#STILLNESS} at the end.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -265,18 +263,6 @@ public final class ApexMoves {
     /** How far past its body its {@code n}th croak reaches, from 0. */
     public static double croakReach(int n) { return CROAK_FIRST + n * (CROAK_REACH - CROAK_FIRST) / (CROAKS - 1); }
 
-    // ---- Goldenreap -----------------------------------------------------------------------------------------
-
-    /** Its mowing: how many cuts, ticks between two, and how fast it steps forward, blocks a tick. */
-    public static final int CUTS = 3, CUT_EVERY_TICKS = 11;
-    public static final double MOW_SPEED = 0.15;
-    /** Its hop: how near and far, how long and high it flies, how far past them it lands, and how long the chaff hangs before it cuts. */
-    public static final double HOP_MIN = 0, HOP_MAX = 9, HOP_HEIGHT = 3.2, HOP_PAST = 1.8;
-    public static final int HOP_TICKS = 16, CHAFF_TICKS = 11;
-    /** Its stillness: how far it watches, how long you have to stop, how long it waits, how far counts as moving, and how long it is open if nobody does. */
-    public static final double STILL_REACH = 12, STILL_MOVED = 0.4;
-    public static final int STILL_GRACE_TICKS = 8, STILL_TICKS = 34, STILL_STUN_TICKS = 70;
-
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
     private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
             NOT_STALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM),
@@ -291,8 +277,7 @@ public final class ApexMoves {
             NOT_KEEPER = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.DOUBLE_SWIPE, Kind.ROAR),
             NOT_TYRANT = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
             NOT_HART = EnumSet.of(Kind.CHARGE, Kind.GORE_SWEEP, Kind.ROAR),
-            NOT_MIREMOTHER = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
-            NOT_GOLDENREAP = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR);
+            NOT_MIREMOTHER = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR);
 
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
@@ -311,7 +296,6 @@ public final class ApexMoves {
             case SINKHOLE -> with(body, NOT_TYRANT, Kind.STING, Kind.CLAMP, Kind.SAND_SWIM);
             case OLD_GROWTH -> with(body, NOT_HART, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL);
             case DEEP_CROAK -> with(body, NOT_MIREMOTHER, Kind.TONGUE, Kind.FLOP, Kind.BUBBLES);
-            case HARVEST -> with(body, NOT_GOLDENREAP, Kind.MOW, Kind.HUSK, Kind.SCYTHE);
             default -> body;
         };
     }
@@ -325,7 +309,7 @@ public final class ApexMoves {
     /** Whether an apex has the charge its rank gives it. */
     public static boolean charges(Signature apex) {
         return switch (apex) {
-            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE, OLD_GROWTH, DEEP_CROAK, HARVEST -> false;
+            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE, OLD_GROWTH, DEEP_CROAK -> false;
             default -> true;
         };
     }
@@ -367,9 +351,6 @@ public final class ApexMoves {
             case LEAF_FALL -> LEAF_CUTS * LEAF_EVERY_TICKS;
             case TONGUE -> TONGUE_TICKS;
             case FLOP -> FLOP_TICKS;
-            case MOW -> (CUTS - 1) * CUT_EVERY_TICKS;
-            case HUSK -> HOP_TICKS + CHAFF_TICKS;
-            case STILLNESS -> STILL_TICKS;
             case CROAK -> CROAKS * CROAK_EVERY_TICKS;
             default -> 1;
         };
@@ -381,10 +362,9 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, LEAF_FALL, BUBBLES, HUSK -> 200;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, LEAF_FALL, BUBBLES -> 200;
             case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP -> 160;
-            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS, MOW -> 120;
-            case SCYTHE -> 60;
+            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS -> 120;
             case SHROUD -> 300;
             case HUG, DEATH_ROLL, LURE -> 260;
             case QUENCH -> 400;

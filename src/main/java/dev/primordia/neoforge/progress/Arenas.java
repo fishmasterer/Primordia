@@ -45,7 +45,6 @@ public final class Arenas {
         return switch (kind) {
             case JUNGLE, FOREST -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
             case SNOWY -> Blocks.PACKED_ICE.defaultBlockState();
-            case PLAINS -> Blocks.HAY_BLOCK.defaultBlockState();
             case SWAMP -> Blocks.PACKED_MUD.defaultBlockState();
             case DESERT -> Blocks.CUT_SANDSTONE.defaultBlockState();
             case BADLANDS -> Blocks.RED_TERRACOTTA.defaultBlockState();
@@ -56,7 +55,6 @@ public final class Arenas {
         return switch (kind) {
             case JUNGLE -> Blocks.ROOTED_DIRT.defaultBlockState();
             case FOREST -> Blocks.PODZOL.defaultBlockState();
-            case PLAINS -> Blocks.GRASS_BLOCK.defaultBlockState();
             case SWAMP -> Blocks.MUD.defaultBlockState();
             case SNOWY -> Blocks.SNOW_BLOCK.defaultBlockState();
             case DESERT -> Blocks.SAND.defaultBlockState();
@@ -96,7 +94,7 @@ public final class Arenas {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.ridge(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.RIDGE_HEIGHT, stone);
             }
-            case DESERT, SWAMP, PLAINS -> {
+            case DESERT, SWAMP -> {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.fallen(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.FALLEN_HEIGHT, stone);
             }

@@ -250,15 +250,7 @@ public final class MoveRules {
         /** Miremother: bubbles of gas that drift after you. Strike at one and it bursts early, harming nobody. */
         BUBBLES(Weight.HEAVY, Pose.HEAD_LOW),
         /** Miremother: three croaks, each reaching further. Up on a dry mound they do nothing. */
-        CROAK(Weight.HEAVY, Pose.REAR_UP),
-        /** Goldenreap ({@link ApexMoves}): one very quick snap of a scythe. Watch for the glint. */
-        SCYTHE(Weight.LIGHT, Pose.REAR_BACK),
-        /** Goldenreap: left, right, left, a step forward with each cut. Step in on the side it has just cut. */
-        MOW(Weight.HEAVY, Pose.REAR_UP),
-        /** Goldenreap: hops over you in a cloud of chaff, and cuts all round where it lands. */
-        HUSK(Weight.HEAVY, Pose.CROUCH),
-        /** Goldenreap: goes quite still, and strikes the first to move. If nobody does, it is left wide open. */
-        STILLNESS(Weight.HEAVY, Pose.REAR_UP);
+        CROAK(Weight.HEAVY, Pose.REAR_UP);
 
         public final Weight weight;
         public final Pose pose;
@@ -372,10 +364,6 @@ public final class MoveRules {
             case FLOP -> new Shape(Area.RING, 360, ApexMoves.FLOP_RADIUS, 1.5, 0.9, 0.4, true, false);
             case BUBBLES -> new Shape(Area.RING, 360, ApexMoves.BUBBLE_RADIUS, 0.8, 0.5, 0.2, true, false);
             case CROAK -> new Shape(Area.RING, 360, ApexMoves.CROAK_REACH, 0.7, 0.7, 0.2, true, false); // each croak
-            case SCYTHE -> new Shape(Area.CONE, 50, 2.6, 0.95, 0.3, 0, false);
-            case MOW -> new Shape(Area.CONE, 200, 2.4, 0.9, 0.3, 0, false); // each cut, on its own side
-            case HUSK -> new Shape(Area.RING, 360, 2.0, 1.0, 0.6, 0.2, true, false);
-            case STILLNESS -> new Shape(Area.CONE, 360, ApexMoves.STILL_REACH, 1.8, 0.8, 0.2, true, false); // only the first to move
             case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE, SINKHOLE, OLD_GROWTH -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
@@ -390,7 +378,7 @@ public final class MoveRules {
         return switch (k) {
             case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP,
                     STILTS, LANTERN, DUST_STEP, TAIL_WAVE, EMBERS, LAVA_TRAIL, SHELL_DROP, ERUPT, PLOUGH, BLAST, HEAVY_STOMP, HERD,
-                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK, MOW, HUSK -> true;
+                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK -> true;
             default -> false;
         };
     }
@@ -452,7 +440,7 @@ public final class MoveRules {
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
             Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP,
             Kind.STILTS, Kind.LANTERN, Kind.TAIL_WAVE, Kind.DEATH_ROLL, Kind.LAVA_TRAIL, Kind.SHELL_DROP, Kind.PLOUGH, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.STING, Kind.CLAMP, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.TONGUE, Kind.SCYTHE, Kind.MOW, Kind.HUSK);
+            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.STING, Kind.CLAMP, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.TONGUE);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

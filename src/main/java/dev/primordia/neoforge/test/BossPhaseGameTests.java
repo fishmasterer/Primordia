@@ -1166,63 +1166,6 @@ public final class BossPhaseGameTests {
         });
     }
 
-    @GameTest(template = "floor", batch = "reapMow", timeoutTicks = 600)
-    public static void goldenreapCutsOneSideThenTheOther(GameTestHelper helper) {
-        var a = BossStuckGameTests.Arena.make(helper);
-        CreatureEntity boss = only(a, helper, ApexDesigns.PLAINS, Kind.HUSK, Kind.SCYTHE);
-        ServerPlayer p = a.player(0, 0, 20);
-        CreatureEntity foe = stands(a, p, boss, 0, 1.7), left = stands(a, p, boss, 2.4, 1.6), right = stands(a, p, boss, -2.4, 1.6);
-        BossBrainGameTests.hit(boss, foe, 5);
-        var w = new HurtBy(helper, boss, Kind.MOW, foe, left, right);
-        helper.succeedWhen(() -> {
-            helper.assertTrue(w.over, "Not mown yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
-            if (w.at[0] < 0 || w.at[1] < 0 || w.at[2] < 0 || Math.abs(w.at[1] - w.at[2]) < ApexMoves.CUT_EVERY_TICKS - 1) helper.fail("One side, then the other: " + w);
-            a.done(boss, foe, left, right);
-        });
-    }
-
-    @GameTest(template = "floor", batch = "reapHop", timeoutTicks = 600)
-    public static void goldenreapHopsOverAndCutsBehind(GameTestHelper helper) {
-        var a = BossStuckGameTests.Arena.make(helper);
-        CreatureEntity boss = only(a, helper, ApexDesigns.PLAINS, Kind.MOW, Kind.SCYTHE);
-        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 6);
-        BossBrainGameTests.hit(boss, foe, 5);
-        var w = new HurtBy(helper, boss, Kind.HUSK, foe);
-        helper.succeedWhen(() -> {
-            helper.assertTrue(w.over, "No hop yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
-            if (w.at[0] < ApexMoves.HOP_TICKS || boss.getZ() < foe.getZ() + 1) helper.fail("Landed behind and then cut: " + w + ", " + a.where(boss));
-            a.done(boss, foe);
-        });
-    }
-
-    /** Its finisher, with one that stands still or one that doesn't. */
-    private static void stillness(GameTestHelper helper, boolean moves) {
-        var a = BossStuckGameTests.Arena.make(helper);
-        CreatureEntity boss = design(a, ApexDesigns.PLAINS);
-        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 7);
-        worn(boss, foe, 0.2);
-        var w = new HurtBy(helper, boss, Kind.STILLNESS, foe);
-        int[] on = {0};
-        boolean[] open = {false};
-        helper.onEachTick(() -> {
-            if (boss.combatKind() != Kind.STILLNESS) return;
-            if (moves && boss.combatPhase() == Phase.STRIKE && ++on[0] == 20) foe.moveTo(foe.getX() + 1, foe.getY(), foe.getZ());
-            open[0] |= boss.combatPhase() == Phase.STUNNED;
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(w.over, "Not still yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
-            if (moves ? w.at[0] < 0 || open[0] : w.at[0] >= 0 || !open[0]) helper.fail(w + ", left open " + open[0]);
-            a.done(boss, foe);
-        });
-    }
-
-    @GameTest(template = "floor", batch = "reapMoved", timeoutTicks = 600)
-    public static void goldenreapStrikesTheFirstToMove(GameTestHelper helper) { stillness(helper, true); }
-
-    @GameTest(template = "floor", batch = "reapStill", timeoutTicks = 600)
-    public static void goldenreapIsOpenIfNobodyMoves(GameTestHelper helper) { stillness(helper, false); }
-
     /** Turned with its head towards {@code at}, or away from it. */
     private static void faces(CreatureEntity c, CreatureEntity at, boolean towards) {
         float yaw = (float) MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()) + (towards ? 0 : 180);
