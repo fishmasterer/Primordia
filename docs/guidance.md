@@ -25,8 +25,13 @@ page has a chapter and a scene, keys are known, and paragraphs are short.
 
 ## Chapters
 
-One chapter per stage, opened on the player's own: Tide Pool, Creature, Tribe, Town (`civilization`), Space (`voyage`),
-and This journal. A page sits in the chapter of the stage where it is first needed. A chapter past the player's stage is
+Two chapters come first and belong to no stage (`JournalGuide.LOOK_UP`), so they are never ticked off or counted. **Start here** (`start`)
+is for whoever knows nothing: what the game is, the first day, the keys, the screen, dying, friends and trying things out. It is open until the
+player hatches. **Questions** (`questions`) has a page of short questions and answers for each part of the game. When a player has to ask
+something, add it there, with a pointer to the page that has the rest.
+
+Then one chapter per stage, opened on the player's own: Tide Pool, Creature, Tribe, Town (`civilization`), Space (`voyage`),
+and This journal. Every page can be read from the start: one whose system the player hasn't met only says "later". A page sits in the chapter of the stage where it is first needed. A chapter past the player's stage is
 ticked off whole, so a Space page must never sit in the Town chapter.
 
 ## The Space road (`VoyageGuide`)
@@ -54,6 +59,8 @@ it first has something to act on:
 | `crew_goals` | a crew has a leader, or town level 2 |
 | `family_favours` | a family asks for something |
 | `squads` | a Barracks stands |
+| `march` | a Barracks stands, after `squads` |
+| `meeting` | a raid is on its way and a Barracks stands |
 | `squad_upgrades` | a squad is ready for the next rank |
 | `wards` | the town is a Town |
 | `demands` | the town could demand tribute of a ruler it has met |
@@ -95,6 +102,9 @@ Sick planets and empire jobs (#508) and wild events (#520) brought their own pag
 now goes first in the Space tracker (`VoyageGuide.sickStep`, `Sicknesses.forTown`).
 
 ## Last full pass
+
+27 Dec 2026, the whole Guide read against the game: Start here and Questions, armies on the march, meetings, battles and their orders, raids that
+walk, wild creatures' minds, tribe tools, festivals, small finds and minerals, and powers from the past.
 
 26 Dec 2026, for the town: the Hall and building, mood and allies (#768), then crews, crew goals, families and their favours,
 the planner, wards, the Great City, the city sheet, rival civilizations, the war map, city prices, sieges, offices, land styles, the army, demands on rulers, free tribes and sleeping villages, with `CivTopics` to bring them in one at a time.

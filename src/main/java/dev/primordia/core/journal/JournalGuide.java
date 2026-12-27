@@ -23,11 +23,101 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
     public static final List<Page> PAGES = List.of(
+            new Page("start_here", "What this game is", List.of(
+                    "You hatch as a small creature of your own and change it as you play, from the sea to the stars. The world is still Minecraft's: mining, crafting, farming and building all work as they always did.",
+                    "There are five stages: Tide Pool, Creature, Tribe, Town and Space. Each has a goal, and reaching it opens the next. What you built and befriended stays with you.",
+                    "The goals: grow up and crawl ashore. Reach level 5 and face the apex. Win five rival tribes. Win the rival cities and raise the Unity Spire. Then fly to the heart of the galaxy and rekindle the Kiln.",
+                    "There are three ways through every stage: peaceful (green), middle (blue) and aggressive (red). None is wrong and you can mix them. How you play gives you powers later on.",
+                    "DNA is what you earn for doing things, in every stage. You spend it on new body parts, and later on founding a tribe and training its kin.",
+                    "Not sure what to do? The line at the top of your screen is your next goal. The journal's You page shows it too, with a link to the lesson for it.")),
+            new Page("first_day", "Your first day", List.of(
+                    "Break grass until you have 2 seeds and make 2 sticks from a log. Craft them into a Nest, place it and right-click it to hatch. To begin in the sea it needs a pool of water within 12 blocks.",
+                    "Beginning on land is the shorter start. The Tide Pool is optional: it lets your meals choose your mouth, and gives you swimming parts to bring ashore.",
+                    "Eat. The icon by your hunger bar shows if your mouth takes plants, meat or both. Put spare food in the Nest by right-clicking it: that feeds the creatures who live there.",
+                    "Meet the creatures nearby. Press [key:stance] close to one and answer what it asks for with [key:ability1], [key:ability2], [key:ability3] or [key:display4], and it becomes a friend that follows you.",
+                    "With some DNA, right-click your Nest again to change your body. A better mouth, legs or horns make everything after it easier.",
+                    "Monsters still come out at night. Stay by your Nest with your friends, or shut yourself in as you would in any Minecraft world.")),
+            new Page("keys", "Keys to know", List.of(
+                    "[key:journal] opens this journal. [key:stance] turns the social stance on and off, and calls a mate in the Tide Pool. Tap [key:evade] to step aside from a blow, or hold it to brace.",
+                    "[key:ability1], [key:ability2] and [key:ability3] use your body's moves, and [key:ability4] turns shooting on. In the social stance they are your displays. [key:heavy] is a heavier blow, and [key:style] your play-style ability.",
+                    "Hold [key:orders] for the order wheel: your pack, your kin, your guards or your army. Out of a fight you need a Bone Whistle in your hand. In a fight you don't, and a tap sends everyone at what you look at.",
+                    "[key:team] opens the team menu. To sneak and use something means to hold [key:sneak] and right-click it.",
+                    "Ships have keys of their own: Flying your ship and The galaxy map and warps say which.",
+                    "You can change every key under Options, Controls, Primordia. If one does nothing, look for it in red there: something else is on the same key. With the Controlify mod they all work on a controller.")),
+            new Page("screen", "What is on your screen", List.of(
+                    "Top middle: your goals. From the Tribe stage on, the first line is what the stage is for and the gold line under it is your next step.",
+                    "Top left: your pack, each with its health and the order it is on. A red one with a clock is down and needs help. Near your tribe its size and food show there too, and in a town its food, materials and money.",
+                    "Left of the hotbar: your level and your DNA. Right of it: your stance, then the moves you have now with their keys. A dark one is resting.",
+                    "By the hunger bar: what you can eat, plants, meat or both. In a fight a bar over your health is your stamina, which stepping aside and bracing use up.",
+                    "Look at a creature to see its name, how strong it is and how its kind feels about you. A boss has a second bar: fill it with hits and the boss falls over, open to you.",
+                    "On other planets, marks over the hunger bar fill up while the air, heat, cold or dark is hurting you. Get back to your ship before they are full.")),
+            new Page("stuck", "If you die or get stuck", List.of(
+                    "If you die you wake at your Nest with the same body, level and DNA. Your items lie where you fell, as always in Minecraft. With a friend close by you go down first, and they can feed you to get you up.",
+                    "Going hungry? Look at the icon by your hunger bar. A plant eater can graze by sneaking near a wild herd, a meat eater can hunt or fish. The wrong food makes you sick. You can change your mouth at the Nest.",
+                    "Too weak to win a fight? Look at the creature first to see its strength next to yours. Bring your pack, step aside when it winds up, and come back with better parts.",
+                    "Lost? Follow your Goal Scent, or use a compass on a sign to make a Way Sign that points home. In space, going home is free from anywhere.",
+                    "A town that stands still nearly always lacks something. Open the Hall: the Needs you list says what, and a click takes you there.",
+                    "Nothing you skipped is lost. You can go back to your Nest, your pack and wild creatures in every later stage.")),
+            new Page("friends", "Playing with friends", List.of(
+                    "To team up, sneak and right-click the other player with an empty hand, and they do the same back within a minute. If one of you has a team already, its leader has to do it. [key:team] shows your team.",
+                    "To join a friend's tribe, join their team. You then belong to their tribe and don't need a Totem. Finish the Creature stage and you move on to the Tribe stage with them. Craft a Totem only if you want to lead a tribe of your own.",
+                    "It is the same with a town: you live in your teammate's, or found one yourself and the two are allied. If several teammates have one, press [key:team] and choose Live here.",
+                    "For your first day of play in a team you are a guest: doors open for you, but chests and building wait. The leader can end that sooner with Trust on the team menu.",
+                    "The chief sets the tribe's jobs, and a trusted teammate can too. Everyone can bring food and materials, fight, trade and make friends with rivals, and it counts for all of you.",
+                    "Teammates can use your Nest, get you up when you are down and answer a creature with you. Players of other teams can't open your chests or build on your land.")),
+            new Page("trying", "Trying things out", List.of(
+                    "To learn a system without playing up to it, make a new world with cheats on and press [key:testmenu]. Nothing you do there touches your other worlds. On a server only operators can.",
+                    "The Try it page lists the newest systems. Pick one and press Set it up: you are taken to it, with the steps to try on your screen and what should happen at each.",
+                    "The Set up page takes you straight to any stage. Give has DNA, parts and goods, Fight has bosses and raids, and Time brings on dawn or night.",
+                    "To try a battle, type /primordia battlefield fight. You lead one army against another on a real battlefield. Add a number for how many troops: /primordia battlefield fight 40. Go back with /primordia battlefield leave.",
+                    "Reset cleans up after a test. If something goes wrong, Bug report on the Show page writes down what happened.")),
+            new Page("ask_creature", "Your creature", List.of(
+                    "Why does food make me sick? Your mouth can't take it. The icon by your hunger bar shows plants, meat or both. Change your mouth at the Nest to change your diet.",
+                    "Why won't my new friend follow me? Your pack is full, so it waits at your Nest. Sneak and right-click the Nest to call it out when there is room. A higher level gives you more room.",
+                    "Why did that creature walk away? You answered it wrong three times, or you left it. It comes round again after a day.",
+                    "Why is a part locked? You haven't found it yet. Fossils and Genetic Samples open parts, and the Parts page says where to look for each.",
+                    "How do I get DNA faster? Do things for the first time: meet, befriend and beat new species, and walk into new biomes. The same hunt again pays little.",
+                    "How does this stage end? Reach level 5, then befriend or beat the apex in its lair. See The apex.")),
+            new Page("ask_tribe", "Your tribe", List.of(
+                    "How do I join someone's tribe? Join their team: sneak and right-click their leader with an empty hand, and they do it back. See Playing with friends.",
+                    "Why can't I place my Totem? It needs a Nest of yours close by, level 5 and the apex dealt with, and 300 DNA. It can't be near a village, another tribe's land or a stranger's Nest. The message says which it is.",
+                    "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers, Hunters or Fishers more hands on the Jobs tab.",
+                    "How do I get more kin? Use an egg on the Totem. If the tribe is full, build a Den first. Your own companions join when you bring them to the Totem.",
+                    "How do I win a rival tribe? Play music for it, trade with it, or beat its chief. See Rival tribes. You can win each one a different way.",
+                    "When can I build a town? With all five rivals won and 14 members. The two needn't come in any order.")),
+            new Page("ask_town", "Your town", List.of(
+                    "Why does a gatehouse or its roof look cut in half? It isn't finished. Citizens raise the wall a few columns at a time, gates first, and only while you are near. Stay close for a few minutes and it fills in.",
+                    "Why is nobody building? Look at Needs you on the Hall's Town tab. The town may be short of materials, money or builders, or something of yours may stand in the way: they never break what you built.",
+                    "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much a day, so a second good day beats one big load.",
+                    "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money and Cheer.",
+                    "Why does nobody move in? You need a House with room, food in the store and citizens who aren't Weary or Angry. After a lost raid it takes 2 days.",
+                    "What is the point of it all? Win every rival city on your Atlas, then raise the Unity Spire. See Winning a city.")),
+            new Page("ask_rivals", "Raids and rivals", List.of(
+                    "Can a rival capture my town? No. If a raid holds your square, it takes a fifth of your goods and food and some of your money, and goes home. Your buildings, chests and land stay yours.",
+                    "Can I lose a city I won? Yes. Raids and unhappy people lower its loyalty, and with too little left it breaks away. Another player's town can take one in a war. Guards and a road to it help.",
+                    "Why do they raid me? They dislike you, or a neighbour has set itself against you. A Peaceful town is left alone by all but those who dislike it.",
+                    "How do I stop a raid? Beat it at the square, meet its army on the road before dusk, or make peace: gifts, trade and a treaty with the city's chief all help.",
+                    "Are there armies out in the world? Yes. A city that means to raid you sends its army on foot the same day. You can see its banner bearer on the way. See Meeting an army.",
+                    "What happens while I'm away? Nothing, while nobody from your town is on. Raids wait until one of you is back.")),
+            new Page("ask_army", "Armies and battles", List.of(
+                    "How do I lead an army? Build a Barracks and wait for a squad to fill. Then use your Hall, open the Army page and press March. See Leading an army.",
+                    "How do I start a battle? March, then walk up to a hostile army or let it come to you, and choose Fight. To just try one, use the test menu: see Trying things out.",
+                    "Will I die in a battle? No, and you keep your items. If you fall you wake behind your line and can still give orders. Your troops can be lost for good, though.",
+                    "Can I give my troops weapons? No. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
+                    "What if I don't know how to command? Do nothing: your captains lead their groups themselves. Or press [key:orders] once to call everyone to you.",
+                    "Are my companions troops? No. Companions follow you and are never in a squad, but one can lead it. Troops are citizens of your town.")),
+            new Page("ask_space", "Ships and planets", List.of(
+                    "How do I get a ship? Finish the Unity Spire, or win by alliance, and a star falls beside it. Craft a Launch Pad from its Star Core and use it. See Launch Pad and your ship.",
+                    "How do I leave my world? Climb to y 320, above the clouds. You come out in space, and the strip at the top points to each planet.",
+                    "Why does the planet hurt me? It has no air, or is too hot, cold or dark for your body. The galaxy map shows what would help. Stay by your ship until you have it.",
+                    "My ship is broken. Is it gone? No. It is only crippled, with everything still aboard. Take it to your pad, or press [key:power] at the helm for a free tow.",
+                    "Where did my ship go? Use your Launch Pad and it comes back, from anywhere.",
+                    "How do I reach the Kiln? Chart 25 stars or make an ally, buy the Rift drive licence, and fit it. See The Kiln.")),
             new Page("tidepool_grow", "Eat and grow", List.of(
                     "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
@@ -35,7 +125,8 @@ public final class JournalGuide {
                     "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
             new Page("tidepool_ashore", "Crawl ashore", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
-                    "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.")),
+                    "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.",
+                    "To see the sea again later, open your Nest and choose New Generation. You hatch as a Spawnling of your own species, keep your DNA and level, and crawl back ashore into your body. Your pack waits in the Nest.")),
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
@@ -67,6 +158,13 @@ public final class JournalGuide {
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
                     "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. The Species page shows where you stand.")),
+            new Page("wild_minds", "How wild creatures act", List.of(
+                    "How you come up to a creature matters. Sneaking brings you closer before it shies away, food it likes in your hand closer still, and sprinting scares it from far off.",
+                    "One that may attack faces you and growls for three seconds first. Step back and it lets you go. Come closer or run at it and it strikes. Kinds that are Hostile to you, giants and the apex give no warning.",
+                    "About half of all wild creatures are curious. Stand still and one may walk over and sniff you, and its kind likes you a little more for it.",
+                    "Each creature remembers you. Feed it by hand, or throw down food near a shy one, and it trusts you. Hit it or its herd and it fears you. Sneak and right-click one that trusts you with an empty hand to stroke it.",
+                    "Hunters stalk other herds, the young and the hurt first. Hurt a young one and its whole herd turns on you. When a herd's alpha dies, the strongest one left takes its place a day later.",
+                    "Try this: put away your weapon, sneak up to a herd with food in your hand and throw a piece down.")),
             new Page("pack", "Your pack", List.of(
                     "Befriended creatures follow you. Your evolution level sets how many can: 2 at first, up to 5.",
                     "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
@@ -88,9 +186,9 @@ public final class JournalGuide {
                     "When you crouch-feed a pair, give both their species' favourite food and twins come more often. Give both a golden carrot and the young are more likely to be born different.",
                     "A tribe can keep a creature in its Pen. Lead it in on a lead: it leaves your pack, eats from the Feeding Trough and sheds something each dawn. Call it out with the Bone Whistle.")),
             new Page("team", "Your team", List.of(
-                    "Sneak and right-click another player with an empty hand to invite them. They do the same to you to accept.",
-                    "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team builds one tribe and one town together.",
-                    "Press K for the team menu: see where everyone is, and turn teammate markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
+                    "Sneak and right-click another player with an empty hand to invite them. They do the same to you to accept. If they or you have a team already, its leader has to do it.",
+                    "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team can share one tribe and one town, or members can lead their own.",
+                    "[key:team] is the team menu: see where everyone is, and turn their markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
@@ -111,7 +209,7 @@ public final class JournalGuide {
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
-                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. Teammates who finish the Creature stage join a teammate's tribe, or found their own, on your home planet.")),
+                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
@@ -131,6 +229,13 @@ public final class JournalGuide {
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
                     "A Smoke Rack keeps up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Fishers.")),
+            new Page("tribe_tools", "Tools and the fire", List.of(
+                    "A Club Rack, Axe Rack and Spear Rack arm your hunters and guards. Clubs break a rival's Totem twice as fast, axes hit hardest and spears are thrown. Use a rack with an empty hand to say who may take from it.",
+                    "A Drum, Flute or Horn Stand counts as bringing that instrument to a rival, and kin who play along answer calls you miss.",
+                    "The chief crafts a Chief's Staff from sticks, a bone block, a feather and a gold nugget, and uses it on the Totem once. From then on kin near you or the Totem work faster and take less from blows.",
+                    "Put down an Alarm Drum on your land. When a raid comes a guard strikes it, or you do, and every grown member takes a weapon and defends the camp.",
+                    "Keep logs in the Totem's stores. The firepit burns 2 each dusk, and breakfast cooked on a stoked fire heals more. Fire also keeps night prowlers away.",
+                    "Show, on the Totem's Tribe tab, is how grand your tribe looks: racks, stands, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",
                     "With a roof over your Totem, raiders and thieves come in by your own way in, and your first guard holds it. Iron doors keep them out. If they can't get in at all, they wait outside and leave.",
@@ -326,6 +431,13 @@ public final class JournalGuide {
                     "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
                     "Force: plant a War Banner by day within 64 blocks of the city's gate, build engines there and sound the assault. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
+            new Page("festivals", "Festivals and visitors", List.of(
+                    "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and Cheer make the pull stronger, and a grander rival close by makes it weaker.",
+                    "Visitors from cities you have met walk in while you are near the Hall. One that passes a Granary or Market and sees a Temple goes home impressed. Greet it with a display its kind likes and it counts double.",
+                    "For a festival you need a Temple, 120 food and 500 [money]. Invite up to two cities with the Hall's Towns button. Then at dusk use the lectern in the Temple and choose a Feast or a Song.",
+                    "A Feast wants many kinds of food in a chest by the lectern: 4 for one star, 7 for three. In a Song the crowd asks for Call, Dance, Flare or Glow, and you answer with the same.",
+                    "A banner, a jukebox or note block, and fireworks each help. You can hold a festival every 2 days.",
+                    "When a city's Influence is at 75 and it has been your guest twice, hold one with it as the only guest. Win two stars and it joins you that night.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
                     "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you. A hunter also breaks off from a Spawnling that wears what it fears, such as a spark gland or spikes.",
                     "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
@@ -419,20 +531,50 @@ public final class JournalGuide {
             new Page("defence", "Guards and raids", List.of(
                     "A Barracks gives your town 4 Guard Posts. Place them on town land. A post says where a guard stands, and its own body how it fights. Put posts up high for guards that can shoot.",
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet or chestplate on a guard to equip it.",
-                    "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+                    "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.",
+                    "On the day of a raid the city's army walks to your town, to be there by dusk. Meet and beat it on the way and there is no raid: see Meeting an army.",
+                    "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they win and carry off a fifth of your goods and food, and some money. Last until dawn or beat them all and you win. No raid can take your town.")),
             new Page("squads", "Your army", List.of(
                     "A finished Barracks raises a squad: up to eight citizens who train and fight together. At dawn one joins each squad with room, from your families. At most a quarter of the town serves.",
                     "The Hall's Army page lists your squads and what each costs a day. Wages come from the town's fund. A squad that goes unpaid for 3 days stands down.",
                     "On the Army page, Call up lets you pick whose families serve and in which squad. A creature you befriended can lead a squad: a good leader drills it faster, and is never lost.",
-                    "Squads stand at your Guard Posts first, and those left over patrol. They carry no weapons, as their parts are their weapons. While a raid lasts, some grown citizens arm and stand before the Hall too: your militia.",
+                    "Squads stand at your Guard Posts first, and those left over patrol. They carry no weapons: their bodies are their weapons. While a raid lasts, some grown citizens arm and stand before the Hall too: your militia.",
                     "Hold [key:orders] with your Bone Whistle: your first four squads each have a place on the wheel, with orders of their own like Close up and Spread out.",
-                    "Try this: build a Barracks, wait for dawn, then open the Army page and give the new squad a leader.")),
+                    "Try this: build a Barracks, wait for dawn, then give the squad a leader on the Army page. To take squads out into the world, see Leading an army.")),
             new Page("squad_upgrades", "Better troops", List.of(
                     "A squad earns experience from every blow it lands, won or lost, and from drill at the Barracks. Drill teaches Levies the most, and nothing above the third rank. A stronger foe teaches more.",
                     "There are six ranks: Levy, Guard, Veteran, Elite, Champion and Paragon. With enough experience, open Upgrade on the Army page, pay for better parts, and the whole squad goes up.",
-                    "Where the line forks you pick one way, and that is for good. The bodies in a squad decide which lines it can start on. A town in the desert raises troops of its own.",
+                    "Where the line forks you pick one way, and that is for good. The bodies in a squad decide which lines it can start on. Every land has troops of its own.",
                     "Elite and above need a level 3 Barracks, and some steps need a body part you have found. Upgrade lists what is still missing. Wages rise with each rank.",
-                    "Those who fall are hurt for 2 days, or 1 with a Healer. If the fight is lost, a quarter of the fallen are gone for good. Try this: open Upgrade early and see what each fork leads to.")),
+                    "Those who fall are hurt for 2 days, or 1 with a Healer. If a raid is lost, a quarter of the fallen are gone for good. Try this: open Upgrade early and see what each fork leads to.")),
+            new Page("march", "Leading an army", List.of(
+                    "On the Hall's Army page press March and pick up to 3 squads. You must be within 96 blocks of the Hall. The troops leave the town, and one banner bearer walks behind you for all of them. The number on its flag is how many march.",
+                    "The army is as fast as its slowest troop, and hurries to catch up when you run ahead. It counts as with you within 64 blocks. It won't follow you through a portal or to space: it waits.",
+                    "Hold [key:orders] off your town's land to order it: Follow me, Hold to camp where it stands, or Back to posts to go home. If you leave the game it waits 5 minutes, then goes home by itself.",
+                    "Troops on the march don't guard the town, drill or change squads. They still draw their wages and heal. So leave somebody at home when a raid is due.",
+                    "An army is for meeting other armies in the open. To take a city you still lay siege: see Laying siege.",
+                    "Try this: march with one squad, walk a little way out, hold [key:orders] and choose Back to posts.")),
+            new Page("meeting", "Meeting an army", List.of(
+                    "Rival armies walk the world. A city that means to raid you sends one on the day of the raid. While your own army is with you, you are told of a hostile one within 96 blocks. Look for its banner bearer.",
+                    "Come within 40 blocks and its bearer speaks. Choose Fight, Tell them to go home, or Turn away. If you say nothing for 30 seconds, an army as strong as yours attacks.",
+                    "They go home if you are three times as strong, but troops of a Martial city never do. You can turn away if you are faster or they don't want the fight. Then you have 5 minutes' peace.",
+                    "Beat an army on its way to raid you and there is no raid. Its city also has fewer guards until its troops are well again.",
+                    "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
+                    "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
+            new Page("battles", "Battles", List.of(
+                    "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
+                    "Banners mark the edges. Stay outside them for 30 seconds and you have left the battle, which loses it. It ends when one side has nobody standing, and 10 seconds later you are back where you met.",
+                    "You can't die there or lose items, and you can't change the land. If you fall you wake behind your line: you may still give orders, but not strike.",
+                    "Troops watch each other. A group struck from the side or behind, or one that loses its captain, may lose heart and run. Blows from behind also hurt far more. So hold them in front and go round.",
+                    "Troops with shields shrug off shots from ahead. Rams and maulers break shields. Horned troops stop a charge. Runners catch those who shoot.",
+                    "Many who fall are only knocked out and come home hurt. Others die. A Healer in town saves more, and your own blunt blows, from a tail club or ram horns, knock foes out.")),
+            new Page("battle_orders", "Orders in a battle", List.of(
+                    "You needn't order anyone: captains lead their groups until you do. Tap [key:orders] and everyone comes to you.",
+                    "Hold [key:orders] and press 1 to 7 to pick a kind of troop, or 0 for everyone. Left click sends them where you look, and dragging draws their line. Right click sends them at a group of foes. Scroll changes their shape.",
+                    "Still holding it: Q follow me, E charge, R hold, F fall back, C shoot or hold fire, and G hands them back to their captain. Hold F for a second and your army leaves the field, which loses the battle.",
+                    "Press Tab or the middle mouse button while you hold it for a wheel with every order: go round the left or right, wait in reserve, and Plans, which tell all your captains how to fight.",
+                    "[key:map] opens the battle map, where you can see every group you know of. A small map shows while you hold [key:orders].",
+                    "Try this: hold your shields in front with R, send one group round the side, and press E for all when the foe turns to face it.")),
             new Page("siege", "Laying siege", List.of(
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square. If it fails, half is kept.",
                     "Its defenders fight as wild creatures do. Watch for the wind-up before each blow and step aside. Only two at a time strike at one of you while the others circle, so don't let them get behind you.",
@@ -448,7 +590,7 @@ public final class JournalGuide {
                     "Your Town Hall, buildings, chests, land and home cities are always safe. A home city is a Charter city, one within 256 blocks of your Hall, or one of the first two you won.")),
             new Page("allies", "Newcomers and allied towns", List.of(
                     "Only a team's leader can bring in a new player. For their first day of play they are a guest on your town's land: doors work for them, but not chests, blocks or stores. The leader can end the wait with Trust on the team menu.",
-                    "If you lead no town, you can choose which teammate's town is your home. Press K and pick Live here on their row. Its stages and goals move you on too, and leaving the team later doesn't take that home away.",
+                    "If you lead no town, you can choose which teammate's town is your home. Press [key:team] and pick Live here on their row. Its stages and goals move you on too, and leaving the team later doesn't take that home away.",
                     "Players of an allied town show on your map in their own colour. They may use your doors but not your chests, unless your leader types /town allychests on.",
                     "If an ally's town is raided or besieged, you are told. Until the next day you can use a Signal Post of yours to pick that town, then sneak-use it and stand still to go. A button in chat brings you back the same day.")),
             new Page("offices", "Town offices", List.of(
@@ -517,6 +659,12 @@ public final class JournalGuide {
                     "Undertow of Selke fights in a tide pool. Stand behind a sandbar and its surge leaves it stranded and open. Pack creatures that can't swim wait on dry ground. Highwing of Loft dives: get under an arch and it crashes on top instead.",
                     "Fallow has no apex: found a colony there and raise it to Living, and its Waymark wakes and gives its mark. Most planets hold one to three finds, counted from orbit as signals. Each player takes their own share of a find's chest; some act.",
                     "Relics lie at generated planets' sites, at Waymarks, and buried where the lens points; your town finds each once. Five make a set that pays. Keep them, show them in a Relic Case, gift them to empires or sell them.")),
+            new Page("small_finds", "Small finds and minerals", List.of(
+                    "Planets are dotted with small things to use or strike. Each player gets their own share of every one, once. The first of each kind pays DNA, and all six kinds of a planet pay more.",
+                    "A Glow pod gives you back some of your time in bad air, heat or cold, and grows back. A Storm bloom does it best, but opens only in a storm. A Puffcap throws you high up and sets you down softly.",
+                    "A Geode holds crystals, a Star stone raw metal, and a Lost pack a traveller's things. A Marker stone puts the nearest find on your compass, and a Chime crystal shows what is near.",
+                    "Each kind of world has a mineral of its own, such as Moonpearl on a moon or Cinderite on a volcano world. Look for seams in cave walls, cliffs and the sea floor, and use a stone pickaxe or better.",
+                    "Six pieces make captain's gear. They also make blocks, bricks and a lamp to build with. An outpost sends one piece home each dawn.")),
             new Page("tribes", "Tribes on the planets", List.of(
                     "Some planets have a people living in camps. Look for the tall smoke of a signal fire, or use the Survey Lens on nothing to point to the nearest camp. Nobody may break or build inside a camp's ring.",
                     "Each camp has a mood toward your team, from Hated to Friendly, made of what it remembers you did. Hand the chief food or drop it by the fire, play an instrument at their fire at night, and do what the chief asks.",
@@ -664,6 +812,12 @@ public final class JournalGuide {
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
                     "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
                     "A strong empire allied with your town may offer to teach its ways through a job. Whoever hands that job in takes its philosophy and ship power; the rest of the town stays as it was. Nobody can teach you to be a Knight or a Wanderer.")),
+            new Page("past_powers", "Powers from your past", List.of(
+                    "Each stage before Space leaves you one small power that is always on, by the way you played it: peaceful, middle or aggressive. The journal's Deeds tab shows your four.",
+                    "Tide Pool. Peaceful: friendly tools cost less energy, and a still ship mends itself. Middle: energy is cheaper and fills faster. Aggressive: every tool costs two thirds of its energy.",
+                    "Creature. Peaceful: an empire's first words with you count double. Middle: warps take half the time. Aggressive: your ship has half as much hull again.",
+                    "Tribe. Peaceful: your colonies are happier. Middle: founding one is a little cheaper. Aggressive: licences for Hardpoints cost a fifth less.",
+                    "Town. Peaceful: your planets fall sick a third as often. Middle: your colonies make half as much spice again. Aggressive: your colonies are raided a third as often.")),
             new Page("adventures", "Adventures", List.of(
                     "An adventure is a small mission on foot. An empire may ask your town for one under Missions, on a planet it names. Taking the relic of a ruin sometimes starts one close by.",
                     "It begins when you land there. Follow the way on the screen to a site of its own, put up for your party. The bar at the top says what to do and how it goes.",
@@ -741,8 +895,8 @@ public final class JournalGuide {
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
     /**
-     * The Guide's chapters (journal redesign), one per stage and one for the book itself: the chapter id (a stage id,
-     * or "journal"), and its pages in order. Your stage's chapter is open; finished ones fold with a tick, and the
+     * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
+     * knows nothing yet or has a question: the chapter id (a stage id, "start", "questions" or "journal"), and its pages in order. Your stage's chapter is open; finished ones fold with a tick, and the
      * next one is folded and marked "later".
      */
     public record Chapter(String id, List<String> pages) {
@@ -752,26 +906,36 @@ public final class JournalGuide {
     }
 
     public static final List<Chapter> CHAPTERS = List.of(
+            new Chapter("start", List.of("start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
+            new Chapter("questions", List.of("ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "creature_care", "team", "growing",
+            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "squad_upgrades", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
-            new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
+            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
+                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),
             new Chapter("journal", List.of("journal", "catalogue")));
 
+    /** Chapters to look things up in. Their pages teach no one lesson, so they are never ticked off or counted. */
+    public static final Set<String> LOOK_UP = Set.of("start", "questions");
+
     /**
-     * Field notes (onboarding step 5): pages written the first time the player meets their system. Until then they
-     * show in their chapter as a greyed "?" line, so the player knows more exists. Every other page is open from
-     * the start.
+     * Field notes (onboarding step 5): pages the player is told of the first time they meet their system. Until then
+     * they are marked "later" in their chapter, but like every page they can be read from the start (Dec 2026: "if the
+     * player doesn't know anything, it should be in there").
      */
     public static final Set<String> FIELD_NOTES = Set.of("tidepool_dangers", "fighting", "stealth", "giants", "wild_events", "style", "downed", "orders");
 
-    /** Whether a page can be read yet: an ordinary page always, a field note once it is met (in {@code done}). */
-    public static boolean open(String pageId, Set<String> done) {
-        return !FIELD_NOTES.contains(pageId) || done.contains(pageId);
+    /** Whether a page is a field note the player hasn't met yet ({@code done} holds the met ones). */
+    public static boolean unmet(String pageId, Set<String> done) {
+        return FIELD_NOTES.contains(pageId) && !done.contains(pageId);
+    }
+
+    /** How many pages teach a lesson that can be ticked off. */
+    public static int lessons() {
+        return (int) PAGES.stream().filter(p -> !LOOK_UP.contains(chapterOf(p.id()))).count();
     }
 
     /** The chapter a page is in ("creature" for "nest"), or "journal" for a page in none. */

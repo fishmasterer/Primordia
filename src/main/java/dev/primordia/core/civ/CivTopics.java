@@ -33,6 +33,10 @@ public enum CivTopics {
     FAMILY_FAVOURS("family_favours", Facts::favourAsked),
     /** A Barracks stands: its squad. */
     SQUADS("squads", Facts::barracks),
+    /** The next step after the first squad: taking it out into the world. */
+    MARCH("march", Facts::barracks),
+    /** A raid is on its way and there is an army to meet it with. */
+    MEETING("meeting", f -> f.barracks() && f.warDue()),
     /** A squad has learnt enough for the next rank. */
     SQUAD_UPGRADES("squad_upgrades", Facts::squadReady),
     /** Town size: the wards round the first plots open. */

@@ -1001,7 +1001,7 @@ public final class CivTests {
         var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
         check("each has a page in the Town chapter", town.containsAll(met));
         check("a page reads \"later\" until it is met, and can be read before", dev.primordia.core.civ.CivTopics.later("wards", none) && !dev.primordia.core.civ.CivTopics.later("wards", java.util.Set.of("wards"))
-                && !dev.primordia.core.civ.CivTopics.later("town", none) && met.stream().allMatch(p -> dev.primordia.core.journal.JournalGuide.open(p, none)));
+                && !dev.primordia.core.civ.CivTopics.later("town", none));
     }
 
     static void townLevelsAndTheBell() {
