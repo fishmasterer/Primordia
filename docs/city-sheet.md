@@ -34,6 +34,7 @@ At dawn (`Garrisons.dawn`, `neoforge/civ/war/CityTroops`):
 
 - **It hires.** Each of its voices gives it one recruit (`A_VOICE`), the least trained first, while there is room. So a city gets 4 a dawn
   and a village 2. They are the same people a player could have hired there that day (`docs/squads.md`), so a city that has bled has fewer to offer.
+  Nobody joins on the day it lost a raid or a siege, nor the next (`SHAKEN`). In a city a town holds, each voice's first place is left for the holder.
 - **It trains.** Those at home drill 100 experience a day until they have the rank the city trains to (`Garrisons.rank`): Levies in a village,
   Guards from level 2, the first eight Veterans from level 4. A Martial city is one rank better, but only one of level 5 has Elites. A Levy is a Guard in
   3 dawns, and a Guard a Veteran in about 6.
@@ -53,5 +54,5 @@ progress under `voices`. Nothing sets a lean yet, so every voice thinks as its c
 ## Saving
 
 `primordia_rival_cities` v3: each city has `Garrison` and `Voices` (v5: a squad's `Xp` in place of fights won and days drilled; v7: the squads lead,
-and `GuardsDown`, `GuardsDownUntil` and `Wounds` are gone). A city from before is given both as it is read, from its id
+and `GuardsDown`, `GuardsDownUntil` and `Wounds` are gone, so a place that was waiting for a dead guard's successor reads as someone hurt who comes back). A city from before is given both as it is read, from its id
 and size, the same every time.

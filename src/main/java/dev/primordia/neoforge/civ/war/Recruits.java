@@ -174,18 +174,20 @@ public final class Recruits {
 
     /**
      * A city's own garrison takes up to {@code want} of those who wait there, up to {@code each} from each of its voices: the least
-     * trained, so that the better ones stay for whoever stands well enough with the city to hire them.
+     * trained, so that the better ones stay for whoever stands well enough with the city to hire them. In a city that a town holds, the first
+     * place of each voice is left for its holder.
      */
     static List<Troop> give(MinecraftServer server, RivalCity c, int want, int each) {
         Genome people = people(server, c.species()).orElse(null);
         if (people == null || want <= 0) return List.of();
         List<Speaker> speakers = speakers(c);
         Offers now = offers(server, c.id(), people, land(server, c), speakers, top(server, c.id()));
+        int from = RivalCities.holder(server, c.id()).isPresent() ? 1 : 0;
         List<Troop> out = new ArrayList<>();
         for (int i = 0; i < each; i++) for (Speaker s : speakers) {
             List<Offers.Slot> slots = now.of(s.id());
             int least = -1;
-            for (int k = 0; k < slots.size(); k++) if (slots.get(k).who().isPresent() && (least < 0 || slots.get(k).who().get().tier() < slots.get(least).who().get().tier())) least = k;
+            for (int k = from; k < slots.size(); k++) if (slots.get(k).who().isPresent() && (least < 0 || slots.get(k).who().get().tier() < slots.get(least).who().get().tier())) least = k;
             if (least < 0 || out.size() >= want) continue;
             out.add(slots.get(least).who().get());
             now = now.without(s.id(), least);

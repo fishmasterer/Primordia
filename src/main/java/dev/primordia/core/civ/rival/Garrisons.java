@@ -26,6 +26,14 @@ public final class Garrisons {
     /** Recruits each of a city's voices gives its garrison at a dawn, while it has room. */
     public static final int A_VOICE = 1;
 
+    /** Nobody joins on the day it lost a raid or a siege, nor for so many days after. */
+    public static final int SHAKEN = 1;
+
+    /** On how many of the last {@code days} dawns up to its {@link RivalCity#lastDay} its voices gave it recruits: none while it is still shaken. */
+    public static int hiring(RivalCity c, int days) {
+        return c.lastDefeatDay() < 0 ? days : (int) Math.max(0, Math.min(days, c.lastDay() - c.lastDefeatDay() - SHAKEN));
+    }
+
     /** The rank a city of this level trains its {@code nth} eight to: Levies in a village, Guards from level 2, the first eight Veterans from level 4; a Martial city is one better, but only one of level 5 has Elites. */
     public static Squad.Rank rank(int level, RivalTrait trait, int nth) {
         int r = level < 2 ? 0 : level < 4 || nth > 0 ? 1 : 2;
@@ -48,7 +56,7 @@ public final class Garrisons {
                 out.add(new Squad(s.id(), up ? least : s.rank(), up ? Optional.empty() : s.troop(), n, s.hurt(), s.species(), s.home(), up ? 0 : s.xp(), s.unpaid()));
             } else {
                 // What troop it is comes from its people's body, which isn't known here: it is left to be worked out.
-                out.add(Squad.trained(newId(city, out, have), least, Optional.empty(), n, species, new Claimant(Claimant.CITY, city)));
+                out.add(Squad.trained(newId(city, out, have, List.of()), least, Optional.empty(), n, species, new Claimant(Claimant.CITY, city)));
             }
             left -= n;
         }
@@ -77,7 +85,7 @@ public final class Garrisons {
         int room = room(c);
         for (Troop t : recruits) {
             if (room-- <= 0) break;
-            join(c, now, Squad.trained(UUID.randomUUID(), Squad.Rank.at(t.tier()), Optional.of(t), 1, c.species(), new Claimant(Claimant.CITY, c.id())));
+            join(c, now, Squad.trained(newId(c, now), Squad.Rank.at(t.tier()), Optional.of(t), 1, c.species(), new Claimant(Claimant.CITY, c.id())));
         }
         now.sort(java.util.Comparator.comparing(Squad::rank).reversed()); // the best eight are the first; those alike stay in order
         int before = 0;
@@ -113,7 +121,7 @@ public final class Garrisons {
             put(to, new Roster(List.of(a)).with(s).stacks().get(0));
             return;
         }
-        to.add(to.stream().noneMatch(a -> a.id().equals(s.id())) ? s : new Squad(UUID.randomUUID(), s.rank(), s.troop(), s.size(), s.hurt(), s.species(), s.home(), s.xp(), s.unpaid()));
+        to.add(to.stream().noneMatch(a -> a.id().equals(s.id())) ? s : new Squad(newId(c, to), s.rank(), s.troop(), s.size(), s.hurt(), s.species(), s.home(), s.xp(), s.unpaid()));
     }
 
     /** Puts a squad where the one of its id is; one with nobody in it goes. */
@@ -122,11 +130,16 @@ public final class Garrisons {
         else in.replaceAll(x -> x.id().equals(s.id()) ? s : x);
     }
 
+    /** An id for one more of its squads, which none of these has nor any it sent out. */
+    private static UUID newId(RivalCity c, List<Squad> now) {
+        return newId(c.id(), now, c.roster().garrison(), c.roster().army().map(CityArmy::squads).orElse(List.of()));
+    }
+
     /** The first of the city's ids that none of these squads has. */
-    private static UUID newId(UUID city, List<Squad> out, List<Squad> have) {
+    private static UUID newId(UUID city, List<Squad> out, List<Squad> have, List<UUID> away) {
         for (int n = 0; ; n++) {
             UUID id = UUID.nameUUIDFromBytes((city + "#" + n).getBytes(StandardCharsets.UTF_8));
-            if (out.stream().noneMatch(s -> s.id().equals(id)) && have.stream().noneMatch(s -> s.id().equals(id))) return id;
+            if (out.stream().noneMatch(s -> s.id().equals(id)) && have.stream().noneMatch(s -> s.id().equals(id)) && !away.contains(id)) return id;
         }
     }
 }

@@ -1788,6 +1788,11 @@ public final class CivTests {
         RivalCity robbed = village.withRoster(village.roster().fell(own(village), false, 5, 9).captured(own(village), 1, 5).fell(own(village), true, 5, 9));
         check("the dead and the captured are gone for good", robbed.guards(5) == village.guards(5) - 2 && robbed.guards(500) == village.guards(5) - 2 && dev.primordia.core.civ.rival.Garrisons.room(robbed) == 2);
         RivalCity again = robbed.withGarrison(dev.primordia.core.civ.rival.Garrisons.dawn(robbed, 1, List.of(levy), next));
+        RivalCity shaken = village.withLastDay(40).beaten(40);
+        java.util.function.ToIntFunction<RivalCity> hiring = c -> dev.primordia.core.civ.rival.Garrisons.hiring(c, 5);
+        check("nobody joins on the day a city was beaten, nor the next", hiring.applyAsInt(village) == 5 && hiring.applyAsInt(shaken) == 0 && hiring.applyAsInt(shaken.withLastDay(41)) == 0
+                && hiring.applyAsInt(shaken.withLastDay(42)) == 1 && hiring.applyAsInt(shaken.withLastDay(60)) == 5);
+        check("the same recruits make the same squads", dev.primordia.core.civ.rival.Garrisons.dawn(robbed, 1, List.of(levy), next).equals(dev.primordia.core.civ.rival.Garrisons.dawn(robbed, 1, List.of(levy), next)));
         check("one recruit fills one place", again.roster().size() == village.roster().size() - 1 && dev.primordia.core.civ.rival.Garrisons.dawn(robbed, 1, List.of(), next).equals(robbed.roster().garrison()));
         RivalCity bare = town.withGarrison(List.of()), fresh = bare.withGarrison(dev.primordia.core.civ.rival.Garrisons.dawn(bare, 1, java.util.Collections.nCopies(4, levy), next));
         int days = 1;

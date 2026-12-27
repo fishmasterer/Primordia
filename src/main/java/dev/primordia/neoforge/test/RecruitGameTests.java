@@ -184,6 +184,13 @@ public class RecruitGameTests {
         RivalCity later = CityTroops.dawn(server, one, 3);
         helper.assertTrue(later.roster().size() == full && later.guards(today) == full, "It is whole again and takes no more: " + later.roster().size());
         helper.assertTrue(CityTroops.dawn(server, one, 0).equals(one), "Nothing happens before a dawn");
+        RivalCity shaken = robbed.beaten(robbed.lastDay());
+        helper.assertTrue(CityTroops.dawn(server, shaken, 1).roster().size() == full - 6, "Nobody joins a city that has just been beaten");
+        // Held by a town: whoever waits first at each voice is left for it.
+        RivalCityData.get(server).put(RivalCityData.get(server).standing(c.id(), at.town.id(), 0).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true))));
+        var first = Recruits.forTestsOffers(at.p, c.id(), false).by().values().stream().map(l -> l.getFirst().troop()).toList();
+        CityTroops.dawn(server, robbed.withGarrison(List.of()), 12);
+        helper.assertTrue(Recruits.forTestsOffers(at.p, c.id(), false).by().values().stream().map(l -> l.getFirst().troop()).toList().equals(first) && waiting(at, c) == first.stream().filter(t -> !t.isEmpty()).count(), "The first of each stays for its holder: " + first);
         done(helper, at, c.id());
     }
 

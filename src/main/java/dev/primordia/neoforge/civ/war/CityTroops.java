@@ -17,7 +17,7 @@ import java.util.UUID;
 public final class CityTroops {
     private CityTroops() {}
 
-    /** A city so many dawns later: its voices fill its garrison's empty places, and whoever is at home drills. */
+    /** A city so many dawns later: its voices fill its garrison's empty places unless it was just beaten, and whoever is at home drills. */
     public static RivalCity dawn(MinecraftServer server, RivalCity c, long since) {
         int days = (int) Math.min(since, RivalCityRules.MAX_CATCH_UP_DAYS);
         Genome body = RivalArmies.body(server, c).orElse(null);
@@ -26,7 +26,7 @@ public final class CityTroops {
         RivalCity known = c.withGarrison(c.roster().garrison().stream().map(s -> RivalArmies.trooped(server, c, s)).toList());
         int room = dev.primordia.core.civ.rival.Garrisons.room(known);
         return known.withGarrison(dev.primordia.core.civ.rival.Garrisons.dawn(known, days,
-                Recruits.give(server, known, room, days * dev.primordia.core.civ.rival.Garrisons.A_VOICE), fit::next));
+                Recruits.give(server, known, room, dev.primordia.core.civ.rival.Garrisons.hiring(known, days) * dev.primordia.core.civ.rival.Garrisons.A_VOICE), fit::next));
     }
 
     /** Those of these who are the city's own serve it again: it has bought them back. */
