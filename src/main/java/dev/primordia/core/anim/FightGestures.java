@@ -65,12 +65,14 @@ public final class FightGestures {
     record Cheer(FightPose down, FightPose up, double pace) {}
 
     static final List<Cheer> CHEERS = List.of(
-            new Cheer(p(SINK, 0.12, HEAD, 0.1), p(LEAN, 0.34, HEAD, -0.5, JAW, 0.8, FLARE, 1), 0.7), // rears and roars
-            new Cheer(p(SINK, 0.1, HEAD, 0.4, PAW, 1), p(LEAN, 0.05, HEAD, -0.35, PAW, 1, FLARE, 0.8), 1.2), // stamps
-            new Cheer(p(TWIST, -0.12, YAW, -0.5, ROLL, -0.35, CURL, -0.7), p(TWIST, 0.12, YAW, 0.5, ROLL, 0.35, CURL, 0.7, JAW, 0.4), 0.9), // sways
-            new Cheer(p(SINK, 0.22, HEAD, 0.45), p(LEAN, 0.1, HEAD, -0.6, JAW, 0.9, TAIL, 0.4), 0.55), // bows and bellows
-            new Cheer(p(SINK, 0.05, WORK, -0.6, FLARE, -0.4), p(LEAN, 0.14, HEAD, -0.25, WORK, 0.8, FLARE, 1.1), 1.5), // shakes its weapon
-            new Cheer(p(SINK, 0.14, SPIN, -26, YAW, 0.3), p(HOP, 0.16, SPIN, 26, YAW, -0.3, HEAD, -0.3, JAW, 0.5, TAIL, 0.4), 1.0)); // hops from side to side
+            new Cheer(p(SINK, 0.12, HEAD, 0.1), p(LEAN, 0.36, HEAD, -0.5, JAW, 0.8, FLARE, 1), 0.7), // rears and roars
+            new Cheer(p(LEAN, -0.14, SINK, 0.08, HEAD, 0.5, PAW, 1), p(LEAN, -0.04, HEAD, -0.3, PAW, 1, FLARE, 0.8), 1.2), // stamps
+            new Cheer(p(TWIST, -0.16, YAW, -0.65, ROLL, -0.45, CURL, -1.2, TAIL, -0.2), p(TWIST, 0.16, YAW, 0.65, ROLL, 0.45, CURL, 1.2, TAIL, -0.2, JAW, 0.4), 0.8), // sways
+            new Cheer(p(LEAN, -0.24, SINK, 0.2, HEAD, 0.6, TAIL, 0.4), p(LEAN, -0.06, HEAD, -0.65, JAW, 0.9, TAIL, -0.2), 0.5), // bows and bellows
+            new Cheer(p(SPIN, 30, SINK, 0.08, WORK, -0.7, FLARE, -0.6), p(SPIN, 40, YAW, -0.5, HEAD, -0.2, WORK, 0.8, FLARE, 1.2), 1.5), // shows its weapon off, side-on
+            new Cheer(p(SINK, 0.16, SPIN, -34, YAW, 0.4), p(HOP, 0.2, SPIN, 34, YAW, -0.4, HEAD, -0.2, JAW, 0.5, TAIL, 0.3), 0.9), // hops from side to side
+            new Cheer(p(LEAN, 0.12, SINK, 0.1, HEAD, -0.2), p(LEAN, -0.34, HEAD, 0.3, TAIL, 0.5, CURL, 0.5), 1.0), // bucks
+            new Cheer(p(SPIN, -70, SINK, 0.1, YAW, 0.7, HEAD, -0.2, JAW, 0.5), p(SPIN, 70, SINK, 0.02, YAW, -0.7, HEAD, -0.3, JAW, 0.7, FLARE, 1), 0.4)); // turns to all the others
 
     /** Falling, by way of one pose to another where it lies. */
     record Fall(FightPose by, FightPose to) {}

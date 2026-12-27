@@ -32,7 +32,7 @@ public enum FightAccent {
     /** More or less of a wind-up spent drawing back. */
     final double coiled;
     final FightBlow.Suits likes;
-    /** The cheer most of its troops give, of {@link FightGestures#CHEERS}. */
+    /** The cheer most of its troops give, of {@link FightGestures}. */
     final int cheer;
 
     FightAccent(FightPose holds, double coiled, FightBlow.Suits likes, int cheer) {

@@ -67,6 +67,7 @@ public final class FightMoves {
     /** A number that is always the same for the same body and thing, 0 to 1. */
     private double own(int salt) {
         long h = (seed ^ salt * 0x9E3779B97F4A7C15L) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ h >>> 30) * 0x9E3779B97F4A7C15L;
         h = (h ^ h >>> 27) * 0x94D049BB133111EBL;
         return ((h ^ h >>> 31) >>> 11) / (double) (1L << 53);
     }
@@ -256,7 +257,7 @@ public final class FightMoves {
     }
 
     private FightPose guard() {
-        return sided(kit.stance().guard.plus(FightGestures.GUARDS.get(guards), 1)).bolder(kit.bold()).key(2);
+        return sided(kit.stance().guard.plus(FightGestures.GUARDS.get(guards), 1.25)).bolder(kit.bold()).key(2);
     }
 
     /** A hit throws it, unless it is making a blow: that goes on as it was, for whoever has to dodge it. */

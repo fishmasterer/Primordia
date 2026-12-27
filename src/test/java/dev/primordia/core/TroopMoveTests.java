@@ -111,22 +111,29 @@ public final class TroopMoveTests {
         }
         check("a blow is furthest out in the very tick it lands", lands);
         check("and is drawn back half way through its warning", before);
-        RigAnimator anim = new RigAnimator();
-        anim.seed(0);
-        double most = 0, turned = 0, last = 0;
-        boolean told = true;
-        for (int i = 0; i < 60; i++) {
-            Phase p = i < 20 ? Phase.NONE : i < 32 ? Phase.TELL : i < 36 ? Phase.STRIKE : Phase.NONE;
-            CreatureRig.Motion m = step(anim, rig, g, club, now(p, Kind.SNAP, i - 20, p == Phase.TELL ? 12 : p == Phase.STRIKE ? 4 : 0), false);
-            double at0 = CreatureRig.spin(anim.motion(0)), at1 = CreatureRig.spin(m);
-            // What is seen between two ticks goes on from where the tick before left off, give or take whole turns.
-            double jump = at0 - last;
-            told &= Math.abs(jump - 360 * Math.rint(jump / 360)) < 1e-6;
-            most = Math.max(most, Math.abs(at1 - at0));
-            turned += at1 - at0;
-            last = at1;
+        // Whichever blows a club has, for many of them: each turns right round or not at all.
+        double most = 0;
+        int round = 0;
+        boolean told = true, whole = true;
+        for (int who = 0; who < 40; who++) {
+            RigAnimator anim = new RigAnimator();
+            anim.seed(who);
+            double turned = 0, last = 0;
+            for (int i = 0; i < 62; i++) {
+                Phase p = i < 20 ? Phase.NONE : i < 32 ? Phase.TELL : i < 36 ? Phase.STRIKE : Phase.NONE;
+                CreatureRig.Motion m = step(anim, rig, g, club, now(p, Kind.SNAP, i - 20, p == Phase.TELL ? 12 : p == Phase.STRIKE ? 4 : 0), false);
+                double at0 = CreatureRig.spin(anim.motion(0)), at1 = CreatureRig.spin(m);
+                // What is seen between two ticks goes on from where the tick before left off, give or take whole turns.
+                double jump = at0 - last;
+                told &= Math.abs(jump - 360 * Math.rint(jump / 360)) < 1e-6;
+                most = Math.max(most, Math.abs(at1 - at0));
+                turned += at1 - at0;
+                last = at1;
+            }
+            whole &= Math.abs(turned - 360 * Math.rint(turned / 360)) < 60 && Math.abs(turned) < 420;
+            if (Math.abs(turned) > 300) round++;
         }
-        check("a whirl goes round once and doesn't unwind: " + Math.round(turned), Math.abs(Math.abs(turned) - 360) < 30);
+        check("a whirl goes round once and doesn't unwind: " + round + " of 40 whirled", whole && round > 10);
         check("and is never seen to jump: " + Math.round(most) + " degrees in a tick", told && most < 90);
     }
 
