@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "primordia:block/grazed_ground"
+      },
+      {
+        "model": "primordia:block/grazed_ground",
+        "y": 90
+      },
+      {
+        "model": "primordia:block/grazed_ground",
+        "y": 180
+      }
+    ]
+  }
+}

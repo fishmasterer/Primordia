@@ -36,7 +36,7 @@ public final class GuardRules {
     }
 
     /**
-     * A besieged city's defenders wind up every blow, so they land fewer, and those can be dodged: each does this much more,
+     * A besieged city's defenders and the troops who attack them wind up every blow, so they land fewer, and those can be dodged: each does this much more,
      * which keeps a siege about as hard as when they struck without warning.
      */
     public static final double SIEGE_BLOW = 1.4;
@@ -128,16 +128,19 @@ public final class GuardRules {
         return new Split(third, third, rest); // the square keeps the remainder
     }
 
-    /** Guards that stand down because the city already likes the attackers: one per 25 loyalty (4.5). */
+    /** The most of a garrison that stand in the world at once: the others step in as they fall. */
+    public static final int AT_ONCE = 60;
+
+    /** Guards that stand down because the city already likes the attackers: one per 25 loyalty (4.5), or of a large garrison one in ten. */
     public static final int STAND_DOWN_PER = 25;
 
     public static int standingDown(int loyalty, int guards) {
-        return Math.min(guards, Math.max(0, loyalty) / STAND_DOWN_PER);
+        return Math.min(guards, Math.max(0, loyalty) * Math.max(10, guards) / (10 * STAND_DOWN_PER));
     }
 
-    /** The militia that joins the rally: half the garrison's number, at half health and half strength (4.5 step 5). */
+    /** The militia that joins the rally: half the garrison's number and no more than twenty, at half health and half strength (4.5 step 5). */
     public static int militia(int garrison) {
-        return garrison / 2;
+        return Math.min(20, garrison / 2);
     }
 
     /** Guards a war party may bring (4.2), and the Martial town style's extra one (4.7). */

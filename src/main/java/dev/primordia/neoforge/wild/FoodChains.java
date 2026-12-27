@@ -44,6 +44,8 @@ public final class FoodChains {
         long panicUntil;
         /** Its place in the ball of a frightened school, of how many, and when that formed; {@code fleeTo} is the middle. */
         int ballPlace, ballSize;
+        /** What one of the caves has on its mind. */
+        public final DeepLives.State deep = new DeepLives.State();
         long ballSince;
 
         /** Whether it circles in a ball with its school. */
@@ -77,7 +79,7 @@ public final class FoodChains {
 
     /** A grown wild meat-eater whose last meal was long enough ago. Game tests make one hungry with {@link #starve}. */
     public static boolean hungry(CreatureEntity c) {
-        if (!inChain(c) || c.isBaby() || c.diet() != Diet.CARNIVORE || scavenger(c)) return false;
+        if (!inChain(c) || c.isBaby() || c.diet() != Diet.CARNIVORE || scavenger(c) || DeepLives.way(c) == dev.primordia.core.wild.DeepLife.Way.DIG) return false;
         long now = c.level().getGameTime();
         State s = c.foodChain();
         long first = s.satedUntil != 0 ? s.satedUntil
@@ -234,6 +236,15 @@ public final class FoodChains {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
+    /** Whether a hunter would take {@code e}, wherever it is. */
+    public static boolean takes(CreatureEntity hunter, LivingEntity e) {
+        if (!hunter.elements().hunts(e) || !FoodChain.takesOn(hunter.getMaxHealth(), 1, e.getMaxHealth())) return false;
+        return e instanceof CreatureEntity m ? inChain(m) && !sameHerd(hunter, m) && !Social.species(hunter).equals(Social.species(m)) : vanillaLife() && e instanceof Animal a && vanillaPrey(a);
+    }
+
+    /** It has come down on its prey, without a stalk. */
+    public static void pounce(CreatureEntity hunter, LivingEntity prey) { charge(hunter, prey); }
+
     /** The stalk is over: the hunter and its hungry packmates charge. The herd sees a charge coming. */
     static void charge(CreatureEntity hunter, LivingEntity prey) {
         long until = hunter.level().getGameTime() + FoodChain.CHASE_TICKS;
@@ -374,6 +385,7 @@ public final class FoodChains {
         State s = c.foodChain();
         long now = c.level().getGameTime();
         if (stings(c)) sting(c);
+        DeepLives.tick(c);
         if (s.threat != null && (now >= s.panicUntil || !s.threat.isAlive())) {
             s.threat = null;
             s.fleeTo = null;

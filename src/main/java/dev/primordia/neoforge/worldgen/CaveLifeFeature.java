@@ -49,10 +49,10 @@ public class CaveLifeFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** One chunk's patches. */
-    private static final class Patches {
-        private final WorldGenLevel level;
-        private final RandomSource r;
-        private final int x0, z0, low;
+    static class Patches {
+        final WorldGenLevel level;
+        final RandomSource r;
+        final int x0, z0, low;
         private final Garden garden;
         private final boolean dead;
         private final BlockState floor, light;
@@ -60,14 +60,18 @@ public class CaveLifeFeature extends Feature<NoneFeatureConfiguration> {
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         Patches(WorldGenLevel level, RandomSource r, BlockPos origin, Mineral mineral, boolean dead) {
+            this(level, r, origin, CaveLife.of(mineral), dead ? CaveLife.deadFloor(mineral) : CaveLife.of(mineral).floor(), dead);
+        }
+
+        Patches(WorldGenLevel level, RandomSource r, BlockPos origin, Garden garden, String floor, boolean dead) {
             this.level = level;
             this.r = r;
             this.dead = dead;
             x0 = origin.getX() & ~15;
             z0 = origin.getZ() & ~15;
             low = level.getMinBuildHeight() + 6;
-            garden = CaveLife.of(mineral);
-            floor = StampPaintFeature.block(dead ? CaveLife.deadFloor(mineral) : garden.floor());
+            this.garden = garden;
+            this.floor = StampPaintFeature.block(floor);
             light = StampPaintFeature.block(garden.light());
             hangs = dead ? CaveLife.dead(garden) : garden.hangs();
         }
@@ -85,14 +89,14 @@ public class CaveLifeFeature extends Feature<NoneFeatureConfiguration> {
             return laid > 0;
         }
 
-        private static final int NONE = Integer.MIN_VALUE;
+        static final int NONE = Integer.MIN_VALUE;
 
         /** The highest block of the land itself in a column, under any tree and water. */
-        private int top(int x, int z) {
+        int top(int x, int z) {
             return level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x0 + x, z0 + z) - 1;
         }
 
-        private BlockState at(int x, int y, int z) {
+        BlockState at(int x, int y, int z) {
             return level.getBlockState(pos.set(x0 + x, y, z0 + z));
         }
 
@@ -102,14 +106,14 @@ public class CaveLifeFeature extends Feature<NoneFeatureConfiguration> {
         }
 
         /** The floor at or under a height, no more than {@code reach} down, with room over it; {@link #NONE} if there is none. */
-        private int floorUnder(int x, int z, int from, int reach) {
+        int floorUnder(int x, int z, int from, int reach) {
             for (int y = from; y >= Math.max(low, from - reach); y--)
                 if (open(at(x, y + 1, z)) && open(at(x, y + 2, z)) && rock(x, y, z)) return y;
             return NONE;
         }
 
         /** Whether a block is the planet's own rock, under the ground and clear of a pad or a find. */
-        private boolean rock(int x, int y, int z) {
+        boolean rock(int x, int y, int z) {
             if (level.getLevel() instanceof PlanetLevel made && Rise.beneath(made.recipe().depth().rises(), x0 + x, y, z0 + z)) return false;
             if (y > top(x, z) - PlanetMinerals.UNDER || y < low) return false;
             BlockState s = at(x, y, z);
@@ -117,11 +121,11 @@ public class CaveLifeFeature extends Feature<NoneFeatureConfiguration> {
                     && !(s.getBlock() instanceof Minerals.SeamBlock) && !(level.getLevel() instanceof PlanetLevel made && SmallFinds.keptClear(made.recipe(), x0 + x, z0 + z));
         }
 
-        private void set(int x, int y, int z, BlockState s) {
+        void set(int x, int y, int z, BlockState s) {
             level.setBlock(pos.set(x0 + x, y, z0 + z), s, Block.UPDATE_CLIENTS);
         }
 
-        private void patch(int mx, int my, int mz, int reach) {
+        void patch(int mx, int my, int mz, int reach) {
             for (int x = Math.max(0, mx - reach); x <= Math.min(15, mx + reach); x++) for (int z = Math.max(0, mz - reach); z <= Math.min(15, mz + reach); z++) {
                 double far = Math.hypot(x - mx, z - mz);
                 if (far > reach + 0.4 || far > reach - 0.8 && r.nextBoolean()) continue;
@@ -137,7 +141,7 @@ public class CaveLifeFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
 
-        private void grow(int x, int y, int z) {
+        void grow(int x, int y, int z) {
             boolean wet = level.getFluidState(pos.set(x0 + x, y, z0 + z)).is(FluidTags.WATER);
             BlockState plant;
             if (dead || r.nextInt(6) == 0) {

@@ -16,6 +16,8 @@ import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
+import dev.primordia.core.civ.vehicle.Comfort;
+import dev.primordia.core.civ.vehicle.Work;
 import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
@@ -49,6 +51,7 @@ public final class VehicleFrameTests {
     public static void main(String[] args) throws Exception {
         parts();
         starters();
+        works();
         editorStarters();
         stages();
         everyOldDesign();
@@ -372,6 +375,7 @@ public final class VehicleFrameTests {
         fires(Code.WRONG_KIND, with(cart, at("v_sail", 2, 1, 3)), true);
         fires(Code.WRONG_KIND, with(balloon(), at("v_ram", 2, 0, 5)), true);
         fires(Code.ONE_PURPOSE, with(balloon(), at("v_banner_mast", 2, 1, 4)), false);
+        fires(Code.ONE_WORK, with(wagon, at("v_saw", 2, 0, 5), at("v_seed_drill", 1, 0, 0)), false);
         fires(Code.BLOCKED, with(wagon, at("v_ram", 3, 0, 4).to(2, 0, 5, 0, false)).place(at("v_bow", 2, 0, 4)), false);
         fires(Code.LIMIT, with(wagon, at("v_banner_mast", 2, 1, 2), at("v_banner_mast", 2, 1, 1)), true);
         fires(Code.LIMIT, with(wagon, at("v_ram", 2, 0, 5), at("v_log_ram", 2, 1, 5)), true);
@@ -522,6 +526,36 @@ public final class VehicleFrameTests {
         ShipLayout wagon = VehicleStarter.BORING_WAGON.layout(VehicleLooks.DEFAULT);
         check("a boring wagon is a harvester that taps no post", FrameStats.of(wagon).bore() && FrameStats.of(wagon).purpose() == FrameStats.Purpose.HARVESTER && !FrameStats.taps(wagon) && FrameStats.of(wagon).cargo() > 0);
         fires(Code.ENGINE, wagon.withModules(wagon.modules().stream().filter(p -> !p.id().equals("v_boiler")).toList()), false);
+    }
+
+    /** The parts that work a field, a wood, a pasture and the sea. */
+    static void works() {
+        ShipLayout farm = VehicleStarter.FARM_WAGON.layout(VehicleLooks.DEFAULT), stock = VehicleStarter.STOCK_WAGON.layout(VehicleLooks.DEFAULT);
+        check("a farm wagon reaps and sows, and taps no post", Work.of(farm).equals(EnumSet.of(Work.REAP, Work.SOW)) && Work.together(Work.of(farm)) && !FrameStats.taps(farm)
+                && FrameStats.of(farm).purpose() == FrameStats.Purpose.HARVESTER && FrameStats.of(farm).cargo() >= 9);
+        ShipLayout road = VehicleStarter.ROAD_WAGON.layout(VehicleLooks.DEFAULT), van = VehicleStarter.CARAVAN.layout(VehicleLooks.DEFAULT);
+        check("a road wagon paves and carries plenty", Work.of(road).equals(EnumSet.of(Work.PAVE)) && FrameStats.of(road).cargo() >= 27 && !FrameStats.taps(road));
+        check("a caravan has all the comforts", Comfort.of(van).equals(EnumSet.allOf(Comfort.class)) && Comfort.of(road).isEmpty() && FrameStats.of(van).cargo() >= 8);
+        var bunks = FrameStats.bunks(van);
+        check("a bunk has 2 places, one over the other", bunks.size() == Comfort.SLEEPERS && bunks.get(0)[0] == bunks.get(1)[0] && bunks.get(1)[1] - bunks.get(0)[1] > 0.8 && FrameStats.bunks(road).isEmpty());
+        check("its cabin is closed, and a bench is not", FrameStats.seats(van).stream().allMatch(FrameStats.Place::closed) && FrameStats.seats(road).stream().noneMatch(FrameStats.Place::closed));
+        check("a paver and a reaper don't go together", !Work.together(EnumSet.of(Work.PAVE, Work.REAP)));
+        check("a saw and a pen don't go together", !Work.together(EnumSet.of(Work.SAW, Work.PEN)) && !Work.together(EnumSet.of(Work.REAP, Work.SOW, Work.SAW)) && Work.together(EnumSet.of(Work.PEN)));
+        var stalls = FrameStats.stalls(stock);
+        check("a pen has 4 places, over its wagon's middle and apart", stalls.size() == Work.PEN_ROOM && Math.abs(stalls.stream().mapToDouble(s -> s[0]).sum()) < 1e-6
+                && Math.abs(stalls.get(0)[0] - stalls.get(1)[0]) > 1 && stalls.get(0)[1] > 0.9 && FrameStats.stalls(farm).isEmpty());
+        for (double yaw = 0; yaw < 360; yaw += 15) {
+            var strip = Work.strip(0.5, 0.5, yaw, 3);
+            check("a strip is about 3 blocks across: " + strip, strip.size() >= 2 && strip.size() <= 5 && strip.stream().allMatch(c -> Math.hypot(c.x(), c.z()) < 4.5));
+        }
+        check("ahead is where it faces", Work.strip(0.5, 0.5, 0, 3).equals(List.of(new Work.Column(-1, 3), new Work.Column(0, 3), new Work.Column(1, 3)))
+                && Work.strip(0.5, 0.5, 90, 3).stream().allMatch(c -> c.x() == -3) && Work.strip(0.5, 0.5, 0, -3).stream().allMatch(c -> c.z() == -3));
+        // Drawn over a field at a slant, a little at a time, it leaves nothing between.
+        java.util.Set<Work.Column> cut = new java.util.HashSet<>();
+        for (double d = 0; d < 20; d += 0.2) cut.addAll(Work.strip(0.5 + d * Math.sin(0.5), 0.5 + d * Math.cos(0.5), -Math.toDegrees(0.5), 2));
+        boolean whole = true;
+        for (double d = 3; d < 20; d += 0.25) whole &= cut.contains(new Work.Column((int) Math.floor(0.5 + d * Math.sin(0.5)), (int) Math.floor(0.5 + d * Math.cos(0.5))));
+        check("a field reaped at a slant has no gaps", whole);
     }
 
     /** A track from its rails by place, and a car that goes along it. */
