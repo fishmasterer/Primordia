@@ -10,7 +10,6 @@ import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.core.civ.vehicle.Errand;
@@ -845,7 +844,7 @@ public final class Errands {
     private static Optional<Component> way(ServerLevel level, VehicleEntity v, Errand what, RivalCity c, double[] to) {
         if (!c.placed() || !c.dim().equals(dim(level))) return Optional.of(Notify.text("civ.errands.other_world", c.name()));
         CoastRules.Land land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
-        int half = RivalCityLayout.footprint(c.size());
+        int half = c.reach();
         double[] at;
         if (sea(v)) {
             at = ErrandRules.lieBy(land, c.x(), c.z(), half, v.getX(), v.getZ());

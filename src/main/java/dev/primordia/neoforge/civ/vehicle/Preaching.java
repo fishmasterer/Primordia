@@ -5,7 +5,6 @@ import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.core.civ.vehicle.FleetTuning;
@@ -112,7 +111,7 @@ public final class Preaching {
 
     /** How far a vehicle is from a city's edge, in blocks. */
     private static double edge(VehicleEntity v, RivalCity c) {
-        return Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
+        return c.beyond(v.getX(), v.getZ());
     }
 
     /** Whether a city can hear a vehicle that has been preaching at it. */

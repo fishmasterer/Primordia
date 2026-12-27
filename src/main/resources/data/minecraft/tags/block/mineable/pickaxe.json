@@ -45,6 +45,8 @@
   "primordia:violite_block",
   "primordia:violite_bricks",
   "primordia:violite_brick_stairs",
-  "primordia:violite_brick_slab"
+  "primordia:violite_brick_slab",
+  "primordia:cold_box",
+  "primordia:stock_pot"
  ]
 }

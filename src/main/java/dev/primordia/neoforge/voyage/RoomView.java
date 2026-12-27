@@ -36,6 +36,13 @@ public record RoomView(BlockGetter level, Rooms.Corner from) implements RoomTrim
         return s.getBlock() instanceof Interiors.DeckBlock ? s.getValue(Interiors.DeckBlock.ZONE) : Zone.NONE;
     }
 
+    /** How the lamps are set over a place on a floor. */
+    public dev.primordia.core.voyage.ship.Lamps lamps(int x, int floor, int z) {
+        dev.primordia.core.voyage.ship.Rooms.Spot s = dev.primordia.core.voyage.ship.Lamps.over(x, floor, z);
+        BlockState b = state(s.x(), s.y(), s.z());
+        return b.getBlock() instanceof Interiors.LampBlock ? b.getValue(Interiors.LampBlock.LAMPS) : dev.primordia.core.voyage.ship.Lamps.ROOM;
+    }
+
     @Override
     public boolean shows(int x, int y, int z, Side side) {
         BlockState s = state(x, y, z);
