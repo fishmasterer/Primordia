@@ -1431,12 +1431,15 @@ public final class CreatureLook {
         return onHide(out, from, to, f, 0);
     }
 
+    /** Half the thickness, in blocks, under which a box is a painted plane and not a piece of the body. */
+    private static final double THIN = 0.005;
+
     /** @param broad half the width a box must have to count, so that what lies over the back doesn't perch on a sail or a ridge */
     private static Frame onHide(List<OrientedBox> out, int from, int to, Frame f, double broad) {
         double best = Double.NEGATIVE_INFINITY;
         for (int i = from; i < to && i < out.size(); i++) {
             OrientedBox b = out.get(i);
-            if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < 1e-4) continue;
+            if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < THIN) continue; // hair, quills and fins are pictures: nothing stands on them
             if (broad > 0 && Math.abs(b.ax().dot(f.x())) * b.hx() + Math.abs(b.ay().dot(f.x())) * b.hy() + Math.abs(b.az().dot(f.x())) * b.hz() < broad) continue;
             Vec3 rel = f.o().sub(b.center());
             Vec3[] axes = {b.ax(), b.ay(), b.az()};
