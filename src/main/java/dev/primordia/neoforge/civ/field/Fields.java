@@ -481,6 +481,11 @@ public final class Fields {
         return true;
     }
 
+    /** A player's roar carries over their side of a battle. */
+    public static void roared(ServerPlayer p) {
+        if (p.level() instanceof FieldLevel) battle(p).ifPresent(b -> b.roar(p));
+    }
+
     /** A player tells the groups they lead what to do. */
     public static void order(ServerPlayer p, FieldOrderPayload order) {
         if (order.sound() && p.level() instanceof FieldLevel) battle(p).ifPresent(b -> b.order(p, order));
@@ -489,6 +494,11 @@ public final class Fields {
     /** What a player who leads a side sees of the battle on their map. */
     public static Optional<dev.primordia.neoforge.network.FieldGroupsPayload> forTestsReport(ServerPlayer p) {
         return battle(p).flatMap(b -> b.report(p));
+    }
+
+    /** Has a player's battle take them to stand so far in front of a foe, or behind it. False for anyone else. */
+    public static boolean forTestsStand(ServerPlayer p, dev.primordia.neoforge.entity.CreatureEntity foe, double ahead) {
+        return battle(p).filter(b -> b.forTestsStand(p, foe, ahead)).isPresent();
     }
 
     // ---- the edges --------------------------------------------------------------------------------------------

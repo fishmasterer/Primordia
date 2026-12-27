@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.EvadeRules.Build;
 import dev.primordia.core.companion.Might;
@@ -77,7 +78,7 @@ public final class PackFight {
         look();
         if (attacker == wild) forget(); // its last move is over
         Kind k = wild.combat().kind();
-        if (k == Kind.QUAKE || k == Kind.FURY || k == Kind.DUST_KICK) return; // a quake only shakes columns, where there is nowhere to step to, and the roar and the dust harm nobody
+        if (k == Kind.QUAKE || k == Kind.FURY || ApexMoves.harmless(k)) return; // a quake only shakes columns, where there is nowhere to step to, and the roar and the rest harm nobody
         boolean target = wild.combat().attackingTarget() == c;
         // It still turns with its target for a while: whoever is nearly inside already steps out too.
         double r = wild.getBbWidth() / 2, own = c.getBbWidth() / 2 + PackAnswers.CLEAR;

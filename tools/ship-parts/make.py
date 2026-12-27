@@ -317,6 +317,7 @@ def parts():
             if insides.fit(id_): d['fit'] = insides.fit(id_)
             if kind in SINGLE or kind == 'fitting' or room.get('limit'): d['limit'] = 1
             d.update(blocks.rebuild(whole.json(), kind in CARRIED))
+            if kind == 'bay_door': landers.frame(d, r['line'])
             out.append((id_, d))
     return out
 

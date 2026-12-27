@@ -173,6 +173,15 @@ public final class Fainting {
             for (Recovering r : storage.recovering(owner)) step(server, storage, owner, r, ticks);
     }
 
+    /** Whoever of a player's recovers is well now, for the Test menu. */
+    public static void well(ServerPlayer p) {
+        CreatureStorage storage = CreatureStorage.get(p.server);
+        for (Recovering r : storage.recovering(p.getUUID())) {
+            r.left = 0;
+            step(p.server, storage, p.getUUID(), r, 0);
+        }
+    }
+
     private static void step(MinecraftServer server, CreatureStorage storage, UUID owner, Recovering r, int ticks) {
         storage.setDirty();
         if (r.nest != null && !stands(server, owner, r.nest)) { // its Nest is gone: the rest happens in Storage

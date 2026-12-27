@@ -72,10 +72,10 @@ public final class JournalGuide {
                     "Teammates can use your Nest, get you up when you are down and answer a creature with you. Players of other teams can't open your chests or build on your land.")),
             new Page("trying", "Trying things out", List.of(
                     "To learn a system without playing up to it, make a new world with cheats on and press [key:testmenu]. Nothing you do there touches your other worlds. On a server only operators can.",
-                    "The Try it page lists the newest systems. Pick one and press Set it up: you are taken to it, with the steps to try on your screen and what should happen at each.",
-                    "The Set up page takes you straight to any stage. Give has DNA, parts and goods, Fight has bosses and raids, and Time brings on dawn or night.",
+                    "Pick something from the list and press Start this test. You get all it needs and are taken there. The card on your screen says what to do now, and in blue what should happen.",
+                    "Under the list, Jump to a stage takes you straight to any stage, Give me things has DNA, parts and goods, and Bosses and raids sends them after you. Night, dawn and healing are along the bottom.",
                     "To try a battle, type /primordia battlefield fight. You lead one army against another on a real battlefield. Add a number for how many troops: /primordia battlefield fight 40. Go back with /primordia battlefield leave.",
-                    "Reset cleans up after a test. If something goes wrong, Bug report on the Show page writes down what happened.")),
+                    "Clean up clears away after a test. If a step goes wrong, press [key:testmenu], mark it Broken, then press Write bug report.")),
             new Page("ask_creature", "Your creature", List.of(
                     "Why does food make me sick? Your mouth can't take it. The icon by your hunger bar shows plants, meat or both. Change your mouth at the Nest to change your diet.",
                     "Why won't my new friend follow me? Your pack is full, so it waits at your Nest. Sneak and right-click the Nest to call it out when there is room. A higher level gives you more room.",
@@ -529,7 +529,7 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
-                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Designs you save go in your town's blueprint book.",
+                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your garage keeps your designs. Share one with your town's shelf.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.")),
             new Page("charters", "Charter cities", List.of(
@@ -549,6 +549,13 @@ public final class JournalGuide {
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
                     "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
+            new Page("heroes", "Heroes", List.of(
+                    "A hero is one of your kin or a companion with a name and skills of their own. They follow you, never a troop's orders. You can have 1 of your kin and 3 companions.",
+                    "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the chief, choose Recruits and press Playhouse to see who waits there for hire.",
+                    "Leading, Fighting and Scouting grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
+                    "Trading grows when you trade with them beside you, Governing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
+                    "At 50 and at 100 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
+                    "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("recruits", "Recruiting", List.of(
                     "Hire troops from other peoples. In a city or village speak to its chief, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
                     "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one to put them in your party, or Take all, look at the price and the wages below, then press Recruit.",
@@ -927,7 +934,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "elements", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "heroes", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),
