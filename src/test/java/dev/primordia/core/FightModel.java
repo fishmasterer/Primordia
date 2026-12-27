@@ -478,7 +478,7 @@ public final class FightModel {
 
     static Boss giant(String name, String... parts) throws IOException {
         var body = body(List.of(parts));
-        return new Boss(name, Plan.GIANT, BossHide.Body.GIANT, body.sides(), with(body.moves(), name.startsWith("drifting") ? Kind.TAIL_WAVE : Kind.STOMP), Signature.HEAVIEST, GiantRules.HEALTH, GiantRules.ARMOUR, GiantRules.TOUGHNESS, GiantRules.ATTACK);
+        return new Boss(name, Plan.GIANT, BossHide.Body.GIANT, body.sides(), with(body.moves(), name.startsWith("drifting") ? Kind.TAIL_WAVE : Kind.STOMP), Signature.HEAVIEST, name.startsWith("drifting") ? GiantRules.SEA_HEALTH : GiantRules.HEALTH, GiantRules.ARMOUR, GiantRules.TOUGHNESS, GiantRules.ATTACK);
     }
 
     /** A plain giant, and one whose parts give it more to do than stomp. */

@@ -136,7 +136,9 @@ A roaming giant that would come where there is open sea, 10 blocks deep and with
 (`Giants.spawnInSea`, numbers in `core/progress/GiantRules`). It swims a loop 24 blocks wide and blows every 15 seconds.
 It never attacks first and its size scares nothing. Hurt, it surges, and sweeps its tail where a giant on land would
 stomp; from half health that sends two waves with a gap between them. It throws nothing at shooters, but surges at them.
-After 10 seconds with its target out of the water the fight is over, and it is whole again.
+The wave is a wall,
+4 blocks over and under it too. Someone who climbs out is left for whoever still swims; after 20 seconds with nobody it
+fights in the water the fight is over, and it is whole again. It has 270 health where a giant on land has 300.
 
 The **Tidecrown Elder** (`apex/reef.json`, a kin of the Tide Pool's Old One) is the apex of every ocean but the frozen
 ones. A lair map leads there only somebody who can breathe under water, and only somebody who can breathe air is sent
@@ -144,6 +146,8 @@ ashore. Its lair is a reef (`ReefArena`): a ring of coral and bone 14 blocks out
 4 deep inside and four sandbars. Columns that are claimed or built on stay as they are. It has the numbers of every other
 apex, and four moves: a surge that a sandbar stops, a wave off its tail that does not reach who stands on dry ground,
 bubbles that burst at a touch or a blow, and, below a third of its health, a pull, a wave and a surge in a row.
+That pull takes people off a sandbar, braced or not. Once a sandbar has stranded it, it surges at nobody on dry ground until
+it has struck someone, and blows bubbles instead.
 
 ## Caves
 

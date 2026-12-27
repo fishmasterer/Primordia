@@ -1209,7 +1209,7 @@ public class CreatureEntity extends TamableAnimal {
         } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT && !isTame()) {
             // A giant's fixed numbers are for the wild one only: one that ended up in a pack (older saves) uses its parts.
             // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
-            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.MAX_HEALTH, isAquatic() ? dev.primordia.core.progress.GiantRules.SEA_HEALTH : dev.primordia.core.progress.GiantRules.HEALTH);
             setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
             setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
