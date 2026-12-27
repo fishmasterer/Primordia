@@ -277,6 +277,7 @@ public final class RivalRaids {
             c.getPersistentData().putBoolean(TAG_RAID, true);
             c.getPersistentData().putUUID(RivalCamps.TAG_RIVAL, rival.id());
             c.refreshBelonging();
+            KinDress.fighter(rival, c, i == 0);
             if (RaidRules.isNight(WorldClock.dayTime(level.getServer()))) c.setTribeTool(CampBlocks.RAID_TORCH.getId().getPath()); // seen coming from afar
             if (i == 0) {
                 c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));

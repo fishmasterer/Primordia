@@ -132,7 +132,7 @@ public final class Charters {
         long today = WorldClock.day(server);
         RivalCity c = new RivalCity(UUID.randomUUID(), RivalCityRules.name(seed), species, 0xC9A227, RivalTrait.BUILDER, dim,
                 post.getX(), RivalCity.UNPLACED, post.getZ(), 1, 1, start.citizens(), start.buildings(), start.stock(),
-                0, 0, 0, -1, List.of(), "", today, today, true);
+                0, -1, List.of(), "", today, today, true);
         data.put(c);
         RivalCityLayout.Site site = RivalCityWorld.lay(level, c);
         if (site != null && site != RivalCityLayout.Site.GOOD) {

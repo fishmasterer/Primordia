@@ -58,7 +58,7 @@ public final class RivalAimGameTests {
     private static RivalCity city(GameTestHelper helper, Town t, String name, RivalTrait trait, int x, int z, UUID species, int citizens, long food) {
         BlockPos c = helper.absolutePos(new BlockPos(2, 1, 2)).offset(x, 0, z);
         RivalCity city = new RivalCity(UUID.randomUUID(), name, species, 0, trait, helper.getLevel().dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, citizens,
-                List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, food), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, food), Stockpile.DEFAULT_CAP), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         var data = RivalCityData.get(helper.getLevel().getServer());
         data.put(city);
         data.addToAtlas(t.id(), city.id());
