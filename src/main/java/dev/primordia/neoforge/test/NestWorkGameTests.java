@@ -319,6 +319,11 @@ public final class NestWorkGameTests {
         helper.succeed();
     }
 
+    private static String asleep(GameTestHelper helper, CreatureEntity c) {
+        return "at " + helper.relativePos(c.blockPosition()) + ", " + c.activity() + ", " + c.work + ", time " + helper.getLevel().getDayTime() + ", age " + c.tickCount + ", health " + c.getHealth()
+                + ", target " + c.getTarget() + ", hurt by " + c.getLastHurtByMob() + ", goals " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList();
+    }
+
     /** At night residents lie down on the Straw Beds in the ground, and a bed mends them. */
     @GameTest(template = "floor", batch = "nestwork_night", timeoutTicks = 800)
     public static void residentsSleepOnStrawBeds(GameTestHelper helper) {
@@ -330,8 +335,10 @@ public final class NestWorkGameTests {
         float hurt = c.getHealth();
         helper.getLevel().setDayTime(16_000);
         helper.succeedWhen(() -> {
-            helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.5, "On its bed");
-            helper.assertTrue(c.getHealth() > hurt, "Mends asleep");
+            // A tribe of the test before this one may still send somebody by, whom a resident fights instead of sleeping.
+            for (var other : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, c.getBoundingBox().inflate(64), e -> e != c)) other.discard();
+            helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.5, "On its bed: " + asleep(helper, c));
+            helper.assertTrue(c.getHealth() > hurt, "Mends asleep: " + asleep(helper, c));
             helper.getLevel().setDayTime(MORNING);
         });
     }

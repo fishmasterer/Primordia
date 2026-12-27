@@ -638,6 +638,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townCrews(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HeroPayload.TYPE, dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hero(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.HeroPickPayload.TYPE, dev.primordia.neoforge.network.HeroPickPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.heroPick(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.KinPagePayload.TYPE, dev.primordia.neoforge.network.KinPagePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.kinPage(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.KinActionPayload.TYPE, dev.primordia.neoforge.network.KinActionPayload.STREAM_CODEC,
