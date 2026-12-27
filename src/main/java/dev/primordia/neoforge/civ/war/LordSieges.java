@@ -132,7 +132,8 @@ public final class LordSieges {
      * nor one that somebody else besieges, and only while their own side holds few enough ({@link LordSiegeRules#most}).
      */
     static boolean may(MinecraftServer server, RivalCity home, RivalCity c) {
-        if (!Roamers.foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())) return false;
+        if (!Roamers.foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())
+                || dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, c)) return false;
         if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
         if (c.castle()) return true; // it is nobody's last city, and makes no side bigger
         RivalCityData data = RivalCityData.get(server);

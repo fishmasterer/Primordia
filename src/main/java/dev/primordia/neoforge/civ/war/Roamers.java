@@ -464,6 +464,24 @@ public final class Roamers {
                     return null;
                 }
                 case RAID -> {
+                    // A town of players, in a war with them: they wait outside it for a night with somebody home (TownRaids.lord).
+                    var town = dev.primordia.neoforge.civ.TownSavedData.get(server).get(now.purpose().target()).orElse(null);
+                    if (town != null) {
+                        var ended = TownRaids.lordResult(now.id()).orElse(null);
+                        if (ended != null) {
+                            now = now.with(fewer(now.roster(), ended.killed()));
+                            if (ended.beaten() && now.roster().size() < RoamRules.BROKEN) {
+                                w.rested.put(r.city(), w.day);
+                                return null;
+                            }
+                            return go(w, now.with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)));
+                        }
+                        if (TownRaids.lordAt(town.id(), now.id())) break; // it goes on
+                        if (!TownRaids.lordMay(server, town, home)) return go(w, now.with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)));
+                        TownRaids.lordCamps(server, town, home, now.id(), now.name(), now.roster().size());
+                        TownRaids.lord(server, town, home, now.id(), now.name(), now.roster().size());
+                        break;
+                    }
                     var camp = LordRaids.tribe(server, now.purpose().target()).orElse(null);
                     RivalCity victim = camp == null ? w.city(now.purpose().target()).orElse(null) : dev.primordia.neoforge.tribe.Villages.city(server, camp.id()).orElse(null);
                     // Not past a lord of theirs who stands there and would dare to fight: that one has to be beaten first.
@@ -531,7 +549,8 @@ public final class Roamers {
         return switch (r.purpose().goal()) {
             case PATROL, RECRUIT, SUPPLY, HOME, GARRISON -> w.city(r.purpose().target()).map(c -> at(r, c)).orElse(true);
             case HUNT -> r.from(r.purpose().x(), r.purpose().z()) <= RoamRules.THERE;
-            case RAID -> w.city(r.purpose().target()).map(c -> at(r, c)).or(() -> LordRaids.tribe(w.server, r.purpose().target()).map(t -> r.from(t.camp().x() + 0.5, t.camp().z() + 0.5) <= RoamRules.THERE)).orElse(true);
+            case RAID -> dev.primordia.neoforge.civ.TownSavedData.get(w.server).get(r.purpose().target()).isPresent() ? r.from(r.purpose().x(), r.purpose().z()) <= RoamRules.THERE
+                    : w.city(r.purpose().target()).map(c -> at(r, c)).or(() -> LordRaids.tribe(w.server, r.purpose().target()).map(t -> r.from(t.camp().x() + 0.5, t.camp().z() + 0.5) <= RoamRules.THERE)).orElse(true);
             case FLEE -> w.city(r.city()).map(c -> at(r, c)).orElse(true);
             default -> false;
         };
@@ -656,6 +675,19 @@ public final class Roamers {
                 out.add(new Want(Goal.BESIEGE, c.id(), g[0], g[1], siege));
                 // Whoever dares to take a city doesn't rob it, and nobody robs one that is besieged.
                 if (!c.castle() && tribes.isEmpty() && siege <= 0 && LordSieges.on(server, c.id()).isEmpty()) out.add(new Want(Goal.RAID, c.id(), g[0], g[1], RoamRules.raid(own, there, far)));
+            }
+        // A town of players their side is at war with, itself: only while somebody of it is on, and with twice what stands guard there.
+        if (TownSides.enabled() && RealmWars.atWar(server, home.id()))
+            for (var t : dev.primordia.neoforge.civ.TownSavedData.get(server).all()) {
+                if (!t.hall().dim().equals(r.dim()) || home.distanceTo(t.hall().x(), t.hall().z()) > reach) continue;
+                boolean theirs = r.purpose().same(Goal.RAID, t.id());
+                boolean on = theirs && (TownRaids.lordAt(t.id(), r.id()) || TownRaids.lordEnded(r.id()));
+                if (!on && !TownRaids.lordMay(server, t, home)) continue;
+                // They stand off the town, on their own side of it.
+                double away = Math.max(1, home.distanceTo(t.hall().x(), t.hall().z())), off = dev.primordia.core.civ.war.LordRaidRules.CAMP;
+                double x = t.hall().x() + (home.x() - t.hall().x()) / away * off, z = t.hall().z() + (home.z() - t.hall().z()) / away * off;
+                double guards = TownSides.guard(server, t);
+                out.add(new Want(Goal.RAID, t.id(), x, z, on ? 10 : dev.primordia.core.civ.war.LordRaidRules.dares(own, guards) || theirs ? Math.max(theirs ? 1 : 0, RoamRules.raid(own, guards, RoamRules.far(r.from(x, z), w.gap))) : 0));
             }
         // Troops for a city of their ruler's that has too few.
         for (UUID id : lands) {

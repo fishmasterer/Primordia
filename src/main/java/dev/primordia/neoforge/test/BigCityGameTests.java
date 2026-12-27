@@ -17,11 +17,16 @@ import dev.primordia.neoforge.civ.rival.BigCities;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.core.civ.war.Walls;
+import dev.primordia.neoforge.civ.war.SiegeGround;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.claim.Claims;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -306,16 +311,7 @@ public final class BigCityGameTests {
         RivalCity founded = new RivalCity(id, "Quayham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 4, 4,
                 s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(plan);
         data.put(founded);
-        var b = plan.bounds(CitySize.CITY);
-        List<BlockPos> water = new ArrayList<>();
-        for (int dx = b.x0() - 20; dx <= b.x1(); dx++) for (int dz = b.z0() - 20; dz <= b.z1() + 20; dz++) {
-            double out = plan.beyond(dx, dz, CitySize.CITY);
-            if (out <= 0 || out > 20 || CityShape.HARBOUR_FORT.edgeTowards(dx, dz) != CityShape.Edge.QUAY) continue;
-            int x = at.getX() + dx, z = at.getZ() + dz;
-            BlockPos top = new BlockPos(x, level.getChunk(x >> 4, z >> 4).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15), z);
-            level.setBlock(top, Blocks.WATER.defaultBlockState(), 2 | 16);
-            water.add(top);
-        }
+        List<BlockPos> water = flood(level, at, plan);
         helper.assertTrue(water.size() > 1000, "There is water before its quay: " + water.size());
         boolean[] done = {false};
         helper.onEachTick(() -> {
@@ -343,6 +339,243 @@ public final class BigCityGameTests {
             helper.assertTrue(done[0], "It stands: " + java.util.Arrays.toString(data.shown(id)));
             RivalCityWorld.forget(server, id);
         });
+    }
+
+    /** Water before a plan's quay, level with the land. */
+    private static List<BlockPos> flood(ServerLevel level, BlockPos at, CityGround plan) {
+        var b = plan.bounds(CitySize.CITY);
+        List<BlockPos> water = new ArrayList<>();
+        for (int dx = b.x0() - 20; dx <= b.x1() + 20; dx++) for (int dz = b.z0() - 20; dz <= b.z1() + 20; dz++) {
+            double out = plan.beyond(dx, dz, CitySize.CITY);
+            int[] p = CityGround.turned(dx, dz, 4 - plan.turn());
+            if (out <= 0 || out > 20 || plan.shape().orElseThrow().edgeTowards(p[0], p[1]) != CityShape.Edge.QUAY) continue;
+            int x = at.getX() + dx, z = at.getZ() + dz;
+            BlockPos top = new BlockPos(x, level.getChunk(x >> 4, z >> 4).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15), z);
+            level.setBlock(top, Blocks.WATER.defaultBlockState(), 2 | 16);
+            water.add(top);
+        }
+        return water;
+    }
+
+    /** In the marsh a city on a plan stands on piles, two over the land and as far over the water at its quay, with steps at its gates at every size and pools that keep to their place. */
+    @GameTest(template = "floor", batch = "big_city_marsh", timeoutTicks = 12_000)
+    public static void aBigCityInTheMarshStandsOnPiles(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 54_000);
+        CityGround plan = CityGround.on(CityShape.HARBOUR_FORT, 1);
+        var s = RivalCityRules.start(1);
+        UUID id = UUID.randomUUID();
+        data.put(new RivalCity(id, "Mireham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.BUILDER, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 1, 1,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(plan));
+        flood(level, at, plan);
+        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) level.getChunk((at.getX() >> 4) + i, (at.getZ() >> 4) + k);
+        int land = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 1;
+        TownLookGameTests.biome(level, at.atY(land), net.minecraft.world.level.biome.Biomes.SWAMP);
+        int[] stage = {0};
+        helper.onEachTick(() -> {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || stage[0] > 2) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+            if (!c.placed()) {
+                RivalCityWorld.lay(level, c);
+                return;
+            }
+            for (int i = 0; i < 12; i++) RivalCityWorld.forTestsWide(level, c);
+            CitySize built = RivalCityWorld.builtSize(data.shown(id)).orElse(null);
+            if (built == null || !built.atLeast(c.size())) {
+                dev.primordia.neoforge.civ.rival.BigCityWorld.forTestsDue(server, id);
+                return;
+            }
+            helper.assertTrue(c.y() == land + 2 && c.ground().open() == CityGround.Open.KEPT, "Two over the land and the water, with its quay: " + (c.y() - land) + " over " + land + ", " + c.ground().open());
+            check(helper, level, c, built, new BlockPos[2]);
+            marsh(helper, level, c, built, land);
+            stage[0]++;
+            if (stage[0] < 3) data.put(c.grown(2 * stage[0], 20 + 10 * stage[0], RivalCityRules.start(2 * stage[0]).buildings(), c.stock()));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(stage[0] == 3, "It has grown to a city: " + stage[0] + ", " + java.util.Arrays.toString(data.shown(id)) + ", " + data.work(id));
+            RivalCityWorld.forget(server, id);
+        });
+    }
+
+    private static void marsh(GameTestHelper helper, ServerLevel level, RivalCity c, CitySize size, int land) {
+        for (CityGround.Gate g : c.ground().gates(size))
+            for (int side = -2; side <= 2; side++) for (int i = 0; i < 2; i++) {
+                BlockPos step = new BlockPos(c.x() + g.dx() + (1 + i) * g.outX() + side * g.outZ(), c.y() - i, c.z() + g.dz() + (1 + i) * g.outZ() + side * g.outX());
+                var is = level.getChunk(step).getBlockState(step);
+                helper.assertTrue(is.is(Blocks.MANGROVE_STAIRS) && level.getBlockState(step.above()).isAir() && level.getBlockState(step.above(2)).isAir(), "As a " + size + " it has steps down from the gate at " + g + ": " + is);
+            }
+        int wet = 0, spilt = 0, piles = 0, bare = 0;
+        var b = c.ground().bounds(size);
+        for (int dx = b.x0() - 8; dx <= b.x1() + 8; dx++) for (int dz = b.z0() - 8; dz <= b.z1() + 8; dz++) {
+            double out = c.ground().beyond(dx, dz, size);
+            BlockPos at = new BlockPos(c.x() + dx, land, c.z() + dz);
+            var is = level.getChunk(at).getBlockState(at.above());
+            boolean rim = false; // not where two parts of its outline meet
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) rim |= c.ground().beyond(dx + i, dz + k, size) > 0;
+            if (out <= 0 && rim) {
+                if (is.is(Blocks.MANGROVE_LOG) || is.is(Blocks.MANGROVE_ROOTS)) piles++; else bare++;
+            } else if (out > 0) {
+                var f = level.getFluidState(at);
+                if (f.isSource()) wet++; else if (!f.isEmpty()) spilt++;
+            } else for (int y = -1; y <= 0; y++) {
+                var f = level.getFluidState(new BlockPos(at.getX(), c.y() + y, at.getZ()));
+                if (!f.isEmpty() && !f.isSource()) spilt++;
+            }
+        }
+        LOG.info("A big city in the marsh as a {}: {} piles, {} of its edge without, {} pools, {} spilt", size, piles, bare, wet, spilt);
+        helper.assertTrue(piles > 100 && bare * 50 < piles, "Piles under its edge: " + piles + ", " + bare + " without");
+        helper.assertTrue(wet > 100 && spilt == 0, "Pools lie by it and none runs off: " + wet + ", " + spilt);
+    }
+
+    /** A siege of a big city from its camp to its keep: one gate, ladders and a breach beside it, a barred quay, the waves in the square, and the last stand up in the keep. */
+    @GameTest(template = "floor", batch = "big_city_siege", timeoutTicks = 6000)
+    public static void aBigCityIsBesiegedAndTaken(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        ServerLevel level = helper.getLevel();
+        level.setDayTime(Math.floorDiv(level.getDayTime(), 24_000L) * 24_000L + 1_000);
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        String dim = level.dimension().location().toString();
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)), at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 60_000);
+        Town t = new Town(UUID.randomUUID(), p.getUUID(), "Stormton", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(t);
+        UUID other = RivalCities.ensureRing(server, t).get(0), id = UUID.randomUUID();
+        CityGround plan = CityGround.on(CityShape.HARBOUR_FORT, 2).seen(true);
+        var s = RivalCityRules.start(4);
+        data.put(new RivalCity(id, "Fortham", data.get(other).orElseThrow().species(), 0, dev.primordia.core.civ.rival.RivalTrait.BUILDER, dim, at.getX(), RivalCity.UNPLACED, at.getZ(), 4, 4,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(plan));
+        var b = plan.bounds(CitySize.CITY);
+        java.util.function.Consumer<Boolean> force = on -> {
+            for (int x = at.getX() + b.x0() - 32 >> 4; x <= at.getX() + b.x1() + 32 >> 4; x++) for (int z = at.getZ() + b.z0() - 32 >> 4; z <= at.getZ() + b.z1() + 48 >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        force.accept(true);
+        helper.onEachTick(() -> {
+            RivalCity now = data.get(id).orElse(null);
+            if (now == null || RivalCityWorld.builtSize(data.shown(id)).isPresent()) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+            if (!now.placed()) {
+                RivalCityWorld.lay(level, now);
+                return;
+            }
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, now), "It is being built");
+            for (int i = 0; i < 12; i++) RivalCityWorld.forTestsWide(level, now);
+        });
+        String[] failed = {null};
+        helper.succeedWhen(() -> {
+            helper.assertTrue(failed[0] == null, failed[0]);
+            helper.assertTrue(RivalCityWorld.builtSize(data.shown(id)).filter(CitySize.CITY::equals).isPresent(), "It stands");
+            try {
+                besiege(helper, level, p, t, data.get(id).orElseThrow());
+            } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
+                failed[0] = e.getMessage();
+                throw e;
+            } finally {
+                Sieges.forTestsForget(server, id);
+                force.accept(false);
+                TownSavedData.get(server).remove(t.id());
+                for (UUID c : data.atlas(t.id())) RivalCityWorld.forget(server, c);
+                data.forgetTown(t.id());
+                RivalCityWorld.forget(server, id);
+            }
+        });
+    }
+
+    private static void besiege(GameTestHelper helper, ServerLevel level, ServerPlayer p, Town t, RivalCity c) {
+        var server = level.getServer();
+        UUID id = c.id();
+        BlockPos o = new BlockPos(c.x(), c.y(), c.z());
+        Walls w = Walls.of(c.ground(), CitySize.CITY);
+        var gate = w.gates().getFirst();
+        java.util.function.BiFunction<Integer, Integer, BlockPos> front = (out, side) -> o.offset(w.face(gate, out)[0] + (gate.dx == 0 ? side : 0), 1, w.face(gate, out)[1] + (gate.dz == 0 ? side : 0));
+        crowd(helper, level, c);
+        // Its camp stands before the great gate.
+        helper.assertTrue(!Sieges.declare(p, o.offset(-gate.dx * 170, 1, -gate.dz * 170), true), "Behind it there is no gate to plant a banner before");
+        helper.assertTrue(Sieges.declare(p, front.apply(30, 6), true), "Declared before its gate");
+        Sieges.forTestsWear(server, id, 1);
+        Sieges.forTestsStep(server, id, false);
+        BlockPos gap = Sieges.forTestsBreach(server, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The wall has a gap"));
+        for (int out = 0; out <= 2; out++) for (int up = 3; up <= 9; up++)
+            helper.assertTrue(level.getBlockState(gap.offset(gate.dx * out, up, gate.dz * out)).isAir(), "Right through: " + gap.subtract(o) + " " + out + " " + up);
+
+        stand(p, front.apply(9, 2));
+        Storm.forTestsAssault(server, id);
+        Sieges.forTestsStep(server, id, false);
+        java.util.function.Predicate<Integer> shut = ring -> level.getBlockState(front.apply(ring - w.ring, 0).above()).is(Sieges.CITY_GATE.get());
+        helper.assertTrue(shut.test(w.ring) && shut.test(w.innerRing()), "Both of its gates are shut");
+        var all = Sieges.forTestsDefenders(level, id);
+        long near = all.stream().filter(e -> w.along(gate, e.getX() - o.getX(), e.getZ() - o.getZ()) > w.ring - 40).count();
+        LOG.info("The big city's garrison: {} of {}, {} by the attacked wall", all.size(), Sieges.forTestsGarrison(id), near);
+        helper.assertTrue(all.size() >= 6 && near == all.size(), "All who are out are by the wall that is attacked: " + near + " of " + all.size());
+        helper.assertTrue(all.stream().allMatch(e -> w.out(e.getX() - o.getX() - 0.5, e.getZ() - o.getZ() - 0.5) < 3), "and none is outside");
+
+        // The quay is barred, from the water and from the town.
+        int[] quay = CityGround.turned(-123, 0, c.ground().turn()), town = CityGround.turned(-116, 0, c.ground().turn());
+        for (int[][] way : new int[][][] {{quay, town}, {town, quay}}) {
+            stand(p, o.offset(way[0][0], 1, way[0][1]));
+            SiegeGround.forTestsBar(p);
+            stand(p, o.offset(way[1][0], 1, way[1][1]));
+            SiegeGround.forTestsBar(p);
+            helper.assertTrue(Math.abs(p.getX() - (o.getX() + way[0][0] + 0.5)) < 0.1, "Set back where they stood: " + p.position().subtract(o.getX(), o.getY(), o.getZ()));
+            stand(p, front.apply(40, 0));
+            SiegeGround.forTestsBar(p);
+        }
+
+        // The three waves, with nobody left standing each second.
+        stand(p, o.offset(3, 1, 4));
+        for (int i = 0; i < 400 && !Sieges.forTestsDone(id); i++) {
+            SiegeGameTests.down(p, id);
+            Sieges.forTestsStep(server, id, false);
+            if (i == 0) helper.assertTrue(Storm.forTestsWave(id) == 1, "The first wave meets whoever is in the square");
+        }
+        helper.assertTrue(Sieges.forTestsDone(id), "The square is won: wave " + Storm.forTestsWave(id));
+        helper.assertTrue(Sieges.forTestsChief(level, id).isEmpty(), "Its governor waits in the keep");
+        for (int i = 0; i < 3; i++) Sieges.forTestsStep(server, id, false);
+        helper.assertTrue(Sieges.forTestsChief(level, id).isEmpty(), "until somebody comes there");
+        int[] s = w.stand();
+        BlockPos keep = o.offset(s[0], s[2] + 1, s[1]);
+        stand(p, keep.offset(1, 0, 1));
+        Sieges.forTestsStep(server, id, false);
+        var chief = Sieges.forTestsChief(level, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The governor steps out in the keep"));
+        helper.assertTrue(chief.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(keep)) < 36, "by its bell: " + chief.position() + ", " + keep);
+        long guards = Sieges.forTestsDefenders(level, id).stream().filter(e -> e != chief && e.distanceTo(chief) < 12).count();
+        helper.assertTrue(guards >= 5, "with five honour guards: " + guards);
+        SiegeGameTests.down(p, id);
+        chief.invulnerableTime = 0;
+        chief.hurt(level.damageSources().playerAttack(p), 100_000);
+        for (int i = 0; i < 8 && RivalCities.holder(server, id).isEmpty(); i++) Sieges.forTestsStep(server, id, false);
+        helper.assertTrue(RivalCities.holder(server, id).equals(Optional.of(t.id())), "The bell rope is held: the city is taken");
+        helper.assertTrue(!shut.test(w.ring) && !shut.test(w.innerRing()) && !level.getBlockState(gap.offset(gate.dx, 3, gate.dz)).isAir(), "Its gates are open again, and its wall is whole");
+    }
+
+    /** Its people are out by day, some of them beyond the old town, and reading its streets costs little enough. */
+    private static void crowd(GameTestHelper helper, ServerLevel level, RivalCity c) {
+        long was = level.getDayTime(), longest = 0, all = 0;
+        level.setDayTime(Math.floorDiv(was, 24_000L) * 24_000L + 6_000);
+        int want = dev.primordia.core.civ.rival.CityRoutine.shown(c.citizens()), passes = want / dev.primordia.core.crowd.CrowdRules.ARRIVE + 2;
+        long first = 0;
+        for (int i = 0; i < passes; i++) {
+            long from = System.nanoTime();
+            RivalCityWorld.forTestsTownsfolk(level, c);
+            long took = System.nanoTime() - from;
+            if (i == 0) first = took;
+            else longest = Math.max(longest, took);
+            all += took;
+        }
+        var out = RivalCityWorld.folk(level.getServer(), c.id()).stream().filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).toList();
+        long round = out.stream().filter(e -> Math.max(Math.abs(e.getX() - c.x()), Math.abs(e.getZ() - c.z())) > CityShape.OLD_TOWN + 6).count();
+        LOG.info("A big city's people: {} of {} out, {} beyond the old town; the first pass {} us with its streets read, the longest after it {} us, {} us in all", out.size(), want, round, first / 1000, longest / 1000, all / 1000);
+        helper.assertTrue(out.size() == want, "All its people are out: " + out.size() + " of " + want);
+        helper.assertTrue(round * 10 >= want, "Some live and walk beyond the old town: " + round + " of " + want);
+        level.setDayTime(was);
+        RivalCityWorld.forTestsHide(level.getServer(), c.id());
+    }
+
+    private static void stand(ServerPlayer p, BlockPos at) {
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
     }
 
     private static void check(GameTestHelper helper, ServerLevel level, RivalCity c, CitySize size, BlockPos[] theirs) {

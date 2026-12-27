@@ -389,12 +389,13 @@ public final class RivalCityWorld {
         RivalCityLayout.Site site = RivalCityLayout.judge(survey.samples());
         if (!RivalCityLayout.accepts(site, tried)) return site;
         int y = survey.y();
+        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
         if (c.ground().planned()) {
             // The quay or the drop is looked at once, and what it was is saved with the city as it is laid.
-            BigCityWorld.Edge edge = BigCityWorld.edge(level, c, y);
+            BigCityWorld.Edge edge = BigCityWorld.edge(level, c, y, deck);
             c = c.seenOpen(edge.open());
             y = edge.y();
-        }
+        } else y += deck;
         if (survey.built() != null) {
             LOG.info("Rival city {} not laid at {}, {}: {}", c.name(), c.x(), c.z(), survey.built());
             return RivalCityLayout.Site.BUILT;
@@ -402,8 +403,6 @@ public final class RivalCityWorld {
 
         for (ChunkRef ch : claimed(c, max)) if (Claims.map(server).ownerAt(ch).isEmpty()) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
-        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
-        y += deck;
         levelColumn(level, c.x(), y, c.z(), Blocks.STONE_BRICKS.defaultBlockState());
         placeHall(level, c.x(), y, c.z());
         data.put(c.at(c.x(), y, c.z()));
@@ -1054,9 +1053,11 @@ public final class RivalCityWorld {
 
             public List<dev.primordia.core.civ.CityLife.Place> places(CitySize built) {
                 var placed = CityPlanning.shown(level.getServer(), c.id());
-                return dev.primordia.core.civ.CityLife.places(built, w -> dev.primordia.core.civ.CityWards.kindOf(
+                return dev.primordia.core.civ.CityLife.places(ground(), built, w -> dev.primordia.core.civ.CityWards.kindOf(
                         CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), built, w, placed));
             }
+
+            public dev.primordia.core.civ.rival.CityGround ground() { return c.ground(); }
 
             public boolean onlySeen() { return true; }
 
@@ -1094,6 +1095,8 @@ public final class RivalCityWorld {
         int z();
         int citizens();
         dev.primordia.core.civ.CityKit.Look look();
+        /** What it stands on. */
+        default dev.primordia.core.civ.rival.CityGround ground() { return dev.primordia.core.civ.rival.CityGround.SQUARE; }
         /** The size that stands, whose houses they live in; null while nothing does. */
         @Nullable CitySize built();
         /** Where each of its houses is entered from. */

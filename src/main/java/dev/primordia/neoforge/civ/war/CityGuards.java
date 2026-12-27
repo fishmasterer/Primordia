@@ -114,25 +114,27 @@ final class CityGuards {
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) sally(level, s, c, g, n);
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) guards = Math.max(0, guards - SiegeRules.SALLY); // they went out
         int out = Math.min(guards, GuardRules.AT_ONCE);
-        n.reserves.wait(GuardRules.split(guards - out, g.walled()));
-        GuardRules.Split split = GuardRules.split(out, g.walled());
+        GuardRules.Split split = GuardRules.split(out, g.walled()), more = GuardRules.split(guards - out, g.walled());
+        if (g.keep()) { // the square is far behind the gate: its guards come into the street as it is fought for
+            more = new GuardRules.Split(more.wall(), more.gate(), more.square() + split.square());
+            split = new GuardRules.Split(split.wall(), split.gate(), 0);
+        }
+        n.reserves.wait(more);
         List<SiegeRules.Gate> gates = g.gates();
         // Watchers on the wall posts: tower tops first, then the gatehouse roofs, a second round a block over.
-        java.util.List<int[]> posts = dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(g.size());
-        // A castle is attacked on one side: that side is manned first.
-        if (g.castle()) posts.sort(java.util.Comparator.comparingInt(p -> (dev.primordia.core.civ.CastlePlan.RING - p[1]) * 2 + Math.abs(p[0])));
+        List<dev.primordia.core.civ.war.Walls.Post> posts = g.line().posts(); // where one side is stormed, that side first
         dev.primordia.core.civ.CityKit kit = RivalCityWorld.kit(level, c);
         int[][] shift = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
         // The wall's guards go to the engines first; the rest take the posts no engine stands on.
         int onEngines = CityEngines.raise(level, s, c, g, n, kit, split.wall(), guards);
         List<CityEngines.Engine> engines = n.engines;
-        posts = posts.stream().filter(p -> engines.stream().noneMatch(e -> e.place.dx() == p[0] && e.place.dz() == p[1])).toList();
+        posts = posts.stream().filter(p -> engines.stream().noneMatch(e -> e.place.dx() == p.dx() && e.place.dz() == p.dz())).toList();
         for (int i = 0; i < split.wall() - onEngines && !posts.isEmpty(); i++) {
-            int[] p = posts.get(i % posts.size()), d = shift[(i / posts.size()) % shift.length];
-            SiegeRules.Gate gate = g.toward(p[0], p[1]);
-            int up = dev.primordia.core.civ.CityBuilder.perch(kit, g.size(),
-                    dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(p));
-            BlockPos top = new BlockPos(g.x() + p[0] + d[0], g.y() + up, g.z() + p[1] + d[1]);
+            dev.primordia.core.civ.war.Walls.Post p = posts.get(i % posts.size());
+            int[] d = shift[(i / posts.size()) % shift.length];
+            SiegeRules.Gate gate = g.toward(p.dx(), p.dz());
+            int up = g.line().perch(kit, p.gatehouse());
+            BlockPos top = new BlockPos(g.x() + p.dx() + d[0], g.y() + up, g.z() + p.dz() + d[1]);
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top); // one that can't shoot holds the top as a Warden
             n.reserves.placed(GuardRules.Line.WALL, gate, top);
         }
@@ -157,8 +159,7 @@ final class CityGuards {
         GuardRules.Kit kit = line == GuardRules.Line.WALL ? GuardRules.Kit.WATCHER : line == GuardRules.Line.GATE ? GuardRules.Kit.WARDEN : GuardRules.Kit.BRAWLER;
         CreatureEntity e = post(level, c, g, n, Sieges.GUARD, kit, gate, line, post);
         if (e == null || line == GuardRules.Line.WALL) return e;
-        int square = dev.primordia.core.civ.rival.RivalCityLayout.SQUARE;
-        BlockPos from = ground(level, g.face(gate, -(g.ring() - square) / 2));
+        BlockPos from = ground(level, g.keep() && line == GuardRules.Line.GATE ? g.innerFace(gate, -4) : g.street(gate));
         e.teleportTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
         return e;
     }
@@ -257,6 +258,22 @@ final class CityGuards {
         return ground(level, new Vec3(g.x() + 0.5 + gate.dx * r + (gate.dx == 0 ? level.random.nextInt(5) - 2 : 0), 0,
                 g.z() + 0.5 + gate.dz * r + (gate.dz == 0 ? level.random.nextInt(5) - 2 : 0)));
     }
+
+    /** Where the last stand is made, two blocks off its bell. */
+    static BlockPos standSpot(Sieges.Geo g, int i) {
+        BlockPos on = bellSpot(g, i);
+        return g.keep() ? on.offset(g.stand().getX() - g.x(), g.stand().getY() - g.y() - 1, g.stand().getZ() - g.z()) : on;
+    }
+
+    /** A big city's gate is a long way off its square: whoever is called back from it is there as the wave begins, up a street from the square. */
+    static void fromTheWall(ServerLevel level, Sieges.Geo g, CreatureEntity e) {
+        if (Math.max(Math.abs(e.getX() - g.x()), Math.abs(e.getZ() - g.z())) <= FAR_OFF) return;
+        BlockPos from = ground(level, g.street(SiegeRules.Gate.values()[Math.floorMod(e.getId(), 4)]));
+        e.getNavigation().stop();
+        e.teleportTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
+    }
+
+    private static final int FAR_OFF = 40;
 
     static BlockPos bellSpot(Sieges.Geo g, int i) {
         int[][] around = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
@@ -598,21 +615,22 @@ final class CityGuards {
         CreatureEntity chief = null;
         for (Entity e : RivalCityWorld.folk(server, c.id()))
             if (e instanceof CreatureEntity ce && "chief".equals(ce.getPersistentData().getString("PrimordiaCityRole"))) chief = ce;
-        if (chief == null) chief = RivalCityWorld.spawn(level, c, "chief", bellSpot(g, 0));
+        if (chief == null) chief = RivalCityWorld.spawn(level, c, "chief", standSpot(g, 0));
         if (chief != null) {
             chief.clearRestriction();
+            if (g.keep()) chief.teleportTo(standSpot(g, 0).getX() + 0.5, standSpot(g, 0).getY(), standSpot(g, 0).getZ() + 0.5);
             if (chief.isDowned()) chief.getUp(1);
             floor(chief, Attributes.MAX_HEALTH, ChampionRules.CITY_HEALTH);
             floor(chief, Attributes.ARMOR, ChampionRules.CITY_ARMOUR);
             floor(chief, Attributes.ATTACK_DAMAGE, ChampionRules.CITY_ATTACK);
             chief.setHealth(chief.getMaxHealth());
-            Duty d = new Duty(c.id(), g, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, 0));
+            Duty d = new Duty(c.id(), g, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, standSpot(g, 0));
             duties.get().put(chief.getUUID(), d);
             chief.goalSelector.addGoal(0, new DefendGoal(chief, d));
             n.chief = chief.getUUID();
         }
-        for (int i = 1; i <= SiegeRules.honourGuards(c.castle()); i++)
-            post(level, c, g, n, Sieges.HONOUR, GuardRules.Kit.WARDEN, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, i));
+        for (int i = 1; i <= SiegeRules.honourGuards(g.oneGate()); i++)
+            post(level, c, g, n, Sieges.HONOUR, GuardRules.Kit.WARDEN, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, standSpot(g, i));
     }
 
     /** Downed guards get up once, at their line, 40 s later; the rest stay down until dawn (nobody dies). In a wave they get up by its own rules ({@link Storm}). */

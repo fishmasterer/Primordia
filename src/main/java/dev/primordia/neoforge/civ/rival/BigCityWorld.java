@@ -5,6 +5,7 @@ import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.LandShapes;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
@@ -127,9 +128,11 @@ public final class BigCityWorld {
      * Looks over a plan's quay or drop, all of whose ground is loaded, before the first block is laid: half of it must be water
      * near the city's level, or land well under it. Else the wall goes all the way round, for good.
      *
-     * @param y the level its ground would be laid at
+     * @param land the level of its land
+     * @param deck how far over that it is laid: a quay stands as far over its water in the marsh as anywhere
      */
-    static Edge edge(ServerLevel level, RivalCity c, int y) {
+    static Edge edge(ServerLevel level, RivalCity c, int land, int deck) {
+        int y = land + deck;
         CityShape s = c.ground().shape().orElseThrow();
         if (s.open() == CityShape.Edge.WALL) return new Edge(true, y);
         CityShape.Rect b = c.ground().bounds(CitySize.CITY);
@@ -145,13 +148,13 @@ public final class BigCityWorld {
                     if (!at.wet()) continue;
                     found++;
                     water.add(at.y());
-                } else if (at.y() <= y - FALL) found++;
+                } else if (at.y() <= land - FALL) found++;
             }
         if (all == 0 || found * 2 < all) return new Edge(false, y);
         if (s.open() != CityShape.Edge.QUAY) return new Edge(true, y);
         water.sort(Integer::compare);
         int surface = water.get(water.size() / 2);
-        return y - surface > OVER_WATER || y < surface ? new Edge(false, y) : new Edge(true, Math.min(y, surface + QUAY));
+        return land - surface > OVER_WATER || land < surface ? new Edge(false, y) : new Edge(true, Math.min(y, surface + QUAY));
     }
 
     /** Whether a spot lies out from the side of its plan that has the quay or the drop. */
@@ -211,6 +214,7 @@ public final class BigCityWorld {
             data.setWork(c.id(), w = w.read(built.get()));
         }
         CityBuilder.Plan plan = drawn.get().now();
+        Set<Long> kept = w.kept();
         CityShape.Rect b = c.ground().bounds(next);
         int bank = RivalCityLayout.WIDE_BANK, pad = BigCityBuilder.JETTY;
         int west = b.x0() - pad, rows = b.x1() + pad - west + 1, all = rows + b.x1() - b.x0() + 1 + 2 * bank;
@@ -223,7 +227,11 @@ public final class BigCityWorld {
         if (s[0] == 0 && w.part() == 0) RivalCityWorld.claimRest(level, c);
         if (laying) {
             if (!stamp(level, c, drawn.get(), stands, next, w.kept(), dx, z0, z1)) return;
-        } else slope(level, c, plan, next, w.kept(), dx, z0, z1, bank);
+        } else {
+            boolean deck = CityLooks.onDeck(server, c.id());
+            slope(level, c, plan, next, w.kept(), dx, z0, z1, bank, deck ? c.y() - LandShapes.DECK : c.y());
+            if (deck) Marsh.strip(level, RivalCityWorld.ground(level, c), c.ground(), next, (x, z) -> !kept.contains(net.minecraft.world.level.ChunkPos.asLong(c.x() + x >> 4, c.z() + z >> 4)) && !openSide(c, next, x, z), dx, z0, z1);
+        }
         if (w.part() + 1 < parts) {
             data.setWork(c.id(), w.part(w.part() + 1));
             return;
@@ -278,7 +286,7 @@ public final class BigCityWorld {
         int made = 0;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = cx << 4; x < (cx << 4) + 16; x++) for (int z = cz << 4; z < (cz << 4) + 16; z++) {
-            if (!fresh(c, from, to, x, z)) continue;
+            if (!fresh(c, from, to, x, z) || Marsh.step(c.ground(), from, x - c.x(), z - c.z()) >= 0) continue; // its own steps down into the marsh aren't somebody's
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
             for (int dy = 0; dy < 3; dy++) if (RivalCityWorld.made(level.getBlockState(at.set(x, top - dy, z)))) {
                 if (++made >= RivalCityWorld.MADE_LIMIT) return true;
@@ -385,14 +393,14 @@ public final class BigCityWorld {
     }
 
     /** Grades a strip of the land round a city into its level; the water before a quay and the land under a drop stay as they are. */
-    private static void slope(ServerLevel level, RivalCity c, CityBuilder.Plan plan, CitySize size, Set<Long> kept, int dx, int z0, int z1, int bank) {
+    private static void slope(ServerLevel level, RivalCity c, CityBuilder.Plan plan, CitySize size, Set<Long> kept, int dx, int z0, int z1, int bank, int foot) {
         Set<Integer> feet = new java.util.HashSet<>(); // of towers and jetties
         plan.forEach(dx, dx + 1, (x, y, z, b) -> feet.add(z));
         RivalCityWorld.Ground g = RivalCityWorld.ground(level, c);
         for (int dz = z0; dz <= z1; dz++) {
             int d = (int) Math.ceil(c.ground().beyond(dx, dz, size));
             if (d <= 0 || d > bank || feet.contains(dz) || !mine(g, kept, dx, dz) || openSide(c, size, dx, dz)) continue;
-            RivalCityWorld.taper(level, g, c.y(), c.x() + dx, c.z() + dz, d, bank);
+            RivalCityWorld.taper(level, g, foot, c.x() + dx, c.z() + dz, d, bank);
         }
     }
 }

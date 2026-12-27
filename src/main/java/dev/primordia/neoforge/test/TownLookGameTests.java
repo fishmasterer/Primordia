@@ -572,7 +572,7 @@ public final class TownLookGameTests {
     }
 
     /** Gives the ground round a place a biome. */
-    private static void biome(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+    static void biome(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
         net.minecraft.server.commands.FillBiomeCommand.fill(level, at.offset(-8, -8, -8), at.offset(8, 8, 8),
                 level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(biome));
     }

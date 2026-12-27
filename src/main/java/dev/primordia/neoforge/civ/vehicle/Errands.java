@@ -851,7 +851,11 @@ public final class Errands {
             if (at == null) return Optional.of(Notify.text("civ.errands.not_by_sea", c.name()));
         } else {
             at = ErrandRules.parkBy(c.x(), c.z(), half, v.getX(), v.getZ(), v.getUUID().hashCode());
-            if (what == Errand.ATTACK_CITY && v.stats().ram()) {
+            var line = dev.primordia.core.civ.war.Walls.of(c.ground(), c.size());
+            if (what == Errand.ATTACK_CITY && line.keep()) { // stormed at its great gate, whatever comes
+                int[] face = line.face(line.gates().getFirst(), ErrandRules.GAP);
+                at = new double[]{c.x() + face[0] + 0.5, c.z() + face[1] + 0.5};
+            } else if (what == Errand.ATTACK_CITY && v.stats().ram()) {
                 SiegeRules.Gate gate = nearestGate(c, half, v);
                 at = new double[]{c.x() + gate.dx * (half + ErrandRules.GAP) + 0.5, c.z() + gate.dz * (half + ErrandRules.GAP) + 0.5};
             }

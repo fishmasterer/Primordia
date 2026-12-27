@@ -242,7 +242,7 @@ final class Stormers {
     /** Whether the way from somewhere in a castle's yard to its gate still leads through the shut inner gate: that one is opened first. */
     private static boolean innerFirst(Sieges.Siege s, Sieges.Geo g, CreatureEntity c) {
         Sieges.Night n = Sieges.nights().get(s.city);
-        return g.castle() && n != null && !Sieges.anyOpen(n.innerOpen) && c.getZ() - g.z() < g.innerRing();
+        return g.oneGate() && n != null && !Sieges.anyOpen(n.innerOpen) && g.line().along(g.gates().getFirst(), c.getX() - g.x(), c.getZ() - g.z()) < g.innerRing();
     }
 
     /** What one does in this second. */
