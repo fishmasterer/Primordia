@@ -112,7 +112,7 @@ public final class TownSides {
         TownSavedData.get(server).all().stream().sorted(Comparator.comparing(Town::id)).forEach(t -> towns.computeIfAbsent(id(server, t.id()), k -> new ArrayList<>()).add(t));
         Map<UUID, List<RivalCity>> held = new HashMap<>();
         for (RivalCity c : RivalCityData.get(server).places())
-            if (c.placed()) RivalActs.holder(server, c.id()).ifPresent(t -> held.computeIfAbsent(id(server, t.id()), k -> new ArrayList<>()).add(c));
+            if (RivalCityData.get(server).onMap(c)) RivalActs.holder(server, c.id()).ifPresent(t -> held.computeIfAbsent(id(server, t.id()), k -> new ArrayList<>()).add(c));
         List<Side> out = new ArrayList<>();
         towns.forEach((id, l) -> out.add(new Side(id, List.copyOf(l), List.copyOf(held.getOrDefault(id, List.of())))));
         return out;
@@ -126,7 +126,7 @@ public final class TownSides {
         Diplomacy.allies(server, side).stream().filter(t -> id(server, t.id()).equals(side)).sorted(Comparator.comparing(Town::id)).forEach(towns::add);
         List<RivalCity> held = new ArrayList<>();
         for (RivalCity c : RivalCityData.get(server).places())
-            if (c.placed() && RivalActs.holder(server, c.id()).filter(t -> towns.stream().anyMatch(x -> x.id().equals(t.id()))).isPresent()) held.add(c);
+            if (RivalCityData.get(server).onMap(c) && RivalActs.holder(server, c.id()).filter(t -> towns.stream().anyMatch(x -> x.id().equals(t.id()))).isPresent()) held.add(c);
         return Optional.of(new Side(side, List.copyOf(towns), List.copyOf(held)));
     }
 
@@ -162,6 +162,13 @@ public final class TownSides {
             troops += home.fit(day);
         }
         return new Wars.Realm(s.id(), land, strength + field, strength, troops, s.towns().size() + s.held().size(), 0, 0);
+    }
+
+    /** What stands guard in a town itself: its garrison, and the guards it has beyond those posted. */
+    public static double guard(MinecraftServer server, Town t) {
+        Garrisons.Garrison g = Garrisons.of(server, t.id());
+        int guards = Garrisons.guards(server, t.id()), posted = g.roster().fit(Garrisons.day(server, t.id()));
+        return g.roster().strength(Garrisons.day(server, t.id())) + Math.max(0, guards - posted) * Squad.Rank.GUARD.strength();
     }
 
     // ---- who is there -----------------------------------------------------------------------------------------------
@@ -358,8 +365,11 @@ public final class TownSides {
         MinecraftServer server = p.server;
         if (!t.leader().equals(p.getUUID()) || !offered(server, c, t)) return false;
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
-        if (yes) RealmWars.peace(server, them, us);
-        else {
+        if (yes) {
+            // A side that asks while it is behind pays for its peace, out of its markets.
+            WarPayments.begin(server, them, t.id(), WarPayments.owes(server, them, us));
+            RealmWars.peace(server, them, us);
+        } else {
             note(server, us, them, n -> new Note(n.town(), n.other(), n.declared(), -1, n.refused()));
             of(server, us).ifPresent(s -> tell(server, s, Notify.text("civ.town_war.turned_down", t.name(), RealmWars.name(server, them))));
         }
@@ -385,6 +395,28 @@ public final class TownSides {
         if (yes) RealmWars.peace(server, us, them);
         else note(server, us, them, n -> new Note(n.town(), n.other(), n.declared(), n.offered(), WorldClock.day(server)));
         return Optional.of(yes);
+    }
+
+    /**
+     * What a day of peace would cost this town, when the city's side would not give it for nothing: the town is behind in the war.
+     * 0 if no peace is for sale, because the side would grant it anyway or the town is not behind.
+     */
+    public static int price(MinecraftServer server, RivalCity c, Town t) {
+        if (war(server, c, t).isEmpty() || offered(server, c, t)) return 0;
+        UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
+        return RealmWars.grants(server, us, them) ? 0 : WarPayments.owes(server, t, them);
+    }
+
+    /** The leader buys the peace: the town pays the sum named at every dawn played, for {@link dev.primordia.core.civ.rival.WarPayRules#DAYS} of them. */
+    public static boolean buy(ServerPlayer p, RivalCity c, Town t, int daily) {
+        MinecraftServer server = p.server;
+        // Only at the sum the leader was shown: one that has moved since is asked again.
+        if (!t.leader().equals(p.getUUID()) || daily <= 0 || price(server, c, t) != daily) return false;
+        UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
+        WarPayments.begin(server, t.id(), them, daily);
+        RealmWars.peace(server, us, them);
+        of(server, us).ifPresent(s -> tell(server, s, Notify.text("civ.war_pay.agreed", t.name(), dev.primordia.neoforge.money.Money.text(daily), RealmWars.name(server, them), dev.primordia.core.civ.rival.WarPayRules.DAYS)));
+        return true;
     }
 
     // ---- for tests and the Test menu --------------------------------------------------------------------------------

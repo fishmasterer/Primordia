@@ -182,6 +182,7 @@ public final class CivTests {
         CaravanTests.run();
         RoamTests.run();
         VillageTests.run();
+        TownGroundTests.run();
         WarTests.run();
         TradePactTests.run();
         ownPlans();

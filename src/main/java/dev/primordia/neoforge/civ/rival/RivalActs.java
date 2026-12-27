@@ -251,14 +251,14 @@ public final class RivalActs {
     }
 
     /** Every placed city's outward act for the day. Runs after the cities' own days. */
-    public static void newDay(MinecraftServer server) {
+    static void dawn(MinecraftServer server, List<Runnable> jobs) {
         long today = WorldClock.day(server);
-        Dealings.hiredRaids(server);
-        RivalMinds.newDay(server);
-        TradeAgreements.newDay(server);
-        dev.primordia.neoforge.civ.war.RealmWars.newDay(server);
-        dev.primordia.neoforge.civ.war.Leaders.newDay(server);
-        for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today, true);
+        jobs.add(() -> Dealings.hiredRaids(server));
+        jobs.add(() -> RivalMinds.newDay(server));
+        jobs.add(() -> TradeAgreements.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.war.Leaders.newDay(server));
+        for (RivalCity c : RivalCityData.get(server).all()) jobs.add(() -> RivalCityData.get(server).get(c.id()).ifPresent(now -> act(server, now, today, true)));
     }
 
     /** One city's outward act, if it is due, done at once. Returns whether it acted. */
@@ -269,13 +269,14 @@ public final class RivalActs {
     /** The same, with raiders and preachers sent {@code byRoad} if they can go that way ({@link RivalRoads}). */
     private static boolean act(MinecraftServer server, RivalCity c, long today, boolean byRoad) {
         Data data = Data.get(server);
-        if (!c.placed() || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
+        if (!RivalCityData.get(server).onMap(c) || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
         if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
         if (dev.primordia.neoforge.civ.act.GrandActs.staysIn(server, c.id())) return false; // paid off, or becalmed
         Optional<RivalAims.Leaning> leaning = RivalMinds.enabled() ? RivalMinds.leaning(server, c) : Optional.empty();
         // A route runs every day. One of a city that has turned from trade ends.
         if (c.trait() == RivalTrait.MERCHANT || leaning.equals(Optional.of(RivalAims.Leaning.DOVE))) trade(server, c);
         else if (data.partner.remove(c.id()) != null) data.setDirty();
+        if (RivalCityData.get(server).conquest(c.id())) return false; // an empire's cities fight by its lords and its wars alone
         if (!RivalActRules.due(data.lastAct(c.id()), today)) return false;
         // A city at war through a pact fights that war first; otherwise it acts by its leaning.
         boolean acted = Dealings.war(server, c, byRoad) || (leaning.isPresent() ? switch (leaning.get()) {
@@ -347,7 +348,7 @@ public final class RivalActs {
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id())) continue;
+            if (o.id().equals(c.id()) || !RivalCityData.get(server).onMap(o) || RivalCityData.get(server).conquest(o.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id())) continue;
             if (!hostile && holder(server, o.id()).isPresent()) continue; // a player's cities are spared on Peaceful
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());
@@ -404,11 +405,11 @@ public final class RivalActs {
         Data data = Data.get(server);
         RivalCityData cities = RivalCityData.get(server);
         Optional<RivalCity> partner = data.partner(c.id()).flatMap(cities::get)
-                .filter(p -> p.placed() && free(server, p.id()) && !Dealings.atWar(server, c, p) && !Demands.embargoed(server, c, p));
+                .filter(p -> RivalCityData.get(server).onMap(p) && free(server, p.id()) && !Dealings.atWar(server, c, p) && !Demands.embargoed(server, c, p));
         if (partner.isEmpty()) {
             List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
             for (RivalCity o : cities.all())
-                if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()) && !Dealings.atWar(server, c, o) && !Demands.embargoed(server, c, o))
+                if (!o.id().equals(c.id()) && RivalCityData.get(server).onMap(o) && o.dim().equals(c.dim()) && !Dealings.atWar(server, c, o) && !Demands.embargoed(server, c, o))
                     near.add(new RivalActRules.Partner<>(o, o.trait() == RivalTrait.HERMIT, !free(server, o.id()), between(server, c, o)));
             partner = RivalActRules.merchantPartner(near);
             if (partner.isEmpty()) { if (data.partner.remove(c.id()) != null) data.setDirty(); return; }
@@ -451,7 +452,7 @@ public final class RivalActs {
         Data data = Data.get(server);
         List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
+            if (o.id().equals(c.id()) || !RivalCityData.get(server).onMap(o) || RivalCityData.get(server).conquest(o.id()) || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
             boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty() && dev.primordia.neoforge.civ.war.LordSieges.on(server, o.id()).isEmpty()
                     && RivalActRules.canAbsorb(c.strength(), o.strength(), between(server, c, o));
             near.add(new RivalActRules.Partner<>(o, false, !takeable, between(server, c, o)));

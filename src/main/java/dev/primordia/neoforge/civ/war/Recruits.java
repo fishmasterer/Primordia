@@ -422,6 +422,7 @@ public final class Recruits {
     /** How many of its citizens a town may still make troops today. */
     static int callsLeft(MinecraftServer server, UUID town, int citizens) {
         Called c = Data.get(server).called.get(town);
+        if (HeldTowns.is(server, town)) return 0; // nobody is recruited in a town a ruler holds
         return Math.max(0, RosterRules.calls(citizens) - (c == null || c.day() != Garrisons.day(server, town) ? 0 : c.n()));
     }
 

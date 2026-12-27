@@ -149,7 +149,7 @@ public final class RivalMinds {
                 owned.put(t.id(), new ArrayList<>());
             }
         for (RivalCity o : data.all()) {
-            if (!o.placed() || !o.dim().equals(c.dim()) || o.id().equals(c.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id()) || data.isCharter(o.id()) || FreeCities.is(server, o.id())) continue;
+            if (!o.placed() || data.conquest(o.id()) || !o.dim().equals(c.dim()) || o.id().equals(c.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id()) || data.isCharter(o.id()) || FreeCities.is(server, o.id())) continue;
             Optional<Town> holder = RivalActs.holder(server, o.id());
             UUID side = holder.map(Town::id).orElseGet(() -> acts.absorbedBy(o.id()).orElse(o.id()));
             if (side.equals(c.id()) || holder.isPresent() && !towns.containsKey(side)) continue;
@@ -253,7 +253,7 @@ public final class RivalMinds {
     static void newDay(MinecraftServer server) {
         if (!enabled()) return;
         for (RivalCity c : RivalCityData.get(server).all())
-            if (c.placed() && Civilizations.isSeat(server, c.id()) && c.trait() != RivalTrait.HERMIT && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id())) dawn(server, c);
+            if (RivalCityData.get(server).onMap(c) && Civilizations.isSeat(server, c.id()) && c.trait() != RivalTrait.HERMIT && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id())) dawn(server, c);
     }
 
     static void dawn(MinecraftServer server, RivalCity c) {

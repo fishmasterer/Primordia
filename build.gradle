@@ -81,6 +81,8 @@ neoForge {
                 systemProperty 'primordia.fieldBench', project.property('fieldBench')
                 systemProperty 'primordia.fieldBench.to', file('build').absolutePath
             }
+            // ./gradlew runGameTestServer -PrealmBench=30 runs the full conquest map for 30 days and says what it costs (RealmBench, docs/realm-bench.md).
+            if (project.hasProperty('realmBench')) systemProperty 'primordia.realmBench', project.property('realmBench')
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', project.property('planetProbe') ?: 'true'
             if (project.hasProperty('writeSaveCorpus')) {
                 var to = project.property('writeSaveCorpus').toString()

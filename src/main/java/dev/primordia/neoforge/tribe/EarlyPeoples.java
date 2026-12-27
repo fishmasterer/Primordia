@@ -255,6 +255,11 @@ public final class EarlyPeoples {
         }
     }
 
+    /** Whether anybody has ever been within {@code reach} blocks of {@code x, z}. */
+    public static boolean visited(MinecraftServer server, int x, int z, int reach) {
+        return new Made(server).near(x, z, reach);
+    }
+
     // ---- taken on as a rival ------------------------------------------------------------------------------------
 
     /** The nearest free tribe of that layer that is a neighbour of this tribe's Totem, to be its next rival. */

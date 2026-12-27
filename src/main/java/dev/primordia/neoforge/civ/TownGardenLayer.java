@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * The citizens plant the town's empty wards ({@link TownGardens}): every 5 seconds a few cells of an open crop
- * field, on grass or dirt level with the Hall's ground. A channel cell takes water only where it can't spill. A ward
+ * field, on grass or dirt level with the Hall's ground, or with the ward the citizens levelled. A channel cell takes water only where it can't spill. A ward
  * someone has built in is left alone, and a building placed later clears what grows there.
  */
 public final class TownGardenLayer {
@@ -39,11 +39,13 @@ public final class TownGardenLayer {
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         Set<CityPlan.Plot> taken = new HashSet<>();
         for (var b : TownSavedData.get(server).buildings(town.id())) taken.addAll(b.plots());
+        taken.addAll(HallGround.campPlots(server, town));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int done = 0;
         for (TownGardens.Cell c : TownGardens.cells(Towns.size(server, town).rings, taken)) {
             if (done >= budget) break;
-            BlockPos ground = new BlockPos(hall.getX() + c.x(), hall.getY() - 1, hall.getZ() + c.z());
+            if (!TownGroundLayer.ready(server, town, Math.max(Math.abs(c.x()), Math.abs(c.z())) + 1)) continue;
+            BlockPos ground = new BlockPos(hall.getX() + c.x(), TownGroundLayer.floor(server, level, town, c.x(), c.z(), hall.getY()) - 1, hall.getZ() + c.z());
             if (!level.hasChunkAt(ground) || !TownWallLayer.ours(server, level, ground, land)) continue;
             if (plantOne(level, ground, c)) done++;
         }

@@ -38,7 +38,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
     public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_PENS, VEHICLE_FARMING, VEHICLE_SAWS, VEHICLE_TRAWLING, VEHICLE_PAVING, VEHICLE_BUNKS, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
-    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS, LEADERS_FALL, TOWN_WARS;
+    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS, LEADERS_FALL, TOWN_WARS, TOWNS_TAKEN;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
@@ -214,6 +214,8 @@ public final class PrimordiaConfig {
                 "Their lords then go for each other and raid the other's cities. Off: none begins, and those under way stand still. Needs roamingParties.").define("realmWars", true);
         TOWN_WARS = b.comment("A town of players, with its allies, is a side in those wars: rivals may declare war on it while one of its players is on,",
                 "its leader may declare war at a chief's, and rivals raid a town or its cities only in a war. Off: towns stand outside the wars, and are raided as before. Needs realmWars.").define("townWars", true);
+        TOWNS_TAKEN = b.comment("In a war a rival ruler may besiege a town of players and hold it: nothing built is touched, but its people can't build there and its own income",
+                "goes to the ruler until they retake it, buy it back, make peace, or 20 days played have passed. Off: a ruler at a town only raids it. Needs townWars.").define("townsCanBeTaken", true);
         LEADERS_FALL = b.comment("A rival lord or ruler who goes down in battle may die of it, about 1 time in 70, and somebody else then leads their city.",
                 "Off: no leader ever dies. Nobody dies of age either way.").define("leadersFallInBattle", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",

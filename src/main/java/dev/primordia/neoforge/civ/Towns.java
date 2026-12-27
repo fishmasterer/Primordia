@@ -414,6 +414,7 @@ public final class Towns {
                 carry.style(), carry.citizens(), WorldClock.day(p.server));
         TownSavedData.get(p.server).put(town);
         TownLooks.start(p.server, town, look);
+        TownGroundLayer.begin(p.server, town);
         dev.primordia.neoforge.money.Money.earnFund(p.server, town.id(), dev.primordia.core.civ.TownIncome.start(), dev.primordia.core.money.MoneyRules.FOUNDING);
 
         // The land grows around the Totem. Chunks a neighbour holds, or that cover a stranger's home, are skipped.
@@ -544,6 +545,10 @@ public final class Towns {
             }
             case TownHallActionPayload.WORK -> own(p, hall).ifPresent(t -> {
                 TownSheets.pick(p, t, dev.primordia.core.civ.sheet.StandingWork.byId(text));
+                openScreen(p, hall);
+            });
+            case TownHallActionPayload.RESHAPE -> own(p, hall).ifPresent(t -> {
+                TownGroundLayer.answer(p, t, text.equals("yes"));
                 openScreen(p, hall);
             });
             case TownHallActionPayload.DOOR -> HallDoors.open(p, hall, text);
