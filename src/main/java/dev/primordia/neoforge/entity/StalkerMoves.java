@@ -4,17 +4,14 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 
@@ -23,10 +20,6 @@ import javax.annotation.Nullable;
  * slashes from three sides, and fades into the leaves before it ambushes. Not saved.
  */
 final class StalkerMoves {
-    private static final BlockParticleOption LEAVES = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.JUNGLE_LEAVES.defaultBlockState());
-    private static final BlockParticleOption VINES = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.VINE.defaultBlockState());
-    private static final DustParticleOptions EYE = new DustParticleOptions(new Vector3f(1, 0.5f, 0.05f), 1.1f);
-
     private final CreatureEntity boss;
     /** Ticks since it leapt up for a drop, or negative for none; the spot it will come down on. */
     private int drop = -1;
@@ -52,7 +45,7 @@ final class StalkerMoves {
             case SNARE -> {
                 for (LivingEntity e : boss.partMoves().area(Kind.SNARE)) {
                     AllyMoves.pin(e, ApexMoves.SNARE_TICKS);
-                    if (boss.level() instanceof ServerLevel level) level.sendParticles(VINES, e.getX(), e.getY() + 0.3, e.getZ(), 30, 0.3, 0.3, 0.3, 0.02);
+                    ApexShow.once(boss, ApexFx.SNARE, Dye.VINE, ground(boss.level(), e.position()), ApexMoves.SNARE_TICKS, e.getBbWidth());
                 }
                 boss.combat().strikeDone();
             }
@@ -90,9 +83,9 @@ final class StalkerMoves {
         // In its ambush it stays in the leaves through each wind-up, and bursts out as it leaps.
         boolean stalks = now == Kind.FADE || combat.phase() == Phase.TELL && combat.kind() == Kind.POUNCE && boss.brain().ambushes();
         if (now != Kind.DROP && stalks != hidden) hide(stalks);
-        if (hidden && now != Kind.DROP) eyes(level);
-        if (combat.phase() == Phase.TELL && (combat.kind() == Kind.DROP || combat.kind() == Kind.FADE) && boss.tickCount % 3 == 0)
-            level.sendParticles(LEAVES, boss.getX(), boss.getY() + 0.3, boss.getZ(), 6, 0.6, 0.2, 0.6, 0.05);
+        if (hidden && now != Kind.DROP) eyes();
+        if (combat.phase() == Phase.TELL && (combat.kind() == Kind.DROP || combat.kind() == Kind.FADE) && boss.tickCount % 6 == 0)
+            leaves(boss.position(), 0.8);
     }
 
     /** A hit while it is hiding finds it. */
@@ -106,8 +99,7 @@ final class StalkerMoves {
     private void hide(boolean on) {
         hidden = on;
         boss.setInvisible(on);
-        if (boss.level() instanceof ServerLevel level)
-            level.sendParticles(LEAVES, boss.getX(), boss.getY(0.5), boss.getZ(), 40, 0.7, 0.5, 0.7, 0.1);
+        leaves(boss.position(), 1.6);
         boss.playSound(PrimordiaSounds.SWING.get(), 0.8f, 0.6f);
     }
 
@@ -117,13 +109,13 @@ final class StalkerMoves {
         drop++;
         boss.resetFallDistance();
         if (drop <= ApexMoves.DROP_FALLS) {
-            if (drop == 1) level.sendParticles(LEAVES, boss.getX(), boss.getY() + 0.5, boss.getZ(), 40, 0.7, 0.3, 0.7, 0.15);
+            if (drop == 1) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 1.2);
             if (drop == ApexMoves.DROP_HIDDEN) hide(true);
             boolean up = drop <= ApexMoves.DROP_HIDDEN + 2;
             move(0, up ? ApexMoves.DROP_HEIGHT / (ApexMoves.DROP_HIDDEN + 2) : 0, 0);
             LivingEntity t = boss.combat().aim();
             if (drop <= ApexMoves.DROP_AIMED && t != null && t.isAlive()) spot = ground(level, t.position());
-            if (drop > ApexMoves.DROP_HIDDEN) leaves(level);
+            if (drop > ApexMoves.DROP_HIDDEN && drop % 2 == 1) falling();
             if (drop < ApexMoves.DROP_FALLS) return;
             Vec3 from = above(level);
             if (from != null) boss.moveTo(from.x, from.y, from.z, boss.getYRot(), 0);
@@ -133,7 +125,9 @@ final class StalkerMoves {
         if (drop <= ApexMoves.DROP_FALLS + 1 || !boss.onGround() && !boss.isInWater()) return;
         drop = -1;
         boss.partMoves().area(Kind.DROP);
-        level.sendParticles(LEAVES, boss.getX(), boss.getY() + 0.2, boss.getZ(), 60, 1.2, 0.2, 1.2, 0.2);
+        double r = boss.getBbWidth() / 2 + MoveRules.shape(Kind.DROP).reach();
+        ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(boss), boss.position(), r * 0.7, r + 0.8);
+        leaves(boss.position(), 2.2);
         boss.combat().strikeDone();
     }
 
@@ -160,16 +154,14 @@ final class StalkerMoves {
         return best;
     }
 
-    /** Leaves drift down over all of where it will land. */
-    private void leaves(ServerLevel level) {
+    /** Leaves whirl round all of where it will land, and its shadow grows on it. */
+    private void falling() {
         double r = boss.getBbWidth() / 2 + MoveRules.shape(Kind.DROP).reach();
-        level.sendParticles(LEAVES, spot.x, spot.y + 2.5, spot.z, 8, r * 0.5, 0.6, r * 0.5, 0);
-        if (drop % 2 != 0) return;
-        for (int i = 0; i < 16; i++) {
-            double a = i * Math.PI / 8;
-            level.sendParticles(LEAVES, spot.x + Math.cos(a) * r, spot.y + 0.15, spot.z + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
-        }
+        ApexShow.lasts(boss, 0, ApexFx.TARGET, Dye.EARTH, spot, r, ApexMoves.DROP_FALLS - ApexMoves.DROP_HIDDEN + 2);
+        ApexShow.lasts(boss, 1, ApexFx.LEAF_RING, Dye.LEAF, spot, r, 2.6);
     }
+
+    private void leaves(Vec3 at, double size) { ApexShow.once(boss, ApexFx.LEAF_BURST, Dye.LEAF, at.add(0, 0.3, 0), size); }
 
     private void move(double x, double y, double z) {
         boss.setDeltaMovement(x, y, z);
@@ -228,10 +220,9 @@ final class StalkerMoves {
     }
 
     /** Two eyes, and now and then a leaf that moves. */
-    private void eyes(ServerLevel level) {
+    private void eyes() {
         double yaw = Math.toRadians(boss.combat().lockedYaw()), r = boss.getBbWidth() * 0.6;
-        double fx = -Math.sin(yaw), fz = Math.cos(yaw), y = boss.getY() + boss.getBbHeight() * 0.7;
-        for (int s = -1; s <= 1; s += 2) level.sendParticles(EYE, boss.getX() + fx * r - fz * 0.2 * s, y, boss.getZ() + fz * r + fx * 0.2 * s, 1, 0, 0, 0, 0);
-        if (boss.tickCount % 4 == 0) level.sendParticles(LEAVES, boss.getX(), boss.getY() + 0.3, boss.getZ(), 3, 0.5, 0.2, 0.5, 0);
+        if (boss.tickCount % 2 == 0) ApexShow.lasts(boss, 2, ApexFx.EYES, Dye.GOLD, boss.position().add(-Math.sin(yaw) * r, boss.getBbHeight() * 0.7, Math.cos(yaw) * r));
+        if (boss.tickCount % 7 == 0) leaves(boss.position(), 0.5);
     }
 }
