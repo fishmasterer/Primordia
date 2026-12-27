@@ -324,7 +324,7 @@ final class CityGuards {
         List<dev.primordia.core.civ.war.Squad> fallen = new ArrayList<>();
         n.who.forEach((id, squad) -> {
             if (!(level.getEntity(id) instanceof CreatureEntity e) || e.isAlive() && !e.isDowned()) return;
-            boolean dead = level.random.nextDouble() < SiegeTuning.now().dead();
+            boolean dead = level.random.nextDouble() < dev.primordia.core.civ.war.WoundTuning.now().diesAtHome(squad.rank().tier(), true);
             CityTroops.fell(level.getServer(), city, squad.id(), dead, back);
             out[dead ? 0 : 1]++;
             fallen.add(squad);

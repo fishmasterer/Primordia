@@ -615,6 +615,30 @@ public class CreatureEntity extends TamableAnimal {
     /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
     public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
 
+    /** The likeness of a creature that crews a ship, seen in its rooms ({@code voyage.AboardBodies}): never saved, and walked by the ship. Known on the server only. */
+    @Nullable private dev.primordia.neoforge.voyage.AboardBodies.Body aboard;
+
+    @Nullable public dev.primordia.neoforge.voyage.AboardBodies.Body aboard() { return aboard; }
+
+    public void setAboard(dev.primordia.neoforge.voyage.AboardBodies.Body a) {
+        aboard = a;
+        setNoAi(true);
+        setNoGravity(true);
+        setInvulnerable(true);
+        setPersistenceRequired();
+        noPhysics = true;
+        entityData.set(SETTLED, true); // slim enough for a doorway
+    }
+
+    @Override
+    public boolean isPushable() { return aboard == null && super.isPushable(); }
+
+    @Override
+    public boolean canBeLeashed() { return aboard == null && super.canBeLeashed(); }
+
+    @Override
+    public boolean startRiding(net.minecraft.world.entity.Entity on, boolean force) { return aboard == null && super.startRiding(on, force); }
+
     /** Walks a generated planet's round (see voyage.PlanetGiants): there while somebody is near, and never saved. Known on the server only. */
     private boolean roams;
 
@@ -623,7 +647,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setRoams() { roams = true; }
 
     @Override
-    public boolean shouldBeSaved() { return !roams && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return !roams && aboard == null && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
 
     /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
     @Override
@@ -1565,6 +1589,23 @@ public class CreatureEntity extends TamableAnimal {
         if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
     }
 
+    /** Server: works at a place: looks at it, turns its whole body to it over a few ticks, and does that work's move. Call it every tick. */
+    public void workAt(net.minecraft.world.phys.Vec3 at, dev.primordia.core.anim.Activity a) {
+        getLookControl().setLookAt(at);
+        double dx = at.x - getX(), dz = at.z - getZ();
+        if (getNavigation().isDone() && dx * dx + dz * dz > 0.04) {
+            float to = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+            setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), to, 12));
+            setYBodyRot(getYRot());
+        }
+        setActivity(a);
+    }
+
+    /** Client: what its work got it this round, to be drawn in its hand, or empty. */
+    public net.minecraft.world.item.ItemStack inHand() { return WorkFx.inHand(animator, plucked); }
+
+    private net.minecraft.world.item.ItemStack plucked = net.minecraft.world.item.ItemStack.EMPTY;
+
     /** Server: plays a short celebration on every watching client (hops, happy eyes, fast tail wag). */
     public void celebrate() { level().broadcastEntityEvent(this, EVENT_CELEBRATE); }
 
@@ -1772,6 +1813,10 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
+        }
+        if (aboard != null) {
+            aboard.tick(this);
+            return;
         }
         if (!level().isClientSide && (tickCount + getId()) % 100 == 20) nameIfKept();
         if (!level().isClientSide && (tickCount + getId()) % 20 == 5) refreshBelonging();
@@ -3025,6 +3070,7 @@ public class CreatureEntity extends TamableAnimal {
      */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        if (aboard != null) return true;
         if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
         if (recovery.applies() && BossWeakness.shrugsOff(source)) return true;
         return super.isInvulnerableTo(source);
@@ -3403,6 +3449,7 @@ public class CreatureEntity extends TamableAnimal {
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
+        if (animator.struck()) plucked = WorkFx.land(this, animator.toil());
     }
 
     /** The kind of blow a troop makes on a battlefield; null for any other move. */
@@ -3563,6 +3610,10 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (aboard != null) {
+            if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp) dev.primordia.neoforge.voyage.AboardBodies.use(sp, this);
+            return InteractionResult.CONSUME;
+        }
         // A brush, a chest, shears or a golden carrot on your own creature (Palworld audit, ideas 3 to 5).
         InteractionResult gear = dev.primordia.neoforge.nest.PackGear.use(this, player, hand, stack);
         if (gear != null) return gear;

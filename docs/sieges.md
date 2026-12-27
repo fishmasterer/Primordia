@@ -67,7 +67,7 @@ A sally is fought at the banner. If it breaks the banner the siege is over. Beat
 
 ## The assault
 
-The defenders are the city's real troops: every one who goes down is one the garrison no longer has. One in 4 of them dies, and the rest are hurt for a day.
+The defenders are the city's real troops: every one who goes down is one the garrison no longer has. Each dies by the chance of its tier (`docs/knock-outs.md`), and the rest are hurt for a day.
 Citizens and militia never die. Your party comes with you: 40 troops at a time, others taking the place of whoever falls. Who falls of yours is
 settled as on a battlefield, and a player counts as 6 troops in what the screen promises.
 
@@ -168,7 +168,7 @@ It is for whoever led the siege to say, and for nobody else in the town: whoever
 another player's town. A Hermit city's stores can't be found, so only its purse can. The money goes to the town's fund, the rest to its stockpile.
 
 Then the Party screen, opened in the city, shows its garrison on the left. That day the city's own troops can be made captives (as many as the party can guard) or let
-go. The assault itself takes no captives: one in 4 of the beaten is dead and the rest are still in the roster, so all of them can be chosen here. The half of `docs/captives.md`
+go. The assault itself takes no captives: those of the beaten who live are still in the roster, so all of them can be chosen here. The half of `docs/captives.md`
 is for foes who can run away; these gave up with their city. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
 city's garrison is paid and grows: `docs/city-sheet.md`, "The garrison of a city you hold".
 

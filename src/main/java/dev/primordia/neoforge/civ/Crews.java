@@ -34,6 +34,7 @@ import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -370,9 +371,9 @@ public final class Crews {
         Data.get(server).update(b -> b.with(town, b.towns().getOrDefault(town, Town.NEW).withLeader(group, who)));
     }
 
-    // ---- the Jobs page -------------------------------------------------------------------------------------------------
+    // ---- the Work page -------------------------------------------------------------------------------------------------
 
-    /** What the Jobs page says of a crew's goal, how many it met, and its specialty. */
+    /** What the Work page says of a crew's goal, how many it met, and its specialty. */
     private static TownCrewsPayload.Aim aim(MinecraftServer server, Tribe t, Town set, String job) {
         Standing s = set.standing(job);
         Optional<Goal> today = today(server, t.id()), mine = today.filter(g -> g.job().equals(job));
@@ -387,7 +388,15 @@ public final class Crews {
                 mine.map(Goal::got).orElse(0), s.goals(), s.specialty());
     }
 
-    /** What the town's Jobs page shows beside the Totem's own numbers. */
+    /** Where a House stands, for the view that goes to it. */
+    private static TownCrewsPayload.Place place(MinecraftServer server, UUID id, TownBuilding.Placed b) {
+        dev.primordia.core.civ.Town town = TownSavedData.get(server).get(id).orElseThrow();
+        BlockPos door = Arrivals.door(server, town, b);
+        int half = dev.primordia.core.civ.CityPlan.PLOT / 2;
+        return new TownCrewsPayload.Place(new BlockPos(town.hall().x() + b.plot().minX() + half, door.getY(), town.hall().z() + b.plot().minZ() + half), door);
+    }
+
+    /** What the town's People and Work pages show beside the Totem's own numbers. */
     public static TownCrewsPayload view(MinecraftServer server, Tribe t) {
         Town set = of(server, t.id());
         Map<String, UUID> leaders = leaders(server, t);
@@ -412,7 +421,7 @@ public final class Crews {
             int at = h.building().level();
             homes.add(new TownCrewsPayload.Home(h.plot(), names.get(i).word(), names.get(i).nth(), h.places(),
                     h.living().stream().map(m -> new TownCrewsPayload.Lodger(m.id(), folk.person(m.id()).city().map(UUID::toString).orElse(""), folk.person(m.id()).skill().good())).toList(),
-                    new TownCrewsPayload.Quality(at, at < BuildingLevels.MAX ? TownEffects.citizens(at + 1) : 0, Comfort.of(placed, h.building().plot(), wards).orElse(""))));
+                    new TownCrewsPayload.Quality(at, at < BuildingLevels.MAX ? TownEffects.citizens(at + 1) : 0, Comfort.of(placed, h.building().plot(), wards).orElse("")), place(server, t.id(), h.building())));
         }
         List<TownCrewsPayload.Kind> kinds = new ArrayList<>(List.of(new TownCrewsPayload.Kind("", "", Tribes.body(server, t.id()))));
         t.members().stream().map(m -> folk.person(m.id()).city()).flatMap(Optional::stream).distinct()

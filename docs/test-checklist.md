@@ -299,6 +299,23 @@ A town lets you learn and make tier III weapons.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
+### Workshops in other cities
+
+Buy a workshop from a market keeper. It uses and makes goods there each day and pays you a share.
+
+**Set it up:** You in a friendly city with a trade route to it and money to spend. You own no workshop yet.
+
+- [ ] Use the market keeper, by the stall, with an empty hand. Press Buy a workshop and point at the kinds.
+  - **Should happen:** Each says what it makes, from what, and about how much a day at today's prices.
+- [ ] Press the one that would make the most.
+  - **Should happen:** It is yours, and your purse went down by its price.
+- [ ] Close, press Next dawn, then use the keeper and press the button with your workshop's name.
+  - **Should happen:** It says what it made yesterday, or why it stood still, and what it holds.
+- [ ] Press Make something else, then a kind.
+  - **Should happen:** Your purse pays for the tools, and it says that it starts work at dawn.
+- [ ] Press Sell it, then Sell it for.
+  - **Should happen:** The money is in your purse, and the keeper offers you a workshop again.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.
@@ -315,6 +332,23 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
+### Civilizations at war
+
+Rival sides go to war and make peace by themselves, and their lords fight it on the roads.
+
+**Set it up:** The capital of the lords test, now at war with the nearest city of another side. You stand outside it by day, its lord beside you. The cities take a while to build the first time.
+
+- [ ] Read the chat.
+  - **Should happen:** A red line says which side has gone to war with which.
+- [ ] Press Open the war map.
+  - **Should happen:** The civilization's line begins with who it is at war with.
+- [ ] Close the map and press Why that?
+  - **Should happen:** The lord's list now has raiding the enemy's city in it, with what it is worth.
+- [ ] Press Enemy lord.
+  - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight chat says who beat whom.
+- [ ] Press Make peace.
+  - **Should happen:** A green line says so, and the lords go back to their roads.
 
 ### Caravans that choose their road
 
@@ -823,10 +857,10 @@ People come to live in your empty Houses by themselves, more to a happy town.
 - [ ] Press Newcomers arrive.
   - **Should happen:** They walk in by the south avenue, and a message says how many came to live in your town.
 - [ ] Go to your Hall and open People.
-  - **Should happen:** The top right says how many come at the next dawn. A House by the Garden says Comfortable.
-- [ ] Click a House in the list, then press House.
-  - **Should happen:** Its page shows its level, what makes it comfortable, and everybody who lives there.
-- [ ] Press Move and pick another House.
+  - **Should happen:** Your friends stand in the street before one of your Houses. The lines at the top say how many come at the next dawn.
+- [ ] Press Houses, then the arrows.
+  - **Should happen:** The view goes to each House. Its people stand before it, and the top lines say its level and comfort.
+- [ ] Press Change places, pick another House with the arrows, then press Change with these.
   - **Should happen:** The people of the two Houses change places.
 - [ ] Press Next dawn a few times.
   - **Should happen:** More come each day, until the Houses are full. The Hall then says it needs more Houses.
@@ -852,11 +886,11 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, click People, then Jobs. Give one crew more blocks.
-  - **Should happen:** With Auto on, its head count goes up and others go down.
+- [ ] Use the Hall, click People, then Work. Pick a crew and press + by its share.
+  - **Should happen:** You see the town from above, with a name over each crew. With Auto on, that crew's number goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
-  - **Should happen:** Your friends who can build are listed. The crew works better with one.
-- [ ] Under Goal, make it today's goal. Then press Finish builds.
+  - **Should happen:** Your friends who can build stand in the street, with stars for how good they are. The crew works better with one.
+- [ ] Press More, then Set the goal. Then press Finish builds.
   - **Should happen:** Goal met: 1 Cheer, and the crew can pick a speciality.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
   - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.

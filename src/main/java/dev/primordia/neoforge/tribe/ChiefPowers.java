@@ -316,7 +316,7 @@ public final class ChiefPowers {
     private static boolean wildKin(ServerPlayer p, Tribe t) {
         ServerLevel level = p.serverLevel();
         List<CreatureEntity> near = new ArrayList<>(level.getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(ChiefPower.KIN_RANGE),
-                c -> wild(c) && !c.isGiant() && !c.isBaby() && !c.isHelping()));
+                c -> wild(c) && c.aboard() == null && !c.isGiant() && !c.isBaby() && !c.isHelping()));
         if (near.isEmpty()) return refuse(p, "no_wild_near", ChiefPower.KIN_RANGE);
         near.sort(Comparator.comparingDouble(c -> c.distanceToSqr(p)));
         List<CreatureEntity> come = near.subList(0, Math.min(ChiefPower.KIN_COUNT, near.size()));

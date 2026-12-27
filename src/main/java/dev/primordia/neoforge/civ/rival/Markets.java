@@ -7,6 +7,7 @@ import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.road.RoadRules;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -56,6 +57,7 @@ public final class Markets {
 
     static void register() {
         WorldClock.every(100, Markets::tick);
+        WorldClock.every(100, Workshops::tick);
     }
 
     /** Crates of a good that a town bought in a city, and the day of the last. */
@@ -94,6 +96,13 @@ public final class Markets {
         private final Map<UUID, Map<UUID, Seen>> seen = new HashMap<>();
         private final Map<UUID, Trader> traders = new HashMap<>();
         private final Map<UUID, Caravans.Trade> caravans = new HashMap<>();
+
+        private final List<Workshops.Shop> workshops = new ArrayList<>();
+
+        /** Every workshop that players own. */
+        List<Workshops.Shop> workshops() {
+            return workshops;
+        }
 
         /** What each caravan on the roads carries, by its party. */
         Map<UUID, Caravans.Trade> caravans() {
@@ -172,6 +181,19 @@ public final class Markets {
                 ca.put(id.toString(), c);
             });
             if (!ca.isEmpty()) tag.put("Caravans", ca); // without it a caravan has nothing yet but what it sets out with
+            ListTag ws = new ListTag();
+            for (Workshops.Shop w : workshops) {
+                CompoundTag c = new CompoundTag();
+                c.putUUID("Owner", w.owner());
+                c.putUUID("City", w.city());
+                c.putString("Kind", w.kind().name());
+                c.putDouble("Capital", w.capital());
+                c.putInt("Left", w.left());
+                c.putInt("Made", w.made());
+                c.putString("Stop", w.stop().name());
+                ws.add(c);
+            }
+            if (!ws.isEmpty()) tag.put("Workshops", ws); // optional: a world without it has none
             return Versioned.stamp(tag, SaveFormats.CITY_MARKETS);
         }
 
@@ -206,6 +228,12 @@ public final class Markets {
                 Map<String, Integer> crates = new TreeMap<>();
                 for (String item : goods.getAllKeys()) if (RivalCityRules.GOODS.contains(item) && goods.getInt(item) > 0) crates.put(item, goods.getInt(item));
                 d.caravans.put(UUID.fromString(id), new Caravans.Trade(crates, clean(c.getDouble("Money")), c.getLong("Home")));
+            });
+            for (Tag t : tag.getList("Workshops", Tag.TAG_COMPOUND)) each("workshop", () -> {
+                CompoundTag c = (CompoundTag) t;
+                WorkshopRules.Kind kind = WorkshopRules.Kind.byId(c.getString("Kind")).orElseThrow();
+                d.workshops.add(new Workshops.Shop(c.getUUID("Owner"), c.getUUID("City"), kind, clean(c.getDouble("Capital")), c.getInt("Left"), c.getInt("Made"),
+                        WorkshopRules.Stop.byId(c.getString("Stop"))));
             });
             return d;
         }
@@ -337,6 +365,7 @@ public final class Markets {
     static void newDay(MinecraftServer server) {
         tick(server); // yesterday's caravans are in before today's prices are made
         for (RivalCity c : RivalCityData.get(server).all()) shelves(server, c);
+        Workshops.dawn(server);
     }
 
     /** What a city will have of a good tomorrow if nobody trades there. */
@@ -382,6 +411,16 @@ public final class Markets {
         d.setDirty();
         int now = TradeRank.rank(t.profit);
         if (now > was) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + now);
+    }
+
+    /** A player's workshop taught them something. */
+    static void learned(MinecraftServer server, UUID player, double profit) {
+        Trader t = Data.get(server).traders.computeIfAbsent(player, k -> new Trader());
+        int was = TradeRank.rank(t.profit);
+        t.profit = Data.clean(t.profit + Math.max(0, profit));
+        Data.get(server).setDirty();
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        if (p != null && TradeRank.rank(t.profit) > was) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + TradeRank.rank(t.profit));
     }
 
     // ---- the keeper's purse ---------------------------------------------------------------------------------------------
@@ -458,7 +497,7 @@ public final class Markets {
         Map<RivalCity, CityMarket> out = new HashMap<>();
         for (UUID id : data.atlas(town)) {
             Optional<RivalCity> c = data.get(id).filter(o -> !o.id().equals(here.id()) && o.dim().equals(here.dim()));
-            if (c.isPresent() && data.existing(id, town).filter(dev.primordia.core.civ.rival.CityStanding::met).isPresent()) out.put(c.get(), CityMarket.of(p.server, c.get(), town));
+            if (c.isPresent() && data.existing(id, town).filter(dev.primordia.core.civ.rival.CityStanding::met).isPresent()) out.put(c.get(), CityMarket.of(p, c.get(), town));
         }
         return out;
     }

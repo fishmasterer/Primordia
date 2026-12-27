@@ -27,6 +27,10 @@ final class OpeningShots {
     /** Film seconds to take pictures at. */
     private static final double[] AT = {2, 7, 11.5, 14, 15.3, 16.4, 18, 20.5, 23, 26.8, 31.9, 36, 39.2, 43, 45.5, 48, 51.3, 53.4, 53.9, 55.5, 58.5, 61, 63, 64.8, 66, 68.4};
     private static int next;
+    /** {@code -Pshots=opening_clip}: the drop to the end instead, slowed down, a picture every two ticks to make a film of. */
+    private static final boolean CLIP = "opening_clip".equals(System.getProperty("primordia.shots"));
+    private static final double CLIP_FROM = 52.6;
+    private static double shot;
 
     static boolean run(Minecraft mc, int tick) {
         var server = mc.getSingleplayerServer();
@@ -49,6 +53,17 @@ final class OpeningShots {
             p.teleportTo(level, 0.3, -60, 2.6, Set.of(), 170, 10);
         });
         double t = OpeningClient.playing();
+        if (CLIP) {
+            if (shot == 0 && t >= CLIP_FROM - 1) {
+                server.execute(() -> server.tickRateManager().setTickRate(4));
+                shot = CLIP_FROM;
+            }
+            if (shot > 0 && t >= shot) {
+                DevShots.shot(mc, String.format(Locale.ROOT, "clip-%05.2f", t));
+                shot = t + 0.099;
+            }
+            return shot > 0 && t < 0 || tick > 6000;
+        }
         if (next < AT.length && t >= AT[next]) {
             DevShots.shot(mc, String.format(Locale.ROOT, "opening-%02d-%04.1f", next + 1, t));
             next++;

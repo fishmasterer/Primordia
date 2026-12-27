@@ -465,14 +465,14 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** One second of mending knocked-out pips, as a player's ship has it with nobody at the engine station. For tests. */
     public void forTestsMendASecond() {
-        mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false);
+        mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false, 0);
     }
 
-    /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). */
-    void mendKnocks(boolean engineRoom, boolean station) {
+    /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). {@code crew}: ticks more from a creature that crews it. */
+    void mendKnocks(boolean engineRoom, boolean station, int crew) {
         if (knocks.isEmpty()) return;
         // A second passes; the station makes it four, an Engine room adds one more, and the two together five.
-        int step = (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (engineRoom ? dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS * 20 - 20 : 0);
+        int step = crew + (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (engineRoom ? dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS * 20 - 20 : 0);
         boolean changed = false;
         for (var list : knocks.values()) {
             if (step > 0) list.replaceAll(t -> t - step);
@@ -1572,7 +1572,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) {
-            if (owner == null) mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false); // a player's ship mends with the rest of its second (ShipTools.second)
+            if (owner == null) mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false, 0); // a player's ship mends with the rest of its second (ShipTools.second)
             Marks.second((ServerLevel) level(), this);
             onSecond((ServerLevel) level());
         }

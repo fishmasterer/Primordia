@@ -259,7 +259,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground, look == null ? 0 : look.lift());
-            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying() && !(l instanceof CreatureEntity c && c.fallsDead())));
+            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying() && !(l instanceof CreatureEntity c && c.fallsDead()))
+                    .watching(near && entity.isAlive() ? seenFrom(x, y, z, bodyYaw, scale) : null));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
             else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
@@ -301,6 +302,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
         if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
             renderTribeTool(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
         // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
         // back-face culling, so the flipped winding is harmless.
         poseStack.scale(-1, 1, 1);
@@ -348,6 +350,13 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         int rgb = dev.primordia.core.anim.SquadMarks.rgb(c.squadMarks());
         for (OrientedBox box : dev.primordia.core.anim.ArmyFlag.cloth(c.armyFlag(), c.tickCount / 20.0))
             drawBox(vc, flag.last(), box, dev.primordia.core.anim.ArmyFlag.cloth(rgb, box.paint()), light, none);
+    }
+
+    /** Where the viewer's eye is, seen from a body: to its right, up and ahead, in the body's own size. */
+    private static Vec3 seenFrom(double x, double y, double z, float bodyYaw, float scale) {
+        net.minecraft.world.phys.Vec3 eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double dx = eye.x - x, dz = eye.z - z, sin = Mth.sin(bodyYaw * Mth.DEG_TO_RAD), cos = Mth.cos(bodyYaw * Mth.DEG_TO_RAD);
+        return new Vec3(-(dx * cos + dz * sin) / scale, (eye.y - y) / scale, (dz * cos - dx * sin) / scale);
     }
 
     /** How much of its own light a body still gives, as a grey: it goes out as it dies. */
@@ -403,10 +412,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 box.paint() == OrientedBox.Paint.WHITE ? colour(genome, box.paint()) : dev.primordia.core.genome.ColourMorph.apply(colour(genome, box.paint()), tint), light, overlay);
         VertexConsumer skinned = buffers.getBuffer(RenderType.entityCutoutNoCull(look.atlas()));
         for (OrientedBox box : boxes) if (box.skin() != null) drawSkinned(skinned, last, box, look.width(), look.height(), light, overlay, tint);
-        if (look.skin() != null) for (OrientedBox box : boxes) {
-            var pupil = look.skin().pupil(box);
-            if (!pupil.isEmpty()) glint(skinned, last, box, pupil, look, light, overlay, sun);
-        }
+        if (look.skin() != null) for (var g : look.skin().glints(boxes, sun == null ? SIDE_LIGHT : within(last, sun)))
+            eyePixel(skinned, last, g.eye(), g.at(), dev.primordia.core.look.LivingSkin.WHITE_U / look.width(), (look.height() - 0.5f) / look.height(), light, overlay, -1);
         if (look.glow() != null) {
             VertexConsumer glow = buffers.getBuffer(RenderType.eyes(look.glow()));
             for (OrientedBox box : boxes) {
@@ -417,19 +424,13 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
     }
 
-    /** The light in an eye: one of its pixels, white, on the side the light is on. */
-    private static void glint(VertexConsumer vc, PoseStack.Pose last, OrientedBox eye, List<dev.primordia.core.look.LivingSkin.Spot> pupil,
-                              dev.primordia.neoforge.client.look.CreatureLooks.Entry look, int light, int overlay, @javax.annotation.Nullable org.joml.Vector3f sun) {
-        Vec3 way = SIDE_LIGHT;
-        if (sun != null) { // turned back into the body's own space; only its sides matter, so a scaled body needs no care
-            org.joml.Vector3f v = last.pose().transformDirection(new org.joml.Vector3f((float) eye.ax().x(), (float) eye.ax().y(), (float) eye.ax().z())),
-                    w = last.pose().transformDirection(new org.joml.Vector3f((float) eye.ay().x(), (float) eye.ay().y(), (float) eye.ay().z()));
-            way = eye.ax().scale(v.dot(sun)).add(eye.ay().scale(w.dot(sun)));
-        }
-        eyePixel(vc, last, eye, dev.primordia.core.look.LivingSkin.glint(pupil, way.dot(eye.ax()), way.dot(eye.ay())),
-                dev.primordia.core.look.LivingSkin.WHITE_U / look.width(), (look.height() - 0.5f) / look.height(), light, overlay, -1);
+    /** A direction turned back into the body's own space. Only its sides matter, so a scaled body needs no care. */
+    private static Vec3 within(PoseStack.Pose last, org.joml.Vector3f way) {
+        org.joml.Vector3f v = new org.joml.Vector3f();
+        return new Vec3(last.pose().transformDirection(v.set(1, 0, 0)).dot(way), last.pose().transformDirection(v.set(0, 1, 0)).dot(way), last.pose().transformDirection(v.set(0, 0, 1)).dot(way));
     }
 
+    /** From ahead, above and one side: the light in the eyes where there is no sun. */
     private static final Vec3 SIDE_LIGHT = new Vec3(0.5, 1, 0.5);
 
     /** One pixel of an eye's front, just before it. */
@@ -544,9 +545,9 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     }
 
     /** A sculpted tool, stood in the hand or the jaw ({@link dev.primordia.core.look.KinWear#grip}). */
-    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, BodyMesher.Hold hold,
+    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, BodyMesher.Hold hold, CreatureRig.Motion motion,
                                        PoseStack poseStack, MultiBufferSource buffers, int light) {
-        Vec3[] lie = dev.primordia.core.look.KinWear.grip(hold.forward());
+        Vec3[] lie = dev.primordia.core.look.KinWear.grip(hold, motion);
         poseStack.pushPose();
         poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
         // The rig's +x is -x here. Turning the third axis round as well keeps the turn a turn: the tools are the same on both sides.
@@ -559,6 +560,24 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         Vec3 grip = dev.primordia.core.look.KinWear.GRIP;
         poseStack.translate(0.5 - grip.x() / 16, 0.5 - grip.y() / 16, 0.5 - grip.z() / 16); // an item is drawn about its middle
         net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack, net.minecraft.world.item.ItemDisplayContext.NONE, false,
+                poseStack, buffers, entity.level(), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        poseStack.popPose();
+    }
+
+    /** What its work got it just now: a fish on the end of the spear, or what it plucked, in the hand. */
+    private static void renderGot(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
+                                  CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        var got = entity.inHand();
+        if (got.isEmpty()) return;
+        BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
+        double size = dev.primordia.core.look.KinWear.toolSize(genome.maxRadius());
+        Vec3 at = dev.primordia.core.look.KinWear.SCULPTED.contains(toolShown(entity))
+                ? dev.primordia.core.look.KinWear.tip(hold.at(), dev.primordia.core.look.KinWear.grip(hold, motion), size) : hold.at();
+        poseStack.pushPose();
+        poseStack.translate(-at.x(), at.y(), at.z());
+        poseStack.mulPose(Axis.YP.rotationDegrees(90)); // its flat side to whoever stands beside
+        poseStack.scale((float) (0.75 * size), (float) (0.75 * size), (float) (0.75 * size));
+        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, got, net.minecraft.world.item.ItemDisplayContext.FIXED, false,
                 poseStack, buffers, entity.level(), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
         poseStack.popPose();
     }
@@ -582,7 +601,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         if (sculpted) {
-            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), poseStack, buffers, light);
+            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), motion, poseStack, buffers, light);
             return;
         }
         poseStack.pushPose();

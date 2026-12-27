@@ -244,6 +244,12 @@ public final class WarMaps {
     }
 
     private static String stand(MinecraftServer server, Civilization c, List<RivalCity> met, Optional<RivalCity> ruler, Town t) {
+        List<String> foes = dev.primordia.neoforge.civ.war.RealmWars.enemies(server, c.capital());
+        String war = foes.isEmpty() ? "" : "At war with " + String.join(" and ", foes) + ". ";
+        return war + toTown(server, c, met, ruler, t);
+    }
+
+    private static String toTown(MinecraftServer server, Civilization c, List<RivalCity> met, Optional<RivalCity> ruler, Town t) {
         for (RivalCity x : met) if (Sieges.on(server, x.id()).filter(s -> s.town.equals(t.id())).isPresent()) return "You besiege " + x.name() + ".";
         Optional<RivalCity> against = Dealings.pact(server, c.capital(), t.id());
         if (against.isPresent()) return "It stands with you against " + Civilizations.label(server, against.get()) + ".";
