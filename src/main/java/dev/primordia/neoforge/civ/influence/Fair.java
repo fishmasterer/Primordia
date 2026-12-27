@@ -74,7 +74,7 @@ public final class Fair {
     static void tick(MinecraftServer server, ServerLevel level, ServerPlayer host, Festivals.Session s, int before) {
         int now = buyerIndex(s);
         if (now != before) {
-            Games.discard(server, s.buyer);
+            FestivalGuests.discard(server, s.buyer);
             s.buyer = null;
             if (before >= 0 && s.servedBuyer != before && host != null)
                 dev.primordia.neoforge.util.Notify.news(host, Component.literal("The buyer leaves without their " + words(s.lots.get(before)) + ".")
@@ -100,7 +100,7 @@ public final class Fair {
         RivalCity c = s.rival == null ? null : RivalCityData.get(server).get(s.rival).orElse(null);
         String from = c == null ? "A" : c.name() + "'s";
         if (c != null) {
-            CreatureEntity e = Games.guest(server, level, c, Games.ring(level, s.stage.offset(0, 0, 0)));
+            CreatureEntity e = FestivalGuests.guest(server, level, c, FestivalGuests.ring(level, s.stage.offset(0, 0, 0)));
             if (e != null) {
                 e.setNoAi(true);
                 e.setCustomName(Component.literal(c.name() + " buyer: " + words(l)).withStyle(ChatFormatting.YELLOW));

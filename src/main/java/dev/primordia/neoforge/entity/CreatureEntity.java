@@ -3228,7 +3228,7 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.wild.FoodChains.alarm(this, beast);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
                 && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this) // tiny fish aren't a species you meet
-                && !dev.primordia.neoforge.contest.Championships.isFighter(this) && !dev.primordia.neoforge.civ.influence.Games.isGuest(this)) { // and a friendly bout is no attack
+                && !dev.primordia.neoforge.contest.Championships.isFighter(this) && !dev.primordia.neoforge.civ.influence.FestivalGuests.isGuest(this)) { // and a friendly bout is no attack
             impress.end(this);
             dev.primordia.neoforge.social.Memories.note(this, p, dev.primordia.core.social.Memory.HIT);
             dev.primordia.neoforge.social.Memories.witnessed(this, p, isAlive() ? dev.primordia.core.social.Memory.SAW_HIT : dev.primordia.core.social.Memory.SAW_KILL);
