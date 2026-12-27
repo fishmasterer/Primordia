@@ -249,6 +249,10 @@ public final class DoorView {
         }
     }
 
+    public static void stay(DoorPayloads.Stay msg) {
+        if (far != null && far.view.view() == msg.view()) transit = 0;
+    }
+
     public static void shut(DoorPayloads.Shut msg) {
         if (far != null && far.view.view() == msg.view()) shut();
     }
@@ -476,6 +480,8 @@ public final class DoorView {
         ShipDoor.Frame door = f.view.here();
         double[] at = {p.getX(), p.getY(), p.getZ()}, was = last;
         last = at;
+        // Back on their own side, nothing keeps them any more.
+        if (transit > 0 && (transitOut ? door.out(at[0], at[2]) < -0.3 : door.out(at[0], at[2]) > 0.3)) transit = 0;
         if (transit > 0 && --transit > 0) {
             double[] in = door.held(at[0], at[1], at[2], transitOut);
             if (in[0] != at[0] || in[1] != at[1] || in[2] != at[2]) {

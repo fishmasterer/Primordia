@@ -83,6 +83,15 @@ public final class DoorPayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: the doorway you walked into won't take you through. */
+    public record Stay(int view) implements CustomPacketPayload {
+        public static final Type<Stay> TYPE = named("ship_door_stay");
+        public static final StreamCodec<FriendlyByteBuf, Stay> STREAM_CODEC = StreamCodec.of((b, m) -> b.writeVarInt(m.view), b -> new Stay(b.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /**
      * Server → client: one of the game's own packets about the far side, as its own codec wrote it, to be read into the far side's
      * copy on the client and never into the world they are in.

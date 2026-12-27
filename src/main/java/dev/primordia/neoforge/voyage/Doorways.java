@@ -96,6 +96,8 @@ public final class Doorways {
         DoorPayloads.Ask ask;
         /** Where they were a tick ago. */
         @Nullable double[] last;
+        /** Whether they walked through while the wait after their last step still ran. */
+        boolean owed;
         final ArrayDeque<ChunkPos> queue = new ArrayDeque<>();
         final LongOpenHashSet sent = new LongOpenHashSet();
         /** What each body over there was last said to look like and to wear, as it was sent. */
@@ -111,6 +113,7 @@ public final class Doorways {
     static void payloads(net.neoforged.neoforge.network.registration.PayloadRegistrar r) {
         r.playToClient(DoorPayloads.Here.TYPE, DoorPayloads.Here.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DoorView.here(msg)));
         r.playToClient(DoorPayloads.View.TYPE, DoorPayloads.View.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DoorView.view(msg)));
+        r.playToClient(DoorPayloads.Stay.TYPE, DoorPayloads.Stay.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DoorView.stay(msg)));
         r.playToClient(DoorPayloads.Shut.TYPE, DoorPayloads.Shut.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DoorView.shut(msg)));
         r.playToClient(DoorPayloads.Far.TYPE, DoorPayloads.Far.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DoorView.far(msg)));
         r.playToClient(DoorPayloads.Bodies.TYPE, DoorPayloads.Bodies.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DoorView.bodies(msg)));
@@ -196,7 +199,7 @@ public final class Doorways {
         boolean look = now % LOOK == 0;
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
             Watch w = watches.get().get(p.getUUID());
-            if (w != null && !holds(server, p, w)) {
+            if (w != null && !holds(server, p, w, look)) {
                 end(p, w);
                 w = null;
             }
@@ -215,12 +218,13 @@ public final class Doorways {
     }
 
     /** Whether a watch still stands: its player there and near, its ship open, both worlds still there, and nothing asked otherwise since. */
-    private static boolean holds(MinecraftServer server, ServerPlayer p, Watch w) {
+    private static boolean holds(MinecraftServer server, ServerPlayer p, Watch w, boolean look) {
         if (!p.isAlive() || p.isSpectator() || p.level().dimension() != w.near || server.getLevel(w.far) == null) return false;
         if (!w.ask.equals(asks.get().getOrDefault(p.getUUID(), USUAL))) return false;
         if (w.here.apart(p.getX(), p.getY(), p.getZ()) > ShipDoor.FAR) return false;
         ShipEntity ship = ship(server, w);
-        return ship != null && Interiors.doorState(ship).open() && (w.inside || Interiors.refusal(p, ship).isEmpty());
+        // Whether something has come to stand in the doorway is looked at only now and then: it reads blocks on both sides.
+        return ship != null && (look ? state(server, ship, w.plot) : Interiors.doorState(ship)).open() && (w.inside || Interiors.refusal(p, ship).isEmpty());
     }
 
     @Nullable
@@ -473,14 +477,24 @@ public final class Doorways {
         if (last == null || Math.abs(at[0] - last[0]) + Math.abs(at[2] - last[2]) > STRIDE) return false;
         // A door that takes them through with the screen dark is solid: whoever walks into it has gone as far as they can.
         ShipDoor.Frame line = w.fade && w.inside ? new ShipDoor.Frame(w.here.x() - w.here.ox() * PRESSED, w.here.y(), w.here.z() - w.here.oz() * PRESSED, w.here.ox(), w.here.oz()) : w.here;
-        if (!line.crossed(last, at, w.inside)) return false;
-        if (p.isPassenger()) {
-            Notify.bar(p, Notify.Tone.NOTE, "voyage.door.riding");
+        // A crossing that came too soon after the last still stands while they are past the line, and is taken when the wait is over.
+        boolean past = w.inside ? line.out(at[0], at[2]) > 0 : line.out(at[0], at[2]) < 0;
+        if (!line.crossed(last, at, w.inside) && !(w.owed && past)) {
+            w.owed &= past;
             return false;
         }
-        if (p.isSleeping() || now - stepped.get().getOrDefault(p.getUUID(), -ShipDoor.AGAIN) < ShipDoor.AGAIN) return false;
+        w.owed = false;
+        if (p.isPassenger()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.door.riding");
+            return stays(p, w);
+        }
+        if (p.isSleeping()) return stays(p, w);
+        if (now - stepped.get().getOrDefault(p.getUUID(), -ShipDoor.AGAIN) < ShipDoor.AGAIN) {
+            w.owed = true;
+            return false;
+        }
         ShipEntity ship = ship(server, w);
-        if (ship == null || !state(server, ship, w.plot).open()) return false;
+        if (ship == null || !state(server, ship, w.plot).open()) return stays(p, w);
         stepped.get().put(p.getUUID(), now);
         watches.get().remove(p.getUUID());
         List<CreatureEntity> pack = companions(p);
@@ -503,6 +517,12 @@ public final class Doorways {
         here(server, p);
         if (back != null) back.last = null;
         return true;
+    }
+
+    /** Tells a watcher who walked into their doorway that it won't take them, so that nothing holds them there. Always false. */
+    private static boolean stays(ServerPlayer p, Watch w) {
+        if (!w.fade) Net.send(p, new DoorPayloads.Stay(w.view));
+        return false;
     }
 
     /**
@@ -541,7 +561,7 @@ public final class Doorways {
     public static void forTestsTick(MinecraftServer server) {
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
             Watch w = watches.get().get(p.getUUID());
-            if (w != null && !holds(server, p, w)) {
+            if (w != null && !holds(server, p, w, true)) {
                 end(p, w);
                 w = null;
             }

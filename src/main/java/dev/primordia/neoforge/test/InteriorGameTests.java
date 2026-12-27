@@ -190,6 +190,7 @@ public class InteriorGameTests {
         var view = again(dev.primordia.neoforge.voyage.DoorPayloads.View.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.View(7, true, a, b, loc, loc, -99L, 12345, true));
         helper.assertTrue(view.view() == 7 && view.inside() && view.there().z() == b.z() && view.far().equals(loc) && view.kind().equals(loc) && view.seed() == -99L && view.ship() == 12345 && view.fade(), "A view");
         helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Shut.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Shut(300)).view() == 300, "Its end");
+        helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Stay.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Stay(301)).view() == 301, "A doorway that won't take them");
         byte[] data = new byte[70000];
         new java.util.Random(4).nextBytes(data);
         var far = again(dev.primordia.neoforge.voyage.DoorPayloads.Far.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Far(300, dev.primordia.neoforge.voyage.DoorPayloads.Far.LIGHT, data));
@@ -275,12 +276,10 @@ public class InteriorGameTests {
             put(p, wall.at(0.2, 0.3, 0.1));
             Doorways.forTestsTick(server);
             helper.assertTrue(inside(p, plot), "Not straight back: each time is a change of world");
+            // They stand past the doorway still, so they are taken once the wait is over, and to the same place outside.
             Doorways.forTestsRested(p);
-            put(p, wall.at(-0.2, -0.4, 0));
             Doorways.forTestsTick(server);
-            put(p, wall.at(0.2, -0.4, 0));
-            Doorways.forTestsTick(server);
-            helper.assertTrue(p.level() == y.level && off(p, hull.at(0.2, -0.4, 0)) < 0.01, "Walking out leads to the same place on the ramp: " + off(p, hull.at(0.2, -0.4, 0)));
+            helper.assertTrue(p.level() == y.level && off(p, hull.at(0.2, 0.3, 0.1)) < 0.01, "Walking out leads to the same place on the ramp, also for who came too soon: " + off(p, hull.at(0.2, 0.3, 0.1)));
             helper.assertTrue(Doorways.forTestsWatches(p).equals(Optional.of(false)), "And the way in is watched again");
             helper.assertTrue(pets.apply(y.level) == 1 && rooms(p).getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, Interiors.forTestsBounds(plot), c -> c.isAlive()).isEmpty(), "And came out again with them");
 
@@ -478,21 +477,24 @@ public class InteriorGameTests {
             BlockPos stand = new BlockPos(c.x() + gone.x(), c.y() + gone.y(), c.z() + gone.z());
             Runnable out = () -> {
                 Interiors.leave(p, true);
-                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
+                // Out of sight of the open doorway, which would keep the rooms awake for whoever stands by it.
+                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5 + ShipDoor.FAR * 2, 0, 0);
                 y.ship.setOnGround(true);
             };
             Runnable asleep = () -> helper.assertTrue(!in.areEntitiesLoaded(new net.minecraft.world.level.ChunkPos(stand).toLong()), "Waiting for the rooms to unload");
             out.run();
             handedOff = true;
             helper.startSequence().thenWaitUntil(asleep).thenExecute(() -> {
+                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
                 helper.assertTrue(y.refit(big) && y.ship.design().equals(big), "Built the first time");
-                Interiors.enter(p, y.ship);
+                helper.assertTrue(Interiors.enter(p, y.ship), "In again");
                 var thing = new net.minecraft.world.entity.decoration.ArmorStand(in, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
                 thing.setNoGravity(true);
                 in.addFreshEntity(thing);
                 out.run();
             }).thenWaitUntil(asleep).thenExecute(() -> {
                 try {
+                    p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
                     helper.assertTrue(!y.refit(dart) && Interiors.forTestsRefitRefusal(p.server, plot, dart).equals(java.util.Optional.of("voyage.inside.clear_room")),
                             "What stands in a room that goes is seen the first time too: " + Interiors.forTestsRefitRefusal(p.server, plot, dart));
                     in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(stand).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);

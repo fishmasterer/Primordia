@@ -183,13 +183,14 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
     only inside the doorway. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
   - **Stepping through.** The server decides: when a watcher crosses the frame it moves them to the same spot of the other
     doorway, keeping speed and look, and their companions follow. The client already holds the chunks, so nothing is waited for.
-    Riders and passengers of something are not taken through; they are told to get off first.
+    Riders and passengers of something are not taken through; they are told to get off first. A step straight back
+    waits half a second, as each step is a change of world; a doorway that won't take someone says so to their client at once.
   - **The plain door.** `shipDoors` in the client's config: `AUTO` (see-through, and plain when Iris or Oculus is installed),
     `SEE_THROUGH`, `SIMPLE`. Plain shows the door shut; walking into it takes you through with the dark screen. If drawing
     ever fails, the view turns itself off for the session and says so in the log.
   - **Left out for now.** Your own body is not seen through the doorway in third person; other ships and the ship's own hull
     are not drawn through it from inside; things beyond 32 blocks are not shown; land past the sent chunks can fill in a
-    moment after you step out.
+    moment after you step out; with nobody outside, creatures more than a chunk from the ship stand still in the doorway.
 
 ## How it feels to be aboard
 
