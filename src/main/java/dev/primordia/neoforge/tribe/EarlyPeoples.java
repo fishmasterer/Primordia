@@ -251,9 +251,9 @@ public final class EarlyPeoples {
 
     // ---- taken on as a rival ------------------------------------------------------------------------------------
 
-    /** The nearest free tribe that is a neighbour of this tribe's Totem, to be its next rival. */
-    static Optional<RivalTribe> neighbour(MinecraftServer server, Tribe t) {
-        return Villages.onTheirOwn(server).stream()
+    /** The nearest free tribe of that layer that is a neighbour of this tribe's Totem, to be its next rival. */
+    static Optional<RivalTribe> neighbour(MinecraftServer server, Tribe t, dev.primordia.core.dwell.Dwelling home) {
+        return (home.buildable() ? Villages.onTheirOwn(server) : RivalSavedData.get(server).free().stream().filter(r -> r.dwelling() == home && r.placed()).toList()).stream()
                 .filter(r -> r.camp().dim().equals(t.totem().dim()) && EarlyPeoplesRules.neighbour(Rivals.config(), distance(r, t)))
                 .min(Comparator.comparingDouble(r -> distance(r, t)));
     }
