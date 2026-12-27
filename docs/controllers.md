@@ -27,5 +27,10 @@ where they are plugged in, or by Controlify's id if the system doesn't say.
 - A screen of plain widgets works by itself. One that handles clicks or the wheel itself needs a line in `PrimordiaControlify`:
   `pointer(X.class)`, or a processor of its own. `PadTests` fails without it.
 - Nothing may need a letter key: put it on a button or on the action wheel (`ActionWheelScreen`).
+- Typing: Controlify brings its keys up for a focused `EditBox`, and `PadTyping` for one clicked with the pointer. A screen that
+  reads `charTyped` itself has to ask for them, as `JournalScreenProcessor` does.
+- Details behind Shift: `PadKeys.details()` in the world, where sneaking shows them. On a screen `Screen.hasShiftDown()` is
+  enough: Controlify answers it for the left stick, held in.
+- A key that does another job in some mode gets a binding of its own for it, with its own context, as Walk mode's do.
 - Name keys with `KeyMapping.getTranslatedKeyMessage()` or `Component.keybind`, never as text; in a slot's corner use `PadKeys.cap`.
 - It has to fit 320 by 240, the smallest a window's GUI gets.

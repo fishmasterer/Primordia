@@ -306,6 +306,46 @@ public class JournalScreen extends Screen {
         noteDraft = "";
     }
 
+    // ---- on a controller ----------------------------------------------------------------------------------------
+
+    /** The note on the page drawn last, where it is, and where the box to search in is; null where there is none. */
+    private String noteHere;
+    private Tidepool.Rect noteBox, searchBox;
+
+    /** Starts typing in what this page has to type in: the search box, or your note. */
+    public boolean padType() {
+        if (searchBox != null) return true;
+        if (noteHere == null) return false;
+        if (noteKey == null) startNote(noteHere);
+        return true;
+    }
+
+    /** What is typed in now, or where the search box is, so that the keys on the screen don't cover it. */
+    public Tidepool.Rect padTypeBox() {
+        return searchBox != null ? searchBox : noteBox != null ? noteBox : new Tidepool.Rect(pageX(), pageBottom(), pageW(), 1);
+    }
+
+    /** Whether a click there, just made, was to type. */
+    public boolean padTypes(double mx, double my) {
+        return noteKey != null || searchBox != null && searchBox.contains(mx, my);
+    }
+
+    /** The keys on the screen were put away: the note is kept. */
+    public void padTyped() {
+        endNote(true);
+    }
+
+    /** Presses the button that matters most on this page. False if it has none, and Enter does. */
+    public boolean padPress() {
+        Tidepool.Rect r = switch (tab) {
+            case SPECIES -> trackButton;
+            case YOU -> howButton;
+            case GUIDE -> selected < guideItems().size() && guideItems().get(selected).page() != null ? nextButton : null;
+            default -> null;
+        };
+        return r != null && mouseClicked(r.x() + r.w() / 2.0, r.y() + r.h() / 2.0, 0);
+    }
+
     private void togglePin(String key) {
         localExtras = extras().togglePin(key);
         foundList = null;
@@ -322,21 +362,23 @@ public class JournalScreen extends Screen {
         boolean pinned = extras().pinned(key);
         link(g, Tidepool.tr(pinned ? "journal.note.unpin" : "journal.note.pin"), x + w, y + 2, true, () -> togglePin(key));
         y += 14;
+        noteHere = key;
         boolean typing = key.equals(noteKey);
         String text = typing ? noteDraft + (net.minecraft.Util.getMillis() / 500 % 2 == 0 ? "_" : " ") : extras().note(key);
         int top = y;
         if (!typing && text.isEmpty()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.note.empty"), w), x, y, T.muted(), false);
+            g.drawString(font, Tidepool.fit(font, PadKeys.type.get().map(b -> Tidepool.tr("journal.note.empty_pad", b)).orElseGet(() -> Tidepool.tr("journal.note.empty")), w), x, y, T.muted(), false);
             y += 10;
         } else {
             y = drawWrapped(g, text, x, y, w, typing ? T.head() : T.text());
         }
         if (typing) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.note.typing", noteDraft.length(), dev.primordia.core.journal.JournalExtras.NOTE_MAX), w), x, y, T.muted(), false);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr(PadKeys.type.get().isPresent() ? "journal.note.typing_pad" : "journal.note.typing", noteDraft.length(), dev.primordia.core.journal.JournalExtras.NOTE_MAX), w), x, y, T.muted(), false);
             y += 10;
         } else {
             links.add(new Link(new Tidepool.Rect(x, top - 1, w, y - top + 1), () -> startNote(key)));
         }
+        noteBox = new Tidepool.Rect(x, top - 1, w, y - top + 1);
         return y + 4;
     }
 
@@ -786,6 +828,8 @@ public class JournalScreen extends Screen {
         trackButton = null;
         filterBox = null;
         links.clear();
+        noteHere = null;
+        noteBox = searchBox = null;
         tryButton = replayButton = prevButton = nextButton = null;
         renderBackground(g, mx, my, pt);
         Tidepool.Rect f = frame();
@@ -849,11 +893,11 @@ public class JournalScreen extends Screen {
             case LINEAGE -> Tidepool.tr("journal.lineage.footer");
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
             case NEWS -> Tidepool.tr("journal.news.footer");
-            case SEARCH -> Tidepool.tr(query.isBlank() && !found().isEmpty() ? "journal.search.footer_pins" : "journal.search.footer");
+            case SEARCH -> PadKeys.press.get().isPresent() && !found().isEmpty() ? Tidepool.tr("journal.search.footer_pad", PadKeys.press.get().get()) : Tidepool.tr(query.isBlank() && !found().isEmpty() ? "journal.search.footer_pins" : "journal.search.footer");
             case PLANETS -> Tidepool.tr("journal.planets.footer", ShipClient.planets().waymarks(), ShipClient.planets().waymarksNeeded());
             case RELICS -> Tidepool.tr("journal.relics.footer", dev.primordia.core.voyage.Relics.finished(ShipClient.relics().keySet()).size());
             case DEEDS -> Tidepool.tr("journal.deeds.footer", ShipClient.deeds().points());
-            case CATALOGUE -> Tidepool.tr("journal.catalogue.footer");
+            case CATALOGUE -> PadKeys.type.get().map(b -> Tidepool.tr("journal.search.hint_pad", b)).orElseGet(() -> Tidepool.tr("journal.catalogue.footer"));
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -2730,9 +2774,10 @@ public class JournalScreen extends Screen {
     private void drawSearchBox(GuiGraphics g, String query, String hint, int y) {
         int w = listW();
         T.card(g, listX(), y, w, 13);
+        searchBox = new Tidepool.Rect(listX(), y, w, 13);
         boolean caret = net.minecraft.Util.getMillis() / 500 % 2 == 0;
         if (query.isEmpty()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr(hint), w - 10), listX() + 5, y + 3, T.cardMuted(), false);
+            g.drawString(font, Tidepool.fit(font, PadKeys.type.get().map(b -> Tidepool.tr("journal.search.hint_pad", b)).orElseGet(() -> Tidepool.tr(hint)), w - 10), listX() + 5, y + 3, T.cardMuted(), false);
             if (caret) g.fill(listX() + 4, y + 2, listX() + 5, y + 11, T.cardText());
             return;
         }

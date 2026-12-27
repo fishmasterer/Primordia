@@ -204,31 +204,59 @@ public final class WalkClient {
         if (!on || mc.player == null) return;
         if (mc.screen != null) return;
         // Taken before the rest of the game hears them: these keys do other things in Walk mode.
-        while (PlayerFormClient.STYLE_ABILITY.consumeClick()) {
-            turn = turn + 1 & 3;
-            Tidepool.click();
-        }
-        while (mc.options.keySwapOffhand.consumeClick()) {
-            flip = !flip;
-            Tidepool.click();
-        }
-        while (mc.options.keyDrop.consumeClick()) {
-            String id = slot(selected());
-            if (!id.isEmpty()) {
-                hold(WalkRules.next(id, found, built));
-                Tidepool.click();
-            }
-        }
-        while (DeepClient.MAP.consumeClick()) {
-            mirror = !mirror;
-            Tidepool.click();
-        }
-        while (ShipPowerClient.SEAT.consumeClick()) {
-            PrimordiaClientConfig.WALK_DARK.set(!PrimordiaClientConfig.WALK_DARK.get());
-            Tidepool.click();
-        }
+        while (PlayerFormClient.STYLE_ABILITY.consumeClick()) turnHeld();
+        while (mc.options.keySwapOffhand.consumeClick()) flipHeld();
+        while (mc.options.keyDrop.consumeClick()) nextHeld();
+        while (DeepClient.MAP.consumeClick()) mirrorBoth();
+        while (ShipPowerClient.SEAT.consumeClick()) darken();
         while (mc.options.keyInventory.consumeClick()) mc.setScreen(new WalkListScreen());
         aim(mc);
+    }
+
+    // What the keys do; a controller has buttons of its own for them.
+
+    public static void turnHeld() {
+        turn = turn + 1 & 3;
+        Tidepool.click();
+    }
+
+    public static void flipHeld() {
+        flip = !flip;
+        Tidepool.click();
+    }
+
+    /** The next module of the same kind, in the slot that is picked. */
+    public static void nextHeld() {
+        String id = slot(selected());
+        if (id.isEmpty()) return;
+        hold(WalkRules.next(id, found, built));
+        Tidepool.click();
+    }
+
+    public static void mirrorBoth() {
+        mirror = !mirror;
+        Tidepool.click();
+    }
+
+    static void darken() {
+        PrimordiaClientConfig.WALK_DARK.set(!PrimordiaClientConfig.WALK_DARK.get());
+        Tidepool.click();
+    }
+
+    /** Takes up the module the crosshair is on, turned as it is there. */
+    public static void pick() {
+        if (hit != null) plan().at(hit.x(), hit.y(), hit.z()).filter(p -> WalkRules.mayUse(p.id(), found, built)).ifPresent(p -> {
+            hold(p.id());
+            turn = p.turn();
+            flip = p.flip();
+            Tidepool.click();
+        });
+    }
+
+    /** A controller opens the inventory without its key: in Walk mode that is the list too. */
+    @SubscribeEvent
+    public static void opening(net.neoforged.neoforge.client.event.ScreenEvent.Opening e) {
+        if (on && e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen<?>) e.setNewScreen(new WalkListScreen());
     }
 
     /** Use places, Attack takes off, Pick block takes up: never on the world while building. */
@@ -249,14 +277,7 @@ public final class WalkClient {
                 send("take", "", hit.x(), hit.y(), hit.z(), mirror ? 8 : 0);
                 mc.player.playSound(net.minecraft.sounds.SoundEvents.ITEM_PICKUP, 0.4f, 0.8f);
             }
-        } else if (e.isPickBlock() && hit != null) {
-            plan().at(hit.x(), hit.y(), hit.z()).filter(p -> WalkRules.mayUse(p.id(), found, built)).ifPresent(p -> {
-                hold(p.id());
-                turn = p.turn();
-                flip = p.flip();
-                Tidepool.click();
-            });
-        }
+        } else if (e.isPickBlock()) pick();
     }
 
     // ---- aiming -----------------------------------------------------------------------------------------------
@@ -507,7 +528,7 @@ public final class WalkClient {
             case "Right Button" -> "RMB";
             case "Left Button" -> "LMB";
             case "Middle Button" -> "MMB";
-            default -> s.length() > 6 ? s.substring(0, 6) : s;
+            default -> s.startsWith("D-pad ") ? s.substring(6) : s.length() > 6 && PadKeys.button(k).isEmpty() ? s.substring(0, 6) : s;
         };
     }
 
