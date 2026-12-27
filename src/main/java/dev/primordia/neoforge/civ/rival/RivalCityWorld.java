@@ -312,6 +312,8 @@ public final class RivalCityWorld {
 
     /** Ticks between the rows of a wide place, and the most of a tick they may take, in nanoseconds: a row at a time while somebody watches, else as many as fit. */
     static final int WIDE_TICKS = 4, WIDE_ROWS = 4;
+    /** The most rows a go of a place that isn't there at all yet: whoever rides up to it should find it standing. The time they may take is the same. */
+    private static final int FIRST_ROWS = 16;
     static final long WIDE_BUDGET = 4_000_000;
 
     /** Builds what is laid and wide: often and little, so that the server never stops for it. */
@@ -323,7 +325,7 @@ public final class RivalCityWorld {
             if (!c.placed() || !RivalCityLayout.wide(data.half(c)) || !unfinished(data, c)) continue;
             Optional<ServerLevel> level = RivalCities.level(server, c.dim());
             if (level.isEmpty() || !level.get().hasChunkAt(new BlockPos(c.x(), 0, c.z())) && !approached(level.get(), c, data.extent(c))) continue;
-            int rows = watched(level.get(), c, data.half(c)) ? 1 : WIDE_ROWS;
+            int rows = builtSize(data.shown(c.id())).isEmpty() ? FIRST_ROWS : watched(level.get(), c, data.half(c)) ? 1 : WIDE_ROWS;
             for (int i = 0; i < rows && System.nanoTime() - from < WIDE_BUDGET; i++) grow(level.get(), c, 1);
         }
     }
@@ -348,11 +350,13 @@ public final class RivalCityWorld {
 
     /** How near its edge a player comes before a wide place is built. Its middle loads too late: they would see the near wall rise. */
     static final int APPROACH = 224;
+    /** The same for a city on a plan: it is some hundreds of chunks, which take a minute to be made and looked over. */
+    private static final int BIG_APPROACH = 400;
 
     private static boolean approached(ServerLevel level, RivalCity c, Extent of) {
         if (!RivalCityLayout.wide(of.most())) return false;
         for (ServerPlayer p : level.players())
-            if (!p.isSpectator() && of.out(p.getX() - c.x(), p.getZ() - c.z()) <= APPROACH) return true;
+            if (!p.isSpectator() && of.out(p.getX() - c.x(), p.getZ() - c.z()) <= (c.ground().planned() ? BIG_APPROACH : APPROACH)) return true;
         return false;
     }
 
@@ -383,7 +387,8 @@ public final class RivalCityWorld {
         }
         SiteSurvey survey = surveys.get().get(c.id());
         if (survey == null || !survey.at(c.x(), c.z(), max)) surveys.get().put(c.id(), survey = new SiteSurvey(c, RivalCityLayout.wide(max.most()) ? max : Extent.square(RivalCityLayout.footprint(c.size())), max));
-        if (!survey.read(level)) return null; // its ground is still loading
+        // Its ground is still loading; and the middle of it may have gone again by the time the last of it was read.
+        if (!survey.read(level) || !ask(level, c.x() >> 4, c.z() >> 4)) return null;
         surveys.get().remove(c.id());
         RivalCityLayout.Site site = RivalCityLayout.judge(survey.samples());
         if (!RivalCityLayout.accepts(site, tried)) return site;
@@ -391,7 +396,7 @@ public final class RivalCityWorld {
         int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
         if (c.ground().planned()) {
             // The quay or the drop is looked at once, and what it was is saved with the city as it is laid.
-            BigCityWorld.Edge edge = BigCityWorld.edge(level, c, y, deck);
+            BigCityWorld.Edge edge = BigCityWorld.edge(c, survey.edge(), y, deck);
             c = c.seenOpen(edge.open());
             y = edge.y();
         } else y += deck;
@@ -560,7 +565,12 @@ public final class RivalCityWorld {
     static boolean ask(ServerLevel level, int cx, int cz) {
         ChunkPos at = new ChunkPos(cx, cz);
         level.getChunkSource().addRegionTicket(SITE, at, 0, at);
-        return level.hasChunk(cx, cz);
+        return ready(level, cx, cz);
+    }
+
+    /** Whether a chunk's blocks are there to read now. {@code hasChunk} already says so of one that is only asked for, and whoever reads that one waits until it is made. */
+    static boolean ready(ServerLevel level, int cx, int cz) {
+        return level.getChunkSource().getChunkNow(cx, cz) != null;
     }
 
     /** Whether all the ground from {@code x0, z0} to {@code x1, z1} is loaded; what isn't is asked for. A block more each way, as fences there look at their neighbours. */
@@ -625,6 +635,7 @@ public final class RivalCityWorld {
             for (int yy = top; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), fill, Block.UPDATE_CLIENTS);
             clearAbove(level, x, target, z);
         } else {
+            clearAbove(level, x, top, z);
             for (int yy = top; yy > target; yy--) level.setBlock(new BlockPos(x, yy, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             clearAbove(level, x, target, z);
         }
@@ -638,13 +649,24 @@ public final class RivalCityWorld {
 
     /** Clears plants, trunks and leaves standing over a graded column, so nothing is left buried or floating. */
     static void clearAbove(ServerLevel level, int x, int y, int z) {
+        int top = 0;
         for (int dy = 1; dy <= 24; dy++) {
-            BlockPos at = new BlockPos(x, y + dy, z);
-            BlockState st = level.getBlockState(at);
+            BlockState st = level.getBlockState(new BlockPos(x, y + dy, z));
             if (st.isAir()) { if (dy > 2) break; continue; }
             if (!overGround(st)) break;
-            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            top = dy;
         }
+        for (int dy = top; dy > 0; dy--) clear(level, new BlockPos(x, y + dy, z));
+    }
+
+    /** Takes a block away; whoever clears a column does it from the top, so that nothing on it falls and lies about as an item. */
+    private static void clear(ServerLevel level, BlockPos at) {
+        BlockState st = level.getBlockState(at);
+        if (st.isAir()) return;
+        // Water beside it has to hear of it, and so do leaves; a ladder of the city whose wall isn't up yet mustn't.
+        boolean told = st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES);
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) told |= !level.getBlockState(at.relative(d)).getFluidState().isEmpty();
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), told ? Block.UPDATE_CLIENTS : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     /** Claims the unclaimed chunks of a city's full ground; someone else's stay theirs (the stamp goes round them). */
@@ -696,10 +718,6 @@ public final class RivalCityWorld {
     /** As above, a dip filled with {@code under}. */
     public static void levelColumn(ServerLevel level, int x, int y, int z, BlockState top, BlockState under) {
         boolean open = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) <= y;
-        for (int dy = 1; dy <= 10; dy++) {
-            BlockPos at = new BlockPos(x, y + dy, z);
-            if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
         for (int dy = 11; dy <= 10 + TRUNK_ABOVE; dy++) {
             BlockPos at = new BlockPos(x, y + dy, z);
             if (!level.getBlockState(at).is(net.minecraft.tags.BlockTags.LOGS)) break;
@@ -708,11 +726,12 @@ public final class RivalCityWorld {
         // A hill taller than the clearing is cut away to the sky, so no shelf of land is left hanging over the
         // city (playtest 19 Dec). Only the land's own blocks: anything built is left alone.
         int sky = Math.min(level.getMaxBuildHeight() - 1, Math.min(y + 10 + HILL_ABOVE, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)));
-        for (int yy = y + 11; yy <= sky; yy++) {
+        for (int yy = sky; yy > y + 10; yy--) {
             BlockPos at = new BlockPos(x, yy, z);
             BlockState st = level.getBlockState(at);
-            if (!st.isAir() && natural(st)) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (!st.isAir() && natural(st)) clear(level, at);
         }
+        for (int dy = 10; dy > 0; dy--) clear(level, new BlockPos(x, y + dy, z));
         level.setBlock(new BlockPos(x, y, z), top, Block.UPDATE_CLIENTS);
         // A cave under the ground is closed eight deep; a dip open to the sky is filled to its bottom, so no ground is left hanging.
         int deep = open ? OPEN_DEEP : 8;
@@ -754,7 +773,7 @@ public final class RivalCityWorld {
     public static boolean loaded(ServerLevel level, int cx, int cz, int half) {
         for (int x = (cx - half) >> 4; x <= (cx + half) >> 4; x++)
             for (int z = (cz - half) >> 4; z <= (cz + half) >> 4; z++)
-                if (!level.hasChunk(x, z)) return false;
+                if (!ready(level, x, z)) return false;
         return true;
     }
 

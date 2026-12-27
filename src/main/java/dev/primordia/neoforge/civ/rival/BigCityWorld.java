@@ -130,32 +130,39 @@ public final class BigCityWorld {
     /** What the open edge turned out to be, and the level the city is laid at. */
     record Edge(boolean open, int y) {}
 
+    /** Where the land past a plan's quay or drop is looked at, as offsets; nowhere if it has neither. */
+    static List<int[]> edgeLooks(CityGround on) {
+        List<int[]> out = new ArrayList<>();
+        if (on.shape().isEmpty() || on.shape().get().open() == CityShape.Edge.WALL) return out;
+        CityShape.Rect b = on.bounds(CitySize.CITY);
+        for (int dx = b.x0() - LOOK; dx <= b.x1() + LOOK; dx += 3)
+            for (int dz = b.z0() - LOOK; dz <= b.z1() + LOOK; dz += 3) {
+                double far = on.beyond(dx, dz, CitySize.CITY);
+                if (far >= 3 && far <= LOOK && open(on, dx, dz)) out.add(new int[] {dx, dz});
+            }
+        return out;
+    }
+
     /**
-     * Looks over a plan's quay or drop, all of whose ground is loaded, before the first block is laid: half of it must be water
+     * What a plan's quay or drop is, before the first block is laid: half of it must be water
      * near the city's level, or land well under it. Else the wall goes all the way round, for good.
      *
+     * @param seen the land at its {@link #edgeLooks}
      * @param land the level of its land
      * @param deck how far over that it is laid: a quay stands as far over its water in the marsh as anywhere
      */
-    static Edge edge(ServerLevel level, RivalCity c, int land, int deck) {
+    static Edge edge(RivalCity c, List<RivalCityLayout.Sample> seen, int land, int deck) {
         int y = land + deck;
         CityShape s = c.ground().shape().orElseThrow();
         if (s.open() == CityShape.Edge.WALL) return new Edge(true, y);
-        CityShape.Rect b = c.ground().bounds(CitySize.CITY);
-        int all = 0, found = 0;
+        int all = seen.size(), found = 0;
         List<Integer> water = new ArrayList<>();
-        for (int dx = b.x0() - LOOK; dx <= b.x1() + LOOK; dx += 3)
-            for (int dz = b.z0() - LOOK; dz <= b.z1() + LOOK; dz += 3) {
-                double out = c.ground().beyond(dx, dz, CitySize.CITY);
-                if (out < 3 || out > LOOK || !open(c, dx, dz)) continue;
-                all++;
-                RivalCityLayout.Sample at = RivalCityWorld.sample(level, c.x() + dx, c.z() + dz, new int[] {dx, dz});
-                if (s.open() == CityShape.Edge.QUAY) {
-                    if (!at.wet()) continue;
-                    found++;
-                    water.add(at.y());
-                } else if (at.y() <= land - FALL) found++;
-            }
+        for (RivalCityLayout.Sample at : seen)
+            if (s.open() == CityShape.Edge.QUAY) {
+                if (!at.wet()) continue;
+                found++;
+                water.add(at.y());
+            } else if (at.y() <= land - FALL) found++;
         if (all == 0 || found * 2 < all) return new Edge(false, y);
         if (s.open() != CityShape.Edge.QUAY) return new Edge(true, y);
         water.sort(Integer::compare);
@@ -164,9 +171,9 @@ public final class BigCityWorld {
     }
 
     /** Whether a spot lies out from the side of its plan that has the quay or the drop. */
-    static boolean open(RivalCity c, int dx, int dz) {
-        int[] p = CityGround.turned(dx, dz, 4 - c.ground().turn());
-        CityShape s = c.ground().shape().orElseThrow();
+    private static boolean open(CityGround on, int dx, int dz) {
+        int[] p = CityGround.turned(dx, dz, 4 - on.turn());
+        CityShape s = on.shape().orElseThrow();
         return s.edgeTowards(p[0], p[1]) == s.open();
     }
 
@@ -284,14 +291,8 @@ public final class BigCityWorld {
         for (int z = z0; z <= z1; z++) {
             if (Math.max(Math.abs(dx), Math.abs(z)) <= CityShape.OLD_TOWN || !mine(ground, w.kept(), dx, z)) continue;
             rebuild(level, c, was, now, dx, z);
-            // What hung on this row and fell as it changed.
-            if (Math.max(Math.abs(dx - 1), Math.abs(z)) <= CityShape.OLD_TOWN || !mine(ground, w.kept(), dx - 1, z)) continue;
-            for (int y = 1; y <= HIGH; y++) {
-                String to = now.get(dx - 1, y, z);
-                BlockPos at = new BlockPos(c.x() + dx - 1, c.y() + y, c.z() + z);
-                if (to != null && !to.equals("air") && !to.equals(was.get(dx - 1, y, z)) && level.getBlockState(at).isAir()) Building.stateOf(to).ifPresent(st -> level.setBlock(at, st, Block.UPDATE_CLIENTS));
-            }
         }
+        joinChanged(level, c, was, now, dx, z0, z1);
         if (z1 < south) {
             data.setWork(c.id(), w.part(w.part() + 1));
             return;
@@ -395,22 +396,40 @@ public final class BigCityWorld {
             BlockPos at = new BlockPos(c.x() + dx, c.y() + (int) o[0], c.z() + (int) o[1]);
             Building.stateOf((String) o[2]).ifPresent(st -> {
                 if (openSide(c, size, dx, at.getZ() - c.z())) over(level, at, st);
-                else level.setBlock(at, st, Block.UPDATE_CLIENTS);
+                else level.setBlock(at, st, QUIET);
             });
         }
-        // What hangs on the next row, half of a bed or a banner on a wall, fell while that wasn't there yet.
-        d.now().forEach(dx - 1, dx, (x, y, z, b) -> {
-            if (y <= 0 || z < z0 || z > z1 || b.equals("air") || stood(c, stands, x, z) || !mine(ground, kept, x, z)) return;
-            BlockPos at = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
-            if (level.getBlockState(at).isAir()) Building.stateOf(b).ifPresent(st -> level.setBlock(at, st, Block.UPDATE_CLIENTS));
+        // Fences and panes join up once what is beside them stands: with this row, and with the next one when that comes.
+        d.now().forEach(dx - 1, dx + 1, (x, y, z, b) -> {
+            if (y > 0 && z >= z0 - 1 && z <= z1 && !b.equals("air") && !stood(c, stands, x, z) && mine(ground, kept, x, z)) join(level, new BlockPos(c.x() + x, c.y() + y, c.z() + z));
         });
         d.before().ifPresent(was -> {
             for (int z = z0; z <= z1; z++) {
                 if (!stood(c, stands, dx, z) || !mine(ground, kept, dx, z)) continue;
                 rebuild(level, c, was, d.now(), dx, z);
             }
+            joinChanged(level, c, was, d.now(), dx, z0, z1);
         });
         return true;
+    }
+
+    /** Nothing beside a block set so hears of it: what hangs on a row that isn't there yet would fall and drop. */
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+
+    private static void join(ServerLevel level, BlockPos at) {
+        BlockState is = level.getBlockState(at);
+        if (!is.isAir() && !is.isSolidRender(level, at)) CityLooks.join(level, at, QUIET);
+    }
+
+    /** What stands beside a block that changed, in this row and the last, takes the shape its neighbours give it now. */
+    private static void joinChanged(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now, int dx, int z0, int z1) {
+        now.forEach(dx - 1, dx + 1, (x, y, z, b) -> {
+            if (y <= 0 || z < z0 - 1 || z > z1 || b.equals("air")) return;
+            boolean near = !b.equals(was.get(x, y, z));
+            for (int[] o : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}})
+                near |= !java.util.Objects.equals(now.get(x + o[0], y + o[1], z + o[2]), was.get(x + o[0], y + o[1], z + o[2]));
+            if (near) join(level, new BlockPos(c.x() + x, c.y() + y, c.z() + z));
+        });
     }
 
     /** One column goes from one plan to another. */
@@ -429,7 +448,7 @@ public final class BigCityWorld {
         BlockState is = level.getBlockState(at);
         boolean ours = from != null && Building.stateOf(from).filter(st -> is.is(st.getBlock())).isPresent();
         if (!ours && !is.isAir() && !RivalCityWorld.natural(is) || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) return;
-        Building.stateOf(to).ifPresent(st -> level.setBlock(at, st, Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS));
+        Building.stateOf(to).ifPresent(st -> level.setBlock(at, st, QUIET));
     }
 
     /** A block over water or a drop: never in place of land, or of anything built. */
@@ -440,7 +459,7 @@ public final class BigCityWorld {
 
     /** Whether a spot lies out over a quay's water or down a drop. */
     private static boolean openSide(RivalCity c, CitySize size, int dx, int dz) {
-        return c.ground().open() == CityGround.Open.KEPT && size.atLeast(CitySize.CITY) && c.ground().beyond(dx, dz, size) > 0 && open(c, dx, dz);
+        return c.ground().open() == CityGround.Open.KEPT && size.atLeast(CitySize.CITY) && c.ground().beyond(dx, dz, size) > 0 && open(c.ground(), dx, dz);
     }
 
     private static boolean stood(RivalCity c, Optional<CitySize> stands, int dx, int dz) {

@@ -426,7 +426,7 @@ public final class CityLooks {
     }
 
     /** Fences, panes and walls take the shape their neighbours give them; snow left with nothing under it goes. */
-    private static void join(ServerLevel level, BlockPos at, int flags) {
+    static void join(ServerLevel level, BlockPos at, int flags) {
         BlockState s = level.getBlockState(at);
         if (s.isAir()) return;
         BlockState joined = Block.updateFromNeighbourShapes(s, level, at);
