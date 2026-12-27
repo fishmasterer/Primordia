@@ -38,7 +38,7 @@ public final class NestUpgrades {
         boolean home = Nests.isHome(p, nest) || !Nests.hasHome(p);
         int homeLevel = home ? NestLevels.MAX + 1 : Math.max(1, Nests.homeLevel(p));
         EvolutionData evo = Evolution.get(p);
-        boolean items = level < NestLevels.MAX && hasItems(p, NestLevels.items(level + 1));
+        boolean items = level < NestLevels.MAX && hasItems(p, NestLevels.items(level + 1, nest.place()));
         return NestLevels.refusal(level, evo.level(), home, homeLevel, goals(p, nest).stream().allMatch(NestGrowth.Goal::met), evo.dna(), items);
     }
 
@@ -81,7 +81,7 @@ public final class NestUpgrades {
         Optional<EvolutionData> paid = Evolution.get(p).spend(NestLevels.dna(next));
         if (paid.isEmpty()) return "nest.level.dna";
         Evolution.set(p, paid.get());
-        for (NestLevels.Cost c : NestLevels.items(next)) take(p, matcher(c.item()), c.count());
+        for (NestLevels.Cost c : NestLevels.items(next, nest.place())) take(p, matcher(c.item()), c.count());
         nest.setNestLevel(next);
         if (nest.getLevel() != null) nest.getLevel().playSound(null, nest.getBlockPos(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6f, 1.4f);
         Notify.event(p, "creature", "nest.upgrades.level_up", next, nest.residentCapacity(), nest.radius());
@@ -101,12 +101,15 @@ public final class NestUpgrades {
     public static List<String> costLines(ServerPlayer p, NestBlockEntity nest) {
         List<String> out = new ArrayList<>();
         if (nest.nestLevel() >= NestLevels.MAX) return out;
-        for (NestLevels.Cost c : NestLevels.items(nest.nestLevel() + 1)) out.add(c.count() + " " + c.item() + " " + count(p, matcher(c.item())));
+        for (NestLevels.Cost c : NestLevels.items(nest.nestLevel() + 1, nest.place())) out.add(c.count() + " " + c.item() + " " + count(p, matcher(c.item())));
         return out;
     }
 
     private static Predicate<ItemStack> matcher(String id) {
-        if (id.equals(NestLevels.LOGS)) return s -> s.is(ItemTags.LOGS);
+        if (NestLevels.ANY_OF.get(id) instanceof String kind) {
+            var tag = ItemTags.create(ResourceLocation.parse(kind));
+            return s -> s.is(tag);
+        }
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
         return s -> s.is(item);
     }

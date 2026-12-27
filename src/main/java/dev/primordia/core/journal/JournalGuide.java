@@ -131,7 +131,7 @@ public final class JournalGuide {
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
                     "Right-click with food to fill its store. Creatures that live here work for you: pick their jobs on the Work tab, or leave it on Auto. Each worker eats once a day.",
-                    "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards it is Thriving: work goes faster that day.",
+                    "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a bed for each creature (straw on land, kelp in the sea, moss in a cave) and good enough Guards it is Thriving: work goes faster that day.",
                     "Work grows on a creature: after ten fed days in one job it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.",
                     "On the Nests tab you can travel to another of your Nests in the same world: curl up for three seconds and wake there with your pack. It is free. A hit, an enemy near, a raid, a boss fight or a migration stops it.")),
             new Page("editor", "Evolving", List.of(
@@ -407,7 +407,7 @@ public final class JournalGuide {
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, down to a third of the usual price. What it is short of costs up to three times as much.",
                     "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. The city uses up most of what you sold in two or three days. The keeper has only so much to spend, and a full purse again each morning.",
-                    "Bring goods in your bag, or in a town vehicle parked near by. With a trade route open, the crates you sell also fill your Trade bar, as many a day as the route carries. Goods it wants fill it fastest.",
+                    "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
             new Page("anthem", "Your town's anthem", List.of(
@@ -593,12 +593,18 @@ public final class JournalGuide {
                     "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
                     "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
             new Page("captives", "Captives", List.of(
-                    "Win a fight with your party, and half of the foes knocked out go along with you as captives. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
+                    "Win a fight with your party, and half of the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
                     "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
-                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.",
-                    "Win a fight, and you also get a fifth of what recruiting the fallen foes costs, paid into your town's fund, and the food they carried goes to your party.")),
+                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
+            new Page("won_field", "A won field", List.of(
+                    "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
+                    "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
+                    "Press Choose. First come the captives. Click one for its price in a city. The arrow on its row takes it along or lets it go free. Take all picks the best you can guard.",
+                    "Then come the spoils: weapons, food and the goods their city is known for. Each troop who isn't hurt or dead carries one load: a weapon, 8 food or one of a good. The rest is left behind.",
+                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, press Shape weapon, then Yours. A companion can wear it too. Or salvage it there, or sell it at any market.",
+                    "Go home without choosing, and your troops carry the best that fits.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
                     "Banners mark the edges. Stay outside them for 30 seconds and you have left the battle, which loses it. It ends when one side has nobody standing, and 10 seconds later you are back where you met.",
@@ -1015,7 +1021,7 @@ public final class JournalGuide {
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
-                    new Group("battles", "meeting", "battles", "battle_orders", "captives"),
+                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars"),
                     new Group("end", "spire", "grand_acts")),

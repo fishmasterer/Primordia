@@ -41,7 +41,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -288,7 +287,10 @@ public final class NestGoals {
         }
         if (s.is(net.minecraft.tags.BlockTags.CAVE_VINES)) drops = List.of(new ItemStack(Items.GLOW_BERRIES));
         if (tallPlant(s)) level.destroyBlock(p, false, c);
-        else TribeGoals.harvest(level, p, s, c);
+        else if (s.is(Blocks.SEA_PICKLE)) {
+            drops = List.of(new ItemStack(Items.SEA_PICKLE));
+            level.setBlock(p, s.setValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES, s.getValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES) - 1), Block.UPDATE_ALL);
+        } else TribeGoals.harvest(level, p, s, c);
         for (ItemStack d : drops) c.work.carry(d);
     }
 
@@ -326,14 +328,15 @@ public final class NestGoals {
             work = 0;
             foraging = false;
             Comparator<BlockPos> near = Comparator.comparingDouble(p -> p.distSqr(c.blockPosition()));
-            Optional<BlockPos> ripe = NestJobs.find(level, nest.getBlockPos(), nest.radius(), 8, PLANT, 4096).stream()
-                    .filter(p -> !avoided(p) && ripe(level, p)).min(near);
+            var place = nest.place();
+            Optional<BlockPos> ripe = NestJobs.find(level, nest.getBlockPos(), nest.radius(), NestPlaces.plantsUp(place), s -> NestPlaces.plant(place, s), 4096).stream()
+                    .filter(p -> !avoided(p) && NestPlaces.ripe(level, p)).min(near);
             if (ripe.isPresent()) return ripe.get();
             long now = level.getGameTime();
             RESTING.get().values().removeIf(until -> now >= until);
             foraging = true;
             return BlockPos.findClosestMatch(c.blockPosition(), 16, 4, p -> NestJobs.inGround(nest, p, 0) && !avoided(p)
-                    && TribeGoals.forageValue(level, p) > 0 && !RESTING.get().containsKey(p.asLong())).map(BlockPos::immutable).orElse(null);
+                    && NestPlaces.forage(place, level, p) != null && !RESTING.get().containsKey(p.asLong())).map(BlockPos::immutable).orElse(null);
         }
 
         @Override
@@ -352,7 +355,7 @@ public final class NestGoals {
                 return;
             }
             ServerLevel level = level();
-            if (foraging ? TribeGoals.forageValue(level, target) == 0 : !ripe(level, target)) {
+            if (foraging ? NestPlaces.forage(at.get().place(), level, target) == null : !NestPlaces.ripe(level, target)) {
                 target = find(at.get());
                 return;
             }
@@ -371,7 +374,7 @@ public final class NestGoals {
             working(c, foraging ? Tasks.FORAGE : Tasks.HARVEST);
             if (++work < ticks(c, role, TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1))) return;
             if (foraging) {
-                ItemStack found = forage(level, target);
+                ItemStack found = new ItemStack(NestPlaces.forage(at.get().place(), level, target));
                 RESTING.get().put(target.asLong(), level.getGameTime() + TribeWorkRules.SPOT_REST_TICKS);
                 level.playSound(null, target, (found.is(Items.COD) ? PrimordiaSounds.TRIBE_FISH : PrimordiaSounds.TRIBE_GATHER).get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
                 c.work.carry(found);
@@ -399,9 +402,7 @@ public final class NestGoals {
             NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
             if (nest == null) return false;
             int r = nest.radius() + NestWork.HUNT_BEYOND;
-            Animal best = c.level().getEntitiesOfClass(Animal.class, new AABB(nest.getBlockPos()).inflate(r, 12, r),
-                            a -> NestJobs.inGround(nest, a.blockPosition(), NestWork.HUNT_BEYOND) && TribeGoals.prey(c, a))
-                    .stream().min(Comparator.comparingDouble(a -> a.distanceToSqr(c))).orElse(null);
+            LivingEntity best = NestLand.prey(level(), nest, r, c).stream().min(Comparator.comparingDouble(a -> a.distanceToSqr(c))).orElse(null);
             if (best == null) {
                 blocked(c, Tasks.HUNT, Reason.NO_PREY);
                 return false;
@@ -426,7 +427,7 @@ public final class NestGoals {
     /** A resident Hunter's kill goes into its load instead of on the ground: the meat, the hide, and a bone. */
     private static void kill(LivingDropsEvent e) {
         if (!(e.getSource().getEntity() instanceof CreatureEntity c) || !(c.level() instanceof ServerLevel) || !NestJobs.lives(c)
-                || !c.work.role().equals(Roles.HUNTER) || !(e.getEntity() instanceof Animal)) return;
+                || !c.work.role().equals(Roles.HUNTER) || !(e.getEntity() instanceof Animal || NestLand.catchable(e.getEntity()))) return;
         for (ItemEntity i : e.getDrops()) c.work.carry(i.getItem().copy());
         LivingEntity prey = e.getEntity();
         if (prey instanceof Cow || prey instanceof Pig || prey instanceof Sheep) c.work.carry(new ItemStack(Items.BONE));
@@ -544,9 +545,9 @@ public final class NestGoals {
             if (to == null || dist(c, to) < 3 || walk.stuck(dist(c, to))) {
                 walk.reset();
                 double a = c.getRandom().nextDouble() * Math.PI * 2, r = nest.radius() * 0.7;
-                BlockPos edge = nest.getBlockPos().offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
-                if (!level().isLoaded(edge)) return;
-                to = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
+                BlockPos edge = NestPlaces.spot(level(), nest, (int) Math.round(Math.cos(a) * r), (int) Math.round(Math.sin(a) * r)).orElse(null);
+                if (edge == null) return;
+                to = edge;
             }
             walkTo(c, to, 0.9);
         }
@@ -574,9 +575,9 @@ public final class NestGoals {
             if (to == null || dist(c, to) < 3 || walk.stuck(dist(c, to))) {
                 walk.reset();
                 double a = c.getRandom().nextDouble() * Math.PI * 2, r = nest.radius() * (0.8 + c.getRandom().nextDouble() * 0.4);
-                BlockPos edge = nest.getBlockPos().offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
-                if (!level().isLoaded(edge)) return;
-                to = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
+                BlockPos edge = NestPlaces.spot(level(), nest, (int) Math.round(Math.cos(a) * r), (int) Math.round(Math.sin(a) * r)).orElse(null);
+                if (edge == null) return;
+                to = edge;
             }
             walkTo(c, to, 1.0);
         }

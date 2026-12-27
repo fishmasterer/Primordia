@@ -97,6 +97,8 @@ public final class DevShots {
     static final boolean TRY = "try".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=market}: a city's Market screen ({@link MarketShots}). */
     static final boolean MARKET = "market".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=won}: the field after a won battle ({@link WonShots}). */
+    static final boolean WON = "won".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=bargain}: the bargaining table with a chief ({@link BargainShots}). */
     static final boolean BARGAIN = "bargain".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
@@ -240,6 +242,10 @@ public final class DevShots {
         }
         if (VALLEY) {
             NewShots.valley(mc, tick);
+            return;
+        }
+        if (WON) {
+            WonShots.tick(mc, tick);
             return;
         }
         if (MARKET) {
