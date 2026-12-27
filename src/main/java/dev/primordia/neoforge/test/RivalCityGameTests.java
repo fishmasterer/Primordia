@@ -264,7 +264,7 @@ public final class RivalCityGameTests {
             helper.assertTrue(!data.get(c.id()).orElseThrow().met(), "Nobody is met where no city stands");
             RivalCity stands = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
             helper.assertTrue(stands.placed() && stands.distanceTo(c.x(), c.z()) >= dev.primordia.core.civ.rival.DryLand.SAME, "It stands on other ground: " + stands.x() + ", " + stands.z());
-            helper.assertTrue(RivalCityRules.bandAt(stands.distanceTo(hall.x(), hall.z())).filter(RivalCityRules.BANDS.get(0)::equals).isPresent(), "as far from the town as it should be");
+            helper.assertTrue(data.rings().at(stands.distanceTo(hall.x(), hall.z())).filter(data.rings().bands().get(0)::equals).isPresent(), "as far from the town as it should be");
             helper.assertTrue(data.atlas(town.id()).contains(c.id()) && data.get(c.id()).orElseThrow().x() == stands.x(), "and the Atlas has it there");
             RivalCity again = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
             helper.assertTrue(again.x() == stands.x() && again.z() == stands.z(), "One that stands is never moved");

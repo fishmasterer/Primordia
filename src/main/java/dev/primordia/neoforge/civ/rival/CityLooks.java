@@ -261,10 +261,12 @@ public final class CityLooks {
      */
     public static boolean dress(ServerLevel level, RivalCity c) {
         MinecraftServer server = level.getServer();
-        if (c.ground().planned()) return false; // its pieces are the square city's
-        CitySize size = c.size();
+        boolean big = c.ground().planned();
         int[] shown = RivalCityData.get(server).shown(c.id());
-        if (RivalCityWorld.builtSize(shown).filter(size::equals).isEmpty() || shown[0] != 0 || shown[2] < dev.primordia.core.civ.rival.RivalCityLayout.PLAN_VERSION) return false;
+        Optional<CitySize> stands = RivalCityWorld.builtSize(shown);
+        if (stands.isEmpty() || !big && stands.get() != c.size() || BigCityWorld.busy(server, c.id())) return false; // a big one may be waiting for its day to grow
+        CitySize size = old(c, stands.get());
+        if (shown[0] != 0 || shown[2] < dev.primordia.core.civ.rival.RivalCityLayout.PLAN_VERSION) return false;
         if (!RivalCityWorld.loaded(level, c.x(), c.z(), CityBuilder.WALLED_HALF) || Sieges.on(server, c.id()).isPresent()) return false;
         Data data = Data.get(server);
         Optional<Holder> h = holder(server, c.id());
@@ -296,13 +298,30 @@ public final class CityLooks {
         var stood = CityPlanning.shown(server, c.id());
         var stand = CityPlanning.standing(server, c.id());
         boolean placed = !stood.equals(stand), moved = !next.equals(now) || !ruins.equals(was.shown());
-        if (moved || placed) change(level, c, CityRuins.ruined(CityDress.plan(now, size, seed(c), stood), was.shown(), seed(c)), CityRuins.ruined(CityDress.plan(next, size, seed(c), stand), ruins, seed(c)));
+        if (moved || placed) {
+            CityBuilder.Plan from = CityRuins.ruined(CityDress.plan(now, size, seed(c), stood), was.shown(), seed(c)), to = CityRuins.ruined(CityDress.plan(next, size, seed(c), stand), ruins, seed(c));
+            if (big) { // its pieces are its old town; the rest goes by its wall's, a strip at a time
+                from = oldTown(from, now);
+                to = oldTown(to, next);
+            }
+            change(level, c, from, to);
+        }
         if (placed) CityPlanning.show(server, c.id());
         // Nothing saved means plain, so a city in its land's style keeps its entry.
         if (h.isEmpty() && ruins.isEmpty() && next.equals(CityDress.whole(own)) && own.equals(plain(level, c)) && !was.deck()) data.remove(c.id());
         else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep, ruins, ruins, was.deck()));
+        if (big && !next.get(CityDress.WALL).equals(now.get(CityDress.WALL))) BigCityWorld.restyle(server, c.id(), now.get(CityDress.WALL));
         if (changedHands && moved) h.ifPresent(x -> Notify.chatAll(server, RivalCities.members(server, x.town()), Notify.Tone.NEWS, "civ.city_looks.flies", c.name(), x.town().name()));
         return moved || placed;
+    }
+
+    private static CityBuilder.Plan oldTown(CityBuilder.Plan square, List<String> pieces) {
+        return dev.primordia.core.civ.BigCityBuilder.oldTown(square, (x, z) -> TownForms.look(pieces.get(CityDress.pieceAt(x, z))));
+    }
+
+    /** The size a city's houses and wards by the square are built at: in a big city that is a city's from the first day. */
+    static CitySize old(RivalCity c, CitySize size) {
+        return c.ground().planned() ? CitySize.CITY : size;
     }
 
     // ---- ruins --------------------------------------------------------------------------------------------------------
@@ -329,7 +348,7 @@ public final class CityLooks {
         List<String> now = pieces(level, c);
         Optional<Dressed> d = data.of(city);
         List<Integer> lie = ruins(server, city);
-        List<Integer> fell = CityRuins.fall(CityRuins.buildings(now, c.size()), lie, n, seed(c) + (int) day);
+        List<Integer> fell = CityRuins.fall(CityRuins.buildings(now, old(c, c.size())), lie, n, seed(c) + (int) day);
         if (fell.isEmpty()) return 0;
         Optional<UUID> by = h.map(x -> x.town().id());
         boolean keep = d.filter(x -> x.by().equals(by)).map(Dressed::keep).orElse(false);
@@ -371,7 +390,7 @@ public final class CityLooks {
     public static double standing(MinecraftServer server, RivalCity c) {
         List<Integer> lie = ruins(server, c.id());
         if (lie.isEmpty()) return 1;
-        return Data.get(server).of(c.id()).map(d -> CityRuins.standing(CityRuins.buildings(d.pieces(), c.size()).size(), lie.size())).orElse(1.0);
+        return Data.get(server).of(c.id()).map(d -> CityRuins.standing(CityRuins.buildings(d.pieces(), old(c, c.size())).size(), lie.size())).orElse(1.0);
     }
 
     /** The look each piece is headed for: the holder's, but a Partner's market stays its own. */
@@ -407,7 +426,7 @@ public final class CityLooks {
     }
 
     /** Fences, panes and walls take the shape their neighbours give them; snow left with nothing under it goes. */
-    private static void join(ServerLevel level, BlockPos at, int flags) {
+    static void join(ServerLevel level, BlockPos at, int flags) {
         BlockState s = level.getBlockState(at);
         if (s.isAir()) return;
         BlockState joined = Block.updateFromNeighbourShapes(s, level, at);

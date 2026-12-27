@@ -24,7 +24,7 @@ import java.util.Map;
  */
 final class SiteSurvey {
     /** Chunks read in one pass (all of an 81-wide city's ground), and chunks asked for ahead that nobody has loaded. */
-    static final int PER_PASS = 49, AHEAD = 24;
+    static final int PER_PASS = 64, AHEAD = 96;
 
     private final int x, z;
     private final Extent max;
@@ -33,6 +33,9 @@ final class SiteSurvey {
     /** Where to sample, by chunk. */
     private final Map<Long, List<int[]>> offsets = new HashMap<>();
     private final List<RivalCityLayout.Sample> samples = new ArrayList<>();
+    /** The same for what lies past a plan's quay or drop, read as its chunks come: they don't all stay to the end. */
+    private final Map<Long, List<int[]>> looks = new HashMap<>();
+    private final List<RivalCityLayout.Sample> edge = new ArrayList<>();
     private int made;
     @Nullable private String built;
 
@@ -44,6 +47,7 @@ final class SiteSurvey {
         this.ground = c.ground();
         for (int[] o : RivalCityLayout.sampleOffsets(now))
             if (on(o[0], o[1])) offsets.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x + o[0] >> 4, z + o[1] >> 4), k -> new ArrayList<>()).add(o);
+        for (int[] o : BigCityWorld.edgeLooks(ground)) looks.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x + o[0] >> 4, z + o[1] >> 4), k -> new ArrayList<>()).add(o);
         List<long[]> all = new ArrayList<>();
         for (var ch : RivalCityWorld.claimed(c, max)) // of a city on a plan the ground round it too, for its quay or its drop
             all.add(new long[] {ch.x(), ch.z()});
@@ -66,7 +70,7 @@ final class SiteSurvey {
         List<long[]> wait = new ArrayList<>();
         while (!left.isEmpty() && read < PER_PASS && asked < AHEAD) {
             long[] c = left.poll();
-            if (level.hasChunk((int) c[0], (int) c[1])) {
+            if (RivalCityWorld.ready(level, (int) c[0], (int) c[1])) {
                 chunk(level, (int) c[0], (int) c[1]);
                 read++;
             } else {
@@ -81,6 +85,7 @@ final class SiteSurvey {
 
     private void chunk(ServerLevel level, int cx, int cz) {
         for (int[] o : offsets.getOrDefault(net.minecraft.world.level.ChunkPos.asLong(cx, cz), List.of())) samples.add(RivalCityWorld.sample(level, x + o[0], z + o[1], o));
+        for (int[] o : looks.getOrDefault(net.minecraft.world.level.ChunkPos.asLong(cx, cz), List.of())) edge.add(RivalCityWorld.sample(level, x + o[0], z + o[1], o));
         if (built != null) return;
         for (var e : level.getChunk(cx, cz).getBlockEntities().entrySet()) {
             BlockPos p = e.getKey();
@@ -100,6 +105,11 @@ final class SiteSurvey {
                     break;
                 }
             }
+    }
+
+    /** The land past its quay or its drop. */
+    List<RivalCityLayout.Sample> edge() {
+        return edge;
     }
 
     List<RivalCityLayout.Sample> samples() {

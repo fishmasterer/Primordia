@@ -22,8 +22,8 @@ import java.util.UUID;
 public final class BigCities {
     private BigCities() {}
 
-    /** Whether new cities are laid on plans. Not until they are built piece by piece, besieged and lived in at their size. */
-    private static volatile boolean on = false;
+    /** Whether new cities are laid on plans. */
+    private static volatile boolean on = true;
 
     /** Spots whose land is read for one city: each takes the noise some hundred columns, and a founding waits for them. */
     public static final int LOOKS = 24;
