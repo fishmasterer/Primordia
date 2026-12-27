@@ -205,7 +205,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     }
 
     /** Somebody in the picture who can be clicked: the middle of them on the screen, and how far round it counts as them. */
-    private record Body(double x, double y, double rx, double ry, String id, CreatureEntity who) {
+    private record Body(double x, double y, double rx, double ry, String id, @Nullable CreatureEntity who) {
         /** How far the mouse is from their middle, 1 at the edge. */
         double off(double mx, double my) { return Math.hypot((mx - x) / rx, (my - y) / ry); }
     }
@@ -401,6 +401,18 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         if (chosen) s[1] = Math.max(s[1], 62 / h); // what is chosen keeps its name, also with its top out of the picture
         if (s[0] < -0.02 || s[0] > 1.02 || s[1] < 0 || s[1] > 1) return;
         tags.add(new Tag(s[0] * w, s[1] * h, line, colour, under, underColour, chosen, id, pips));
+    }
+
+    /** A name at a spot of the window, in fine pixels. */
+    void tagAt(double x, double y, String line, int colour, String under, int underColour, boolean chosen, String id) {
+        tags.add(new Tag(x, y, line, colour, under, underColour, chosen, id, 0));
+    }
+
+    /** Lets something that is no creature be clicked, such as a building. */
+    void thing(Vec3 middle, double wide, String id) {
+        double[] at = on(middle);
+        double r = CampView.perBlock(middle) * h * wide / 2;
+        if (at != null) people.add(new Body(at[0] * w, at[1] * h, r, r, id, null));
     }
 
     /** Lets whoever stands in the picture be clicked. */

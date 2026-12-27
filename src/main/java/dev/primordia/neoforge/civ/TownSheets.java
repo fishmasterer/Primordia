@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
@@ -44,6 +45,7 @@ import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -55,6 +57,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -249,6 +252,25 @@ public final class TownSheets {
         if (n != 0) out.add(Cause.of(key, n));
     }
 
+    /** The place in town that each number hangs over: the building nearest the Hall that it is about. A number without one is left out. */
+    private static CompoundTag sites(MinecraftServer server, Town t) {
+        CompoundTag c = new CompoundTag();
+        site(server, t, TownBuilding.HOUSE).ifPresent(p -> c.putLong(SheetRow.Kind.PEOPLE.name(), p.asLong()));
+        site(server, t, TownBuilding.GRANARY).or(() -> site(server, t, TownBuilding.MARKET)).ifPresent(p -> c.putLong(SheetRow.Kind.FOOD.name(), p.asLong()));
+        BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+        GuardPosts.Data.get(server).of(t.id()).stream().filter(p -> p.dim().equals(t.hall().dim())).map(GuardPosts.Post::pos).min(Comparator.comparingDouble(p -> p.distSqr(hall)))
+                .or(() -> site(server, t, TownBuilding.WATCHTOWER)).ifPresent(p -> c.putLong(SheetRow.Kind.SECURITY.name(), p.asLong()));
+        site(server, t, TownBuilding.BARRACKS).ifPresent(p -> c.putLong(SheetRow.Kind.MILITIA.name(), p.asLong()));
+        return c;
+    }
+
+    private static Optional<BlockPos> site(MinecraftServer server, Town t, TownBuilding kind) {
+        int half = CityPlan.PLOT / 2;
+        return TownSavedData.get(server).buildings(t.id()).stream().filter(b -> b.kind() == kind && b.done())
+                .min(Comparator.comparingInt(b -> Math.abs(b.plot().minX() + half) + Math.abs(b.plot().minZ() + half)))
+                .map(b -> new BlockPos(t.hall().x() + b.plot().minX() + half, Arrivals.door(server, t, b).getY(), t.hall().z() + b.plot().minZ() + half));
+    }
+
     /** Everything the sheet of the player's own town shows. Public for tests. */
     public static CompoundTag view(ServerPlayer p, Town t) {
         MinecraftServer server = p.server;
@@ -259,6 +281,7 @@ public final class TownSheets {
         c.putString("Kind", "town");
         c.put("Places", places(server, t));
         c.put("Rows", SheetTags.rows(rows(server, t)));
+        c.put("Sites", sites(server, t));
         c.putInt("Fund", Money.fund(server, t.id()));
         c.put("Money", SheetTags.causes(money(server, t)));
         c.putBoolean("May", dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD));
