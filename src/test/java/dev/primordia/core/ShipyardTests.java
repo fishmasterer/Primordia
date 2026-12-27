@@ -14,6 +14,7 @@ import dev.primordia.core.voyage.ShipRamp;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.ship.Moves;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.CrewRights;
@@ -106,7 +107,9 @@ public final class ShipyardTests {
             shown();
             records();
             rooms();
+            furniture();
             doorStates();
+            doorways();
             livingRooms();
             insides();
             fits();
@@ -1827,6 +1830,41 @@ public final class ShipyardTests {
     }
 
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
+    /** Where furniture goes in a refit: every place in a room is the same place again, however the room is turned. */
+    static void furniture() {
+        for (int turn = 0; turn < 4; turn++) for (boolean flip : new boolean[]{false, true}) {
+            Placed p = new Placed("galley", 3, 1, 5, turn, flip), q = new Placed("dome_galley", 3, 1, 5, turn, flip);
+            boolean back = true, near = true;
+            for (int x = 0; x <= Rooms.ACROSS; x++) for (int z = 0; z <= Rooms.ACROSS; z++) {
+                Rooms.Spot s = new Rooms.Spot(x, 2, z);
+                back &= Moves.local(p, Moves.placed(p, s)).equals(s) && Moves.local(q, Moves.placed(q, s)).equals(s);
+                Rooms.Spot low = Moves.placed(new Placed("dome_galley", Rooms.CELL_X, 0, Rooms.CELL_Z, turn, flip), s);
+                near &= low.x() >= 0 && low.x() <= Rooms.ACROSS && low.z() >= 0 && low.z() <= Rooms.ACROSS && low.y() == 2;
+            }
+            check("there and back, turned " + turn + (flip ? " and flipped" : ""), back && near);
+            // A maker's own room turns with its module, and what is in its file is where the moves say.
+            boolean same = true;
+            for (String own : List.of("dome_berth", "dome_galley", "iron_galley")) {
+                Placed o = new Placed(own, 3, 1, 5, turn, flip);
+                for (var f : o.variant().orElseThrow().fit()) same &= f.in(o).equals(Moves.placed(o, new Rooms.Spot(f.x(), f.y(), f.z())));
+            }
+            check("a maker's room and its furniture turn alike, turned " + turn + (flip ? " and flipped" : ""), same);
+            check("a plain room is only carried", Moves.placed(p, new Rooms.Spot(1, 1, 2)).equals(Moves.placed(new Placed("galley", 3, 1, 5), new Rooms.Spot(1, 1, 2))));
+        }
+        ShipLayout dart = ShipLayout.starter(Hull.DART), home = withRoom(withRoom(dart, "galley"), "quarters");
+        check("a ship that stays as it is keeps every room", Moves.of(home, home).entrySet().stream().allMatch(e -> e.getKey().equals(e.getValue())) && Moves.of(home, home).size() == Rooms.walked(home, false).size());
+        ShipLayout trussed = new ShipLayout("Trussed", dart.modules().stream().filter(m -> !m.id().equals("cockpit")).toList(), dart.belt(), ShipLayout.STOCK, ShipLayout.STOCK)
+                .place(new Placed("truss", 2, 1, 4)).place(new Placed("cockpit", 2, 1, 5));
+        check("a passage stays too, for things stand in it", Moves.of(trussed, trussed.withName("Again")).keySet().stream().anyMatch(p -> p.id().equals("truss")));
+        check("a room that goes has no place", Moves.of(home, dart).keySet().stream().noneMatch(p -> p.id().equals("galley")));
+        for (ShipLayout l : List.of(dart, home, ShipLayout.starter(Hull.HAULER))) {
+            Rooms.Shell shell = Rooms.of(l);
+            List<Rooms.Spot> nooks = Moves.nooks(shell);
+            check("a crate has a floor to stand on in " + l.name(), !nooks.isEmpty() && nooks.stream().allMatch(s -> shell.pieces().get(s) == Rooms.Piece.FREE
+                    && (Math.abs(s.y() - shell.entry().y()) > 1 || Math.hypot(s.x() + 0.5 - shell.entry().x(), s.z() + 0.5 - shell.entry().z()) >= 2.4)));
+        }
+    }
+
     static void rooms() {
         Set<Rooms.Corner> seen = new HashSet<>();
         for (int plot : new int[]{1, 2, 999, 1000, 1001, 2500, 1_000_000}) {
@@ -1935,6 +1973,48 @@ public final class ShipyardTests {
             throw new java.io.UncheckedIOException(e);
         }
         for (var st : S) if (st != dev.primordia.core.voyage.ShipDoor.State.NONE) check("the display can say " + st, lang.contains("\"primordia.msg." + st.key() + "\""));
+    }
+
+    /** A doorway on a hull and the one in the wall of its rooms are the same place: through one is the same spot, look and speed at the other. */
+    static void doorways() {
+        var D = dev.primordia.core.voyage.ShipDoor.class;
+        double eps = 1e-9;
+        for (float shipYaw : new float[]{0, 37, 90, 180, -120}) for (float roomYaw : new float[]{0, 90, 180, 270}) {
+            String on = " (ship " + shipYaw + ", rooms " + roomYaw + ")";
+            var hull = dev.primordia.core.voyage.ShipDoor.placed(new dev.primordia.core.voyage.ShipDoor.Frame(3.35, 1, 0.5, 1, 0), 100, 64, -40, shipYaw);
+            var wall = dev.primordia.core.voyage.ShipDoor.inWall(2000.5, 70, 3000.5, roomYaw);
+            check("out of the ship is a length of one" + on, Math.abs(Math.hypot(hull.ox(), hull.oz()) - 1) < eps && Math.abs(Math.hypot(wall.ox(), wall.oz()) - 1) < eps);
+            double[] p = hull.at(0.7, 0.4, 1.2), q = hull.through(wall, p[0], p[1], p[2]), back = wall.through(hull, q[0], q[1], q[2]);
+            check("the same place there: as far out, across and up" + on, Math.abs(wall.out(q[0], q[2]) - 0.7) < eps && Math.abs(wall.across(q[0], q[2]) - 0.4) < eps && Math.abs(q[1] - wall.y() - 1.2) < eps);
+            check("and back is where one came from" + on, Math.abs(back[0] - p[0]) < 1e-6 && Math.abs(back[1] - p[1]) < 1e-6 && Math.abs(back[2] - p[2]) < 1e-6);
+            // Whoever looks into the ship outside looks into it inside, and walks on the same way.
+            double in = Math.toDegrees(Math.atan2(hull.ox(), -hull.oz())), inThere = Math.toDegrees(Math.atan2(wall.ox(), -wall.oz()));
+            double turned = hull.yaw(wall, (float) in) - inThere;
+            turned -= 360 * Math.rint(turned / 360);
+            check("a look into the ship stays one" + on, Math.abs(turned) < 1e-3);
+            double[] v = hull.turned(wall, -hull.ox() * 0.2, -0.1, -hull.oz() * 0.2);
+            check("and so does a speed" + on, Math.abs(v[0] + wall.ox() * 0.2) < 1e-6 && Math.abs(v[1] + 0.1) < eps && Math.abs(v[2] + wall.oz() * 0.2) < 1e-6);
+            check("a step in through the doorway is one" + on, hull.crossed(hull.at(0.2, 0.3, 0.1), hull.at(-0.2, 0.5, 0.1), false));
+            check("not out through it, the same way" + on, !hull.crossed(hull.at(0.2, 0.3, 0.1), hull.at(-0.2, 0.5, 0.1), true));
+            check("a step out is one" + on, wall.crossed(wall.at(-0.1, -0.9, 0), wall.at(0.1, -0.9, 0), true));
+            check("not one that never reaches it" + on, !hull.crossed(hull.at(0.5, 0, 0), hull.at(0.1, 0, 0), false));
+            check("nor past its side" + on, !hull.crossed(hull.at(0.2, 1.3, 0.1), hull.at(-0.2, 1.3, 0.1), false));
+            check("nor over its top" + on, !hull.crossed(hull.at(0.2, 0, 2.6), hull.at(-0.2, 0, 2.6), false));
+            double[] l = hull.lands(wall, hull.at(-0.1, 0.95, -0.4)[0], hull.y() - 0.4, hull.at(-0.1, 0.95, -0.4)[2]);
+            check("nobody lands in a jamb or under the sill" + on, Math.abs(wall.across(l[0], l[2]) - (dev.primordia.core.voyage.ShipDoor.WIDE / 2 - dev.primordia.core.voyage.ShipDoor.JAMB)) < eps
+                    && Math.abs(l[1] - wall.y()) < eps && Math.abs(wall.out(l[0], l[2]) + 0.1) < eps);
+            double[] far = wall.at(4, 0.2, -3), h = wall.held(far[0], far[1], far[2], true);
+            check("on the way through nobody walks off or falls" + on, Math.abs(wall.out(h[0], h[2]) - dev.primordia.core.voyage.ShipDoor.ON) < eps && Math.abs(h[1] - wall.y()) < eps);
+        }
+        // Someone who comes in by the door stands a block in from the wall, facing the room: the doorway is the far face of that wall.
+        var w = dev.primordia.core.voyage.ShipDoor.inWall(10.5, 5, 20.5, 0);
+        check("a door in a north wall", Math.abs(w.x() - 10.5) < eps && Math.abs(w.z() - 19) < eps && w.oz() == -1 && Math.abs(w.ox()) < eps && w.y() == 5);
+        var ramps = ShipMesh.model(ShipLayout.starter(Hull.DART)).ramps();
+        var f = dev.primordia.core.voyage.ShipDoor.onHull(ramps.get(0));
+        check("the doorway of a hull stands before its ramp's hinge, as high", Math.abs(f.y() - ramps.get(0).hinge()[1]) < eps && Math.abs(Math.hypot(f.ox(), f.oz()) - 1) < eps
+                && Math.abs(Math.abs((f.x() - ramps.get(0).hinge()[0]) * f.ox() + (f.z() - ramps.get(0).hinge()[2]) * f.oz()) - dev.primordia.core.voyage.ShipDoor.OUT) < eps);
+        check("someone is through the doorway of a hull before the hull behind it stops them", dev.primordia.core.voyage.ShipDoor.OUT > 0.05 + 0.3 + 0.05);
+        check(D.getSimpleName() + ": a doorway is watched from nearer than it is dropped at", dev.primordia.core.voyage.ShipDoor.NEAR < dev.primordia.core.voyage.ShipDoor.FAR);
     }
 
     /** The ship with this room joined where it can be walked to, or as it was if there is no such place. */

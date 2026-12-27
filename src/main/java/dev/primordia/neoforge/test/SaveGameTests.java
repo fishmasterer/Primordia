@@ -357,8 +357,37 @@ public final class SaveGameTests {
         CompoundTag torn = dev.primordia.neoforge.civ.rival.RivalCityData.write(big);
         torn.getList("Garrison", Tag.TAG_COMPOUND).getCompound(0).putString("Home", "?");
         var mended = dev.primordia.neoforge.civ.rival.RivalCityData.readCity(torn).roster().garrison();
-        helper.assertTrue(big.roster().garrison().size() > 1 && dev.primordia.core.civ.war.SquadRules.fit(mended, 40) == big.guards(40)
-                && mended.stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == mended.size(), "A squad that can't be read is raised again: " + mended);
+        helper.assertTrue(big.roster().garrison().size() > 1 && mended.equals(big.roster().garrison().subList(1, big.roster().garrison().size())), "A squad that can't be read is lost, and the others stay: " + mended);
+        helper.succeed();
+    }
+
+    /** Real garrisons: a city saved while its squads followed a number has the same troops, well on the same days, and keeps no numbers beside them. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldGarrisonsAreWhoTheyWere(GameTestHelper helper) throws Exception {
+        var registries = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.40.0/world/primordia_rival_cities.snbt"));
+        helper.assertTrue(old.getInt(Versioned.TAG) == 6 && old.toString().contains("Wounds:"), "Saved with wounds beside its squads");
+        var data = loader.apply(old.copy(), registries);
+        for (Tag t : old.getList("Cities", Tag.TAG_COMPOUND)) {
+            CompoundTag was = (CompoundTag) t;
+            var now = data.get(was.getUUID("Id")).orElseThrow().roster();
+            helper.assertTrue(now.garrison().equals(dev.primordia.neoforge.civ.war.SquadNbt.readAll(was, "Garrison")), "The same squads: " + now.garrison());
+        }
+        CompoundTag saved = data.save(new CompoundTag(), registries);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == 7 && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");
+        helper.assertTrue(loader.apply(saved, registries).all().equals(data.all()), "They come back as they are");
+        // From before squads: the guards who were down are hurt, until the day they were to be back.
+        int down = 0;
+        CompoundTag older = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0-cities/world/primordia_rival_cities.snbt"));
+        var then = loader.apply(older.copy(), registries);
+        for (Tag t : older.getList("Cities", Tag.TAG_COMPOUND)) {
+            CompoundTag was = (CompoundTag) t;
+            var hurt = then.get(was.getUUID("Id")).orElseThrow().roster().garrison().stream().flatMap(s -> s.hurt().stream()).toList();
+            helper.assertTrue(hurt.equals(java.util.Collections.nCopies(was.getInt("GuardsDown"), was.getLong("GuardsDownUntil"))), was.getString("Name") + "'s hurt: " + hurt);
+            down += hurt.size();
+        }
+        helper.assertTrue(down > 0, "Some were down");
         helper.succeed();
     }
 
@@ -702,6 +731,28 @@ public final class SaveGameTests {
         var back = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old, helper.getLevel().registryAccess(), city);
         helper.assertTrue(back.fighting() && back.meter() == 0.3 && dev.primordia.core.civ.war.AssaultRules.gateLeft(back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH), false) == 150
                 && dev.primordia.core.civ.war.AssaultRules.gateLeft(back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.SOUTH), true) == 400, "A gate a quarter broken has three quarters of its health: " + back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH));
+        helper.succeed();
+    }
+
+    /** sieges v2 -> v3: one from before has whole walls and full food, and what can't be read of a new one costs only that. */
+    @GameTest(template = "floor", batch = "save")
+    public static void aSiegeFromBeforeHungerIsWhole(GameTestHelper helper) {
+        var reg = helper.getLevel().registryAccess();
+        CompoundTag old = tag("{DataVersion:2,Sieges:[{Dim:\"minecraft:overworld\",Phase:\"DECLARED\",Meter:0.0d,GateNORTH:0.5d,Camp:400}]}");
+        CompoundTag siege = old.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        java.util.UUID city = java.util.UUID.randomUUID();
+        siege.putUUID("City", city);
+        siege.putUUID("Town", java.util.UUID.randomUUID());
+        siege.put("Banner", net.minecraft.nbt.NbtUtils.writeBlockPos(net.minecraft.core.BlockPos.ZERO));
+        var was = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old.copy(), reg, city);
+        helper.assertTrue(was.forTestsState().equals("walls 0.0, food 4 of 4, empty 0, bombard 0, no sally") && was.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH) == 0.5, "Whole walls and full food: " + was.forTestsState());
+        siege.putDouble("Walls", 0.25);
+        siege.putIntArray("Food", new int[]{2, 6});
+        siege.putString("Sally", "torn");
+        siege.putString("Bombard", "torn");
+        old.putInt(Versioned.TAG, 3);
+        var torn = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old, reg, city);
+        helper.assertTrue(torn.forTestsState().equals("walls 0.25, food 2 of 6, empty 0, bombard 0, no sally"), "Only what is torn is gone: " + torn.forTestsState());
         helper.succeed();
     }
 

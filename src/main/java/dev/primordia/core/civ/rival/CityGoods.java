@@ -97,7 +97,12 @@ public final class CityGoods {
         };
     }
 
-    /** What a market keeper has to spend each day, before the money scale. */
+    /** What is in a keeper's purse after so many mornings: each closes half the gap to a full one, whichever side it is on. */
+    public static int refill(int purse, int full, long days) {
+        return days <= 0 ? purse : (int) Math.round(full + (purse - (double) full) * Math.pow(0.5, days));
+    }
+
+    /** What a full market keeper's purse holds, before the money scale. */
     public static double purse(int level) {
         return MarketTuning.now().purse() * Math.max(1, level);
     }

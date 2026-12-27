@@ -86,7 +86,7 @@ public final class JournalGuide {
             new Page("ask_tribe", "Your tribe", List.of(
                     "How do I join someone's tribe? Join their team: sneak and right-click their leader with an empty hand, and they do it back. See Playing with friends.",
                     "Why can't I place my Totem? It needs a Nest of yours close by, level 5 and the apex dealt with, and 300 DNA. It can't be near a village, another tribe's land or a stranger's Nest. The message says which it is.",
-                    "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers, Hunters or Fishers more hands on the Jobs tab.",
+                    "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers or Hunters more hands on the Work page.",
                     "How do I get more kin? Use an egg on the Totem. If the tribe is full, build a Den first. Your own companions join when you bring them to the Totem.",
                     "How do I win a rival tribe? Play music for it, trade with it, or beat its chief. See Rival tribes. You can win each one a different way.",
                     "When can I build a town? With all five rivals won and 14 members. The two needn't come in any order.")),
@@ -119,7 +119,7 @@ public final class JournalGuide {
                     "Where did my ship go? Use your Launch Pad and it comes back, from anywhere.",
                     "How do I reach the Kiln? Chart 25 stars or make an ally, buy the Rift drive licence, and fit it. See The Kiln.")),
             new Page("tidepool_grow", "Eat and grow", List.of(
-                    "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
+                    "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat. To catch one, sprint and swim into it mouth first: you bite by yourself, and harder than with a click.",
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
                     "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
@@ -202,10 +202,10 @@ public final class JournalGuide {
                     "Herds of three or more are led by an alpha: bigger, tougher, and carrying an extra part from its biome. Beat one for a sample of that part.",
                     "Use your Goal Scent to sniff out roughly where your next goal lies (your Nest gives you another if you lose it). Each morning brings new instincts: small goals that pay extra DNA.")),
             new Page("apex", "The apex", List.of(
-                    "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a badlands lair.",
+                    "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a wide ring with four gaps. Lure a charge into a pillar in the badlands and it stuns itself. Trunks and ferns hide you in the jungle. A stomp stops at the ice ridges in the snow.",
+                    "Its lair is a wide ring with four gaps. Lure a charge into a badlands pillar and it stuns itself. Jungle trunks and ferns hide you. Snow ridges stop a stomp. In the desert, stand on a fallen pillar: nothing digs through rock.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. Then the Tribe stage opens: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
@@ -219,14 +219,14 @@ public final class JournalGuide {
                     "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
-                    "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
+                    "On the Totem's Work page, kin choose their own jobs, or you set how many do each. The kin best suited to each job takes it; see Jobs.",
                     "Give the tribe an order: Work (they do their jobs), Rally (they follow you and fight beside you) or Defend (they hold the Totem).",
                     "Hold the Bone Whistle and open the order wheel for your two powers as chief. One comes from what you ate in the Tide Pool, one from how you played the Creature stage. Each works once a day, until you found a town.",
                     "You can also do it by hand. The chief uses an egg on the Totem to hatch kin, for the usual food and DNA, and keeps the egg. Use a tool on a member to pin it to that job: a hoe for a gatherer, an axe for a builder, a sword for a hunter.")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
-                    "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
-                    "The Jobs tab shows what each job does, what it brought in today and who holds it. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
+                    "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
+                    "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town the Hall's Jobs page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
@@ -235,14 +235,14 @@ public final class JournalGuide {
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
-                    "A Smoke Rack keeps up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Fishers.")),
+                    "A Smoke Rack keeps up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Gatherers.")),
             new Page("tribe_tools", "Tools and the fire", List.of(
-                    "A Club Rack, Axe Rack and Spear Rack arm your hunters and guards. Clubs break a rival's Totem twice as fast, axes hit hardest and spears are thrown. Use a rack with an empty hand to say who may take from it.",
-                    "A Drum, Flute or Horn Stand counts as bringing that instrument to a rival, and kin who play along answer calls you miss.",
+                    "An Armoury arms your hunters and guards. A club's third hit stuns, an axe hits two foes, a spear is thrown and stops a charge. Pick their weapons on the Work page. Use the Armoury with an empty hand to hang the weapon you wear as a design.",
+                    "The Drum Circle has a drum, a flute and a horn, so you needn't bring them to a rival, and kin who play along answer calls you miss.",
                     "The chief crafts a Chief's Staff from sticks, a bone block, a feather and a gold nugget, and uses it on the Totem once. From then on kin near you or the Totem work faster and take less from blows.",
                     "Put down an Alarm Drum on your land. When a raid comes a guard strikes it, or you do, and every grown member takes a weapon and defends the camp.",
                     "Keep logs in the Totem's stores. The firepit burns 2 each dusk, and breakfast cooked on a stoked fire heals more. Fire also keeps night prowlers away.",
-                    "Show, on the Totem's Tribe tab, is how grand your tribe looks: racks, stands, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
+                    "Show, on the Totem's Camp page, is how grand your tribe looks: weapons, instruments, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",
                     "With a roof over your Totem, raiders and thieves come in by your own way in, and your first guard holds it. Iron doors keep them out. If they can't get in at all, they wait outside and leave.",
@@ -401,6 +401,7 @@ public final class JournalGuide {
                     "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
                     "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
                     "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. The map gives no orders: guards and vehicles wait for yours.",
+                    "Raid at dawn, on a city's card in the Atlas, sends your garrison there at the next dawn. If it is as strong as the guards, it brings captives to your Jail and a tenth of the city's goods. The city and its friends think less of you.",
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, down to a third of the usual price. What it is short of costs up to three times as much.",
@@ -417,14 +418,14 @@ public final class JournalGuide {
             new Page("dealings", "Dealing with a chief", List.of(
                     "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
                     "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop or restart trade. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
-                    "Stand together: a city that likes you may go to war with another beside you, and pays your town's fund for it. The other city takes that as your war too. Breaking the pact costs money and a lot of relation.",
+                    "Bargain: lay [money] and goods on the chief's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of relation.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
                     "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its chief or by letter. Leave it for three dawns and that is a no.")),
             new Page("demands", "Demands on a ruler", List.of(
                     "What rival cities do to your town, it can do back. Visit a chief: when you can make a demand, the hard word becomes Be hard on it, with whatever you can ask of them now.",
                     "Demand tribute of a ruler whose cities are much weaker than yours. The wider the gap, the more likely they pay. If they pay, you must leave them be for 3 days. If they refuse, they may set themselves against you.",
-                    "Ask a city that doesn't dislike you to stop trading with your enemy. It does so for 5 days, for 2,000 [money], and now and then for nothing.",
+                    "Ask a city that doesn't dislike you to stop trading with your enemy. You do it at the bargaining table, and it does so for 5 days, for 2,000 [money] at most.",
                     "Your leader can name a ruler your town's enemy for 6 days. Their cities think less of you and their enemies think more. It can't be taken back, so you are asked twice.",
                     "None of this works on another player's town or a city it holds. Try this: before you name an enemy, find out who dislikes them. They may agree to fight beside you.")),
             new Page("favours", "A chief's favours", List.of(
@@ -534,9 +535,9 @@ public final class JournalGuide {
                     "From Town size you can build a Shaper's Hall. Mark ground on your land with a Shaper's Stake, and your Earthworks crew levels, smooths, raises or lowers it for materials, one order a day.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then place a Vehicle Workshop on your town's land. The 9 by 11 blocks before it are its pad: vehicles are built, changed and scrapped there. Boats need a pad on water to sail from.",
-                    "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Chests by the pad and your town's wood help pay. Try it drives it first.",
+                    "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Build a starter as it is, or change it first. Chests by the pad and your town's wood help pay. Try it drives it first.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
-                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your garage keeps your designs. Share one with your town's shelf.",
+                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your designs stay with you, and lost vehicles can be built again.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.")),
             new Page("charters", "Charter cities", List.of(
@@ -612,12 +613,25 @@ public final class JournalGuide {
                     "[key:map] opens the battle map, where you can see every group you know of. A small map shows while you hold [key:orders].",
                     "Try this: hold your shields in front with R, send one group round the side, and press E for all when the foe turns to face it.")),
             new Page("siege", "Laying siege", List.of(
-                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square. If it fails, half is kept.",
+                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square.",
                     "Its defenders fight as wild creatures do. Watch for the wind-up before each blow and step aside. Only two at a time strike at one of you while the others circle, so don't let them get behind you.",
                     "A defender can dodge or brace against a companion's signature move, at most once in 8 seconds. Guards on the wall stay at their posts.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
+            new Page("siege_ends", "Assault, hunger or a sally", List.of(
+                    "The defenders are its real garrison, and 12 of your party fight beside you at a time. If an assault fails, those you beat are missing next time. The walls and gates stay as worn as they are.",
+                    "Or starve them out. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left some give up each dawn, and after two dawns it opens its gates.",
+                    "The garrison comes out for your banner when it is half as strong again as your camp. Send some troops away to draw it out, then meet it in the field. On its last day of food it may try anyway.",
+                    "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. A worn wall carries fewer guards, and a worn gate falls sooner.",
+                    "Lift siege on the siege screen calls it all off. The walls and gates are mended by the next siege, but the troops you beat are gone until the city has hired others.",
+                    "Try this: look at How to take it on the siege screen. It says how each way looks for the party you have with you.")),
+            new Page("city_taken", "A city you took", List.of(
+                    "When you take a city you say what becomes of it. Mercy takes nothing. Pillage takes a fifth of its goods and its market keeper's money, but costs loyalty. Devastate takes twice as much, costs more, and the city drops a level.",
+                    "Open the Party screen there with [key:party] to see its garrison. On that day you can make its beaten troops captives or let them go. Whoever you leave guards the city for you, and your own troops can stay too.",
+                    "Your town's fund pays them. Set a wage limit there, and once the city has a governor it hires one troop a dawn from each of its voices, as long as the wages stay within it.",
+                    "One troop for every 6 citizens keeps the city from rebelling, even when its loyalty is low.",
+                    "Try this: before you leave a city you have just taken, look at how many troops it needs to stay quiet, and move that many in.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
@@ -890,8 +904,8 @@ public final class JournalGuide {
                     "Out in new land you may come upon a find: a bone field, an empty nest, a crashed ship or a giant's bone heap. Each has something for you once, and for each of your friends.",
                     "Guards keep bone fields and wrecks. Win them over or beat them, but not both: strike first and they won't be won over.",
                     "At a bone field dig the four ribs, then the skull. At an empty nest use your call and keep the newcomer safe. At a wreck find the three plates, then open the hatch. By a heap, sneak the bones away while the giant sleeps, or fell it.",
-                    "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon rack for your Totem.",
-                    "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes weapon racks cheaper. A town's leader can take one to the Hall for a Bone Arch.",
+                    "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon for your Totem.",
+                    "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes the Armoury cheaper. A town's leader can take one to the Hall for a Bone Arch.",
                     "Finds stay useful. An empty nest you held is a place to travel to from your Nest. A Waystation raised in an old camp starts as a rest stop. Once you fly, a crashed ship's console charts a star.")),
             new Page("free_peoples", "Tribes and villages already here", List.of(
                     "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",
@@ -950,7 +964,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "elements", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "town_sheet", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "heroes", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "captives", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "town_sheet", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "heroes", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "captives", "siege", "siege_ends", "city_taken", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),

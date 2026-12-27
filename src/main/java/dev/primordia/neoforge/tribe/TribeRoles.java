@@ -13,6 +13,7 @@ import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.job.Allocation;
 import dev.primordia.core.job.AutoCounts;
+import dev.primordia.core.job.JobFold;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.RoleAssignment;
@@ -62,6 +63,7 @@ public final class TribeRoles {
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
         TribeUpgradeData.register();
         TribeCombat.register();
+        KinDress.register();
     }
 
     /** The loaded weights by job id ({@code data/<ns>/jobs}), falling back to {@link RoleSkills#DEFAULTS}. */
@@ -88,7 +90,22 @@ public final class TribeRoles {
 
     /** A member's own skills: its body's, with its talent and its practice ({@link dev.primordia.core.tribe.KinTalent}). */
     static Map<String, Double> own(CreatureEntity c, Map<String, Double> body) {
-        return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(served(c, body), c.getUUID(), RoleSkills.TALENTS, practice(c), learntGift(c)));
+        return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(served(c, body), c.getUUID(), RoleSkills.TALENTS, folds(c) ? JobFold.learnt(practice(c)) : practice(c), learntGift(c)));
+    }
+
+    /** Whether a tribe has the six jobs of the Tribe stage ({@link JobFold}): a town keeps its fishers, haulers and scouts. */
+    static boolean folds(MinecraftServer server, UUID tribe) {
+        return !TribeUpgradeData.hasTown(server, tribe);
+    }
+
+    private static boolean folds(CreatureEntity c) {
+        return c.getServer() != null && tribeOf(c).filter(t -> folds(c.getServer(), t.id())).isPresent();
+    }
+
+    /** The job this one of the tribe's would hold in place of {@code job}, by its body. */
+    static String folded(MinecraftServer server, Tribe t, CreatureEntity c, String job) {
+        if (!folds(server, t.id())) return job;
+        return JobFold.of(job, t.find(c.getUUID()).filter(TribeMember::kin).isPresent() || RoleSkills.hasArms(features(c)));
     }
 
     /** The job a young one learnt from the friend it grew up with. */
@@ -102,7 +119,7 @@ public final class TribeRoles {
 
     /** The body's skills with what long service in a role added ({@link NestService}): it comes along from the Nest. */
     private static Map<String, Double> served(CreatureEntity c, Map<String, Double> body) {
-        List<String> seasoned = NestService.seasoned(c.work.days());
+        List<String> seasoned = NestService.seasoned(folds(c) ? JobFold.served(c.work.days()) : c.work.days());
         if (seasoned.isEmpty()) return body;
         Map<String, Double> out = new LinkedHashMap<>(body);
         for (String role : seasoned) out.computeIfPresent(role, (k, v) -> v + NestService.SKILL);
@@ -131,7 +148,8 @@ public final class TribeRoles {
      * owner picked stays pinned. A role the tribe has no hut for yet is pinned too, which holds it open ({@link #unlocks}).
      */
     static Tribe arrive(MinecraftServer server, Tribe t, CreatureEntity c, String was) {
-        String role = c.work.pin().isEmpty() ? was : c.work.pin();
+        KinStories.tell(server, c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.JOINED, "");
+        String role = folded(server, t, c, c.work.pin().isEmpty() ? was : c.work.pin());
         c.work.setRole("");
         if (!RoleSkills.JOBS.contains(role)) return t;
         if (!c.work.pin().isEmpty() || !unlocks(server, t).unlocked(role)) {
@@ -160,7 +178,9 @@ public final class TribeRoles {
         long gained = Math.max(0, Math.min(TribeWorkRules.ROLE_RECHECK_TICKS, now - last));
         if (gained == 0 || role.equals(Roles.IDLE)) return;
         var tag = data.getCompound(TAG_PRACTICE);
-        tag.putLong(role, Math.min(dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS, tag.getLong(role) + gained));
+        long had = tag.getLong(role), full = dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS;
+        tag.putLong(role, Math.min(full, had + gained));
+        if (had < full && had + gained >= full && c.getServer() != null) KinStories.tell(c.getServer(), c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.MASTER, role);
         data.put(TAG_PRACTICE, tag);
     }
 
@@ -227,7 +247,9 @@ public final class TribeRoles {
         for (HutKind k : HutKind.values()) huts.put(k.id(), w.built(k));
         huts.put(HutKind.LARDER.id(), t.larders()); // larders are counted on the tribe
         if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) huts.put(dev.primordia.core.job.JobDef.TOWN, 1);
-        return new RoleAssignment.Unlocks(t.copy().diet(), huts, java.util.Set.copyOf(w.pins().values()));
+        java.util.Set<String> held = new java.util.HashSet<>(w.pins().values());
+        if (folds(server, t.id())) held.removeAll(JobFold.INTO.keySet()); // a pin from before the six jobs opens nothing
+        return new RoleAssignment.Unlocks(t.copy().diet(), huts, held);
     }
 
     /**
@@ -242,8 +264,8 @@ public final class TribeRoles {
 
     // ---- the Totem screen's Roles tab -------------------------------------------------------------------------
 
-    /** One row of the Jobs tab, in job order: whether it is open (else {@code hint} says how), its count and lock. */
-    public record RoleRow(String role, boolean unlocked, String hint, int target, int count, String icon, boolean locked) {}
+    /** One row of the Jobs tab, in job order: whether it is open (else {@code hint} says how), its count and lock, and the weapon it takes ("" for none). */
+    public record RoleRow(String role, boolean unlocked, String hint, int target, int count, String icon, boolean locked, String weapon) {}
 
     public static List<RoleRow> rows(MinecraftServer server, UUID tribe) {
         Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
@@ -251,7 +273,9 @@ public final class TribeRoles {
         TribeWork w = work(server, t.get());
         RoleAssignment.Unlocks u = unlocks(server, t.get());
         Map<String, Integer> counts = new HashMap<>();
-        for (TribeMember m : t.get().members()) counts.merge(m.role(), 1, Integer::sum);
+        boolean folds = folds(server, tribe);
+        var owns = TribeTools.owns(server, t.get());
+        for (TribeMember m : t.get().members()) counts.merge(folds ? JobFold.of(m.role()) : m.role(), 1, Integer::sum);
         Map<String, dev.primordia.core.job.JobDef> defs = dev.primordia.neoforge.job.Jobs.all();
         List<RoleRow> out = new ArrayList<>();
         for (String r : w.jobOrder()) {
@@ -259,7 +283,8 @@ public final class TribeRoles {
             // A town's own jobs show only once the tribe has founded a town.
             if (defs.containsKey(r) && dev.primordia.core.job.JobDef.TOWN.equals(defs.get(r).unlock()) && !u.unlocked(r)) continue;
             String icon = defs.containsKey(r) ? defs.get(r).icon() : "";
-            out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0), icon, w.isLocked(r)));
+            out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0), icon, w.isLocked(r),
+                    TribeCombatRules.fighter(r) && folds ? w.gear().weaponFor(r, owns).map(dev.primordia.core.tribe.Weapon::id).orElse("") : ""));
         }
         return out;
     }
@@ -425,6 +450,7 @@ public final class TribeRoles {
     public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get())) return false;
+        if (p.serverLevel().getEntity(member) instanceof CreatureEntity c) job = folded(p.server, t.get(), c, job);
         if (!job.isEmpty() && (!RoleSkills.JOBS.contains(job) || !unlocks(p.server, t.get()).unlocked(job))) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
         data.put(data.of(t.get()).withPin(member, job));
@@ -509,6 +535,7 @@ public final class TribeRoles {
     }
 
     private static void give(ServerPlayer p, Tribe t, TribeOrder next) {
+        KinFight.planted(p, t, next);
         setOrder(p.server, t, next);
         p.displayClientMessage(Notify.text("tribe.tribe_roles.msg", t.name(), next.title(), next.hint())
                 .withStyle(next == TribeOrder.DEFEND ? ChatFormatting.RED : ChatFormatting.GOLD), true);
@@ -540,6 +567,18 @@ public final class TribeRoles {
         TribeWorkData data = TribeWorkData.get(server);
         TribeWork w = data.of(t);
         TribeWork cleaned = w.pinsOnly(t.members().stream().map(TribeMember::id).collect(java.util.stream.Collectors.toSet()));
+        if (folds(server, t.id())) {
+            RoleAssignment.Unlocks open = unlocks(server, t);
+            Map<String, List<String>> went = new HashMap<>();
+            for (TribeMember m : t.members())
+                if (JobFold.INTO.containsKey(m.role()) && level.getEntity(m.id()) instanceof CreatureEntity c && !c.isBaby())
+                    went.computeIfAbsent(m.role(), k -> new ArrayList<>()).add(folded(server, t, c, m.role()));
+            cleaned = cleaned.folded(went, open::unlocked);
+            for (var pin : w.pins().entrySet()) // its body says what a pin from before the six jobs becomes, so it waits for it to load
+                if (JobFold.INTO.containsKey(pin.getValue()) && level.getEntity(pin.getKey()) instanceof CreatureEntity c && !c.isBaby())
+                    cleaned = cleaned.withPin(pin.getKey(), folded(server, t, c, pin.getValue()));
+            if (cleaned != w) data.put(cleaned);
+        }
         RoleAssignment.Unlocks u = unlocks(server, t);
         Map<UUID, CreatureEntity> loaded = new LinkedHashMap<>();
         List<RoleAssignment.Member> members = new ArrayList<>();
@@ -553,7 +592,7 @@ public final class TribeRoles {
             }
             loaded.put(m.id(), c);
             Map<String, Double> f = features(c);
-            members.add(new RoleAssignment.Member(m.id(), m.role(), withStaff(TribeUpgradeData.withBonuses(withTools(own(c, RoleSkills.skills(weights(), f)), w), server, t),
+            members.add(new RoleAssignment.Member(m.id(), folded(server, t, c, m.role()), withStaff(TribeUpgradeData.withBonuses(withTools(own(c, RoleSkills.skills(weights(), f)), w), server, t),
                     staff.map(at -> c.position().distanceToSqr(at) <= dev.primordia.core.tribe.TribeRules.STAFF_RANGE * dev.primordia.core.tribe.TribeRules.STAFF_RANGE).orElse(false)),
                     RoleSkills.hasArms(f), m.kin()));
         }
@@ -567,11 +606,11 @@ public final class TribeRoles {
         Map<UUID, String> jobs = Allocation.assign(members, w.targets(), Crews.pins(server, t, w.pins()), w.jobOrder(), u);
         Crews.lead(server, t, members.stream().filter(m -> !loaded.get(m.id()).isDowned())
                 .collect(java.util.stream.Collectors.toMap(RoleAssignment.Member::id, RoleAssignment.Member::skills)));
-        Map<dev.primordia.core.tribe.Weapon, BlockPos> racks = TribeTools.racks(server, t, w);
+        var owns = TribeTools.owns(server, t);
         Tribe updated = t;
         for (RoleAssignment.Member m : members) {
             String role = jobs.getOrDefault(m.id(), Roles.IDLE);
-            if (!role.equals(m.role())) {
+            if (!role.equals(roleOf(t, m.id()))) {
                 if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE) && t.find(m.id()).filter(TribeMember::newcomer).isEmpty()) announce(server, t, loaded.get(m.id()), role);
                 updated = updated.withRole(m.id(), role);
             }
@@ -582,13 +621,15 @@ public final class TribeRoles {
             String job = armed ? Roles.GUARD : w.order() == TribeOrder.WORK && !TribeGoals.away(c) ? role : Roles.IDLE;
             // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
             applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));
-            // Hunters and guards take a weapon from a rack (brief T1; everyone does under the alarm), else show their tool.
+            // Hunters and guards take a weapon (everyone does under the alarm), else show their tool.
             // A town's guards and militia never do: their parts are their weapons.
             boolean bare = armed || role.equals(Roles.GUARD) && dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent();
-            Optional<dev.primordia.core.tribe.Weapon> weapon = bare ? Optional.empty() : TribeTools.weaponFor(c, role, w.gear(), racks);
+            Optional<dev.primordia.core.tribe.Weapon> weapon = bare ? Optional.empty() : w.gear().weaponFor(role, owns);
+            var design = weapon.flatMap(w.gear()::design);
+            c.setKinDesign(design.map(dev.primordia.core.weapon.Design::code).orElse(""));
             c.setTribeTool(bare ? "" : weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
             // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.
-            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(server, t.id(), role), !bare && w.hasTool(role), weapon);
+            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(server, t.id(), role), !bare && w.hasTool(role), weapon, design);
         }
         // Healers carry the healer staff (Spore's healer hut).
         for (UUID h : TribeCombatRules.healers(updated)) if (loaded.get(h) != null) loaded.get(h).setTribeTool(TribeCombatRules.HEALER_TOOL);
@@ -599,9 +640,9 @@ public final class TribeRoles {
     static AutoCounts.Needs needs(MinecraftServer server, Tribe t, TribeWork w, int grown) {
         double days = AutoCounts.foodDays(t.food(), t.population());
         boolean raid = RivalRaids.raidOn(t.id()).isPresent();
-        // Fishing spots in reach, only once the Larder opens the Fisher: the count scans the camp's water (brief T3 extra).
+        // Fishing spots in reach, only for a town, whose fishers are a job of their own: the count scans the camp's water (brief T3 extra).
         ServerLevel level = Tribes.levelOf(server, t);
-        int spots = level != null && w.built(HutKind.LARDER) > 0 ? Fishers.spotsInReach(level, t) : 0;
+        int spots = level != null && !folds(server, t.id()) && w.built(HutKind.LARDER) > 0 ? Fishers.spotsInReach(level, t) : 0;
         return new AutoCounts.Needs(grown, days, w.openPlans(), raid, t.copy().diet(), spots);
     }
 

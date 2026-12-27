@@ -92,11 +92,20 @@ The pieces and walls can't be broken, pushed or blown up, not even in creative, 
 whatever of them is missing. Players place and break ordinary blocks in the free space. Sleeping in a ship passes the night
 outside it if nobody is awake out there.
 
-**A refit** redraws the rooms the next time someone goes in, or within a second for someone inside. The Shipyard refuses a
-design that puts a wall, or nothing, where something of a player's is. What is put down while the dry dock works is taken up
-with all it holds and lies by the door. Things that aren't blocks (item frames, armour stands, carts) follow within a second.
-Rooms nobody is in are not loaded, so the Shipyard brings them back from disk, with what stands in them, as Build is pressed.
-A bed or a door that stands half in a room that goes is left as a half. A crippled ship keeps its
+**A refit** redraws the rooms the next time someone goes in, or within a second for someone inside. What players put
+in a room goes with it (`Moves` in core says where, `Furniture` carries it): the same module first, then the nearest of the same
+part, then the nearest room of the same kind. A room of a maker's own is turned or flipped with its
+module, and its furniture turns too, with all it holds. A plain room is furnished by where its walls are, whichever way its module
+is turned, so there furniture is only carried along. Frames,
+paintings and armour stands go along, and so does what lies on the ship's tables. All of it is taken up before the new rooms are
+drawn and put down after, in one tick, and then saved at once.
+
+**A Furniture Crate** has what no longer has a place: all of a room that is gone, or what a wall now stands in the way of. There is
+one for each room, by a wall near the door, never on the floor right before it. The food of a Larder that goes is in the Galley's.
+Build says so in chat before the work starts. Use puts everything back in a room of the same kind, and a new room of that kind
+takes it by itself as it is built. What finds its place taken stays in the crate. Broken, a crate gives everything as items. It
+can't be carried off, only a player with the Furnish right can use or break it, and a ship with one inside isn't scrapped.
+Creatures and things that lie about are never packed: they come to the door if their room is gone. A crippled ship keeps its
 rooms as they are.
 
 Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
@@ -183,12 +192,29 @@ turn a slow, dim red until all power is back.
   hovers within 6 blocks of the ground you step down onto it. Between the stars, with nobody at the helm, you float out. Otherwise the
   door stays shut and says to land first. The door never puts anyone in a seat: the helm and the console do that.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
-- **The doorway** (`core/voyage/ShipDoor`): a bay door is 2 blocks wide and 2.6 high, the same on the hull and in the wall, so
-  that a doorway to walk through can stand in it (not built yet: the door
-  still takes you through as above). `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on
-  the ground and landed, at rest, its ramp all the way down, not docked, not crippled, not in space and not in the dry dock's
-  hands. Otherwise it gives the first reason that holds, and the display reads it. It is worked out from the ship each time
-  and never saved, so rooms that were not loaded when the ship took off can't keep a door open.
+- **The doorway** (`core/voyage/ShipDoor`, `voyage/Doorways`, `client/DoorView`): a bay door is 2 blocks wide and 2.6 high, the
+  same on the hull and in the wall. While it stands open you see through it and walk through it: the land or the dock from
+  inside, the rooms from outside, with no dark screen. Using the door works as before, and so does sneak and use.
+  - `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on the ground and landed, at
+    rest, its ramp all the way down, not docked, not crippled, not in space, not in the dry dock's hands, and with nothing
+    standing in the doorway. Otherwise it gives the first reason that holds; the door is drawn shut, the display reads the reason and
+    the player is told it on walking up. It is worked out from the ship each time and never saved.
+  - **What is sent.** Only to players within 12 blocks of an open doorway who may board (dropped past 16): the chunks round the
+    other doorway (5 by 5 outside, the ship's own rooms inside) as the game's own chunk packets, two a tick and never more than
+    eight unread, then every block and light change in them, and up to 24 living things within 32 blocks as plain bodies. The
+    server keeps the far chunks loaded while anyone watches. Nothing is sent for a shut door.
+  - **What is drawn.** The client keeps the other side in a small world of its own, builds it on one worker thread and draws it
+    only inside the doorway. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
+  - **Stepping through.** The server decides: when a watcher crosses the frame it moves them to the same spot of the other
+    doorway, keeping speed and look, and their companions follow. The client already holds the chunks, so nothing is waited for.
+    Riders and passengers of something are not taken through; they are told to get off first. A step straight back
+    waits half a second, as each step is a change of world; a doorway that won't take someone says so to their client at once.
+  - **The plain door.** `shipDoors` in the client's config: `AUTO` (see-through, and plain when Iris or Oculus is installed),
+    `SEE_THROUGH`, `SIMPLE`. Plain shows the door shut; walking into it takes you through with the dark screen. If drawing
+    ever fails, the view turns itself off for the session and says so in the log.
+  - **Left out for now.** Your own body is not seen through the doorway in third person; other ships and the ship's own hull
+    are not drawn through it from inside; things beyond 32 blocks are not shown; land past the sent chunks can fill in a
+    moment after you step out; with nobody outside, creatures more than a chunk from the ship stand still in the doorway.
 
 ## How it feels to be aboard
 
@@ -328,7 +354,7 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
 | A pad calls a docked ship away | guests are put back in their own collar | |
 | It would go to the hangar | refused while anyone is inside | stay |
 | It is scrapped | refused | refused while a block, a creature or a thing is left inside |
-| It is refitted | redrawn round them; put by the door if their room is gone | refused if the change would touch them |
+| It is refitted | redrawn round them; put by the door if their room is gone | go with their room, or into a crate by the door |
 | Every seat is taken in flight | the door says so; wait, or go to the pad | |
 | The body isn't loaded | the door loads where it was last seen and waits 5 seconds, then the owner's pad | |
 | They log in and the ship is in the hangar or gone | the owner's pad, else home | stay with the ship |

@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
 import dev.primordia.core.tribe.CampPlan;
+import dev.primordia.core.tribe.RivalKind;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.work.Building;
 import net.minecraft.core.BlockPos;
@@ -24,9 +25,13 @@ public final class RivalCampBuilder {
 
     /** The plan for this rival at this spot. */
     public static Map<CampPlan.Pos, String> plan(ServerLevel level, RivalTribe r, BlockPos totemSpot) {
-        String biomeId = level.getBiome(totemSpot).unwrapKey().map(k -> k.location().toString()).orElse("");
-        return CampPlan.turned(CampPlan.camp(CampPlan.biome(biomeId), CampPlan.colour(r.index()), (int) r.seed(),
-                CampPlan.mood(r.personality().fixed())), turns(r));
+        return CampPlan.turned(CampPlan.camp(land(level, totemSpot), CampPlan.colour(r.index()), (int) r.seed(),
+                CampPlan.mood(r.personality().fixed()), RivalKind.ofIndex(r.index())), turns(r));
+    }
+
+    /** What the land there gives a camp to build with. */
+    static CampPlan.Biome land(ServerLevel level, BlockPos totemSpot) {
+        return CampPlan.biome(level.getBiome(totemSpot).unwrapKey().map(k -> k.location().toString()).orElse(""));
     }
 
     static int turns(RivalTribe r) {

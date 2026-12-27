@@ -135,11 +135,6 @@ public final class AssaultRules {
         return starts(wave) + (ends(wave) - starts(wave)) * share;
     }
 
-    /** Guards of the square's {@code share} still laid up from an assault that failed with this much of the first wave beaten. */
-    public static int laidUp(int share, double done) {
-        return (int) Math.floor(share * done + 1e-9);
-    }
-
     /** How many of a wave's beaten defenders get up when the besiegers leave the square: half of them, and at least one. */
     public static int getUp(int beaten) {
         return beaten <= 0 ? 0 : Math.min(beaten, (int) Math.ceil(beaten * SiegeTuning.now().awayBack()));

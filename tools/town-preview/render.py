@@ -4,7 +4,7 @@
   python3 render.py OUT_DIR blocks.txt MINECRAFT_RESOURCES_JAR MOD_ASSETS_DIR [name-filter]
 
 Writes one PNG per '# name' section, seen from the south-east at 30 degrees. Joined shapes (fences, walls, panes) are
-worked out from their neighbours. Beds, chests, banners and signs, which the game draws without a block model, are plain boxes.
+worked out from their neighbours. Beds, chests, banners, signs, skulls and water, which the game draws without a block model, are plain boxes.
 """
 import io
 import json
@@ -100,6 +100,10 @@ def quads(block, st):
         plain = ((1, 2, 7), (15, 28, 9), DYES[name[:-7]])
     elif name.endswith('_sign'):
         plain = ((1, 5, 7), (15, 13, 9), 0xA9834F)
+    elif name == 'water':
+        plain = ((0, 0, 0), (16, 14, 16), 0x3F76C4)
+    elif name.endswith('_skull'):
+        plain = ((4, 0, 4), (12, 8, 12), 0xD8D8CE)
     if plain:
         a, b, c = plain
         for f in DIRS:

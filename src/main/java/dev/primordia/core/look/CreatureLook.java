@@ -159,7 +159,11 @@ public final class CreatureLook {
     private final List<Piece> pieces;
     private final Map<String, int[]> sheetAt = new HashMap<>();
     private final Map<String, PartArt> arts = new HashMap<>();
-    private final Img atlas, glow;
+    private Img atlas, glow;
+    /** What it wears, once it is dressed ({@link #dress}). */
+    private DressPainter.Dressed dressed;
+    /** Which part of the body each box of a sculpted one is, as last posed. */
+    private final List<DressPainter.Region> bodyGroups = new ArrayList<>();
     private final int pupilRow;
     private final long seed;
     private final int headRaisePx;
@@ -397,11 +401,78 @@ public final class CreatureLook {
         look.troop = troop;
         look.joined = joined;
         look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
+        look.lift = look.lift(parts, rig); // before it is dressed: the cloth round its feet would count as the body's
+        if (troop.dress().on()) look.dress(parts, rig);
         if (!troop.worn().isEmpty()) { // its parts are seated as it stands at rest, not as it happens to be seen first
             CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
             look.mesh(parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, FaceInput.NONE);
         }
         return look;
+    }
+
+    private double lift;
+
+    /**
+     * How much higher than its spine alone asks for this body stands, so that all of it shows: heads, tails and parts underneath
+     * are bigger than the spine knows of. For {@link CreatureRig#pose(CreatureRig.Motion, CreatureRig.GroundHeight, double)}.
+     * One with no legs lies right on its lowest box, and this may be below 0; one that stands is only ever raised.
+     */
+    public double lift() { return lift; }
+
+    private double lift(PartLookup parts, CreatureRig rig) {
+        CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
+        BodyMesher.Built all = BodyMesher.built(genome, parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, this, FaceInput.NONE);
+        double low = Double.MAX_VALUE;
+        for (int i = 0; i < all.boxes().size(); i++) {
+            int of = i < all.owners().size() ? all.owners().get(i) : -1;
+            // Feet are on the ground already.
+            if (of >= 0 && of < genome.parts().size() && parts.get(genome.parts().get(of).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent()) continue;
+            OrientedBox b = all.boxes().get(i);
+            low = Math.min(low, b.center().y() - Math.abs(b.ax().y()) * b.hx() - Math.abs(b.ay().y()) * b.hy() - Math.abs(b.az().y()) * b.hz());
+        }
+        if (low == Double.MAX_VALUE) return 0;
+        return rig.plan().legs().isEmpty() ? -low : Math.max(0, -low);
+    }
+
+    /** Paints and clothes the body as it stands at rest. */
+    private void dress(PartLookup parts, CreatureRig rig) {
+        CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
+        CreatureRig.Pose stands = rig.pose(rest, CreatureRig.FLAT);
+        Mesh m = mesh(parts, rig, stands, rest, 0, FaceInput.NONE);
+        List<DressPainter.Region> regions = new ArrayList<>();
+        Vec3 eye = Vec3.ZERO;
+        int eyes = 0;
+        double shin = stands.legs().stream().mapToDouble(l -> l.hip().y()).max().orElse(0);
+        for (int i = 0; i < m.boxes().size(); i++) {
+            int own = i < m.owners().size() ? m.owners().get(i) : -1;
+            if (own >= 0 && parts.get(genome.parts().get(own).partId()).filter(d -> d.slot().is(PartSlot.EYES)).isPresent()) {
+                eye = eye.add(m.boxes().get(i).center());
+                eyes++;
+            }
+            if (i >= m.headFrom() && i < m.headTo()) regions.add(DressPainter.Region.HEAD);
+            else if (i < bodyBoxes) {
+                double s = BodyMesher.spineParam(stands.spine(), m.boxes().get(i).center());
+                regions.add(bodyGroups.size() > i && bodyGroups.get(i) != null ? bodyGroups.get(i)
+                        : s < 0.13 ? DressPainter.Region.TAIL : s < 0.435 ? DressPainter.Region.HIPS : s < 0.72 ? DressPainter.Region.CHEST : DressPainter.Region.NECK);
+            } else if (m.boxes().get(i).center().y() > 0.6 * shin) regions.add(null); // the thigh is left bare
+            else regions.add(own >= 0 && parts.get(genome.parts().get(own).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent() ? DressPainter.Region.LEG : null);
+        }
+        dressed = DressPainter.paint(troop.dress(), atlas, glow, m.boxes(), regions, eyes == 0 ? null : eye.scale(1.0 / eyes));
+        atlas = dressed.atlas();
+        glow = dressed.glow();
+        settled.clear();
+    }
+
+    /** The cloth of a dressed body: its boxes again, a little larger. */
+    private void clothe(List<OrientedBox> out) {
+        int n = out.size();
+        for (int i = 0; i < n; i++) {
+            OrientedBox b = out.get(i);
+            if (b.skin() == null || !dressed.boxes().contains(DressPainter.key(b.skin()))) continue;
+            Skin s = b.skin().shifted(0, dressed.down());
+            double k = DressPainter.THICK;
+            out.add(new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx() + k, b.hy() + k, b.hz() + k, b.paint(), new Skin(s.uv(), false)));
+        }
     }
 
     /**
@@ -684,6 +755,8 @@ public final class CreatureLook {
                 for (GeoModel.Bone b : kit.art().geo().bones()) if (b.name().startsWith("ear")) bp.merge(b.name(), ear, Vec3::add);
             }
             hideFrom = out.size();
+            bodyGroups.clear();
+            while (bodyGroups.size() < hideFrom) bodyGroups.add(null);
             for (Sculpted s : sculpted) {
                 groupAt.put(s.group(), s.at());
                 if (s.group().equals("head")) headFrom = headTo = out.size();
@@ -693,6 +766,8 @@ public final class CreatureLook {
                 Vec3 st = kit.scale(s.group(), longer);
                 pose(out, kit.art(), s.at(), bp, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()), st);
                 if (s.group().equals("head")) headTo = out.size();
+                DressPainter.Region r = DressPainter.region(s.group());
+                while (bodyGroups.size() < out.size()) bodyGroups.add(r);
             }
             hideTo = out.size();
         } else {
@@ -1039,6 +1114,10 @@ public final class CreatureLook {
         }
         own(owners, out, -1);
         settle(out, owners, seated, parts, headFrame);
+        if (dressed != null) {
+            clothe(out);
+            own(owners, out, -1);
+        }
         return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts);
     }
 
@@ -1171,7 +1250,7 @@ public final class CreatureLook {
                 case SHIELD -> SHIELD_WIDE * Math.max(chest, hips) / width(art);
                 case HIPS, TAIL -> hips / HIPS;
                 case CHEST -> chest / CHEST;
-                case HEAD, NOSE -> kit == null ? 1 : kit.headSize();
+                case HEAD, NOSE -> kit == null ? 1 : id.startsWith(TroopParts.KIN) ? clamp(0.8 * across("head") / (12 * PX), 0.45, 1) : kit.headSize();
             };
             // A squat body would vanish under what a tall one carries well: its club is a little smaller, and the horns on its shoulders shorter.
             double most = TroopParts.rise(id) * shoulder / (fit * reach(art, true));

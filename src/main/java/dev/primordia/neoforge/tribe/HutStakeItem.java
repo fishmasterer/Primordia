@@ -73,10 +73,10 @@ public class HutStakeItem extends Item {
             return false;
         }
         var huts = TribeRoles.work(sp.server, t.get()).huts();
-        HutKind[] all = HutKind.values();
-        int from = now == null ? -1 : now.kind().map(Enum::ordinal).orElse(-1);
-        for (int i = 1; i <= all.length; i++) {
-            HutKind k = all[Math.floorMod(from + i, all.length)];
+        List<HutKind> all = HutKind.PLANNED;
+        int from = now == null ? -1 : now.kind().map(all::indexOf).orElse(-1);
+        for (int i = 1; i <= all.size(); i++) {
+            HutKind k = all.get(Math.floorMod(from + i, all.size()));
             if (dev.primordia.core.tribe.HutRules.planRefusal(huts, k, t.get().food() + TribeHuts.discount(sp.server, t.get().id(), k)).isPresent()
                     || dev.primordia.neoforge.work.Blueprints.get(k.style(0).blueprint()).isEmpty()) continue;
             stack.set(TribeHuts.STAKE.get(), new TribeHuts.Stake(k.id(), t.get().id(), now == null ? 0 : now.turns(), 0));

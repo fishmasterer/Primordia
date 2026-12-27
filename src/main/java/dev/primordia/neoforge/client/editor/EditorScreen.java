@@ -69,7 +69,7 @@ import java.util.Locale;
 /**
  * The creature editor. The creature stands in its own country over the whole screen ({@link EditorStage}); along the bottom is
  * the {@link Shelf} of parts, or the colours, or the moves to try. Over the creature: its name, Undo and Redo and how the body
- * plays at the left, Build, Paint and Test in the middle, DNA and Save at the right with the tools for what is selected under
+ * plays at the left, Build, Paint and Test in the middle with the body's complexity under them, DNA and Save at the right with the tools for what is selected under
  * them.
  *
  * <p>Everything edits a local draft; Save sends it to the server, which re-validates and charges DNA.
@@ -208,7 +208,7 @@ public class EditorScreen extends Screen {
         shelfY = height - shelfH;
         prevX0 = 0;
         prevX1 = width;
-        prevY0 = 16;
+        prevY0 = paint || pen || posing ? 16 : 34; // clear of the complexity gauge
         prevY1 = shelfY;
         cardH = 0;
         hideChips.clear();
@@ -291,11 +291,13 @@ public class EditorScreen extends Screen {
         }
         if (!pen && paintSlot < 0) addRenderableWidget(Hide.button("?", () -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
                 .on(() -> hintsShown() || !hintsSeen).at(x, y).wide(14).tip(Tidepool.tr("editor.hints.tip")));
+        int buttonsEnd = x + 14;
 
         saveButton = Hide.plaque(saveLabel(), this::save).wide(84).tall(20);
         saveButton.at(width - EDGE - 84, wide ? 8 : 24);
         saveButton.active = canSave();
         addRenderableWidget(saveButton);
+        placeGauge(buttonsEnd);
     }
 
     private EditBox nameBox;
@@ -1769,12 +1771,11 @@ public class EditorScreen extends Screen {
         Playing next = trying(mouseX, mouseY), was = next == null ? saved : now, is = next == null ? now : next;
         changes = next == null ? List.of() : Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody()).stream().filter(r -> r.change() != 0).toList();
         List<Plays.Row> rows = Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody());
-        int cap = ClientState.context().complexityCap(), used = is.profile().complexity();
         List<Chip> chips = wide ? chips(was, is) : List.of();
         int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 13 : 11;
         int lines = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).row() + 1;
         boolean homes = wide && feelsElements();
-        int full = (wide ? 11 : 8) + rows.size() * rh + rh + (homes ? rh : 0) + lines * 13;
+        int full = (wide ? 11 : 8) + rows.size() * rh + (homes ? rh : 0) + lines * 13;
         while (lines > 0 && y + full > shelfY - 18) { lines--; full -= 13; }
         Hide.patch(g, x, y, w, full);
         int ry = y + (wide ? 8 : 6);
@@ -1789,20 +1790,9 @@ public class EditorScreen extends Screen {
             }
             if (over(mouseX, mouseY, x, ry - 2, w, rh))
                 pendingTip = r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
-                        + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "") : "");
+                        + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "")
+                        : "\n" + work(is.of()) + (feelsElements() && !wide ? "\n" + home(is) : ""));
         }
-        // How much body this level can hold.
-        if (wide) {
-            var big = Tidepool.title(String.valueOf(used));
-            g.drawString(font, big, x + 30 - font.width(big), ry, used > cap ? Hide.BAD : Hide.CREAM, true);
-            g.drawString(font, Tidepool.tr("editor.plays.label.complexity", cap), x + 35, ry, used > cap ? Hide.BAD : Hide.CREAM, true);
-        } else {
-            Tidepool.icon(g, "complexity", x + 6, ry - 1);
-            g.drawString(font, Tidepool.fit(font, used + "/" + cap, w - 22), x + 18, ry, used > cap ? Hide.BAD : Hide.CREAM, false);
-        }
-        if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", used, cap) + "\n" + work(is.of())
-                + (feelsElements() && !wide ? "\n" + home(is) : "");
-        ry += rh;
         if (homes) {
             // Where it can live, which a part may have just changed.
             int now = elements(is).reach().size(), before = elements(was).reach().size();
@@ -1820,7 +1810,68 @@ public class EditorScreen extends Screen {
         }
         playsH = full;
         playsW = w;
+        renderGauge(g, mouseX, mouseY, now.profile().complexity(), is.profile().complexity());
     }
+
+    // ---- complexity ------------------------------------------------------------------------------------------
+
+    private static final int GAUGE_H = 36;
+    private int gaugeX, gaugeY, gaugeW;
+
+    /** Under the modes and between the buttons at the left (which end at {@code buttons}) and what is at the right, or beside the stats where that is too tight. */
+    private void placeGauge(int buttons) {
+        int card = width - EDGE - (width >= 640 ? 232 : 158) - 6;
+        int left = wide ? Math.max(buttons, EDGE + 164) + 8 : buttons + 6;
+        int right = wide ? card : saveButton.getX() - 14 - (making() ? 0 : font.width(Tidepool.tr("editor.dna", ClientState.dna())) + 12);
+        gaugeY = 25;
+        if (right - left < (wide ? 130 : 100)) {
+            left = EDGE + (wide ? 164 : 60) + 4;
+            right = card;
+            gaugeY = 42;
+        }
+        gaugeW = Math.min(180, right - left);
+        gaugeX = Math.max(left, Math.min((width - gaugeW) / 2, right - gaugeW));
+    }
+
+    /**
+     * How much body this level can hold and how much of it is used: what decides whether another part fits, so it stands on its
+     * own over the creature. With a part on the shelf pointed at, {@code next} is what it would come to.
+     */
+    private void renderGauge(GuiGraphics g, int mouseX, int mouseY, int used, int next) {
+        int cap = ClientState.context().complexityCap(), x = gaugeX, y = gaugeY, w = gaugeW;
+        boolean over = next > cap;
+        Hide.patch(g, x, y, w, GAUGE_H);
+        // The number, big, and what it is out of.
+        var big = Tidepool.title(String.valueOf(next));
+        String of = "/ " + cap;
+        int numbers = font.width(big) * 2 + 3 + font.width(of), nx = x + w - 8 - numbers;
+        String label = over ? Tidepool.tr("editor.complexity.over", next - cap) : Tidepool.tr("editor.complexity");
+        // The word goes in the title face, in the body face where that is too wide, and the icon stands alone where both are.
+        int room = w - 20 - 6 - numbers - 8;
+        Component name = font.width(Tidepool.title(label)) <= room ? Tidepool.title(label) : Component.literal(label);
+        boolean named = font.width(name) <= room;
+        if (named) g.drawString(font, name, x + 20, y + 13, over ? Hide.BAD : Hide.GOLD, true);
+        boolean icon = named || numbers + 28 <= w;
+        if (!named) nx = x + (w - numbers + (icon ? 12 : 0)) / 2;
+        if (icon) Tidepool.icon(g, "complexity", named ? x + 8 : nx - 12, y + 12);
+        int colour = over ? Hide.BAD : Hide.CREAM;
+        var ps = g.pose();
+        ps.pushPose();
+        ps.translate(nx, y + 9, 0);
+        ps.scale(2, 2, 1);
+        g.drawString(font, big, 0, 0, colour, true);
+        ps.popPose();
+        g.drawString(font, of, nx + font.width(big) * 2 + 3, y + 16, over ? Hide.BAD : Hide.DIM, true);
+        // The bar: what is used, and what the part pointed at would add or take away.
+        int bx = x + 8, by = y + GAUGE_H - 10, bw = w - 16;
+        int now = filled(used, cap, bw), then = filled(next, cap, bw);
+        g.fill(bx - 1, by - 1, bx + bw + 1, by + 5, 0xFF1A0F0A);
+        g.fill(bx, by, bx + Math.min(now, then), by + 4, over ? Hide.BAD : Hide.GOLD);
+        if (now != then) g.fill(bx + Math.min(now, then), by, bx + Math.max(now, then), by + 4, over ? 0xFFFFC0A8 : then > now ? Hide.GOOD : 0xFF746142);
+        if (over(mouseX, mouseY, x, y, w, GAUGE_H)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", next, cap);
+    }
+
+    private static int filled(int used, int cap, int w) { return cap <= 0 ? w : Math.max(0, Math.min(w, Math.round(w * used / (float) cap))); }
 
     /** Whether the elements (docs/elements.md) are felt by the body being made: the player's own, out of the Tide Pool. */
     private boolean feelsElements() {
@@ -2086,8 +2137,11 @@ public class EditorScreen extends Screen {
             if (tryRig == null || !shown.equals(tryRigFor)) tryRig = new CreatureRig(tryRigFor = shown, PartDataLoader.INSTANCE);
             shownRig = tryRig;
         }
-        CreatureRig.Pose pose = shownRig.pose(motion, CreatureRig.FLAT);
+        if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
         var look = dev.primordia.neoforge.client.look.CreatureLooks.get(shown, shownRig);
+        raised = look.lift();
+        double up = raised + (stage.underWater() && shownRig.plan().legs().isEmpty() ? dev.primordia.core.diorama.Stage.afloat(animTime) : 0);
+        CreatureRig.Pose pose = shownRig.pose(motion, CreatureRig.FLAT, up);
         BodyMesher.Built drawn = BodyMesher.built(shown, PartDataLoader.INSTANCE, shownRig, pose, motion, mood.attack(), look.look(),
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
         // What the mouse takes hold of is where everything belongs; what is seen may still be on its way there.
@@ -2098,7 +2152,7 @@ public class EditorScreen extends Screen {
         // Between the panels, where they leave little else.
         boolean tight = width < 640 && !pen && paintSlot < 0 && !confirmLeave && cardH > 0;
         int cx = tight ? (EDGE + (wide ? 164 : 60) + width - EDGE - 150) / 2 : (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
-        double size = Math.max(draft.spineLength() + 0.6, Math.max(rig.bodyHeight() + draft.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
+        double size = rig.viewSize();
         if (pen) size *= 2.2;
         float yaw = (float) camera.yaw(), pitch = (float) camera.pitch();
         Vec3 focus = camera.focus();
@@ -2113,7 +2167,7 @@ public class EditorScreen extends Screen {
         ps.mulPose(Axis.ZP.rotationDegrees(180));
         ps.mulPose(Axis.XP.rotationDegrees(-pitch));
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
-        ps.translate(0, -(rig.bodyHeight() + draft.maxRadius()) / 2, 0);
+        ps.translate(0, -bodyMiddle().y(), 0);
         ps.scale(-1, 1, 1);
         if (!pen) ps.translate(-focus.x(), -focus.y(), -focus.z());
         Matrix4f ground = new Matrix4f(ps.last().pose());
@@ -2136,7 +2190,6 @@ public class EditorScreen extends Screen {
         PoseStack.Pose last = ps.last();
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
         else {
-            if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
             if (forTestsScene != EditorStage.Scene.SLICE) stage.scene(forTestsScene);
             double unzoomed = pen ? size / 2.2 : size;
             stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime, pen ? dummy : null);
@@ -2377,9 +2430,16 @@ public class EditorScreen extends Screen {
         camera.reset();
     }
 
-    /** The middle of the body in rig space: where the view centres when focus is zero. */
+    /** How far what it wears underneath holds the body up. */
+    private double raised;
+
+    /**
+     * The middle of the body in rig space: where the view centres when focus is zero. It goes up with the body, so when a part
+     * dragged underneath holds that higher, the ground sinks away and the part stays under the mouse.
+     */
     private Vec3 bodyMiddle() {
-        return new Vec3(0, (rig.bodyHeight() + draft.maxRadius()) / 2, 0);
+        boolean floats = stage != null && stage.underWater() && rig.plan().legs().isEmpty();
+        return new Vec3(0, rig.highest() / 2 + raised + (floats ? dev.primordia.core.diorama.Stage.AFLOAT : 0), 0);
     }
 
     /** F: centre and zoom in on the selected part or vertebra; F again goes back to the whole body. */
@@ -2440,7 +2500,7 @@ public class EditorScreen extends Screen {
 
     private boolean inPreview(double mx, double my) {
         return mx >= 0 && mx < width && my >= 0 && my < shelfY && !(cardH > 0 && over(mx, my, cardX, cardY, cardW, cardH))
-                && !(!pen && paintSlot < 0 && over(mx, my, EDGE, 42, playsW, playsH));
+                && !(!pen && paintSlot < 0 && (over(mx, my, EDGE, 42, playsW, playsH) || over(mx, my, gaugeX, gaugeY, gaugeW, GAUGE_H)));
     }
 
     // ---- direct manipulation ------------------------------------------------------------------------------
@@ -2833,9 +2893,11 @@ public class EditorScreen extends Screen {
             dragAxis = spineScreenAxes(draft.segments().get(vi).t());
         } else if (sh != null && onSpine(sh[1], mx, my)) {
             drag = Drag.SPINE_HEAD;
+            handleFrom = sh[0];
             handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
         } else if (sh != null && onSpine(sh[0], mx, my)) {
             drag = Drag.SPINE_TAIL;
+            handleFrom = sh[1];
             handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
         } else {
             int owner = ownerAt(mx, my);
@@ -2936,10 +2998,9 @@ public class EditorScreen extends Screen {
                 updateShape(current().shape().withBend(start.bend() + sign * out / 30));
             }
             case SPINE_HEAD, SPINE_TAIL -> {
-                double[][] sh = spineHandles();
-                if (sh == null) break;
-                double[] fixed = drag == Drag.SPINE_HEAD ? sh[0] : sh[1];
-                double dist = Math.hypot(mx - fixed[0], my - fixed[1]);
+                // Measured from where the other end was when it was taken hold of: a longer body may lie higher and is drawn smaller.
+                if (handleFrom == null) break;
+                double dist = Math.hypot(mx - handleFrom[0], my - handleFrom[1]);
                 draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.stretch(dragStart, dist / handleStartDist));
             }
             default -> {}

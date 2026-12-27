@@ -73,6 +73,7 @@ public final class Tribes {
         TribeRivalry.register();
         NightProwlers.register();
         DuskRitual.register();
+        KinStories.register();
         TribeView.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
@@ -241,8 +242,20 @@ public final class Tribes {
         return out;
     }
 
-    /** The stage's goal is shown as a title this long after founding, once the founding title has faded. */
-    static final int GOAL_TITLE_DELAY = 140;
+    /** The stage's goal is shown as a title this long after founding, once the founding title and the recap card have gone. */
+    static final int GOAL_TITLE_DELAY = 300;
+    /** What a new chief should know starts after that title, one line every six seconds. */
+    static final int FIRST_LINE_DELAY = GOAL_TITLE_DELAY + 110, LINE_GAP = 120;
+
+    /** Runs {@code job} for a new chief after {@code ticks}, if they are still here and still lead a tribe. */
+    private static void toChief(ServerPlayer p, int ticks, java.util.function.Consumer<ServerPlayer> job) {
+        MinecraftServer server = p.server;
+        UUID id = p.getUUID();
+        WorldClock.later(server, ticks, () -> {
+            ServerPlayer chief = server.getPlayerList().getPlayer(id);
+            if (chief != null && leadsTribe(chief)) job.accept(chief);
+        });
+    }
 
     // ---- founding ---------------------------------------------------------------------------------------------
 
@@ -298,26 +311,26 @@ public final class Tribes {
         members(level, tribe, CreatureEntity::celebrate); // the pack cheers its new Totem
 
         level.playSound(null, pos, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.BLOCKS, 1.0f, 0.7f);
-        Notify.event(p, "tribe", "tribe.tribes.founded_first_kin_will", tribeName);
-        Notify.news(p, Notify.Tone.HINT, "weapon.chief_can_shape");
-        if (tribe.population() > 0)
-            Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.creatures_joined_tribe", tribe.population());
-        String start = HutKind.startingRole(tribe.copy().diet());
-        Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
-        Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
         firstInstrument(p, tribe.copy().diet());
-        if (ChiefPowers.view(p).held()) Notify.news(p, Notify.Tone.HINT, "tribe.chief_powers.you_have_two");
-        // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
+        // One thing at a time (Tribe plan, step 4): the founding title, the card for the stage left behind, the goal as a
+        // title, then what a new chief should know, a line at a time. The toast and all of the lines stay in the News.
+        Notify.event(p, "tribe", "tribe.tribes.founded_first_kin_will", tribeName);
         int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
-        Notify.event(p, "tribe", "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
-        // And once more as a title, after the founding title has gone: chat lines scroll away (Tribe playtest, Dec 2026).
-        UUID chiefId = p.getUUID();
-        p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + GOAL_TITLE_DELAY, () -> {
-            ServerPlayer chief = p.server.getPlayerList().getPlayer(chiefId);
-            if (chief != null && leadsTribe(chief)) Notify.title(chief, Notify.text("tribe.tribes.goal_title", needed).withStyle(net.minecraft.ChatFormatting.GOLD),
-                    Notify.text("tribe.tribes.goal_subtitle"));
-        }));
-        Notify.news(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
+        Notify.log(p, Notify.text("tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS));
+        toChief(p, GOAL_TITLE_DELAY, chief -> Notify.title(chief, Notify.text("tribe.tribes.goal_title", needed).withStyle(net.minecraft.ChatFormatting.GOLD),
+                Notify.text("tribe.tribes.goal_subtitle")));
+        String start = HutKind.startingRole(tribe.copy().diet());
+        List<Component> lines = new ArrayList<>();
+        lines.add(Notify.text(Notify.Tone.HINT, "tribe.tribes.first_keep_food_in"));
+        if (tribe.population() > 0) lines.add(Notify.text(Notify.Tone.NOTE, "tribe.tribes.creatures_joined_tribe", tribe.population()));
+        lines.add(Notify.text(Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own"));
+        lines.add(Notify.text(Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start));
+        if (ChiefPowers.view(p).held()) lines.add(Notify.text(Notify.Tone.HINT, "tribe.chief_powers.you_have_two"));
+        lines.add(Notify.text(Notify.Tone.HINT, "weapon.chief_can_shape"));
+        for (int n = 0; n < lines.size(); n++) {
+            Component line = lines.get(n);
+            toChief(p, FIRST_LINE_DELAY + n * LINE_GAP, chief -> Notify.news(chief, line));
+        }
         dev.primordia.neoforge.civ.TeamTowns.joined(p.server, p.getUUID()); // it knows its teammates' tribes from the start
         return Optional.of(tribe);
     }
@@ -632,6 +645,7 @@ public final class Tribes {
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
         TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
+        KinStories.tell(level.getServer(), c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.HATCHED, "");
         c.celebrate();
         return c;
     }
@@ -870,6 +884,7 @@ public final class Tribes {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
                         : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, scene(p, level, tribe.get()));
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
@@ -892,7 +907,7 @@ public final class Tribes {
             roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count(),
                     TribeUpgradeData.of(server, t.id()).rank(r.role()),
                     dev.primordia.core.tribe.TribeUpgrades.shownMasteryDna(TribeUpgradeData.of(server, t.id()), r.role(), TribeUpgradeData.hasTown(server, t.id())),
-                    r.icon(), r.locked(), dev.primordia.neoforge.job.JobToday.of(server, t.id(), r.role())));
+                    r.icon(), r.locked(), dev.primordia.neoforge.job.JobToday.of(server, t.id(), r.role()), r.weapon()));
         List<TribeRoles.Worker> ws = TribeRoles.workers(server, t, rows.stream().map(TribeRoles.RoleRow::role).toList());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workers = new ArrayList<>();
         for (TribeRoles.Worker w : ws)
@@ -941,6 +956,53 @@ public final class Tribes {
                 TribeRoles.work(server, t).auto(), new dev.primordia.neoforge.network.TotemTabsPayload.Needs(n.foodDays(), n.materials(), n.safety(), n.pulling(), n.hands()),
                 workers, dev.primordia.neoforge.civ.JobBoards.Data.get(server).of(t.id()).size(), dev.primordia.neoforge.civ.JobBoards.jobsFirst(p),
                 campLine(server, t));
+    }
+
+    /** Where the camp's fire, its standing huts and its rivals' bodies and camps are, for the Totem's screen. Its rivals are in the order of {@link #tabs}. */
+    public static dev.primordia.neoforge.network.CampScenePayload scene(ServerPlayer p, ServerLevel level, Tribe t) {
+        List<dev.primordia.neoforge.network.CampScenePayload.Hut> huts = new ArrayList<>();
+        var board = dev.primordia.neoforge.work.WorkData.get(p.server).board();
+        String here = level.dimension().location().toString();
+        for (var h : TribeRoles.work(p.server, t).huts()) {
+            var o = board.get(h.order());
+            if (!h.done() || o.isEmpty() || !o.get().dimension().equals(here)) continue;
+            var blocks = TribeHuts.hutBlocks(o.get());
+            if (blocks.isEmpty()) continue;
+            var box = net.minecraft.world.level.levelgen.structure.BoundingBox.encapsulatingPositions(blocks).orElseThrow();
+            huts.add(new dev.primordia.neoforge.network.CampScenePayload.Hut(h.kind().id(), new BlockPos(box.getCenter().getX(), box.maxY() + 1, box.getCenter().getZ())));
+        }
+        List<dev.primordia.neoforge.network.CampScenePayload.Rival> rivals = new ArrayList<>();
+        for (dev.primordia.core.tribe.RivalTribe r : Rivals.of(p.server, t.id())) {
+            long key = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).find(r.species())
+                    .flatMap(s -> dev.primordia.neoforge.data.GenomeCodecs.GENOME.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, s.body()).result())
+                    .map(tag -> {
+                        var body = (net.minecraft.nbt.CompoundTag) tag;
+                        long k = dev.primordia.neoforge.species.GenomeSync.key(body);
+                        dev.primordia.neoforge.species.GenomeSync.ensureSent(p, k, body);
+                        return k;
+                    }).orElse(0L);
+            rivals.add(new dev.primordia.neoforge.network.CampScenePayload.Rival(key, r.camp().dim(), new BlockPos(r.camp().x(), r.camp().y(), r.camp().z())));
+        }
+        for (TribeRivalry.Met m : TribeRivalry.metBy(p.server, t.id())) {
+            var to = m.tribe().totem();
+            rivals.add(new dev.primordia.neoforge.network.CampScenePayload.Rival(0, to.dim(), new BlockPos(to.x(), to.y(), to.z())));
+        }
+        return new dev.primordia.neoforge.network.CampScenePayload(TribeLife.fire(level, t), huts, rivals);
+    }
+
+    /** "den#1#0#120#64#-8": the hut, its style and turn, and where it goes. Everything about the place is checked as for a Hut Stake. */
+    public static boolean buildHut(ServerPlayer p, java.util.UUID tribe, String text) {
+        String[] at = text.split("#");
+        if (at.length != 6 || dev.primordia.core.tribe.HutKind.parse(at[0]).isEmpty()) return false;
+        int[] n = new int[5];
+        try {
+            for (int i = 0; i < 5; i++) n[i] = Integer.parseInt(at[i + 1]);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        BlockPos origin = new BlockPos(n[2], n[3], n[4]);
+        if (!origin.closerThan(p.blockPosition(), 48) || !p.serverLevel().isLoaded(origin)) return false;
+        return TribeHuts.stake(p, new TribeHuts.Stake(at[0], tribe, dev.primordia.core.work.Blueprint.orientation(n[1]), n[0]), origin).isPresent();
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
@@ -1037,6 +1099,10 @@ public final class Tribes {
                 try { TribeRoles.pin(p, id, UUID.fromString(text.substring(0, bar)), text.substring(bar + 1)); }
                 catch (IllegalArgumentException ignored) {}
             });
+            case dev.primordia.neoforge.network.TotemActionPayload.WEAPON -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id)).ifPresent(t -> {
+                int bar = text.indexOf('|'); // "job|weapon"
+                if (bar > 0) dev.primordia.core.tribe.Weapon.parse(text.substring(bar + 1)).ifPresent(w -> TribeTools.pick(p, t, text.substring(0, bar), w));
+            });
             case dev.primordia.neoforge.network.TotemActionPayload.MOVE_JOB -> totem.tribe().ifPresent(id -> {
                 int bar = text.indexOf('|'); // "job|-1"
                 if (bar <= 0) return;
@@ -1090,6 +1156,7 @@ public final class Tribes {
                 p.closeContainer(); // the Hut Stake is in hand: go and place it
                 return;
             }
+            case dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT -> totem.tribe().ifPresent(id -> buildHut(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.CANCEL_HUT -> totem.tribe().ifPresent(id ->
                     TribeHuts.progress(p.server, id).ifPresent(h -> TribeHuts.cancel(p, id, h.order())));
             case dev.primordia.neoforge.network.TotemActionPayload.DISBAND -> {

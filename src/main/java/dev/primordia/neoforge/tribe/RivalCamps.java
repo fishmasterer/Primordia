@@ -229,11 +229,17 @@ public final class RivalCamps {
             }
             show(level, r, now);
             defend(server, level, r, camp);
+            CampSigns.show(level, r, guards(server, r.id()));
         }
     }
 
     static BlockPos campPos(RivalTribe r) {
         return new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
+    }
+
+    /** For tests: the camp's gate and flag in this mood, with nobody of the camp about. */
+    public static void forTestsSigns(ServerLevel level, RivalTribe r, dev.primordia.core.tribe.RivalRules.Mood mood) {
+        CampSigns.show(level, r, mood, List.of());
     }
 
     /** For tests: {@link #show} for one camp, now. */
@@ -482,7 +488,7 @@ public final class RivalCamps {
         if (list != null) list.remove(c.getUUID());
         MinecraftServer server = c.getServer();
         if (server == null) return;
-        if (RivalRaids.isRaider(c)) { RivalRaids.raiderDied(server, c); return; }
+        if (RivalRaids.isRaider(c)) { RivalRaids.raiderDied(server, c); KinStories.beat(server, e.getSource().getEntity(), rival.get(), dev.primordia.core.tribe.KinStory.Kind.BEAT_RAIDER); return; }
         Optional<RivalTribe> free = RivalSavedData.get(server).get(rival.get()).filter(RivalTribe::isFree);
         if (free.isPresent()) { // whoever did it, the camp is one fewer until dusk, or a day without a chief
             RivalSavedData.get(server).put(isChief(c) ? free.get().freeChiefLost(server.overworld().getGameTime()) : free.get().freeMemberLost());
@@ -501,6 +507,7 @@ public final class RivalCamps {
         if (isChief(c)) rout(server, rival.get());
         if (isChief(c)) rec.flatMap(r -> TribeSavedData.get(server).get(r.tribe()).map(Tribe::chief))
                 .ifPresent(ours -> dev.primordia.neoforge.weapon.Weapons.chiefBeaten(server, rival.get(), ours, rec.get().name()));
+        if (isChief(c)) KinStories.beat(server, e.getSource().getEntity(), rival.get(), dev.primordia.core.tribe.KinStory.Kind.BEAT_CHIEF);
         if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
         else Rivals.guardDefeated(server, rival.get());
     }
@@ -535,6 +542,7 @@ public final class RivalCamps {
             c.getPersistentData().remove(TAG_RIVAL);
             c.getPersistentData().remove(RivalLife.TAG_ROLE);
             c.getPersistentData().remove(RivalLife.TAG_SLOT);
+            c.setDress(0); // and its clothes
             c.setTribeTool(""); // its new tribe's huts give it its tools
             c.removeTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             c.setCustomName(null);
@@ -543,6 +551,7 @@ public final class RivalCamps {
             c.tame(chief);
             Ownership.assign(c, Owner.settlement(t.id()));
             t = t.join(c.getUUID(), TribeMember.Kind.COMPANION, Tribes.maxMembers(server, t.id()));
+            KinStories.tell(server, id, dev.primordia.core.tribe.KinStory.Kind.WON_OVER, r.name());
             ours.get().remove(id);
             // Off the camp's shown list, or hiding the camp below would discard the new members with it
             // (0.19.0 playtest: companions won from a rival never answered Rally).

@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipDoor;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.ModuleKind;
@@ -10,12 +11,16 @@ import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.Docking;
+import dev.primordia.neoforge.voyage.Crates;
+import dev.primordia.neoforge.voyage.Doorways;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Rides;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.Voyage;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -163,6 +168,155 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    private static <T> T again(net.minecraft.network.codec.StreamCodec<net.minecraft.network.FriendlyByteBuf, T> codec, T msg) {
+        var b = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            codec.encode(b, msg);
+            T out = codec.decode(b);
+            if (b.isReadable()) throw new AssertionError("Left over: " + msg);
+            return out;
+        } finally {
+            b.release();
+        }
+    }
+
+    /** Everything a doorway sends arrives as it was sent. */
+    @GameTest(template = "floor", batch = "inside_doorway_words", timeoutTicks = 20)
+    public static void whatADoorwaySendsArrives(GameTestHelper helper) {
+        ShipDoor.Frame a = ShipDoor.placed(new ShipDoor.Frame(3.35, 1, 0.5, 1, 0), 1234.5, 64, -4321.25, 37), b = ShipDoor.inWall(2000.5, 70, 3000.5, 90);
+        var loc = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("primordia", "aboard");
+        var here = again(dev.primordia.neoforge.voyage.DoorPayloads.Here.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Here(a, 4));
+        helper.assertTrue(here.state() == 4 && here.door().x() == a.x() && here.door().y() == a.y() && here.door().z() == a.z() && Math.abs(here.door().ox() - a.ox()) < 1e-6 && Math.abs(here.door().oz() - a.oz()) < 1e-6
+                && Math.abs(Math.hypot(here.door().ox(), here.door().oz()) - 1) < 1e-12, "Where a door is");
+        var view = again(dev.primordia.neoforge.voyage.DoorPayloads.View.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.View(7, true, a, b, loc, loc, -99L, 12345, true));
+        helper.assertTrue(view.view() == 7 && view.inside() && view.there().z() == b.z() && view.far().equals(loc) && view.kind().equals(loc) && view.seed() == -99L && view.ship() == 12345 && view.fade(), "A view");
+        helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Shut.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Shut(300)).view() == 300, "Its end");
+        helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Stay.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Stay(301)).view() == 301, "A doorway that won't take them");
+        byte[] data = new byte[70000];
+        new java.util.Random(4).nextBytes(data);
+        var far = again(dev.primordia.neoforge.voyage.DoorPayloads.Far.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Far(300, dev.primordia.neoforge.voyage.DoorPayloads.Far.LIGHT, data));
+        helper.assertTrue(far.view() == 300 && far.kind() == dev.primordia.neoforge.voyage.DoorPayloads.Far.LIGHT && java.util.Arrays.equals(far.data(), data), "A piece of the far side");
+        var id = java.util.UUID.randomUUID();
+        var body = new dev.primordia.neoforge.voyage.DoorPayloads.Body(9, id, 77, "Somebody", 1.5, -2.25, 3e6, 10, -20, 30, true, new byte[]{1, 2, 3}, new byte[0]);
+        var bodies = again(dev.primordia.neoforge.voyage.DoorPayloads.Bodies.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Bodies(5, List.of(body, body)));
+        var got = bodies.all().get(1);
+        helper.assertTrue(bodies.view() == 5 && bodies.all().size() == 2 && got.id() == 9 && got.uuid().equals(id) && got.kind() == 77 && got.name().equals("Somebody") && got.x() == 1.5 && got.y() == -2.25 && got.z() == 3e6
+                && got.yaw() == 10 && got.pitch() == -20 && got.head() == 30 && got.ground() && java.util.Arrays.equals(got.data(), new byte[]{1, 2, 3}) && got.worn().length == 0, "Who is there");
+        var go = again(dev.primordia.neoforge.voyage.DoorPayloads.Go.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Go(3, 300, loc));
+        helper.assertTrue(go.step() == 3 && go.view() == 300 && go.to().equals(loc), "A step through");
+        helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Ask.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Ask(true, 4, false)).equals(new dev.primordia.neoforge.voyage.DoorPayloads.Ask(true, 4, false)), "What a client asks for");
+        helper.assertTrue(again(dev.primordia.neoforge.voyage.DoorPayloads.Got.STREAM_CODEC, new dev.primordia.neoforge.voyage.DoorPayloads.Got(300, 2)).equals(new dev.primordia.neoforge.voyage.DoorPayloads.Got(300, 2)), "And what it has read");
+        helper.succeed();
+    }
+
+    private static void put(ServerPlayer p, double[] at) {
+        p.setPos(at[0], at[1], at[2]);
+    }
+
+    private static double off(ServerPlayer p, double[] at) {
+        return p.position().distanceTo(new Vec3(at[0], at[1], at[2]));
+    }
+
+    /** The open doorway is watched from near, walked through both ways to the same place on its other side, and shut when the ship is. */
+    @GameTest(template = "floor", batch = "inside_doorway", timeoutTicks = 100, skyAccess = true)
+    public static void youWalkThroughAnOpenDoorway(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p, stranger = TestPlayers.mock(helper);
+        try {
+            ShipEntity s = y.ship;
+            var server = p.server;
+            s.forTestsLanded();
+            helper.assertTrue(Interiors.doorState(s).open(), "A ship that stands with its ramp down has an open door: " + Interiors.doorState(s));
+            helper.assertTrue(Interiors.enter(p, s) && Interiors.leave(p, false), "Its rooms are there");
+            int plot = record(p).plot();
+            helper.assertTrue(Doorways.forTestsState(s, plot).open(), "And nothing stands in its doorway: " + Doorways.forTestsState(s, plot));
+            ShipDoor.Frame hull = Doorways.forTestsHull(s);
+
+            // From near, whoever may board watches it; a stranger is sent nothing.
+            put(p, hull.at(2, 0.3, 0));
+            put(stranger, hull.at(2, -0.3, 0));
+            Doorways.forTestsTick(server);
+            helper.assertTrue(Doorways.forTestsWatches(p).equals(Optional.of(false)), "The owner sees through from outside");
+            helper.assertTrue(Doorways.forTestsWatches(stranger).isEmpty(), "A stranger does not");
+            int[] sent = Doorways.forTestsSent(p);
+            helper.assertTrue(sent[0] + sent[1] > 0, "The rooms are theirs to be sent");
+            ShipDoor.Frame wall = Doorways.forTestsFar(p).orElseThrow();
+            helper.assertTrue(Interiors.pieceAt(server, BlockPos.containing(wall.at(-0.5, 0.5, 0.5)[0], wall.y() + 0.5, wall.at(-0.5, 0.5, 0.5)[2])) == Rooms.Piece.DOOR
+                    && Interiors.pieceAt(server, BlockPos.containing(wall.at(-0.5, -0.5, 2.5)[0], wall.y() + 2.5, wall.at(-0.5, -0.5, 2.5)[2])) == Rooms.Piece.DOOR, "The doorway inside lies in the far face of the door");
+
+            // Past the doorway beside it is no way in.
+            put(p, hull.at(0.2, 1.6, 0.1));
+            Doorways.forTestsTick(server);
+            put(p, hull.at(-0.2, 1.6, 0.1));
+            Doorways.forTestsTick(server);
+            helper.assertTrue(p.level() == y.level, "Beside the doorway is the hull");
+
+            // Through it they are in the same place of the doorway inside, looking the same way.
+            var pet = PackFightGameTests.companion(helper, p, 1, 1);
+            pet.moveTo(hull.at(3, 0, 0)[0], hull.at(3, 0, 0)[1], hull.at(3, 0, 0)[2]);
+            java.util.function.Function<ServerLevel, Long> pets = l -> l.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(24), c -> c.isAlive() && p.getUUID().equals(c.getOwnerUUID())).stream().count();
+            put(p, hull.at(0.2, 0.3, 0.1));
+            Doorways.forTestsTick(server);
+            put(p, hull.at(-0.2, 0.3, 0.1));
+            float yaw = p.getYRot();
+            Doorways.forTestsTick(server);
+            helper.assertTrue(inside(p, plot), "Walking in through the doorway leads inside");
+            helper.assertTrue(off(p, wall.at(-0.2, 0.3, 0.1)) < 0.01, "To the same place in the doorway there: " + off(p, wall.at(-0.2, 0.3, 0.1)));
+            helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - hull.yaw(wall, yaw))) < 0.01, "Looking the same way into the ship");
+            helper.assertTrue(Doorways.forTestsWatches(p).equals(Optional.of(true)), "The way back is watched from the same tick");
+            helper.assertTrue(pets.apply(rooms(p)) == 1 && y.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, s.getBoundingBox().inflate(24), c -> c.isAlive() && p.getUUID().equals(c.getOwnerUUID())).isEmpty(),
+                    "Their companion came through in the same tick");
+            helper.assertTrue(rooms(p).noCollision(p), "The door is no wall to them");
+            Vec3 stood = p.position();
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(p.position().equals(stood), "And they are not put back out of it");
+            helper.assertTrue(!rooms(p).noCollision(stranger, p.getBoundingBox()), "To anyone else it is a wall");
+
+            // Not back at once, then back to the same place outside.
+            Doorways.forTestsTick(server);
+            put(p, wall.at(0.2, 0.3, 0.1));
+            Doorways.forTestsTick(server);
+            helper.assertTrue(inside(p, plot), "Not straight back: each time is a change of world");
+            // They stand past the doorway still, so they are taken once the wait is over, and to the same place outside.
+            Doorways.forTestsRested(p);
+            Doorways.forTestsTick(server);
+            helper.assertTrue(p.level() == y.level && off(p, hull.at(0.2, 0.3, 0.1)) < 0.01, "Walking out leads to the same place on the ramp, also for who came too soon: " + off(p, hull.at(0.2, 0.3, 0.1)));
+            helper.assertTrue(Doorways.forTestsWatches(p).equals(Optional.of(false)), "And the way in is watched again");
+            helper.assertTrue(pets.apply(y.level) == 1 && rooms(p).getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, Interiors.forTestsBounds(plot), c -> c.isAlive()).isEmpty(), "And came out again with them");
+
+            // A ship that flies has no doorway.
+            s.setOnGround(false);
+            Doorways.forTestsTick(server);
+            helper.assertTrue(Doorways.forTestsWatches(p).isEmpty(), "The door of a ship in flight is shut");
+            Doorways.forTestsRested(p);
+            put(p, hull.at(0.2, 0, 0.1));
+            Doorways.forTestsTick(server);
+            put(p, hull.at(-0.2, 0, 0.1));
+            Doorways.forTestsTick(server);
+            helper.assertTrue(p.level() == y.level, "And nobody walks through it");
+
+            // Something in the doorway shuts it.
+            s.forTestsLanded();
+            BlockPos in = BlockPos.containing(wall.at(-1.5, 0.5, 0.5)[0], wall.y() + 0.5, wall.at(-1.5, 0.5, 0.5)[2]);
+            rooms(p).setBlockAndUpdate(in, Blocks.CHEST.defaultBlockState());
+            helper.assertTrue(Doorways.forTestsState(s, plot) == ShipDoor.State.BLOCKED, "A chest before the door shuts it: " + Doorways.forTestsState(s, plot));
+            rooms(p).setBlockAndUpdate(in, Blocks.AIR.defaultBlockState());
+            helper.assertTrue(Doorways.forTestsState(s, plot).open(), "Until it is gone");
+
+            // Whoever asks for the simple door is sent nothing of the other side.
+            Doorways.forTestsAsk(p, false, 2);
+            put(p, hull.at(2, 0, 0));
+            Doorways.forTestsTick(server);
+            sent = Doorways.forTestsSent(p);
+            helper.assertTrue(Doorways.forTestsWatches(p).isPresent() && sent[0] + sent[1] == 0, "The simple door sends nothing");
+        } finally {
+            for (ServerLevel l : new ServerLevel[]{y.level, rooms(p)}) l.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(64), c -> p.getUUID().equals(c.getOwnerUUID())).forEach(c -> c.discard());
+            stranger.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "inside_gone", timeoutTicks = 200, skyAccess = true)
     public static void nobodyIsLostInsideAShip(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
@@ -257,7 +411,7 @@ public class InteriorGameTests {
             helper.assertTrue(inside(p, plot), "A ship with no engine station has no such seat");
             Rooms.Corner c = Rooms.corner(plot);
 
-            // A refit is refused over what they built, and drawn where they didn't.
+            // A refit is drawn round what they built. What loses its room is in a crate.
             Rooms.Shell was = Rooms.of(dart), now = Rooms.of(big);
             y.pay(big);
             Interiors.leave(p, true);
@@ -274,12 +428,14 @@ public class InteriorGameTests {
                 in.setBlockAndUpdate(chest[0], Blocks.CHEST.defaultBlockState());
                 helper.assertTrue(Interiors.forTestsSaved(p.server), "What is known of each ship's inside comes back from a save");
                 Interiors.leave(p, true);
-                helper.assertTrue(!y.refit(dart) && s.design().equals(big), "Not over a chest");
-                in.removeBlock(chest[0], false);
-            }).thenWaitUntil(() -> helper.assertTrue(y.refit(dart), "Cleared, it is refitted")).thenExecute(() -> {
+                ((net.minecraft.world.Container) in.getBlockEntity(chest[0])).setItem(4, new ItemStack(Items.EMERALD, 5));
+                helper.assertTrue(Interiors.forTestsCrated(p.server, plot, dart), "Build says that the chest's room goes");
+            }).thenWaitUntil(() -> helper.assertTrue(y.refit(dart), "Refitted over a chest")).thenExecute(() -> {
                 try {
                     Interiors.enter(p, s);
                     helper.assertTrue(in.getBlockState(chest[0]).isAir() && Interiors.pieceAt(p.server, chest[0]) == null, "And the room is gone");
+                    var held = Crates.forTestsHeld(p.server, plot);
+                    helper.assertTrue(held.size() == 2 && held.stream().anyMatch(i -> i.is(Items.CHEST)) && held.stream().anyMatch(i -> i.is(Items.EMERALD) && i.getCount() == 5), "The chest and what it held are in the crate: " + held);
                     // What was put down where a wall now goes is found by the door.
                     Rooms.Spot wall = now.pieces().entrySet().stream().filter(e -> e.getValue() != Rooms.Piece.FREE && was.at(e.getKey().x(), e.getKey().y(), e.getKey().z()) == Rooms.Piece.FREE)
                             .map(java.util.Map.Entry::getKey).findFirst().orElse(null);
@@ -288,7 +444,9 @@ public class InteriorGameTests {
                         var d = Voyage.Data.get(p.server);
                         d.putShip(record(p).withDesign(big));
                         Interiors.forTestsSecond(p);
-                        helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.EMERALD_BLOCK)).size() == 1, "Nothing is walled in");
+                        helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.EMERALD_BLOCK)).size()
+                                + Crates.forTestsHeld(p.server, plot).stream().filter(i -> i.is(Items.EMERALD_BLOCK)).count()
+                                + now.all(Rooms.Piece.FREE).stream().filter(f -> in.getBlockState(new BlockPos(c.x() + f.x(), c.y() + f.y(), c.z() + f.z())).is(Blocks.EMERALD_BLOCK)).count() == 1, "Nothing is walled in");
                         var stand = new net.minecraft.world.entity.decoration.ArmorStand(in, p.getX(), p.getY() - 1, p.getZ());
                         in.addFreshEntity(stand);
                         Interiors.forTestsSecond(p);
@@ -324,24 +482,30 @@ public class InteriorGameTests {
             BlockPos stand = new BlockPos(c.x() + gone.x(), c.y() + gone.y(), c.z() + gone.z());
             Runnable out = () -> {
                 Interiors.leave(p, true);
-                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
+                // Out of sight of the open doorway, which would keep the rooms awake for whoever stands by it.
+                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5 + ShipDoor.FAR * 2, 0, 0);
                 y.ship.setOnGround(true);
             };
             Runnable asleep = () -> helper.assertTrue(!in.areEntitiesLoaded(new net.minecraft.world.level.ChunkPos(stand).toLong()), "Waiting for the rooms to unload");
             out.run();
             handedOff = true;
             helper.startSequence().thenWaitUntil(asleep).thenExecute(() -> {
+                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
                 helper.assertTrue(y.refit(big) && y.ship.design().equals(big), "Built the first time");
-                Interiors.enter(p, y.ship);
+                helper.assertTrue(Interiors.enter(p, y.ship), "In again");
                 var thing = new net.minecraft.world.entity.decoration.ArmorStand(in, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
                 thing.setNoGravity(true);
                 in.addFreshEntity(thing);
                 out.run();
             }).thenWaitUntil(asleep).thenExecute(() -> {
                 try {
-                    helper.assertTrue(!y.refit(dart) && Interiors.forTestsRefitRefusal(p.server, plot, dart).equals(java.util.Optional.of("voyage.inside.clear_room")),
-                            "What stands in a room that goes is seen the first time too: " + Interiors.forTestsRefitRefusal(p.server, plot, dart));
-                    in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(stand).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);
+                    p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
+                    helper.assertTrue(y.refit(dart), "Refitted while asleep");
+                    Interiors.enter(p, y.ship);
+                    var held = Crates.forTestsHeld(p.server, plot);
+                    helper.assertTrue(held.size() == 1 && held.getFirst().is(Items.ARMOR_STAND), "What stood in a room that goes is seen the first time too: " + held);
+                    helper.assertTrue(in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(stand).inflate(40)).isEmpty(), "And is nowhere else");
+                    Interiors.leave(p, true);
                 } finally {
                     y.cleanUp();
                 }
@@ -1071,7 +1235,7 @@ public class InteriorGameTests {
             Voyage.Data.get(p.server).returns(away).clear();
 
             Voyage.Data.get(p.server).rooms(plot).larder().set(0, new ItemStack(Items.BREAD));
-            helper.assertTrue(Interiors.forTestsRefitRefusal(p.server, plot, ShipLayout.starter(Hull.DART)).filter("voyage.inside.clear_larder"::equals).isPresent(), "A refit without a Galley waits for the larder to be emptied");
+            helper.assertTrue(Interiors.forTestsCrated(p.server, plot, ShipLayout.starter(Hull.DART)), "A refit without a Galley packs the larder");
             Voyage.Data.get(p.server).rooms(plot).larder().set(0, ItemStack.EMPTY);
 
             helper.assertTrue(Voyage.Data.get(p.server).rooms(plot).lockersHoldAnything(), "The owner's bread is still in the locker");

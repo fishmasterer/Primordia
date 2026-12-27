@@ -26,16 +26,35 @@ Rules: `core/civ/rival/CitySheet`, `Garrisons` and `Voice`, tested by `./gradlew
 
 ## Garrisons
 
-`RivalCity.roster().garrison()` is a list of squads (`docs/squads.md`) of the city's own species. For now the count worked out
-from the city's size leads (`RivalCity.guards`), and the squads follow whenever its size, ways or losses change, and
-when it is loaded (`Garrisons.fit`), so sieges and raids meet the same number as before. A village has Levies, a city from level 2 Guards, one
-from level 4 a squad of Veterans first; a Martial city is one rank better. A squad's
-kind comes from its species' body and is left empty until something needs it. Ranks and kinds change no fight yet, so the card
-doesn't show them.
+`RivalCity.roster().garrison()` is a list of squads (`docs/squads.md`) of the city's own species, and they are who they are. The dead and
+the captured are gone, the hurt are in their squad, and `RivalCity.guards` counts those at home who can fight. `RivalCity.guardsAtMost`,
+worked out from the city's size, says only how many it has room for.
 
-The step that lets squads be taken, sent out or lost turns this round: the squads lead and `guards` counts them. It must then
-stop calling `fit`, give new squads random ids (`fit` numbers them), and raise the save version with a step that changes nothing.
-What a choice after a win does to Order belongs in the holder's standing progress, as a lean does. Clamp a lean when it is written.
+At dawn (`Garrisons.dawn`, `neoforge/civ/war/CityTroops`):
+
+- **It hires.** Each of its voices gives it one recruit (`A_VOICE`), the least trained first, while there is room. So a city gets 4 a dawn
+  and a village 2. They are the same people a player could have hired there that day (`docs/squads.md`), so a city that has bled has fewer to offer.
+  Nobody joins while it has less than a day's food in store, so a city that is robbed stays weak, nor on the day it lost a raid or a siege, nor the next (`SHAKEN`). In a city a town holds, each voice's first place is left for the holder.
+- **It trains.** Those at home drill 100 experience a day until they have the rank the city trains to (`Garrisons.rank`): Levies in a village,
+  Guards from level 2, the first eight Veterans from level 4. A Martial city is one rank better, but only one of level 5 has Elites. A Levy is a Guard in
+  3 dawns, and a Guard a Veteran in about 6.
+- **It shrinks.** With more than it has room for, one leaves a dawn.
+
+A new city is founded with all its places filled (`RivalCity.mustered`). The hurt serve again after 2 days, or the next day after a siege. Captives sold to their own
+city join its garrison again. What a choice after a win does to Order belongs in the holder's standing progress, as a lean does. Clamp a lean when it is written.
+
+### The garrison of a city you hold
+
+Rules: `core/civ/war/HeldRules`; world side: `neoforge/civ/war/HeldCities`. Open the Party screen in the city to see it.
+
+- **It is yours.** Leaders and stewards move troops between it and their party. It is the garrison that defends the city.
+- **Wages** come from the town's fund at the town's own dawn, as for the troops at home. Without pay for 2 days they leave. A town that
+  held a city before garrisons were paid, or that a city has just joined of its own will, is told a day ahead what it will cost. The city's own stores feed them.
+- **Wage limit.** 200 a day for each level of the city, before the money scale, in steps of 50 up to 5000. Once the city has a governor, which is
+  after its unrest, it hires one troop a dawn from each voice while the wages stay within the limit. The limit only stops hiring: nobody is sent away for it.
+- **Rebellion.** A city whose loyalty is too low doesn't rebel while one troop for every 6 citizens can fight there.
+
+The limit and what became of the city are kept in the holder's standing progress under `held`, so they needed no save change.
 
 ## Voices
 
@@ -47,5 +66,6 @@ progress under `voices`. Nothing sets a lean yet, so every voice thinks as its c
 
 ## Saving
 
-`primordia_rival_cities` v3: each city has `Garrison` and `Voices` (v5: a squad's `Xp` in place of fights won and days drilled). A city from before is given both as it is read, from its id
+`primordia_rival_cities` v3: each city has `Garrison` and `Voices` (v5: a squad's `Xp` in place of fights won and days drilled; v7: the squads lead,
+and `GuardsDown`, `GuardsDownUntil` and `Wounds` are gone, so a place that was waiting for a dead guard's successor reads as someone hurt who comes back). A city from before is given both as it is read, from its id
 and size, the same every time.

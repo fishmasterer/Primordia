@@ -15,6 +15,12 @@ public final class CarvingRules {
 
     public static final int TRIBE_TIER = 2, TOWN_TIER = 3, CITY_WON_TIER = 4;
 
+    /** What a player who leads a tribe or is past it may learn and make. Whoever has learned a piece keeps its tier, whatever becomes of their town. */
+    public static int openTier(boolean town, boolean cityWon, Set<Piece> known) {
+        int now = town ? cityWon ? CITY_WON_TIER : TOWN_TIER : TRIBE_TIER;
+        return Math.max(now, known.stream().mapToInt(p -> p.tier).max().orElse(0));
+    }
+
     // ---- skill and stamina --------------------------------------------------------------------------------------
 
     /** Everyone has carved a little by the time they lead a tribe: a first claw usually comes out plain. */
@@ -93,6 +99,31 @@ public final class CarvingRules {
 
     /** A foe's weapon is as good as someone whose skill matches it would make. */
     public static Quality prizeQuality(Design d, RandomGenerator random) { return Quality.roll(Quality.difficulty(d), d, random); }
+
+    /** A weapon settled before anyone owns it. */
+    public record Prize(Design design, Quality quality) {}
+
+    /** One weapon for so many beaten, and never more than this from one battle. */
+    public static final int BEATEN_EACH = 8, MOST_SPOILS = 6;
+
+    /** The tier of weapon a beaten troop of a tier, 1 to 6, may leave. Tier IV is only ever a prize. */
+    public static int spoilTier(int troop) { return Math.max(1, Math.min(3, (troop + 1) / 2)); }
+
+    /**
+     * The weapons a battle leaves its winners, for all of them together. It changes no book: {@code Weapons.win} gives one to someone.
+     *
+     * @param beaten the tier of each troop beaten, 1 to 6, one entry for each. A last few under {@link #BEATEN_EACH} have that much of a chance
+     * @param known  the pieces the winner knows, so a weapon can teach something new; empty when nobody in particular gets them
+     */
+    public static List<Prize> spoils(List<Integer> beaten, Set<Piece> known, RandomGenerator random) {
+        int n = beaten.size() / BEATEN_EACH + (random.nextInt(BEATEN_EACH) < beaten.size() % BEATEN_EACH ? 1 : 0);
+        List<Prize> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(MOST_SPOILS, n); i++) {
+            Design d = prize(spoilTier(pick(beaten, random)), known, random);
+            out.add(new Prize(d, prizeQuality(d, random)));
+        }
+        return out;
+    }
 
     static <T> T pick(List<T> from, RandomGenerator random) { return from.get(random.nextInt(from.size())); }
 }

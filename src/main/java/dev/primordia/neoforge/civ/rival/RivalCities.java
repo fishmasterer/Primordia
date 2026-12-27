@@ -299,7 +299,7 @@ public final class RivalCities {
         RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local(biome));
         return new RivalCity(id, RivalCityRules.name(seed), body.id(), body.paint().base(), RivalCityRules.trait(seed),
                 level.dimension().location().toString(), xz[0], RivalCity.UNPLACED, xz[1], ringLevel, ringLevel, start.citizens(),
-                start.buildings(), start.stock(), 0, 0, 0, -1, board.wants(), board.speciality(), today, today, false);
+                start.buildings(), start.stock(), 0, -1, board.wants(), board.speciality(), today, today, false);
     }
 
     /** A city's own species, drawn from its seed and the land it stands on, registered as a wild species. */
@@ -389,7 +389,8 @@ public final class RivalCities {
         AtlasLands.Data.get(server).prune(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
+            boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn), today - c.lastDay());
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 List<String> local = landGoods(server, c);
                 long seed = c.id().getMostSignificantBits();
@@ -398,6 +399,7 @@ public final class RivalCities {
             }
             if (!next.equals(c)) data.put(next);
             data.evenOut(next, today);
+            dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
         }
         Markets.newDay(server);
         TownSavedData towns = TownSavedData.get(server);
@@ -457,7 +459,9 @@ public final class RivalCities {
         int placed = s.holds() ? CityPlanning.mood(server, c) : 0; // how what you placed there suits its people
         int upkeep = order + ways + placed;
         String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
-        return new Keep(RivalCityRules.onlineDay(s, online, visited, route, upkeep, words), visited, guards, order - guards, ways, placed);
+        CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
+        if (s.holds() && !after.holds() && dev.primordia.neoforge.civ.war.HeldCities.kept(server, c)) after = RivalCityRules.kept(s, online);
+        return new Keep(after, visited, guards, order - guards, ways, placed);
     }
 
     /** A held city's day: goods into the town's stores. Returns the money it pays, before the town's mood. */
@@ -730,11 +734,17 @@ public final class RivalCities {
         data.get(city).ifPresent(c -> data.put(c.withStock(c.stock().add(r, n))));
     }
 
+    /** The city lost a siege, and who fell is written down already: it recovers by its next actions. */
+    public static void beaten(MinecraftServer server, UUID city) {
+        RivalCityData data = RivalCityData.get(server);
+        data.get(city).ifPresent(c -> data.put(c.beaten(WorldClock.day(server))));
+    }
+
     /** The city lost a fight: guards down until a day, and it recovers by its next actions. */
     public static void defeated(MinecraftServer server, UUID city, int guardsDown, long downUntil) {
         RivalCityData data = RivalCityData.get(server);
         long today = WorldClock.day(server);
-        data.get(city).ifPresent(c -> data.put(c.withGuards(c.guardBonus(), downUntil, guardsDown, today)));
+        data.get(city).ifPresent(c -> data.put(c.withHurt(guardsDown, downUntil, today).beaten(today)));
     }
 
     /** A route's own progress number for a town and city. */

@@ -168,6 +168,17 @@ public final class TidePoolRules {
         return height(step) / 1.8;
     }
 
+    /**
+     * A Spawnling's bite in half-hearts at a step, whatever it holds. Every melee bite lands this in full: a strike
+     * ({@link SwimHunting#STRIKE}) kills a Glimmerfry in one bite and a Needlemaw in two, from hatching on.
+     */
+    public static float bite(int step) {
+        return 2.0f + 0.5f * Math.max(0, Math.min(STEPS, step));
+    }
+
+    /** What a Spawnling's body takes off a player's 3 blocks of reach to creatures: it bites from 2 blocks. */
+    public static final double REACH = -1.0;
+
     /** Hitbox width at a step: a swimmer is about as wide as it is tall. */
     public static double width(int step) {
         return height(step) * 0.9;

@@ -102,7 +102,7 @@ Older commands the menu also uses: `/primordia help` lists them (DNA, parts, sto
 ## Adding to it
 
 `./gradlew runClient -Pshots=try` takes pictures of the menu and sets every system up in turn on natural land; the log has
-what each setup answered. `-Pshots=market` does the same for City prices alone and films the Market screen, also at the smallest size.
+what each setup answered. `-Pshots=bargain` films the bargaining table. `-Pshots=market` does the same for City prices alone and films the Market screen, also at the smallest size.
 
 A new system is one entry in `core/debug/TestGuides` (what it is, its steps and what should happen) and one setup under the same id.
 The stages before the town have their entries in `EarlyGuides` and their setups in `debug/EarlyTests`, battles and

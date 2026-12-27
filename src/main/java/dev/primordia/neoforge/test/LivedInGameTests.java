@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.core.voyage.ship.Moves;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipBoards;
 import dev.primordia.core.voyage.ship.ShipClass;
@@ -13,6 +14,7 @@ import dev.primordia.core.voyage.ship.Side;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.Boards;
 import dev.primordia.neoforge.voyage.BurstPanels;
+import dev.primordia.neoforge.voyage.Crates;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Perch;
@@ -31,11 +33,15 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
 
 /** What a ship's rooms are for: lockers that open the hold, benches to sit on, tables that hold things, and what the screens tell. */
 @GameTestHolder(Primordia.MODID)
@@ -226,20 +232,189 @@ public class LivedInGameTests {
             p.getInventory().clearContent();
             Interiors.leave(p, true);
             helper.assertTrue(Interiors.forTestsLeftInside(p.server, h.plot).filter("voyage.inside.not_empty"::equals).isPresent(), "A ship with something on a table isn't scrapped");
-            // A refit without the Galley: what lay there comes to the door.
+            // A refit without the Galley: what lay there is in its crate.
             Voyage.Data d = Voyage.Data.get(p.server);
             ShipLayout less = ShipLayout.starter(Hull.DART).withName("Curlew");
             Interiors.forTestsRoom(p, h.plot, h.ship.design());
             ((Tops.TopEntity) h.in.getBlockEntity(top)).getLevel();
             helper.assertTrue(((Tops.TopEntity) h.in.getBlockEntity(top)).item().is(Items.DIAMOND), "Drawn again, it still lies there");
             Interiors.forTestsRedraw(p.server, h.plot, less);
-            helper.assertTrue(h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.DIAMOND)).stream().mapToInt(e -> e.getItem().getCount()).sum() == 1, "The diamond is by the door, once");
+            helper.assertTrue(Crates.forTestsHeld(p.server, h.plot).stream().filter(i -> i.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum() == 1
+                    && h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.DIAMOND)).isEmpty(), "The diamond is in a crate, once");
             h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         } finally {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             h.cleanUp();
         }
         helper.succeed();
+    }
+
+    /** A room that is turned and moved takes all of its furniture along; one that goes has it in a crate, which puts it back once. */
+    @GameTest(template = "floor", batch = "lived_furniture", timeoutTicks = 200, skyAccess = true)
+    public static void furnitureGoesWithItsRoom(GameTestHelper helper) {
+        carried(helper, "galley");
+        helper.succeed();
+    }
+
+    /** The same with a maker's own room, whose inside turns with it. */
+    @GameTest(template = "floor", batch = "lived_furniture_turned", timeoutTicks = 200, skyAccess = true)
+    public static void furnitureGoesRoundWithItsRoom(GameTestHelper helper) {
+        carried(helper, "dome_galley");
+        helper.succeed();
+    }
+
+    private static void carried(GameTestHelper helper, String room) {
+        Home h = new Home(helper, room);
+        ServerPlayer p = h.p;
+        try {
+            ShipLayout one = h.ship.design();
+            ShipLayout.Placed was = one.modules().stream().filter(m -> m.id().equals(room)).findFirst().orElseThrow();
+            // Every way it can be turned in its place, and one deck up.
+            ShipLayout bare = one.remove(was);
+            List<ShipLayout> ways = new java.util.ArrayList<>();
+            for (int turn = 0; turn < 4; turn++) for (boolean flip : new boolean[]{false, true}) {
+                ShipLayout.Placed to = new ShipLayout.Placed(room, was.x(), was.y(), was.z(), turn, flip);
+                ways.add(bare.place(to));
+            }
+            ShipLayout up = bare.place(new ShipLayout.Placed("truss", was.x(), was.y(), was.z())).place(new ShipLayout.Placed(room, was.x(), was.y() + 1, was.z(), 1, true));
+            ways.add(up);
+            // Fill it: by a wall, a torch over a chest that faces from the wall, and a stand before it.
+            Map<Rooms.Spot, ShipLayout.Placed> owners = Moves.owners(one, h.shell, Map.of());
+            BlockPos chest = null, torch = null;
+            Direction out = null;
+            for (Rooms.Spot s : h.shell.all(Rooms.Piece.FREE)) {
+                if (Math.floorMod(s.y(), Rooms.UP) != 1 || !was.equals(owners.get(s)) || Math.floorMod(s.x(), 5) == 0 || Math.floorMod(s.z(), 5) == 0) continue;
+                BlockPos at = h.at(s);
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    if (chest != null || !h.in.getBlockState(at.above()).isAir() || !h.in.getBlockState(at.above().relative(d.getOpposite())).isFaceSturdy(h.in, at.above().relative(d.getOpposite()), d)) continue;
+                    chest = at;
+                    torch = at.above();
+                    out = d;
+                }
+            }
+            helper.assertTrue(chest != null, "The Galley has a place by a wall");
+            h.in.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, out));
+            ((net.minecraft.world.Container) h.in.getBlockEntity(chest)).setItem(3, new ItemStack(Items.EMERALD, 5));
+            h.in.setBlockAndUpdate(torch, Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, out));
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(h.in, chest.getX() + 0.5 + out.getStepX(), chest.getY(), chest.getZ() + 0.5 + out.getStepZ());
+            stand.setNoGravity(true);
+            stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
+            h.in.addFreshEntity(stand);
+            // A table of the Galley's own, or the floor of a plain one, which has none.
+            BlockPos top = h.shell.pieces().entrySet().stream().filter(e -> (e.getValue() == Rooms.Piece.TABLE || e.getValue() == Rooms.Piece.COUNTER) && was.equals(owners.get(e.getKey()))
+                    && h.in.getBlockState(h.at(e.getKey()).above()).isAir()).map(e -> h.at(e.getKey())).max(java.util.Comparator.naturalOrder()).orElse(null);
+            boolean table = top != null;
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CAKE));
+            if (table) h.use(p, top, Direction.UP);
+            p.getInventory().clearContent();
+            Voyage.Data.get(p.server).rooms(h.plot).larder().set(2, new ItemStack(Items.BREAD, 7));
+
+            int whole = 0;
+            for (ShipLayout to : ways) {
+                Interiors.forTestsRedraw(p.server, h.plot, to);
+                String way = "" + to.modules().stream().filter(m -> m.id().equals(room)).findFirst().orElseThrow();
+                count(helper, h, way, table);
+                Rooms.Spot[] at = {null};
+                Rooms.Shell now = Rooms.of(to);
+                for (Rooms.Spot s : now.all(Rooms.Piece.FREE)) if (h.in.getBlockState(h.at(s)).is(Blocks.CHEST)) at[0] = s;
+                // Turned, a way through to the next room can be where something stood. That is in a crate then, and comes back with a use.
+                if (at[0] == null || !Crates.forTestsWhere(p.server, h.plot).isEmpty()) {
+                    Interiors.forTestsRedraw(p.server, h.plot, one);
+                    Interiors.forTestsRoom(p, h.plot, one);
+                    p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    for (BlockPos crate : Crates.forTestsWhere(p.server, h.plot)) h.use(p, crate, Direction.UP);
+                    count(helper, h, "back from " + way, table);
+                    helper.assertTrue(Crates.forTestsWhere(p.server, h.plot).isEmpty() && h.in.getBlockState(chest).is(Blocks.CHEST), "All of it fits where it was: " + way + " " + Crates.forTestsHeld(p.server, h.plot));
+                    continue;
+                }
+                whole++;
+                BlockPos c = h.at(at[0]);
+                Direction faces = h.in.getBlockState(c).getValue(net.minecraft.world.level.block.ChestBlock.FACING);
+                helper.assertTrue(h.in.getBlockState(c.above()).is(Blocks.WALL_TORCH) && h.in.getBlockState(c.above()).getValue(net.minecraft.world.level.block.WallTorchBlock.FACING) == faces
+                        && now.at(at[0].x() - faces.getStepX(), at[0].y() + 1, at[0].z() - faces.getStepZ()) != Rooms.Piece.FREE, "The chest and its torch face from the wall: " + way);
+                helper.assertTrue(!h.in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(c.relative(faces)).deflate(0.2)).isEmpty(), "The stand is before the chest: " + way);
+            }
+
+            helper.assertTrue(whole >= (table ? 2 : ways.size()), "It mostly goes along whole: " + whole + " of " + ways.size());
+            Interiors.forTestsRedraw(p.server, h.plot, one);
+
+            // The room goes, and all of it is in one crate.
+            Interiors.forTestsRedraw(p.server, h.plot, bare);
+            count(helper, h, "no Galley", table);
+            helper.assertTrue(Crates.forTestsWhere(p.server, h.plot).size() == 1, "One crate for one room");
+            BlockPos crate = Crates.forTestsWhere(p.server, h.plot).getFirst();
+            helper.assertTrue(Voyage.Data.get(p.server).rooms(h.plot).larder().stream().allMatch(ItemStack::isEmpty), "The larder is in it too");
+            Interiors.forTestsRoom(p, h.plot, bare);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            h.use(p, crate, Direction.UP);
+            helper.assertTrue(h.in.getBlockEntity(crate) != null, "With no Galley it stays packed");
+            count(helper, h, "used with no Galley", table);
+
+            // And back again by itself.
+            Interiors.forTestsRedraw(p.server, h.plot, one);
+            count(helper, h, "a Galley again", table);
+            helper.assertTrue(Crates.forTestsWhere(p.server, h.plot).isEmpty() && h.in.getBlockState(chest).is(Blocks.CHEST) && h.in.getBlockState(torch).is(Blocks.WALL_TORCH)
+                    && Voyage.Data.get(p.server).rooms(h.plot).larder().stream().anyMatch(i -> i.is(Items.BREAD) && i.getCount() == 7), "The new Galley is as the old one was");
+
+            // Broken instead, it gives everything as items.
+            Interiors.forTestsRedraw(p.server, h.plot, bare);
+            h.in.destroyBlock(Crates.forTestsWhere(p.server, h.plot).getFirst(), true);
+            count(helper, h, "broken", table);
+            helper.assertTrue(h.in.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(40)).size() == (table ? 7 : 6), "Each thing lies about: " + h.in.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(40)));
+            h.in.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            h.cleanUp();
+        }
+    }
+
+    /** A broken crate gives back what was put in the room, not the pieces of it. */
+    @GameTest(template = "floor", batch = "lived_crate", timeoutTicks = 100, skyAccess = true)
+    public static void aCrateGivesBackWhole(GameTestHelper helper) {
+        Home h = new Home(helper, "galley");
+        ServerPlayer p = h.p;
+        try {
+            ShipLayout one = h.ship.design();
+            ShipLayout.Placed room = one.modules().stream().filter(m -> m.id().equals("galley")).findFirst().orElseThrow();
+            var owners = Moves.owners(one, h.shell, Map.of());
+            List<BlockPos> floor = h.shell.all(Rooms.Piece.FREE).stream().filter(s -> room.equals(owners.get(s)) && Math.floorMod(s.y(), Rooms.UP) == 1 && Math.floorMod(s.x(), 5) != 0 && Math.floorMod(s.z(), 5) != 0).map(h::at).toList();
+            h.in.setBlockAndUpdate(floor.get(0), Blocks.GLASS.defaultBlockState());
+            h.in.setBlockAndUpdate(floor.get(1), Blocks.ENDER_CHEST.defaultBlockState());
+            h.in.setBlockAndUpdate(floor.get(2), Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK, true));
+            ((net.minecraft.world.level.block.entity.LecternBlockEntity) h.in.getBlockEntity(floor.get(2))).setBook(new ItemStack(Items.WRITTEN_BOOK));
+            Interiors.forTestsRedraw(p.server, h.plot, one.remove(room));
+            h.in.destroyBlock(Crates.forTestsWhere(p.server, h.plot).getFirst(), true);
+            List<net.minecraft.world.item.Item> got = h.in.getEntitiesOfClass(ItemEntity.class, new AABB(floor.get(0)).inflate(40)).stream().map(e -> e.getItem().getItem()).toList();
+            helper.assertTrue(got.size() == 4 && got.containsAll(List.of(Items.GLASS, Items.ENDER_CHEST, Items.LECTERN, Items.WRITTEN_BOOK)), "All of it, whole: " + got);
+            h.in.getEntitiesOfClass(ItemEntity.class, new AABB(floor.get(0)).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Each thing of {@link #furnitureGoesWithItsRoom} is somewhere, and only once. */
+    private static void count(GameTestHelper helper, Home h, String when, boolean table) {
+        ServerPlayer p = h.p;
+        List<ItemStack> all = new java.util.ArrayList<>(Crates.forTestsHeld(p.server, h.plot));
+        all.addAll(Voyage.Data.get(p.server).rooms(h.plot).larder());
+        AABB about = new AABB(h.at(new Rooms.Spot(0, 0, 0))).inflate(60);
+        for (ItemEntity e : h.in.getEntitiesOfClass(ItemEntity.class, about)) all.add(e.getItem());
+        for (var e : h.in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, about)) {
+            all.add(new ItemStack(Items.ARMOR_STAND));
+            all.add(e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD));
+        }
+        Rooms.Corner low = Rooms.low(h.plot);
+        for (BlockPos at : BlockPos.betweenClosed(low.x(), low.y(), low.z(), low.x() + Rooms.WIDE - 1, low.y() + Rooms.HIGH - 1, low.z() + Rooms.LONG - 1)) {
+            var s = h.in.getBlockState(at);
+            if (s.is(Blocks.CHEST) || s.is(Blocks.WALL_TORCH)) all.add(new ItemStack(s.getBlock()));
+            if (h.in.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c) for (int i = 0; i < c.getContainerSize(); i++) all.add(c.getItem(i));
+            if (h.in.getBlockEntity(at) instanceof Tops.TopEntity t) all.add(t.item());
+        }
+        Map<net.minecraft.world.item.Item, Integer> n = new java.util.HashMap<>();
+        for (ItemStack i : all) if (!i.isEmpty()) n.merge(i.getItem(), i.getCount(), Integer::sum);
+        Map<net.minecraft.world.item.Item, Integer> want = new java.util.HashMap<>(Map.of(Items.CHEST, 1, Items.TORCH, 1, Items.EMERALD, 5, Items.ARMOR_STAND, 1, Items.GOLDEN_HELMET, 1, Items.BREAD, 7));
+        if (table) want.put(Items.CAKE, 1);
+        helper.assertTrue(n.equals(want), "Everything once, " + when + ": " + n);
     }
 
     /** What the screens tell of this ship: its hold, its place, who is hurt and which system is out; and only what its rooms are for. */

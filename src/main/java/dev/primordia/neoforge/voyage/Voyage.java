@@ -256,6 +256,7 @@ public final class Voyage {
 
     private static void payloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) {
         var r = e.registrar("3");
+        Doorways.payloads(r);
         r.playToClient(VoyagePayloads.Chart.TYPE, VoyagePayloads.Chart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));
         r.playToClient(VoyagePayloads.Scan.TYPE, VoyagePayloads.Scan.STREAM_CODEC,
@@ -748,14 +749,11 @@ public final class Voyage {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.editor.riders_aboard", stats.seats());
             return false;
         }
-        Optional<String> inside = Interiors.refitRefusal(p.server, rec.get().plot(), to);
-        if (inside.isPresent()) {
-            Notify.bar(p, Notify.Tone.DANGER, inside.get());
-            return false;
-        }
+        boolean crated = Interiors.crated(p.server, rec.get().plot(), to);
         if (Decks.refused(p, pos, to)) return false;
         if (pos.equals(body.get().beside())) recall(body.get(), p.serverLevel(), pos); // there is room on the deck now
         if (!DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()))) return false;
+        if (crated) Notify.chat(p, Notify.Tone.HINT, "voyage.inside.crated");
         Walks.built(p.server, owner); // a plan from Walk mode is done with
         return true;
     }

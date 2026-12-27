@@ -312,11 +312,17 @@
     "friends": -5,
     "embargo_days": 5,
     "embargo_pays": 2000,
-    "embargo_free": 0.5,
     "enemy_days": 6,
     "enemy_thinks": -20,
     "enemys_foes": 10,
     "stand": 0.4
+  },
+  "bargain": {
+    "gets": 0.4,
+    "gives": 2.1,
+    "purse": 0.25,
+    "rest_days": 3,
+    "thanks": 3
   },
   "rivals": {
     "per_city": 2,
@@ -367,7 +373,12 @@
     "captain_health": 1.5,
     "large_body": 1.5,
     "away_seconds": 30,
-    "away_back": 0.5
+    "away_back": 0.5,
+    "wall_palisade": 400,
+    "wall_stone": 800,
+    "bombard_seconds": 60,
+    "dead": 0.25,
+    "sally": 1.5
   },
   "wounds": {
     "first_level": 6,

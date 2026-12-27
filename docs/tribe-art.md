@@ -61,6 +61,8 @@ The templates are vanilla blocks only, with tag swaps as in the spec. The script
 
 ## 4. Members (04)
 
+**Replaced in Dec 2026** by paint, clothes and sculpted tools: see [kin-look.md](kin-look.md). Kept here for the thinking.
+
 - **Kin** have the chief's saved body at **90% size**, so the chief reads as the biggest, plus two role marks:
   - A 2-voxel role **band** round the chest and cheek stripes, painted in body space.
   - A role **tool** drawn as a render layer, not an item: gatherer, a woven basket on the back (ochre #D9A441); builder, a stone mallet in the mouth (umber #8A5A34); hunter, a bone-tipped spear (clay #B8452E); guard, a round hide shield on the flank (chalk #E8E0CC); caller, a shell horn on a cord (woad #4C8FD0).
@@ -70,6 +72,9 @@ The templates are vanilla blocks only, with tag swaps as in the spec. The script
 - **Tribal tools and items:** the only new inventory items are the Totem and the Hut Stake. The Bone Whistle gains the tribe order (sneak-use, as in the spec). Role tools are visual only, so there are no items to manage, which keeps the spec's "no commands, little busywork".
 
 ## 5. Totem screen (07 to 11, CAMP skin, 400x226)
+
+A tribe's Totem opens on the camp itself now: see [tribe-screens.md](tribe-screens.md). What follows is the first design; founding and a
+town's pages still look like it.
 
 There are five tabs: Tribe, Roles, Huts, Members and **Stores**. There is no Close button, because Esc closes it as it does vanilla container screens. One primary button per screen.
 
