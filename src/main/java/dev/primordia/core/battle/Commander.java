@@ -15,13 +15,13 @@ public final class Commander {
     /** Ticks between two looks at the plan. */
     static final int LOOK = 100;
     /** A running body's pace beside its walk: seconds to contact go by it. */
-    private static final double TOP = 1.6;
+    static final double TOP = 1.6;
     /** Blocks from its own edge at which an army that leaves stops standing in turns and runs. */
     private static final double HOMEWARD = 25;
     /** The furthest from where it formed up that it goes to wait. */
     private static final double MARCH = 50;
-    /** Blocks between the line and the shooters behind it, and the reserve. */
-    private static final double BEHIND = 6, RESERVE = 24;
+    /** Blocks between the line and the shooters behind it. */
+    private static final double BEHIND = 6;
 
     private final Battle battle;
     private final Army army;
@@ -30,7 +30,9 @@ public final class Commander {
     private Plan told;
     private int since, moved, searched;
     /** The sides' power beside each other when the battle began, and all of it together. */
-    private double balance0, power0, balance = 1;
+    private double balance0, power0;
+    /** Our power beside theirs, as last looked at. */
+    double balance = 1;
     /** Whether the second stage of the plan is on: the enemy is a few seconds from the line, or was and hasn't got away again. */
     boolean joined;
     /** Whether it leaves the field and is near enough to its edge to run. */
@@ -505,8 +507,7 @@ public final class Commander {
             behind = Math.max(behind, g.off(g.postX, g.postZ) - 5 + g.ragged);
             n++;
         }
-        boolean riders = plan == Plan.RIDERS_FIRST && gap < 42 && now - since < 1200 && !battle.fightsFast(army);
-        double step = riders ? 0 : mid.speed() * 20 * (plan == Plan.ALL_FORWARD ? 1.4 : plan == Plan.WEAR_THEM_DOWN && gap < 60 ? shooting() ? 0 : 0.6 : 0.95) * (n > 0 && behind > 9 ? 0 : behind > 5 ? 0.5 : 1);
+        double step = mid.speed() * 20 * (plan == Plan.ALL_FORWARD ? 1.4 : plan == Plan.WEAR_THEM_DOWN && gap < 60 ? shooting() ? 0 : 0.6 : 0.95) * (n > 0 && behind > 9 ? 0 : behind > 5 ? 0.5 : 1);
         while (step > 0 && wayAt < way.length) {
             double dx = way[wayAt][0] - frontX, dz = way[wayAt][1] - frontZ, d = Math.hypot(dx, dz);
             if (d <= step) {
@@ -544,7 +545,7 @@ public final class Commander {
 
     // ---- posts -------------------------------------------------------------------------------------------------
 
-    /** Lays the groups out round the front: the line side by side, shock at its ends, shooters behind, riders out to the sides, a reserve. */
+    /** Lays the groups out round the front: the line side by side, shock at its ends, shooters behind, riders out to the sides. */
     private void posts() {
         double len = Math.hypot(faceX, faceZ);
         faceX /= len;
@@ -557,10 +558,6 @@ public final class Commander {
             else if (g.shooters()) shots.add(g);
             else shock.add(g);
         }
-        boolean spare = shock.size() > 1 || line.size() > 2 || unseen() > 0.45 && shock.size() > 0 && !met;
-        reserve = plan == Plan.ALL_FORWARD || plan == Plan.LEAVE_TOGETHER || plan == Plan.RING ? null : reserve != null && reserve.fights() && (spare || met) ? reserve : spare && !met ? shock.isEmpty() ? line.getLast() : shock.getLast() : null;
-        line.remove(reserve);
-        shock.remove(reserve);
         line.sort((a, b) -> Double.compare(aside(b), aside(a)));
         double all = 0;
         for (Group g : line) all += wide(g) + 2.5;
@@ -569,14 +566,15 @@ public final class Commander {
             post(g, at - (wide(g) + 2.5) / 2, 0);
             at -= wide(g) + 2.5;
         }
-        double end = all / 2;
+        double[] ends = {all / 2, all / 2}; // how far the line reaches to its right and its left
         int k = 0;
         for (Group g : shock) {
-            int s = k++ % 2 == 0 ? -1 : 1;
-            post(g, s * (end + wide(g) / 2 + 1), -3);
-            g.side = s;
+            int e = k++ % 2;
+            g.side = e == 0 ? -1 : 1;
+            post(g, g.side * (ends[e] + wide(g) / 2 + 1), -3);
+            ends[e] += wide(g) + 2;
         }
-        if (k > 0) end += wide(shock.getFirst()) + 2;
+        double end = Math.max(ends[0], ends[1]);
         shots.sort((a, b) -> Double.compare(aside(b), aside(a)));
         // Shooters can't shoot through their own line. From a height they stand behind it and shoot over; on the level, at its ends.
         boolean over = ledge(frontX, frontZ, faceX, faceZ);
@@ -588,8 +586,8 @@ public final class Commander {
             if (over || plan == Plan.RING) post(g, sat - (wide(g) + 3) / 2, plan == Plan.RING ? 0 : -BEHIND);
             else {
                 int s = w % 2 == 0 ? 1 : -1;
-                post(g, s * (all / 2 + (s < 0 && !shock.isEmpty() ? wide(shock.getFirst()) + 2 : 0) + wide(g) / 2 + 2 + w / 2 * (wide(g) + 3)), -2);
-                wing = Math.max(wing, Math.abs(all / 2 + wide(g) + 3 + w / 2 * (wide(g) + 3)));
+                post(g, s * (ends[s < 0 ? 0 : 1] + wide(g) / 2 + 2 + w / 2 * (wide(g) + 3)), -2);
+                wing = Math.max(wing, Math.abs(ends[s < 0 ? 0 : 1] + wide(g) + 3 + w / 2 * (wide(g) + 3)));
                 w++;
             }
             sat -= wide(g) + 3;
@@ -605,7 +603,6 @@ public final class Commander {
             }
             post(g, g.side * (end + 12 + wide(g) / 2), -4);
         }
-        if (reserve != null) post(reserve, 0, -RESERVE);
         if (plan == Plan.LEAVE_TOGETHER) {
             int i = 0;
             for (Group g : army.groups) if (g.fights() && !g.fast() && i++ % 2 == backStep % 2) { // the ones who go this time go furthest
@@ -613,18 +610,6 @@ public final class Commander {
                 g.postZ += army.home.z * 14;
             }
         }
-    }
-
-    Group reserve;
-
-    /** How much of the enemy's strength is out of sight. */
-    private double unseen() {
-        double n = 0, all = 0;
-        for (Group e : army.enemy.groups) {
-            all += e.strengthAtStart;
-            if (!e.standing.isEmpty() && !army.sight.knows(e, battle.now())) n += e.strengthAtStart;
-        }
-        return all == 0 ? 0 : n / all;
     }
 
     double off(Group g) {

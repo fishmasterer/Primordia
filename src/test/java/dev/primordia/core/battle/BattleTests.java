@@ -1,6 +1,5 @@
 package dev.primordia.core.battle;
 
-import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldLand;
@@ -22,6 +21,7 @@ public final class BattleTests {
         same();
         skill();
         commanders();
+        groups();
         orders();
         fallen();
         nerve();
@@ -129,6 +129,33 @@ public final class BattleTests {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    /** What groups do by themselves in each part of a plan. */
+    private static void groups() {
+        check("a sum runs straight between its ends and no further", GroupMind.line(3, 4, 1, 10, 0.1) == 1 && Math.abs(GroupMind.line(7, 4, 1, 10, 0.1) - 0.55) < 1e-9 && Math.abs(GroupMind.line(20, 4, 1, 10, 0.1) - 0.1) < 1e-9);
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, false), 4);
+        Army a = s.battle.armies().getFirst();
+        s.battle.plan(a, Plan.PUSH_TOGETHER);
+        Group line = a.groups().getFirst(), shots = a.groups().stream().filter(Group::shotsOnFoot).findFirst().orElseThrow(), riders = a.groups().stream().filter(Group::riders).findFirst().orElseThrow();
+        boolean before = false, early = false, behind = false, shape = true;
+        while (s.battle.metAt() > s.battle.now() && s.battle.now() < 6000) {
+            s.tick();
+            before |= shots.job() == Job.SCREEN;
+            early |= !a.commander.joined && (riders.job() == Job.CHARGE || riders.job() == Job.GO_ROUND);
+        }
+        for (int i = 0; i < 300; i++) {
+            s.tick();
+            behind |= shots.job() == Job.SHOOT_BEHIND || shots.job() == Job.SKIRMISH;
+            shape &= !line.fights() || line.job() != Job.CHARGE || line.order().kind() == Order.Kind.ADVANCE || line.order().kind() == Order.Kind.HOLD;
+        }
+        check("shooters go before the line while the enemy is far", before);
+        check("and are out of its way when the lines meet", behind);
+        check("riders guard the sides until then", !early);
+        check("a line that goes in keeps its shape", shape);
+        s.battle.plan(a, Plan.ALL_FORWARD);
+        for (int i = 0; i < 20; i++) s.tick();
+        check("all forward is for everybody", a.groups().stream().filter(Group::fights).allMatch(g -> g.job() == Job.CHARGE || g.job() == Job.CHASE));
     }
 
     /** The plan an army takes first against another on open ground. */
@@ -582,14 +609,14 @@ public final class BattleTests {
         check("a charge throws hardest, and those beside it are pushed", Impact.of(small, big, Impact.Kind.CHARGED, hit).shove() == 0.5 && Impact.of(small, big, Impact.Kind.PUSHED, 0).shove() < 0.3);
     }
 
-    /** Neither the best troops nor the cheapest are the better buy: as many of each as the same wages keep win about as often. */
+    /** Each tier is worth as many Levies as is set down for it: as many of it as that makes win about as often. */
     private static void wages(List<Ground> grounds) {
         Troop levy = Troop.byId("sand_levy").orElseThrow();
-        int levies = 24, n = 48;
+        int n = 48;
         for (int tier : new int[] {3, 4, 5}) {
-            double wage = Squad.Rank.at(tier).wage();
+            double wage = BattleTuning.now().holds(tier);
             List<Troop> better = Troop.all().stream().filter(t -> t.tier() == tier && !t.elite() && t.lands().contains("desert")).limit(3).toList();
-            int many = (int) Math.round(levies / wage), each = Math.max(1, many / better.size());
+            int many = (int) Math.round(24 / wage), levies = (int) Math.round(many * wage), each = Math.max(1, many / better.size());
             StringBuilder s = new StringBuilder();
             for (int i = 0; i < better.size(); i++) s.append(better.get(i).id()).append(':').append(i == 0 ? many - each * (better.size() - 1) : each).append(' ');
             AtomicInteger won = new AtomicInteger();
@@ -598,7 +625,7 @@ public final class BattleTests {
                 while (!b.battle.over()) b.tick();
                 if (b.battle.won() == b.battle.armies().getFirst()) won.incrementAndGet();
             });
-            check(many + " of tier " + tier + " are a match for " + levies + " Levies at the same pay: they won " + won + " of " + n, won.get() > n * 0.15 && won.get() < n * 0.85);
+            check(many + " of tier " + tier + " are a match for " + levies + " Levies: they won " + won + " of " + n, won.get() > n * 0.15 && won.get() < n * 0.85);
         }
     }
 

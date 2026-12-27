@@ -6,7 +6,7 @@ Minecraft in it. **It moves nobody and deals no blows**: it says what each fight
 
 ```
 Commander ── a Plan ──> GroupMind ── a Job, as an Order ──> Drill ── places ──> SoldierMind ──> Fighter: go, look, foe, shoots
-   every 5 s              every 1 s                          the shape moves       every tick
+   every 5 s              every 1/2 s                         the shape moves       every tick
 ```
 
 | Piece | What it does |
@@ -28,7 +28,7 @@ The commander weighs as Mount & Blade II: Bannerlord's does, in our own words. E
 best, the one in use counted 1.5 times. Nothing else keeps it at a plan. There is no luck in it. `BattleTuning` holds the figures, the `battles` section
 of `civ_tuning.json`.
 
-P is our power left beside theirs (each fighter by its wage, 1 for a Levy), and P0 the same when the battle began. Shares are parts of a side's
+P is our power left beside theirs (each fighter by how many Levies one of its tier is a match for, `holds_2` to `holds_6`), and P0 the same when the battle began. Shares are parts of a side's
 number: foot (line and shock), shots (on foot), riders, and those who shoot while they run. The first three are of all but the last.
 
 | Plan | Who may | Score |
@@ -52,13 +52,43 @@ number: foot (line and shock), shots (on foot), riders, and those who shoot whil
   They come from the ground's features. A place past half the way to the enemy is no good, and an army with nobody on foot waits nowhere.
 - **Shot at.** The most that were under fire at once (hit in the last 10 seconds, with no shield) isn't forgotten, and the shot dead count too. Who was attacked may wait only while (how badly it is shot at / how badly they are) to the power of 3 x their shooters' share is 1.5 or less. Out-shoot a line on a hill and it comes down.
 - **Two stages.** The second begins when the enemy is 5 seconds from the line at the enemy's own run, or the line charges, and lasts till they are 10 away. Riders first goes by its
-  riders, 7 and 14. Then runners go round, up to a third of the army, and a line that was wearing them down goes in.
+  riders, 7 and 14. See Groups for what each offers.
 - **Skill** is which plans a commander knows (`Plan.Nature`), by its city's level: 1 only All forward, as raiders and wild packs; from 2 Push together, Take the hill, Wall and shoot and Wear them down; from 4 all.
   Its troops are never better for it.
 
-**Ours, and not Bannerlord's:** power goes by our wages, which our tests hold each tier to. An army knows only what it has seen. City level
+**Ours, and not Bannerlord's:** power goes by what our tests measure each tier to be worth. An army knows only what it has seen. City level
 stands for the leader's skill, and a player's captains know every plan but leaving. No place to wait is further than 50 blocks from where the army formed up, since our
 fields are small and nobody should have to look for them in a corner. An army that leaves runs from 25 blocks off its edge, not 75. The line stops while its shooters wear the enemy down.
+
+## Groups
+
+Twice a second a group weighs the jobs its plan offers it and does the best (`GroupMind`). The one it is at counts twice for its first 5 seconds, falling to 1.2 times at 10.
+
+| Job | Worth |
+|---|---|
+| Walk up, hold | 1 |
+| Charge | below |
+| Guard the side, ride ahead (all riders in one body), go round (only a foe that is busy with somebody else and not turned this way), head off riders who go round the line | 1.2 |
+| Screen: before the line | shooters' share x trust x 0.5 within 4 s of the enemy to 1.2 from 8 s |
+| Shoot from behind | shooters' share x trust x 0.5 to 1.1 by how squarely the line faces the enemy x 1.2 within 4 s to 0.5 from 8 s |
+| Skirmish | shooters' share: 0.1 to 1 as up to half of them have shots left |
+| Harry | 1, for those who shoot while they run |
+| Pull back | (their strength there / ours x P / 3, 0.1 to 1.21) x 1 within 4 s to 0.1 at 10 s; only from a foe that has us nearest and isn't much faster |
+| Help a neighbour, chase | 1.3 |
+
+- **Trust** in the line is half when it charges or runs, and x 0.8 when it is being hit.
+- **Charge** goes by seconds to contact at our own run: for foot 1 within 4 s, less further off; for riders best at 4 s. x 1.2 between 1.5 and 4 s, x 1.2 when the foe is
+  busy with another, up to 10% by the slope, x 1.5 for riders, x 0.5 for foot against riders. A group its plan sends in (the second stage, or a line that waits on good ground)
+  goes by that alone. Any other asks whether it is strong enough there too, beside how the whole battle goes: who is losing is less choosy.
+- A line that was sent in stands and sets itself when riders come at it within 6 seconds.
+- **All forward** has everybody charge, shooters too: they shoot as they go and strike from 6 blocks.
+
+**Ours, and not Bannerlord's:**
+
+- A line that goes in keeps its shape, and shock troops until the last 6 blocks. Where each fought alone, better troops lost to Levies.
+- Riders wait until their line is within 45 blocks of the foe, and aren't put off by other riders. They choose whom to go for by what they are good against.
+- Only riders of tier III and up ride through and come again: it is what that tier teaches.
+- Helping a neighbour and chasing are jobs, since our groups keep their shape. No group closes up as a job of its own; `Drill` does that all the time.
 
 ## Nerve
 
