@@ -129,7 +129,7 @@ final class LowCamp {
         }
         h.set(m, tall + r + 1, m, "smooth_quartz");
         h.set(m, tall + r + 2, m, r > 2 ? "sea_lantern" : "smooth_quartz_slab[type=bottom]");
-        h.set(m, 1, m, hi + "_carpet");
+        h.set(m, 0, m, hi + "_wool"); // no carpet: water washes one away
         h.set(m - 1, 1, m - r + 1, "barrel[facing=up]");
         h.set(m, 3, m, "sea_lantern");
         p.put(h, cx - m, 0, cz - m, turn);

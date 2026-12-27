@@ -1432,6 +1432,7 @@ public final class SaveFormats {
             .step(1, SaveFormats::rivalTradePoints)
             .step(2, tag -> tag)
             .step(3, SaveFormats::rivalMeetings)
+            .step(4, tag -> tag) // v5: the first tribes of the sea and the caves (Dwelling), which an older game would put on land
             .build();
 
     /**

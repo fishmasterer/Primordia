@@ -5,6 +5,8 @@ game makes later, placed early, so the five tribe wins and the 7 cities on a tow
 https://claude.ai/artifact/NMiiTRgFP9WKcqyqTDMwuy. Rules: `core/tribe/EarlyPeoplesRules`, tested by `./gradlew rivalTests`; world side:
 `neoforge/tribe/EarlyPeoples` (tribes) and `neoforge/civ/rival/EarlyCities` (villages), tested by `EarlyPeopleGameTests`.
 
+One more tribe lives on the sea floor and one in the caves, by rules of their own: [low-tribes.md](low-tribes.md).
+
 ## Placing
 
 | | Tribes | Villages |
@@ -18,7 +20,7 @@ https://claude.ai/artifact/NMiiTRgFP9WKcqyqTDMwuy. Rules: `core/tribe/EarlyPeopl
 - Never within 1,200 blocks of a Hall, Totem or Nest, and never over a chunk that was ever made. That is read from the 4 KB index at the
   head of each region file (`EarlyPeoples.Made`), so no chunk is loaded or made to find out.
 - The server setting `earlyPeoples` turns it off. While it is off nothing is noted, so it can be turned on later.
-- Kept in `primordia_early_peoples`: that it was done, and the two villages' ids.
+- Kept in `primordia_early_peoples`: that it was done, the two villages' ids, and that the sea's and the caves' tribes were done.
 
 ## A free tribe
 
