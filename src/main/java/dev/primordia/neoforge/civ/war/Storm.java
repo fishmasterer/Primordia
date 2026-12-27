@@ -305,7 +305,7 @@ public final class Storm {
         Sieges.Siege s = Sieges.on(v.getServer(), city.get()).orElse(null);
         if (s == null || !Sieges.attacker(s, by)) return;
         double blow = e.getAmount();
-        if (v.getUUID().equals(n.wave.captain)) blow = AssaultRules.onCaptain(blow, by.getBbHeight());
+        if (v.getUUID().equals(n.wave.captain)) blow = AssaultRules.onCaptain(blow, dev.primordia.neoforge.form.Movement.drawnHeight(by));
         if (TownSavedData.get(v.getServer()).get(s.town).filter(t -> LineageRules.townMark(t.style()) == LineageRules.Mark.AGGRESSIVE).isPresent()) blow *= LineageRules.TOWN_MARK;
         e.setAmount((float) blow);
     }

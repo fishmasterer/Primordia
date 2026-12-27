@@ -29,8 +29,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Knocked-out troops lying on a battlefield (docs/knock-outs.md). A troop made for one battle stops being a creature when it is
- * knocked out: nothing here has a mind, a hitbox or a tick, so a field can be strewn with them. Clients draw them
+ * Troops lying dead or knocked out on a battlefield (docs/knock-outs.md). A troop made for one battle stops being a creature when it
+ * falls: nothing here has a mind, a hitbox or a tick, so a field can be strewn with them. Clients draw them
  * ({@code BattleBodiesClient}). Whoever runs the battle clears its ground at the end.
  */
 public final class BattleBodies {
@@ -57,7 +57,7 @@ public final class BattleBodies {
         });
     }
 
-    /** A knocked-out troop becomes a body where it lies, and is a creature no more. */
+    /** A dead or knocked-out troop becomes a body where it lies, and is a creature no more. */
     static void lay(CreatureEntity c) {
         if (!(c.level() instanceof ServerLevel level) || c.isRemoved()) return;
         var looks = c.getEntityData().getNonDefaultValues();
@@ -108,8 +108,8 @@ public final class BattleBodies {
             for (Lying b : fresh) k.ids.add(b.body.id());
     }
 
-    /** Test hook: the last body laid in an area, as clients are told of it. */
-    public static Optional<BattleBodiesPayload.Body> forTestsLast(ServerLevel level, AABB area) {
-        return lying.get().getOrDefault(level.dimension(), List.of()).stream().filter(b -> b.in(area)).reduce((a, b) -> b).map(Lying::body);
+    /** Test hook: the body of a creature, by the id it had, as clients are told of it. */
+    public static Optional<BattleBodiesPayload.Body> forTests(ServerLevel level, int id) {
+        return lying.get().getOrDefault(level.dimension(), List.of()).stream().map(Lying::body).filter(b -> b.id() == id).findFirst();
     }
 }
