@@ -539,6 +539,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TestMenuScreen.show(msg)));
         r.playToClient(dev.primordia.neoforge.network.LookInfoPayload.TYPE, dev.primordia.neoforge.network.LookInfoPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.info(msg)));
+        r.playToClient(dev.primordia.neoforge.network.LookNest.Answer.TYPE, dev.primordia.neoforge.network.LookNest.Answer.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.nest(msg)));
+        r.playToServer(dev.primordia.neoforge.network.LookNest.Ask.TYPE, dev.primordia.neoforge.network.LookNest.Ask.STREAM_CODEC,
+                dev.primordia.neoforge.network.LookNest.Ask::handle);
         r.playToServer(dev.primordia.neoforge.network.LookQueryPayload.TYPE, dev.primordia.neoforge.network.LookQueryPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.LookQueryPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.JobWheelPayload.TYPE, dev.primordia.neoforge.network.JobWheelPayload.STREAM_CODEC,
