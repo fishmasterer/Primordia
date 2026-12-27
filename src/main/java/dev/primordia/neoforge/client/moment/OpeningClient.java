@@ -9,12 +9,14 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -41,7 +43,6 @@ public final class OpeningClient {
         final BlockPos nest;
         final Cut cut;
         final boolean open;
-        final String world;
         /** Some of what the player carried, to be seen falling back to the Nest. */
         final List<ItemStack> things = new ArrayList<>();
         int ticks;
@@ -56,7 +57,6 @@ public final class OpeningClient {
             place = new Place(nest.getX() + 0.5, nest.getY(), nest.getZ() + 0.5, m.pool().x, m.pool().y, m.pool().z, m.bed());
             cut = Opening.cut(m.shortened() ? Opening.Length.SHORT : Opening.Length.FULL, m.open());
             open = m.open();
-            world = m.world();
             ticks = m.elapsed();
         }
 
@@ -176,6 +176,9 @@ public final class OpeningClient {
         else mc.level.playLocalSound(where[0], where[1], where[2], sound, SoundSource.AMBIENT, volume * 4, 1, true);
     }
 
+    /** Bits of the stone. */
+    private static final BlockParticleOption CHIPS = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+
     /** To one side or the other, never right before the eyes. */
     private static double spread(RandomSource r) { return (0.8 + r.nextDouble() * 1.4) * (r.nextBoolean() ? 1 : -1); }
 
@@ -192,6 +195,9 @@ public final class OpeningClient {
             level.addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH, true, p.poolX() + Math.cos(a) * out * 3, p.water() + 0.2 + r.nextDouble() * 1.5,
                     p.poolZ() + Math.sin(a) * out * 3, Math.cos(a) * out, 0.2 + r.nextDouble() * 0.5, Math.sin(a) * out);
         }
+        double drop = Opening.stone(t, p);
+        if (s.open && !Double.isNaN(drop) && !(mine && t >= 54.6)) for (int i = 0; i < 4; i++)
+            level.addAlwaysVisibleParticle(i == 0 ? ParticleTypes.END_ROD : CHIPS, true, p.poolX() + (r.nextDouble() - 0.5) * 2.4, drop + 1.5 + r.nextDouble() * 2, p.poolZ() + (r.nextDouble() - 0.5) * 2.4, 0, 0.05, 0);
         double under = t - Opening.SPLASH;
         if (under < 0 || under > 6) return;
         int n = under < 0.8 ? 14 : under < 3 ? 3 : 1;

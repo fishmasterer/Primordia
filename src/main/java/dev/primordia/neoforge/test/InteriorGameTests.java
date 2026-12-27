@@ -217,12 +217,6 @@ public class InteriorGameTests {
         return p.position().distanceTo(new Vec3(at[0], at[1], at[2]));
     }
 
-    /** The doorway opens past the edge of its arena, where the houses and fences of earlier tests may still stand. */
-    private static void clearWay(ServerLevel level, ShipDoor.Frame hull) {
-        double[] a = hull.at(0.1, -1.4, 0.1), b = hull.at(4, 1.4, 3);
-        for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(a[0], a[1], a[2]), BlockPos.containing(b[0], b[1], b[2]))) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
-    }
-
     /** The open doorway is watched from near, walked through both ways to the same place on its other side, and shut when the ship is. */
     @GameTest(template = "floor", batch = "inside_doorway", timeoutTicks = 100, skyAccess = true)
     public static void youWalkThroughAnOpenDoorway(GameTestHelper helper) {
@@ -232,11 +226,14 @@ public class InteriorGameTests {
             ShipEntity s = y.ship;
             var server = p.server;
             s.forTestsLanded();
+            ShipDoor.Frame hull = Doorways.forTestsHull(s);
+            // It opens beyond the test's own floor, where a building of an earlier test may still stand.
+            BlockPos before = BlockPos.containing(hull.at(2, 0, 1)[0], hull.y() + 1, hull.at(2, 0, 1)[2]);
+            for (BlockPos b : BlockPos.betweenClosed(before.offset(-3, -1, -3), before.offset(3, 4, 3)))
+                if (!y.level.getBlockState(b).isAir()) y.level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
             helper.assertTrue(Interiors.doorState(s).open(), "A ship that stands with its ramp down has an open door: " + Interiors.doorState(s));
             helper.assertTrue(Interiors.enter(p, s) && Interiors.leave(p, false), "Its rooms are there");
             int plot = record(p).plot();
-            ShipDoor.Frame hull = Doorways.forTestsHull(s);
-            clearWay(y.level, hull);
             helper.assertTrue(Doorways.forTestsState(s, plot).open(), "And nothing stands in its doorway: " + Doorways.forTestsState(s, plot));
 
             // From near, whoever may board watches it; a stranger is sent nothing.

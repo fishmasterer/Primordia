@@ -6,11 +6,13 @@ import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
+import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.look.ArtLookup;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.GeoModel;
 import dev.primordia.core.look.Img;
+import dev.primordia.core.look.LivingSkin;
 import dev.primordia.core.look.PartArt;
 import dev.primordia.core.look.PartAnim;
 import dev.primordia.core.look.Quirks;
@@ -19,6 +21,7 @@ import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,9 +44,9 @@ final class LookTests {
     // antlers and spurs looking like bone on every paint.
     static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784,
             0x8F8066, 0x6B5E4C, 0x2A262B);
-    /** The ramps of bone, gum, nose, claw and venom that the finer parts are painted from (tools/art/redesign/sculpt.py and fine.py). */
+    /** The ramps of bone, gum, nose, claw and venom, and the white of an eye that the finer parts are painted from (tools/art/redesign/sculpt.py and fine.py). */
     static final Set<Integer> FINE = Set.of(0xF3EAD0, 0xDDCFAC, 0xB8A784, 0x8F8066, 0x6B5E4C, 0xB85560, 0x8E3B4A, 0x5A2133, 0x2E101C,
-            0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xD9F07A, 0xA9CF4A, 0x749E34);
+            0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xF1EADB, 0xB8B0A2, 0xD9F07A, 0xA9CF4A, 0x749E34);
 
     static void run() {
         paintPicker();
@@ -411,22 +414,33 @@ final class LookTests {
     /** The parts drawn finer (tools/art/redesign/fine.py): their size in the world, their eyes, and joining one to another. */
     static void finerParts() {
         ArtLookup art = RealParts.art();
-        GeoModel eyes = art.get("primordia:eyes_basic").orElseThrow().geo();
-        GeoModel.Cube eye = eyes.bone("eye").orElseThrow().cubes().get(0);
-        check("a finer eye is four pixels of a body wide and six of its sheet", eye.size().x() == 4 && eye.px().x() == 6);
-        PartArt sheet = art.get("primordia:eyes_basic").orElseThrow();
-        // Living eyes (LivingSkin) find a pupil and its highlight by their colours, on the open eye of every shape and pupil.
-        for (int row = 0; row < 12; row++) {
-            int pupil = 0, glint = 0, iris = 0;
-            for (int x = 0; x < 6; x++) for (int y = 0; y < 4; y++) {
-                int u = eye.u() + 1 + x, v = eye.v() + 1 + y + row * eyes.frameV(), rgb = sheet.texture().get(u, v) & 0xFFFFFF;
-                if (rgb == 0x1E1B26) pupil++;
-                if (rgb == 0xF0F0F0) glint++;
-                if (Img.alpha(sheet.texture().get(u, v)) > 0 && sheet.channel(u, v) == 4) iris++;
+        // Small eyes made of moving pieces (LivingEye), picked by Sky on 27 Dec 2026.
+        for (String id : List.of("eyes_basic", "eyes_slit", "eyes_cluster", "eyes_turret", "eyes_stalk")) {
+            Genome with = LookPreview.starter(Paint.DEFAULT);
+            with = with.withParts(with.parts().stream().map(p -> p.partId().contains(":eyes_") ? new PartPlacement("primordia:" + id, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p).toList());
+            CreatureRig rig = new CreatureRig(with, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(with, RealParts.PARTS, rig, art);
+            var still = new CreatureRig.Motion(0, 0, 0, 0);
+            LivingSkin skin = LivingSkin.of(look, look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE));
+            int blinks = 0, open = 0;
+            Set<Long> ways = new java.util.HashSet<>();
+            for (int i = 0; i < 1200; i++) { // a minute; the living eyes come after any beads
+                var m = new CreatureRig.Motion(0, i / 20.0, 0, 0);
+                var mesh = look.mesh(RealParts.PARTS, rig, rig.pose(m, CreatureRig.FLAT), m, 0, FaceInput.NONE);
+                List<Integer> pupils = new ArrayList<>();
+                for (int k = 0; k < mesh.boxes().size(); k++) if (!skin.pupil(mesh.boxes().get(k)).isEmpty()) pupils.add(k);
+                if (pupils.isEmpty()) blinks++; else open++;
+                if (pupils.size() >= 2) ways.add(Math.round(100 * mesh.boxes().get(pupils.get(pupils.size() - 1)).center().sub(mesh.head().o()).dot(mesh.head().x())));
             }
-            check("eye row " + row + " has a pupil, a highlight and an iris", pupil > 0 && glint == 1 && iris > 1);
+            var rest = look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE).boxes();
+            check(id + " keeps its pupils far away", dev.primordia.core.anim.MeshLod.withoutSmall(rest).stream().filter(b -> !skin.pupil(b).isEmpty()).count() >= 2);
+            check(id + " blinks now and then (" + blinks + " of 1200 frames)", blinks > 4 && blinks < 120);
+            check(id + " looks about (" + ways.size() + " places)", ways.size() >= 3);
         }
-        check("an iris stands out from an orange hide", PartArt.iris(0xA3542A, 7) != 0xE8622A && PartArt.iris(0xA3542A, 7) == PartArt.iris(0xA3542A, 7));
+        double alone = gaze(null);
+        check("the eyes follow who comes close", gaze(new Vec3(1.2, 1, 2.5)) > alone + 0.005 && gaze(new Vec3(-1.2, 1, 2.5)) < alone - 0.005);
+        check("but not who stands behind it or far off", Math.abs(gaze(new Vec3(1.2, 1, -3)) - alone) < 1e-6 && Math.abs(gaze(new Vec3(4, 1, 12)) - alone) < 1e-6);
+        check("an iris stands out from an orange hide", PartArt.iris(0xA3542A, 4) != 0xB8742A && PartArt.iris(0xA3542A, 1) != 0xB8742A);
         PartArt fine = art.get("primordia:mouth_basic").orElseThrow(), joined = art.get("primordia:mouth_crusher").orElseThrow().joined(fine, "x_");
         check("a finer part joined to another keeps its own pixels", joined.geo().bone("x_socket").orElseThrow().cubes().get(0).px()
                 .equals(fine.geo().bone("socket").orElseThrow().cubes().get(0).px()));
@@ -436,6 +450,26 @@ final class LookTests {
             for (int tier = 2; tier <= 3; tier++)
                 check(id + " is as fine at level " + tier, art.get("primordia:" + id + "_" + tier).orElseThrow().geo().bones().stream()
                         .flatMap(b -> b.cubes().stream()).noneMatch(c -> c.px().equals(c.size()) && c.size().length() > 0));
+    }
+
+    /** How far to its right a creature's pupils sit on average over a minute, with something near it to look at or null. */
+    private static double gaze(Vec3 watch) {
+        Genome g = LookPreview.starter(Paint.DEFAULT);
+        CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+        CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+        var still = new CreatureRig.Motion(0, 0, 0, 0);
+        LivingSkin skin = LivingSkin.of(look, look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE));
+        double sum = 0;
+        int all = 0;
+        for (int i = 0; i < 600; i++) {
+            var m = new CreatureRig.Motion(0, i / 10.0, 0, 0);
+            var mesh = look.mesh(RealParts.PARTS, rig, rig.pose(m, CreatureRig.FLAT), m, 0, FaceInput.NONE.watching(watch));
+            for (OrientedBox b : mesh.boxes()) if (!skin.pupil(b).isEmpty()) {
+                sum += b.center().sub(mesh.head().o()).dot(mesh.head().x());
+                all++;
+            }
+        }
+        return sum / all;
     }
 
     /** Wild species' muzzles, legs and tails are sized to their bodies, and that changes no trait and breaks no limit. */
@@ -494,7 +528,7 @@ final class LookTests {
         CreatureRig rig = new CreatureRig(low, LookPreview.PARTS);
         var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
         List<OrientedBox> boxes = built.mesh(LookPreview.PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE).boxes();
-        check("a dressed redesigned body stays within 170 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 170);
+        check("a dressed redesigned body stays within 185 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 185);
         List<OrientedBox> far = dev.primordia.core.anim.MeshLod.withoutSmall(boxes);
         check("far away the smallest pieces drop (" + boxes.size() + " -> " + far.size() + ")", far.size() < boxes.size() * 0.9 && far.size() > boxes.size() / 2);
         check("far away the body kit stays", far.containsAll(boxes.subList(0, built.bodyBoxes())));
@@ -634,7 +668,6 @@ final class LookTests {
         check("mouth clips load: bite and idle", fangs.anim().has("bite") && fangs.anim().has("idle"));
         check("bite opens the jaw (negative X) mid-swing", fangs.anim().clip("bite").sampleFraction(0.35).get("jaw").x() < -20);
         check("frill flare stands the fan up", art.get("primordia:detail_frill").orElseThrow().anim().clip("flare").sampleFraction(0.5).get("flare").x() < -30);
-        check("eye frame stride comes from the geometry", art.get("primordia:eyes_stalk").orElseThrow().geo().frameU() == 16);
         double last = -2;
         boolean plays = false;
         for (int i = 0; i < 20 * 60; i++) { double b = Quirks.burst(9, i / 20.0, 5, 7, 0.9); plays |= b >= 0; last = b; }

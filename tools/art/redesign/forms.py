@@ -85,41 +85,6 @@ def eye_part(name, stride):
     return p
 
 
-def eyes_slit():
-    """New. A hunter's eye: wide and narrow, no white, an iris in the creature's detail colour that glows a little in the dark, cut by an upright
-    slit, under a lid that slants down toward the nose."""
-    p = eye_part("eyes_slit", 12)
-    p.reserve = (60, 4)
-    eye_box(p, [-2.5, -1.5, -1], lids(["LLLL.", "IIPIi", ".IPI."], 1), 12, 0, glow=True)
-    finish(p, "EYES", 0.12, "eyes", 0.95, 15, True, view="mouth", min_w=64, glow=True)
-
-
-def eyes_cluster():
-    """New. A cluster: one large glossy eye and three small ones around it on each side, eight in all. The small ones
-    take the accent colour and glow faintly."""
-    p = eye_part("eyes_cluster", 8)
-    p.reserve = (40, 10)
-    eye_box(p, [-1.5, -1.5, -1], lids(["PP.", "PHP", ".PP"], 1, lid="D"), 8, 0)
-    small = {"open": ["I"], "half": ["i"], "closed": ["K"], "happy": ["K"], "angry": ["I"]}
-    for k, (x, y) in enumerate(((0, 1.5), (-2, 1), (-2.5, -1))):
-        eye_box(p, [x, y, -1], small, 8, 4 + 2 * k, glow=True)
-    finish(p, "EYES", 0.12, "eyes", 0.95, 5, True, view="mouth", min_w=64, glow=True)
-
-
-def eyes_turret():
-    """New. Turret eyes: a scaly cone on each corner of the head with the eye set in its front, standing out past the
-    side of the face the way a chameleon's does."""
-    p = eye_part("eyes_turret", 8)
-    p.reserve = (40, 4)
-    p.box("socket", [1, -2.5, -1.5], [3, 5, 5], rings(BASE, ACCENT, 2))
-    p.box("socket", [4, -2, -1], [1, 4, 4], sh(ACCENT))
-    eye_box(p, [1, -1.5, -2.5], lids(["iIi", "IPI", "iHi"], 1), 8, 0)
-    finish(p, "EYES", 0.2, "eyes", 0.95, 20, True, view="mouth", min_w=64)
-
-
-# ------------------------------------------------------------------------------------------------ head forms
-# Socket: on the head's surface. +Y outward, -Z toward the snout.
-
 def head_dome():
     """New. A bone dome: three stacked steps of thick skull with a ring of knobs round the back. A butting head."""
     p = Part("head_dome")
@@ -237,5 +202,5 @@ def torso_belly():
     finish(p, "BODY", 0.3, "forms", 0.45, 180, False, view="side")
 
 
-ALL = [eyes_slit, eyes_cluster, eyes_turret, head_dome, head_jowls, head_casque,
+ALL = [head_dome, head_jowls, head_casque,
        torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]

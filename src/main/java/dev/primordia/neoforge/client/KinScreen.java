@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.core.tribe.KinStory;
 import dev.primordia.core.sim.Roles;
+import dev.primordia.neoforge.civ.HallDoors;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -38,7 +39,7 @@ import java.util.UUID;
 /**
  * One kin close to, in the camp (docs/kin-look.md): the view stands before it ({@link CampView}), with who it is, how good it is, its knack
  * and its story in small words at the left, and what can be decided about it along the bottom. Opened from the camp's Kin page
- * ({@link CampScreen#meet}), and goes back there. The server tells everything and checks what is asked for ({@code KinPage}).
+ * ({@link CampScreen#meet}) or a town's People page, and goes back there. The server tells everything and checks what is asked for ({@code KinPage}).
  */
 public class KinScreen extends Screen implements CampView.Shown {
     private static final int EDGE = 9, STEP = Fine.FRAME + 5, WHITE = 0xFFFFFAEA, SOFT = 0xFFCDBF9F, GOLD = 0xFFF0C766, BAD = 0xFFF09A7C;
@@ -188,8 +189,11 @@ public class KinScreen extends Screen implements CampView.Shown {
         w = Fine.from(width);
         h = Fine.from(height);
         double x = EDGE;
+        boolean town = TownTabs.on();
         List<FinePress> row = new ArrayList<>();
-        for (CampShots.Page to : CampShots.Page.values()) row.add(addRenderableWidget(FinePress.word(Tidepool.tr("tribe_camp.page." + to.name().toLowerCase(java.util.Locale.ROOT)), () -> back(to))
+        if (town) for (String to : List.of(HallDoors.CITIZENS, HallDoors.JOBS, HallDoors.TRIBE)) row.add(addRenderableWidget(FinePress.word(TownTabs.pageLabel(to), () -> town(to))
+                .on(() -> to.equals(HallDoors.CITIZENS))));
+        else for (CampShots.Page to : CampShots.Page.values()) row.add(addRenderableWidget(FinePress.word(Tidepool.tr("tribe_camp.page." + to.name().toLowerCase(java.util.Locale.ROOT)), () -> back(to))
                 .on(() -> to == CampShots.Page.KIN)));
         double gap = Math.min(13, (w - 2 * EDGE - row.stream().mapToInt(FinePress::wide).sum()) / (row.size() - 1));
         for (FinePress b : row) x += b.at(x, h - 57).wide() + gap;
@@ -200,10 +204,11 @@ public class KinScreen extends Screen implements CampView.Shown {
         addRenderableWidget(before).at(w - EDGE - after.wide() - 14 - before.wide(), 9);
         buttonsAt = w - EDGE;
         if (page != null && totem.chief()) {
-            boolean town = TownTabs.on();
-            FinePress hero = FinePress.gold(tr("hero"), () -> send(KinActionPayload.Action.HERO, ""));
-            hero.active = page.canHero();
-            if (!page.canHero()) hero.setTooltip(Tooltip.create(Component.literal(tr(town ? "hero_no" : "hero_town"))));
+            // In a town the hero's page says what is missing, and is where one who is a hero already is looked at.
+            boolean see = town && !page.canHero();
+            FinePress hero = see ? FinePress.gold(Tidepool.tr("hero.page"), () -> HeroScreen.ask(id)) : FinePress.gold(tr("hero"), () -> send(KinActionPayload.Action.HERO, ""));
+            hero.active = see || page.canHero();
+            if (!hero.active) hero.setTooltip(Tooltip.create(Component.literal(tr("hero_town"))));
             buttonsAt -= hero.wide();
             // In a narrow window the buttons stand over the shelf's end.
             double y = shelfEnd() + hero.wide() + 90 > w - EDGE ? h - 76 : shelfY() + 4;
@@ -226,8 +231,16 @@ public class KinScreen extends Screen implements CampView.Shown {
         send(KinActionPayload.Action.BACK, ""); // the camp's screen is brought up to date
     }
 
+    private void town(String to) {
+        TownLifeScreen.turn(totem, to);
+        send(KinActionPayload.Action.BACK, "");
+    }
+
     @Override
-    public void onClose() { back(CampShots.Page.KIN); }
+    public void onClose() {
+        if (TownTabs.on()) town(HallDoors.CITIZENS);
+        else back(CampShots.Page.KIN);
+    }
 
     // ---- the mouse and the keys ------------------------------------------------------------------------------------------
 
