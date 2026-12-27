@@ -2,10 +2,12 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.BigCityBuilder;
 import dev.primordia.core.civ.CityBuilder;
+import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.LandShapes;
+import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
@@ -18,6 +20,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.Container;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,7 +46,7 @@ public final class BigCityWorld {
     private BigCityWorld() {}
 
     /** What is drawn for a city: how it will look at a size, and as it stands now. Too slow for the server's own thread. */
-    private record Drawn(CityGround ground, CitySize size, CityBuilder.Plan now, Optional<CityBuilder.Plan> before) {}
+    private record Drawn(CityGround ground, CitySize size, CityBuilder.Plan now, Optional<CityBuilder.Plan> before, Optional<String> from) {}
 
     private static final ServerScoped<Map<UUID, CompletableFuture<Drawn>>> DRAWN = ServerScoped.of(HashMap::new); // memory-only: drawn again after a restart, the same
 
@@ -55,17 +58,20 @@ public final class BigCityWorld {
      * @param due  the day it begins; its holder is told the day before
      * @param read whether the new ground has been looked over
      * @param kept chunks of it that somebody has built on, which it goes round
+     * @param from the palette it is being rebuilt out of, when it takes a new colour or look and doesn't grow
      */
-    public record Work(Optional<CitySize> to, int part, long due, boolean read, Set<Long> kept) {
-        static final Work NONE = new Work(Optional.empty(), 0, -1, false, Set.of());
+    public record Work(Optional<CitySize> to, int part, long due, boolean read, Set<Long> kept, Optional<String> from) {
+        static final Work NONE = new Work(Optional.empty(), 0, -1, false, Set.of(), Optional.empty());
 
-        Work part(int p) { return new Work(to, p, due, read, kept); }
+        Work from(Optional<String> palette) { return new Work(to, 0, due, read, kept, palette); }
 
-        Work to(CitySize size) { return new Work(Optional.of(size), 0, due, read, kept); }
+        Work part(int p) { return new Work(to, p, due, read, kept, from); }
 
-        Work due(long day) { return new Work(to, part, day, read, kept); }
+        Work to(CitySize size) { return new Work(Optional.of(size), 0, due, read, kept, from); }
 
-        Work read(Set<Long> built) { return new Work(to, part, due, true, Set.copyOf(built)); }
+        Work due(long day) { return new Work(to, part, day, read, kept, from); }
+
+        Work read(Set<Long> built) { return new Work(to, part, due, true, Set.copyOf(built), from); }
     }
 
     /** Days after a defeat before a city grows, and the most a tower rises over the ground of its city. */
@@ -73,17 +79,17 @@ public final class BigCityWorld {
 
     // ---- its plan -----------------------------------------------------------------------------------------------------
 
-    private static Optional<Drawn> drawn(ServerLevel level, RivalCity c, CitySize size, Optional<CitySize> before) {
+    private static Optional<Drawn> drawn(ServerLevel level, RivalCity c, CitySize size, Optional<CitySize> before, Optional<String> from) {
         CompletableFuture<Drawn> f = DRAWN.get().get(c.id());
-        if (f != null && f.isDone() && (f.isCompletedExceptionally() || f.join().size() != size || !f.join().ground().equals(c.ground()))) f = null;
+        if (f != null && f.isDone() && (f.isCompletedExceptionally() || f.join().size() != size || !f.join().from().equals(from) || !f.join().ground().equals(c.ground()))) f = null;
         if (f == null) {
-            CityKit kit = RivalCityWorld.kit(level, c);
+            CityKit kit = RivalCityWorld.kit(level, c), was = from.map(TownForms::kit).orElse(kit);
             CityGround ground = c.ground();
             int seed = (int) c.id().getLeastSignificantBits();
             f = CompletableFuture.supplyAsync(() -> {
                 CityBuilder.Plan now = BigCityBuilder.build(ground, kit, seed, size);
                 now.forEach(0, 0, (x, y, z, b) -> {}); // sorts its rows
-                return new Drawn(ground, size, now, before.map(s -> BigCityBuilder.build(ground, kit, seed, s)));
+                return new Drawn(ground, size, now, before.map(s -> BigCityBuilder.build(ground, was, seed, s)), from);
             }, Util.backgroundExecutor());
             DRAWN.get().put(c.id(), f);
         }
@@ -189,7 +195,8 @@ public final class BigCityWorld {
     public static boolean building(MinecraftServer server, RivalCity c) {
         if (!c.ground().planned() || !c.placed()) return false;
         int[] s = RivalCityData.get(server).shown(c.id());
-        return s[1] <= 0 || RivalCityData.get(server).work(c.id()).to().isPresent();
+        Work w = RivalCityData.get(server).work(c.id());
+        return s[1] <= 0 || w.to().isPresent() || w.from().filter(p -> TownForms.look(p) != CityLooks.look(server, c, CityDress.WALL)).isPresent();
     }
 
     /** The next strip of a city on its way to its size. */
@@ -199,14 +206,18 @@ public final class BigCityWorld {
         int[] s = data.shown(c.id());
         CitySize size = c.size();
         Optional<CitySize> stands = RivalCityWorld.builtSize(s);
-        if (stands.filter(b -> b.atLeast(size)).isPresent()) return;
         Work w = data.work(c.id());
+        if (w.from().isPresent()) {
+            if (stands.isPresent() && !fought(server, c)) restyle(level, c, stands.get(), w);
+            return;
+        }
+        if (stands.filter(b -> b.atLeast(size)).isPresent()) return;
         if (w.to().isEmpty()) {
             if (stands.isPresent() && !mayStart(server, c, size)) return;
             data.setWork(c.id(), w = data.work(c.id()).to(size));
         }
         CitySize next = w.to().get();
-        Optional<Drawn> drawn = drawn(level, c, next, stands);
+        Optional<Drawn> drawn = drawn(level, c, next, stands, Optional.empty());
         if (drawn.isEmpty()) return;
         if (stands.isPresent() && !w.read()) {
             Optional<Set<Long>> built = builtOn(level, c, stands.get(), next);
@@ -245,6 +256,50 @@ public final class BigCityWorld {
         data.setShown(c.id(), 0, next.ordinal() + 1, RivalCityLayout.PLAN_VERSION);
         data.setWork(c.id(), Work.NONE);
         DRAWN.get().remove(c.id());
+    }
+
+    /** Whether a city on a plan is busy with its size or its look: neither changes until that is done. */
+    static boolean busy(MinecraftServer server, UUID city) {
+        Work w = RivalCityData.get(server).work(city);
+        return w.to().isPresent() || w.from().isPresent();
+    }
+
+    /** All of a city but its old town goes from one palette to the one it has now, a strip at a time. */
+    static void restyle(MinecraftServer server, UUID city, String from) {
+        RivalCityData data = RivalCityData.get(server);
+        data.setWork(city, data.work(city).from(Optional.of(from)));
+    }
+
+    private static void restyle(ServerLevel level, RivalCity c, CitySize size, Work w) {
+        RivalCityData data = RivalCityData.get(level.getServer());
+        Optional<Drawn> drawn = drawn(level, c, size, Optional.of(size), w.from());
+        if (drawn.isEmpty()) return;
+        int[] s = data.shown(c.id());
+        CityShape.Rect b = c.ground().bounds(size);
+        int pad = BigCityBuilder.JETTY, west = b.x0() - pad, rows = b.x1() + pad - west + 1, dx = west + s[0], north = b.z0() - pad, south = b.z1() + pad;
+        int z0 = north + w.part() * RivalCityWorld.PART, z1 = Math.min(south, z0 + RivalCityWorld.PART - 1);
+        if (!RivalCityWorld.ask(level, c.x() + dx, c.x() + dx, c.z() + z0, c.z() + z1)) return;
+        CityBuilder.Plan was = drawn.get().before().orElseThrow(), now = drawn.get().now();
+        RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c);
+        for (int z = z0; z <= z1; z++) {
+            if (Math.max(Math.abs(dx), Math.abs(z)) <= CityShape.OLD_TOWN || !mine(ground, w.kept(), dx, z)) continue;
+            rebuild(level, c, was, now, dx, z);
+            // What hung on this row and fell as it changed.
+            if (Math.max(Math.abs(dx - 1), Math.abs(z)) <= CityShape.OLD_TOWN || !mine(ground, w.kept(), dx - 1, z)) continue;
+            for (int y = 1; y <= HIGH; y++) {
+                String to = now.get(dx - 1, y, z);
+                BlockPos at = new BlockPos(c.x() + dx - 1, c.y() + y, c.z() + z);
+                if (to != null && !to.equals("air") && !to.equals(was.get(dx - 1, y, z)) && level.getBlockState(at).isAir()) Building.stateOf(to).ifPresent(st -> level.setBlock(at, st, Block.UPDATE_CLIENTS));
+            }
+        }
+        if (z1 < south) {
+            data.setWork(c.id(), w.part(w.part() + 1));
+            return;
+        }
+        boolean done = s[0] + 1 >= rows;
+        data.setShown(c.id(), done ? 0 : s[0] + 1, s[1]);
+        data.setWork(c.id(), done ? Work.NONE.due(w.due()) : w.part(0));
+        if (done) DRAWN.get().remove(c.id());
     }
 
     /**
@@ -352,15 +407,20 @@ public final class BigCityWorld {
         d.before().ifPresent(was -> {
             for (int z = z0; z <= z1; z++) {
                 if (!stood(c, stands, dx, z) || !mine(ground, kept, dx, z)) continue;
-                // From the ground up, so that what leans on a block finds it there; what goes is taken from the top.
-                for (int y = HIGH; y >= -8; y--) if (was.get(dx, y, z) != null && d.now().get(dx, y, z) == null) change(level, c, dx, y, z, was.get(dx, y, z), "air");
-                for (int y = -8; y <= HIGH; y++) {
-                    String to = d.now().get(dx, y, z), from = was.get(dx, y, z);
-                    if (to != null && !to.equals(from)) change(level, c, dx, y, z, from, to);
-                }
+                rebuild(level, c, was, d.now(), dx, z);
             }
         });
         return true;
+    }
+
+    /** One column goes from one plan to another. */
+    private static void rebuild(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now, int dx, int z) {
+        // From the ground up, so that what leans on a block finds it there; what goes is taken from the top.
+        for (int y = HIGH; y >= -8; y--) if (was.get(dx, y, z) != null && now.get(dx, y, z) == null) change(level, c, dx, y, z, was.get(dx, y, z), "air");
+        for (int y = -8; y <= HIGH; y++) {
+            String to = now.get(dx, y, z), from = was.get(dx, y, z);
+            if (to != null && !to.equals(from)) change(level, c, dx, y, z, from, to);
+        }
     }
 
     /** One block of a city that stands becomes another, unless somebody has put something else there since. */
@@ -368,8 +428,8 @@ public final class BigCityWorld {
         BlockPos at = new BlockPos(c.x() + dx, c.y() + y, c.z() + z);
         BlockState is = level.getBlockState(at);
         boolean ours = from != null && Building.stateOf(from).filter(st -> is.is(st.getBlock())).isPresent();
-        if (!ours && !is.isAir() && !RivalCityWorld.natural(is)) return;
-        Building.stateOf(to).ifPresent(st -> level.setBlock(at, st, Block.UPDATE_CLIENTS));
+        if (!ours && !is.isAir() && !RivalCityWorld.natural(is) || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) return;
+        Building.stateOf(to).ifPresent(st -> level.setBlock(at, st, Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS));
     }
 
     /** A block over water or a drop: never in place of land, or of anything built. */

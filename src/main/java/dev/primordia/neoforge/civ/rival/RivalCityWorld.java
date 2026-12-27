@@ -343,7 +343,7 @@ public final class RivalCityWorld {
 
     /** Whether a place still has to be laid or built up to its size. */
     private static boolean unfinished(RivalCityData data, RivalCity c) {
-        return !c.placed() || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
+        return !c.placed() || data.work(c.id()).from().isPresent() || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
     }
 
     /** How near its edge a player comes before a wide place is built. Its middle loads too late: they would see the near wall rise. */
@@ -1046,7 +1046,7 @@ public final class RivalCityWorld {
             public dev.primordia.core.civ.CityKit.Look look() { return dev.primordia.core.civ.CityKit.Look.of(c.founded()); }
             public CitySize built() { return builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null); }
 
-            public List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), built); }
+            public List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), CityLooks.old(c, built)); }
 
             public List<dev.primordia.core.civ.CityLife.Place> places(CitySize built) {
                 var placed = CityPlanning.shown(level.getServer(), c.id());
@@ -1152,7 +1152,8 @@ public final class RivalCityWorld {
      * By day, a citizen at work in each ward building with a trade. They keep the townsfolk's hours: out of the
      * nearest house in the morning and over to work, back to that house at dusk and in through its door.
      */
-    static void workers(ServerLevel level, RivalCity c, CitySize size) {
+    static void workers(ServerLevel level, RivalCity c, CitySize stands) {
+        CitySize size = CityLooks.old(c, stands);
         List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
@@ -1217,7 +1218,8 @@ public final class RivalCityWorld {
     }
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
-    public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize size) {
+    public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize stands) {
+        CitySize size = CityLooks.old(c, stands);
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;

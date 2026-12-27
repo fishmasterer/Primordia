@@ -364,6 +364,13 @@ public final class BigCityTests {
         CityBuilder.Plan p = BigCityBuilder.build(on, kit(look, land), seed, size), whole = BigCityBuilder.build(on, kit(look, land), seed, CitySize.CITY);
         java.util.function.IntBinaryOperator outside = (x, z) -> (int) Math.max(0, on.beyond(x, z, size));
         int half = on.reach(size), edge = (size == CitySize.VILLAGE ? BigCityBuilder.FENCE : BigCityBuilder.PALISADE) - 5;
+        // The old town stands as in a square city, whichever way the plan is turned: its houses, trades and ruins are told by where they are.
+        int[] same = {0, 0};
+        BigCityBuilder.oldTown(CityBuilder.build(kit(look, land), CitySize.CITY, seed), (x, z) -> look).forEach((x, y, z, b) -> {
+            if (y < 0 || size == CitySize.VILLAGE && Math.max(Math.abs(x), Math.abs(z)) >= edge) return;
+            same[b.equals(p.get(x, y, z)) ? 0 : 1]++;
+        });
+        check(name + ": its old town is a square city's: " + same[1] + " of " + same[0] + " aren't", same[1] * 200 < same[0]);
         boolean fits = true;
         for (int i = -half; i <= half; i++) for (int j : new int[] {-half, half}) fits &= on.beyond(i, j, CitySize.CITY) <= 0 && on.beyond(j, i, CitySize.CITY) <= 0;
         check(name + ": the plan has room for it", fits);

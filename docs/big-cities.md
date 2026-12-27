@@ -103,6 +103,14 @@ A big city there stands two over the land on a deck, as a square one does (docs/
 gate it has at each size, and pools beside it (`Marsh.strip`, a strip at a time as its land is graded). Between the houses are ponds, and
 boards lie under its wall. Its quay is no higher over the water than anywhere else. Its steps don't count as somebody's building when it grows.
 
+### When it changes hands
+
+`CityLooks` counts its old town in pieces as it does a square city, for the old town stands the same way round and block for block as one
+whichever way the plan is turned (`BigCityBuilder.oldTown`). Those take the holder's colour at once and its look a building a day, fall when
+the city is taken by force, and are put up again. All the rest of it goes by the wall's piece: when that changes, `BigCityWorld.restyle`
+rebuilds what differs between the two palettes, a strip at a time and saved like growing (`Work.from`). It waits while the city is fought
+over, and while the look itself changes the city can't be besieged, for its wall is of two kinds.
+
 ## Besieging one
 
 A siege asks `Walls.of(ground, size)` for everything about a wall: gates, winches, towers, how far outside it a spot is, where

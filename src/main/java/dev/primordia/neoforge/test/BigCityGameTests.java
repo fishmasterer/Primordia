@@ -578,7 +578,7 @@ public final class BigCityGameTests {
         p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
     }
 
-    private static void check(GameTestHelper helper, ServerLevel level, RivalCity c, CitySize size, BlockPos[] theirs) {
+    static void check(GameTestHelper helper, ServerLevel level, RivalCity c, CitySize size, BlockPos[] theirs) {
         var plan = dev.primordia.core.civ.BigCityBuilder.build(c.ground(), RivalCityWorld.kit(level, c), (int) c.id().getLeastSignificantBits(), size);
         int[] n = new int[2];
         List<String> wrong = new ArrayList<>();
