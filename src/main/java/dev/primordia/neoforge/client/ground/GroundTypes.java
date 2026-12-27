@@ -27,7 +27,7 @@ final class GroundTypes extends RenderType {
     /** The pictures on bodies repeat after this many pixels. */
     static final int REPEAT = 64;
 
-    private static ResourceLocation plain, prints, pool, grime, scratches;
+    private static ResourceLocation plain, prints, pool, grime, scratches, worn, things;
 
     /** One white pixel: a shadow's pieces are cut to the pixel already. */
     static ResourceLocation plain() {
@@ -42,6 +42,43 @@ final class GroundTypes extends RenderType {
             }
             int depth = FootStamp.depth(x, y);
             return depth == 0 ? 0 : depth == 1 ? 0x8CFFFFFF : -1;
+        }));
+    }
+
+    /** Worn ground, over 4 by 4 blocks and then again; each step of wear, one under the other, leaves less of what grew there. */
+    static ResourceLocation worn() {
+        if (worn != null) return worn;
+        Random r = new Random(23);
+        double[] rough = new double[REPEAT * REPEAT / 16], fine = new double[REPEAT * REPEAT];
+        for (int i = 0; i < rough.length; i++) rough[i] = r.nextDouble();
+        for (int i = 0; i < fine.length; i++) fine[i] = r.nextDouble();
+        double[] keep = {0.3, 0.45, 0.62, 0.86};
+        return worn = picture("ground_worn", REPEAT, REPEAT * keep.length, (x, y) -> {
+            int row = y % REPEAT, at = row * REPEAT + x;
+            if (0.55 * rough[row / 4 * (REPEAT / 4) + x / 4] + 0.45 * fine[row / 2 * 2 * REPEAT + x / 2 * 2] > keep[y / REPEAT]) return 0;
+            int grey = 200 + (int) (fine[at] * 4) * 18;
+            return 0xFF000000 | grey << 16 | grey << 8 | grey;
+        });
+    }
+
+    /** What lies on or is cut in one block's face: pictures side by side. */
+    static final int CLAWS = 0, BONES = 1, BONE_KINDS = 3, THINGS = BONES + BONE_KINDS;
+
+    private static final String[][] THING = {
+            {"................", "..#.............", "..#...#.........", "..##..#....#....", "...#..##...#....", "...#...#...##...", "...##..#....#...", "....#..##...#...",
+                    "....#...#...##..", "....##..#....#..", ".....#..##...#..", ".....#...#...##.", "......#..#....#.", ".........##...#.", "..........#.....", "................"},
+            {"................", "................", ".....####.......", "....######......", "....#.##.#......", "....######..#...", ".....#++#..#+#..", "......##....#...",
+                    ".....#..#...+...", "....+####+..#...", "......##....+...", "....+####+.#+#..", "......##....#...", ".....+##+.......", "................", "................"},
+            {"................", "..##............", "..+#+...........", "....+#..#..#....", ".....+##+##+#...", "......+#..#..#..", ".....#.+##+##+..", ".....#..#+#..#..",
+                    "......#.#.+##...", "........#..#+#..", "...........#.+#.", "..............##", "...##...........", "..#++##.........", "...##.+##.......", "................"},
+            {"................", "................", "...........##...", "..........+##...", ".........+#+....", "........+#......", ".......+#.......", "...##.+#........",
+                    "...##+#....###..", "....#+....#####.", ".........#.#.##.", ".........#####..", "..........#+#...", "...#+#+#........", "................", "................"}};
+
+    static ResourceLocation things() {
+        return things != null ? things : (things = picture("ground_things", 16 * THINGS, 16, (x, y) -> switch (THING[x / 16][y].charAt(x % 16)) {
+            case '#' -> -1;
+            case '+' -> 0xFFB4B4B4;
+            default -> 0;
         }));
     }
 

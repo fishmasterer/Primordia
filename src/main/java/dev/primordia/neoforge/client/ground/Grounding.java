@@ -461,6 +461,7 @@ public final class Grounding {
         LivePlants.draw(mc, buffers, cam, partial);
         FarHerdsClient.draw(mc.level, cam, e.getFrustum(), e.getModelViewMatrix(), e.getProjectionMatrix(), partial);
         spent[2] = System.nanoTime() - began;
+        WornLand.draw(mc.level, buffers, cam);
         RenderType prints = RenderType.entityShadow(GroundTypes.prints());
         Prints.draw(mc.level, buffers.getBuffer(prints), cam, partial);
         buffers.endBatch(prints);
@@ -535,6 +536,7 @@ public final class Grounding {
         long now = level.getGameTime();
         Prints.tick(level, now);
         var eye = mc.gameRenderer.getMainCamera().getPosition();
+        WornLand.tick(level, eye, now);
         for (Entity body : level.entitiesForRendering()) {
             if (!(body instanceof LivingEntity l) || !(body instanceof CreatureEntity) && !TOUCHES.containsKey(body.getId()) && form(body) == null || hidden(body)) continue;
             double d = l.distanceToSqr(eye);
@@ -601,6 +603,7 @@ public final class Grounding {
         SHADOWS.clear();
         LIGHTS.clear();
         Prints.clear();
+        WornLand.clear();
         LivePlants.clear();
         BodyEffects.forget();
         Air.forget();

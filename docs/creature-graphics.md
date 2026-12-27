@@ -28,6 +28,8 @@ creature stage graphics too? Not just the creature editor".
 - **Air that suits the land**: gold savanna mornings, haze over deserts and jungles, and a sky that goes with them.
 - **Small life**: insects by day, fireflies on warm nights, seeds on the wind, flocks of birds overhead and shoals under the water.
 - **Herds on the horizon**, from 100 blocks off, of the species that live in that land. They are a sight only, and can't be reached.
+- **Land that is lived on**: bare earth round a wild nest, a winding path from it to the nearest water within 40 blocks, claw marks on trees at
+  the edge of the herd's ground, and bones for 20 minutes where a creature died.
 
 ### Staged moments
 
@@ -81,6 +83,12 @@ wild species lives in that land: they can't be reached, hunted or counted, and s
 land only, and sends the list (`FarHerdsPayload`: a design's key, a place, a count and a seed for each, 12 herds at most) if it has
 changed. The client works out every member's place and step from that, 60 figures at most. They are drawn 1.6 to 2.6 times life
 size, as they could not be told from the grass otherwise. With mob spawning off there are none.
+
+### Worn land
+
+`WornLand` draws it over the blocks and changes none. Each client finds the wild nests in the chunks it has, and works their paths and marked
+trees out from them (`core/ground/Trail`), again every 20 seconds as more land loads. A mark goes when its block does. A path is one square for each block, cut from a
+picture of worn ground in four steps. Bones are only those of deaths this client saw, and at one nest in three.
 
 ### How moments start
 
