@@ -57,8 +57,12 @@ public final class ShipDoor {
 
     // ---- where it stands, and what is the same place on its other side ------------------------------------------
 
-    /** How far out from a ramp's hinge the doorway stands on a hull, in blocks: someone walks through it before they touch the hull behind. */
-    public static final double OUT = 0.35;
+    /**
+     * How far out from a ramp's hinge the doorway stands on a hull, in blocks: someone walks through it before they touch the hull
+     * behind, which begins 0.05 before the hinge ({@code tools/ship-parts/landers.py}, {@code frame}) and stops them with half their
+     * width to go.
+     */
+    public static final double OUT = 0.42;
     /** How near the side of the doorway the middle of someone may be as they come out of it: half of a player and a little. */
     public static final double JAMB = 0.32;
     /** From how far a doorway is watched, and at how far that ends, in blocks. */

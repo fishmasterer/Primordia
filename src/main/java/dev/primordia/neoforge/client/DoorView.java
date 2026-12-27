@@ -118,7 +118,7 @@ public final class DoorView {
     /** How far above and below the doorway the other side is built, in blocks. */
     private static final int REACH = 64;
     /** How long drawing may go on filling in for a world that has just been come into, and a way through be waited for, in ticks. */
-    private static final int BRIDGE = 200, WAIT = 40;
+    private static final int BRIDGE = 60, WAIT = 40;
     private static final RenderType[] FIRM = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()}, CLEAR = {RenderType.translucent()};
 
     private static Minecraft mc() {
@@ -207,6 +207,7 @@ public final class DoorView {
     /** The door of the rooms this player is in. */
     @Nullable private static DoorPayloads.Here here;
     private static boolean nearShut;
+    private static int saidState, sayAgain;
     /** The step the server said is coming. */
     @Nullable private static DoorPayloads.Go go;
     private static int goFor;
@@ -283,10 +284,9 @@ public final class DoorView {
                     f.chunks.put(ChunkPos.asLong(p.getX(), p.getZ()), p);
                     LevelChunk c = feed(f.level, p);
                     f.level.getLightEngine().runLightUpdates();
-                    if (c != null) for (int i = 0; i < c.getSections().length; i++) if (!c.getSections()[i].hasOnlyAir()) f.dirty(p.getX(), f.level.getSectionYFromSectionIndex(i), p.getZ());
-                    // Its neighbours' edges were built against nothing.
-                    for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (x != 0 || z != 0)
-                        for (SectionPos s : List.copyOf(f.built.keySet())) if (s.x() == p.getX() + x && s.z() == p.getZ() + z) f.todo.add(s);
+                    // Its own sections, and its neighbours' again: their edges were built against nothing, and lit by nothing.
+                    if (c != null) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+                        for (int i = 0; i < c.getSections().length; i++) f.dirty(p.getX() + x, f.level.getSectionYFromSectionIndex(i), p.getZ() + z);
                     PacketDistributor.sendToServer(new DoorPayloads.Got(msg.view(), 1));
                 }
                 case DoorPayloads.Far.BLOCKS -> ClientboundSectionBlocksUpdatePacket.STREAM_CODEC.decode(read(msg.data())).runUpdates((pos, state) -> f.level.setServerVerifiedBlockState(pos, state, 19));
@@ -439,12 +439,16 @@ public final class DoorView {
         }
     }
 
-    /** Says why the door is shut to someone who walks up to it. */
+    /** Says why the door is shut to someone who walks up to it, or stands at it as it shuts: twice, as other lines come over it. */
     private static void said(LocalPlayer p) {
-        boolean near = here != null && here.state() != ShipDoor.State.OPEN.ordinal() && here.state() != ShipDoor.State.NONE.ordinal()
-                && here.door().apart(p.getX(), p.getY(), p.getZ()) < 3 && here.state() < ShipDoor.State.values().length;
-        if (near && !nearShut) mc().gui.setOverlayMessage(Component.translatable("primordia.msg." + ShipDoor.State.values()[here.state()].key()), false);
+        int state = here == null ? -1 : here.state();
+        boolean near = state >= 0 && state != ShipDoor.State.OPEN.ordinal() && state != ShipDoor.State.NONE.ordinal() && state < ShipDoor.State.values().length
+                && here.door().apart(p.getX(), p.getY(), p.getZ()) < 3;
+        if (near && (!nearShut || state != saidState)) sayAgain = 50;
+        if (near && (sayAgain == 50 || sayAgain == 1)) mc().gui.setOverlayMessage(Component.translatable("primordia.msg." + ShipDoor.State.values()[state].key()), false);
+        if (sayAgain > 0) sayAgain--;
         nearShut = near;
+        saidState = state;
     }
 
     /** A body over there goes on towards where it was last said to be. */
@@ -568,7 +572,6 @@ public final class DoorView {
     private static final ArrayBlockingQueue<SectionBufferBuilderPack> packs = new ArrayBlockingQueue<>(2);
     private static int made;
     private static final ConcurrentLinkedQueue<Done> done = new ConcurrentLinkedQueue<>();
-    private static final RenderRegionCache regions = new RenderRegionCache();
 
     /** Takes what the worker has built, and gives it more to do: nothing of it waits on this thread. */
     private static void build(Far f) {
@@ -603,6 +606,8 @@ public final class DoorView {
             });
             compiler = new SectionCompiler(mc().getBlockRenderer(), mc().getBlockEntityRenderDispatcher());
         }
+        // A cache of its own each time: it keeps chunks as they were when it first saw them.
+        RenderRegionCache regions = new RenderRegionCache();
         while (!f.todo.isEmpty()) {
             SectionBufferBuilderPack pack = packs.poll();
             if (pack == null && made < 2) {

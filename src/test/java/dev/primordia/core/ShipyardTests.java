@@ -1878,6 +1878,7 @@ public final class ShipyardTests {
         var f = dev.primordia.core.voyage.ShipDoor.onHull(ramps.get(0));
         check("the doorway of a hull stands before its ramp's hinge, as high", Math.abs(f.y() - ramps.get(0).hinge()[1]) < eps && Math.abs(Math.hypot(f.ox(), f.oz()) - 1) < eps
                 && Math.abs(Math.abs((f.x() - ramps.get(0).hinge()[0]) * f.ox() + (f.z() - ramps.get(0).hinge()[2]) * f.oz()) - dev.primordia.core.voyage.ShipDoor.OUT) < eps);
+        check("someone is through the doorway of a hull before the hull behind it stops them", dev.primordia.core.voyage.ShipDoor.OUT > 0.05 + 0.3 + 0.05);
         check(D.getSimpleName() + ": a doorway is watched from nearer than it is dropped at", dev.primordia.core.voyage.ShipDoor.NEAR < dev.primordia.core.voyage.ShipDoor.FAR);
     }
 
