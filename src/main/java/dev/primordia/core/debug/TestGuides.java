@@ -178,7 +178,7 @@ public final class TestGuides {
                     List.of(new Shortcut("Open the war map", "test town war_map", "Opens the War page of the Atlas"), HALL)),
             new Guide("lords", "Lords and robbers on the roads", WAR, "0.42.0", "Every city's lord is out for a reason, and so are the robbers who wait for its traders.",
                     "A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you.",
-                    List.of(step("Look at the party before you.", "A banner bearer leads a short column. The name above them says who it is and what they are doing, such as keeping the road to their other city."),
+                    List.of(step("Look at the party before you.", "A banner bearer leads a short column. The name above says who it is and what they are doing, such as keeping a road."),
                             step("Right-click the bearer.", "A line above your hotbar says who leads, how many they are and what they are about."),
                             step("Walk beside them for a while.", "They keep to their way towards the city they named, and go round your town's land."),
                             step("Press Robbers here, a little ahead of the lord.", "Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone."),

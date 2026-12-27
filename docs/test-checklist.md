@@ -246,7 +246,7 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 **Set it up:** A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you.
 
 - [ ] Look at the party before you.
-  - **Should happen:** A banner bearer leads a short column. The name above them says who it is and what they are doing, such as keeping the road to their other city.
+  - **Should happen:** A banner bearer leads a short column. The name above says who it is and what they are doing, such as keeping a road.
 - [ ] Right-click the bearer.
   - **Should happen:** A line above your hotbar says who leads, how many they are and what they are about.
 - [ ] Walk beside them for a while.
