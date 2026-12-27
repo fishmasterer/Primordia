@@ -322,11 +322,26 @@ public final class Progression {
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             UnlockRule r = def.unlock();
             if (r.type() != UnlockRule.Type.FOSSIL || !dev.primordia.core.part.PartTiers.worthFinding(def.id(), unlocked, PartDataLoader.INSTANCE)) continue;
+            if (r.where().equals(UnlockRule.AT_DAWN) ? atDawn(level, pos) : r.where().equals(UnlockRule.DEEP_DOWN) && deepDown(level, pos)) {
+                out.add(def.id());
+                continue;
+            }
             ResourceLocation tag = ResourceLocation.tryParse(r.where());
             if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def.id());
         }
         out.sort(null); // stable order, so the same seed gives the same result
         return out;
+    }
+
+    /** About sunrise, a minute and a half to either side of it, with nothing over the ground there. */
+    private static boolean atDawn(ServerLevel level, BlockPos pos) {
+        long day = level.getDayTime() % 24000;
+        return (day >= 22200 || day < 1800) && level.dimensionType().hasSkyLight() && level.canSeeSky(pos.above());
+    }
+
+    /** In the Overworld's deeper caves, where the stone turns to deepslate. */
+    private static boolean deepDown(ServerLevel level, BlockPos pos) {
+        return level.dimension() == net.minecraft.world.level.Level.OVERWORLD && pos.getY() < 0 && !level.canSeeSky(pos.above());
     }
 
     /** Called when a player breaks a Fossil block. */

@@ -2,7 +2,8 @@
 
 Where a creature or a people is at home: `land`, `water`, `underground` or `air` (`core/dwell/Dwelling`). This is the
 groundwork that water and cave tribes and civilizations will be built on. **No such tribe or city is made yet**, and
-nothing is built for the air beyond the gliders of [habitats.md](habitats.md).
+nothing is built for the air beyond the gliders of [habitats.md](habitats.md). What water, dry land, the dark and the sun do
+to a body is in [elements.md](elements.md).
 
 A dwelling says where someone belongs, not where they are: a land creature may dive, a water one may come ashore. Ask it
 for "where should this be put, and how does it live"; ask the block or the fluid for "what is it standing in". It is known

@@ -19,6 +19,7 @@
     "InventoryPreviewMixin",
     "LivingShadowMixin",
     "LocalPlayerMixin",
+    "MinecraftMixin",
     "TabButtonMixin",
     "WorldListEntryMixin"
   ],

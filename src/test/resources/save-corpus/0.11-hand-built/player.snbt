@@ -8,6 +8,140 @@
         predator_acts: 3,
         goals: {apex_dealt: 1b, style: "KINDRED"}
     },
+    "primordia:form": {
+        founder: {
+            author: "a7853573-10e7-4333-b0fc-2bd812eb33a2",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "78ec38cd-e8cf-4491-af3b-89fd3c1bc9be",
+            name: "test-mock-player",
+            paint: {
+                accent: "#D76AEA",
+                base: "#3C5FC2",
+                detail: "#151823",
+                pattern: "stripes"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.1633016898654465d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_fangs",
+                    scale: 1.0242937564935057d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 32.327764497160025d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.9140627523432676d,
+                    seg: 0.8933098443064864d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                }
+            ],
+            spine: {
+                length: 0.8102257672614839d,
+                segments: [
+                    {
+                        radius: 0.138d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.24d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.192d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        genome: {
+            author: "a7853573-10e7-4333-b0fc-2bd812eb33a2",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "78ec38cd-e8cf-4491-af3b-89fd3c1bc9be",
+            name: "test-mock-player",
+            paint: {
+                accent: "#D76AEA",
+                base: "#3C5FC2",
+                detail: "#151823",
+                pattern: "stripes"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.1633016898654465d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_fangs",
+                    scale: 1.0242937564935057d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 32.327764497160025d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.9140627523432676d,
+                    seg: 0.8933098443064864d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                }
+            ],
+            spine: {
+                length: 0.8102257672614839d,
+                segments: [
+                    {
+                        radius: 0.138d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.24d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.192d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        species: "78ec38cd-e8cf-4491-af3b-89fd3c1bc9be",
+        stage: "creature"
+    },
     "primordia:journal": {
         book_given: 1b,
         dna_by_source: {impressing: 7, new_species: 5},

@@ -19,6 +19,11 @@
             }
         ]
     },
+    "primordia:elements": {
+        data_version: 1,
+        dry: 0.4d,
+        greeted: 1b
+    },
     "primordia:evolution": {
         data_version: 2,
         dna: 5400,
