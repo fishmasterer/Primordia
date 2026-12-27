@@ -18,6 +18,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "ClientLevelMixin",
     "EntityLightMixin",
     "HorizonMixin",
     "InventoryPreviewMixin",

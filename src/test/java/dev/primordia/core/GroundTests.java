@@ -20,6 +20,7 @@ public final class GroundTests {
         prints();
         marks();
         plants();
+        trails();
         System.out.println("Ground tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -130,6 +131,28 @@ public final class GroundTests {
         BodyMarks snow = new BodyMarks();
         for (int i = 0; i < 200; i++) snow.step(new BodyMarks.Around(false, false, true, false, true, false, false, false), 0.2);
         check("snow settles on it", snow.snow() == 1);
+    }
+
+    private static void trails() {
+        var t = new dev.primordia.core.ground.Trail(0, 0, 30, 10, 5);
+        check("a path begins at the nest and ends at the water", t.wear(0, 0) > 0.95 && t.wear(30, 10) > 0.95 && t.wear(33, 11) == 0 && t.wear(-2, -1) == 0);
+        boolean whole = true;
+        int worn = 0;
+        for (double s = 0; s <= t.length(); s += 0.5) {
+            double best = 0;
+            for (double side = -4; side <= 4; side += 0.25) best = Math.max(best, t.wear((30 * s - 10 * side) / t.length(), (10 * s + 30 * side) / t.length()));
+            whole &= best > 0.9;
+        }
+        for (int x = -5; x < 40; x++) for (int z = -10; z < 25; z++) if (t.wear(x + 0.5, z + 0.5) > 0) worn++;
+        check("it has no gaps", whole);
+        check("it is a path and not a road: " + worn, worn > 60 && worn < 130);
+        double[] off = new double[3];
+        for (int k = 0; k < 3; k++) for (int z = 0; z < 12; z++) off[k] += z * new dev.primordia.core.ground.Trail(0, 0, 30, 10, k == 2 ? 6 : 5).wear(15, z);
+        check("the same nest has the same path, another its own", off[0] == off[1] && Math.abs(off[0] - off[2]) > 0.1);
+        check("the nest's own ground is barest in the middle", dev.primordia.core.ground.Trail.step(dev.primordia.core.ground.Trail.patch(0)) == 4
+                && dev.primordia.core.ground.Trail.step(dev.primordia.core.ground.Trail.patch(4)) < 3 && dev.primordia.core.ground.Trail.step(dev.primordia.core.ground.Trail.patch(6)) == 0);
+        var none = new dev.primordia.core.ground.Trail(3, 3, 3, 3, 1);
+        check("a nest in the water has no path to it", Double.isFinite(none.wear(3, 3)));
     }
 
     private static void plants() {

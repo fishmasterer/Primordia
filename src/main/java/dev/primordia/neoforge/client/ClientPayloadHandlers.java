@@ -78,6 +78,8 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void farHerds(dev.primordia.neoforge.network.FarHerdsPayload msg) { dev.primordia.neoforge.client.ground.FarHerdsClient.accept(msg); }
+
     public static void battleBodies(dev.primordia.neoforge.network.BattleBodiesPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> BattleBodiesClient.accept(msg));
     }

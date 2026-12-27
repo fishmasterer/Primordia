@@ -2669,6 +2669,7 @@
  "primordia.ui.hatch.ship.off": "off, start at once",
  "primordia.ui.hatch.ship.tip": "Click to change how much you see of the ship that takes you to the sea, or of the long sleep on land. For the sea, what you carry waits in your Nest until you come ashore.",
  "primordia.ui.moment.skip": "Hold %s to skip",
+ "primordia.ui.moment.new_species": "New species",
  "primordia.ui.moment.push": "Press %s to push",
  "primordia.ui.hatch.foot": "This Nest becomes your home either way",
  "item.primordia.drift_plant": "Drift Food (plant)",
