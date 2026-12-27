@@ -128,7 +128,7 @@ final class Prints {
     }
 
     /** A light colour as bright as its place is: the shader for marks on the ground knows no light. */
-    private static int shaded(Level level, BlockPos at, int rgb) {
+    static int shaded(Level level, BlockPos at, int rgb) {
         int light = LevelRenderer.getLightColor(level, at);
         float day = level instanceof net.minecraft.client.multiplayer.ClientLevel c ? c.getSkyDarken(1) : 1;
         float k = Math.max(0.12f, Math.max(LightTexture.block(light) / 15f, LightTexture.sky(light) / 15f * day));

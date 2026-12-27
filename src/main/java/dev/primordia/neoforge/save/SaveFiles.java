@@ -95,6 +95,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.rival.Markets.Data.NAME, SaveFormats.CITY_MARKETS, dev.primordia.neoforge.civ.rival.Markets.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.KinStories.Data.NAME, SaveFormats.KIN_STORIES, dev.primordia.neoforge.tribe.KinStories.Data.FACTORY);
         world(dev.primordia.neoforge.civ.hero.Heroes.Data.NAME, SaveFormats.HEROES, dev.primordia.neoforge.civ.hero.Heroes.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.Roamers.Data.NAME, SaveFormats.ROAMERS, dev.primordia.neoforge.civ.war.Roamers.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Recruits.Data.NAME, SaveFormats.RECRUITS, dev.primordia.neoforge.civ.war.Recruits.Data.FACTORY);
         world("primordia_robbery", SaveFormats.ROBBERY, dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY);
         world("primordia_tribe_offers", SaveFormats.TRIBE_OFFERS, dev.primordia.neoforge.tribe.TribeOffers.Data.FACTORY);

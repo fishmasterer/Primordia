@@ -710,7 +710,7 @@ public final class GarrisonGameTests {
     }
 
     /** Does something while each of the fallen dies by this chance, 0 or 1, whatever its tier. */
-    private static void fate(int dies, Runnable what) {
+    static void fate(int dies, Runnable what) {
         var was = dev.primordia.core.civ.war.WoundTuning.now();
         dev.primordia.core.civ.war.WoundTuning.use(new dev.primordia.core.civ.war.WoundTuning(1, 0, dies == 1 ? 0 : 1e12, 0, 0, 0));
         try {

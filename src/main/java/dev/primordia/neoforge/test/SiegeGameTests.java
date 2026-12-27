@@ -79,6 +79,8 @@ public final class SiegeGameTests {
             ServerPlayer p = TestPlayers.mock(helper);
             p.setGameMode(GameType.SURVIVAL);
             ServerLevel level = helper.getLevel();
+            // By day: these tests run a siege's nights by hand, and on a real one its own clock opens the fight between two of their steps.
+            level.setDayTime(Math.floorDiv(level.getDayTime(), 24_000L) * 24_000L + 1_000);
             MinecraftServer server = p.server;
             String dim = level.dimension().location().toString();
             BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2));
@@ -296,7 +298,7 @@ public final class SiegeGameTests {
 
             // Only damaged, it mends by itself by its Workshop, once it hasn't been struck for a while.
             v.invulnerableTime = 0;
-            v.hurt(f.level.damageSources().generic(), v.getMaxHealth() / 2);
+            v.hurt(f.level.damageSources().playerAttack(f.p), v.getMaxHealth() / 2); // nothing else hurts one parked in peace
             float hurt = v.getHealth();
             KnockOuts.forTestsMend(f.level, v);
             helper.assertTrue(hurt < v.getMaxHealth() && v.getHealth() == hurt, "Just struck, it doesn't mend");
@@ -314,7 +316,7 @@ public final class SiegeGameTests {
 
             // Away from any siege or raid a beaten vehicle is a wreck, as before.
             v.invulnerableTime = 0;
-            v.hurt(f.level.damageSources().generic(), 1000);
+            v.hurt(f.level.damageSources().playerAttack(f.p), 1000);
             helper.assertTrue(!v.isAlive(), "Wrecked on the open road");
             f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, v.getBoundingBox().inflate(5)).forEach(net.minecraft.world.entity.Entity::discard);
             f.done();
@@ -1086,7 +1088,7 @@ public final class SiegeGameTests {
         return RivalCityData.get(f.server).get(f.city).orElseThrow().guards(WorldClock.day(f.server));
     }
 
-    /** Whoever falls in an assault is missing in the next one, and a city that is taken still has a garrison the day after. */
+    /** Whoever falls in an assault is missing in the next one, and those of a taken city who live are its garrison the day after. */
     @GameTest(template = "floor", batch = "siege_roster", timeoutTicks = 200)
     public static void whoeverFallsInAnAssaultStaysLost(GameTestHelper helper) {
         Field f = Field.of(helper, 24600);
@@ -1112,7 +1114,7 @@ public final class SiegeGameTests {
             f.night();
             helper.assertTrue(Sieges.forTestsGarrison(f.city) - left == Sieges.forTestsGarrison(f.city) - guards(f) && Sieges.forTestsDefenders(f.level, f.city).size() < out + 1, "Fewer come out the next time");
             f.down();
-            Sieges.forTestsWin(f.level, f.city);
+            GarrisonGameTests.fate(0, () -> Sieges.forTestsWin(f.level, f.city)); // all could die, and then nobody would be left
             var taken = data.get(f.city).orElseThrow();
             helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "The city is theirs");
             helper.assertTrue(taken.guards(WorldClock.day(f.server) + 1) > 0 && taken.guards(WorldClock.day(f.server) + 1) <= left, "and has a garrison the next day: " + taken.guards(WorldClock.day(f.server) + 1));
