@@ -20,8 +20,10 @@ public final class Battle {
     /** Ticks a battle lasts at most. */
     public static final int LONGEST = 14_400;
     /** What the leader's fall costs every group, a captain's its own, a group broken near by, and what the other side gains by it. */
-    private static final double LEADER = 20, CAPTAIN = 15, FEAR = 10, HEART = 10;
+    private static final double LEADER = 20, CAPTAIN = 15, FEAR = 5, HEART = 10;
     private static final double NEAR = 24;
+    /** How much more a troop bears on a battlefield than elsewhere, so that lines grind and don't melt. */
+    public static final double ENDURES = 2.5;
     /** Nerve lost for each hundredth of its health a group loses (at 1, half of those who came still stand when it breaks: BattleTests measures it), and by how much more when struck where it isn't looking. */
     private static final double HURT = 0.75, BEHIND = 1.6;
     /** A group breaks when one runs and no more than this share of those who came are left in their places. */
@@ -96,13 +98,15 @@ public final class Battle {
     /** A group of so many of a troop, the first of them its captain if it has one. */
     public Group group(Army a, Troop troop, int count, Body body, boolean captain) {
         Group g = new Group(nextGroup++, a, troop.role().group());
+        var knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
         g.body = body.wide;
         g.deep = body.deep;
         for (int i = 0; i < count; i++) {
             boolean led = captain && i == 0;
-            Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
+            Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), ENDURES * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
                     body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
             f.group = g;
+            f.knows = knows;
             f.captain = led;
             f.nerve = fear.start(f);
             g.all.add(f);
@@ -217,15 +221,31 @@ public final class Battle {
     public enum Met {
         /** It lands. */ HIT,
         /** It is turned aside. */ GUARDED,
+        /** It is a heavy one: it goes through the guard at half its force, and breaks it. */ BROKEN,
+        /** Whom it was meant for stepped out of its way. */ DODGED,
         /** The striker ran onto one who stood braced: it goes down, and takes the blow itself. */ STOPPED
     }
 
-    /** What comes of a blow: what the damage is multiplied by (the one who was struck at deals it when it is stopped), and whether it knocks down. */
-    public record Blow(Met met, double times, boolean knocks) {}
+    /** What comes of a blow: what the damage is multiplied by (the one who was struck at deals it when it is stopped), whether it knocks down, and how many blocks it throws back. */
+    public record Blow(Met met, double times, boolean knocks, double shoves) {
+        Blow(Met met, double times, boolean knocks) {
+            this(met, times, knocks, 0);
+        }
+    }
 
     /** A blow lands now, where {@link Fighter#lands} says so. Whoever moves the bodies deals the damage, and tells {@link #struck}. */
     public Blow land(Fighter by) {
         return melee.land(by, by.foe, now);
+    }
+
+    /** Whom else a sweep hits that lands now, each with a blow of its own: ask before {@link #land}. Nobody for any other blow. */
+    public List<Fighter> swept(Fighter by) {
+        return by.blow == BlowKind.SWEEP && by.foe != null ? melee.arc(by, by.foe, Melee.SWEPT - 1) : List.of();
+    }
+
+    /** What comes of a sweep to one of {@link #swept}. */
+    public Blow sweeps(Fighter by, Fighter to) {
+        return melee.sweeps(by, to, now);
     }
 
     /** A blow came to nothing for a reason of the game's own: a player's shield, a parry, a step aside. */
@@ -243,6 +263,7 @@ public final class Battle {
     public void struck(Fighter by, Fighter to, double damage, boolean shot) {
         lastBlow = now;
         if (met < 0 && !shot) met = now;
+        if (!shot) melee.felt(by, to, damage, now);
         if (by.group != null) by.group.lastBlow = shot ? by.group.lastBlow : now;
         Group g = to.group;
         if (g == null) return;

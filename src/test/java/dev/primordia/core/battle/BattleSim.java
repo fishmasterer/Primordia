@@ -23,7 +23,9 @@ public final class BattleSim {
     private final java.util.List<Fighter> all = new java.util.ArrayList<>();
     /** Nanoseconds spent in the battle's own minds. */
     public long minds, worst;
-    public int blows, flanks, guarded;
+    public int blows, flanks, guarded, broken;
+    /** Blows made, by kind, and what came of them. */
+    public final java.util.Map<String, Integer> made = new java.util.TreeMap<>(), met = new java.util.TreeMap<>();
     /** When each was last hit, and last turned a blow aside, for the replay. */
     final java.util.Map<Fighter, Integer> hitAt = new java.util.HashMap<>(), turnedAt = new java.util.HashMap<>();
     /** Damage dealt, by side and sort of troop. */
@@ -62,7 +64,8 @@ public final class BattleSim {
             Fighter f = all.get(i);
             if (!f.up()) continue;
             double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.ground.pace(f.x, f.z);
-            double nx = f.x + f.goX * pace + f.pushX, nz = f.z + f.goZ * pace + f.pushZ;
+            double nx = f.x + f.goX * pace + f.pushX + f.thrownX, nz = f.z + f.goZ * pace + f.pushZ + f.thrownZ;
+            f.thrownX = f.thrownZ = 0;
             if (!battle.ground.solid(nx, nz) || battle.ground.solid(f.x, f.z)) {
                 f.x = nx;
                 f.z = nz;
@@ -98,19 +101,28 @@ public final class BattleSim {
         Fighter to = f.foe;
         blows++;
         if (!Blows.front(to, f.x, f.z)) flanks++;
-        Battle.Blow blow = battle.land(f);
+        made.merge(f.blow == null ? "charge" : f.blow.name(), 1, Integer::sum);
+        java.util.List<Fighter> swept = battle.swept(f);
+        came(f, to, battle.land(f), now);
+        for (Fighter o : swept) if (o.up()) came(f, o, battle.sweeps(f, o), now);
+    }
+
+    private void came(Fighter f, Fighter to, Battle.Blow blow, int now) {
+        met.merge((f.blow == null ? "charge" : f.blow.name()) + " " + blow.met(), 1, Integer::sum);
         switch (blow.met()) {
             case GUARDED -> {
                 guarded++;
                 turnedAt.put(to, now);
             }
+            case DODGED -> {}
             case STOPPED -> {
                 f.downUntil = now + 20;
                 hurt(to, f, to.damage * blow.times(), false);
             }
-            case HIT -> {
+            case HIT, BROKEN -> {
                 if (blow.knocks()) to.downUntil = now + 30;
                 hurt(f, to, f.damage * blow.times(), false);
+                if (to.broken(now)) broken++;
             }
         }
     }

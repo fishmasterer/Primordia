@@ -147,8 +147,13 @@ public final class BattleTests {
         }
         check("no blow lands without a wind-up", seen);
         check("nobody guards and winds up at once", held);
-        double turned = s.guarded / (double) s.blows;
-        check("about a third are turned aside: " + turned, turned > 0.2 && turned < 0.5);
+        // Only some kinds can be guarded, and those are still turned aside about as often as every blow was.
+        double could = 0, turned = 0;
+        for (var e : s.met.entrySet()) if (!e.getKey().startsWith("HEAVY") && !e.getKey().startsWith("SHOVE")) {
+            could += e.getValue();
+            if (e.getKey().endsWith("GUARDED")) turned += e.getValue();
+        }
+        check("about a quarter of those that can be guarded are: " + turned / could, turned / could > 0.17 && turned / could < 0.45);
     }
 
     /** Nerve goes from one to the next: some run while the rest still hold, some of those come back, and whoever is hurt is relieved. */
@@ -345,7 +350,7 @@ public final class BattleTests {
         Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3, 0.8)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3, 0.8));
         Troop t = Troop.byId("longhorns").orElseThrow();
         Fighter small = b.group(a, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 0.7), false).members().getFirst(), big = b.group(e, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 1.8), false).members().getFirst();
-        double hit = small.whole * 0.1;
+        double hit = small.whole * 0.1 / Battle.ENDURES;
         Impact up = Impact.of(small, big, Impact.Kind.HIT, hit), down = Impact.of(big, small, Impact.Kind.HIT, hit), hard = Impact.of(big, small, Impact.Kind.HIT, hit * 4);
         check("a small striker moves a big one less than the other way round", up.shove() < down.shove() * 0.6);
         check("a hard blow throws further, up to half a block, and holds longer", hard.shove() > down.shove() && hard.shove() <= 0.5 && hard.hold() == 3 && down.hold() == 2 && hard.heavy() && !down.heavy());

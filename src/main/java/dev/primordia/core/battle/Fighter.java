@@ -37,6 +37,11 @@ public final class Fighter {
     /** Its blow lands on {@link #foe} this tick: see {@link Battle#land}. */
     public boolean lands;
 
+    /** The kind of blow it winds up, or made last; null for the plain one at the end of a run. */
+    public BlowKind blow;
+    /** Blocks a shove throws it this tick. Whoever moves the bodies does that, and sets it back to 0. */
+    public double thrownX, thrownZ;
+
     // ---- what the battle keeps of it
     boolean fallen, away;
     int shots, still, hand = 1, foes, thinkAt, stuck;
@@ -46,6 +51,14 @@ public final class Fighter {
     /** Kept by {@link Melee}: when its blow lands (-1 for none), when it may begin another, until when it is open, guards, or may hit back at once. */
     int landsAt = -1, windFrom, readyAt, openUntil, guardFrom, guardUntil, answerUntil, waits;
     Fighter guardFor;
+    /** The kinds of blow its body can make. */
+    java.util.Set<BlowKind> knows = java.util.EnumSet.of(BlowKind.QUICK);
+    /** Kept by {@link Melee}: out of whose way it steps, where to, from when until when; against whom it is braced until when; and who holds it, or whom it holds, until when. */
+    Fighter stepsFrom, bracedFor, holds, heldBy;
+    double stepX, stepZ;
+    int stepAt, stepUntil, bracedUntil, holdUntil;
+    /** When a hard blow last broke off its own. */
+    int brokenAt = -1;
     /** Kept by {@link Fear}: whether it runs by itself, and whether it did before. */
     double nerve = 100;
     boolean breaking, runs, ran;
@@ -67,7 +80,7 @@ public final class Fighter {
         this.reach = reach;
         this.body = body;
         this.deep = Math.max(body, deep);
-        shots = has(Troop.Trait.SHOOTER) ? 24 : has(Troop.Trait.THROWER) ? 6 : 0;
+        shots = has(Troop.Trait.SHOOTER) ? 36 : has(Troop.Trait.THROWER) ? 9 : 0;
         thinkAt = id % 10;
     }
 
@@ -112,6 +125,26 @@ public final class Fighter {
     /** Whether it is off its balance after a blow that came to nothing. */
     public boolean open(int now) {
         return now < openUntil;
+    }
+
+    /** Whether it is held fast, or holds somebody: either way it can do nothing else. */
+    public boolean pinned(int now) {
+        return now < holdUntil && (holds != null || heldBy != null);
+    }
+
+    /** Whether a hard blow broke off its own in this tick. */
+    public boolean broken(int now) {
+        return brokenAt == now;
+    }
+
+    /** Whether it steps out of the way of a blow. */
+    public boolean steps(int now) {
+        return now >= stepAt && now < stepUntil;
+    }
+
+    /** Whether it can't guard just now: down, off its balance, or held. */
+    boolean helpless(int now) {
+        return now < downUntil || now < openUntil || heldBy != null && now < holdUntil;
     }
 
     /** Whether it lost its nerve while its group still stands. */

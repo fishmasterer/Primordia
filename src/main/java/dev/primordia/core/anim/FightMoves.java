@@ -1,5 +1,6 @@
 package dev.primordia.core.anim;
 
+import dev.primordia.core.battle.BlowKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 
@@ -154,12 +155,12 @@ public final class FightMoves {
         if (cheer < 0.01) cheer = 0;
         FightPose base = busy ? FightPose.NONE : cheer > 0 ? (t.ready ? stance() : FightPose.NONE).to(cheering(), cheer) : t.ready ? stance() : FightPose.NONE;
         if (phase == Phase.TELL) {
-            if (was != Phase.TELL || !told) begin(shot(kit, c.kind()));
+            if (was != Phase.TELL || !told) begin(shot(kit, c.kind()), c.blow());
             told = true;
             now = wound(c.progress());
         } else {
             if (phase == Phase.STRIKE && (was == Phase.TELL || after < 0) || t.swung && after < 0 && phase != Phase.GUARD) {
-                if (!told) begin(!kit.shots().isEmpty() && (phase != Phase.STRIKE || shot(kit, c.kind())));
+                if (!told) begin(!kit.shots().isEmpty() && (phase != Phase.STRIKE || shot(kit, c.kind())), c.blow());
                 after = 0;
             }
             told = false;
@@ -237,8 +238,13 @@ public final class FightMoves {
         return blow == null ? "" : blow.id();
     }
 
-    private void begin(boolean shoots) {
+    /** @param kind what the fight says the blow does, and so which of them it can be; null for any */
+    private void begin(boolean shoots, BlowKind kind) {
         List<FightBlow> all = shoots ? shots : strikes;
+        if (kind != null && !shoots) {
+            List<FightBlow> such = all.stream().filter(b -> b.kind() == kind).toList();
+            if (!such.isEmpty()) all = such;
+        }
         FightBlow last = blow;
         int at = (int) (own(100 + blows) * all.size());
         for (int i = 0; i < all.size(); i++) { // never the same twice running, if there is another
