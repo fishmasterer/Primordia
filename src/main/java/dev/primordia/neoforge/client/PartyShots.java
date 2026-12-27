@@ -1,12 +1,15 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.network.HeroPayload;
 import dev.primordia.neoforge.network.PartyPayload;
 import dev.primordia.neoforge.network.RecruitsPayload;
 import net.minecraft.client.Minecraft;
@@ -60,6 +63,11 @@ final class PartyShots {
             case 260 -> DevShots.shot(mc, "party-5-small");
             case 265 -> RecruitsScreen.forShots(recruits(), 3);
             case 285 -> DevShots.shot(mc, "recruits-4-small");
+            case 286 -> {
+                PartyScreen.forShots(party("", true));
+                HeroScreen.forShots(hero(HeroPayload.About.HERO), null);
+            }
+            case 288 -> DevShots.shot(mc, "hero-1-small");
             case 290 -> TroopScreen.open(Troop.byId("hornguard").orElseThrow(), bodies.get(0), 0xC4622D);
             case 310 -> DevShots.shot(mc, "troop-1-small");
             case 315 -> {
@@ -81,9 +89,19 @@ final class PartyShots {
                 PartyScreen.forShots(party("", true), true);
             }
             case 495 -> DevShots.shot(mc, "captives-5-small");
+            case 500 -> size(mc, 1600, 960, 4);
+            case 505 -> {
+                PartyScreen.forShots(party("", true));
+                HeroScreen.forShots(hero(HeroPayload.About.HERO), null);
+            }
+            case 525 -> DevShots.shot(mc, "hero-2");
+            case 530 -> HeroScreen.forShots(hero(HeroPayload.About.HERO), HeroSkill.LEADING);
+            case 550 -> DevShots.shot(mc, "hero-3-talents");
+            case 555 -> HeroScreen.forShots(hero(HeroPayload.About.HIRE), null);
+            case 575 -> DevShots.shot(mc, "hero-4-hire");
             default -> {}
         }
-        return tick > 505;
+        return tick > 590;
     }
 
     private static void size(Minecraft mc, int w, int h, int scale) {
@@ -125,8 +143,15 @@ final class PartyShots {
                 jail = new Captives(new Roster(List.of(foes(1, "marsh_levy", 5))), new Roster(List.of(foes(1, "marsh_levy", 1))));
         boolean sells = apart.equals("ransom");
         return new PartyPayload(true, "Saltmere", apart, mine, town, "MARCH", n, true, true, ups, bodies,
-                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3)),
+                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3, "companion", "with", "scouting", 41, true)),
                 List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), held, apart.isEmpty() ? jail : Captives.NONE, sells ? "Stonewick" : "", sells ? FOES : new UUID(0, 0));
+    }
+
+    private static HeroPayload hero(HeroPayload.About about) {
+        boolean hire = about == HeroPayload.About.HIRE;
+        List<Integer> points = java.util.stream.Stream.of(52, 34, 8, 0, 61, 41).map(l -> HeroRules.pointsFor(l) + 40).toList();
+        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", 0, 20, hire ? 470 : 0, points,
+                hire ? List.of() : List.of("wound_binder"), List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY));
     }
 
     private static RecruitsPayload recruits() {

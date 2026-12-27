@@ -439,6 +439,22 @@ public final class Interiors {
         });
     }
 
+    /**
+     * Whether a ship's bay door stands open as a doorway to walk through, or why it is shut ({@link dev.primordia.core.voyage.ShipDoor}).
+     * Worked out from the ship as it is this tick and never saved: rooms that were not loaded when it took off can't keep a door open.
+     */
+    public static dev.primordia.core.voyage.ShipDoor.State doorState(ShipEntity ship) {
+        boolean door = ship.isAlive() && ship.getClass() == ShipEntity.class && ship.owner() != null
+                && ShipTools.record(ship).map(r -> !r.design().of(dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).isEmpty()).orElse(false);
+        return dev.primordia.core.voyage.ShipDoor.state(door, Deep.is(ship.level()), ship.docked() != 0, ship.work() != null, ship.crippled(),
+                ship.onGround() && ship.landed(), ship.atRest(), ship.ramp(1));
+    }
+
+    /** The same for the ship whose rooms are in a plot; shut as in flight while that ship is nowhere to be found. */
+    public static dev.primordia.core.voyage.ShipDoor.State doorState(MinecraftServer server, int plot) {
+        return body(server, plot).map(Interiors::doorState).orElse(dev.primordia.core.voyage.ShipDoor.State.FLYING);
+    }
+
     /** Why someone can't go inside a ship, as a message. */
     private static Optional<String> refusal(ServerPlayer p, ShipEntity ship) {
         Optional<ShipRecord> rec = ShipTools.record(ship);
@@ -1066,7 +1082,13 @@ public final class Interiors {
             return;
         }
         switch (piece) {
-            case DISPLAY -> Notify.bar(p, Notify.Tone.NOTE, where(ship).key(), where(ship).place());
+            case DISPLAY -> {
+                // Where the ship is, and of a shut door, why: the door itself says nothing.
+                dev.primordia.core.voyage.ShipDoor.State door = doorState(ship);
+                net.minecraft.network.chat.MutableComponent line = Notify.text(Notify.Tone.NOTE, where(ship).key(), where(ship).place());
+                if (door != dev.primordia.core.voyage.ShipDoor.State.NONE) line.append("  ·  ").append(Notify.text(Notify.Tone.NOTE, door.key()));
+                Notify.bar(p, line);
+            }
             // The Ship's Nest opens nothing until the crew can live aboard: for now it says what the ship is and where.
             case NEST -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.nest", ship.getName().getString(), where(ship).place());
             case BUNK -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.bunk", ship.stats().bunks());

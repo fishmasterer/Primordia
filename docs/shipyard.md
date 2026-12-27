@@ -679,6 +679,11 @@ its edge or a flap that drops on one wing as it rises on the other. Boxes are dr
   doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down. Legs are full length: a
   landed ship's belly stands about a cell (two blocks) off the ground, and gear on a flank reaches a cell further down than gear
   under the belly.
+- Every bay door has a **frame** round a doorway 2 blocks wide and 2.6 high (`ShipDoor`), taller than a deck, which is 2: it stands
+  half a block out before the hinge and up past the module's cell, each in its maker's look (`landers.frame` draws it; the plain
+  door's is in its file). The frame is a joint for the open side, which the flight check keeps clear, so it never changes a ship's
+  size, seats or hit boxes, and it is not solid. Nothing of the module itself stands in the doorway before the hinge, and a ramp is
+  no wider than the doorway (`ShipyardTests`). Something built over the cell the door opens to can stand in the frame's top.
 - The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed. `ShipRamp`
   lays it on the ground there is, looked at once a second: its leaves run out as far as they are needed, at up to 55 degrees.
   While it is all the way down it is solid (`ShipEntity.footing`). It follows `ShipEntity.landed`, which the server sends.

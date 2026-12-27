@@ -220,6 +220,35 @@ public final class FieldGameTests {
         .thenSucceed();
     }
 
+    /** A player strikes for themselves: troops may guard, a blow from behind hurts more, a sprint knocks down, and who falls watches the rest. */
+    @GameTest(template = "floor", batch = "battlefields_own", timeoutTicks = PATIENCE)
+    public static void aPlayerFightsInTheBattle(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        var foes = new java.util.ArrayList<CreatureEntity>();
+        int[] met = new int[2];
+        helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", 16), army("starter", 16)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(30, () -> Fields.soundHorn(p)).thenExecuteAfter(5, () -> {
+            for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Fields.forTestsStand(p, c, 1.5)) foes.add(c);
+            helper.assertTrue(foes.size() == 16, "The other side stands there: " + foes.size());
+            for (CreatureEntity c : foes) { // in front of each in turn: it is no tick later, so no guard keeps the next blow from counting
+                Fields.forTestsStand(p, c, 1.5);
+                met[c.hurt(c.damageSources().playerAttack(p), 1) ? 0 : 1]++;
+            }
+            helper.assertTrue(met[0] > 0 && met[1] > 0, "Some blows from the front land and some are turned aside: " + met[0] + " and " + met[1]);
+        }).thenExecuteAfter(20, () -> {
+            CreatureEntity c = foes.stream().filter(net.minecraft.world.entity.LivingEntity::isAlive).findFirst().orElseThrow();
+            float had = c.getHealth();
+            Fields.forTestsStand(p, c, -1.5);
+            helper.assertTrue(c.hurt(c.damageSources().playerAttack(p), 1) && c.getHealth() < had, "A blow from behind always lands");
+            p.setHealth(1);
+            p.die(p.damageSources().mobAttack(c)); // a mock player is always between two worlds, where nothing hurts
+            helper.assertTrue(p.isAlive() && p.getHealth() == p.getMaxHealth(), "Who falls is stood up again");
+            had = c.getHealth();
+            helper.assertTrue(!c.hurt(c.damageSources().playerAttack(p), 1) && c.getHealth() == had, "and strikes nobody any more");
+            helper.assertTrue(Fields.leave(p), "They may leave");
+        }).thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "and go home")).thenSucceed();
+    }
+
     /** The one who leads tells their groups where to stand, and they stand there and not where their captain would have them. */
     @GameTest(template = "floor", batch = "battlefields_orders", timeoutTicks = PATIENCE)
     public static void groupsFollowOrders(GameTestHelper helper) {
@@ -242,7 +271,7 @@ public final class FieldGameTests {
             helper.assertTrue(Math.hypot(x - spot[0], z - spot[1]) < 4, "They stand where they were sent: " + (x - spot[0]) + " " + (z - spot[1]));
             CreatureEntity foe = null;
             for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && c.isAlive() && Fields.foes(p, c).orElse(false)) foe = c;
-            helper.assertTrue(foe != null && foe.hurt(foe.damageSources().playerAttack(p), 1), "The one who leads fights too");
+            helper.assertTrue(foe != null && Fields.forTestsStand(p, foe, -1.5) && foe.hurt(foe.damageSources().playerAttack(p), 1), "The one who leads fights too"); // from behind, where it can't guard
             p.die(p.damageSources().mobAttack(foe));
             foe.invulnerableTime = 0;
             helper.assertTrue(p.isAlive() && !foe.hurt(foe.damageSources().playerAttack(p), 5), "until they fall");

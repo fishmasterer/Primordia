@@ -5,6 +5,7 @@ import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.Recovery;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Roles;
@@ -13,13 +14,17 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.Nests;
 import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.nest.Fainting;
+import dev.primordia.neoforge.network.HeroActionPayload;
+import dev.primordia.neoforge.network.HeroPayload.About;
 import dev.primordia.neoforge.ownership.Ownership;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tribe.TribeSavedData;
@@ -207,5 +212,87 @@ public final class HeroGameTests {
             helper.assertTrue(tribe(p).has(id), "and a member of the town again");
             done(helper, p, (CreatureEntity) helper.getLevel().getEntity(id));
         });
+    }
+
+    /** Somebody waits at a city's Playhouse: the town pays to hire them and pays them each dawn, and without it they leave. Nobody else comes that week. */
+    @GameTest(template = "floor", batch = "hero_hire", timeoutTicks = 100)
+    public static void aCompanionIsHiredAtThePlayhouse(GameTestHelper helper) {
+        RecruitGameTests.Place at = RecruitGameTests.place(helper, "Stageton");
+        ServerPlayer p = at.p();
+        var c = at.city(45, 20);
+        dev.primordia.neoforge.civ.war.Recruits.openCity(p, c, at.speaker());
+        Money.forget(p.server, p.getUUID(), at.town().id());
+        helper.assertTrue(HeroDesk.hire(p).isEmpty(), "Not without money");
+        Money.earnFund(p.server, at.town().id(), 5_000, MoneyRules.WAGES);
+        CreatureEntity h = HeroDesk.hire(p).orElseThrow();
+        Hero is = Heroes.of(h).orElseThrow();
+        int fund = Money.fund(p.server, at.town().id());
+        helper.assertTrue(fund < 5_000 && h.isOwnedBy(p) && is.pay() == HeroRules.PAY && is.points().size() == 2, "Paid for, with the player, and good at two things: " + is);
+        helper.assertTrue(HeroDesk.hire(p).isEmpty() && Money.fund(p.server, at.town().id()) == fund, "Nobody else that week");
+        helper.assertTrue(Heroes.forTestsAgain(p.server).equals(Heroes.book(p.server)), "Kept by a save");
+        var view = HeroDesk.view(p, h.getUUID()).orElseThrow();
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.encode(buf, view);
+        var got = dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(got.points().equals(view.points()) && got.task().equals("with") && got.pay() == view.pay() && got.body().equals(view.body()) && !buf.isReadable(), "The page gets all of it");
+        Heroes.payDawn(p.server, at.town());
+        helper.assertTrue(Money.fund(p.server, at.town().id()) < fund && Heroes.of(h).orElseThrow().unpaid() == 0, "Paid at dawn");
+        Money.forget(p.server, p.getUUID(), at.town().id());
+        Heroes.payDawn(p.server, at.town());
+        Heroes.payDawn(p.server, at.town());
+        helper.assertTrue(Heroes.of(h).orElseThrow().unpaid() == 2, "Two dawns without");
+        Heroes.payDawn(p.server, at.town());
+        helper.assertTrue(Heroes.get(p.server, is.id()).isEmpty() && h.isRemoved(), "gone after the third");
+        RecruitGameTests.done(helper, at, c.id());
+    }
+
+    /** The page shows a player their own, and what could be made of a companion or kin; never anybody else's. */
+    @GameTest(template = "floor", batch = "hero_page", timeoutTicks = 100)
+    public static void thePageIsForOnesOwn(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        town(helper, p, "Pageton");
+        CreatureEntity friend = companion(helper, p), kin = member(helper, p, TribeMember.Kind.KIN, false), came = member(helper, p, TribeMember.Kind.KIN, true);
+        helper.assertTrue(HeroDesk.view(p, friend.getUUID()).orElseThrow().about() == About.NAME, "A companion can be made one");
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.NAME, friend.getUUID(), ""));
+        helper.assertTrue(HeroDesk.view(p, friend.getUUID()).orElseThrow().about() == About.HERO, "and is");
+        helper.assertTrue(HeroDesk.view(p, kin.getUUID()).orElseThrow().about() == About.RAISE && HeroDesk.view(p, came.getUUID()).orElseThrow().why().equals("newcomer"), "Kin can be raised, newcomers not");
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.RAISE, kin.getUUID(), ""));
+        helper.assertTrue(Heroes.of(kin).isPresent() && HeroDesk.view(p, kin.getUUID()).orElseThrow().task().equals("home"), "Raised, and lives in the town");
+        helper.assertTrue(HeroDesk.cards(p).size() == 2, "Both are on the Party screen");
+        ServerPlayer other = TestPlayers.mock(helper);
+        helper.assertTrue(HeroDesk.view(other, friend.getUUID()).isEmpty(), "Nobody else sees the page");
+        HeroDesk.act(other, new HeroActionPayload(HeroActionPayload.Action.DISMISS, friend.getUUID(), ""));
+        helper.assertTrue(Heroes.of(friend).isPresent(), "nor dismisses them");
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.DISMISS, friend.getUUID(), ""));
+        helper.assertTrue(Heroes.of(friend).isEmpty() && friend.isAlive() && friend.isOwnedBy(p), "An ordinary companion again");
+        done(helper, p, friend, kin, came);
+    }
+
+    /** A world saved before heroes had pay loads, and one who stopped being a hero while away keeps nothing of it. */
+    @GameTest(template = "floor", batch = "hero_older", timeoutTicks = 100)
+    public static void olderBooksLoadAndFormerHeroesAreOrdinary(GameTestHelper helper) throws Exception {
+        var tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
+        tag.remove("Hired");
+        for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
+        var book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
+        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
+
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        town(helper, p, "Formerton");
+        CreatureEntity c = companion(helper, p);
+        float plain = c.getMaxHealth();
+        helper.assertTrue(Heroes.name(p, c), "A hero");
+        Heroes.forTestsPut(p.server, Heroes.of(c).orElseThrow().withPoints(HeroSkill.FIGHTING, HeroRules.pointsFor(50)));
+        helper.assertTrue(Heroes.choose(p, c.getUUID(), HeroPerk.THICK_HIDE) && c.getMaxHealth() > plain, "Tougher");
+        var away = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(away);
+        c.discard();
+        Heroes.dismiss(p.server, c.getUUID());
+        CreatureEntity back = Primordia.CREATURE.get().create(helper.getLevel());
+        back.load(away);
+        helper.assertTrue(helper.getLevel().addFreshEntity(back) && back.isOwnedBy(p) && back.getMaxHealth() == plain, "Back as an ordinary companion: " + plain + " and " + back.getMaxHealth());
+        done(helper, p, back);
     }
 }

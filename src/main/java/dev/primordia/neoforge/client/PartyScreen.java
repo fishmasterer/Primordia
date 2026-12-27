@@ -171,6 +171,10 @@ public final class PartyScreen extends Screen {
         else if (!captives) away();
         rows(true);
         if (!sells()) tabs();
+        for (int i = 0; i < shown(true, view.heroes()); i++) {
+            Hero h = view.heroes().get(i);
+            if (h.pips() > 0 || !h.is().isEmpty()) addRenderableWidget(new FocusCard(card(true, view.heroes(), i), Component.literal(h.name()), () -> HeroScreen.ask(h.id())));
+        }
         Tidepool.Rect f = frame(), left = column(false), right = column(true);
         int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
         if (garrison() && !captives) {
@@ -269,7 +273,7 @@ public final class PartyScreen extends Screen {
             int x = r.right() - BUTTON - 3, y = r.y() + (r.h() - BUTTON) / 2;
             if (moves()) {
                 addRenderableWidget(TidepoolButton.of(Component.literal(mine ? "\u2190" : "\u2192"), b -> step(new Step(captives ? What.HAND_OVER : What.MOVE, mine, s.species(), PartyDraft.kind(s), "", much())), x, y, BUTTON, BUTTON).theme(T)).active = !(mine && dear(s));
-                hoverButton(x, y, BUTTON, BUTTON, () -> mine && dear(s) ? tooDear(s) : List.of(Tidepool.tr(across(mine), muchSaid(s.size()), name(s), view.buyer()), Tidepool.tr("party.much.keys")));
+                hoverButton(x, y, BUTTON, BUTTON, () -> mine && dear(s) ? tooDear(s) : List.of(Tidepool.tr(moveKey(mine), muchSaid(s.size()), name(s), view.buyer()), Tidepool.tr("party.much.keys")));
                 x -= BUTTON + 1;
             }
             if (picked.equals(id) && s.troop().isPresent()) {
@@ -331,7 +335,7 @@ public final class PartyScreen extends Screen {
     }
 
     /** What moving a row across is called. */
-    private String across(boolean mine) {
+    private String moveKey(boolean mine) {
         if (!captives) return mine ? "party.row.move_left" : "party.row.move_right";
         return sells() ? mine ? "party.captives.sell" : "party.captives.keep" : mine ? "party.captives.jail" : "party.captives.take";
     }
@@ -572,22 +576,47 @@ public final class PartyScreen extends Screen {
         }));
     }
 
+    /** How much of a column's width those with a name have. */
+    private int across(boolean mine) {
+        return column(mine).w() - (mine || !garrison() ? 0 : call() + 3);
+    }
+
+    private int shown(boolean mine, List<Hero> who) {
+        return Math.min(who.size(), Math.max(1, across(mine) / 23));
+    }
+
+    private Tidepool.Rect card(boolean mine, List<Hero> who, int i) {
+        Tidepool.Rect c = column(mine);
+        int w = Math.min(92, (across(mine) + 2) / shown(mine, who) - 2);
+        return new Tidepool.Rect(c.x() + i * (w + 2), c.y() + HEADS, w, HEROES - 2);
+    }
+
+    /** What a hero is and does best, or where they are if they aren't here. */
+    private static String line(Hero h) {
+        String is = Tidepool.tr("hero." + h.is());
+        return !h.task().equals("with") ? Tidepool.tr("hero.task." + h.task() + ".short") : h.skill().isEmpty() ? is : is + ", " + Tidepool.tr("hero.skill." + h.skill()) + " " + h.level();
+    }
+
     /** Those with a name: a card each, in a row of their own above the troops. */
     private void heroes(GuiGraphics g, boolean mine, List<Hero> who) {
         Tidepool.Rect c = column(mine);
-        int y = c.y() + HEADS, all = c.w() - (mine || !garrison() ? 0 : call() + 3);
+        int y = c.y() + HEADS, all = across(mine);
         if (who.isEmpty()) {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("party.no_leader"), all), c.x() + 2, y + 7, T.muted(), false);
             hovers.add(new Hover(new Tidepool.Rect(c.x(), y, Math.min(92, all), HEROES - 2), () -> List.of(Tidepool.tr("party.no_leader"), Tidepool.tr("party.leader.next"))));
             return;
         }
-        int n = Math.min(who.size(), Math.max(1, all / 23)), w = Math.min(92, (all + 2) / n - 2);
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < shown(mine, who); i++) {
             Hero h = who.get(i);
-            Tidepool.Rect r = new Tidepool.Rect(c.x() + i * (w + 2), y, w, HEROES - 2);
+            Tidepool.Rect r = card(mine, who, i);
             String does = !mine ? "party.hero.drills" : h.pips() == 0 ? "party.hero.you" : "party.hero.with";
-            PartyKit.hero(g, font, r, h.name(), Tidepool.tr(does + ".short"), h.body(), view.numbers().colour());
-            hovers.add(new Hover(r, () -> List.of(h.name(), Tidepool.tr(does), Tidepool.tr(mine ? "party.hero.never" : "party.leader.next"))));
+            PartyKit.hero(g, font, r, h.name(), h.is().isEmpty() ? Tidepool.tr(does + ".short") : font.width(line(h)) > r.w() - 23 && h.task().equals("with") && !h.skill().isEmpty() ? Tidepool.tr("hero.skill." + h.skill()) + " " + h.level() : line(h), h.body(), view.numbers().colour());
+            if (h.choice()) PartyKit.pip(g, r.right() - 4, r.y() + 5, PartyKit.BRASS);
+            if (mine && !h.is().isEmpty()) {
+                hovers.add(new Hover(r, () -> List.of(h.name(), line(h), h.choice() ? "\u00a76" + Tidepool.tr("hero.waits") : "", Tidepool.tr("hero.click"))));
+                continue;
+            }
+            hovers.add(new Hover(r, () -> List.of(h.name(), Tidepool.tr(does), Tidepool.tr(mine ? "party.hero.never" : "party.leader.next"), mine && h.pips() > 0 ? Tidepool.tr("hero.click") : "")));
         }
     }
 

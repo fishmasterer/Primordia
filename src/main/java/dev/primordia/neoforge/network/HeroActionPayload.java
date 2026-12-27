@@ -1,0 +1,37 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.hero.HeroDesk;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import java.util.UUID;
+
+/** Client to server: what a player wants with a hero. {@code perk} is the one they choose, or "". The server checks it all again. */
+public record HeroActionPayload(Action action, UUID id, String perk) implements CustomPacketPayload {
+    /** Ask for a page, or for the one who waits at the Playhouse of the city the player hires in; then what the page's buttons do. */
+    public enum Action { ASK, PLAYHOUSE, NAME, RAISE, HIRE, DISMISS, PERK }
+
+    /** For {@code PLAYHOUSE} and {@code HIRE}, where the server knows whom it is about. */
+    public static final UUID NOBODY = new UUID(0, 0);
+
+    public static final Type<HeroActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "hero_action"));
+    public static final StreamCodec<FriendlyByteBuf, HeroActionPayload> STREAM_CODEC = StreamCodec.of((b, m) -> {
+        b.writeEnum(m.action);
+        b.writeUUID(m.id);
+        b.writeUtf(m.perk, 32);
+    }, b -> new HeroActionPayload(b.readEnum(Action.class), b.readUUID(), b.readUtf(32)));
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+
+    public static void handle(HeroActionPayload m, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) HeroDesk.act(p, m);
+        });
+    }
+}

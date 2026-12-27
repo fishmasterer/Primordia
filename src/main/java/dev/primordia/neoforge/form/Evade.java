@@ -247,9 +247,11 @@ public final class Evade {
     /** The move a creature's hit belongs to: the one it is making, or a plain bite. */
     private static Kind kind(CreatureEntity c, DamageSource source) {
         if (source.getDirectEntity() instanceof SpitGlob g) return g.shot().kind;
-        if (source.getDirectEntity() instanceof EarthClod) return Kind.EARTH;
+        if (source.getDirectEntity() instanceof EarthClod clod) return clod.kind();
         if (source.getDirectEntity() != c) return Kind.SPIT;
-        return c.combatPhase() == Phase.STRIKE ? c.combatKind() : Kind.SNAP;
+        if (c.combatPhase() != Phase.STRIKE) return Kind.SNAP;
+        var blow = c.combatBlow(); // a troop's on a battlefield: its heavy ones and shoves break a brace, as they break its own kind's guard
+        return blow != null && !blow.guarded() ? Kind.SHOVE : c.combatKind();
     }
 
     private static void incoming(LivingIncomingDamageEvent e) {
@@ -278,7 +280,10 @@ public final class Evade {
         Result r = meet(p, s, by, kind, source.getSourcePosition(), source.getDirectEntity() == by);
         switch (r) {
             case THROUGH -> {}
-            case STOPPED, PARRIED -> e.setCanceled(true);
+            case STOPPED, PARRIED -> {
+                e.setCanceled(true);
+                if (r == Result.PARRIED && source.getDirectEntity() instanceof EarthClod clod) clod.parried(p);
+            }
             case HALVED, BROKEN -> e.setAmount((float) (e.getAmount() * EvadeRules.HALVED));
         }
     }

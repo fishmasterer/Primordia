@@ -326,7 +326,7 @@ public final class BattleOrdersClient {
     }
 
     private static BlockHitResult look(Minecraft mc) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         return mc.level.clip(new ClipContext(eye, eye.add(mc.player.getLookAngle().scale(FieldCommand.REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
     }
 
@@ -356,7 +356,7 @@ public final class BattleOrdersClient {
     /** The creature looked at, nearer than {@code end}, or null. */
     @Nullable
     private static EntityHitResult who(Minecraft mc, Vec3 end) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         return ProjectileUtil.getEntityHitResult(mc.level, mc.player, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof CreatureEntity && e.isAlive(), 0.6f);
     }
 
@@ -449,6 +449,11 @@ public final class BattleOrdersClient {
 
     /** Darkens the edges while the orders are up, under everything else of the battle's, so that their words read without a panel. */
     static void shade(Fine f) {
+        if (Minecraft.getInstance().screen instanceof BattleWheelScreen) {
+            f.box(0, 0, f.w, f.h, 0x470E0806);
+            f.shade(0, f.h - 60, f.w, 60, 0x9E0E0806, true);
+            return;
+        }
         if (!held() || Minecraft.getInstance().screen != null) return;
         f.shade(0, 0, 120, f.h, SHADE, false);
         f.shade(0, f.h - 64, f.w, 64, SHADE, true);
@@ -490,8 +495,9 @@ public final class BattleOrdersClient {
         return true;
     }
 
-    /** Whether the groups under the map lie where your own health is. */
+    /** Whether the groups under the map or the wheel lie where your own health is. */
     static boolean overHealth(Fine f) {
+        if (Minecraft.getInstance().screen instanceof BattleWheelScreen) return true;
         if (!(Minecraft.getInstance().screen instanceof BattleMapScreen)) return false;
         Row row = Row.of(f.w, f.h, sorts().size(), true);
         return row.x - row.step / 2.0 < HEALTH;
