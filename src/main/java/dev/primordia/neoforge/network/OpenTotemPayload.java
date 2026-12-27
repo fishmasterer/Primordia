@@ -20,11 +20,12 @@ import java.util.List;
  * @param nestFood  food that would move from the Nest (before founding)
  * @param powers    the chief's two powers and whether each is ready ({@link TribeHudPayload.Powers#NONE} for anyone else)
  * @param show      the tribe's Show in tenths (brief T6), worked out on the server
+ * @param troops    what a town's garrison eats a day from the same store
  */
 public record OpenTotemPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String ability,
                                int dna, int cost, int joining, int nestFood,
                                int population, int cap, int food, int foodCap, boolean starving, int freeLeft, long foundedDay,
-                               boolean chief, int hatchFood, int hatchDna, List<Member> members, Card card, int show,
+                               boolean chief, int hatchFood, int hatchDna, List<Member> members, Card card, int show, int troops,
                                TribeHudPayload.Powers powers) implements CustomPacketPayload {
     public static final Type<OpenTotemPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_totem"));
 
@@ -72,6 +73,7 @@ public record OpenTotemPayload(BlockPos pos, boolean founded, String name, Strin
         b.writeUtf(m.card.effect);
         b.writeBoolean(m.card.ready);
         b.writeVarInt(m.show);
+        b.writeVarInt(m.troops);
         m.powers.write(b);
     }
 
@@ -90,9 +92,9 @@ public record OpenTotemPayload(BlockPos pos, boolean founded, String name, Strin
         List<Member> members = new ArrayList<>();
         for (int i = 0; i < n; i++) members.add(new Member(b.readUtf(), b.readBoolean(), b.readFloat(), b.readFloat()));
         Card card = new Card(b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean());
-        int show = b.readVarInt();
+        int show = b.readVarInt(), troops = b.readVarInt();
         return new OpenTotemPayload(pos, founded, name, refusal, style, ability, dna, cost, joining, nestFood, population, cap, food,
-                foodCap, starving, freeLeft, day, chief, hatchFood, hatchDna, members, card, show, TribeHudPayload.Powers.read(b));
+                foodCap, starving, freeLeft, day, chief, hatchFood, hatchDna, members, card, show, troops, TribeHudPayload.Powers.read(b));
     }
 
     @Override

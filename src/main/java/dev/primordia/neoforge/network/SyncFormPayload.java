@@ -15,17 +15,21 @@ import java.util.Optional;
  * Server → client: what a player looks like. Sent to the player and everyone tracking them whenever their
  * creature body changes, when they log in, respawn or change dimension, and when someone starts tracking them.
  */
-public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean downed, String stage, int tideStep, String weapon) implements CustomPacketPayload {
-    /** {@code stage} is the player's stage id; {@code tideStep} their Tide Pool growth step (0 outside it); {@code weapon} the design it wears, or "". */
+public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean downed, String stage, int tideStep, String born, String weapon) implements CustomPacketPayload {
+    /**
+     * {@code stage} is the player's stage id; {@code tideStep} their Tide Pool growth step (0 outside it); {@code born} the element they were born to;
+     * {@code weapon} the design they wear, or "".
+     */
     public static final Type<SyncFormPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_form"));
 
-    public static final StreamCodec<ByteBuf, SyncFormPayload> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<ByteBuf, SyncFormPayload> STREAM_CODEC = net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.composite(
             ByteBufCodecs.VAR_INT, SyncFormPayload::entityId,
             ByteBufCodecs.optional(ByteBufCodecs.fromCodec(GenomeCodecs.GENOME)), SyncFormPayload::genome,
             ByteBufCodecs.BOOL, SyncFormPayload::downed,
             ByteBufCodecs.STRING_UTF8, SyncFormPayload::stage,
             ByteBufCodecs.VAR_INT, SyncFormPayload::tideStep,
+            ByteBufCodecs.STRING_UTF8, SyncFormPayload::born,
             ByteBufCodecs.stringUtf8(128), SyncFormPayload::weapon,
             SyncFormPayload::new);
 

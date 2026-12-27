@@ -275,4 +275,15 @@ public final class WeaponGameTests {
         helper.assertTrue(map.parse(ops, books).getOrThrow().size() == 1 && told[0] == 1, "It says that one was left out");
         helper.succeed();
     }
+
+    /** What others are told of a body arrives as it was sent: the element born to and the weapon are both text. */
+    @GameTest(template = "floor", batch = "weapon_wear")
+    public static void othersAreToldTheWeapon(GameTestHelper helper) {
+        var msg = new dev.primordia.neoforge.network.SyncFormPayload(7, Optional.of(armed()), false, Stage.TRIBE, 0, "water", Design.FIRST.code());
+        var buf = io.netty.buffer.Unpooled.buffer();
+        dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC.encode(buf, msg);
+        var back = dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(back.born().equals("water") && back.weapon().equals(Design.FIRST.code()) && buf.readableBytes() == 0, "Each in its own place");
+        helper.succeed();
+    }
 }

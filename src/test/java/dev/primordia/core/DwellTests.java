@@ -3,9 +3,11 @@ package dev.primordia.core;
 import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.dwell.DwellSites;
 import dev.primordia.core.dwell.DwellSites.Need;
 import dev.primordia.core.dwell.Dwelling;
+import dev.primordia.core.dwell.Elements;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.tribe.RivalTribe;
@@ -15,6 +17,7 @@ import dev.primordia.core.wild.spawn.SpawnerRules;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntBinaryOperator;
 
@@ -28,6 +31,9 @@ public final class DwellTests {
         seabed();
         rock();
         peoples();
+        bodies();
+        clocks();
+        senses();
         System.out.println("Dwelling tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -38,6 +44,58 @@ public final class DwellTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    static Elements.Body body(Dwelling born, String... abilities) { return new Elements.Body(born, Set.of(abilities)); }
+
+    /** What a body is born with, and what its parts add: a land creature with gills is at home in both. */
+    static void bodies() {
+        var land = body(Dwelling.LAND);
+        var both = body(Dwelling.LAND, Abilities.GILLS);
+        check("a land body lives on land", land.reach().equals(List.of(Dwelling.LAND)) && !land.canStay(Dwelling.WATER));
+        check("with gills it lives on land and in the sea", both.reach().equals(List.of(Dwelling.LAND, Dwelling.WATER)));
+        check("fins are not gills", !body(Dwelling.LAND, Abilities.SWIM).atHome(Dwelling.WATER));
+        check("a sealed body keeps its own air", body(Dwelling.LAND, Abilities.SEALED).atHome(Dwelling.WATER));
+        check("night eyes open the caves", body(Dwelling.LAND, Abilities.NIGHT_EYES).atHome(Dwelling.UNDERGROUND) && land.canStay(Dwelling.UNDERGROUND));
+        var fish = body(Dwelling.WATER);
+        check("a water body lives in the sea alone", fish.reach().equals(List.of(Dwelling.WATER)) && !fish.canStay(Dwelling.UNDERGROUND));
+        check("with a lung sac it comes ashore", body(Dwelling.WATER, Abilities.LUNGS).reach().equals(List.of(Dwelling.LAND, Dwelling.WATER)));
+        var cave = body(Dwelling.UNDERGROUND);
+        check("a cave body lives in caves", cave.reach().equals(List.of(Dwelling.UNDERGROUND)) && cave.canStay(Dwelling.LAND));
+        check("with lidded eyes on land too", body(Dwelling.UNDERGROUND, Abilities.LIDDED_EYES).atHome(Dwelling.LAND));
+        check("all of them", body(Dwelling.LAND, Abilities.GILLS, Abilities.NIGHT_EYES).reach().size() == 3);
+    }
+
+    static void clocks() {
+        check("half a minute of breath, two with fins, for ever with gills", body(Dwelling.LAND).breathSeconds(false) == 30
+                && body(Dwelling.LAND, Abilities.SWIM).breathSeconds(false) == 120 && body(Dwelling.LAND, Abilities.SWIM, Abilities.GILLS).breathSeconds(false) == 0);
+        check("relaxed, twice that", body(Dwelling.LAND).breathSeconds(true) == 60 && body(Dwelling.WATER).wetSeconds(true) == 60 && body(Dwelling.WATER).breathSeconds(true) == 0);
+        check("Minecraft's 300 ticks of air are made to last", Elements.breathEvery(15) == 1 && Elements.breathEvery(30) == 2 && Elements.breathEvery(120) == 8 && Elements.breathEvery(240) == 16);
+        for (var b : List.of(body(Dwelling.WATER), body(Dwelling.WATER, Abilities.SLIME_SKIN))) {
+            double dry = 0;
+            int s = 0;
+            while (dry < 1 && s < 1000) { dry = Elements.dry(dry, b.wetSeconds(false), Elements.Footing.DRY); s++; }
+            check("dry after " + b.wetSeconds(false) + " seconds, not " + s, s == b.wetSeconds(false));
+        }
+        check("slime skin lasts two minutes", body(Dwelling.WATER, Abilities.SLIME_SKIN).wetSeconds(false) == 120);
+        double wet = 1;
+        for (int i = 0; i < 3; i++) wet = Elements.dry(wet, 30, Elements.Footing.WATER);
+        check("three seconds in water and it is wet through", wet == 0);
+        check("rain keeps it as it is", Elements.dry(0.4, 30, Elements.Footing.RAIN) == 0.4);
+        check("a body with lungs never dries", body(Dwelling.LAND).wetSeconds(false) == 0 && Elements.dry(0.7, 0, Elements.Footing.DRY) == 0);
+    }
+
+    static void senses() {
+        var land = body(Dwelling.LAND);
+        var cave = body(Dwelling.UNDERGROUND);
+        check("under light 4 is dark", land.sense(3, false, false) == Elements.Sense.DARK && land.sense(4, false, false) == Elements.Sense.CLEAR);
+        check("a glow near lifts it", land.sense(0, true, false) == Elements.Sense.CLEAR);
+        check("eyes for the dark see", body(Dwelling.LAND, Abilities.NIGHT_EYES).sense(0, false, false) == Elements.Sense.CLEAR && cave.sense(0, false, false) == Elements.Sense.CLEAR
+                && body(Dwelling.LAND, Abilities.GLOW).sense(0, false, false) == Elements.Sense.CLEAR);
+        check("the sun dazzles only eyes born underground", cave.sense(15, false, true) == Elements.Sense.GLARE && land.sense(15, false, true) == Elements.Sense.CLEAR
+                && body(Dwelling.UNDERGROUND, Abilities.LIDDED_EYES).sense(15, false, true) == Elements.Sense.CLEAR);
+        check("what each hides", Elements.Sense.DARK.hides(7) && !Elements.Sense.DARK.hides(5) && !Elements.Sense.GLARE.hides(11) && Elements.Sense.GLARE.hides(13) && !Elements.Sense.CLEAR.hides(99));
+        for (var s : Elements.Sense.values()) check(s + " reads back", Elements.Sense.byId(s.id()) == s);
     }
 
     static void names() {

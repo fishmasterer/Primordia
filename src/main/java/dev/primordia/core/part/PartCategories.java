@@ -90,10 +90,10 @@ public final class PartCategories {
             case ARM: return Category.ARMS;
             case WING: return Category.WINGS;
             case FIN: return Category.FINS;
-            case BODY: return path.startsWith("kit_") ? Category.KITS : path.startsWith("torso_") || path.startsWith("hollow_") ? Category.BODY : Category.ARMOUR;
+            case BODY: return path.startsWith("kit_") ? Category.KITS : path.startsWith("torso_") || path.startsWith("hollow_") || path.equals("lung_sac") ? Category.BODY : Category.ARMOUR;
             default: break;
         }
-        if (path.startsWith("head_")) return Category.HEAD;
+        if (path.startsWith("head_") || path.equals("gill_slits")) return Category.HEAD;
         if (path.startsWith("tail_") || path.startsWith("detail_tail_")) return Category.TAILS;
         if (path.startsWith("ear_") || path.startsWith("ears_") || path.endsWith("antennae") || path.endsWith("barbels")) return Category.EARS;
         Stats s = d.stats();

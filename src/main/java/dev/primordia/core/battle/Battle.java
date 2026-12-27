@@ -88,6 +88,11 @@ public final class Battle {
         }
     }
 
+    /** A group starts with more nerve than anyone's, or less, for the morale of its army. */
+    public void hearten(Group g, double nerve) {
+        for (Fighter f : g.all) f.nerve = Math.max(1, f.nerve + nerve);
+    }
+
     /** A group of so many of a troop, the first of them its captain if it has one. */
     public Group group(Army a, Troop troop, int count, Body body, boolean captain) {
         Group g = new Group(nextGroup++, a, troop.role().group());

@@ -54,6 +54,19 @@ public final class TestPlayers {
         return leaves(helper, p);
     }
 
+    /** A mock player is never ticked and never answers that it arrived, so it stays unhurtable when it joins and after a door: undo that. */
+    public static void ready(ServerPlayer m) {
+        m.hasChangedDimension();
+        m.getAbilities().invulnerable = false; // a mock player plays as if in creative
+        try {
+            var f = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            f.setAccessible(true);
+            f.setInt(m, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static void tick(ServerTickEvent.Post e) {
         MADE.removeIf(m -> {
             if (!m.test().isDone()) return false;

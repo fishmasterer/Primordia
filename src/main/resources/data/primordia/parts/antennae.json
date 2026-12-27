@@ -9,6 +9,9 @@
  "stats": {
   "perception": 3
  },
+ "abilities": [
+  "primordia:echo"
+ ],
  "unlock": {
   "type": "fossil",
   "biome_tag": "c:is_swamp"

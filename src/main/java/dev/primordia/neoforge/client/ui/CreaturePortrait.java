@@ -55,6 +55,57 @@ public final class CreaturePortrait {
     /** The same for a body drawn as a troop's is. */
     public static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,
                             boolean floor, FaceInput face) {
+        draw(g, genome, rig, body, x0, y0, x1, y1, yaw, pitch, floor, face, false);
+    }
+
+    /** The same from the {@link #FRONT}, its head and shoulders as large as the box lets them be: for the small pictures in lists, where its tail may be cut off. */
+    public static void fill(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, FaceInput face) {
+        draw(g, genome, rig, body, x0, y0, x1, y1, FRONT, 10, false, face, true);
+    }
+
+    /** How far the front of a body reaches on a picture: its middle, and its width and height, in blocks. */
+    private record Reach(float x, float y, float w, float h) {
+        /** How much of a body's length counts as its front. */
+        static final float FRONT_PART = 0.6f;
+    }
+
+    /** Kept, so that a body that breathes doesn't make its picture grow and shrink. */
+    private static final Map<CreatureRig, Reach> REACHES = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<CreatureRig, Reach> e) {
+            return size() > 128;
+        }
+    };
+
+    private static Reach reach(List<OrientedBox> all, float yaw, float pitch) {
+        PoseStack ps = new PoseStack();
+        turn(ps, 1, yaw, pitch);
+        // The head is to the right, so its front is whatever is right of the rest.
+        java.util.function.ToDoubleFunction<OrientedBox> across = b -> ps.last().pose().transformPosition(new org.joml.Vector3f((float) b.center().x(), (float) b.center().y(), (float) b.center().z())).x;
+        double from = all.stream().mapToDouble(across).min().orElse(0), to = all.stream().mapToDouble(across).max().orElse(0), cut = to - (to - from) * Reach.FRONT_PART;
+        List<OrientedBox> boxes = all.stream().filter(b -> across.applyAsDouble(b) >= cut).toList();
+        float left = Float.MAX_VALUE, right = -Float.MAX_VALUE, top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+        for (OrientedBox b : boxes) for (int i = 0; i < 8; i++) {
+            var c = b.corner(i);
+            var at = ps.last().pose().transformPosition(new org.joml.Vector3f((float) c.x(), (float) c.y(), (float) c.z()));
+            left = Math.min(left, at.x);
+            right = Math.max(right, at.x);
+            top = Math.min(top, at.y);
+            bottom = Math.max(bottom, at.y);
+        }
+        return boxes.isEmpty() ? new Reach(0, 0, 1, 1) : new Reach((left + right) / 2, (top + bottom) / 2, Math.max(0.1f, right - left), Math.max(0.1f, bottom - top));
+    }
+
+    private static void turn(PoseStack ps, float scale, float yaw, float pitch) {
+        ps.scale(scale, scale, -scale);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        ps.mulPose(Axis.XP.rotationDegrees(-pitch));
+        ps.mulPose(Axis.YP.rotationDegrees(yaw));
+        ps.scale(-1, 1, 1);
+    }
+
+    private static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,
+                             boolean floor, FaceInput face, boolean fill) {
         double time = Util.getNanos() / 1e9;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
@@ -63,24 +114,26 @@ public final class CreaturePortrait {
 
         double size = Math.max(genome.spineLength() + 0.6, Math.max(rig.bodyHeight() + genome.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
         float scale = (float) (Math.min(x1 - x0, y1 - y0) * 0.85 / size);
-        int cx = (x0 + x1) / 2;
+        float cx = (x0 + x1) / 2;
         // Stand the feet a little above the bottom edge so the floor disc shows.
         float feetY = y1 - (y1 - y0) * 0.12f;
+        if (fill) {
+            Reach front = REACHES.computeIfAbsent(rig, k -> reach(boxes, yaw, pitch));
+            scale = Math.min((x1 - x0) / front.w(), (y1 - y0) / front.h()) * 0.96f;
+            cx = (x0 + x1) / 2f - front.x() * scale;
+            feetY = (y0 + y1) / 2f - front.y() * scale;
+        }
         if (floor) {
             int dw = Math.min(x1 - x0 - 4, (int) (scale * genome.spineLength() * 1.1 + 12));
             int dh = Math.max(4, dw / 4);
-            g.blitSprite(Tidepool.sprite("floor_disc"), cx - dw / 2, (int) feetY - dh / 2, dw, dh);
+            g.blitSprite(Tidepool.sprite("floor_disc"), (int) cx - dw / 2, (int) feetY - dh / 2, dw, dh);
         }
 
         g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(cx, feetY, 150);
-        ps.scale(scale, scale, -scale);
-        ps.mulPose(Axis.ZP.rotationDegrees(180));
-        ps.mulPose(Axis.XP.rotationDegrees(-pitch));
-        ps.mulPose(Axis.YP.rotationDegrees(yaw));
-        ps.scale(-1, 1, 1);
+        turn(ps, scale, yaw, pitch);
         Lighting.setupForEntityInInventory();
         var buffers = g.bufferSource();
         CreatureRenderer.drawLook(boxes, genome, look, ps.last(), buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);

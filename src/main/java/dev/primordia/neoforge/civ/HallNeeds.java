@@ -41,6 +41,8 @@ public final class HallNeeds {
         int unpaid = Garrisons.unpaid(p.server, town.id()), ready = Garrisons.ready(p.server, town.id());
         if (unpaid > 0) out.add(line(HallDoors.ARMY, "town.needs.unpaid", String.valueOf(unpaid)));
         if (ready > 0) out.add(line(HallDoors.ARMY, "town.needs.upgrade", String.valueOf(ready)));
+        int room = Garrisons.room(p.server, town.id());
+        if (room > 0) out.add(line(HallDoors.ARMY, "town.needs.room", String.valueOf(room)));
         TribeSavedData.get(p.server).get(town.id()).ifPresent(t -> {
             var tabs = Tribes.tabs(p, t);
             String pulling = tabs.needs().pulling();

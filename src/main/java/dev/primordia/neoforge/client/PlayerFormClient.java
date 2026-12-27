@@ -62,6 +62,8 @@ public final class PlayerFormClient {
     public static final KeyMapping SHIP_POWER = new KeyMapping("key.primordia.ship_power", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
     /** The team menu: name, members and where they are, and the leader's controls. */
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    /** The Party screen: your troops, and your town's garrison while you are near it. */
+    public static final KeyMapping PARTY = new KeyMapping("key.primordia.party", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
     /** The Test menu, for operators only: it does nothing for anyone else. */
     public static final KeyMapping TEST_MENU = new KeyMapping("key.primordia.test_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     /**
@@ -84,6 +86,7 @@ public final class PlayerFormClient {
             e.register(ORDERS);
             e.register(JOURNAL);
             e.register(TEAM);
+            e.register(PARTY);
             e.register(STYLE_ABILITY);
             e.register(HEAVY);
             e.register(SHIP_POWER);
@@ -186,6 +189,7 @@ public final class PlayerFormClient {
             while (SHIP_POWER.consumeClick()) useShipPower();
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();
+            while (PARTY.consumeClick()) PartyScreen.ask();
             while (TEST_MENU.consumeClick()) TestMenuScreen.key();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {

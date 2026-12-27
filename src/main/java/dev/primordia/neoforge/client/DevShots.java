@@ -94,9 +94,11 @@ public final class DevShots {
     static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
+    static final boolean PARTY = "party".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -188,6 +190,10 @@ public final class DevShots {
         }
         if (CROWD) {
             CrowdShots.tick(mc, tick);
+            return;
+        }
+        if (PARTY) {
+            if (PartyShots.run(mc, tick)) mc.stop();
             return;
         }
         if (SEATS) {
@@ -413,7 +419,7 @@ public final class DevShots {
             case 687 -> mc.setScreen(new TotemScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
                     "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
                     java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
-                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95,
+                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
                     new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false))));
             case 705 -> shot(mc, "after-11-totem-tabs");
             case 707 -> {

@@ -35,6 +35,23 @@ Weapons for your arms, made of four pieces in the editor.
 - [ ] Beat a raid on your tribe, or a rival chief for the first time.
   - **Should happen:** A message says you won a weapon. It is under Yours.
 
+### Your troops and party
+
+Troops at home and on the road are stacks on one screen, as in Bannerlord.
+
+**Set it up:** A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.
+
+- [ ] Press the Party key (O).
+  - **Should happen:** The garrison is on the left and your party on the right. You and your companions are navy cards, troops are cream rows.
+- [ ] Click the arrow on a row, then try it with Shift and Ctrl held.
+  - **Should happen:** One, five or all of them move across, and the numbers at the bottom change.
+- [ ] Click a gold arrow, then press Done.
+  - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you.
+- [ ] Walk 100 blocks away and use one of those troops.
+  - **Should happen:** The Party screen opens with orders on the left: follow, camp or go home.
+- [ ] Press Next dawn.
+  - **Should happen:** The party has eaten, and wages have left the town's fund.
+
 ## 0.39.0
 
 ### Every time
