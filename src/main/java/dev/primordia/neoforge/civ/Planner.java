@@ -8,7 +8,6 @@ import dev.primordia.core.civ.TownDraft;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.TownRules;
-import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.CityPlanning;
@@ -37,9 +36,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The planner, opened at the Hall: one screen, as Spore has, for the town and every city it holds. It shows what stands where
- * and how buildings link, places new ones, and leads on to the vehicles, the anthem and the town's look. The Town Blueprint
- * and the blocks do all they did.
+ * The planner, opened at the Hall, for the town and every city it holds: what stands where, how buildings link, and new ones
+ * (docs/planner.md). The Town Blueprint and the blocks do all they did.
  */
 public final class Planner {
     private Planner() {}
@@ -137,14 +135,6 @@ public final class Planner {
             }
             case "governor" -> { if (city == null || !CityPlanning.toggleGovernor(p, city)) say = Notify.text("civ.planner.no.not_you"); }
             case "focus" -> { if (city != null) Governors.cycleFocus(p.server, city, t); }
-            case "vehicles" -> {
-                Optional<BlockPos> shop = workshop(p, t);
-                if (shop.isPresent()) {
-                    Vehicles.openWorkshop(p, shop.get());
-                    return;
-                }
-                say = Notify.text("civ.planner.no_workshop");
-            }
             default -> { return; }
         }
         Net.send(p, new Show(screen(p, t, pos, place, say)));
@@ -153,7 +143,7 @@ public final class Planner {
     // ---- the town's own plots -------------------------------------------------------------------------------------
 
     /** Places a building of the town's own on a plot, as the Town Blueprint would where it is pointed. */
-    private static Component build(ServerPlayer p, Town t, TownBuilding kind, CityPlan.Plot plot) {
+    public static Component build(ServerPlayer p, Town t, TownBuilding kind, CityPlan.Plot plot) {
         if (!plot.real() || !(p.level() instanceof ServerLevel level)) return Notify.text("civ.planner.nothing");
         int x = t.hall().x() + plot.minX() + CityPlan.PLOT / 2, z = t.hall().z() + plot.minZ() + CityPlan.PLOT / 2;
         if (!level.hasChunkAt(new BlockPos(x, t.hall().y(), z))) return Notify.text("civ.planner.far");
@@ -162,6 +152,8 @@ public final class Planner {
         BlockPos at = ground.get();
         Optional<Component> no = TownBuildings.whyNot(p, level, kind, at);
         if (no.isPresent()) return no.get();
+        int most = dev.primordia.core.work.JobRules.ORDERS_PER_OWNER;
+        if (dev.primordia.neoforge.work.WorkData.get(p.server).board().open(dev.primordia.core.ownership.Owner.settlement(t.id())).size() >= most) return Notify.text("civ.planner.builders_full", most);
         return TownBuildings.place(p, level, kind, at).isPresent() ? Notify.text("civ.town_buildings.planned_builders_raise_from", kind.displayName) : Notify.text("civ.planner.blocked");
     }
 
@@ -189,6 +181,11 @@ public final class Planner {
 
     // ---- the vehicles --------------------------------------------------------------------------------------------------
 
+    /** Opens it from the town's sheet, for a player at the Hall. */
+    static void vehicles(ServerPlayer p, Town t) {
+        workshop(p, t).ifPresentOrElse(shop -> Vehicles.openWorkshop(p, shop), () -> Notify.toast(p, "civ.hall_doors.no_workshop.title", Notify.text("civ.planner.no_workshop")));
+    }
+
     /** The Vehicle Workshop nearest the town's Hall, in the chunks its streets cover. */
     static Optional<BlockPos> workshop(ServerPlayer p, Town t) {
         if (!(p.level() instanceof ServerLevel level) || !level.dimension().location().toString().equals(t.hall().dim())) return Optional.empty();
@@ -204,7 +201,7 @@ public final class Planner {
         return Optional.ofNullable(best);
     }
 
-    /** Whether a player at their Hall may give orders to this Workshop: the one the planner opens. */
+    /** Whether a player at their Hall may give orders to this Workshop: the one the town's sheet opens. */
     public static boolean reaches(ServerPlayer p, BlockPos workshop) {
         return RivalCities.townOf(p.server, p.getUUID())
                 .filter(t -> p.level().dimension().location().toString().equals(t.hall().dim()))
@@ -224,7 +221,6 @@ public final class Planner {
         out.putBoolean("May", Roles.may(p.server, t, p.getUUID(), TownRoles.Act.BUILD));
         out.putLong("Materials", data.ledger(t.id()).amount(Resource.MATERIALS));
         out.putLong("Money", dev.primordia.neoforge.money.Money.reach(p, t.id()));
-        out.putBoolean("Anthem", Anthems.on());
         ListTag places = new ListTag();
         CompoundTag own = new CompoundTag();
         own.putString("Id", "");
@@ -243,7 +239,10 @@ public final class Planner {
             stand.add(c);
         }
         own.put("Buildings", stand);
-        own.put("Needs", needs(p.server, t));
+        own.putString("Wood", TownBuildings.palette(p.server, t, p.level(), pos)); // for the see-through building over a plot
+        CompoundTag plans = new CompoundTag();
+        OwnPlans.of(p.server, t.id()).forEach(plans::putString);
+        own.put("Own", plans);
         TownDraft draft = TownDrafts.of(p.server, t.id()).fitting(data.buildings(t.id()));
         ListTag pencilled = new ListTag();
         for (TownDraft.Entry e : draft.entries()) pencilled.add(building(e.built(), -1, false, 0));
@@ -270,34 +269,6 @@ public final class Planner {
         places.addAll(CityPlanning.places(p.server, t));
         out.put("Places", places);
         return out;
-    }
-
-    /** What the town's people want, as the Mood page counts it, and its guards: a key, what it has and what it needs. Empty with moods switched off. */
-    private static ListTag needs(net.minecraft.server.MinecraftServer server, Town t) {
-        ListTag out = new ListTag();
-        if (!Moods.enabled()) return out;
-        for (TownMood.Row r : Moods.rows(server, t)) switch (r.source()) {
-            case HOMES -> out.add(need("homes", r.have(), r.need()));
-            case WORK -> {
-                int jobs = TownEffects.jobs(TownSavedData.get(server).buildings(t.id()), TownWards.of(server, t.id()));
-                out.add(need("jobs", jobs, jobs + r.have()));
-            }
-            case LEISURE -> out.add(need("fun", r.have(), r.need()));
-            case CIVIC -> out.add(need("decorations", r.have(), r.need()));
-            case FOOD -> out.add(need("food", r.have(), r.need()));
-            default -> {}
-        }
-        int guards = dev.primordia.neoforge.civ.war.Garrisons.guards(server, t.id());
-        out.add(need("guards", guards, dev.primordia.neoforge.civ.war.GuardPosts.cap(server, t)));
-        return out;
-    }
-
-    private static CompoundTag need(String key, int have, int need) {
-        CompoundTag c = new CompoundTag();
-        c.putString("Key", key);
-        c.putInt("Have", have);
-        c.putInt("Need", need);
-        return c;
     }
 
     /** One building for the screen. {@code ward} is a city's ward or -1; {@code days} until it stands, 0 when it does, -1 when its builders decide. */
