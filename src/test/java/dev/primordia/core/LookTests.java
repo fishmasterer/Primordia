@@ -41,11 +41,16 @@ final class LookTests {
     // antlers and spurs looking like bone on every paint.
     static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784,
             0x8F8066, 0x6B5E4C, 0x2A262B);
+    /** The ramps of bone, gum, nose and claw that the finer parts are painted from (tools/art/redesign/sculpt.py and fine.py). */
+    static final Set<Integer> FINE = Set.of(0xF3EAD0, 0xDDCFAC, 0xB8A784, 0x8F8066, 0x6B5E4C, 0xB85560, 0x8E3B4A, 0x5A2133, 0x2E101C,
+            0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B);
 
     static void run() {
         paintPicker();
         ramps();
         artFollowsTheRules();
+        finerParts();
+        wildSizes();
         lookBuildsAndPoses();
         redesignedBodies();
         LocomotionTests.run();
@@ -358,14 +363,16 @@ final class LookTests {
             var socket = geo.bone("socket");
             check(id + ": has a socket bone at the origin", socket.isPresent() && socket.get().pivot().length() < 1e-9);
             for (String b : REQUIRED.get(slot(id))) check(id + ": has bone " + b, geo.bone(b).isPresent());
+            boolean fine = geo.bones().stream().flatMap(b -> b.cubes().stream()).anyMatch(c -> !c.px().equals(c.size()));
             boolean grid = true, uvInside = true, inflate = true;
             for (GeoModel.Bone b : geo.bones()) {
                 for (GeoModel.Cube c : b.cubes()) {
-                    grid &= whole(c.size().x()) && whole(c.size().y()) && whole(c.size().z());
-                    grid &= half(c.origin().x()) && half(c.origin().y()) && half(c.origin().z());
+                    grid &= whole(c.px().x()) && whole(c.px().y()) && whole(c.px().z());
+                    // A finer part is built of turned pieces, which land between the lines.
+                    grid &= fine || half(c.origin().x()) && half(c.origin().y()) && half(c.origin().z());
                     double i = c.inflate();
                     inflate &= i == 0 || i == 0.25 || i == 0.5 || Math.abs(i) == 0.01;
-                    int bw = (int) (2 * c.size().z() + 2 * c.size().x()), bh = (int) (c.size().z() + c.size().y());
+                    int bw = (int) (2 * c.px().z() + 2 * c.px().x()), bh = (int) (c.px().z() + c.px().y());
                     uvInside &= c.u() >= 0 && c.v() >= 0 && c.u() + bw <= geo.textureWidth() && c.v() + bh <= geo.textureHeight();
                 }
             }
@@ -385,20 +392,74 @@ final class LookTests {
                     int ch = a.channel(x, y);
                     mask &= ch >= 0;
                     int rgb = t & 0xFFFFFF;
-                    if (ch == 3) greys &= FIXED.contains(rgb) || isGrey(rgb);
-                    else greys &= isGrey(rgb) && Ramp.GREYS[Ramp.step(rgb & 255)] == (rgb & 255);
+                    if (ch == 3) greys &= FIXED.contains(rgb) || isGrey(rgb) || fine && FINE.contains(rgb);
+                    else greys &= isGrey(rgb) && (fine || Ramp.GREYS[Ramp.step(rgb & 255)] == (rgb & 255));
                     int m = a.mask().get(x, y) & 0xFFFFFF;
-                    mask &= m == 0xFF0000 || m == 0x00FF00 || m == 0x0000FF || m == 0;
+                    mask &= m == 0xFF0000 || m == 0x00FF00 || m == 0x0000FF || m == 0 || fine && m == 0xFFFFFF;
                     if (a.glow() != null && Img.alpha(a.glow().get(x, y)) > 0) glowing++;
                 }
             }
             check(id + ": texture alpha is only 0 or 255", alpha);
             check(id + ": texture uses the five greys or listed fixed colours", greys);
-            check(id + ": every opaque pixel is masked red, green, blue or black", mask);
+            check(id + ": every opaque pixel is masked red, green, blue or black (an iris white)", mask);
             // Glowing irises are most of a tiny eye sheet; on everything else glow stays a sparse accent.
             check(id + ": glow covers under 5% of opaque pixels (eyes: under half)", glowing <= opaque * (id.startsWith("eyes_") ? 0.5 : 0.05));
             if (a.glow() != null) check(id + ": glow matches the texture's size", a.glow().w() == a.texture().w() && a.glow().h() == a.texture().h());
         }
+    }
+
+    /** The parts drawn finer (tools/art/redesign/fine.py): their size in the world, their eyes, and joining one to another. */
+    static void finerParts() {
+        ArtLookup art = RealParts.art();
+        GeoModel eyes = art.get("primordia:eyes_basic").orElseThrow().geo();
+        GeoModel.Cube eye = eyes.bone("eye").orElseThrow().cubes().get(0);
+        check("a finer eye is four pixels of a body wide and six of its sheet", eye.size().x() == 4 && eye.px().x() == 6);
+        PartArt sheet = art.get("primordia:eyes_basic").orElseThrow();
+        // Living eyes (LivingSkin) find a pupil and its highlight by their colours, on the open eye of every shape and pupil.
+        for (int row = 0; row < 12; row++) {
+            int pupil = 0, glint = 0, iris = 0;
+            for (int x = 0; x < 6; x++) for (int y = 0; y < 4; y++) {
+                int u = eye.u() + 1 + x, v = eye.v() + 1 + y + row * eyes.frameV(), rgb = sheet.texture().get(u, v) & 0xFFFFFF;
+                if (rgb == 0x1E1B26) pupil++;
+                if (rgb == 0xF0F0F0) glint++;
+                if (Img.alpha(sheet.texture().get(u, v)) > 0 && sheet.channel(u, v) == 4) iris++;
+            }
+            check("eye row " + row + " has a pupil, a highlight and an iris", pupil > 0 && glint == 1 && iris > 1);
+        }
+        check("an iris stands out from an orange hide", PartArt.iris(0xA3542A, 7) != 0xE8622A && PartArt.iris(0xA3542A, 7) == PartArt.iris(0xA3542A, 7));
+        PartArt fine = art.get("primordia:mouth_basic").orElseThrow(), joined = art.get("primordia:mouth_crusher").orElseThrow().joined(fine, "x_");
+        check("a finer part joined to another keeps its own pixels", joined.geo().bone("x_socket").orElseThrow().cubes().get(0).px()
+                .equals(fine.geo().bone("socket").orElseThrow().cubes().get(0).px()));
+        for (String id : List.of("mouth_basic", "mouth_fangs", "mouth_grazer", "leg_fast", "leg_padded", "detail_horns", "brow_ridges", "back_ridge", "tail_blade"))
+            for (int tier = 2; tier <= 3; tier++)
+                check(id + " is as fine at level " + tier, art.get("primordia:" + id + "_" + tier).orElseThrow().geo().bones().stream()
+                        .flatMap(b -> b.cubes().stream()).noneMatch(c -> c.px().equals(c.size()) && c.size().length() > 0));
+    }
+
+    /** Wild species' muzzles, legs and tails are sized to their bodies, and that changes no trait and breaks no limit. */
+    static void wildSizes() {
+        boolean same = true, valid = true, cowl = true, again = true;
+        int changed = 0, seen = 0;
+        for (long world = 1; world <= 12; world++) for (int row = 0; row < 8; row++) for (int i = 0; i < 6; i++) {
+            Genome g = RealParts.species(world, row, i);
+            if (g.parts().stream().noneMatch(p -> p.partId().contains(":kit_home_"))) continue;
+            seen++;
+            List<dev.primordia.core.genome.PartPlacement> plain = new java.util.ArrayList<>();
+            for (var p : g.parts()) plain.add(p.withShape(p.partId().contains(":leg_") ? p.shape().withLength(1.05).withWidth(1) : p.shape()));
+            Genome before = g.withParts(plain);
+            Genome fitted = dev.primordia.core.wild.WildDesigns.fitted(before, "mammal", RealParts.PARTS);
+            if (!fitted.equals(before)) changed++;
+            same &= dev.primordia.core.part.StatCalculator.profile(fitted, RealParts.PARTS).stats()
+                    .equals(dev.primordia.core.part.StatCalculator.profile(before, RealParts.PARTS).stats());
+            valid &= dev.primordia.core.wild.WildDesigns.valid(g, RealParts.PARTS);
+            cowl &= g.parts().stream().allMatch(p -> !p.partId().endsWith(":head_cowl") || p.seg() > 0.9);
+            again &= g.equals(RealParts.species(world, row, i));
+        }
+        check("sizing changes no species' stats", same);
+        check("most species are sized to their bodies (" + changed + " of " + seen + ")", seen > 100 && changed > seen * 0.8);
+        check("sized species keep every limit", valid);
+        check("a cowl of hair sits on the head", cowl);
+        check("a species is the same every time", again);
     }
 
     static boolean whole(double v) { return Math.abs(v - Math.rint(v)) < 1e-9; }
