@@ -142,8 +142,8 @@ public final class JournalScenes {
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
-                    step("It shows what it wants.", "Answer with that display, or its favourite food.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT), key("ability2", Spot.ABOVE_MID)),
-                    step("Good answers fill rapport.", "Fill it to befriend. Three misses and it leaves.", you(Spot.MID), wild(Spot.RIGHT), bar(0.85, Spot.ABOVE_RIGHT), glyph("rapport", Spot.ABOVE_MID)))),
+                    step("Its body shows its mood.", "A bow asks for a Dance, a song for a Call.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT), key("ability2", Spot.ABOVE_MID)),
+                    step("Good answers bring it closer.", "At last it trusts you. Three misses and it leaves.", you(Spot.MID), wild(Spot.RIGHT), bar(0.85, Spot.ABOVE_RIGHT), glyph("rapport", Spot.ABOVE_MID)))),
             new Scene("wild_minds", List.of(
                     step("Sneak, with food in hand.", "It lets you come closest.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("It growls? Step back.", "It gives you three seconds.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.3, Spot.ABOVE_RIGHT)),
