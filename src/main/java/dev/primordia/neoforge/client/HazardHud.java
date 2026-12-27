@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.primordia.core.anim.Ebb;
 import dev.primordia.core.dwell.Elements;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.HazardSense;
@@ -42,6 +43,8 @@ public final class HazardHud {
     /** One meter and what it is of: its marks, its edge and its words. */
     private static final class Meter {
         final String anim;
+        /** How far its edge is drawn closed in, which fades when the meter falls. */
+        final Ebb edge = new Ebb();
         double before, meter;
         /** The hazard it is drawn as, and the lang keys of how it feels, without the feeling. */
         Hazard hazard;
@@ -65,6 +68,7 @@ public final class HazardHud {
             before = meter = 0;
             hazard = null;
             feel = null;
+            edge.clear();
         }
     }
 
@@ -72,6 +76,7 @@ public final class HazardHud {
     private static final Meter PLANET = new Meter("exposure"), DRY = new Meter("elements_dry");
     /** What the light does to the player's sight (core/dwell/Elements): it has no marks, only an edge. */
     private static Elements.Sense sense = Elements.Sense.CLEAR, lastSense = Elements.Sense.CLEAR;
+    private static final Ebb BLIND = new Ebb();
     /** How far the dark and the glare close in. They never hurt, so never as far as a full meter does. */
     private static final double DARK_EDGE = 0.8, GLARE_EDGE = 0.75;
 
@@ -93,6 +98,7 @@ public final class HazardHud {
         PLANET.clear();
         DRY.clear();
         sense = Elements.Sense.CLEAR;
+        BLIND.clear();
     }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
@@ -119,11 +125,12 @@ public final class HazardHud {
     private static void edge(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (hidden(mc)) return;
-        double blind = HudAnim.of("elements_sense", sense == Elements.Sense.CLEAR ? 0 : 1).shown();
+        long now = Util.getMillis();
+        double blind = BLIND.update(HudAnim.of("elements_sense", sense == Elements.Sense.CLEAR ? 0 : 1).shown(), now);
         if (blind > 0.01 && PrimordiaConfig.get(PrimordiaClientConfig.HAZARD_EDGES))
             drawEdge(g, lastSense == Elements.Sense.DARK ? "hazard_dark" : "hazard_glare", blind * (lastSense == Elements.Sense.DARK ? DARK_EDGE : GLARE_EDGE));
         // One meter's edge at a time: the worse.
-        double planet = shown(mc, PLANET), dry = shown(mc, DRY), m = Math.max(planet, dry);
+        double planet = PLANET.edge.update(shown(mc, PLANET), now), dry = DRY.edge.update(shown(mc, DRY), now), m = Math.max(planet, dry);
         Hazard hazard = planet >= dry ? PLANET.hazard : DRY.hazard;
         if (m <= 0 || !PrimordiaConfig.get(PrimordiaClientConfig.HAZARD_EDGES)) return;
         // Each closes in at its own pace: a gasp, a shimmer, a heavy push. Ice and the dark only creep.

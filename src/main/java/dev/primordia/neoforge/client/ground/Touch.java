@@ -40,10 +40,6 @@ final class Touch {
     /** How strongly it is drawn now, less far away. */
     float fade;
 
-    /** Its glow's colour, worked out for {@link #glowOf}. */
-    Object glowOf;
-    int glow;
-
     /** For a body that walks unseen: where it last left a print, and with which foot. */
     double printX = Double.NaN, printZ;
     boolean left;

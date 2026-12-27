@@ -1,17 +1,21 @@
 package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.DesignEntry;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +34,7 @@ import java.util.UUID;
 public record LostVehicle(UUID id, Optional<UUID> design, String code, VehiclePlate plate, GlobalPos at, String how, long day, List<String> cargo) {
     /** How many a town remembers; the oldest is forgotten first. */
     public static final int MOST = 20;
-    private static final int KINDS = 5;
+    private static final int KINDS = 5, NEAR = 250;
 
     public String name() {
         return DesignEntry.nameIn(code);
@@ -47,11 +51,18 @@ public record LostVehicle(UUID id, Optional<UUID> design, String code, VehiclePl
                 .limit(KINDS).map(e -> e.getValue() + " " + e.getKey().getDescription().getString()).toList();
     }
 
-    /** The whole of what is remembered, in words. */
-    String about() {
-        String where = at.pos().getX() + ", " + at.pos().getY() + ", " + at.pos().getZ();
-        return Notify.text("civ.vehicles.lost", how, day, where).getString()
-                + (cargo.isEmpty() ? "" : " " + Notify.text("civ.vehicles.lost_cargo", String.join(", ", cargo)).getString());
+    /** Where it was lost, in words: by the nearest rival city, or else the place itself. */
+    String where(MinecraftServer server) {
+        BlockPos p = at.pos();
+        String dim = at.dimension().location().toString();
+        return RivalCityData.get(server).all().stream().filter(c -> c.placed() && c.dim().equals(dim) && Math.hypot(c.x() - p.getX(), c.z() - p.getZ()) <= NEAR)
+                .min(Comparator.comparingDouble(c -> Math.hypot(c.x() - p.getX(), c.z() - p.getZ()))).map(c -> Notify.text("civ.vehicles.lost_near", c.name()))
+                .orElseGet(() -> Notify.text("civ.vehicles.lost_at", p.getX(), p.getZ())).getString();
+    }
+
+    /** What it carried, in words, or "". */
+    String carried() {
+        return String.join(", ", cargo);
     }
 
     CompoundTag save() {
