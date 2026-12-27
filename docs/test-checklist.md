@@ -453,6 +453,21 @@ Send out a caravan with a hero to lead it. It trades from city to city and pays 
 - [ ] Press Call the caravan in and wait a moment.
   - **Should happen:** The money for all it has comes to your purse, and your hero is back, or waits in Storage if you are far away.
 
+### Trade agreements
+
+Agree to trade with a ruler's land. Caravans on both sides then prefer each other's cities.
+
+**Set it up:** You by the bell of a capital whose ruler likes you and is about as rich as your town.
+
+- [ ] Use the governor, by the bell, and press Talk about trade.
+  - **Should happen:** It says what an agreement does. You can press Offer a trade agreement.
+- [ ] Press it.
+  - **Should happen:** The governor agrees, and chat says for how many days.
+- [ ] Press Talk about trade again.
+  - **Should happen:** It says that the agreement stands and how many days are left. The offer is gone.
+- [ ] Press Open the war map and find that land.
+  - **Should happen:** Its line says that it has a trade agreement with your town.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.
@@ -469,6 +484,21 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
+### A leader falls in battle
+
+A lord or ruler can die in a battle, and somebody else then leads their city.
+
+**Set it up:** The capital of the lords test. You stand outside it by day, and its ruler has just set out beside you. The cities take a while to build the first time.
+
+- [ ] Read the name above the bearer before you.
+  - **Should happen:** It names the ruler and what they are doing.
+- [ ] Press Leader falls.
+  - **Should happen:** Two gold lines in chat: who has fallen, and who leads in their place, of the family or not.
+- [ ] Look at the bearer again.
+  - **Should happen:** The party goes on under the new leader's name.
+- [ ] Press Lord here.
+  - **Should happen:** A new party sets out, under the same new name.
 
 ### Civilizations at war
 

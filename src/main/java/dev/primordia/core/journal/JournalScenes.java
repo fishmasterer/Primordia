@@ -356,6 +356,10 @@ public final class JournalScenes {
                     step("Pick who leads it.", "One of your heroes, at a market keeper.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("It trades by itself.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("Take your share.", "A part of what it earns, each day.", kin(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
+            new Scene("trade_agreements", List.of(
+                    step("Ask a ruler.", "At the bell of its capital, about trade.", you(Spot.LEFT), kin(Spot.RIGHT)),
+                    step("Caravans come.", "Each visit to your cities pays.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Keep the peace.", "Only a war ends it early.", you(Spot.LEFT), item("minecraft:paper", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
                     step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),

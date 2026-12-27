@@ -853,7 +853,12 @@ public final class Roamers {
                 RealmWars.count(server, won.city(), lost.city(), won.roster().size() - wonLeft.size(), 0, 0);
                 RealmWars.count(server, lost.city(), won.city(), lost.roster().size() - lostLeft.size(), 0, 0);
                 w.out.put(won.id(), won.with(wonLeft));
-                if (lostLeft.size() < RoamRules.BROKEN) {
+                // Either leader may have gone down in it, and one who goes down may die (docs/leaders.md). The beaten one who went down is off the roads.
+                var luck = server.overworld().getRandom();
+                Component winner = who(server, won), loser = who(server, lost);
+                Leaders.fought(server, won, false, won.roster().size(), wonLeft.size(), false, loser, luck::nextDouble);
+                Leaders.Fate fate = Leaders.fought(server, lost, true, lost.roster().size(), lostLeft.size(), lostLeft.size() < RoamRules.BROKEN, winner, luck::nextDouble);
+                if (lostLeft.size() < RoamRules.BROKEN || fate != Leaders.Fate.UNHURT) {
                     w.out.remove(lost.id());
                     w.rested.put(lost.city(), w.day);
                 } else {
@@ -864,7 +869,7 @@ public final class Roamers {
                 Set<UUID> heard = new java.util.HashSet<>();
                 for (UUID city : List.of(won.city(), lost.city()))
                     for (var t : RivalActs.townsKnowing(server, city))
-                        if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text("civ.war.beat", who(server, won), who(server, lost)).withStyle(ChatFormatting.GRAY));
+                        if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text("civ.war.beat", winner, loser).withStyle(ChatFormatting.GRAY));
             }
         }
     }
@@ -906,7 +911,7 @@ public final class Roamers {
         MinecraftServer server = w.server;
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> next = data.all().stream().filter(c -> stands(server, c) && RivalCities.level(server, c.dim()).isPresent() && Sieges.on(server, c.id()).isEmpty() && LordSieges.on(server, c.id()).isEmpty()
-                        && w.out.values().stream().noneMatch(r -> r.lord() && r.city().equals(c.id())) && w.day - w.rested.getOrDefault(c.id(), -100L) > RoamRules.REST
+                        && w.out.values().stream().noneMatch(r -> r.lord() && r.city().equals(c.id())) && !Leaders.hiding(server, c.id()) && w.day - w.rested.getOrDefault(c.id(), -100L) > RoamRules.REST
                         && RoamRules.room(w.out.values(), Roamer.Kind.LORD, realm(server, c.id())) && !neighbours(server, c).isEmpty())
                 .min(Comparator.comparingLong((RivalCity c) -> w.rested.getOrDefault(c.id(), -100L)).thenComparing(RivalCity::id));
         if (next.isPresent()) {
@@ -929,8 +934,7 @@ public final class Roamers {
 
     private static Roamer lord(MinecraftServer server, RivalCity c, double x, double z, long now, long day) {
         boolean ruler = Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1;
-        String species = SpeciesRegistry.get(server).find(c.species()).map(s -> s.name()).orElse(c.name());
-        String name = GivenNames.pick(species, c.id().getMostSignificantBits() ^ c.id().getLeastSignificantBits(), List.of());
+        String name = Leaders.name(server, c.id());
         return new Roamer(UUID.randomUUID(), Roamer.Kind.LORD, c.id(), name, troops(server, c, RoamRules.troops(c.level(), ruler)), new Purpose(Goal.HOME, c.id(), x, z, now),
                 c.dim(), x, z, c.x() + 0.5, c.z() + 0.5, RoamRules.FOOD, day, 0, 0, Optional.empty());
     }
@@ -1069,6 +1073,8 @@ public final class Roamers {
         if (s != null) {
             s.bearer.setArmyFlag(number);
             name(server, r, s);
+            // An heir who takes over a party in view is seen at once, not the lord who fell.
+            if (r.lord()) RivalLife.cloak(s.bearer, RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080), ruler(server, r), Civilizations.look(server, r.city()));
             return;
         }
         BlockPos at = BlockPos.containing(r.x(), 0, r.z());
@@ -1081,7 +1087,7 @@ public final class Roamers {
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
-        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r), Civilizations.look(r.city()));
+        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r), Civilizations.look(server, r.city()));
         Shown made = new Shown(bearer);
         for (int i = 0; i < Math.min(COLUMN, Math.min(number - 1, Math.max(stacks.size(), 2))); i++) {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
@@ -1124,7 +1130,8 @@ public final class Roamers {
         if (r.caravan()) return Notify.text("civ.roam.caravan", RivalCityData.get(server).get(r.city()).map(RivalCity::name).orElse("?"));
         if (!r.lord()) return Notify.text("civ.roam.band", r.name());
         Optional<RivalCity> c = RivalCityData.get(server).get(r.city());
-        return ruler(server, r) ? Notify.text("civ.roam.ruler", r.name(), Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", r.name(), c.map(RivalCity::name).orElse("?"));
+        String name = c.isPresent() ? Leaders.name(server, r.city()) : r.name(); // whoever leads the city now: an heir takes over a party on the road
+        return ruler(server, r) ? Notify.text("civ.roam.ruler", name, Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", name, c.map(RivalCity::name).orElse("?"));
     }
 
     /** Whether a party's lord rules a civilization. */

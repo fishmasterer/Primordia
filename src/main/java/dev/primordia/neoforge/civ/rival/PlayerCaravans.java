@@ -61,9 +61,9 @@ public final class PlayerCaravans {
                 && town(server, o).filter(t -> !MarketRules.trades(RivalCities.relation(server, c, t)) || Dealings.paused(server, c.id(), t.id()) || Workshops.hostile(server, c, t)).isEmpty();
     }
 
-    /** Whether its owner's town has a trade route there, which draws it as an agreement between two lands does. */
+    /** Whether its owner's town has a trade agreement with that city's land, which draws it there. */
     static boolean pact(MinecraftServer server, Caravans.Owner o, RivalCity c) {
-        return town(server, o).filter(t -> TradeRoutes.isOpen(server, c.id(), t.id())).isPresent();
+        return town(server, o).filter(t -> TradeAgreements.between(server, t.id(), TradeAgreements.land(server, c.id())).isPresent()).isPresent();
     }
 
     /** What its guards are paid a day. Its money is a fifth of Bannerlord's, and so are their wages; an army here costs some times theirs. */
