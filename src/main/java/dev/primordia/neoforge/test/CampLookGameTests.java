@@ -82,16 +82,16 @@ public final class CampLookGameTests {
         long time = level.getDayTime();
         Map<BlockPos, BlockState> was = new LinkedHashMap<>();
         for (BlockPos p : BlockPos.betweenClosed(totem.offset(-R, -1, -R), totem.offset(R, 7, R))) was.put(p.immutable(), level.getBlockState(p));
+        // The test's cage may have its roof over the Totem, and a camp under a roof has no land to wear. A block set and taken
+        // away has the world count its height anew.
+        for (int y = 8; y < 40; y++) was.put(totem.above(y), level.getBlockState(totem.above(y)));
         UUID id = UUID.randomUUID(), chief = UUID.randomUUID();
         Tribe t = new Tribe(id, chief, "Look Tribe", new Tribe.Totem(level.dimension().location().toString(), totem.getX(), totem.getY(), totem.getZ()),
                 new ChiefCopy(null, Diet.HERBIVORE, Set.of(), StageGoals.Style.KINDRED), 100, List.of(), 0, 1, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
         Claimant land = new Claimant(Claimant.SETTLEMENT, id);
         try {
             was.keySet().forEach(p -> level.setBlock(p, (p.getY() < totem.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS));
-            // The world still counts the roof of the test's cage over the Totem, and a camp under a roof has no land to wear:
-            // a block set high above it and taken away has it look again.
-            level.setBlock(totem.above(30), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-            level.setBlock(totem.above(30), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            for (Block b : new Block[]{Blocks.STONE, Blocks.AIR}) level.setBlock(totem.above(39), b.defaultBlockState(), Block.UPDATE_CLIENTS);
             for (int x = -R; x <= R + 15; x += 16) for (int z = -R; z <= R + 15; z += 16)
                 Claims.claim(server, Claims.chunk(level.dimension(), totem.offset(Math.min(x, R), 0, Math.min(z, R))), land, 0, chief);
             BlockState pole = Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.CARVED, true);
