@@ -699,12 +699,8 @@ public class CreatureEntity extends TamableAnimal {
             level().broadcastEntityEvent(this, (byte) 7);
             return;
         }
-        if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) { // won with its tribe, never one by one
-            dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(player, this);
-            return;
-        }
-        if (dev.primordia.neoforge.civ.CityFolk.is(this)) { // won with its city, never one by one
-            dev.primordia.neoforge.civ.CityFolk.refuseBefriend(player, this);
+        if (dev.primordia.neoforge.social.Belongs.toSomebody(this)) { // won with its tribe or city, never one by one
+            dev.primordia.neoforge.social.Belongs.refuse(player, this, false);
             return;
         }
         if (isKnockedOut()) comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
@@ -3754,13 +3750,9 @@ public class CreatureEntity extends TamableAnimal {
         }
 
         if (!isTame()) {
-            if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) {
-                dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(sp, this);
+            if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.social.Belongs.toSomebody(this)) {
+                dev.primordia.neoforge.social.Belongs.refuse(sp, this, false);
                 return InteractionResult.SUCCESS;
-            }
-            if (dev.primordia.neoforge.civ.CityFolk.is(this)) {
-                if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(sp, this);
-                return InteractionResult.sidedSuccess(client);
             }
             if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.home.HomeFindWork.fed(sp, this, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.social.Memories.note(this, sp, dev.primordia.core.social.Memory.FED);

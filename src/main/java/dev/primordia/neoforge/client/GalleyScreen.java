@@ -60,7 +60,9 @@ public class GalleyScreen extends Screen implements CampView.Shown {
     private static final int NARROW = 420;
     private static final Meal[] ALL = Meal.values();
 
-    private String eaten = "", world = "";
+    private String eaten = "", second = "", world = "";
+    /** What the ship has of the Galley's add-ons, and whether what was eaten is good for two landings. */
+    private boolean rack, box, pot, again;
     @Nullable private Hazard hazard;
     private int[] has = {};
     private List<Rooms.Spot> floor = List.of();
@@ -81,6 +83,11 @@ public class GalleyScreen extends Screen implements CampView.Shown {
 
     private void read(CompoundTag t) {
         eaten = t.getString("Eaten");
+        second = t.getString("Second");
+        again = t.getBoolean("Again");
+        rack = t.getBoolean("Rack");
+        box = t.getBoolean("Box");
+        pot = t.getBoolean("Pot");
         world = t.getString("World");
         hazard = Hazard.byId(t.getString("Hazard")).orElse(null);
         has = t.getIntArray("Has");
@@ -120,10 +127,14 @@ public class GalleyScreen extends Screen implements CampView.Shown {
         return i < has.length ? has[i] : 0;
     }
 
+    private boolean had(Meal m) {
+        return m.id.equals(eaten) || m.id.equals(second);
+    }
+
     /** The first thing a meal wants that the hold is short of. */
     @Nullable
     private Meal.Need missing(Meal m) {
-        for (int i = 0; i < m.needs.size(); i++) if (has(m, i) < m.needs.get(i).count()) return m.needs.get(i);
+        for (int i = 0; i < m.needs.size(); i++) if (has(m, i) < m.needs.get(i).count(pot)) return m.needs.get(i);
         return null;
     }
 
@@ -164,7 +175,7 @@ public class GalleyScreen extends Screen implements CampView.Shown {
             boolean on = m == chosen;
             int light = LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(at[0], at[1] + 0.2, at[2]));
             // What can't be cooked stands in the shade.
-            float k = missing(m) != null && !m.id.equals(eaten) ? 0.45f : 1;
+            float k = missing(m) != null && !had(m) ? 0.45f : 1;
             float size = (float) (l.size() * (on ? 1.12 : 0.98));
             pose.pushPose();
             pose.translate(at[0] - cam.x, at[1] - cam.y + (on ? 0.03 : 0), at[2] - cam.z);
@@ -190,7 +201,7 @@ public class GalleyScreen extends Screen implements CampView.Shown {
         h = Fine.from(height);
         if (look.isEmpty() && stove != null && minecraft.level != null && minecraft.player != null) look = MealShots.look(new HashSet<>(floor), stove, larder, ALL.length, this::sight);
         FinePress cook = addRenderableWidget(FinePress.gold(tr("cook"), () -> PacketDistributor.sendToServer(new VoyagePayloads.CookMeal(chosen.id))));
-        cook.active = missing(chosen) == null && !chosen.id.equals(eaten);
+        cook.active = missing(chosen) == null && !had(chosen);
         cook.at(w - EDGE - cook.wide(), w < NARROW ? factsY() - 4 : factsY() + 18);
         compose();
     }
@@ -214,7 +225,7 @@ public class GalleyScreen extends Screen implements CampView.Shown {
             g.fillGradient(0, 0, (int) Math.ceil(w), 60, 0x8A120B08, 0x00120B08);
             f.shade(0, factsY() - 30, w, h - factsY() + 30, 0xC8120B08, true);
             f.say(Tidepool.title(tr("title")), EDGE, 9, WHITE, 0);
-            String how = tr("how");
+            String how = tr(rack && box ? "how.both" : rack ? "how.rack" : box ? "how.box" : "how");
             if (hazard != null) {
                 String outside = tr("outside." + hazard.id, world.isEmpty() ? tr("space") : world);
                 how = font.width(outside + " " + how) <= w - 2 * EDGE ? outside + " " + how : outside;
@@ -238,7 +249,7 @@ public class GalleyScreen extends Screen implements CampView.Shown {
             double[] at = look.isEmpty() ? null : CampView.on(new Vec3(dish(m).x, tallest, dish(m).z));
             double x = at == null ? w * (m.ordinal() + 1) / (ALL.length + 1.0) : at[0] * w, y = at == null ? h * 0.45 : at[1] * h;
             Meal.Need no = missing(m);
-            boolean on = m == chosen, had = m.id.equals(eaten);
+            boolean on = m == chosen, had = had(m);
             String name = tr(m.id), under = had ? tr("eaten") : no != null ? tr("no." + no.id()) : Tidepool.tr("voyage.hazard." + m.hazard.id);
             double wide = Math.max(font.width(name), font.width(under)) + 8, left = Math.clamp(x - wide / 2, EDGE, Math.max(EDGE, w - EDGE - wide)), top = y - 24;
             for (Spot s : laid) if (left < s.x + s.w + 2 && s.x < left + wide + 2 && top < s.y + s.h + 1 && s.y < top + 23) top = s.y - 25; // two close together: one over the other
@@ -256,9 +267,9 @@ public class GalleyScreen extends Screen implements CampView.Shown {
     /** What the chosen dish does, and what it takes out of the hold. */
     private void facts(Fine f, GuiGraphics g) {
         double y = factsY();
-        boolean had = chosen.id.equals(eaten);
+        boolean had = had(chosen);
         f.say(Component.literal(tr(chosen.id)), EDGE, y, GOLD, 0);
-        line(f, had ? tr("had") : tr("does." + chosen.hazard.id), y + 13, had ? GOOD : WHITE);
+        line(f, had ? tr(again ? "had_twice" : "had") : tr("does." + chosen.hazard.id), y + 13, had ? GOOD : WHITE);
         double x = EDGE;
         for (int i = 0; i < chosen.needs.size(); i++) {
             Meal.Need n = chosen.needs.get(i);
@@ -268,8 +279,8 @@ public class GalleyScreen extends Screen implements CampView.Shown {
             g.pose().scale(0.875f, 0.875f, 1);
             g.renderItem(shown(n), 0, 0);
             g.pose().popPose();
-            String what = tr("need." + n.id(), n.count());
-            f.say(Component.literal(what), x + 17, y + 29, got < n.count() ? BAD : SOFT, 0);
+            String what = tr("need." + n.id(), n.count(pot));
+            f.say(Component.literal(what), x + 17, y + 29, got < n.count(pot) ? BAD : SOFT, 0);
             x += font.width(what) + 32;
         }
         String where = tr(missing(chosen) == null ? "in_hold" : "short");

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:stairs",
+    "primordia:log_seat",
+    "primordia:camp_stump"
+  ]
+}
