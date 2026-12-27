@@ -210,11 +210,14 @@ final class PartMoves {
     java.util.List<LivingEntity> area(Kind k) { return area(k, e -> false); }
 
     /** The same, but for whoever is {@code spared}. */
-    java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared) {
+    java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared) { return area(k, spared, 1); }
+
+    /** As above, {@code harder} times as hard. */
+    java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared, double harder) {
         var hit = new java.util.ArrayList<LivingEntity>();
         var shape = MoveRules.shape(k);
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
-        double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage();
+        double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * harder;
         playStrikeSound(k);
         boolean any = false;
         var source = Stuns.blow(c.damageSources().mobAttack(c), k);

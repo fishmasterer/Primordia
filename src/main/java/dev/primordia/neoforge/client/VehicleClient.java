@@ -40,6 +40,17 @@ public final class VehicleClient {
         Minecraft mc = Minecraft.getInstance();
         if (!msg.pad().blocked().isEmpty() && msg.pad().on().isEmpty()) PadPreview.show(msg.pos());
         if (mc.screen instanceof VehicleEditorScreen s && s.pos().equals(msg.pos())) s.refresh(msg);
-        else if (msg.says().isEmpty()) mc.setScreen(new VehicleEditorScreen(msg));
+        else if (mc.screen instanceof YardScreen s && s.pos().equals(msg.pos())) s.refresh(msg);
+        else if (msg.says().isEmpty()) {
+            VehicleEditorScreen back = VehicleEditorScreen.resume(msg);
+            mc.setScreen(back != null ? back : new YardScreen(msg));
+        }
+    }
+
+    /** Who changes a vehicle at a pad now, and the design they have on it. */
+    public static void bench(WorkshopPayloads.Bench msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof VehicleEditorScreen s && s.pos().equals(msg.pos())) s.bench(msg);
+        else if (mc.screen instanceof YardScreen s && s.pos().equals(msg.pos())) s.bench(msg);
     }
 }

@@ -3,6 +3,9 @@
 A camp grows its own look as the tribe grows, so it reads as a place people live in and not as huts on a lawn. Nothing
 here changes food, DNA, work or fights.
 
+- **It has to look like Minecraft** (Sky, 27 Dec 2026). Every box is square to the grid and whole pixels in size, a block has
+  few of them, and the detail is painted in textures of 16 pixels to the block. Roofs step like stairs, posts and walls are
+  whole blocks, fences run straight with square corners. Nothing leans. Only flames and feathers are crossed flat sheets.
 - **The plan** is `core/tribe/CampDress` (pure, `./gradlew campDressTests`). It takes the fire, the huts, how many the
   tribe is and which way its front looks, and says which ground is worn (1 to 3) and where each thing stands. The same
   camp always gets the same plan. It has four stages, by huts (1, 3, 5) or members (4, 8, 12), whichever says more: a fire
@@ -16,8 +19,8 @@ here changes food, DNA, work or fights.
 - **Trails**: every member on its way somewhere may wear the ground it treads. New ground wears seldom and ground beside a
   path soon, so lines form where the tribe walks to work and wandering leaves nothing. Ground outside the plan heals.
 - **The front** faces the nearest rival's camp from the day there is one, and then stays. The gate stands there with the
-  fence to both sides, and the other side is open.
-- **The firepit** is the hearth's campfire in a ring of stones: a campfire in every way (it cooks, it counts against
+  fence to both sides, and round two square corners a little way back. The other side is open.
+- **The firepit** is the hearth's campfire in a kerb of cobbles: a campfire in every way (it cooks, it counts against
   prowlers, it drops the same). It takes the place of a plain campfire with nothing cooking on it and a clear block all round.
   Low by day, high from dusk to dawn, with a tall smoke that shows from far off.
 - **The pole**: each rival won is a carved head on top of the Totem in that rival's colour, five at most. Which head goes by the
@@ -32,19 +35,19 @@ pictures and block states are made by `python3 tools/art/make_camp.py`; `CampDre
 
 ## The huts
 
-Each hut shows what it is for from a distance: its own roof, and a carved emblem over the front.
+Each hut shows what it is for from a distance: its own roof, and a carved block over the front.
 
 | Hut | Roof | What shows its use |
 |---|---|---|
-| Den | painted hides | horned mask, straw beds behind a flap |
-| Larder | thatch | carved fish, open front, baskets that fill and empty with the tribe's food |
-| Watch Post | small thatch on stilts | carved eye, two beacon fires that are seen from far off, the tribe's flags |
+| Den | painted hides | horned mask, straw beds |
+| Larder | thatch | fish, open front, baskets that fill and empty with the tribe's food |
+| Watch Post | small thatch on stilts | eye, two beacon fires that are seen from far off, the tribe's flags |
 | Mender's Hut | moss | bowl of herbs, pale hides with a painted hand, herbs hung to dry |
 | Drum Circle | a ring of thatch open to the sky | great drum, flutes and tusk horn round the fire |
 | Armoury | bark | club and axe crossed, a wall where each weapon hangs once the tribe has made it |
 | Smoke Rack | none | fish and hides over a smoker, with a smoke of its own |
 
-- Roofs, posts, walls and emblems wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
+- Roofs, posts and walls wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
 - They are the first style of each hut, `<hut>_camp`. The other two styles are as they were. **Huts put up before keep the
   blueprint they were built from** (`den`, `larder`...), so those files must stay; moving a hut gives it the new look.
 - Costs, limits, beds, footprints and what a hut does have not changed. The Watch Post has the same two fires, and its

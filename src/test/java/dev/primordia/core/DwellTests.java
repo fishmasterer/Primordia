@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -8,7 +10,10 @@ import dev.primordia.core.dwell.DwellSites;
 import dev.primordia.core.dwell.DwellSites.Need;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.dwell.Elements;
+import dev.primordia.core.dwell.GlowLamps;
 import dev.primordia.core.dwell.GlowLight;
+import dev.primordia.core.look.Img;
+import dev.primordia.core.look.Skin;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.tribe.RivalTribe;
@@ -36,6 +41,7 @@ public final class DwellTests {
         clocks();
         senses();
         glowLight();
+        glowLamps();
         System.out.println("Dwelling tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -118,6 +124,39 @@ public final class DwellTests {
         Set<GlowLight.Section> middle = new java.util.HashSet<>();
         GlowLight.touched(a, middle);
         check("and not the corners it doesn't reach: " + middle.size(), middle.size() == 19 && !middle.contains(new GlowLight.Section(1, 1, 1)));
+    }
+
+    /** A box at a place, half a block to a side unless told, with all six faces on the lit or the dark half of the glow picture. */
+    static OrientedBox part(double x, double y, double z, double half, boolean lit) {
+        float[] uv = new float[24];
+        for (int f = 0; f < 6; f++) {
+            uv[f * 4] = lit ? 0 : 8;
+            uv[f * 4 + 2] = lit ? 8 : 16;
+            uv[f * 4 + 3] = 8;
+        }
+        return OrientedBox.skinned(new Vec3(x, y, z), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1), half, half, half, new Skin(uv, true));
+    }
+
+    /** Light comes from the parts that glow, and not from the middle of the body. */
+    static void glowLamps() {
+        Img glow = new Img(16, 8);
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) glow.argb()[y * 16 + x] = 0xFFFFFFFF;
+        var body = part(0, 1, 0, 0.5, false);
+        var lure = part(0, 1.5, 2, 0.15, true);
+        var tail = part(0, 1, -6, 0.1, true);
+        var one = GlowLamps.of(List.of(body, lure), glow, 1);
+        check("a lure's light is at the lure: " + one, one.size() == 1 && one.get(0).at().distanceTo(lure.center()) < 1e-9);
+        var two = GlowLamps.of(List.of(tail, body, lure), glow, 1);
+        check("a tail far behind has a light of its own, weaker as it is smaller: " + two, two.size() == 2 && two.get(1).at().z() == -6 && two.get(0).power() > two.get(1).power());
+        check("a body with nothing lit gives none", GlowLamps.of(List.of(body), glow, 1).isEmpty());
+        check("nor do two lit eyes", GlowLamps.of(List.of(part(-0.2, 1, 0, 0.04, true), part(0.2, 1, 0, 0.04, true)), glow, 1).isEmpty());
+        check("the same body grown gives more light", GlowLamps.of(List.of(lure), glow, 2).get(0).power() > one.get(0).power());
+        List<OrientedBox> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 9; i++) many.add(part(i * 9, 1, 0, 2, true));
+        var most = GlowLamps.of(many, glow, 1);
+        check("three lights at most, all weaker than a Lure Light", most.size() == GlowLamps.MOST && most.stream().allMatch(l -> l.power() < GlowLight.AT_BODY));
+        check("a weak light ends sooner", GlowLight.at(5, 0) == 5 && GlowLight.at(5, 6) == 0 && GlowLight.at(6) > 0);
+        check("a light that grows is drawn again", new GlowLight.Spot(0, 0, 0, 5).follow(new GlowLight.Spot(0, 0, 0, 7)).power() == 7);
     }
 
     static void names() {

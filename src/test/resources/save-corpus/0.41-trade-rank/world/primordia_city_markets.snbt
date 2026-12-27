@@ -1,0 +1,46 @@
+{
+    DataVersion: 2,
+    Cities: {
+        058e7208-29e3-582d-4bde-168c3812e7ca: {
+            Bought: {},
+            Day: 0L,
+            Land: [
+                "minecraft:wheat",
+                "minecraft:leather",
+                "minecraft:white_wool"
+            ],
+            Purse: 600,
+            Stock: {
+                "minecraft:clay_ball": 9.600000000000001d,
+                "minecraft:coal": 6.0d,
+                "minecraft:cobblestone": 6.0d,
+                "minecraft:cod": 6.0d,
+                "minecraft:copper_ingot": 6.0d,
+                "minecraft:glass": 6.0d,
+                "minecraft:honeycomb": 6.0d,
+                "minecraft:iron_ingot": 6.0d,
+                "minecraft:leather": 3.5999999999999996d,
+                "minecraft:oak_log": 6.0d,
+                "minecraft:pumpkin": 6.0d,
+                "minecraft:redstone": 6.0d,
+                "minecraft:sand": 3.5999999999999996d,
+                "minecraft:spruce_log": 6.0d,
+                "minecraft:string": 6.0d,
+                "minecraft:sugar_cane": 6.0d,
+                "minecraft:wheat": 3.5999999999999996d,
+                "minecraft:white_wool": 7.800000000000001d
+            }
+        }
+    },
+    Traders: {
+        "3f2b6c1e-8a54-4d0b-9c37-5e1f7a2d9b60": {
+            Lots: {
+                "minecraft:leather": {
+                    Crates: 3,
+                    Paid: 412.5d
+                }
+            },
+            Profit: 1840.25d
+        }
+    }
+}

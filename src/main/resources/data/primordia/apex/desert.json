@@ -1,0 +1,14 @@
+{
+  "name": "Dunesting Tyrant",
+  "body": "dune",
+  "size": 0.72,
+  "length": 2.6,
+  "spine": [[0, 0.01, 0], [0.12, 0.36, 0], [0.35, 0.34, 6], [0.6, 0.42, 0], [0.8, 0.3, -8], [0.9, 0.32, -10], [1, 0.3, -4]],
+  "build": [0.8, 0.95, 0.9],
+  "legs": {"at": [0.2, 0.68], "scale": 1.3, "length": 1.77},
+  "paint": {"base": "7A3A2A", "accent": "E0B872", "detail": "35F0C4", "pattern": "plain"},
+  "parts": [
+    "primordia:leg_armored", "primordia:leg_armored", "primordia:mouth_tusks", "primordia:eyes_basic",
+    "primordia:detail_horns", "primordia:detail_frill", "primordia:body_plates", "primordia:tail_blade"
+  ]
+}

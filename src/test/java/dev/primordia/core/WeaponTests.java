@@ -44,6 +44,7 @@ public final class WeaponTests {
         making();
         wearing();
         prizes();
+        spoils();
         limits();
         looks();
         System.out.println("Weapon tests: " + passed + " passed, " + failed + " failed");
@@ -76,8 +77,25 @@ public final class WeaponTests {
         near(WeaponStats.of(new Design(Piece.LANCE_SPINE, Piece.CROSS_SPURS, Piece.LONG_BONE, Piece.WEIGHT_SPUR), Quality.PLAIN), 1.697, .6, 9.0, .36);
         near(WeaponStats.of(new Design(Piece.MAUL_FIST, Piece.PLATE_FIST, Piece.STOUT_BONE, Piece.NO_SPUR), Quality.PLAIN), 1.734, 0, 9.7, .36);
         WeaponStats tide = WeaponStats.of(TIDE, Quality.PLAIN);
-        check(tide.playerShare(STRONG) < 1 && WeaponStats.of(IRON, Quality.PLAIN).playerShare(STRONG) == 1, "only what is over tier II is held back between players");
+        heldBetweenPlayers();
         check(tide.blow(0) > 1 && tide.blow(0) < 1.3, "a weak body stays weak: " + tide.blow(0));
+    }
+
+    /** Another player never meets more than a tier II weapon: not in a blow, a second, reach or how soon the wearer dodges. */
+    private static void heldBetweenPlayers() {
+        check(TIDE.heldTo(2).equals(new Design(Piece.LONG_HOOK, Piece.RIDGE_CUFF, Piece.SLIM_BONE, Piece.DISC_SPUR)), "held to tier II: " + TIDE.heldTo(2).code());
+        check(IRON.heldTo(2) == IRON, "tier II stays as it is");
+        for (Piece b : Piece.of(Slot.BLADE)) for (Piece k : Piece.of(Slot.KNUCKLE)) for (Piece o : Piece.of(Slot.BONE)) for (Piece s : Piece.of(Slot.SPUR)) {
+            Weapon w = new Weapon(new UUID(0, 1), new Design(b, k, o, s), Quality.LEGENDARY, "", false, Optional.empty());
+            WeaponStats is = w.stats(), held = w.heldStats();
+            for (double raw : new double[]{0, 3, STRONG}) {
+                double share = is.playerShare(raw, held), blow = is.blow(raw) * share;
+                if (w.design().topTier() <= 2 && share != 1) check(false, "tier II counts in full: " + w.design().code());
+                if (share <= 0 || share > 1 || blow > held.blow(raw) + 1e-9 || blow * is.rate() > held.blow(raw) * held.rate() + 1e-9) check(false, "held: " + w.design().code() + " " + share);
+            }
+            double bite = is.companionPlayerShare(held);
+            if (held.tier() > 2 || held.kind() != is.kind() || bite > 1 || is.companionDamage() * bite > held.companionDamage() + 1e-9) check(false, "a companion's: " + w.design().code());
+        }
     }
 
     private static void near(WeaponStats s, double rate, double reach, double blow, double dodge) {
@@ -198,6 +216,23 @@ public final class WeaponTests {
             Design d = CarvingRules.prize(2, known, random);
             check(d.topTier() == 2 && d.spur() == Piece.DISC_SPUR, "a chief's has what is still lacking: " + d.code());
         }
+    }
+
+    /** What a battle leaves. */
+    private static void spoils() {
+        Random random = new Random(5);
+        java.util.function.BiFunction<Integer, Integer, List<Integer>> troops = java.util.Collections::nCopies;
+        check(CarvingRules.spoils(List.of(), Set.of(), random).isEmpty(), "nobody beaten, nothing won");
+        for (int n : new int[]{8, 16, 40, 48, 64, 500}) check(CarvingRules.spoils(troops.apply(n, 3), Set.of(), random).size() == Math.min(6, n / 8), "one for each eight of " + n);
+        int few = 0;
+        for (int i = 0; i < 8000; i++) few += CarvingRules.spoils(troops.apply(12, 1), Set.of(), random).size();
+        check(Math.abs(few / 8000.0 - 1.5) < .03, "the last few have their chance: " + few / 8000.0);
+        int[] want = {1, 1, 2, 2, 3, 3};
+        for (int t = 1; t <= 6; t++) for (var p : CarvingRules.spoils(troops.apply(48, t), Set.of(), random)) check(p.design().blade().tier == want[t - 1] && p.design().topTier() == want[t - 1], "a tier " + t + " troop's: " + p);
+        for (var p : CarvingRules.spoils(troops.apply(48, 3), WeaponBook.EMPTY.known(), random)) check(!WeaponBook.EMPTY.known().containsAll(p.design().pieces()), "each teaches something");
+        check(CarvingRules.spoils(troops.apply(20, 5), Set.of(), new java.util.SplittableRandom(9)).equals(CarvingRules.spoils(troops.apply(20, 5), Set.of(), new java.util.SplittableRandom(9))), "the same luck gives the same weapons");
+        check(CarvingRules.openTier(false, false, WeaponBook.EMPTY.known()) == 2 && CarvingRules.openTier(true, false, Set.of()) == 3 && CarvingRules.openTier(true, true, Set.of()) == 4, "what opens when");
+        check(CarvingRules.openTier(true, false, Set.of(Piece.TWIN_SPUR)) == 4 && CarvingRules.openTier(false, true, Set.of()) == 2, "what was learned stays open");
     }
 
     /** A damaged save, and a book with no room left. */

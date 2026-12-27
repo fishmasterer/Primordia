@@ -1885,6 +1885,8 @@ public final class TownGameTests {
         BlockPos a = helper.absolutePos(new BlockPos(0, 0, 3));
         var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(a.getX(), a.getZ()),
                 new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 3, a.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 6, a.getZ())));
+        // Crews wait at a column until the land beside it is loaded, and the arena may lie at the edge of its chunk.
+        for (int dx = -16; dx <= 16; dx += 16) for (int dz = -16; dz <= 16; dz += 16) level.getChunkAt(a.offset(dx, 0, dz));
         // The arena is the town's own land here, so a road built by someone else is on another's claim.
         UUID stranger = UUID.randomUUID();
         helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), a).map(o -> o.id().equals(town.id())).orElse(false), "The town owns the ground");
@@ -2382,7 +2384,7 @@ public final class TownGameTests {
         helper.getLevel().addFreshEntity(stand); // tagged once it stands: city folk nobody placed are sent away as they join
         stand.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, strong.id());
         stand.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "chief");
-        for (String page : List.of(dev.primordia.neoforge.civ.rival.CityTalk.GIFT, dev.primordia.neoforge.civ.rival.CityTalk.PACT, dev.primordia.neoforge.civ.rival.CityTalk.HIRE,
+        for (String page : List.of(dev.primordia.neoforge.civ.rival.CityTalk.GIFT, dev.primordia.neoforge.civ.rival.CityTalk.BARGAIN, dev.primordia.neoforge.civ.rival.CityTalk.HIRE,
                 dev.primordia.neoforge.civ.rival.CityTalk.BACK, dev.primordia.neoforge.civ.rival.CityTalk.ROUTE)) dev.primordia.neoforge.civ.rival.CityTalk.act(p, stand.getId(), page);
         helper.assertTrue(relation.applyAsInt(strong) == start + 40 && dev.primordia.neoforge.money.Money.balance(p) == gift, "Looking through its pages does nothing");
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, stand.getId(), dev.primordia.neoforge.civ.rival.CityTalk.KIND);
@@ -2399,24 +2401,17 @@ public final class TownGameTests {
         helper.assertTrue(relation.applyAsInt(weak) == weakAt, "No letters to a city you have not met");
         cityData.put(stood.metNow());
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, to);
-        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.PACT);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.BARGAIN);
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.KIND);
         helper.assertTrue(relation.applyAsInt(weak) == weakAt + 10, "A kind word by letter: +10, now " + relation.applyAsInt(weak) + " from " + weakAt);
         dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, weak.id(), town.id(), -10, "test");
         cityData.put(stood);
         helper.assertTrue(Dealings.word(p, strong, town, false).isEmpty(), "One word a day");
 
-        // A pact: asked until the day it agrees. It pays the fund, a treaty stands, and the other city takes it as war.
+        // A pact, bargained for: a treaty stands, and the other city takes it as war.
         dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, strong.id(), town.id(), 100, "test");
         int fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
-        boolean agreed = false;
-        for (int i = 0; i < 20 && !agreed; i++) {
-            agreed = Dealings.askPact(p, strong, town, weak.id()).filter(r -> r == dev.primordia.core.civ.rival.ChiefTalk.Reply.PACT).isPresent();
-            if (agreed) break;
-            helper.assertTrue(Dealings.askPact(p, strong, town, weak.id()).isEmpty(), "One answer a day");
-            towns.tickOnlineDay(town.id());
-        }
-        helper.assertTrue(agreed && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + Dealings.pactPays(server), "It agrees and pays its share");
+        helper.assertTrue(CivilizationGameTests.war(p, strong, town, weak) && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund, "A friend goes to war for nothing");
         helper.assertTrue(data.existing(strong.id(), town.id()).orElseThrow().treaty() && Dealings.pact(server, strong.id(), town.id()).filter(o -> o.id().equals(weak.id())).isPresent(), "A pact against the weak city");
         helper.assertTrue(dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()), dev.primordia.core.faction.Side.city(weak.id())).meter() <= -40, "which counts it as our war");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
