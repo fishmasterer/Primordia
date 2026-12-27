@@ -287,12 +287,22 @@ public final class Roamers {
 
     /** The cities that stand under one ruler with this one, itself among them. */
     static List<UUID> realm(MinecraftServer server, UUID city) {
+        if (RivalActs.holder(server, city).isPresent()) return List.of(city); // a city players hold has no lords, and none comes to help it
         return Civilizations.of(server, city).map(Civilization::cities).orElse(List.of(city));
     }
 
     /** Whether a city is one a lord rides from or to: it stands, acts for itself, and its people walk on dry land. */
     static boolean stands(MinecraftServer server, RivalCity c) {
         return c.placed() && c.dwelling().buildable() && RivalActs.free(server, c.id());
+    }
+
+    /**
+     * Whether a lord of {@code home} may go against a city: one that stands, or one a town of players holds while that lord's side is
+     * at war with them and the war goes on ({@code docs/town-wars.md}).
+     */
+    static boolean foe(MinecraftServer server, RivalCity home, RivalCity c) {
+        if (stands(server, c)) return true;
+        return c.placed() && c.dwelling().buildable() && TownSides.enabled() && RivalActs.holder(server, c.id()).isPresent() && RealmWars.atWar(server, home.id(), c.id());
     }
 
     /** Whether robbing what a city waits for is fair: a city a town holds can do nothing about it while nobody of that town is on. */
@@ -440,7 +450,7 @@ public final class Roamers {
                     Roamer at = now;
                     double guards = victim == null ? 0 : w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && realm(server, victim.id()).contains(o.city()) && o.from(at.x(), at.z()) <= RoamRules.DEFENDS)
                             .mapToDouble(o -> strength(server, o)).sum();
-                    boolean may = victim != null && RivalActs.free(server, victim.id()) && RealmWars.atWar(server, r.city(), victim.id()) && !RoamRules.runs(strength(server, now), guards);
+                    boolean may = victim != null && w.city(r.city()).filter(h -> foe(server, h, victim)).isPresent() && RealmWars.atWar(server, r.city(), victim.id()) && !RoamRules.runs(strength(server, now), guards);
                     if (may && camp != null) {
                         LordRaids.Went went = LordRaids.step(server, now, home, camp, w.day);
                         now = went.lord().with(fewer(went.lord().roster(), went.fell()));
@@ -603,8 +613,8 @@ public final class Roamers {
         }
         if (RealmWars.atWar(server, home.id()))
             for (RivalCity c : RivalCityData.get(server).all()) {
-                // A city a player's town holds is left alone: its holder may be away.
-                if (!c.dim().equals(r.dim()) || !stands(server, c) || !RivalActs.free(server, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH) continue;
+                // A city a player's town holds is gone for only in a war with them that goes on, which it doesn't while they are away.
+                if (!c.dim().equals(r.dim()) || !foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH) continue;
                 // Its tribes are what they raid. Only a city that has none is raided itself.
                 var tribes = dev.primordia.neoforge.tribe.Villages.of(server, c.id());
                 for (var t : tribes) {
