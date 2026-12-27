@@ -1088,7 +1088,7 @@ public final class SiegeGameTests {
         return RivalCityData.get(f.server).get(f.city).orElseThrow().guards(WorldClock.day(f.server));
     }
 
-    /** Whoever falls in an assault is missing in the next one, and a city that is taken still has a garrison the day after. */
+    /** Whoever falls in an assault is missing in the next one, and those of a taken city who live are its garrison the day after. */
     @GameTest(template = "floor", batch = "siege_roster", timeoutTicks = 200)
     public static void whoeverFallsInAnAssaultStaysLost(GameTestHelper helper) {
         Field f = Field.of(helper, 24600);
@@ -1114,7 +1114,7 @@ public final class SiegeGameTests {
             f.night();
             helper.assertTrue(Sieges.forTestsGarrison(f.city) - left == Sieges.forTestsGarrison(f.city) - guards(f) && Sieges.forTestsDefenders(f.level, f.city).size() < out + 1, "Fewer come out the next time");
             f.down();
-            Sieges.forTestsWin(f.level, f.city);
+            GarrisonGameTests.fate(0, () -> Sieges.forTestsWin(f.level, f.city)); // all could die, and then nobody would be left
             var taken = data.get(f.city).orElseThrow();
             helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "The city is theirs");
             helper.assertTrue(taken.guards(WorldClock.day(f.server) + 1) > 0 && taken.guards(WorldClock.day(f.server) + 1) <= left, "and has a garrison the next day: " + taken.guards(WorldClock.day(f.server) + 1));
