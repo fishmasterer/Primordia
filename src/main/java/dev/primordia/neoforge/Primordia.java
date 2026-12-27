@@ -309,6 +309,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
         dev.primordia.neoforge.test.PlanetSampler.registerIfAsked(); // development only: -PplanetSamples
         dev.primordia.neoforge.test.FieldSampler.registerIfAsked(); // development only: -PfieldSamples
+        dev.primordia.neoforge.test.ValleySampler.registerIfAsked(); // development only: -PvalleySamples
         dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
         dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
         dev.primordia.neoforge.claim.Claims.register();
@@ -407,6 +408,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.entity.Nests.register();
         dev.primordia.neoforge.home.HomeFindsSetup.register(modBus);
+        dev.primordia.neoforge.start.StartSetup.register(modBus);
         MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
         dev.primordia.neoforge.tribe.Pens.register(modBus);
