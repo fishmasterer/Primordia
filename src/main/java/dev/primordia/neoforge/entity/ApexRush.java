@@ -29,7 +29,7 @@ import java.util.UUID;
  * through water, which beaches it if it ends on land, and Highwing's dive. Not saved.
  */
 final class ApexRush {
-    private static final UUID SWIMMER = ApexDesigns.idOf(ApexDesigns.SELKE), FLIER = ApexDesigns.idOf(ApexDesigns.LOFT);
+    private static final UUID SWIMMER = ApexDesigns.idOf(ApexDesigns.SELKE), ELDER = ApexDesigns.idOf(ApexDesigns.REEF), FLIER = ApexDesigns.idOf(ApexDesigns.LOFT);
     /** It looks this far down for ground to dive to, blocks. */
     private static final int GROUND_BELOW = 8;
 
@@ -52,7 +52,11 @@ final class ApexRush {
 
     private boolean is(UUID design) { return boss.isApex() && !boss.isTame() && boss.genome().filter(g -> g.id().equals(design)).isPresent(); }
 
-    boolean swims() { return is(SWIMMER); }
+    /** Undertow, the Tidecrown Elder and the Drifting Giant. */
+    boolean swims() { return is(SWIMMER) || is(ELDER) || deepSwimmer(); }
+
+    /** One at home at any depth: it goes for its target where that is, and not along the surface. */
+    private boolean deepSwimmer() { return boss.isGiant() && boss.isAquatic(); }
 
     boolean flies() { return is(FLIER); }
 
@@ -85,6 +89,8 @@ final class ApexRush {
     double climb(double usual) {
         surging |= boss.isInWater() && swims(); // off the shore into the water
         if (!surging || !boss.isInWater()) return usual;
+        LivingEntity aim = boss.getTarget();
+        if (deepSwimmer()) return aim == null ? 0 : Math.clamp(aim.getY(0.5) - boss.getY(0.5), -WaterAndAir.SURGE_CLIMB, WaterAndAir.SURGE_CLIMB);
         return boss.isUnderWater() || boss.getFluidHeight(FluidTags.WATER) > WaterAndAir.SURGE_DRAUGHT ? 0.15 : 0;
     }
 

@@ -71,6 +71,24 @@ public final class GiantRules {
         return strength * k * k;
     }
 
+    // ---- the Drifting Giant --------------------------------------------------------------------------------
+
+    /** The niche whose species it is a giant of: it eats what drifts in the water, and hunts nobody. */
+    public static final String DRIFTERS = "drifters";
+    /** It is put only where the water is this deep, and this deep all round it, blocks. */
+    public static final int SEA_DEPTH = 10, SEA_DEPTH_ROUND = 8, SEA_ROOM = 6;
+    /** It swims this far under the surface, blocks. */
+    public static final int SEA_DRAUGHT = 5;
+    /** Its loop round where it came: how wide, how far on it aims each time, and its pace. */
+    public static final double LOOP = 24, LOOP_STEP = Math.toRadians(35), LOOP_PACE = 0.6;
+    /** It blows this often (ticks), and that is heard this far, blocks. */
+    public static final int BLOW_TICKS = 300;
+    /** Someone it can't get at, on land or in a boat, it lets be after this long (ticks). */
+    public static final int LETS_BE_TICKS = 200;
+
+    /** Where on its loop, as an angle round the middle, it heads next from here. */
+    public static double next(double dx, double dz) { return Math.atan2(dz, dx) + LOOP_STEP; }
+
     // ---- reward --------------------------------------------------------------------------------------------
 
     /** DNA for felling a giant (on top of the normal kill DNA), every time: they are rare. */

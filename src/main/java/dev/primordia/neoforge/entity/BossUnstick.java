@@ -190,10 +190,26 @@ public final class BossUnstick {
 
     // ---- every tick ------------------------------------------------------------------------------------------
 
+    /** Ticks a Drifting Giant's target has been out of the water and out of its reach. */
+    private int dry;
+
     void tick() {
         ring.tick();
         if (leapTo != null) {
             leapTick();
+            return;
+        }
+        if (boss.isGiant() && boss.isAquatic()) { // nothing walls it in, and it doesn't follow anyone ashore
+            stuck.reset();
+            LivingEntity t = boss.getTarget() != null ? boss.getTarget() : boss.recovery().opponent();
+            if (t == null || boss.inStrikeReach(t, 0) || t.isInWater()) dry = 0;
+            else if (++dry > dev.primordia.core.progress.GiantRules.LETS_BE_TICKS) {
+                dry = 0;
+                boss.setTarget(null);
+                boss.setLastHurtByMob(null);
+                boss.getNavigation().stop();
+                boss.recovery().wentHome(); // the fight is over, and it is whole again
+            }
             return;
         }
         // Shot from too far off to go after anyone, it is still in a fight it can't answer.

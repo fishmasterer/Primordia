@@ -63,6 +63,91 @@ public final class PlanetArenaGameTests {
 
     private static boolean solid(Arena a, int x, int y, int z) { return a.level().getBlockState(a.at(x, y, z)).isCollisionShapeFullBlock(a.level(), a.at(x, y, z)); }
 
+    // ---- the home world's reef ------------------------------------------------------------------------------
+
+    /** A patch of open sea, 10 deep, with the reef built in it. */
+    private static Arena reef(GameTestHelper helper, Runnable before) {
+        Arena a = Arena.make(helper);
+        a.fill(-23, -10, -23, 23, -1, 23, Blocks.WATER);
+        before.run();
+        BlockPos middle = dev.primordia.neoforge.progress.Arenas.forTestsReef(a.level(), a.mid(), a.mid().getY() - 1);
+        helper.assertTrue(middle.equals(a.mid()), "Its middle is the first free block over the water: " + middle.subtract(a.mid()));
+        return a;
+    }
+
+    /** Four deep inside, a ring of coral and bone up to the surface with four gaps, and four sandbars; what somebody built there stays. */
+    @GameTest(template = "floor", batch = "reefBuilt", timeoutTicks = 200)
+    public static void theEldersReefStandsInTheSea(GameTestHelper helper) {
+        BlockPos chest = helper.absolutePos(BlockPos.ZERO).above(80).offset(1, -10, -6);
+        Arena a = reef(helper, () -> helper.getLevel().setBlock(chest, Blocks.CHEST.defaultBlockState(), 2));
+        int bars = 0, ring = 0;
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+            double d = Math.hypot(x, z);
+            if (d > R + 0.5 || x == 1 && z == -6) continue;
+            String at = " at " + x + " " + z;
+            boolean bar = ArenaRules.reefBar(x, z), wall = d > R - 1 && Math.abs(x) > 2 && Math.abs(z) > 2;
+            helper.assertTrue(solid(a, x, -1 - ArenaRules.REEF_DEEP, z), "A floor" + at);
+            for (int down = 1; down <= ArenaRules.REEF_DEEP; down++) {
+                BlockPos p = a.at(x, -down, z);
+                helper.assertTrue(bar || wall ? solid(a, x, -down, z) : a.level().getFluidState(p).isSource() && a.level().getBlockState(p).getCollisionShape(a.level(), p).max(net.minecraft.core.Direction.Axis.Y) < 1, "Reef or water" + at + ", " + down + " down");
+            }
+            helper.assertTrue(a.level().getBlockState(a.at(x, 0, z)).isAir(), "Nothing stands over the water" + at);
+            if (bar) bars++;
+            if (wall) ring++;
+        }
+        helper.assertTrue(bars == 4 * 9 && ring > 40, "Four sandbars and a ring: " + bars + ", " + ring);
+        helper.assertTrue(solid(a, R + 1, -1 - ArenaRules.REEF_DEEP - ArenaRules.REEF_FALL, 0) && water(a, R + 1, -ArenaRules.REEF_DEEP - 1, 0), "Its side falls away outside");
+        helper.assertTrue(a.level().getBlockState(chest).is(Blocks.CHEST) && water(a, 1, -5, -6), "A sunken chest and its column are as they were");
+        var found = dev.primordia.neoforge.progress.Goals.lair(a.level(), a.mid().getX() + 8, a.mid().getZ() - 4);
+        helper.assertTrue(Math.hypot(found.centre().getX() - a.mid().getX(), found.centre().getZ() - a.mid().getZ()) <= 4 && found.ring() == R, "It is found again, not built twice: " + found);
+        a.level().removeBlock(chest, false);
+        a.done();
+    }
+
+    /** It keeps to the water, and uses each of its three attacks on a swimmer. */
+    @GameTest(template = "floor", batch = "reefFight", timeoutTicks = 1500)
+    public static void theElderFightsInTheWater(GameTestHelper helper) {
+        Arena a = reef(helper, () -> {});
+        CreatureEntity boss = apex(a, ApexDesigns.REEF, 0, -3, 0);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, -8);
+        foe.setNoGravity(true);
+        java.util.Set<Kind> made = java.util.EnumSet.noneOf(Kind.class);
+        int[] dry = {0};
+        helper.onEachTick(() -> {
+            foe.moveTo(boss.getX(), a.mid().getY() - 2, boss.getZ() + (boss.getZ() > a.mid().getZ() ? -8 : 8)); // out of its bite
+            foe.setHealth(foe.getMaxHealth());
+            if (helper.getTick() % 20 == 5) BossBrainGameTests.hit(boss, foe, 5);
+            if (boss.combatPhase() == Phase.RECOVERY) made.add(boss.combatKind()); // the bubbles are out at once
+            if (helper.getTick() > 20 && !boss.isInWater()) dry[0]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(made.containsAll(java.util.List.of(Kind.TAIL_WAVE, Kind.BUBBLES, Kind.CHARGE)), "So far " + made + ", " + a.where(boss));
+            if (dry[0] > 40) helper.fail("Out of the water for " + dry[0] + " ticks");
+            a.done(boss, foe);
+        });
+    }
+
+    /** A sandbar in the way of its surge leaves it aground and spent. */
+    @GameTest(template = "floor", batch = "reefBar", timeoutTicks = 300)
+    public static void aSandbarBeachesTheElder(GameTestHelper helper) {
+        surge(helper, reef(helper, () -> {}), ApexDesigns.REEF, -1, 4, 13, 4, 10.6);
+    }
+
+    /** Only somebody who can stay under water is sent to the sea, and only somebody who can leave it ashore. */
+    @GameTest(template = "floor", batch = "reefMap", timeoutTicks = 100)
+    public static void lairMapsSuitTheBody(GameTestHelper helper) {
+        var lung = new dev.primordia.core.dwell.Elements.Body(dev.primordia.core.dwell.Dwelling.LAND, java.util.Set.of());
+        var gill = new dev.primordia.core.dwell.Elements.Body(dev.primordia.core.dwell.Dwelling.WATER, java.util.Set.of());
+        for (var l : ApexDesigns.Lair.values()) {
+            boolean sea = l == ApexDesigns.Lair.REEF;
+            helper.assertTrue(l.open(lung) == !sea && l.open(gill) == sea, "Who can go to " + l.where);
+        }
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.WARM_OCEAN)) == ApexDesigns.Lair.REEF
+                && ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.FROZEN_OCEAN)) == null, "In the open sea, away from the ice");
+        helper.succeed();
+    }
+
     // ---- Selke ----------------------------------------------------------------------------------------------
 
     @GameTest(template = "floor", batch = "poolBuilt", timeoutTicks = 200)
@@ -118,8 +203,11 @@ public final class PlanetArenaGameTests {
     }
 
     private static void surge(GameTestHelper helper, double fromX, double z, double foeX, double least, double most) {
-        Arena a = arena(helper, PlanetArenas.Kind.POOL);
-        CreatureEntity boss = apex(a, ApexDesigns.SELKE, fromX, -2, z);
+        surge(helper, arena(helper, PlanetArenas.Kind.POOL), ApexDesigns.SELKE, fromX, z, foeX, least, most);
+    }
+
+    private static void surge(GameTestHelper helper, Arena a, ResourceLocation design, double fromX, double z, double foeX, double least, double most) {
+        CreatureEntity boss = apex(a, design, fromX, -2, z);
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), foeX, z);
         int[] rest = {0};
         boolean[] off = {false};

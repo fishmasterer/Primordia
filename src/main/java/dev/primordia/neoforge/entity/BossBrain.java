@@ -234,13 +234,16 @@ public final class BossBrain {
     /** Whether the move it is making is part of an ambush. */
     boolean ambushes() { return signing && boss.phase().signature() == BossPhases.Signature.AMBUSH; }
 
-    /** Whether the stomp it is making lands a second ring. */
+    /** Whether the stomp or the tail sweep it is making comes twice. */
     boolean secondRing() {
         return runs() && boss.isGiant() && boss.phase().now() >= 2;
     }
 
+    /** A giant of the sea sweeps its tail where one on land stomps. It has no earth to throw, so it surges at whoever shoots. */
+    private boolean seaGiant() { return boss.isGiant() && boss.isAquatic(); }
+
     /** Whether it answers shooters with earth. */
-    boolean throwsEarth() { return runs() && boss.isGiant() && boss.phase().now() >= 2; }
+    boolean throwsEarth() { return runs() && !seaGiant() && boss.isGiant() && boss.phase().now() >= 2; }
 
     private void make(BossMoves.Why because, Kind move, LivingEntity at) {
         begun(because, move);
@@ -289,7 +292,7 @@ public final class BossBrain {
     private List<Kind> moves() {
         List<Kind> body = boss.fight().moves();
         // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
-        Kind own = boss.isApex() ? ApexMoves.charges(boss.phase().signature()) ? Kind.CHARGE : null : boss.isGiant() ? Kind.STOMP : null;
+        Kind own = boss.isApex() ? ApexMoves.charges(boss.phase().signature()) ? Kind.CHARGE : null : boss.isGiant() ? seaGiant() ? Kind.TAIL_WAVE : Kind.STOMP : null;
         if (boss.isApex()) body = ApexMoves.moves(boss.phase().signature(), body);
         if (own == null || body.contains(own) && !throwsEarth()) return body;
         var all = new ArrayList<>(body);

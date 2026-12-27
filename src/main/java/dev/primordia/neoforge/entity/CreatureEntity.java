@@ -985,6 +985,7 @@ public class CreatureEntity extends TamableAnimal {
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = bandFor(p);
         double range = band.attackRange();
+        if (isGiant() && isAquatic()) return false; // a Drifting Giant hunts nobody
         if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
             return dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
@@ -1026,7 +1027,7 @@ public class CreatureEntity extends TamableAnimal {
                 this::shouldFlee));
         // Wild creatures run from a roaming giant (pack creatures stand by you).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
-                e -> e instanceof CreatureEntity c && (c.isGiant() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
+                e -> e instanceof CreatureEntity c && (c.isGiant() && !c.isAquatic() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
                         && !isGiant() && !isTame() && !dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(this)));
         // Rain sends a herd under cover and its young into a huddle; a lightning strike or falling stars send it running.
         goalSelector.addGoal(4, new dev.primordia.neoforge.wild.events.HerdWeatherGoal(this));
@@ -1069,6 +1070,7 @@ public class CreatureEntity extends TamableAnimal {
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.DriftGoal(this));
         // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
         // Not while it waits at the edge of its element: a stroll along the bank would have it slip back in.
@@ -1091,7 +1093,7 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && !roams && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)
+                e -> (!isTame() && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
                         && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }

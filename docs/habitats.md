@@ -130,6 +130,21 @@ seconds has made a migration, for the Nest's goals too; once each dawn and each 
 
 Far out, shoals break the surface where far herds would graze on land (`core/wild/FarHerds`, slot `SHOAL`).
 
+## The giant and the apex of the sea
+
+A roaming giant that would come where there is open sea, 10 blocks deep and with room round it, is a **Drifting Giant**
+(`Giants.spawnInSea`, numbers in `core/progress/GiantRules`). It swims a loop 24 blocks wide and blows every 15 seconds.
+It never attacks first and its size scares nothing. Hurt, it surges, and sweeps its tail where a giant on land would
+stomp; from half health that sends two waves with a gap between them. It throws nothing at shooters, but surges at them.
+After 10 seconds with its target out of the water the fight is over, and it is whole again.
+
+The **Tidecrown Elder** (`apex/reef.json`, a kin of the Tide Pool's Old One) is the apex of every ocean but the frozen
+ones. A lair map leads there only somebody who can breathe under water, and only somebody who can breathe air is sent
+ashore. Its lair is a reef (`ReefArena`): a ring of coral and bone 14 blocks out, up to the surface, with four gaps, water
+4 deep inside and four sandbars. Columns that are claimed or built on stay as they are. It has the numbers of every other
+apex, and four moves: a surge that a sandbar stops, a wave off its tail that does not reach who stands on dry ground,
+bubbles that burst at a touch or a blow, and, below a third of its health, a pull, a wave and a surge in a row.
+
 ## Caves
 
 A niche with `"context": "cave"` spawns on a floor at least 8 blocks under the ground where no daylight comes. Its herds
