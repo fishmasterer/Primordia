@@ -290,6 +290,7 @@ public final class DriftFood {
                         .append(Keys.stance()).append(" to call a mate and try them on.")
                         .withStyle(ChatFormatting.GRAY));
         }
+        MicroSwimmer.outgrown(p, step);
         // What is new in the water at this size is met, not announced: see client/PoolMeetings.
     }
 }

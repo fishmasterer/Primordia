@@ -438,7 +438,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(own.count() == 6, "All six come: " + own.count());
         // Few enough that they stay and fight, and far better: they are beaten.
         helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own,
-                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), 7, 4)) == Fields.Answer.COMING, "They may go");
+                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3), 7, 4)) == Fields.Answer.COMING, "They may go");
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> {
             int made = 0;
             for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) made++;
