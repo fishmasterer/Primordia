@@ -25,11 +25,12 @@ public final class BattleTables {
     public static void main(String[] args) {
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
-        List<String> want = args.length == 0 ? List.of("pace", "mob", "wages") : List.of(args);
+        List<String> want = args.length == 0 ? List.of("pace", "big", "mob", "wages") : List.of(args);
         if (want.contains("pace")) {
             pace(grounds, 24);
             pace(grounds, 48);
         }
+        if (want.contains("big")) pace(grounds, 100); // as many as the biggest armies put on the field at once
         if (want.contains("mob")) mob(grounds);
         if (want.contains("wages")) wages(grounds);
     }
