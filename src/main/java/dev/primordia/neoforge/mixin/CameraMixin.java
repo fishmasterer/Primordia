@@ -34,7 +34,10 @@ public abstract class CameraMixin {
         Vec3 battle = BattleView.place((Camera) (Object) this);
         if (battle != null) setPosition(battle);
         Vec3 camp = dev.primordia.neoforge.client.CampView.place();
-        if (camp != null) setPosition(camp);
+        if (camp != null) {
+            setPosition(camp);
+            this.detached = false; // a page that has the player in it stands a body there itself
+        }
         Vec3 above = PlannerView.place();
         if (above != null) {
             setPosition(above);

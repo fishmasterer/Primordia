@@ -95,8 +95,18 @@ public class CreaturesScreen extends Screen {
     public CreaturesScreen(OpenCreaturesPayload view) {
         super(Component.literal("Creatures"));
         this.view = view;
-        pickFirst();
+        for (Row r : view.rows()) if (r.id().equals(asked)) {
+            place = r.place();
+            pick(r);
+        }
+        asked = null;
+        if (selected == null) pickFirst();
     }
+
+    /** Whom the screen opens on next. */
+    @Nullable private static UUID asked;
+
+    static void meet(UUID id) { asked = id; }
 
     static void open(OpenCreaturesPayload msg) {
         Minecraft mc = Minecraft.getInstance();
@@ -236,14 +246,7 @@ public class CreaturesScreen extends Screen {
         NestFrame.camp = view.shell().camp();
         NestFrame.at(view.pos());
         pages.clear();
-        if (NestFrame.town()) {
-            pages.add(addRenderableWidget(FinePress.word("\u2039 " + Tidepool.tr("town.back"), () -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.OVERVIEW))));
-        } else {
-            for (int t : NestFrame.tabs()) {
-                boolean here = t == NestFrame.TAB_CREATURES;
-                pages.add(addRenderableWidget(FinePress.word(NestFrame.tabName(t), () -> { if (!here) NestFrame.go(t, view.pos()); }).on(() -> here)));
-            }
-        }
+        for (FinePress b : NestFrame.words(NestFrame.TAB_CREATURES, view.pos())) pages.add(addRenderableWidget(b));
         main = addRenderableWidget(FinePress.plaque("", () -> move(likeliest())));
         for (int p = 0; p < 3; p++) {
             int to = p;
@@ -266,8 +269,7 @@ public class CreaturesScreen extends Screen {
 
     /** Puts the words where they go: what can be done depends on the creature that is picked. */
     private void layout() {
-        double x = EDGE, gap = Math.min(12, (w - 2 * EDGE - pages.stream().mapToInt(FinePress::wide).sum()) / Math.max(1, pages.size() - 1));
-        for (FinePress b : pages) x += b.at(x, 6).wide() + gap;
+        NestFrame.lay(pages, w);
 
         Row r = picked();
         int best = likeliest();
@@ -294,7 +296,7 @@ public class CreaturesScreen extends Screen {
         makeHome.visible = view.owner() && !view.shell().home();
         makeHome.at(w - EDGE - makeHome.wide(), y);
 
-        x = EDGE;
+        double x = EDGE;
         for (int p = 0; p < 3; p++) {
             lists[p].setMessage(Component.literal(Tidepool.tr(LIST_KEY[p]) + " " + rows(p).size()));
             lists[p].at(x, listsY());
