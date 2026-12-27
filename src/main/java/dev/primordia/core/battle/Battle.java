@@ -247,6 +247,37 @@ public final class Battle {
         return melee.sweeps(by, to, now);
     }
 
+    /** What comes of a blow by a player, who strikes when they like. One that is guarded leaves them unable to strike for a moment: see {@link #mayStrike}. */
+    public Blow played(Fighter by, Fighter to) {
+        return melee.played(by, to, now);
+    }
+
+    /** Whether a player's blows count now. All of those that land in the tick of a guard do. */
+    public boolean mayStrike(Fighter player) {
+        return now <= player.turnedAt || now >= player.turnedAt + Melee.TURNED;
+    }
+
+    /** A player has moved so far since the last tick, at a sprint or not: a charge is a long one. */
+    public void moved(Fighter player, double blocks, boolean sprints) {
+        player.run = sprints ? player.run + Math.min(1, blocks) : 0;
+    }
+
+    /** Blocks a player's roar steadies their own within, how much, and ticks before it does again. */
+    private static final double ROAR = 12, STEADIES = 25;
+    private static final int ROARS = 900;
+
+    /** A player roars. False if it is too soon for it to steady anyone. */
+    public boolean roar(Fighter player) {
+        if (over || !player.up() || now - player.roaredAt < ROARS) return false;
+        player.roaredAt = now;
+        fear.roar(player, ROAR, STEADIES);
+        for (Group g : player.army.groups) for (Fighter f : g.standing) if (f.off(player) < ROAR) {
+            gain(g, STEADIES / 3);
+            break;
+        }
+        return true;
+    }
+
     /** A blow came to nothing for a reason of the game's own: a player's shield, a parry, a step aside. */
     public void foiled(Fighter by) {
         melee.open(by, now);
