@@ -53,9 +53,6 @@ no water by it becomes a wall). It is chosen when the city is founded and never 
 quays go to the water, the hill town to where the land falls away, wide plans come more often than deep ones, and water,
 steep land or an island too small give none. The same spot and seed always give the same.
 
-Still reckoned as a square until their own step: laying blocks and the crowd (`RivalCityWorld`, `Townsfolk`), sieges and the
-wall (`Sieges`, `SiegeLock.side`), and where errands park.
-
 The square city's blocks are frozen by a sum in `BigCityTests`: cities in people's worlds are half built from them. Whoever
 changes them on purpose raises `RivalCityLayout.PLAN_VERSION` and puts in the new sum.
 
@@ -100,6 +97,28 @@ its strips, at most 4 ms a go.
   as the city is.
 - Its citizens' looks don't change with who holds it yet: `CityLooks.dress` works on the pieces of the square city.
 
+## Besieging one
+
+A siege asks `Walls.of(ground, size)` for everything about a wall: gates, winches, towers, how far outside it a spot is, where
+it can be climbed and broken, and where the last stand is made. There are three kinds: the square, a castle, and a big city
+on its plan. Before it is a city a planned one has a square fence or palisade with four gates, and today's siege.
+
+- **One side is stormed**, at the great gate with a second gate 12 blocks behind it. Ladders and siege towers go on that stretch only, and
+  the breach opens in one of its two weak stretches. The side gates are left alone, and are no way for the besiegers to win.
+- **The quay and the drop are barred** while a siege is on: whoever crosses that edge is set back where they stood
+  (`SiegeGround.bar`). No defender stands within 32 blocks of open water, and a blow from far outside the locked ground does nothing.
+- **The garrison** mans the attacked side alone. The square's share waits and comes up the streets as the first wave begins,
+  and whoever is called back from the wall for a later wave is there at once. Nothing is spawned where no land is loaded.
+- **The last stand** is in the keep's court, by its bell, with five honour guards. They step out once a besieger is within 48 blocks.
+- **Time.** An assault has a minute more for each 60 blocks over 72 between the gate and the keep.
+- A city that is being built or added to can't be besieged, by players or by lords.
+
+## Its people
+
+As many as in any city, and they live and walk within 70 blocks of the bell (`CityLife.ABOUT`): the old town, and the streets and open places
+round it. Their streets are read once a minute as everywhere, which takes about
+6 ms here and 2.4 ms in a square city.
+
 ## Checks
 
 `./gradlew bigCityTests` builds 36 cities and walks each on foot from the great gate. Every door, the square, the keep and
@@ -111,5 +130,5 @@ blocks for `tools/town-preview/render.py`.
 
 ## Still to come
 
-Sieges at this size, and measuring the server.
+Swamp cities, and measuring the server.
 Cities that already stand in a world keep their size for good.

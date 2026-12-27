@@ -33,9 +33,21 @@ public final class AssaultRules {
         return SiegeTuning.now().assaultMinutes() * SiegeRules.MINUTE;
     }
 
+    /** From here on every so many blocks between the gate and the last stand give an assault another minute: a castle's way is this long. */
+    private static final int WAY = 72, A_MINUTE = 60;
+
+    /** How long an assault may last on a place whose last stand is so far from its gate. */
+    public static int length(int way) {
+        return length() + (int) (Math.max(0L, way - WAY) * SiegeRules.MINUTE / A_MINUTE);
+    }
+
     /** Ticks an assault that has gone on for {@code ticks} has left. */
     public static int left(int ticks) {
-        return Math.max(0, length() - ticks);
+        return left(ticks, 0);
+    }
+
+    public static int left(int ticks, int way) {
+        return Math.max(0, length(way) - ticks);
     }
 
     // ---- the camp's work ------------------------------------------------------------------------------------------
@@ -116,7 +128,7 @@ public final class AssaultRules {
     // ---- ladders --------------------------------------------------------------------------------------------------
 
     /** Why a ladder can't stand somewhere. */
-    public enum NoLadder { NOT_THE_WALL, GATE, TOWER }
+    public enum NoLadder { NOT_THE_WALL, GATE, TOWER, OTHER_SIDE }
 
     /** How far out from the wall ring a ladder's foot may be, and what its wall may measure from foot to top. */
     public static final int LADDER_OUT = 4, LADDER_LEAST = 3, LADDER_MOST = 16;
@@ -128,7 +140,7 @@ public final class AssaultRules {
         int out = Math.max(Math.abs(dx), Math.abs(dz)) - ring, along = Math.min(Math.abs(dx), Math.abs(dz));
         if (out < 1 || out > LADDER_OUT) return Optional.of(NoLadder.NOT_THE_WALL);
         if (along <= GATEHOUSE) return Optional.of(NoLadder.GATE);
-        if (along >= ring - TOWER || stone && Math.abs(along - SiegeHooks.MID_TOWER) <= TOWER) return Optional.of(NoLadder.TOWER);
+        if (along >= ring - TOWER || stone && java.util.Arrays.stream(dev.primordia.core.civ.CityBuilder.midTowers(ring)).anyMatch(m -> Math.abs(along - m) <= TOWER)) return Optional.of(NoLadder.TOWER);
         return Optional.empty();
     }
 

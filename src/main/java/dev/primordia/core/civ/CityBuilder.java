@@ -720,7 +720,7 @@ public final class CityBuilder {
     }
 
     /** How far from its gate a side's towers stand on a wall ring, between the gatehouse and the corner: one every {@link #TOWERS_APART} blocks. */
-    static int[] midTowers(int ring) {
+    public static int[] midTowers(int ring) {
         return java.util.stream.IntStream.iterate(TOWERS_APART, m -> m <= ring - TOWERS_APART / 2, m -> m + TOWERS_APART).toArray();
     }
 

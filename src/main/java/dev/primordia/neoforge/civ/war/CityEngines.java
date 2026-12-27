@@ -69,8 +69,8 @@ public final class CityEngines {
     /** Every engine the city has for this siege. The one it rushes up is there from the first assault. */
     static List<EngineRules.Place> places(Sieges.Siege s, RivalCity c, Sieges.Geo g) {
         if (!g.walled()) return List.of();
-        List<EngineRules.Place> out = new ArrayList<>(EngineRules.places(g.size(), c.trait(), s.fighting() || s.nights > 0, s.banner.getX() - g.x(), s.banner.getZ() - g.z()));
-        if (s.harbour != null) out.addAll(EngineRules.docks(s.harbour));
+        List<EngineRules.Place> out = new ArrayList<>(EngineRules.places(g.line(), c.trait(), s.fighting() || s.nights > 0, s.banner.getX() - g.x(), s.banner.getZ() - g.z()));
+        if (s.harbour != null) out.addAll(EngineRules.docks(s.harbour, g.ring()));
         return out;
     }
 
@@ -121,7 +121,7 @@ public final class CityEngines {
     /** Where an engine stands in the world. */
     static BlockPos spot(ServerLevel level, RivalCity c, Sieges.Geo g, CityKit kit, EngineRules.Place p) {
         if (p.kind() == EngineRules.Kind.WALL_CATAPULT || p.onDocks()) return CityGuards.ground(level, new Vec3(g.x() + p.dx() + 0.5, g.y(), g.z() + p.dz() + 0.5));
-        return new BlockPos(g.x() + p.dx(), g.y() + CityBuilder.perch(kit, g.size(), p.onGatehouse()), g.z() + p.dz());
+        return new BlockPos(g.x() + p.dx(), g.y() + g.line().perch(kit, p.onGatehouse()), g.z() + p.dz());
     }
 
     /** Takes the night's engines out of the world. */

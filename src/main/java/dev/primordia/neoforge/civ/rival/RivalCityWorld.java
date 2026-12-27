@@ -1051,9 +1051,11 @@ public final class RivalCityWorld {
 
             public List<dev.primordia.core.civ.CityLife.Place> places(CitySize built) {
                 var placed = CityPlanning.shown(level.getServer(), c.id());
-                return dev.primordia.core.civ.CityLife.places(built, w -> dev.primordia.core.civ.CityWards.kindOf(
+                return dev.primordia.core.civ.CityLife.places(ground(), built, w -> dev.primordia.core.civ.CityWards.kindOf(
                         CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), built, w, placed));
             }
+
+            public dev.primordia.core.civ.rival.CityGround ground() { return c.ground(); }
 
             public boolean onlySeen() { return true; }
 
@@ -1091,6 +1093,8 @@ public final class RivalCityWorld {
         int z();
         int citizens();
         dev.primordia.core.civ.CityKit.Look look();
+        /** What it stands on. */
+        default dev.primordia.core.civ.rival.CityGround ground() { return dev.primordia.core.civ.rival.CityGround.SQUARE; }
         /** The size that stands, whose houses they live in; null while nothing does. */
         @Nullable CitySize built();
         /** Where each of its houses is entered from. */

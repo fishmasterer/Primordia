@@ -120,7 +120,7 @@ public final class SiegeActs {
 
     /** Whether the besiegers have a way into the square: before that a dark sky would be spent on a shut gate. */
     private static boolean reachable(Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
-        return !g.walled() || g.castle() && s.breach != null || any(s.open) && (!g.innerWall(c) || any(n.innerOpen));
+        return !g.walled() || g.oneGate() && s.breach != null || any(s.open) && (!g.innerWall(c) || any(n.innerOpen));
     }
 
     private static boolean any(boolean[] open) {
