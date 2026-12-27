@@ -73,7 +73,10 @@ public final class CampPlan {
      * open ground outside the clearing.
      */
     public record Biome(String name, String mat, String store, String extra, Mix wall, String roof, String style, int stilts,
-                        String fence, Mix ground, String[] thorn, String wood, String path, String ring) {}
+                        String fence, Mix ground, String[] thorn, String wood, String path, String ring) {
+        /** The same land's huts, standing this high under another roof. */
+        Biome built(int high, String roof, String style) { return new Biome(name, mat, store, extra, wall, roof, style, high, fence, ground, thorn, wood, path, ring); }
+    }
 
     public static final Biome PLAINS = new Biome("plains", "brown", "hay_block", "composter", mix("oak_log", 3, "stripped_oak_log", 2),
             "hay_block", "cone", 0, "oak_fence", mix("grass_block", 5, "coarse_dirt", 3, "dirt_path", 1),
@@ -148,7 +151,7 @@ public final class CampPlan {
 
     /** The Nether kit for {@code b}, or null for an Overworld kit. */
     public static NetherKit netherKit(Biome b) {
-        for (NetherKit k : NETHER) if (k.kit() == b) return k;
+        for (NetherKit k : NETHER) if (k.kit().name().equals(b.name())) return k; // by name: a kind's huts are a changed copy
         return null;
     }
 
@@ -228,16 +231,16 @@ public final class CampPlan {
 
     static Piece hut(Biome b, int r, String hi, boolean chief, int seed) {
         Piece p = new Piece(2 * r + 1, 2 * r + 1);
-        int s = b.stilts(), h = (chief ? 3 : 2) * (b == WARPED ? 2 : 1); // warped: twice the height
+        int s = b.stilts(), h = (chief ? 3 : 2) * (b.name().equals(WARPED.name()) ? 2 : 1); // warped: twice the height
         for (int x = -r - 1; x <= r + 1; x++)
             for (int z = -r - 1; z <= r + 1; z++) {
                 if (!inDisc(x, z, r)) continue;
                 boolean edge = !inDisc(x + 1, z, r) || !inDisc(x - 1, z, r) || !inDisc(x, z + 1, r) || !inDisc(x, z - 1, r);
                 int X = x + r, Z = z + r;
                 if (s > 0) {
-                    p.set(X, s, Z, "mangrove_planks");
+                    p.set(X, s, Z, KindCamp.planks(b));
                     if (edge && (Math.abs(x) == r || Math.abs(z) == r) && (x == 0 || z == 0 || Math.abs(x) == Math.abs(z)))
-                        for (int y = 1; y < s; y++) p.set(X, y, Z, "mangrove_log");
+                        for (int y = 1; y < s; y++) p.set(X, y, Z, b.wood());
                 }
                 if (edge)
                     for (int y = 1; y <= h; y++) p.set(X, s + y, Z, chief && y == h ? hi + "_terracotta" : b.wall().at(X + seed, y, Z));
@@ -343,14 +346,7 @@ public final class CampPlan {
             p.set(sx, 5, 12, "bone_block");
             p.set(sx, 4, 13, hi + "_wall_banner[facing=south]");
         }
-        // the fire ring
-        for (int x = -3; x <= 3; x++)
-            for (int z = -3; z <= 3; z++) {
-                if (!inDisc(x, z, 2)) continue;
-                if (x * x + z * z >= 4) p.set(x, 1, z, Math.floorMod(x + z, 2) == 1 ? "cobblestone_slab[type=bottom]" : "mossy_cobblestone_slab[type=bottom]");
-                p.set(x, 0, z, b.ring());
-            }
-        p.set(0, 1, 0, "campfire[lit=true]");
+        fire(p, b);
         for (int[] s : new int[][]{{-4, 1}, {4, -1}, {3, 3}}) p.set(s[0], 1, s[1], b.wood());
         // huts in a ring, each turned to the fire
         int[][] spots = {{0, -8, 3, 1}, {-8, -3, 2, 0}, {8, -4, 2, 0}, {-7, 5, 2, 0}, {7, 5, 2, 0}};
@@ -361,14 +357,7 @@ public final class CampPlan {
             int k = Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z < 0 ? 0 : 2);
             p.put(hut(b, r, hi, chief, i), x - r, 0, z - r, k);
         }
-        // the Totem behind the fire, after the huts so the chief's door banners never stand on it: banded in the colour, a bone cap
-        p.set(0, 1, -4, hi + "_terracotta");
-        p.set(0, 2, -4, TOTEM_LOWER);
-        p.set(0, 3, -4, TOTEM_UPPER);
-        p.set(0, 4, -4, hi + "_terracotta");
-        p.set(0, 5, -4, "bone_block");
-        p.set(-1, 3, -4, hi + "_wool");
-        p.set(1, 3, -4, hi + "_wool");
+        totem(p, hi); // after the huts, so the chief's door banners never stand on it
         // the work of living: a drying rack, stores, a food pile
         for (int x = 3; x <= 5; x++) {
             p.set(x, 1, 9, b.fence());
@@ -424,6 +413,37 @@ public final class CampPlan {
             }
             default -> { }
         }
+        return finished(p, b, hi);
+    }
+
+    /** One of a tribe's five rivals' camps: {@link KindCamp}. */
+    public static Map<Pos, String> camp(Biome b, String hi, int seed, Mood mood, RivalKind kind) {
+        return finished(KindCamp.camp(b, hi, seed, mood, kind), b, hi);
+    }
+
+    /** The fire in its ring of slabs. */
+    static void fire(Piece p, Biome b) {
+        for (int x = -3; x <= 3; x++)
+            for (int z = -3; z <= 3; z++) {
+                if (!inDisc(x, z, 2)) continue;
+                if (x * x + z * z >= 4) p.set(x, 1, z, Math.floorMod(x + z, 2) == 1 ? "cobblestone_slab[type=bottom]" : "mossy_cobblestone_slab[type=bottom]");
+                p.set(x, 0, z, b.ring());
+            }
+        p.set(0, 1, 0, "campfire[lit=true]");
+    }
+
+    /** The Totem behind the fire: banded in the colour, a bone cap. */
+    static void totem(Piece p, String hi) {
+        p.set(0, 1, -4, hi + "_terracotta");
+        p.set(0, 2, -4, TOTEM_LOWER);
+        p.set(0, 3, -4, TOTEM_UPPER);
+        p.set(0, 4, -4, hi + "_terracotta");
+        p.set(0, 5, -4, "bone_block");
+        p.set(-1, 3, -4, hi + "_wool");
+        p.set(1, 3, -4, hi + "_wool");
+    }
+
+    private static Map<Pos, String> finished(Piece p, Biome b, String hi) {
         NetherKit nk = netherKit(b);
         if (nk != null) netherSafe(p, nk, hi);
         Map<Pos, String> out = new HashMap<>();
@@ -477,6 +497,27 @@ public final class CampPlan {
         for (var e : changes.entrySet()) p.set(e.getKey().x(), e.getKey().y(), e.getKey().z(), e.getValue());
         if (k.light() != null) for (int[] l : new int[][]{{5, 2}, {-5, -2}, {-2, 7}, {2, -6}})
             if (p.get(l[0], 1, l[1]) == null) p.set(l[0], 1, l[1], k.light());
+    }
+
+    /** The gap in every camp's fence, where an angry camp hangs its gate. */
+    public static final List<Pos> GAP = List.of(new Pos(-1, 1, 12), new Pos(0, 1, 12), new Pos(1, 1, 12));
+    /** The flag on the gap's east post, which a friendly camp changes for its guest's. */
+    public static final Pos GUEST_FLAG = new Pos(2, 4, 13);
+
+    /** The gate this land's camps shut, turned as the gap is. */
+    public static String gate(Biome b) {
+        return "minecraft:" + (b.fence().endsWith("_fence") && !b.fence().startsWith("nether_brick") ? b.fence() + "_gate" : "crimson_fence_gate") + "[facing=south,open=false]";
+    }
+
+    /** One place of a plan turned {@code k} quarter turns round its fire. */
+    public static Pos turned(Pos p, int k) {
+        int x = p.x(), z = p.z();
+        for (int i = 0; i < Math.floorMod(k, 4); i++) {
+            int nx = -z;
+            z = x;
+            x = nx;
+        }
+        return new Pos(x, p.y(), z);
     }
 
     /** Turns a camp plan {@code k} quarter turns round its fire (south to west, like the pieces). */

@@ -6,7 +6,6 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
 import dev.primordia.core.civ.vehicle.VehicleParts;
-import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.ship.ShipLayout;

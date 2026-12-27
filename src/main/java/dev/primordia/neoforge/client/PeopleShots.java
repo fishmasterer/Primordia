@@ -43,7 +43,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * {@code -Pshots=people}: a town with six friends and four families, then its people's screens: Citizens, Jobs and the
+ * {@code -Pshots=people}: a town with six friends and full Houses, then its people's screens: Citizens, Jobs and the
  * Nest from the Hall, the order wheel, and the friends' name tags. Development only.
  */
 final class PeopleShots {
@@ -104,9 +104,9 @@ final class PeopleShots {
             });
             case 17 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.CITIZENS);
             case 18 -> click(mc, 200, 90); // the first House
-            case 19 -> click(mc, 304, 208); // its family
-            case 20 -> click(mc, 270, 211); // move it
-            case 21, 22 -> click(mc, 221, 211); // back, and back to the page
+            case 19 -> press(mc, "house.open"); // its own page
+            case 20 -> press(mc, "house.move"); // which others its people can change with
+            case 21, 22 -> press(mc, "jobs.back"); // back, and back to the page
             default -> { }
         }
         return n >= 24;
@@ -115,6 +115,12 @@ final class PeopleShots {
     /** A click at a place on the panel, as if it stood at the design's 427 by 240. */
     private static void click(Minecraft mc, int x, int y) {
         if (mc.screen != null) mc.screen.mouseClicked(mc.screen.width / 2.0 - 213.5 + x, mc.screen.height / 2.0 - 120 + y, 0);
+    }
+
+    /** Presses the button that says {@code primordia.ui.<key>}. */
+    private static void press(Minecraft mc, String key) {
+        String says = net.minecraft.network.chat.Component.translatable("primordia.ui." + key).getString();
+        MeetShots.press(mc, says);
     }
 
     /** The hall of the town {@link #town} founded. */

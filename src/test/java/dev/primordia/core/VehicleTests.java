@@ -134,7 +134,7 @@ public final class VehicleTests {
 
     static RivalCity city(int citizens, int foodDays, RivalTrait trait, List<TownBuilding> buildings, long beaten) {
         return new RivalCity(java.util.UUID.randomUUID(), "Listen", java.util.UUID.randomUUID(), 0, trait, "minecraft:overworld", 0, 64, 0, 2, 2, citizens, buildings,
-                Stockpile.of(java.util.Map.of(Resource.FOOD, (long) citizens * 6 * foodDays), Stockpile.DEFAULT_CAP), 0, 0, 0, beaten, List.of(), "minecraft:wheat", 0, 0, true);
+                Stockpile.of(java.util.Map.of(Resource.FOOD, (long) citizens * 6 * foodDays), Stockpile.DEFAULT_CAP), 0, beaten, List.of(), "minecraft:wheat", 0, 0, true);
     }
 
     static boolean near(double a, double b) {

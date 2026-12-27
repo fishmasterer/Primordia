@@ -334,6 +334,9 @@ final class VehicleShots {
         level.setDayTime(5000);
         for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-45, -1, -30), YARD.offset(45, -1, 30))) level.setBlock(b, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         UUID town = Towns.ledBy(p).orElseThrow().id();
+        // Without the building a Workshop opens nothing.
+        dev.primordia.neoforge.civ.TownSavedData.get(p.server).addBuilding(town, new TownBuilding.Placed(TownBuilding.WORKSHOP, dev.primordia.core.civ.CityPlan.plots(2).get(0), UUID.randomUUID(), true));
+        Vehicles.refusal(p).ifPresent(no -> LOG.error("Shots: the Workshop opens nothing: {}", no));
         var looks = Vehicles.speciesLooks(p);
         for (int i = 0; i < 4; i++) {
             BlockPos at = workshop(i);
@@ -393,15 +396,20 @@ final class VehicleShots {
             keys.hideGui = false;
             server(mc, p -> {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Vehicles.WORKSHOP_ITEM.get()));
-                look(0, 2, 17, 0, 0, 12).accept(p);
+                look(3, 1, 17, 1.2, 0, 14.5).accept(p); // near enough to reach the ground looked at
             });
         });
-        s.step(25, "pad-5-preview-blocked", () -> server(mc, p -> {
-            for (int dy = 0; dy < 2; dy++) p.serverLevel().setBlock(YARD.offset(3, dy, 17), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_ALL);
-            p.serverLevel().setBlock(YARD.offset(-3, 0, 18), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
-            p.teleportTo(p.serverLevel(), YARD.getX() + 0.5, YARD.getY() + 3, YARD.getZ() + 9.5, 0, 45);
+        BlockPos shut = YARD.offset(0, 0, 18);
+        s.step(20, null, () -> server(mc, p -> {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            p.serverLevel().setBlock(shut, Vehicles.WORKSHOP.get().defaultBlockState().setValue(dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock.FACING, net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
+            for (int dy = 0; dy < 2; dy++) p.serverLevel().setBlock(YARD.offset(3, dy, 12), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_ALL);
+            p.serverLevel().setBlock(YARD.offset(-2, 0, 14), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+            look(10, 6, 2, 0, 0, 13).accept(p);
         }));
+        s.step(25, "pad-5-preview-blocked", () -> PadPreview.show(shut));
         s.step(60, "pad-6-yard", () -> server(mc, p -> {
+            p.serverLevel().removeBlock(shut, false);
             look(-32, 1, -14, -32, 1, -12).accept(p);
             Vehicles.openWorkshop(p, workshop(4));
         }));
@@ -498,7 +506,7 @@ final class VehicleShots {
         RivalCity c = rival(p);
         var data = RivalCityData.get(p.server);
         if (c.size().ordinal() < CitySize.TOWN.ordinal()) {
-            c = c.grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.PLAYHOUSE), c.stock());
+            c = c.grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.PLAYHOUSE), c.stock()).mustered();
             data.put(c);
         }
         if (c.placed() && RivalCityWorld.builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= CitySize.TOWN.ordinal()).isPresent()) {

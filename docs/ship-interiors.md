@@ -161,6 +161,21 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
   owner's feet (at the pad, where rights are changed) with their name on it, for them alone to pick up. It doesn't despawn.
 - Ship goods (spice, job freight, relics) live in the Hold or in pockets only: a chest or Locker aboard hands them back on closing.
 
+### Damage inside
+
+While a hit keeps power out of a system (`docs/shipyard.md`, "Fighting"), a wall panel stands burst in the room nearest that system
+(`Bursts`, pure, for where; `BurstPanels` on the server). Sparks and smoke come from it, it says so to everyone inside, and the rooms
+turn a slow, dim red until all power is back.
+
+- **Fixing it**: anyone inside holds Use on the panel for 3 seconds. It takes 1 iron ingot, their own first and then the hold's, and
+  gives that system all its power back at once. Letting go starts it again, and nothing is spent until it is done.
+- **It is never needed.** The power comes back in its own time, as it does on a ship with nobody inside, and the panel closes.
+- Panels are only on walls, at eye height, where nothing of a player's stands before them, and never over a screen. One system has one
+  panel, however much power it lost. With no wall free there is none.
+- A panel is only how its wall looks. Nothing of it is saved, and the ship alone knows what is out. A prize being boarded has none.
+
+![A burst panel](ship-room-burst.png)
+
 ## In and out
 
 - **In**: use the bay door, or press I in a seat, also in flight. Sneaking in a seat high up does the same. Whoever may board may go in, also when every seat is taken.
@@ -168,12 +183,29 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
   hovers within 6 blocks of the ground you step down onto it. Between the stars, with nobody at the helm, you float out. Otherwise the
   door stays shut and says to land first. The door never puts anyone in a seat: the helm and the console do that.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
-- **The doorway** (`core/voyage/ShipDoor`): a bay door is 2 blocks wide and 2.6 high, the same on the hull and in the wall, so
-  that a doorway to walk through can stand in it (not built yet: the door
-  still takes you through as above). `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on
-  the ground and landed, at rest, its ramp all the way down, not docked, not crippled, not in space and not in the dry dock's
-  hands. Otherwise it gives the first reason that holds, and the display reads it. It is worked out from the ship each time
-  and never saved, so rooms that were not loaded when the ship took off can't keep a door open.
+- **The doorway** (`core/voyage/ShipDoor`, `voyage/Doorways`, `client/DoorView`): a bay door is 2 blocks wide and 2.6 high, the
+  same on the hull and in the wall. While it stands open you see through it and walk through it: the land or the dock from
+  inside, the rooms from outside, with no dark screen. Using the door works as before, and so does sneak and use.
+  - `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on the ground and landed, at
+    rest, its ramp all the way down, not docked, not crippled, not in space, not in the dry dock's hands, and with nothing
+    standing in the doorway. Otherwise it gives the first reason that holds; the door is drawn shut, the display reads the reason and
+    the player is told it on walking up. It is worked out from the ship each time and never saved.
+  - **What is sent.** Only to players within 12 blocks of an open doorway who may board (dropped past 16): the chunks round the
+    other doorway (5 by 5 outside, the ship's own rooms inside) as the game's own chunk packets, two a tick and never more than
+    eight unread, then every block and light change in them, and up to 24 living things within 32 blocks as plain bodies. The
+    server keeps the far chunks loaded while anyone watches. Nothing is sent for a shut door.
+  - **What is drawn.** The client keeps the other side in a small world of its own, builds it on one worker thread and draws it
+    only inside the doorway. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
+  - **Stepping through.** The server decides: when a watcher crosses the frame it moves them to the same spot of the other
+    doorway, keeping speed and look, and their companions follow. The client already holds the chunks, so nothing is waited for.
+    Riders and passengers of something are not taken through; they are told to get off first. A step straight back
+    waits half a second, as each step is a change of world; a doorway that won't take someone says so to their client at once.
+  - **The plain door.** `shipDoors` in the client's config: `AUTO` (see-through, and plain when Iris or Oculus is installed),
+    `SEE_THROUGH`, `SIMPLE`. Plain shows the door shut; walking into it takes you through with the dark screen. If drawing
+    ever fails, the view turns itself off for the session and says so in the log.
+  - **Left out for now.** Your own body is not seen through the doorway in third person; other ships and the ship's own hull
+    are not drawn through it from inside; things beyond 32 blocks are not shown; land past the sent chunks can fill in a
+    moment after you step out; with nobody outside, creatures more than a chunk from the ship stand still in the doorway.
 
 ## How it feels to be aboard
 

@@ -38,6 +38,8 @@ public enum Inside {
         SHELF, PICTURE,
         /** The wall screens, two blocks wide, each once in a ship and in the room it is about ({@link #live}). */
         OUTSIDE, CARGO, JOURNEY,
+        /** A panel that burst as a hit knocked power out of a system. No room is drawn with one: it comes and goes ({@link Bursts}). */
+        BURST,
         /** The rim of a hatch on the block beside it: on its right as one looks at the wall from its room, or on its left. */
         RIM_RIGHT, RIM_LEFT;
 

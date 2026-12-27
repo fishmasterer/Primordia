@@ -62,6 +62,7 @@ public final class TribeRoles {
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
         TribeUpgradeData.register();
         TribeCombat.register();
+        KinDress.register();
     }
 
     /** The loaded weights by job id ({@code data/<ns>/jobs}), falling back to {@link RoleSkills#DEFAULTS}. */

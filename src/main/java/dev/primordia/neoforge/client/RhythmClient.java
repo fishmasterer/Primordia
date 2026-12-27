@@ -233,14 +233,15 @@ public final class RhythmClient {
         }
     }
 
-    // ---- drawing (the Tribe kit: carved wood and hide, 1 px dark outline, beads only in the title) -----------------
+    // ---- drawing (glass and plain words, so that the camp stays in view) -----------------
 
-    private static final int OUT = 0xFF0B1316, WOOD = 0xFF4A3020, WOOD_L = 0xFF704C32, WOOD_D = 0xFF2E1D13, LANE = 0xFF221610,
-            LANE2 = 0xFF2A1C14, HIDE = 0xFFF2E2C0, HIDE_D = 0xFFD2BE96, RED = 0xFFB0402C, RED_D = 0xFF78281C, TEAL = 0xFF3AAAA0,
-            GOLD = 0xFFE8C460, GOLD_L = 0xFFFFF0A0, PLUM = 0xFF7A4886, PLUM_L = 0xFFB084BE, PLUM_D = 0xFF341F34, MISS = 0xFFC0503C,
+    private static final int OUT = 0xFF0B1316, LANE = 0xFF221610, HIDE = 0xFFF2E2C0, HIDE_D = 0xFFD2BE96, RED = 0xFFB0402C, RED_D = 0xFF78281C,
+            GOLD = 0xFFE8C460, GOLD_L = 0xFFFFF0A0, PLUM_L = 0xFFB084BE, MISS = 0xFFC0503C,
             BAND = 0xFF8CC878;
     private static final int[] COLOUR = {0xFFDE743E, 0xFF6EC478, 0xFFECDEBA}, COLOUR_L = {0xFFFAB478, 0xFFBEF0B4, 0xFFFFFFF0};
-    private static final int W = 230, LANE_H = 18;
+    private static final int W = 230, LANE_H = 14, FACT_GAP = 12;
+    /** The lanes are dark glass, so that the players show through; the beat lines are faint on it. */
+    private static final int GLASS = 0x90140D09, BEAT = 0x30FFF0D2, BEAT_L = 0x70FFF0D2;
 
     /** Pixels a note travels per tick: at the ritual's speed a two-second bar is 80 px. Quicker songs scroll faster, so steps stay 11 px apart. */
     private static double px() {
@@ -291,14 +292,6 @@ public final class RhythmClient {
         });
     }
 
-    /** A small chip in the top strip: a hide label on wood. */
-    private static int chip(GuiGraphics g, Font font, int x, int y, Component text, int colour) {
-        int w = font.width(text) + 8;
-        frame(g, x, y, w, 12, WOOD, WOOD_L, WOOD_D);
-        g.drawString(font, text, x + 4, y + 2, colour, true);
-        return x + w + 3;
-    }
-
     /** A crowd's temper as a colour: calm, stirred, and close to driving the player off. */
     private static int temper(int n) {
         var t = dev.primordia.core.civ.vehicle.FleetTuning.now().sets();
@@ -316,95 +309,83 @@ public final class RhythmClient {
                 set = duel || call.mode() == RhythmCallPayload.SET, yours = rel >= answer - 2;
         int sw = g.guiWidth(), sh = g.guiHeight();
 
-        // ---- the top strip: the title band and the chips, where the boss bar would be
-        int top = Math.max(3, Hud.bossBottom() + 2);
+        // ---- the top: whose song, and one line of how it stands. No plates: the players behind it are the thing to look at
+        int top = Math.max(4, Hud.bossBottom() + 2);
         Component title = lesson ? Component.translatable("primordia.ui.rhythm.title_lessons")
                 : practice ? Component.translatable("primordia.ui.rhythm.title_practice")
                 : set ? Component.translatable(duel ? "primordia.ui.rhythm.title_duel" : "primordia.ui.rhythm.title_set", call.title())
                 : Component.translatable("primordia.ui.rhythm.title", call.title());
-        int tw = font.width(title) + 30, tx = sw / 2 - tw / 2;
-        frame(g, tx, top, tw, 13, RED, 0xFFCE6046, RED_D);
-        for (int i = 0; i < 3; i++) {
-            g.fill(tx + 5 + i * 3, top + 5, tx + 7 + i * 3, top + 7, i == 1 ? RED_D : TEAL);
-            g.fill(tx + tw - 13 + i * 3, top + 5, tx + tw - 11 + i * 3, top + 7, i == 1 ? RED_D : TEAL);
-        }
-        g.drawString(font, title, tx + 15, top + 3, 0xFFFFF0D2, true);
-        java.util.List<Component> chips = new java.util.ArrayList<>();
+        g.drawString(font, title, sw / 2 - font.width(title) / 2, top, GOLD, true);
+        java.util.List<Component> facts = new java.util.ArrayList<>();
         if (lesson) {
-            chips.add(Component.translatable("primordia.ui.rhythm.lesson", call.lesson(), RhythmRules.LESSONS.size()));
-            chips.add(Component.translatable("primordia.ui.rhythm.slow"));
-            chips.add(Component.translatable("primordia.ui.rhythm.cant_fail"));
+            facts.add(Component.translatable("primordia.ui.rhythm.lesson", call.lesson(), RhythmRules.LESSONS.size()));
+            facts.add(Component.translatable("primordia.ui.rhythm.slow"));
+            facts.add(Component.translatable("primordia.ui.rhythm.cant_fail"));
         } else if (practice) {
-            chips.add(Component.translatable("primordia.ui.rhythm.song", pattern.name()));
-            chips.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
+            facts.add(Component.translatable("primordia.ui.rhythm.song", pattern.name()));
+            facts.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
         } else if (set) {
-            chips.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
-            chips.add(Component.translatable("primordia.ui.rhythm.stars", call.nights(), call.needed()));
-            chips.add(Component.translatable("primordia.ui.rhythm.temper", call.temper()).withStyle(s -> s.withColor(temper(call.temper()))));
+            facts.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
+            facts.add(Component.translatable("primordia.ui.rhythm.stars", call.nights(), call.needed()));
+            facts.add(Component.translatable("primordia.ui.rhythm.temper", call.temper()).withStyle(s -> s.withColor(temper(call.temper()))));
         } else {
-            chips.add(Component.translatable("primordia.ui.rhythm.nights", call.nights(), call.needed()));
-            chips.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
-            chips.add(Component.translatable("primordia.ui.rhythm.slips", Math.max(0, call.slipsAllowed() - call.slips())));
-            if (call.band() > 0) chips.add(Component.translatable("primordia.ui.rhythm.band", call.band()));
+            facts.add(Component.translatable("primordia.ui.rhythm.nights", call.nights(), call.needed()));
+            facts.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
+            facts.add(Component.translatable("primordia.ui.rhythm.slips", Math.max(0, call.slipsAllowed() - call.slips())));
+            if (call.band() > 0) facts.add(Component.translatable("primordia.ui.rhythm.band", call.band()));
         }
-        int cw = 0;
-        for (Component c : chips) cw += font.width(c) + 11;
-        int cx = sw / 2 - (cw - 3) / 2;
-        for (Component c : chips) cx = chip(g, font, cx, top + 15, c, HIDE);
-        Hud.takeTop(top + 27); // the goal lines and a waiting hail go under the chips
+        int cw = -FACT_GAP;
+        for (Component c : facts) cw += font.width(c) + FACT_GAP;
+        int cx = sw / 2 - cw / 2;
+        for (Component c : facts) {
+            g.drawString(font, c, cx, top + 11, HIDE, true);
+            cx += font.width(c) + FACT_GAP;
+        }
+        Hud.takeTop(top + 21); // a waiting hail goes under it
 
-        // ---- the song log, just above the hearts, food, air and stamina
+        // ---- the song, just above the hearts, food, air and stamina: thin lanes the world shows through
         int bars = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
         if (!RhythmRules.fitsOverBars(sh, bars, top)) {
             barsAway = true;
             bars = 0;
         }
-        int x0 = sw / 2 - W / 2, bottom = RhythmRules.songBottom(sh, bars), lanesTop = bottom - 3 * LANE_H, ribbon = lanesTop - 9, header = ribbon - 12;
-        frame(g, x0 - 3, header - 2, W + 6, bottom - header + 5, WOOD, WOOD_L, WOOD_D);
-        // Header: whose turn, and the streak.
+        int x0 = sw / 2 - W / 2, bottom = RhythmRules.songBottom(sh, bars), lanesTop = bottom - 3 * LANE_H, header = lanesTop - 11;
+        // Over the lanes: whose turn, and the streak.
         Component turn = rel < 0 ? Component.translatable("primordia.ui.rhythm.wait")
                 : yours ? Component.translatable("primordia.ui.rhythm.your_turn")
                 : Component.translatable(duel ? "primordia.ui.rhythm.performer_turn" : set ? "primordia.ui.rhythm.city_turn" : "primordia.ui.rhythm.chief_turn");
-        int turnW = font.width(turn) + 8;
-        g.fill(x0, header, x0 + turnW, header + 11, OUT);
-        g.fill(x0 + 1, header + 1, x0 + turnW - 1, header + 10, yours && rel >= 0 ? GOLD : PLUM);
-        g.drawString(font, turn, x0 + 4, header + 2, yours && rel >= 0 ? 0xFF281C14 : 0xFFFFF0D2, false);
+        g.drawString(font, turn, x0 + 1, header, yours && rel >= 0 ? GOLD : PLUM_L, true);
         Component streakText = Component.translatable("primordia.ui.rhythm.streak", streak);
-        g.drawString(font, streakText, x0 + W - font.width(streakText) - 2, header + 2, streak > 0 ? GOLD : HIDE_D, true);
+        if (streak > 1) g.drawString(font, streakText, x0 + W - font.width(streakText) - 2, header, GOLD, true);
         RhythmRules.Level level = RhythmRules.Level.ofStep(st);
         if (level != RhythmRules.Level.EASY) {
             boolean fierce = level == RhythmRules.Level.FIERCE;
             Component how = Component.translatable(fierce ? "primordia.ui.rhythm.fierce" : "primordia.ui.rhythm.hard");
-            g.drawString(font, how, x0 + W - font.width(streakText) - font.width(how) - 10, header + 2, fierce ? 0xFFFF7A5C : HIDE, true);
+            g.drawString(font, how, x0 + W - font.width(streakText) - font.width(how) - 10, header, fierce ? 0xFFFF7A5C : HIDE, true);
         }
 
         int ringX = x0 + 46, right = x0 + W - 2;
-        // The ribbon: CHIEF and YOU bars scrolling with the notes.
-        g.enableScissor(ringX - 6, ribbon, right, bottom);
-        g.fill(ringX - 6, ribbon, right, ribbon + 8, OUT);
-        drawSegment(g, font, ringX, ribbon, rel, chief, answer, PLUM, PLUM_L, Component.translatable(set ? "primordia.ui.rhythm.city" : "primordia.ui.rhythm.chief"));
-        drawSegment(g, font, ringX, ribbon, rel, answer, end, GOLD, GOLD_L, Component.translatable("primordia.ui.rhythm.you"));
-        g.disableScissor();
-
         for (int lane = 0; lane < 3; lane++) {
             int y = lanesTop + lane * LANE_H, cy = y + LANE_H / 2;
             boolean used = pattern.uses().contains(Instrument.values()[lane]) || !lesson;
-            g.fill(x0, y, right, y + LANE_H - 1, OUT);
-            g.fill(x0 + 1, y + 1, right - 1, y + LANE_H - 2, lane % 2 == 0 ? LANE : LANE2);
-            g.renderItem(icon(lane), x0 + 2, y + 1);
+            g.fill(x0, y, right, y + LANE_H - 1, GLASS);
+            g.pose().pushPose();
+            g.pose().translate(x0 + 3, y + 0.5, 0);
+            g.pose().scale(0.75f, 0.75f, 0.75f);
+            g.renderItem(icon(lane), 0, 0);
+            g.pose().popPose();
             boolean lit = now - pressedAt[lane] < 3;
-            keycap(g, font, x0 + 20, y + 3, keyName(lane), lit);
+            keycap(g, font, x0 + 20, y + 1, keyName(lane), lit);
             if (!used) {
-                g.fill(x0 + 33, y + 1, right - 1, y + LANE_H - 2, 0xFF3A2A1E);
-                Component later = Component.translatable("primordia.ui.rhythm.joins_later", Instrument.values()[lane].title);
-                g.drawString(font, later, ringX + 12, y + 5, 0xFF9A8268, false);
+                                Component later = Component.translatable("primordia.ui.rhythm.joins_later", Instrument.values()[lane].title);
+                g.drawString(font, later, ringX + 12, y + 3, 0xFFB8A080, false);
                 continue;
             }
             // Beat lines: every two steps, on the same scroll as the notes.
             g.enableScissor(ringX - 6, y + 1, right - 1, y + LANE_H - 2);
             for (int b = 0; b * st * 2 <= end; b++) {
                 int bx = (int) Math.round(ringX + (b * st * 2 - rel) * px);
-                if (bx > ringX - 6 && bx < right) g.fill(bx, y + 2, bx + 1, y + LANE_H - 3, b % (level == RhythmRules.Level.EASY ? 4 : 2) == 0 ? WOOD_L : WOOD_D);
+                if (bx > ringX - 6 && bx < right) g.fill(bx, y + 1, bx + 1, y + LANE_H - 2, b % (level == RhythmRules.Level.EASY ? 4 : 2) == 0 ? BEAT_L : BEAT);
             }
             // The ring: a drum skin the notes land on; it flashes gold on a hit.
             boolean flash = popLane == lane && pop != null && pop != Judgement.MISS && now - popAt < 4;
@@ -434,7 +415,7 @@ public final class RhythmClient {
                 case MISS -> "primordia.ui.rhythm.miss";
             };
             Component j = Component.translatable(key);
-            int jw = font.width(j) * 2 + 8, jx = x0 - 3, jy = header - 26;
+            int jw = font.width(j) * 2 + 8, jx = x0 - 3, jy = header - 24;
             frame(g, jx, jy, jw, 21, pop == Judgement.MISS ? RED_D : 0xFF281C14, pop == Judgement.MISS ? RED : GOLD, OUT);
             g.pose().pushPose();
             g.pose().translate(jx + 4, jy + 3, 0);
@@ -452,21 +433,6 @@ public final class RhythmClient {
                 g.drawWordWrap(font, Component.translatable("primordia.ui.rhythm.tip", keyName(0)), cxl + 20, cyt + 5, cw2 - 24, 0xFF281C14);
                 g.drawWordWrap(font, Component.translatable("primordia.ui.rhythm.tip_listen"), cxl + 5, cyt + 28, cw2 - 10, 0xFF5A4030);
             }
-        }
-    }
-
-    private static void drawSegment(GuiGraphics g, Font font, int ringX, int y, double rel, int from, int to, int fill, int light, Component label) {
-        int a = (int) Math.round(ringX + (from - rel) * px()), b = (int) Math.round(ringX + (to - rel) * px());
-        if (b < ringX - 6) return;
-        g.fill(a + 1, y + 1, b - 1, y + 7, fill);
-        g.fill(a + 1, y + 1, b - 1, y + 2, light);
-        int lx = Math.max(a + 3, ringX - 4);
-        if (lx + font.width(label) < b) {
-            g.pose().pushPose();
-            g.pose().translate(lx, y + 1, 0);
-            g.pose().scale(0.75f, 0.75f, 1f);
-            g.drawString(font, label, 0, 0, fill == GOLD ? 0xFF281C14 : 0xFFFFF0D2, false);
-            g.pose().popPose();
         }
     }
 }

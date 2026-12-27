@@ -329,7 +329,23 @@ def role_scout():
     return i.image()
 
 
-UI_ICONS = {"role_hauler": role_hauler, "role_scout": role_scout, "role_gatherer": role_gatherer, "role_builder": role_builder, "role_hunter": role_hunter,
+def role_fisher():
+    i = _ui()
+    i.ellipse(3.6, 4.5, 2.9, 2.2, TEAL)                           # a fish, head left
+    i.rect(6, 4, 6, 4, TEAL); i.rect(7, 3, 7, 5, TEAL); i.rect(8, 2, 8, 6, TEAL)
+    i.dot(2, 4, INK); i.dot(4, 3, "FFFFFF")
+    return i.image()
+
+
+def role_earthworks():
+    i = _ui()
+    i.line(4, 0, 4, 4, WOOD, 2)
+    i.poly([(2, 4), (7, 4), (7, 6.5), (4.5, 8.8), (2, 6.5)], STONE)   # a spade
+    i.dot(3, 5, "D0D0D6")
+    return i.image()
+
+
+UI_ICONS = {"role_fisher": role_fisher, "role_earthworks": role_earthworks, "role_hauler": role_hauler, "role_scout": role_scout, "role_gatherer": role_gatherer, "role_builder": role_builder, "role_hunter": role_hunter,
             "role_guard": role_guard, "role_trader": role_trader, "role_idle": role_idle, "food": food,
             "role_miner": role_miner, "role_crier": role_crier}
 UI_GLYPHS = {"order_work": order_work, "order_rally": order_rally, "order_defend": order_defend}

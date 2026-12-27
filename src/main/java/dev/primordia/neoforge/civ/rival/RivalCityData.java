@@ -395,8 +395,6 @@ public final class RivalCityData extends SavedData {
         t.put("Buildings", b);
         for (Resource r : Resource.values()) t.putLong("Stock" + r.name(), c.stock().amount(r));
         t.putInt("GuardBonus", c.guardBonus());
-        t.putLong("GuardsDownUntil", c.guardsDownUntil());
-        t.putInt("GuardsDown", c.guardsDown());
         t.putLong("LastDefeat", c.lastDefeatDay());
         ListTag w = new ListTag();
         for (String s : c.wants()) w.add(StringTag.valueOf(s));
@@ -417,11 +415,6 @@ public final class RivalCityData extends SavedData {
             voices.add(x);
         }
         t.put("Voices", voices);
-        if (!c.roster().wounds().isEmpty()) {
-            CompoundTag wounds = new CompoundTag();
-            c.roster().wounds().forEach((squad, days) -> wounds.putLongArray(squad.toString(), days));
-            t.put("Wounds", wounds);
-        }
         c.roster().army().ifPresent(a -> {
             CompoundTag x = new CompoundTag();
             x.putUUID("Id", a.id());
@@ -459,16 +452,6 @@ public final class RivalCityData extends SavedData {
                 : Optional.of(new dev.primordia.core.civ.rival.CityArmy(x.getUUID("Id"), x.getUUID("Town"), squads, x.getBoolean("Home"), x.getDouble("X"), x.getDouble("Z")));
     }
 
-    private static Map<UUID, List<Long>> readWounds(CompoundTag t) {
-        CompoundTag x = t.getCompound("Wounds");
-        Map<UUID, List<Long>> out = new java.util.HashMap<>();
-        for (String k : x.getAllKeys()) {
-            List<Long> days = java.util.Arrays.stream(x.getLongArray(k)).boxed().toList();
-            try { if (!days.isEmpty()) out.put(UUID.fromString(k), days); } catch (IllegalArgumentException e) { /* no squad's */ }
-        }
-        return out;
-    }
-
     public static RivalCity readCity(CompoundTag t) {
         if (!t.hasUUID("Id") || !t.hasUUID("Species")) return null;
         int[] p = t.getIntArray("Pos");
@@ -485,13 +468,14 @@ public final class RivalCityData extends SavedData {
         for (Tag x : t.getList("Wants", Tag.TAG_STRING)) w.add(x.getAsString());
         RivalCity c = new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
-                t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
+                t.getInt("GuardBonus"), t.getLong("LastDefeat"),
                 w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null,
                 dev.primordia.core.dwell.Dwelling.byId(t.getString("Dwelling")));
-        // A city saved before it had a garrison or voices keeps those it is given above, the same each time. A garrison
-        // that lost a squad to a bad tag, or whose squads were a different size, is brought back in line.
+        // A city saved before it had a garrison or voices keeps those it is given above, the same each time. Its guards who were
+        // down are the only ones such a file tells of; since v3 a squad keeps its own.
+        if (!t.contains("Garrison")) c = c.withHurt(t.getInt("GuardsDown"), t.getLong("GuardsDownUntil"), Long.MIN_VALUE);
         return c.withRoster(new CityRoster(t.contains("Garrison") ? SquadNbt.readAll(t, "Garrison") : c.roster().garrison(),
-                Voice.complete(readVoices(t), c.id().getMostSignificantBits()), readWounds(t), readArmy(t))).mustered();
+                Voice.complete(readVoices(t), c.id().getMostSignificantBits()), readArmy(t)));
     }
 
     static CompoundTag write(CityStanding s) {
