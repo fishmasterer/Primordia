@@ -91,7 +91,7 @@ public final class DevShots {
     static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=screens}: the town sheet, the Party screen and the Atlas, one after another in one world of natural land. */
     static final boolean SCREENS = "screens".equals(System.getProperty("primordia.shots"));
-    private static int screen, screenFrom;
+    private static int screen, screenFrom = 200;
     /** {@code -Pshots=planner}: the town planner over a made-up town, from the title screen ({@link PlannerShots}). */
     static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lords}: lords and rulers in their cloaks, and what those cost ({@link LordShots}). */
@@ -158,6 +158,17 @@ public final class DevShots {
     static final boolean ENABLED = System.getProperty("primordia.shots") != null;
     static boolean worldRequested;
     static int tick = -1;
+
+    /** Levels a field round the player for the town that the town sheet looks down on: no hill or tree stands before the view. */
+    private static void field(net.minecraft.server.level.ServerPlayer p) {
+        var level = p.serverLevel();
+        int x = p.getBlockX(), z = p.getBlockZ(), y = Math.max(level.getSeaLevel() + 1, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z)), r = 40;
+        for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(x - r, y - 3, z - r, x + r, y + 40, z + r)) {
+            var want = b.getY() < y - 1 ? net.minecraft.world.level.block.Blocks.DIRT : b.getY() == y - 1 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.AIR;
+            if (!level.getBlockState(b).is(want)) level.setBlock(b, want.defaultBlockState(), 2 | 16);
+        }
+        p.teleportTo(x + 0.5, y, z + 0.5);
+    }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
@@ -235,6 +246,7 @@ public final class DevShots {
         var c = mc.player.connection;
         if (SCREENS) {
             int t = tick - screenFrom;
+            if (tick == 20) mc.getSingleplayerServer().execute(() -> field(mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID())));
             if (switch (screen) { case 0 -> TownSheetShots.run(mc, t); case 1 -> PartyShots.run(mc, t); default -> AtlasShots.run(mc, t); }) {
                 LOG.info("Shots: part {} of 3 is over", screen + 1);
                 if (++screen == 3) mc.stop();
