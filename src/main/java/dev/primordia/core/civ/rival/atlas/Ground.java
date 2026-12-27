@@ -385,7 +385,7 @@ public final class Ground {
 
         // ---- clouds ---------------------------------------------------------------------------------------------
 
-        private static final int PUFF = 4;
+        private static final int PUFF = 2;
 
         /** Blocks of cloud over every corner of the tile nobody has seen. */
         void clouds() {
@@ -395,20 +395,20 @@ public final class Ground {
                 if (open == 0) continue;
                 boolean whole = open == PUFF * PUFF;
                 double y = whole ? puff(x, z) : 0.3;
-                Block b = new Block(out, null);
-                double[] white = Mesh.times(new double[]{0.82, 0.88, 0.98}, 0.88 + 0.12 * Mesh.chance(x, z, 4));
+                // Clouds let light through: their sides are only a little darker than their tops, whichever way they face.
+                Block b = new Block(out, null).glows(true);
+                double[] top = Mesh.times(new double[]{0.83, 0.92, 1.09}, Math.min(1, 0.84 + 0.04 * y)), side = Mesh.times(new double[]{0.70, 0.80, 1.0}, 0.95);
                 if (whole) {
-                    b.box(x - x0, DEEP, z - z0, PUFF, y - DEEP, PUFF, Skin.SNOW, Skin.SNOW, white);
+                    b.box(x - x0, DEEP, z - z0, PUFF, y - DEEP, PUFF, Skin.SNOW, Skin.SNOW, side, top);
                     continue;
                 }
                 for (int j = 0; j < PUFF; j++) for (int i = 0; i < PUFF; i++) if (kinds[at(x + i, z + j)] == null)
-                    b.box(x - x0 + i, DEEP, z - z0 + j, 1, y - DEEP, 1, Skin.SNOW, Skin.SNOW, white);
+                    b.box(x - x0 + i, DEEP, z - z0 + j, 1, y - DEEP, 1, Skin.SNOW, Skin.SNOW, side, top);
             }
         }
 
         private static double puff(int x, int z) {
-            double y = 0.8 + Math.max(0, Math.floor((Mesh.rough(x, z, 22, 41) - 0.25) * 9)) * 1.35;
-            return Mesh.chance(x, z, 3) > 0.8 ? y + 0.7 : y;
+            return 0.5 + Math.floor(Math.max(0, Mesh.rough(x, z, 15, 41) * 0.65 + Mesh.rough(x, z, 44, 47) * 0.35 - 0.25) * 11) * 0.7;
         }
     }
 

@@ -362,7 +362,12 @@ public class AtlasScreen extends Screen {
     private Ground.Stand stand(Thing t) {
         Ground g = land.ground();
         if (g == null || t.site() < 0) return null;
-        for (Ground.Stand s : g.shown(land.level(far))) if (s.site() == t.site()) return s;
+        // The land on show may be the one from before the last news, with other places on it.
+        Site is = sites.get(t.site());
+        for (Ground.Stand s : g.shown(land.level(far))) {
+            Site at = g.sites().get(s.site());
+            if (at.x() == is.x() && at.z() == is.z() && at.kind() == is.kind()) return s;
+        }
         return null;
     }
 
@@ -391,7 +396,7 @@ public class AtlasScreen extends Screen {
         if (t.site() >= 0) {
             Ground.Stand s = stand(t);
             if (s == null) return null;
-            Site.Kind k = g.sites().get(t.site()).kind();
+            Site.Kind k = sites.get(t.site()).kind();
             double size = s.size() * l.size();
             px = s.x();
             py = s.y();
@@ -730,7 +735,8 @@ public class AtlasScreen extends Screen {
         return switch (t.is()) {
             case TRIBE -> a[3] < 13 && show != Show.YOURS || far > 1500;
             case SPRING, POST, NODE, WRECK -> far > 700 && show == Show.ALL;
-            case PARTY -> party(t).kind() != WorldSight.Kind.ARMY && far > 1200 && show != Show.WAR;
+            case PARTY -> party(t).kind() != WorldSight.Kind.ARMY && far > 1200;
+            case CASTLE -> far > 2600;
             default -> false;
         };
     }
@@ -815,7 +821,7 @@ public class AtlasScreen extends Screen {
 
     private void over(Fine f) {
         f.say(Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("atlas.name"), (int) (w * 0.5))), EDGE, 9, WHITE, 0);
-        line(f, Tidepool.tr("atlas.clouds"), EDGE, 24, w * 0.45, SOFT, List.of());
+        line(f, Tidepool.tr("atlas.clouds"), EDGE, 24, news() == 0 ? w - 2 * EDGE : w * 0.45, SOFT, List.of());
         for (int i = 0; i < news(); i++) {
             String d = atlas.war().due().get(i).line(), fit = Tidepool.fit(font, d, (int) (w * 0.48));
             f.say(Component.literal(fit), w - EDGE, 9 + i * 11, BAD, 1);
@@ -824,7 +830,8 @@ public class AtlasScreen extends Screen {
         Thing t = hot != null ? hot : picked;
         double y = h - (narrow() ? 47 : 26), room = narrow() ? w - 2 * EDGE : w * 0.5 - EDGE;
         if (t == null) {
-            line(f, Tidepool.tr("atlas.hint"), EDGE, y + 12, narrow() ? w * 0.6 : room, SOFT, List.of());
+            if (narrow()) line(f, Tidepool.tr("atlas.hint.short"), EDGE, h - 15, w * 0.55, SOFT, List.of()); // under the words
+            else line(f, Tidepool.tr("atlas.hint"), EDGE, y + 12, room, SOFT, List.of());
             return;
         }
         line(f, t.name(), EDGE, y, room, GOLD, List.of());

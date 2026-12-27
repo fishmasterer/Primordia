@@ -4308,6 +4308,7 @@
   "primordia.ui.atlas.name": "The Atlas",
   "primordia.ui.atlas.clouds": "Clouds lie over land your town has not seen",
   "primordia.ui.atlas.hint": "Drag to look around, scroll to come closer, click a place",
+  "primordia.ui.atlas.hint.short": "Drag, scroll or click a place",
   "primordia.ui.atlas.closer": "Come closer",
   "primordia.ui.atlas.back": "Back to the land",
   "primordia.ui.atlas.next": "Next place",

@@ -45,8 +45,8 @@ import java.util.function.Supplier;
  */
 final class AtlasLandView implements AutoCloseable {
     private static final org.slf4j.Logger LOG = LogUtils.getLogger();
-    /** Tiles being laid at once, those kept that are out of sight, and the nanoseconds of a frame after which no more go to the graphics card. */
-    private static final int AT_ONCE = 8, KEPT = 260;
+    /** Tiles being laid at once, those kept that are out of sight, and the nanoseconds of a frame that are spent on bringing them to the graphics card. */
+    private static final int AT_ONCE = 16, KEPT = 260;
     private static final long A_FRAME = 3_000_000;
     /** The sky, which far land fades into. */
     private static final int SKY = 0xFFB4D0F0;
@@ -73,6 +73,9 @@ final class AtlasLandView implements AutoCloseable {
         boolean ready;
         float low, high;
         long used;
+
+        /** One that is done, and that nobody has looked at since, keeps nobody waiting. */
+        boolean laying() { return work != null && !work.isDone(); }
 
         /** Takes it from the thread that laid it. */
         void take() {
@@ -108,7 +111,10 @@ final class AtlasLandView implements AutoCloseable {
     /** The level on show. It changes once the one that suits the view has been laid. */
     private int level = -1;
     private int busy;
-    private long until;
+    private long spent;
+    /** What was on show before the land that is being laid now: it stays until the tiles in sight of the new are ready. */
+    @Nullable private Ground next;
+    private final Map<Spot, Piece> nextTiles = new HashMap<>();
 
     AtlasLandView() {
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
@@ -135,10 +141,10 @@ final class AtlasLandView implements AutoCloseable {
             Ground now = making.join();
             making = null;
             if (now != null) {
-                tiles.values().forEach(Piece::close);
-                tiles.clear();
-                ground = now;
-                level = -1;
+                nextTiles.values().forEach(Piece::close);
+                nextTiles.clear();
+                if (ground == null) ground = now;
+                else next = now;
             }
         }
         return ground;
@@ -151,7 +157,9 @@ final class AtlasLandView implements AutoCloseable {
     public void close() {
         tiles.values().forEach(Piece::close);
         models.values().forEach(Piece::close);
+        nextTiles.values().forEach(Piece::close);
         tiles.clear();
+        nextTiles.clear();
         models.clear();
     }
 
@@ -160,14 +168,21 @@ final class AtlasLandView implements AutoCloseable {
     private Piece piece(Map<? super Object, Piece> of, Object key, Supplier<Mesh> mesh) {
         Piece p = of.get(key);
         if (p == null) {
-            if (busy >= AT_ONCE) return null;
+            // Tiles wait for each other. A model never waits: there are few kinds in sight, and each is small.
+            if (of != models) {
+                if (busy >= AT_ONCE) return null;
+                busy++;
+            }
             of.put(key, p = new Piece());
-            busy++;
             p.work = CompletableFuture.supplyAsync(() -> lay(mesh.get()), Util.backgroundExecutor()).exceptionally(t -> {
                 LOG.warn("A piece of the Atlas can't be drawn: {}", key, t);
                 return null;
             });
-        } else if (p.work != null && p.work.isDone() && System.nanoTime() < until) p.take();
+        } else if (p.work != null && p.work.isDone() && spent < A_FRAME) {
+            long from = System.nanoTime();
+            p.take();
+            spent += System.nanoTime() - from;
+        }
         p.used = Util.getMillis();
         return p;
     }
@@ -204,9 +219,10 @@ final class AtlasLandView implements AutoCloseable {
         RenderSystem.clearColor((SKY >> 16 & 255) / 255f, (SKY >> 8 & 255) / 255f, (SKY & 255) / 255f, 1);
         RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         if (g == null || blocks == null) return;
-        until = System.nanoTime() + A_FRAME;
+        spent = 0;
         busy = 0;
-        for (Piece p : tiles.values()) if (p.work != null) busy++;
+        for (Piece p : tiles.values()) if (p.laying()) busy++;
+        for (Piece p : nextTiles.values()) if (p.laying()) busy++;
 
         double f = lens.focal(height), c = Math.cos(lens.tilt()), s = Math.sin(lens.tilt());
         float close = 0.5f, far = 6000;
@@ -218,7 +234,17 @@ final class AtlasLandView implements AutoCloseable {
 
         int want = Lens.level(lens.far());
         if (level < 0) level = want;
-        if (want != level && laid(g, new Lens(want, lens.x(), lens.z(), lens.far(), lens.y(), lens.near(), lens.room(), lens.lean()), seen)) level = want;
+        if (next != null) {
+            Ground now = next;
+            if (laid(nextTiles, now, lens, seen)) {
+                tiles.values().forEach(Piece::close);
+                tiles.clear();
+                tiles.putAll(nextTiles);
+                nextTiles.clear();
+                next = null;
+                g = ground = now;
+            }
+        } else if (want != level && laid(tiles, g, new Lens(want, lens.x(), lens.z(), lens.far(), lens.y(), lens.near(), lens.room(), lens.lean()), seen)) level = want;
 
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(eye, VertexSorting.DISTANCE_TO_ORIGIN);
@@ -277,18 +303,18 @@ final class AtlasLandView implements AutoCloseable {
         for (int[] t : all) each.tile(t[0], t[1]);
     }
 
-    private Piece tile(Ground g, int at, int x, int z) {
-        return piece(cast(tiles), new Spot(at, x, z), () -> g.tile(at, x, z));
+    private Piece tile(Map<Spot, Piece> of, Ground g, int at, int x, int z) {
+        return piece(cast(of), new Spot(at, x, z), () -> g.tile(at, x, z));
     }
 
     @SuppressWarnings("unchecked")
     private static Map<? super Object, Piece> cast(Map<?, Piece> m) { return (Map<? super Object, Piece>) m; }
 
     /** Has a level's tiles in sight laid, and says whether they all are. */
-    private boolean laid(Ground g, Lens lens, FrustumIntersection seen) {
+    private boolean laid(Map<Spot, Piece> of, Ground g, Lens lens, FrustumIntersection seen) {
         boolean[] all = {true};
         tiles(lens, seen, (x, z) -> {
-            Piece p = tile(g, lens.level(), x, z);
+            Piece p = tile(of, g, lens.level(), x, z);
             all[0] &= p != null && p.ready;
         });
         return all[0];
@@ -296,7 +322,7 @@ final class AtlasLandView implements AutoCloseable {
 
     private void land(Ground g, Lens lens, FrustumIntersection seen, Matrix4f view, Matrix4f eye, ShaderInstance blocks) {
         tiles(lens, seen, (x, z) -> {
-            Piece p = tile(g, lens.level(), x, z);
+            Piece p = tile(tiles, g, lens.level(), x, z);
             if (p == null || p.buffer == null) return;
             blocks.safeGetUniform("Offset").set((float) (x * Ground.TILE - lens.eyeX()), (float) -lens.eyeY(), (float) (z * Ground.TILE - lens.eyeZ()));
             p.buffer.bind();
@@ -367,7 +393,7 @@ final class AtlasLandView implements AutoCloseable {
     private void sweep() {
         if (tiles.size() <= KEPT) return;
         List<Map.Entry<Spot, Piece>> old = new ArrayList<>(tiles.entrySet());
-        old.removeIf(e -> e.getValue().work != null);
+        old.removeIf(e -> e.getValue().laying());
         old.sort(Comparator.comparingLong(e -> e.getValue().used));
         for (int i = 0; i < Math.min(old.size(), tiles.size() - KEPT); i++) {
             old.get(i).getValue().close();
