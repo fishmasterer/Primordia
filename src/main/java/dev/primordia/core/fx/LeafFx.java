@@ -135,19 +135,19 @@ final class LeafFx {
 
     // ---- the snow in the air --------------------------------------------------------------------------------
 
-    /** Snow driven past whoever is here, everywhere they look. */
+    /** Snow driven past whoever looks, all round them. It hangs in the world as they move: (x, y, z) is any spot that stays where it is. */
     static void blizzard(FxPen pen, double x, double y, double z, double age, double strong) {
         double box = 9;
-        for (int i = 0; i < 420 * strong; i++) {
+        for (int i = 0; i < 520 * strong; i++) {
             double own = i * 0.618034 % 1, two = i * 0.754878 % 1, three = i * 0.569840 % 1, fast = 0.35 + 0.35 * own;
-            double px = wrap(own * 97 + age * fast - x, box), pz = wrap(two * 89 + age * fast * 0.45 + 0.4 * Math.sin(age * 0.1 + own * 9) - z, box), py = wrap(three * 83 - age * (0.10 + 0.08 * two) - y, 5);
-            double far = Math.sqrt(px * px + pz * pz), s = 0.10 + 0.14 * two;
-            if (far > 1.2) pen.facing(FxSheet.FLAKE, i % 4, x + px, y + 1.5 + py, z + pz, s * (i % 3 == 0 ? 2.2 : 1), s, i % 3 == 0 ? 0.3 : 0, FxPen.alpha(Math.min(1, (box - far) / 2)));
+            double px = wrap(own * 97 + age * fast + x, box), pz = wrap(two * 89 + age * fast * 0.45 + 0.4 * Math.sin(age * 0.1 + own * 9) + z, box), py = wrap(three * 83 - age * (0.10 + 0.08 * two) + y, 5);
+            double far = Math.sqrt(px * px + pz * pz), s = 0.13 + 0.17 * two, lit = i % 3 == 1 ? 0.72 : 1;
+            if (far > 1.2) pen.facing(FxSheet.FLAKE, i % 4, px, py, pz, s * (i % 3 == 0 ? 3.2 : 1), s, i % 3 == 0 ? 0.3 : 0, FxPen.tint(lit, lit + (1 - lit) * 0.4, 1, Math.min(1, (box - far) / 2)));
         }
         pen.dye = Dye.SNOW;
-        for (int i = 0; i < 26 * strong; i++) {
-            double own = i * 0.618034 % 1, two = i * 0.754878 % 1, px = wrap(own * 97 + age * 0.3 - x, box), pz = wrap(two * 89 + age * 0.13 - z, box), far = Math.hypot(px, pz);
-            if (far > 2.5) pen.facing(FxSheet.MIST, 2 + 2.5 * own, x + px, y + 0.4 + 2.4 * (i * 0.57 % 1), z + pz, 3.4, 2.2, 0, FxPen.alpha(0.55 * Math.min(1, (box - far) / 3)));
+        for (int i = 0; i < 40 * strong; i++) {
+            double own = i * 0.618034 % 1, two = i * 0.754878 % 1, px = wrap(own * 97 + age * 0.3 + x, box), pz = wrap(two * 89 + age * 0.13 + z, box), far = Math.hypot(px, pz);
+            if (far > 2.5) pen.facing(FxSheet.MIST, 2 + 2.5 * own, px, 2.4 * (i * 0.57 % 1) - 1.4, pz, 4.2, 2.4, 0, FxPen.tint(0.9, 0.95, 1, 0.8 * Math.min(1, (box - far) / 3)));
         }
     }
 

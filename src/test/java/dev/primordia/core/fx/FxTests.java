@@ -73,11 +73,13 @@ public final class FxTests {
             check.accept(e + " is no great load: " + look.most, look.most < 2500);
         }
         check.accept("every sheet is used, all but " + EnumSet.complementOf(EnumSet.copyOf(used)), used.size() == FxSheet.values().length);
-        for (var c : DeathFx.of("mire", 1.1)) {
-            int all = dev.primordia.core.anim.DeathMotion.ticks("mire", true);
+        String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis"};
+        for (String b : bodies) check.accept("a death of its own is seen: " + b, !DeathFx.of(b, 1.1).isEmpty() && dev.primordia.core.anim.DeathMotion.ticks(b, true) > 60);
+        for (String b : bodies) for (var c : DeathFx.of(b, 1.1)) {
+            int all = dev.primordia.core.anim.DeathMotion.ticks(b, true);
             check.accept("what is seen of a death begins during it and is told all its numbers", c.from() > 0 && c.from() < all && c.v().length <= ApexFx.MOST && (!c.what().lasts || c.until() > c.from() && c.until() <= all));
         }
-        for (String body : new String[]{null, "mire"}) for (boolean apex : new boolean[]{false, true}) {
+        for (String body : new String[]{null, "mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis"}) for (boolean apex : new boolean[]{false, true}) {
             int all = dev.primordia.core.anim.DeathMotion.ticks(body, apex);
             var end = dev.primordia.core.anim.DeathMotion.pose(body, apex, all).of();
             var lies = dev.primordia.core.anim.DeathMotion.lying(body, apex).of();

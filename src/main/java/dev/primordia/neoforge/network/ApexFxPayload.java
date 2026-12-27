@@ -51,10 +51,17 @@ public record ApexFxPayload(ApexFx what, Dye dye, int id, int target, double x, 
 
     /** The same, of one that holds {@code target}. */
     public static void showHeld(ServerLevel level, ApexFx what, Dye dye, int id, int target, Vec3 at, double... v) {
+        ApexFxPayload msg = of(what, dye, id, target, at, v);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < SEEN_FROM * SEEN_FROM) Net.send(p, msg);
+    }
+
+    /** Shows it to one player alone. */
+    public static void showTo(ServerPlayer p, ApexFx what, Dye dye, int id, Vec3 at, double... v) { Net.send(p, of(what, dye, id, -1, at, v)); }
+
+    private static ApexFxPayload of(ApexFx what, Dye dye, int id, int target, Vec3 at, double[] v) {
         float[] f = new float[v.length];
         for (int i = 0; i < v.length; i++) f[i] = (float) v[i];
-        ApexFxPayload msg = new ApexFxPayload(what, dye, id, target, at.x, at.y, at.z, f);
-        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < SEEN_FROM * SEEN_FROM) Net.send(p, msg);
+        return new ApexFxPayload(what, dye, id, target, at.x, at.y, at.z, f);
     }
 
     @Override

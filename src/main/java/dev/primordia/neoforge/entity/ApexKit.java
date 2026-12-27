@@ -6,11 +6,11 @@ import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,9 +39,6 @@ public final class ApexKit {
     private Vec3 from = Vec3.ZERO;
     /** Whom it has passed. */
     private final Set<LivingEntity> ploughed = new HashSet<>();
-    /** Where the last kicked-up cloud hangs, and for how much longer. */
-    private Vec3 cloud = Vec3.ZERO;
-    private int dust;
     private final StalkerMoves stalker;
     private final ColossusMoves colossus;
     private final RibwalkerMoves ribwalker;
@@ -85,11 +82,12 @@ public final class ApexKit {
                 from = boss.position();
                 clear = clearWay();
                 ploughed.clear();
+                double tusks = boss.getBbWidth() / 2;
+                ApexShow.once(boss, ApexFx.FURROW, ApexShow.ground(boss), from, boss.combat().lockedYaw(), tusks, tusks + Math.max(0.1, clear), ApexMoves.FURROW_SPEED);
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.5f);
             }
             case DUST_KICK -> {
-                cloud = boss.position();
-                dust = ApexMoves.DUST_TICKS;
+                ApexShow.once(boss, ApexFx.CLOUD, ApexShow.ground(boss), boss.position(), ApexMoves.DUST_RADIUS, ApexMoves.DUST_TICKS);
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.8f);
                 boss.combat().strikeDone();
             }
@@ -105,7 +103,6 @@ public final class ApexKit {
     /** Every server tick. */
     void tick() {
         if (!(boss.level() instanceof ServerLevel level)) return;
-        if (dust > 0) billow(level);
         CombatState combat = boss.combat();
         if (furrow >= 0) {
             if (combat.phase() == Phase.STRIKE && combat.kind() == Kind.FURROW) plough(level);
@@ -125,7 +122,7 @@ public final class ApexKit {
         hart.tick(level);
         mire.tick(level);
         reap.tick(level);
-        if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
+        if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(combat.kind());
     }
 
     /** It lost {@code amount} of its health to {@code source}. */
@@ -179,53 +176,26 @@ public final class ApexKit {
         // It passes each of them once, whether they slipped it or not.
         boss.partMoves().area(Kind.FURROW, e -> e.position().subtract(from).horizontalDistance() - e.getBbWidth() / 2 > front || !ploughed.add(e));
         Vec3 at = from.add(ahead(front));
-        level.sendParticles(clay(), at.x, at.y + 0.3, at.z, 22, 0.5, 0.4, 0.5, 0.15);
         if (boss.tickCount % 3 == 0) level.playSound(null, at.x, at.y, at.z, PrimordiaSounds.STOMP.get(), boss.getSoundSource(), 0.4f, 1.5f);
         if (furrow < clear) return;
         furrow = -1;
         boss.combat().strikeDone();
     }
 
-    // ---- the cloud ------------------------------------------------------------------------------------------
-
-    private void billow(ServerLevel level) {
-        dust--;
-        // Dense for as long as it hides anything, then thinning out.
-        int puffs = dust > 15 ? 7 : 2;
-        double r = ApexMoves.DUST_RADIUS * 0.45;
-        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, cloud.x, cloud.y + 1.2, cloud.z, puffs, r, 0.8, r, 0.004);
-        if (dust % 2 == 0) level.sendParticles(clay(), cloud.x, cloud.y + 1.2, cloud.z, 10, r, 0.9, r, 0.05);
-    }
-
     // ---- warnings -------------------------------------------------------------------------------------------
 
     /** Marks on the ground where the move will land. */
-    private void tellMarks(ServerLevel level, Kind k) {
+    private void tellMarks(Kind k) {
         double body = boss.getBbWidth() / 2;
+        Dye ground = ApexShow.ground(boss);
         if (k == Kind.FURROW) {
-            double far = body + clearWay();
-            for (double s = body + 0.5; s <= far; s += 1) {
-                Vec3 p = boss.position().add(ahead(s));
-                level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 0.1, p.z, 1, 0.1, 0, 0.1, 0.005);
-            }
-            Vec3 tusks = boss.position().add(ahead(body));
-            level.sendParticles(clay(), tusks.x, tusks.y + 0.1, tusks.z, 6, 0.3, 0.05, 0.3, 0.05);
+            ApexShow.lasts(boss, 0, ApexFx.CRACK, ground, boss.position(), boss.combat().lockedYaw(), body + 0.3, body + clearWay(), 1.1);
+            if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, ground, boss.position().add(ahead(body)), 0.7);
         } else if (k == Kind.WHIRL || k == Kind.SNARE) {
-            double r = body + MoveRules.shape(k).reach();
-            for (int i = 0; i < 20; i++) {
-                double a = i * Math.PI / 10;
-                level.sendParticles(ParticleTypes.CLOUD, boss.getX() + Math.cos(a) * r, boss.getY() + 0.1, boss.getZ() + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
-            }
-        } else if (k == Kind.DUST_KICK) {
-            Vec3 heels = boss.position().add(ahead(-body));
-            level.sendParticles(clay(), heels.x, heels.y + 0.1, heels.z, 8, 0.4, 0.1, 0.4, 0.1);
+            ApexShow.lasts(boss, 0, ApexFx.REACH, ground, boss.position(), body + MoveRules.shape(k).reach(), 0, 0, 0);
+        } else if (k == Kind.DUST_KICK && boss.tickCount % 6 == 0) {
+            ApexShow.once(boss, ApexFx.BURST, ground, boss.position().add(ahead(-body)), 0.9);
         }
-    }
-
-    /** Bits of the ground it stands on. */
-    private BlockParticleOption clay() {
-        BlockState ground = boss.getBlockStateOn();
-        return new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.COARSE_DIRT.defaultBlockState() : ground);
     }
 
     // ---- rockfall -------------------------------------------------------------------------------------------
@@ -258,7 +228,7 @@ public final class ApexKit {
                 level.setBlockAndUpdate(low.offset(i % 2, ArenaRules.PILLAR_HEIGHT - 1, i / 2), Blocks.AIR.defaultBlockState());
                 BlockPos at = low.offset(heap[i][0], heap[i][1], heap[i][2]);
                 level.setBlockAndUpdate(at, stone);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, stone), at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 25, 0.5, 0.6, 0.5, 0.1);
+                ApexShow.once(boss, ApexFx.BURST, Dye.CLAY, Vec3.atBottomCenterOf(at), 1.3);
             }
             level.playSound(null, low, PrimordiaSounds.STOMP.get(), boss.getSoundSource(), 1.2f, 0.6f);
             return;

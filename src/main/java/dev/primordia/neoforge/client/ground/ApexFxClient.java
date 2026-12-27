@@ -105,7 +105,7 @@ public final class ApexFxClient {
             i++;
             if (c.from() != e.deathTime) continue;
             double a = Math.toRadians(e.getYRot()), sin = Math.sin(a), cos = Math.cos(a);
-            Shown s = new Shown(c.what(), c.dye(), e.getId() * 31 + i, e.position().add(-sin * c.ahead() - cos * c.side(), c.up(), cos * c.ahead() - sin * c.side()), c.v());
+            Shown s = new Shown(c.what(), c.dye(), e.getId() * 31 + i, e.position().add(-sin * c.ahead() - cos * c.side(), c.up(), cos * c.ahead() - sin * c.side()), c.what().turned(c.v(), e.getYRot()));
             if (c.what().lasts) s.until = c.until() - c.from();
             s.rises = c.rises();
             add(s);

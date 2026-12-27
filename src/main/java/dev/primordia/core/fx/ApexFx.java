@@ -107,6 +107,24 @@ public enum ApexFx {
     /** Whether a stone in its way stops it, so it is worth knowing how far the way is open. */
     public boolean stopped() { return this == WAVE; }
 
+    /** Its numbers with every way they name turned by {@code yaw}. */
+    public float[] turned(float[] v, double yaw) {
+        int at = switch (this) {
+            case CRACK, FURROW, SLASH, CLAWS, ROW_CRACKS, ROOT_ROW, TONGUE_LINE -> 0;
+            case REACH, MIRE_SHADOW -> 1;
+            case WAVE -> 3;
+            default -> -1;
+        };
+        float[] out = v.clone();
+        if (at >= 0 && at < v.length) out[at] += (float) yaw;
+        if (this == DASH || this == STREAM || this == TONGUE) {
+            double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw));
+            out[0] = (float) (v[0] * c - v[2] * n);
+            out[2] = (float) (v[2] * c + v[0] * n);
+        }
+        return out;
+    }
+
     /** @param v at least as many numbers as it is told; @param open see {@link FxPen#open} */
     public void draw(FxPen pen, Dye dye, double x, double y, double z, float[] v, double age, int seed, double[] open) {
         pen.dye = dye;

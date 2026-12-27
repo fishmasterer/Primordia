@@ -4,16 +4,13 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,9 +20,6 @@ import java.util.Map;
  * forward, a hop over whoever it fights, and a stillness in which the first to move is struck. Not saved.
  */
 final class ReapMoves {
-    private static final BlockParticleOption CHAFF = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.HAY_BLOCK.defaultBlockState());
-    private static final DustParticleOptions WATCHED = new DustParticleOptions(new Vector3f(1, 0.35f, 0.15f), 1.1f);
-
     private final CreatureEntity boss;
     /** Ticks since its first cut, or negative, and which side that was, 1 or -1. */
     private int mow = -1, side = 1;
@@ -42,6 +36,7 @@ final class ReapMoves {
         switch (k) {
             case SCYTHE -> {
                 boss.partMoves().area(Kind.SCYTHE);
+                ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, MoveRules.shape(Kind.SCYTHE).reach(), 120, -30, 90, 0.4, 1);
                 boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 1.5f);
                 boss.combat().strikeDone();
             }
@@ -55,7 +50,7 @@ final class ReapMoves {
                 from = boss.position();
                 to = landing();
                 boss.playSound(PrimordiaSounds.LEAP.get(), 1.2f, 1.2f);
-                if (boss.level() instanceof ServerLevel level) level.sendParticles(CHAFF, from.x, from.y + 0.4, from.z, 40, 0.8, 0.3, 0.8, 0.1);
+                straw(from, 2);
             }
             case STILLNESS -> {
                 still = 0;
@@ -81,9 +76,13 @@ final class ReapMoves {
             if (now == Kind.STILLNESS) watches(level);
             else still = -1;
         }
-        if (combat.phase() == Phase.TELL && combat.kind() == Kind.STILLNESS && boss.tickCount % 3 == 0)
-            level.sendParticles(CHAFF, boss.getX(), boss.getY() + 0.2, boss.getZ(), 8, 1.5, 0.1, 1.5, 0.02);
+        if (combat.phase() == Phase.TELL && combat.kind() == Kind.STILLNESS && boss.tickCount % 3 == 0) stirs(0.5);
     }
+
+    private void straw(Vec3 at, double size) { ApexShow.once(boss, ApexFx.LEAF_BURST, Dye.STRAW, at.add(0, 0.3, 0), size); }
+
+    /** Straw turns round it slowly, the only thing that moves. */
+    private void stirs(double high) { ApexShow.lasts(boss, 0, ApexFx.LEAF_RING, Dye.STRAW, boss.position(), boss.getBbWidth() / 2 + 1.2, high); }
 
     private Vec3 ahead() {
         double a = Math.toRadians(boss.combat().lockedYaw());
@@ -99,6 +98,8 @@ final class ReapMoves {
             Vec3 d = e.position().subtract(boss.position());
             return (d.z * way.x - d.x * way.z) * side < -e.getBbWidth() / 2;
         });
+        ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, MoveRules.shape(Kind.MOW).reach(), -105 * side, 20 * side, 6 * side, 0.3, 1.1);
+        straw(boss.position().add(way.scale(boss.getBbWidth() / 2 + 1)), 1.2);
         boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 0.9f);
         side = -side;
     }
@@ -141,21 +142,22 @@ final class ReapMoves {
             boss.setDeltaMovement(from.lerp(to, u).add(0, 4 * ApexMoves.HOP_HEIGHT * u * (1 - u), 0).subtract(boss.position()));
             boss.hasImpulse = true;
             boss.hurtMarked = true;
-            level.sendParticles(CHAFF, boss.getX(), boss.getY(), boss.getZ(), 5, 0.5, 0.2, 0.5, 0.02);
+            if (hop % 5 == 0) straw(boss.position(), 0.6);
             return;
         }
         boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0);
         LivingEntity t = boss.combat().aim();
         if (t != null) boss.combat().aimAgain(t, 30);
         double r = boss.getBbWidth() / 2 + MoveRules.shape(Kind.HUSK).reach();
-        level.sendParticles(CHAFF, boss.getX(), boss.getY() + 1, boss.getZ(), 14, r * 0.5, 0.7, r * 0.5, 0.01);
-        if (hop % 3 == 0) for (int i = 0; i < 24; i++) {
-            double a = i * Math.PI / 12;
-            level.sendParticles(CHAFF, boss.getX() + Math.cos(a) * r, boss.getY() + 0.1, boss.getZ() + Math.sin(a) * r, 1, 0.03, 0, 0.03, 0);
+        if (hop == ApexMoves.HOP_TICKS + 1) straw(boss.position(), 2);
+        if (hop % 3 == 0) {
+            ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), r, 0, 0, 0);
+            ApexShow.lasts(boss, 0, ApexFx.LEAF_RING, Dye.STRAW, boss.position(), r * 0.8, 1.8);
         }
         if (hop < ApexMoves.HOP_TICKS + ApexMoves.CHAFF_TICKS) return;
         hop = -1;
         ApexHits.land(boss, Kind.HUSK, boss.getBoundingBox().inflate(r, 0.5, r), boss.position(), e -> ApexHits.near(e, boss.position(), r));
+        ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, r - boss.getBbWidth() / 2, 170, -170, 0, 0.35, 1.2);
         boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.4f, 0.7f);
         boss.combat().strikeDone();
     }
@@ -165,6 +167,7 @@ final class ReapMoves {
     private void watches(ServerLevel level) {
         still++;
         boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0);
+        if (still % 3 == 0) stirs(0.3);
         if (still < ApexMoves.STILL_GRACE_TICKS) return;
         if (still == ApexMoves.STILL_GRACE_TICKS) {
             double r = boss.getBbWidth() / 2 + ApexMoves.STILL_REACH;
@@ -177,10 +180,7 @@ final class ReapMoves {
             LivingEntity e = w.getKey();
             if (!e.isAlive() || e.level() != level) continue;
             Vec3 at = w.getValue();
-            if (still % 4 == 0) for (int i = 0; i < 8; i++) {
-                double a = i * Math.PI / 4;
-                level.sendParticles(WATCHED, at.x + Math.cos(a) * 0.7, at.y + 0.1, at.z + Math.sin(a) * 0.7, 1, 0, 0, 0, 0);
-            }
+            if (still % 3 == 0) dev.primordia.neoforge.network.ApexFxPayload.show(level, ApexFx.WATCHED, Dye.GOLD, e.getId(), at);
             if (Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= ApexMoves.STILL_MOVED) continue;
             strike(level, e);
             return;
@@ -200,10 +200,10 @@ final class ReapMoves {
             if (level.noCollision(boss, boss.getDimensions(boss.getPose()).makeBoundingBox(at.add(0, 0.05, 0)))) boss.moveTo(at.x, at.y, at.z, boss.getYRot(), 0);
         }
         boss.combat().aimAgain(e, 360);
-        for (double u = 0; u <= 1; u += 0.1) {
-            Vec3 p = was.lerp(boss.position(), u);
-            level.sendParticles(CHAFF, p.x, p.y + 0.8, p.z, 5, 0.3, 0.4, 0.3, 0.02);
-        }
+        Vec3 back = was.subtract(boss.position());
+        ApexShow.once(boss, ApexFx.DASH, Dye.GOLD, boss.position(), back.x, back.y, back.z);
+        ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, MoveRules.shape(Kind.SCYTHE).reach(), -90, 90, 25, 0.45, 1.3);
+        straw(was, 1.4);
         ApexHits.land(boss, Kind.STILLNESS, e.getBoundingBox().inflate(0.5), boss.position(), x -> x == e);
         boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.5f, 0.6f);
         boss.combat().strikeDone();
