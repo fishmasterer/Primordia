@@ -1,0 +1,187 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: -1130,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Siariath"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 6.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {},
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697449.5d,
+        -60.0d,
+        7764992.5d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:melon_slice",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 65242L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "b9b6aa60-beb7-4513-887b-309995d7fd24",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "740167e9-336b-42dd-b616-a7486c0eb474",
+            name: "test-mock-player",
+            paint: {
+                accent: "#DAA7C2",
+                base: "#8A3A90",
+                detail: "#2F1D31",
+                pattern: "spots"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.0817833908327454d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.1260227855526876d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 53.89683302341365d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.092737086740682d,
+                    seg: 0.8258093192926995d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
+                }
+            ],
+            spine: {
+                length: 0.8818727494812874d,
+                segments: [
+                    {
+                        radius: 0.089d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.206d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.13d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:813b3b2b-b3e1-4cf1-8197-c9ffc231c047",
+        grow_ticks: 1200,
+        order: "follow"
+    },
+    PrimordiaGivenName: "Siariath",
+    Rotation: [
+        268.52954f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -1206449958, 1592936397, -1496766230, -1764321967],
+    attributes: [
+        {
+            base: 0.27d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 8.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 8.0d,
+            id: "minecraft:generic.max_health"
+        }
+    ],
+    id: "primordia:creature"
+}
