@@ -178,6 +178,7 @@ public final class CivTests {
         HeroTests.run();
         CaravanTests.run();
         RoamTests.run();
+        WarTests.run();
         ownPlans();
         handBuilt();
         roadParties();

@@ -19,6 +19,7 @@ import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -364,5 +365,74 @@ public final class RoamGameTests {
             helper.assertTrue(bearer.isRemoved() && Roamers.bearer(lord.id()).isEmpty() && !Roamers.forTestsShown().contains(lord.id()), "Away from every player, it is only a note");
             at.leave();
         }).thenSucceed();
+    }
+
+    /** Two sides weigh each other at dawn: war when there is more to win than to risk, and no new war while a truce holds. */
+    @GameTest(template = "floor", batch = "roam_war_dawn")
+    public static void sidesGoToWarAndMakePeace(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 5);
+        Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        try {
+            double[] weighed = RealmWars.forTestsWeigh(at.server, at.a.id(), at.b.id()).orElseThrow();
+            helper.assertTrue(weighed[0] >= weighed[1] && weighed[6] == 1, "A lone neighbour as strong as oneself is worth a war: " + java.util.Arrays.toString(weighed));
+            helper.assertTrue(!RealmWars.atWar(at.server, at.a.id(), at.b.id()), "Nobody is at war before a dawn");
+            RealmWars.forTestsDawn(at.server, both, () -> 0);
+            helper.assertTrue(RealmWars.atWar(at.server, at.a.id(), at.b.id()) && RealmWars.atWar(at.server, at.b.id()) && RealmWars.enemies(at.server, at.a.id()).contains(at.b.name()), "At dawn one of them goes to war");
+            helper.assertTrue(RealmWars.forTestsReadsBack(at.server), "Kept as written");
+            // A raid in a war counts for the peace.
+            RivalActs.raidCity(at.server, at.a, at.b);
+            var war = RealmWars.state(at.server).war(RealmWars.side(at.server, at.a.id()), RealmWars.side(at.server, at.b.id())).orElseThrow();
+            helper.assertTrue(war.raidsA() + war.raidsB() == 1, "A raid is counted: " + war);
+            RealmWars.forTestsPeace(at.server, at.a.id(), at.b.id());
+            RealmWars.forTestsDawn(at.server, both, () -> 0);
+            helper.assertTrue(!RealmWars.atWar(at.server, at.a.id(), at.b.id()), "After a peace nobody begins anything for five dawns");
+        } finally {
+            RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** In a war lords go for each other and for the other side's cities, and the weaker runs for home. */
+    @GameTest(template = "floor", batch = "roam_war_lords")
+    public static void lordsFightAWar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 6);
+        Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        try {
+            RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+            Roamer strong = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
+            Roamers.forTestsPut(at.server, strong.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), strong.roster().stacks().get(0).home())))));
+            Roamer weak = Roamers.forTestsLord(at.server, at.b.id(), at.a.x() + 200, at.a.z());
+            Roamers.forTestsPut(at.server, weak.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 12, at.b.species(), weak.roster().stacks().get(0).home()))))
+                    .with(new Roamer.Purpose(Goal.HOME, at.b.id(), at.b.x() + 0.5, at.b.z() + 0.5, 0)));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(strong).purpose().same(Goal.HUNT, weak.id()), "The stronger goes for the enemy lord in sight: " + at.get(strong).purpose());
+            helper.assertTrue(at.get(weak).purpose().same(Goal.FLEE, strong.id()) && at.get(weak).x() > weak.x(), "The weaker runs for home: " + at.get(weak).purpose());
+            // Caught, they fight; the loser is off the roads or on the run, and the fallen are counted.
+            Roamers.forTestsPut(at.server, at.get(weak).at(at.get(strong).x() + 6, at.get(strong).z()));
+            Roamers.forTestsLook(at.server);
+            var war = RealmWars.state(at.server).war(RealmWars.side(at.server, at.a.id()), RealmWars.side(at.server, at.b.id())).orElseThrow();
+            helper.assertTrue(war.losses() > 0 && (!at.out(weak) || at.get(weak).roster().size() < 12), "They fight, and who fell is counted: " + war);
+            Roamers.forTestsForget(at.server, Set.of(at.b.id()));
+            // With no lord in the way, the next thing is the enemy's city.
+            Roamers.forTestsLook(at.server);
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(strong).purpose().same(Goal.RAID, at.b.id()), "Then they go to raid the enemy's city: " + at.get(strong).purpose());
+            for (int i = 0; i < 40 && at.get(strong).purpose().goal() == Goal.RAID; i++) ticks(at, 1);
+            long food = RivalCityData.get(at.server).get(at.b.id()).orElseThrow().amount(Resource.FOOD);
+            war = RealmWars.state(at.server).war(RealmWars.side(at.server, at.a.id()), RealmWars.side(at.server, at.b.id())).orElseThrow();
+            helper.assertTrue(food == 80 && war.raidsA() + war.raidsB() == 1 && at.get(strong).purpose().goal() == Goal.HOME, "They carry off a fifth and turn for home: " + food + ", " + at.get(strong).purpose());
+            // At peace they pass each other by.
+            RealmWars.forTestsPeace(at.server, at.a.id(), at.b.id());
+            Roamer other = Roamers.forTestsLord(at.server, at.b.id(), at.get(strong).x() + 6, at.get(strong).z());
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.out(other) && at.get(other).roster().size() == other.roster().size() && at.get(other).purpose().goal() != Goal.FLEE, "At peace lords leave each other be");
+        } finally {
+            RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
     }
 }

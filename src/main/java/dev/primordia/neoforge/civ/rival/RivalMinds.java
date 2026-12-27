@@ -98,13 +98,18 @@ public final class RivalMinds {
 
     /** Whether a city dislikes another's side: for its size, and more if that is its nemesis. Cities of one civilization never do. */
     static boolean dislikes(MinecraftServer server, RivalCity c, RivalCity o) {
-        if (Civilizations.together(server, c.id(), o.id())) return false;
+        return dev.primordia.core.civ.rival.CityOffers.dislikes(opinion(server, c, o));
+    }
+
+    /** What a city thinks of another's side, 0 or under: its size counts against it, and more if that is its nemesis. Cities of one civilization think nothing ill of each other. */
+    public static int opinion(MinecraftServer server, RivalCity c, RivalCity o) {
+        if (Civilizations.together(server, c.id(), o.id())) return 0;
         UUID seat = Civilizations.seat(server, o.id());
         List<UUID> side = new ArrayList<>(RivalActs.Data.get(server).absorbedInto(o.id()));
         side.add(o.id());
         double steps = RivalAims.ofRival(side.size(), springs(server, o.id(), side));
         if (enabled() && nemesis(server, c.id()).filter(seat::equals).isPresent()) steps += leaning(server, c).map(RivalAims::nemesis).orElse(0.0);
-        return dev.primordia.core.civ.rival.CityOffers.dislikes((int) Math.round(steps * dev.primordia.core.civ.CivTuning.now().bars().opinionStep()));
+        return (int) Math.round(steps * dev.primordia.core.civ.CivTuning.now().bars().opinionStep());
     }
 
     /** How many cities a town holds. */
