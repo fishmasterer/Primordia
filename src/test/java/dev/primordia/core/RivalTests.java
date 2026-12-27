@@ -169,7 +169,7 @@ public final class RivalTests {
                 ring &= out || d >= 1000 && d <= 1600;
                 wide &= !out || d >= 1600 && d <= 3000;
                 for (int k = 0; k < EarlyPeoplesRules.TRIES / 2; k++) {
-                    RivalRules.Spot t = EarlyPeoplesRules.sisterSpot(seed, k, s);
+                    RivalRules.Spot t = EarlyPeoplesRules.sisterSpot(seed, k, s, dev.primordia.core.civ.rival.Rings.USUAL);
                     double apart2 = Math.hypot(t.x() - s.x(), t.z() - s.z());
                     walk &= apart2 >= 300 && apart2 <= 500;
                     room |= !out && EarlyPeoplesRules.cityReach(Math.hypot(t.x() - 100, t.z() + 60), false);

@@ -177,7 +177,7 @@ public final class RealmWars {
     }
 
     /** Every side there is at a dawn: the cities' own, and the players' with the cities they hold. */
-    private record View(Map<UUID, List<RivalCity>> sides, Map<UUID, TownSides.Side> towns) {
+    private record View(Map<UUID, List<RivalCity>> sides, Map<UUID, TownSides.Side> towns, double reach) {
         static View of(MinecraftServer server, Map<UUID, List<RivalCity>> cities, List<TownSides.Side> towns) {
             Map<UUID, List<RivalCity>> sides = new LinkedHashMap<>(cities);
             Map<UUID, TownSides.Side> players = new LinkedHashMap<>();
@@ -185,7 +185,7 @@ public final class RealmWars {
                 sides.put(s.id(), s.held());
                 players.put(s.id(), s);
             }
-            return new View(sides, players);
+            return new View(sides, players, RivalCityData.get(server).rings().wide(RoamRules.REACH));
         }
 
         List<Wars.Realm> realms(MinecraftServer server) {
@@ -215,7 +215,7 @@ public final class RealmWars {
                 for (UUID o : sides.keySet()) {
                     if (o.equals(us)) continue;
                     for (double[] at : spots(o, dim)) {
-                        if (ours.stream().noneMatch(c -> Math.hypot(c[0] - at[0], c[1] - at[1]) <= RoamRules.REACH)) continue;
+                        if (ours.stream().noneMatch(c -> Math.hypot(c[0] - at[0], c[1] - at[1]) <= reach)) continue;
                         all++;
                         if (o.equals(them)) theirs++;
                     }
@@ -279,6 +279,7 @@ public final class RealmWars {
             if (e.kind() == Wars.Event.Kind.WAR) TradeAgreements.war(server, e.by(), e.with());
         }
         TownSides.newDay(server);
+        CityCaptives.settle(server, true);
     }
 
     /** The towns that know a city of either side hear of it. Players who are one of the two are told in words of their own. */
@@ -314,6 +315,7 @@ public final class RealmWars {
         boolean was = state(server).war(a, b).isPresent();
         Data.get(server).update(s -> s.peace(a, b, WorldClock.day(server)));
         if (was) told(server, view(server).sides(), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
+        CityCaptives.settle(server, false); // a peace sends home whoever was held
     }
 
     /** Whether a side grants the peace players ask it for. */

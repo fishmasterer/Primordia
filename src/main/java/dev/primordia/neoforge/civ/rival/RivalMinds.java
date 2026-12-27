@@ -165,11 +165,11 @@ public final class RivalMinds {
             if (t != null) {
                 double d = RivalActs.distance(c, t);
                 // Nobody preaches at a player town.
-                if (d <= AimTuning.now().reach()) places.add(new Place(null, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), t.hall().x(), t.hall().z()), how == Leaning.HAWK));
+                if (d <= RivalCityData.get(server).rings().wide(AimTuning.now().reach())) places.add(new Place(null, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), t.hall().x(), t.hall().z()), how == Leaning.HAWK));
             }
             for (RivalCity o : cities) {
                 double d = RivalActs.distance(c, o);
-                if (d > AimTuning.now().reach()) continue;
+                if (d > RivalCityData.get(server).rings().wide(AimTuning.now().reach())) continue;
                 // The only city a town holds is left alone.
                 boolean open = Sieges.on(server, o.id()).isEmpty() && (t == null || cities.size() > 1 && (how != Leaning.HAWK || raids));
                 places.add(new Place(o, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), o.x(), o.z()), open));
@@ -238,7 +238,7 @@ public final class RivalMinds {
 
     /** Whether a town's landmarks reach a city, so that nobody there listens to others. */
     static boolean covered(MinecraftServer server, Town t, RivalCity o) {
-        return !Influence.landmarks(server, t).isEmpty() && InfluenceRules.falloff(RivalActs.distance(o, t)) > 0;
+        return !Influence.landmarks(server, t).isEmpty() && InfluenceRules.falloff(RivalCityData.get(server).rings().usual(RivalActs.distance(o, t))) > 0;
     }
 
     // ---- the nemesis --------------------------------------------------------------------------------------------

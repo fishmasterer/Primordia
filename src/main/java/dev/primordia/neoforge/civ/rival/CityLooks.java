@@ -261,6 +261,7 @@ public final class CityLooks {
      */
     public static boolean dress(ServerLevel level, RivalCity c) {
         MinecraftServer server = level.getServer();
+        if (c.ground().planned()) return false; // its pieces are the square city's
         CitySize size = c.size();
         int[] shown = RivalCityData.get(server).shown(c.id());
         if (RivalCityWorld.builtSize(shown).filter(size::equals).isEmpty() || shown[0] != 0 || shown[2] < dev.primordia.core.civ.rival.RivalCityLayout.PLAN_VERSION) return false;

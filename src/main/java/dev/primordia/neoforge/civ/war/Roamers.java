@@ -631,10 +631,11 @@ public final class Roamers {
                 called |= own >= strength(server, o) && out.get(out.size() - 1).worth() > 0;
             }
         }
+        double reach = RivalCityData.get(server).rings().wide(RoamRules.REACH);
         if (RealmWars.atWar(server, home.id()))
             for (RivalCity c : RivalCityData.get(server).places()) {
                 // A city a player's town holds is gone for only in a war with them that goes on, which it doesn't while they are away.
-                if (!c.dim().equals(r.dim()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH || !foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id())) continue;
+                if (!c.dim().equals(r.dim()) || c.distanceTo(home.x(), home.z()) > reach || !foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id())) continue;
                 List<UUID> theirs = realm(server, c.id());
                 // Its tribes are what they raid. Only a city that has none is raided itself.
                 var tribes = dev.primordia.neoforge.tribe.Villages.of(server, c.id());
@@ -702,7 +703,7 @@ public final class Roamers {
 
     private static boolean reaches(MinecraftServer server, RivalCity home, RivalCity c) {
         return c.placed() && c.dim().equals(home.dim()) && c.dwelling().buildable() && !dev.primordia.neoforge.civ.rival.EarlyCities.asleep(server, c.id())
-                && c.distanceTo(home.x(), home.z()) <= RoamRules.REACH;
+                && c.distanceTo(home.x(), home.z()) <= RivalCityData.get(server).rings().wide(RoamRules.REACH);
     }
 
     /** A lord's troops as they set out: their city's own kinds, the better the larger it is. */
@@ -1037,7 +1038,7 @@ public final class Roamers {
 
     /** Robbers by the road from one city to another: of the nearest free tribe, or outcasts of the city itself. */
     private static Optional<Roamer> band(MinecraftServer server, RivalCity c, RivalCity to, double x, double z, long now) {
-        Optional<RivalTribe> tribe = dev.primordia.neoforge.tribe.Villages.onTheirOwn(server).stream().filter(t -> t.dwelling() == dev.primordia.core.dwell.Dwelling.LAND && t.camp().dim().equals(c.dim()) && Math.hypot(t.camp().x() - x, t.camp().z() - z) <= RoamRules.REACH)
+        Optional<RivalTribe> tribe = dev.primordia.neoforge.tribe.Villages.onTheirOwn(server).stream().filter(t -> t.dwelling() == dev.primordia.core.dwell.Dwelling.LAND && t.camp().dim().equals(c.dim()) && Math.hypot(t.camp().x() - x, t.camp().z() - z) <= RivalCityData.get(server).rings().wide(RoamRules.REACH))
                 .min(Comparator.comparingDouble(t -> Math.hypot(t.camp().x() - x, t.camp().z() - z)));
         UUID species = tribe.map(RivalTribe::species).orElse(c.species());
         if (SpeciesRegistry.get(server).find(species).isEmpty()) return Optional.empty();
@@ -1308,7 +1309,7 @@ public final class Roamers {
     public static Optional<Roamer> forTestsNear(ServerPlayer p, boolean lord) {
         MinecraftServer server = p.server;
         String dim = p.level().dimension().location().toString();
-        RivalCity c = RivalCityData.get(server).all().stream().filter(x -> x.dim().equals(dim) && stands(server, x) && !neighbours(server, x).isEmpty() && x.distanceTo(p.getBlockX(), p.getBlockZ()) <= RoamRules.REACH)
+        RivalCity c = RivalCityData.get(server).all().stream().filter(x -> x.dim().equals(dim) && stands(server, x) && !neighbours(server, x).isEmpty() && x.distanceTo(p.getBlockX(), p.getBlockZ()) <= RivalCityData.get(server).rings().wide(RoamRules.REACH))
                 .min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
         if (c == null) return Optional.empty();
         double x = p.getX() + p.getLookAngle().x * 8, z = p.getZ() + p.getLookAngle().z * 8;
@@ -1322,7 +1323,7 @@ public final class Roamers {
     /** The Test menu: a caravan of the city nearest a player sets out a few steps before them, with the goods its city has most of. */
     public static Optional<Roamer> forTestsCaravanNear(ServerPlayer p) {
         MinecraftServer server = p.server;
-        RivalCity c = RivalCityData.get(server).all().stream().filter(x -> Caravans.owns(server, x) && x.dim().equals(p.level().dimension().location().toString()) && x.distanceTo(p.getBlockX(), p.getBlockZ()) <= RoamRules.REACH)
+        RivalCity c = RivalCityData.get(server).all().stream().filter(x -> Caravans.owns(server, x) && x.dim().equals(p.level().dimension().location().toString()) && x.distanceTo(p.getBlockX(), p.getBlockZ()) <= RivalCityData.get(server).rings().wide(RoamRules.REACH))
                 .min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
         if (c == null) return Optional.empty();
         Work w = new Work(server);

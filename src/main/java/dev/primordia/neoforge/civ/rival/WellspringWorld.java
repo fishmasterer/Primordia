@@ -429,7 +429,7 @@ public final class WellspringWorld {
     private static Optional<RivalCity> buyer(MinecraftServer server, Data d, Site s, long today) {
         long price = Math.round(WellspringTuning.now().bribe() / WellspringRules.MONEY_A_GOOD);
         return RivalCityData.get(server).all().stream().filter(c -> c.placed() && c.dim().equals(s.dim()) && c.trait() != RivalTrait.HERMIT && c.amount(Resource.WEALTH) >= price
-                        && s.distanceTo(c.x(), c.z()) <= Wellsprings.REACH && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id()) && !Wellsprings.busy(c.id(), d.all()))
+                        && s.distanceTo(c.x(), c.z()) <= RivalCityData.get(server).rings().wide(Wellsprings.REACH) && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id()) && !Wellsprings.busy(c.id(), d.all()))
                 .min(java.util.Comparator.comparingDouble(c -> s.distanceTo(c.x(), c.z())));
     }
 

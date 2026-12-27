@@ -10,7 +10,12 @@ import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.CitySites;
 import dev.primordia.core.civ.rival.CoastRules;
+import dev.primordia.core.civ.rival.RivalActRules;
+import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.Rings;
 import dev.primordia.core.civ.vehicle.AirRules;
 
 import java.util.ArrayDeque;
@@ -27,6 +32,7 @@ public final class BigCityTests {
 
     public static void main(String[] args) {
         shapes();
+        rings();
         // Every look, every land and every shape at least twice, without building all 216.
         List<Runnable> cities = new ArrayList<>();
         for (CityShape shape : CityShape.values())
@@ -106,6 +112,35 @@ public final class BigCityTests {
     }
 
     private static final int SQUARE_SUM = -1123483556;
+
+    /** The rings of a world whose cities are on plans, and what the rules make of the distances in it. */
+    static void rings() {
+        List<RivalCityRules.Band> old = Rings.USUAL.bands(), wide = Rings.WIDE.bands();
+        check("an old world keeps its rings", old == RivalCityRules.BANDS && Rings.USUAL.wide(1500) == 1500 && Rings.USUAL.usual(77.5) == 77.5);
+        boolean same = old.size() == wide.size();
+        for (int i = 0; i < old.size(); i++) {
+            same &= old.get(i).level() == wide.get(i).level() && old.get(i).share() == wide.get(i).share() && wide.get(i).to() > old.get(i).to()
+                    && (i == 0 || wide.get(i).from() == wide.get(i - 1).to());
+        }
+        check("a wide one has the same bands, further out and with no gap", same && Rings.WIDE.at(399).isEmpty() && Rings.WIDE.at(1449).isPresent() && Rings.WIDE.edge() == 1450);
+        check("a rule's distance is a quarter further there", Rings.WIDE.wide(1500) == 1875 && Rings.WIDE.usual(1875) == 1500);
+        RivalCity a = city(0, CityGround.SQUARE), b = city(256, CityGround.SQUARE);
+        check("two square cities are as far apart as ever", Rings.USUAL.neighbours(a, b) == 256 && a.wider() == 0 && a.within(96, 0, 96) && !a.within(70, 70, 96));
+        for (CityShape s : CityShape.values()) {
+            RivalCity c = city(0, CityGround.on(s, 1));
+            int half = c.ground().reach(CitySize.CITY);
+            RivalCity d = city(2 * half + RivalCityRules.BETWEEN, CityGround.on(s, 3));
+            check("the nearest two cities on the plan " + s + " may stand are neighbours: " + Rings.WIDE.neighbours(c, d), Rings.WIDE.neighbours(c, d) <= RivalActRules.RANGE);
+            var r = c.ground().bounds(CitySize.CITY);
+            check("one meets " + s + " outside its wall", c.within(r.x1() + 50, 0, RivalCityRules.MEET_RANGE) && !c.within(r.x1() + 60, 0, RivalCityRules.MEET_RANGE));
+        }
+    }
+
+    private static RivalCity city(int x, CityGround g) {
+        RivalCityRules.Start s = RivalCityRules.start(4);
+        return new RivalCity(new java.util.UUID(x, 1), "Testham", new java.util.UUID(0, 0), 0, RivalTrait.BUILDER, "minecraft:overworld", x, RivalCity.UNPLACED, 0, 4, 4,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of(), "", 0, 0, false).on(g);
+    }
 
     /** What a city covers, at each size and turn. */
     static void ground() {

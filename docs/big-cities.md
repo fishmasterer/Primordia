@@ -53,11 +53,52 @@ no water by it becomes a wall). It is chosen when the city is founded and never 
 quays go to the water, the hill town to where the land falls away, wide plans come more often than deep ones, and water,
 steep land or an island too small give none. The same spot and seed always give the same.
 
-Still reckoned as a square until their own step: laying, claiming and the crowd (`RivalCityWorld`, `Townsfolk`), choosing a
-site (`RivalCities.fits`), sieges and the wall (`Sieges`, `SiegeLock.side`), and where errands park.
+Still reckoned as a square until their own step: laying blocks and the crowd (`RivalCityWorld`, `Townsfolk`), sieges and the
+wall (`Sieges`, `SiegeLock.side`), and where errands park.
 
 The square city's blocks are frozen by a sum in `BigCityTests`: cities in people's worlds are half built from them. Whoever
 changes them on purpose raises `RivalCityLayout.PLAN_VERSION` and puts in the new sum.
+
+## Where they stand
+
+`BigCities` settles a new city's plan and turn once, as it is founded, and it is saved with it. It is off (`BigCities.on`)
+until the last step.
+
+- **Finding a spot.** `roomy` asks first whether the smallest plan has room, which costs next to nothing; `plan` then reads the
+  land. A city may look at `LOOKS` spots, and one that finds none is laid as the square city. Counted on the Overworld's
+  noise, 42 of 53 dry spots had a place for a plan within 24 looks round them, at about 25 ms a look. `CoastRules.Land.rough` and
+  `roughWet` make that possible: a whole column of noise takes 2.5 ms, and these about 0.1 ms, to within a few blocks.
+- **Room.** Between the outlines of two cities lie at least 110 blocks. One great city a world.
+- **Claims.** The chunks its plan covers, and one chunk round them as far as it is free. Corners a plan leaves out can be
+  somebody else's, and a build there doesn't turn the city away (`SiteSurvey`).
+- **Moving.** Land that turns out not to take a city sends it to the nearest spot that has room for any plan, with that
+  spot's plan. With none it is a square city from then on.
+- **Old worlds.** A city that stands is never touched. One nobody has seen yet is asked once whether its spot takes a plan
+  (`RivalCityData.settled`). Charter cities stay square: a player chose their ground.
+
+**Rings.** A world whose first cities are placed with plans has `Rings.WIDE`: bands of 400, 700, 1050 and 1450 blocks, and
+everything reckoned between two places a quarter further (roads, realms, raids, escorts, preaching, springs). Every other
+world has `Rings.USUAL` for good. The rules keep their numbers for the usual rings: callers turn a rule's distance into this
+world's with `wide`, or a distance here into the rules' with `usual`. Neighbours and a siege's relief go from edge to edge
+(`Rings.neighbours`). What is reckoned from a city's middle, such as meeting it, goes by `RivalCity.within`, which counts from
+the edge of a city on a plan.
+
+## Building one
+
+`BigCityWorld.grow` lays a city a strip at a time: 96 blocks of one row, then the next, then the slope round it. After each
+strip where it is is saved (`Shown` and `Works` in `primordia_rival_cities`), so a restart goes on from there. Its plan is
+drawn off the server's thread, as that takes up to half a second. All the blocks of one city take about 2 s in all, spread over
+its strips, at most 4 ms a go.
+
+- **The quay or the drop** is looked at once, when the city is laid and before its first block, and saved (`Open`). Half of
+  the ground before it must be water near the city's level, or lie well under it. Else the wall goes all the way round.
+- **Growing** begins the day after its holder is told, and not while anybody besieges it or for two days after a defeat. Where
+  the city stood already only the blocks that differ between the two sizes change, and only where the old block is still
+  there: what somebody else put there stays. New ground is looked over first, and a chunk somebody has built on is left out.
+- **Nobody is built over**: a strip waits while a player stands where one of its blocks goes.
+- **The colosseum** (`Colosseum`) stands in the plan's own place, built with the rest. `Colosseums.of` answers for it, turned
+  as the city is.
+- Its citizens' looks don't change with who holds it yet: `CityLooks.dress` works on the pieces of the square city.
 
 ## Checks
 
@@ -70,5 +111,5 @@ blocks for `tools/town-preview/render.py`.
 
 ## Still to come
 
-Placing, building piece by piece, sieges at this size, and measuring the server.
+Sieges at this size, and measuring the server.
 Cities that already stand in a world keep their size for good.

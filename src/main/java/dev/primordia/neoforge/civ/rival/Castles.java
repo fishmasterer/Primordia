@@ -54,12 +54,12 @@ public final class Castles {
         List<RivalCity> cities = data.atlas(town.id()).stream().map(data::get).flatMap(Optional::stream).filter(c -> !FreeCities.is(server, c.id()) && c.dim().equals(town.hall().dim())).toList();
         int[] quota = RivalCityRules.castleQuota(RivalCityRules.castles(cities.size()));
         for (int b = 0; b < quota.length; b++) {
-            RivalCityRules.Band band = RivalCityRules.BANDS.get(b);
-            long have = data.castles().stream().filter(c -> c.dim().equals(town.hall().dim()) && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()).count();
+            RivalCityRules.Band band = data.rings().bands().get(b);
+            long have = data.castles().stream().filter(c -> c.dim().equals(town.hall().dim()) && data.rings().at(c.distanceTo(hx, hz)).filter(band::equals).isPresent()).count();
             if (have >= quota[b]) continue;
             // One a pass, for whoever has the fewest: its ground is read from the world's noise, which takes a while.
             Optional<RivalCity> made = lords(server, cities, band, hx, hz).flatMap(lord -> found(server, level.get(), lord, band,
-                    (x, z) -> RivalCityRules.bandAt(Math.hypot(x - hx, z - hz)).filter(band::equals).isPresent()));
+                    (x, z) -> data.rings().at(Math.hypot(x - hx, z - hz)).filter(band::equals).isPresent()));
             if (made.isEmpty()) after.get().put(town.id(), now + WAIT);
             return;
         }
@@ -69,7 +69,7 @@ public final class Castles {
     /** The lord who gets the next castle in a band: one with a free city there, whose side has the fewest castles, and then who has. */
     private static Optional<RivalCity> lords(MinecraftServer server, List<RivalCity> cities, RivalCityRules.Band band, int hx, int hz) {
         RivalCityData data = RivalCityData.get(server);
-        return cities.stream().filter(c -> RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent())
+        return cities.stream().filter(c -> data.rings().at(c.distanceTo(hx, hz)).filter(band::equals).isPresent())
                 .filter(c -> RivalActs.free(server, c.id()) && !EarlyCities.asleep(server, c.id()) && !data.isCharter(c.id()))
                 .min(Comparator.<RivalCity>comparingLong(c -> data.castles().stream().filter(o -> Civilizations.together(server, c.id(), o.id())).count())
                         .thenComparingLong(c -> of(server, c.id()).size()).thenComparing(RivalCity::id));
@@ -84,7 +84,7 @@ public final class Castles {
             int[] first = RivalCityRules.castleSite(seed, k, lord.x(), lord.z(), RivalCityRules.apart(half, data.half(lord)));
             if (!may.at(first[0], first[1])) continue;
             Optional<int[]> site = RivalCities.wideSite(server, level, lord.dim(), first[0], first[1], null, half, List.of(),
-                    (x, z) -> may.at(x, z) && lord.distanceTo(x, z) <= RivalCityRules.CASTLE_REACH);
+                    (x, z) -> may.at(x, z) && lord.distanceTo(x, z) <= data.rings().wide(RivalCityRules.CASTLE_REACH));
             if (site.isEmpty()) continue;
             RivalCityRules.Start s = RivalCityRules.castleStart(band.level());
             long today = WorldClock.day(server);
@@ -114,7 +114,7 @@ public final class Castles {
     static DryLand.Spot mayStand(MinecraftServer server, RivalCity castle) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> lord = data.lord(castle.id()).flatMap(data::get);
-        return (x, z) -> lord.map(l -> l.distanceTo(x, z) <= RivalCityRules.CASTLE_REACH).orElse(true);
+        return (x, z) -> lord.map(l -> l.distanceTo(x, z) <= data.rings().wide(RivalCityRules.CASTLE_REACH)).orElse(true);
     }
 
     // ---- whose they are ---------------------------------------------------------------------------------------------

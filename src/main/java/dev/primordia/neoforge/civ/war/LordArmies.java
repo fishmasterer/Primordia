@@ -260,7 +260,7 @@ public final class LordArmies {
         RivalCity best = null;
         double worth = 0, alone = 0;
         for (RivalCity c : RivalCityData.get(server).places()) {
-            if (!c.dim().equals(r.dim()) || !Roamers.stands(server, c) || !RivalActs.free(server, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH
+            if (!c.dim().equals(r.dim()) || !Roamers.stands(server, c) || !RivalActs.free(server, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RivalCityData.get(server).rings().wide(RoamRules.REACH)
                     || !LordSieges.may(server, home, c)) continue;
             double against = LordSieges.against(w, c), near = RoamRules.near(RoamRules.far(r.from(c.x(), c.z()), w.gap)), filled = (double) r.roster().size() / Math.max(1, full(server, home));
             double with = LordSiegeRules.worth(all, against, c.level(), near, false, false, filled, 1);

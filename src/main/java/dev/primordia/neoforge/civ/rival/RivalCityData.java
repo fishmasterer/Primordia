@@ -54,6 +54,9 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, int[]> shown = new HashMap<>();
     /** The ground each place was laid on, from its middle. One laid before this was kept has the width all cities had then. */
     private final Map<UUID, dev.primordia.core.civ.rival.Extent> halves = new HashMap<>();
+    @org.jetbrains.annotations.Nullable private dev.primordia.core.civ.rival.Rings rings;
+    private final Map<UUID, BigCityWorld.Work> works = new HashMap<>();
+    private final java.util.Set<UUID> settled = new java.util.HashSet<>();
     /** Nodes a town's members surveyed with the Atlas, marked on its map. */
     private final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
     /** Other towns a town's members have met, by town. */
@@ -236,8 +239,55 @@ public final class RivalCityData extends SavedData {
         setDirty();
     }
 
+    /** Whether a city without a plan has been asked for one: it is never asked again. */
+    boolean settled(UUID city) {
+        return settled.contains(city);
+    }
+
+    void settle(UUID city) {
+        if (settled.add(city)) setDirty();
+    }
+
+    /** How far a city on a plan is with growing. */
+    public BigCityWorld.Work work(UUID city) {
+        return works.getOrDefault(city, BigCityWorld.Work.NONE);
+    }
+
+    void setWork(UUID city, BigCityWorld.Work w) {
+        if (w.equals(BigCityWorld.Work.NONE)) works.remove(city);
+        else works.put(city, w);
+        setDirty();
+    }
+
+    /** How wide this world's rings are. */
+    public dev.primordia.core.civ.rival.Rings rings() {
+        return rings == null ? dev.primordia.core.civ.rival.Rings.USUAL : rings;
+    }
+
+    /** Settles how wide this world's rings are as its first city is about to be placed; a world that has any, or has settled it, keeps what it has. */
+    void settleRings(boolean wide) {
+        if (rings != null || !wide || !cities.isEmpty()) return;
+        rings = dev.primordia.core.civ.rival.Rings.WIDE;
+        setDirty();
+    }
+
+    /** What is read back once this is saved (tests). */
+    public static RivalCityData forTestsAgain(RivalCityData d, HolderLookup.Provider registries) {
+        return load(d.save(new CompoundTag(), registries), registries);
+    }
+
+    /** Sets the rings, whatever stands; null for none settled (tests). */
+    public void forTestsRings(@org.jetbrains.annotations.Nullable dev.primordia.core.civ.rival.Rings r) {
+        rings = r;
+        setDirty();
+    }
+
     /** The ground a place holds: what it was laid on, or what it will be laid on at its size. */
     public dev.primordia.core.civ.rival.Extent extent(RivalCity c) {
+        if (c.ground().planned()) {
+            var b = c.ground().bounds(dev.primordia.core.civ.CitySize.CITY);
+            return new dev.primordia.core.civ.rival.Extent(Math.max(-b.x0(), b.x1()), Math.max(-b.z0(), b.z1()));
+        }
         var laid = halves.get(c.id());
         return laid != null ? laid : dev.primordia.core.civ.rival.RivalCityLayout.extent(c.size());
     }
@@ -279,6 +329,8 @@ public final class RivalCityData extends SavedData {
     /** A city is gone (tests): its record, its standings, its place on every Atlas. */
     public void forgetCity(UUID city) {
         cities.remove(city);
+        settled.remove(city);
+        works.remove(city);
         castles.remove(city);
         lords.remove(city);
         lords.values().removeIf(city::equals);
@@ -374,6 +426,21 @@ public final class RivalCityData extends SavedData {
         CompoundTag ct = new CompoundTag();
         chartersTaken.forEach((town, n) -> ct.putInt(town.toString(), n));
         tag.put("ChartersTaken", ct);
+        ListTag asked = new ListTag();
+        for (UUID id : settled) asked.add(StringTag.valueOf(id.toString()));
+        tag.put("Settled", asked);
+        CompoundTag wk = new CompoundTag();
+        works.forEach((city, w) -> {
+            CompoundTag t = new CompoundTag();
+            w.to().ifPresent(size -> t.putString("To", size.name()));
+            t.putInt("Part", w.part());
+            t.putLong("Due", w.due());
+            t.putBoolean("Read", w.read());
+            t.putLongArray("Kept", w.kept().stream().mapToLong(Long::longValue).toArray());
+            wk.put(city.toString(), t);
+        });
+        tag.put("Works", wk);
+        if (rings != null) tag.putString("Rings", rings.name()); // without it, the usual ones
         tag.putInt("Version", 1);
         tag.putInt(GARRISONS, 2);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES);
@@ -445,6 +512,16 @@ public final class RivalCityData extends SavedData {
             for (Tag x : mt.getList(k, Tag.TAG_STRING)) set.add(UUID.fromString(x.getAsString()));
             d.metTowns.put(UUID.fromString(k), set);
         }
+        for (Tag t : tag.getList("Settled", Tag.TAG_STRING)) d.settled.add(UUID.fromString(t.getAsString()));
+        CompoundTag wk = tag.getCompound("Works");
+        for (String k : wk.getAllKeys()) {
+            CompoundTag t = wk.getCompound(k);
+            java.util.Set<Long> kept = new java.util.HashSet<>();
+            for (long chunk : t.getLongArray("Kept")) kept.add(chunk);
+            d.works.put(UUID.fromString(k), new BigCityWorld.Work(t.contains("To") ? Optional.of(dev.primordia.core.civ.CitySize.valueOf(t.getString("To"))) : Optional.empty(),
+                    t.getInt("Part"), t.getLong("Due"), t.getBoolean("Read"), java.util.Set.copyOf(kept)));
+        }
+        if (tag.contains("Rings")) d.rings = dev.primordia.core.civ.rival.Rings.valueOf(tag.getString("Rings"));
         CompoundTag hv = tag.getCompound("Halves");
         for (String k : hv.getAllKeys()) if (hv.getIntArray(k).length == 2) d.halves.put(UUID.fromString(k), new dev.primordia.core.civ.rival.Extent(hv.getIntArray(k)[0], hv.getIntArray(k)[1]));
         for (RivalCity c : d.cities.values()) if (c.placed()) d.halves.putIfAbsent(c.id(), dev.primordia.core.civ.rival.Extent.square(dev.primordia.core.civ.rival.RivalCityLayout.USUAL_HALF));

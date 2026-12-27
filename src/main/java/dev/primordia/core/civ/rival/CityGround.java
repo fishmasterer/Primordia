@@ -85,7 +85,7 @@ public record CityGround(Optional<CityShape> shape, int turn, Open open) {
         };
     }
 
-    private static Rect turned(Rect r, int turn) {
+    public static Rect turned(Rect r, int turn) {
         int[] a = turned(r.x0(), r.z0(), turn), b = turned(r.x1(), r.z1(), turn);
         return new Rect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]));
     }

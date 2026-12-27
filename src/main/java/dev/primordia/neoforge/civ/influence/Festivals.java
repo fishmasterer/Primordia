@@ -482,7 +482,7 @@ public final class Festivals {
             Optional<CityStanding> st = data.existing(id, t.id());
             if (c.isEmpty() || st.isEmpty() || !st.get().met() || st.get().holds()) continue;
             boolean guest = s.guests.contains(id);
-            if (!guest && !InfluenceRules.inRange(Influence.distance(t, c.get()))) continue;
+            if (!guest && !InfluenceRules.inRange(data.rings().usual(Influence.distance(t, c.get())))) continue;
             int got = Influence.gain(server, t, c.get(), InfluenceRules.share(full, guest), source, renown);
             if (guest) {
                 RivalCities.putProgress(server, id, t.id(), Influence.ROUTE, Influence.HONOURED,

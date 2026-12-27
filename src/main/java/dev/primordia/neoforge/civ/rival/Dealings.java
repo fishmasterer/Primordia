@@ -231,7 +231,7 @@ public final class Dealings {
             Optional<RivalCity> o = data.get(id);
             if (id.equals(c.id()) || o.isEmpty() || !o.get().dim().equals(c.dim()) || !data.existing(id, t.id()).map(CityStanding::met).orElse(false)) continue;
             if (!fairGame(server, o.get()) || linked(server, c.id(), id) || Demands.leftBe(server, id, t.id())) continue;
-            if (!CityDealings.canRaid(raid ? c.strength() : Integer.MAX_VALUE, o.get().strength(), RivalActs.distance(c, o.get()))) continue;
+            if (!CityDealings.canRaid(raid ? c.strength() : Integer.MAX_VALUE, o.get().strength(), RivalCityData.get(server).rings().usual(RivalActs.distance(c, o.get())))) continue;
             out.add(o.get());
         }
         out.sort(Comparator.comparingDouble(o -> RivalActs.distance(c, o)));
@@ -467,7 +467,7 @@ public final class Dealings {
         RivalCityData data = RivalCityData.get(server);
         for (RivalCity o : data.all()) {
             if (o.id().equals(c.id()) || !(sworn(server, c, o) || sworn(server, o, c))) continue;
-            if (!canGo(server, c, o) || !CityDealings.canRaid(c.strength(), o.strength(), RivalActs.distance(c, o))) continue;
+            if (!canGo(server, c, o) || !CityDealings.canRaid(c.strength(), o.strength(), RivalCityData.get(server).rings().usual(RivalActs.distance(c, o)))) continue;
             RivalActs.raidCity(server, c, o, byRoad);
             return true;
         }

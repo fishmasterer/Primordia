@@ -441,7 +441,7 @@ public final class BigCityBuilder {
             case TEMPLE -> temple(g);
             case PARADE -> parade(g);
             case GREEN -> green(g);
-            case ARENA -> arena(g);
+            case ARENA -> arena(g, s.front());
         }
         for (int x : new int[] {g.x0(), g.x1()}) for (int z : new int[] {g.z0(), g.z1()}) if (free(x, z)) CityBuilder.lamp(p, k, x, z);
         take(g);
@@ -511,14 +511,10 @@ public final class BigCityBuilder {
     }
 
     /** The colosseum's ground: an oval of sand until that is built. */
-    private void arena(Rect g) {
+    /** The colosseum: its own ground is this one's exactly, and what it leaves open is paved. */
+    private void arena(Rect g, int front) {
         pave(g);
-        double mx = (g.x0() + g.x1()) / 2.0, mz = (g.z0() + g.z1()) / 2.0, rx = mx - g.x0() - 3, rz = mz - g.z0() - 3;
-        for (int x = g.x0(); x <= g.x1(); x++)
-            for (int z = g.z0(); z <= g.z1(); z++) {
-                double d = Math.hypot((x - mx) / rx, (z - mz) / rz);
-                if (d < 1) p.set(x, 0, z, d < .95 ? "sand" : k.kerb());
-            }
+        new Colosseum(g.x1() - g.x0() + 1, g.z1() - g.z0() + 1, front).build(k, (x, y, z, b) -> p.set(g.x0() + x, y, g.z0() + z, b));
     }
 
     private void fountain(int cx, int cz, int r) {

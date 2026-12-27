@@ -199,6 +199,11 @@ public final class Tribes {
 
     /** One chat line naming the rule that failed. */
     static Component refusal(Founding.Refusal r) {
+        return refusal(r, EarlyPeoplesRules.TOTEM_FROM_CITY);
+    }
+
+    /** @param fromCity how far from a village a Totem stands in this world */
+    static Component refusal(Founding.Refusal r, int fromCity) {
         String text = switch (r) {
             case GATE -> "Finish the creature stage first: reach level 5 and deal with your region's apex.";
             case NETHER -> "A Totem can't stand in the Nether. Visit, hunt and trade here, and found your tribe at home.";
@@ -206,7 +211,7 @@ public final class Tribes {
             case HAS_TRIBE -> "You already lead a tribe.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
             case SEABED -> "You and all your kin must breathe under water to live here. Add Gill slits at your Nest, or raise your Totem on land or in a cave.";
-            case NEAR_CITY -> "A village is too close. Settle at least " + EarlyPeoplesRules.TOTEM_FROM_CITY + " blocks from it, so your tribe has room to become a town.";
+            case NEAR_CITY -> "A village is too close. Settle at least " + fromCity + " blocks from it, so your tribe has room to become a town.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
             case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";
             case NO_DNA -> "Founding a tribe costs " + TribeRules.FOUNDING_DNA + " DNA.";
@@ -275,7 +280,7 @@ public final class Tribes {
         EvolutionData evo = Evolution.get(p);
         Optional<Founding.Refusal> r = foundingRefusal(p, totem);
         if (r.isPresent()) {
-            dev.primordia.neoforge.util.Notify.bar(p, refusal(r.get()));
+            dev.primordia.neoforge.util.Notify.bar(p, refusal(r.get(), dev.primordia.neoforge.civ.rival.EarlyCities.totemFrom(p.server)));
             return Optional.empty();
         }
         Genome body = Forms.get(p).genome().orElse(null);
@@ -875,7 +880,7 @@ public final class Tribes {
             int room = TribeRules.companionsAtFounding(TribeRules.populationCap(0, maxMembers()));
             List<Integer> pack = joining(p, level, totem.getBlockPos());
             int joining = Math.min(room, pack.size() + (nest.isPresent() ? dev.primordia.neoforge.nest.CreatureStorage.get(p.server).size(p.getUUID()) : 0));
-            String refusal = foundingRefusal(p, totem).map(r -> refusal(r).getString()).orElse("");
+            String refusal = foundingRefusal(p, totem).map(r -> refusal(r, dev.primordia.neoforge.civ.rival.EarlyCities.totemFrom(p.server)).getString()).orElse("");
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), false, body + " Tribe", refusal,
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).displayName,
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
