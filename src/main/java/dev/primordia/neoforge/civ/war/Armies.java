@@ -6,6 +6,7 @@ import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Party.State;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.Roster;
@@ -590,6 +591,11 @@ public final class Armies {
     /** A party takes these along, as many as it can guard. */
     static void hold(MinecraftServer server, UUID army, Captives more) {
         get(server, army).ifPresent(p -> Data.get(server).put(p.with(p.captives().with(more))));
+    }
+
+    /** A party lets some of a kind of captive go. */
+    static void release(MinecraftServer server, UUID army, Squad like, int n) {
+        get(server, army).ifPresent(p -> Data.get(server).put(p.with(p.captives().take(like.species(), PartyDraft.kind(like), n, false).left())));
     }
 
     /** A party finds food. */

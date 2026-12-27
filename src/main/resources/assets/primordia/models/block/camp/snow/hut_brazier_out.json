@@ -1,0 +1,6 @@
+{
+ "parent": "primordia:block/camp/hut_brazier_out",
+ "textures": {
+  "cobblestone": "minecraft:block/packed_ice"
+ }
+}

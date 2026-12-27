@@ -97,6 +97,8 @@ public final class DevShots {
     static final boolean TRY = "try".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=market}: a city's Market screen ({@link MarketShots}). */
     static final boolean MARKET = "market".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=won}: the field after a won battle ({@link WonShots}). */
+    static final boolean WON = "won".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=bargain}: the bargaining table with a chief ({@link BargainShots}). */
     static final boolean BARGAIN = "bargain".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
@@ -129,6 +131,8 @@ public final class DevShots {
     static final boolean AIR = "air".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=befriend}: a wild creature from first sight to the touch of heads ({@link BefriendShots}). */
+    static final boolean BEFRIEND = "befriend".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=new}: what 0.41.0 added, on flat land ({@link NewShots}). */
     static final boolean NEW = "new".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=valley}: a new world's first moments, as whoever made it sees them ({@link NewShots}). */
@@ -224,6 +228,10 @@ public final class DevShots {
             ElementsShots.tick(mc, tick);
             return;
         }
+        if (BEFRIEND) {
+            BefriendShots.tick(mc, tick);
+            return;
+        }
         if (BARGAIN) {
             BargainShots.tick(mc, tick);
             return;
@@ -234,6 +242,10 @@ public final class DevShots {
         }
         if (VALLEY) {
             NewShots.valley(mc, tick);
+            return;
+        }
+        if (WON) {
+            WonShots.tick(mc, tick);
             return;
         }
         if (MARKET) {
@@ -514,11 +526,11 @@ public final class DevShots {
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
-            case 687 -> mc.setScreen(new TotemScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
+            case 687 -> mc.setScreen(new CampScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
                     "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
                     java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
                     dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
-                    new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false))));
+                    new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false)), dev.primordia.core.tribe.CampShots.Page.CAMP));
             case 705 -> shot(mc, "after-11-totem-tabs");
             case 707 -> {
                 mc.setScreen(null);
@@ -995,9 +1007,9 @@ public final class DevShots {
                     dev.primordia.neoforge.claim.Claims.claim(server, ch, land, 0, sp.getUUID());
                 if (level.getBlockEntity(totem) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be) be.setTribe(hutTribe);
                 // Finished huts in three styles, and a fourth being built.
-                put(level, "primordia:den", -8, -1, 1);
+                put(level, "primordia:den_camp", -8, -1, 1);
                 put(level, "primordia:den_lodge", 8, -1, 3 | dev.primordia.core.work.Blueprint.MIRROR);
-                put(level, "primordia:watch_post_stilts", 8, -10, 0);
+                put(level, "primordia:watch_post_camp", 8, -10, 0);
                 var stake = new dev.primordia.neoforge.tribe.TribeHuts.Stake("larder", hutTribe, 0, 1);
                 dev.primordia.neoforge.tribe.TribeHuts.stake(sp, stake, new net.minecraft.core.BlockPos(-8, -60, -10)).ifPresent(o -> {
                     var bp = dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).orElseThrow();
@@ -1033,14 +1045,7 @@ public final class DevShots {
             });
             case 430 -> {
                 mc.options.hideGui = false;
-                if (mc.screen instanceof TotemScreen ts) {
-                    try {
-                        var f = TotemScreen.class.getDeclaredField("tab");
-                        f.setAccessible(true);
-                        f.setInt(ts, 3);
-                        ts.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
-                    } catch (ReflectiveOperationException ignored) { }
-                }
+                if (mc.screen instanceof CampScreen camp) camp.show(dev.primordia.core.tribe.CampShots.Page.HUTS);
             }
             case 470 -> shot(mc, "huts-4-huts-tab-styles");
             case 480 -> mc.stop();

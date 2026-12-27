@@ -192,6 +192,24 @@ public final class Group {
         return all.isEmpty() ? 1 : all.getFirst().tier;
     }
 
+    /** The four classes a commander counts by. */
+    boolean foot() {
+        return type == Troop.Group.LINE || type == Troop.Group.SHOCK;
+    }
+
+    boolean shotsOnFoot() {
+        return type == Troop.Group.SHOTS || type == Troop.Group.SKIRMISHERS;
+    }
+
+    boolean riders() {
+        return type == Troop.Group.RIDERS || type == Troop.Group.HEAVY_RIDERS;
+    }
+
+    /** What one of them counts for: its wage beside a Levy's, which is what our troops are held to ({@code BattleTests}). */
+    double worth() {
+        return Squad.Rank.at(tier()).wage();
+    }
+
     boolean fast() {
         return type == Troop.Group.RIDERS || type == Troop.Group.HEAVY_RIDERS || type == Troop.Group.RUNNING_SHOTS;
     }

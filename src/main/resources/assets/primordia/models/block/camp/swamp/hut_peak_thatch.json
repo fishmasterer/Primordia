@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_peak_thatch",
+ "textures": {
+  "particle": "minecraft:block/muddy_mangrove_roots_side",
+  "thatch": "minecraft:block/muddy_mangrove_roots_side",
+  "bark": "minecraft:block/mangrove_log",
+  "log_end": "minecraft:block/mangrove_log_top"
+ }
+}

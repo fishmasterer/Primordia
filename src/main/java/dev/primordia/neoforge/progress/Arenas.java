@@ -43,8 +43,9 @@ public final class Arenas {
 
     private static BlockState ringStone(ApexDesigns.Lair kind) {
         return switch (kind) {
-            case JUNGLE -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+            case JUNGLE, FOREST -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
             case SNOWY -> Blocks.PACKED_ICE.defaultBlockState();
+            case SWAMP -> Blocks.PACKED_MUD.defaultBlockState();
             case DESERT -> Blocks.CUT_SANDSTONE.defaultBlockState();
             case BADLANDS -> Blocks.RED_TERRACOTTA.defaultBlockState();
         };
@@ -53,6 +54,8 @@ public final class Arenas {
     private static BlockState earth(ApexDesigns.Lair kind) {
         return switch (kind) {
             case JUNGLE -> Blocks.ROOTED_DIRT.defaultBlockState();
+            case FOREST -> Blocks.PODZOL.defaultBlockState();
+            case SWAMP -> Blocks.MUD.defaultBlockState();
             case SNOWY -> Blocks.SNOW_BLOCK.defaultBlockState();
             case DESERT -> Blocks.SAND.defaultBlockState();
             case BADLANDS -> Blocks.COARSE_DIRT.defaultBlockState();
@@ -86,11 +89,12 @@ public final class Arenas {
                 pillars(level, floor, kept, ArenaRules.TRUNK_HEIGHT, Blocks.JUNGLE_LOG.defaultBlockState());
                 ferns(level, floor, kept, earth);
             }
+            case FOREST -> pillars(level, floor, kept, ArenaRules.TRUNK_HEIGHT, Blocks.OAK_LOG.defaultBlockState());
             case SNOWY -> {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.ridge(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.RIDGE_HEIGHT, stone);
             }
-            case DESERT -> {
+            case DESERT, SWAMP -> {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.fallen(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.FALLEN_HEIGHT, stone);
             }

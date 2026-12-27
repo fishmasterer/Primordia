@@ -120,10 +120,9 @@ public final class Paleontology {
             return InteractionResultHolder.consume(stack);
         }
 
-        /** The lair map's own gate: the level a fossil gives it at, no lair known, and the apex not yet dealt with. */
+        /** The lair map's own gate: the level a fossil gives it at, and no lair on their map whose apex still waits. */
         public static boolean mayRead(ServerPlayer p) {
-            var d = dev.primordia.neoforge.data.Evolution.get(p);
-            return d.level() >= dev.primordia.core.progress.StageGoals.LAIR_MAP_LEVEL && !d.goals().hasLair() && !d.goals().apexDealt();
+            return dev.primordia.neoforge.progress.Goals.mapDue(dev.primordia.neoforge.data.Evolution.get(p));
         }
 
         @Override

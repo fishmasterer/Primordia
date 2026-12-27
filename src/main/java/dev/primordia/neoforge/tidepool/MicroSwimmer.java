@@ -109,6 +109,16 @@ public class MicroSwimmer extends CreatureEntity {
         return isMate() || isLatched() || (kind() == Kind.LINKWORM || kind() == Kind.LINK_SEGMENT) && follower() != null;
     }
 
+    /**
+     * Whether a Spawnling that swims into this one bites it ({@link MouthFirst}): not a mate, the Leechling on its own back,
+     * anything a bite can't hurt (a Pebbleshell is knocked by the touch alone), or an Old One it isn't fighting yet.
+     */
+    boolean bitable(Player p) {
+        if (isMate() || p.getUUID().equals(latchedTo) || isPuffed() || kind() == Kind.PEBBLESHELL) return false;
+        if (kind() == Kind.OLD_ONE) return boss != null && boss.fighting();
+        return kind() != Kind.LINKWORM && kind() != Kind.LINK_SEGMENT || follower() == null;
+    }
+
     // ---- one chaser at a time (SwimHunting.mayChase) ----------------------------------------------------------
 
     /** When a chaser last let go of each Spawnling, in game time. */
@@ -137,6 +147,41 @@ public class MicroSwimmer extends CreatureEntity {
     public void remove(RemovalReason reason) {
         if (!level().isClientSide && getTarget() != null) setTarget(null);
         super.remove(reason);
+    }
+
+    /** It flees this spot until this tick: a Spawnling there just outgrew it. */
+    private int scaredUntil;
+    private Vec3 scaredFrom;
+
+    public boolean isScared() {
+        return tickCount < scaredUntil;
+    }
+
+    /**
+     * A Spawnling reached {@code step}: every swimmer nearby of a kind it just outgrew turns and flees, with one sound for
+     * them all, and a line names the kinds a moment later (after the line about growing).
+     */
+    public static void outgrown(ServerPlayer p, int step) {
+        var kinds = MicroSwimmers.outgrownAt(step);
+        if (kinds.isEmpty()) return;
+        boolean any = false;
+        for (MicroSwimmer m : p.serverLevel().getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(MicroSwimmers.SCARE_RANGE),
+                m -> !m.isMate() && kinds.contains(m.kind()) && m.distanceTo(p) <= MicroSwimmers.SCARE_RANGE)) {
+            // One riding a friend's back stays there: it isn't this Spawnling's to frighten.
+            if (m.isLatched() && !p.getUUID().equals(m.latchedTo)) continue;
+            Leeches.letGo(m, false);
+            m.wary(MicroSwimmers.SCARE_TICKS);
+            m.wake();
+            m.scaredFrom = p.position();
+            m.scaredUntil = m.tickCount + MicroSwimmers.SCARE_TICKS;
+            any = true;
+        }
+        if (any) p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.FIN_DODGE.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.9f, 0.7f);
+        String names = String.join(", ", kinds.stream().map(k -> k.name).distinct().toList());
+        dev.primordia.neoforge.stage.Transitions.later(p.server, 60, () -> {
+            if (!p.hasDisconnected() && TidePool.isSpawnling(p))
+                dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NEWS, "tidepool.outgrown", names);
+        });
     }
 
     /** It can't bite until this tick: a Spawnling's bite just landed on it. */
@@ -308,6 +353,10 @@ public class MicroSwimmer extends CreatureEntity {
             Vec3 away = position().subtract(lastNipped);
             if (away.lengthSqr() > 1e-6) setDeltaMovement(away.normalize().scale(0.12));
         }
+        if (tickCount < scaredUntil && scaredFrom != null && isInWater()) {
+            Vec3 away = position().subtract(scaredFrom);
+            if (away.lengthSqr() > 1e-6) setDeltaMovement(away.normalize().scale(0.14));
+        }
         if (isStunned()) {
             // Zapped or shaken off: it hangs in the water, twitching, sparks crawling over it.
             setDeltaMovement(getDeltaMovement().scale(0.5));
@@ -385,7 +434,7 @@ public class MicroSwimmer extends CreatureEntity {
     protected void registerGoals() {
         // Goals are fixed at construction, before the kind is known, so each one checks the kind as it runs.
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 3.0f, 1.0, 1.3,
-                e -> e instanceof Player p && TidePool.isSpawnling(p) && kind().flees(TidePool.seenStep(p))));
+                e -> e instanceof Player p && TidePool.isSpawnling(p) && kind().flees(TidePool.data(p).step(), TidePool.seenStep(p))));
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, MicroSwimmer.class, 5.0f, 1.1, 1.4,
                 e -> e instanceof MicroSwimmer m && m.kind().role == MicroSwimmers.Role.APEX && kind().role != MicroSwimmers.Role.APEX && kind().role != MicroSwimmers.Role.DRIFTER));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, true) {

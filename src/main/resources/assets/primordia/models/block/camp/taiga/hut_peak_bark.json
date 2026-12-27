@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_peak_bark",
+ "textures": {
+  "particle": "minecraft:block/dark_oak_log",
+  "bark_roof": "minecraft:block/dark_oak_log",
+  "bark": "minecraft:block/spruce_log",
+  "log_end": "minecraft:block/spruce_log_top"
+ }
+}

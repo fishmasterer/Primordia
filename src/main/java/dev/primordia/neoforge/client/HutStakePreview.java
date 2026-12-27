@@ -48,6 +48,7 @@ public final class HutStakePreview {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         renderSites(e, mc);
+        if (CampView.on()) return; // its screen says it all
         renderWaiting(e, mc);
         if (PlannerView.on() || YardView.on()) return; // the player isn't looking at a block
         ItemStack held = mc.player.getMainHandItem();
@@ -190,7 +191,7 @@ public final class HutStakePreview {
             if (want.isEmpty()) continue;
             BlockPos at = origin.offset(p.x(), p.y(), p.z());
             if (missingOnly && mc.level.getBlockState(at).is(want.get().getBlock())) continue;
-            out.add(new GhostBlocks.Ghost(at, want.get()));
+            out.add(new GhostBlocks.Ghost(at, dev.primordia.neoforge.tribe.Land.of(mc.level, at, want.get())));
         }
         return out;
     }

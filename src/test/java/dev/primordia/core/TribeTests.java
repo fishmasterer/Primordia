@@ -46,6 +46,7 @@ public final class TribeTests {
         tools();
         campTools();
         tribeExtras();
+        campShots();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -721,6 +722,35 @@ public final class TribeTests {
         }
     }
 
+    /** Where the Totem's screen looks from, and where people stand in it. */
+    static void campShots() {
+        double[] totem = {0.5, 64, 0.5}, fire = {0.5, 64, 4.5}, dir = dev.primordia.core.tribe.CampShots.dir(0.5, 0.5, 0.5, 4.5, 90);
+        check("camp view: it looks from the fire's side", Math.abs(dir[0]) < 1e-9 && Math.abs(dir[1] - 1) < 1e-9);
+        double[] alone = dev.primordia.core.tribe.CampShots.dir(0, 0, 0, 0, 180); // looking north at the Totem, so standing south of it
+        check("camp view: with no fire, from where the player stands", Math.abs(alone[0]) < 1e-9 && Math.abs(alone[1] - 1) < 1e-9);
+        double[] quarter = dev.primordia.core.tribe.CampShots.turned(dir, 2);
+        check("camp view: two eighths are a quarter turn", Math.abs(quarter[0] + 1) < 1e-9 && Math.abs(quarter[1]) < 1e-9);
+        for (var page : dev.primordia.core.tribe.CampShots.Page.values()) for (double size : new double[]{0.5, 1.5, 4}) {
+            var s = dev.primordia.core.tribe.CampShots.shot(page, totem, fire, dir, size, 12);
+            check("camp view: " + page + " stands on the viewer's side, over the ground", s.eye()[2] > s.at()[2] && s.eye()[1] > 64.5 && s.eye()[1] > s.at()[1]);
+        }
+        var low = dev.primordia.core.tribe.CampShots.shot(dev.primordia.core.tribe.CampShots.Page.KIN, totem, fire, dir, 1, 9);
+        var high = dev.primordia.core.tribe.CampShots.lifted(low, 2.6);
+        check("camp view: a lifted view looks at the same place from higher up", Math.abs(high.eye()[1] - low.eye()[1] - 2.6) < 1e-9 && high.at() == low.at() && high.eye()[2] == low.eye()[2]);
+        check("camp view: the plain view is first, the furthest from it last", dev.primordia.core.tribe.CampShots.trouble(0, 0, 0) == 0
+                && dev.primordia.core.tribe.CampShots.trouble(-1, 0, 0) < dev.primordia.core.tribe.CampShots.trouble(4, 4.2, 7) && dev.primordia.core.tribe.CampShots.trouble(4, 4.2, 7) < 1);
+        var rows = dev.primordia.core.tribe.CampShots.rows(fire, dir, 10, 1.2);
+        check("camp view: ten kin stand in rows of six and four, behind the fire", rows.size() == 10 && rows.stream().allMatch(r -> r[2] < fire[2]) && rows.get(9)[2] < rows.get(0)[2]);
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < 10; i++) for (int j = 0; j < i; j++) least = Math.min(least, Math.hypot(rows.get(i)[0] - rows.get(j)[0], rows.get(i)[2] - rows.get(j)[2]));
+        check("camp view: nobody stands in another", least > 1.2);
+        check("camp view: no more stand there than two rows hold", dev.primordia.core.tribe.CampShots.rows(fire, dir, 40, 1).size() == 12);
+        var chiefs = dev.primordia.core.tribe.CampShots.round(fire, dir, java.util.List.of(100, -100, 0));
+        double[] far = chiefs.stream().mapToDouble(c -> Math.hypot(c[0] - fire[0], c[2] - fire[2])).toArray();
+        check("camp view: the warmer a chief's people, the nearer your fire", far[0] < far[2] && far[2] < far[1]);
+        check("camp view: a chief behind the fire looks at it", Math.abs(dev.primordia.core.tribe.CampShots.facing(new double[]{0, 0, 0}, new double[]{0, 0, 5})) < 1e-9);
+    }
+
     static void combat() {
         var none = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
         check("untrained kin have 75%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none) + 0.25) < 1e-9);
@@ -758,6 +788,11 @@ public final class TribeTests {
         long day = 24_000;
         check("marks of skill come with practice", dev.primordia.core.tribe.KinTalent.marks(0) == 0 && dev.primordia.core.tribe.KinTalent.marks(day) == 1
                 && dev.primordia.core.tribe.KinTalent.marks(3 * day) == 2 && dev.primordia.core.tribe.KinTalent.marks(5 * day) == 3);
+        check("the page says how long until the next mark", dev.primordia.core.tribe.KinTalent.daysToMark(0, 0) == 1 && dev.primordia.core.tribe.KinTalent.daysToMark(day, 1) == 2
+                && dev.primordia.core.tribe.KinTalent.daysToMark(3 * day, 2) == 2 && dev.primordia.core.tribe.KinTalent.daysToMark(5 * day, 3) == 0);
+        kinCloseUp();
+        kinStories();
+        kinFaces();
         check("a job nobody sewed clothes for is dressed plainly", dev.primordia.core.look.Dress.Job.of("musician") == dev.primordia.core.look.Dress.Job.PLAIN);
         String bare = "";
         var parts = dev.primordia.core.look.TroopParts.with(RealParts.PARTS);
@@ -770,5 +805,56 @@ public final class TribeTests {
 
     private static int apart(int a, int b) {
         return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+    }
+
+    /** The view of one kin has it whole, to the right of the middle, at any size. */
+    private static void kinCloseUp() {
+        boolean right = true, whole = true;
+        for (double size : new double[]{0.7, 1.2, 2, 4}) for (int turn = 0; turn < 8; turn++) {
+            double[] feet = {5, 64, -3}, dir = dev.primordia.core.tribe.CampShots.turned(new double[]{0, 1}, turn);
+            var s = dev.primordia.core.tribe.CampShots.close(feet, dir, size);
+            double dx = feet[0] - s.eye()[0], dz = feet[2] - s.eye()[2], out = -(dx * dir[0] + dz * dir[1]), side = dx * dir[1] - dz * dir[0];
+            double wide = Math.tan(Math.toRadians(s.fov() / 2)) * out * 16 / 9;
+            right &= side > 0 && side < wide * 0.6;
+            whole &= size < 2 * Math.tan(Math.toRadians(s.fov() / 2)) * out;
+        }
+        check("one kin stands right of the words", right);
+        check("and is seen whole", whole);
+    }
+
+    /** A story holds three deeds: the greatest, in the order they were done. */
+    private static void kinStories() {
+        var hatched = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("HATCHED"), "", 1);
+        var chief = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("BEAT_CHIEF"), "Ashra", 4);
+        var raider = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("BEAT_RAIDER"), "Ashra", 5);
+        var other = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("BEAT_RAIDER"), "Orun", 6);
+        var thief = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("CAUGHT_THIEF"), "Orun", 7);
+        var story = dev.primordia.core.tribe.KinStory.NONE.with(hatched).with(chief).with(raider);
+        check("the first three deeds are told in order", story.deeds().equals(java.util.List.of(hatched, chief, raider)));
+        check("a greater deed takes the place of the least", story.with(other).deeds().equals(java.util.List.of(chief, raider, other)));
+        check("a lesser deed doesn't push out a greater", story.with(other).with(thief).equals(story.with(other)));
+        check("the same deed isn't told twice", story.with(new dev.primordia.core.tribe.KinStory.Deed(raider.kind(), "Ashra", 9)) == story);
+        var id = new java.util.UUID(3, 4);
+        var book = dev.primordia.core.tribe.KinStory.Book.EMPTY.add(id, chief);
+        check("a story is found by its creature and can be forgotten", book.of(id).deeds().size() == 1 && book.of(new java.util.UUID(3, 5)).deeds().isEmpty()
+                && book.without(id).stories().isEmpty() && book.add(id, chief) == book);
+    }
+
+    /** Kin of one body have faces of their own, which never change, and are all close to one size. */
+    private static void kinFaces() {
+        var faces = new java.util.HashSet<Integer>();
+        boolean near = true, same = true;
+        var plain = dev.primordia.core.look.Dress.of(dev.primordia.core.look.Dress.Job.PLAIN, 0, false, 0x169C9C, 0x5E7C16);
+        for (int i = 0; i < 40; i++) {
+            var id = new java.util.UUID(i * 7919L, i * 104729L);
+            int f = dev.primordia.core.look.Dress.face(id);
+            faces.add(f);
+            same &= f == dev.primordia.core.look.Dress.face(id);
+            double size = plain.with(f).size();
+            near &= size >= 0.9 && size <= 1.1;
+        }
+        check("forty kin have many faces: " + faces.size(), faces.size() >= 30);
+        check("a face never changes", same);
+        check("nobody is much larger or smaller for it", near);
     }
 }

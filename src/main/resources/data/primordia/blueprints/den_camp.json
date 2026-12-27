@@ -1,0 +1,58 @@
+{
+  "name": "Den",
+  "palette": {
+    ".": "minecraft:air",
+    "1": "primordia:hut_roof_corner[facing=north,look=hide]",
+    "2": "primordia:hut_roof_corner[facing=east,look=hide]",
+    "3": "primordia:hut_roof_corner[facing=south,look=hide]",
+    "4": "primordia:hut_roof_corner[facing=west,look=hide]",
+    "B": "minecraft:barrel[facing=up]",
+    "G": "primordia:hut_emblem[facing=north,kind=den]",
+    "L": "primordia:hut_post",
+    "M": "primordia:straw_bed",
+    "Q": "primordia:hut_wall[facing=north,look=0]",
+    "R": "primordia:hut_wall[facing=east,look=0]",
+    "S": "primordia:hut_wall[facing=south,look=0]",
+    "U": "primordia:hut_wall[facing=west,look=0]",
+    "X": "minecraft:crafting_table",
+    "^": "primordia:hut_peak[look=hide]",
+    "e": "primordia:hut_roof[facing=east,look=hide]",
+    "n": "primordia:hut_roof[facing=north,look=hide]",
+    "q": "primordia:hut_wall[facing=north,look=1]",
+    "r": "primordia:hut_wall[facing=east,look=1]",
+    "s": "primordia:hut_roof[facing=south,look=hide]",
+    "t": "primordia:hut_wall[facing=south,look=1]",
+    "u": "primordia:hut_wall[facing=west,look=1]",
+    "w": "primordia:hut_roof[facing=west,look=hide]"
+  },
+  "layers": [
+    [
+      "LQ.QL",
+      "UM.XR",
+      "UMMMR",
+      "U..BR",
+      "LSSSL"
+    ],
+    [
+      "Lq.qL",
+      "u...r",
+      "u...r",
+      "u...r",
+      "LtttL"
+    ],
+    [
+      "4nGn1",
+      "w...e",
+      "w...e",
+      "w...e",
+      "3sss2"
+    ],
+    [
+      "     ",
+      " 4n1 ",
+      " w^e ",
+      " 3s2 ",
+      "     "
+    ]
+  ]
+}

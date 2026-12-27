@@ -322,7 +322,7 @@ public final class FieldGameTests {
     }
 
     private static FieldForce army(String body, int count) {
-        return FieldForce.sample(Presets.ALL.get(body).apply(java.util.UUID.randomUUID()), 0x3F6FD8, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), count, 2);
+        return FieldForce.sample(Presets.ALL.get(body).apply(java.util.UUID.randomUUID()), 0x3F6FD8, dev.primordia.core.battle.Plan.Nature.city(3), count, 2);
     }
 
     /** Someone who glides or falls is brought all the same, and comes back to the ground below them. */

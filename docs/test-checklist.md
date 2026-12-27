@@ -41,6 +41,8 @@ The start in the sea, as a tiny swimmer.
 
 - [ ] Swim to the bits of food in the water and eat them.
   - **Should happen:** You grow, and each growth step pays DNA and opens new swim parts.
+- [ ] Sprint and swim into a Glimmerfry with your mouth first.
+  - **Should happen:** You bite it without a click, and it dies in one bite.
 - [ ] Press the social stance key to call a mate, then swim to it.
   - **Should happen:** The Swim Editor opens. You can put a new part on.
 - [ ] Climb out of the water while you are still small.
@@ -109,6 +111,21 @@ The boss at the end of the Creature stage.
   - **Should happen:** Everyone is thrown back, the stagger bar empties, and it fights differently from then on.
 - [ ] Beat it.
   - **Should happen:** You get DNA and two part samples, and a message says the Creature stage is done.
+
+### Apexes of other lands
+
+Every kind of land has an apex of its own, with its own attacks.
+
+**Set it up:** You at evolution level 5 with three companions, and the desert apex in front of you.
+
+- [ ] Step aside when its sting hangs over you.
+  - **Should happen:** It sticks in the ground, and the apex is open for two seconds.
+- [ ] Bring in the forest apex, and stand in the gap of each row of roots.
+  - **Should happen:** The roots go past you on both sides.
+- [ ] Wear it down until it bows its head, then hit the saplings round it.
+  - **Should happen:** Each one comes up in a single hit. Those left standing heal it.
+- [ ] Bring in the swamp apex, and strike at its bubbles before they reach you.
+  - **Should happen:** They burst without hurting anyone.
 
 ### Giants
 
@@ -301,18 +318,22 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
 - [ ] Choose Captives again away from your Hall.
   - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
 
-### Loot
+### A won field
 
-A won fight brings captives, money and food.
+Look over a won field and choose captives and spoils.
 
 **Set it up:** Your party of 16 stands out in the open near your town, and a small army of a rival city is 30 blocks away.
 
 - [ ] Walk up to the army's banner bearer and choose Fight.
   - **Should happen:** They fight on the spot, or on a battlefield if both sides are big enough.
-- [ ] Win. On a battlefield, leave it afterwards.
-  - **Should happen:** A line says how much money and food was found on the fallen, and another how many captives you took.
-- [ ] Press the Party key (O), then choose Captives.
-  - **Should happen:** They are with your party, and its food has grown.
+- [ ] Win. On a battlefield, hold the orders key and F to leave.
+  - **Should happen:** You see your troops at their banner at dusk, the captives on the left and the spoils on the right.
+- [ ] Press Choose and move some captives with the arrows.
+  - **Should happen:** The one you click stands in front. The number at the top right never goes over what you can guard.
+- [ ] Press Next, point at a weapon, then move some things with the arrows.
+  - **Should happen:** Its numbers show beside what you fight with now. Nothing there puts it on, and the load bar never goes over its end.
+- [ ] Press Done, then open the Party screen (O).
+  - **Should happen:** The captives and food you chose are there. The weapon is under Yours in the Shape view, at a Nest.
 
 ### Field battles
 
@@ -795,12 +816,12 @@ Rival cities show up to 80 people living their day.
 
 A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.
 
-**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants and money to spend.
+**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, two won weapons and money to spend.
 
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
   - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
-- [ ] Press Trade, then look at what the city asks for one of its own goods and what it pays.
-  - **Should happen:** It paid what it said and always asks more than it pays. Point at your own name, on the right, for your trade rank.
+- [ ] Scroll down your own list, click a weapon and press its arrow. Then press Trade.
+  - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.
   - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.

@@ -278,6 +278,7 @@ public final class RivalRaids {
             c.getPersistentData().putUUID(RivalCamps.TAG_RIVAL, rival.id());
             c.refreshBelonging();
             KinDress.fighter(rival, c, i == 0);
+            if (RaidRules.isNight(WorldClock.dayTime(level.getServer()))) c.setTribeTool(CampBlocks.RAID_TORCH.getId().getPath()); // seen coming from afar
             if (i == 0) {
                 c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RivalRaidRules.GIVE_UP_TICKS + 200, 0, false, false));
@@ -309,6 +310,7 @@ public final class RivalRaids {
         ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
         switch (outcome) {
             case DEFENDED -> {
+                t.ifPresent(tr -> KinStories.held(server, tr, r.name));
                 t.ifPresent(tr -> dev.primordia.neoforge.weapon.Weapons.win(server, tr.chief(), 1, r.name));
                 if (chief != null) {
                     Notify.event(chief, "tribe", "tribe.rival_raids.tribe_beat_off_raiders", r.name);

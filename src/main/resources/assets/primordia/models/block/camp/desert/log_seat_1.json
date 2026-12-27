@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/log_seat_1",
+ "textures": {
+  "particle": "minecraft:block/cut_sandstone",
+  "bark": "minecraft:block/cut_sandstone",
+  "log_end": "minecraft:block/sandstone_top",
+  "wood": "minecraft:block/acacia_planks"
+ }
+}

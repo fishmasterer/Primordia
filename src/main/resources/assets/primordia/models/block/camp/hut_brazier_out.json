@@ -1,0 +1,208 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/stone_dark",
+  "ash": "primordia:block/camp/ash",
+  "cobblestone": "minecraft:block/cobblestone"
+ },
+ "elements": [
+  {
+   "from": [
+    5,
+    0,
+    5
+   ],
+   "to": [
+    11,
+    4,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cobblestone",
+     "uv": [
+      5,
+      12,
+      11,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#cobblestone",
+     "uv": [
+      5,
+      12,
+      11,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#cobblestone",
+     "uv": [
+      5,
+      12,
+      11,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#cobblestone",
+     "uv": [
+      5,
+      12,
+      11,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#cobblestone",
+     "uv": [
+      5,
+      5,
+      11,
+      11
+     ]
+    },
+    "down": {
+     "texture": "#cobblestone",
+     "uv": [
+      5,
+      5,
+      11,
+      11
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    4,
+    2
+   ],
+   "to": [
+    14,
+    9,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cobblestone",
+     "uv": [
+      2,
+      7,
+      14,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#cobblestone",
+     "uv": [
+      2,
+      7,
+      14,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#cobblestone",
+     "uv": [
+      2,
+      7,
+      14,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#cobblestone",
+     "uv": [
+      2,
+      7,
+      14,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#cobblestone",
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#cobblestone",
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    9,
+    3
+   ],
+   "to": [
+    13,
+    10,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#ash",
+     "uv": [
+      3,
+      6,
+      13,
+      7
+     ]
+    },
+    "south": {
+     "texture": "#ash",
+     "uv": [
+      3,
+      6,
+      13,
+      7
+     ]
+    },
+    "west": {
+     "texture": "#ash",
+     "uv": [
+      3,
+      6,
+      13,
+      7
+     ]
+    },
+    "east": {
+     "texture": "#ash",
+     "uv": [
+      3,
+      6,
+      13,
+      7
+     ]
+    },
+    "up": {
+     "texture": "#ash",
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ]
+    }
+   }
+  }
+ ]
+}
