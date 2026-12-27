@@ -788,9 +788,12 @@ public final class SaveFormats {
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
             .step(6, SaveFormats::squadsAreWhoTheyAre)
-            // v8 (castles): {@code Castles}, and how wide the ground of each place is ({@code Halves}). An older world has no castles, and its
-            // cities get the width all of them had as it is read, so the step changes nothing: it warns an older release before it drops them.
+            // v8 (big cities): a city laid on a plan has a {@code Ground}. One without is the square city every city was, so the
+            // step changes nothing: it warns an older release, which would build a square city into the middle of a big one.
             .step(7, tag -> tag)
+            // v9 (castles): {@code Castles}, and how wide the ground of each place is ({@code Halves}). An older world has no castles, and its
+            // cities get the width all of them had as it is read, so the step changes nothing: it warns an older release before it drops them.
+            .step(8, tag -> tag)
             .build();
 
     /**

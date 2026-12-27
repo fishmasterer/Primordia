@@ -42,6 +42,12 @@ public final class CastlePlan {
     /** About how far apart the towers stand along the sides nobody attacks. */
     private static final int TOWERS_APART = 28;
 
+    /** All the ground a castle covers, its walls and what stands before them with it: every spot in any of these. */
+    public static List<CityShape.Rect> covers() {
+        int more = HALF - RING + 1;
+        return java.util.Arrays.stream(INSIDE).map(r -> new CityShape.Rect(r[0] - more, r[1] - more, r[2] + more, r[3] + more)).toList();
+    }
+
     /** How many blocks outside the wall's inner face a spot is; 0 on it, and less than 0 inside. */
     public static int out(int dx, int dz) {
         int out = Integer.MAX_VALUE;

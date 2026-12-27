@@ -341,6 +341,13 @@ public final class SaveGameTests {
         data.put(changed);
         CompoundTag saved = data.save(new CompoundTag(), registries);
         helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.RIVAL_CITIES.current() && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
+        // A city laid on a plan remembers it, and one that stands keeps the ground it has.
+        var plan = dev.primordia.core.civ.rival.CityGround.on(dev.primordia.core.civ.CityShape.HARBOUR_FORT, 3).seen(true);
+        var planned = new dev.primordia.core.civ.rival.RivalCity(java.util.UUID.randomUUID(), "Bigholm", c.species(), 0, c.trait(), c.dim(), 0, dev.primordia.core.civ.rival.RivalCity.UNPLACED, 0,
+                0, 4, 10, c.buildings(), c.stock(), 0, -1, java.util.List.of(), c.speciality(), 0, 0, false).on(plan);
+        helper.assertTrue(planned.ground().equals(plan) && dev.primordia.neoforge.civ.rival.RivalCityData.readCity(dev.primordia.neoforge.civ.rival.RivalCityData.write(planned)).ground().equals(plan), "The plan comes back");
+        var stands = data.all().get(1);
+        helper.assertTrue(stands.placed() && !stands.ground().planned() && stands.on(plan) == stands, "A city that stands keeps its ground");
         // Saved before experience, a squad has learnt what it was on its way to.
         CompoundTag wins = saved.copy(), first = wins.getList("Cities", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).filter(x -> x.getUUID("Id").equals(c.id()))
                 .findFirst().orElseThrow().getList("Garrison", Tag.TAG_COMPOUND).getCompound(0);
@@ -375,7 +382,7 @@ public final class SaveGameTests {
             helper.assertTrue(now.garrison().equals(dev.primordia.neoforge.civ.war.SquadNbt.readAll(was, "Garrison")), "The same squads: " + now.garrison());
         }
         CompoundTag saved = data.save(new CompoundTag(), registries);
-        helper.assertTrue(saved.getInt(Versioned.TAG) >= 7 && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");
+        helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.RIVAL_CITIES.current() && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");
         helper.assertTrue(loader.apply(saved, registries).all().equals(data.all()), "They come back as they are");
         // From before squads: the guards who were down are hurt, until the day they were to be back.
         int down = 0;

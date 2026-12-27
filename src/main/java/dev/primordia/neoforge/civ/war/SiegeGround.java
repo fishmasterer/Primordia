@@ -107,7 +107,7 @@ public final class SiegeGround {
         for (Sieges.Siege s : sieges.values()) {
             if (!s.dim.equals(dim)) continue;
             Optional<RivalCity> c = RivalCityData.get(server).get(s.city).filter(RivalCity::placed);
-            if (c.isPresent() && SiegeLock.locked(x - (c.get().x() + 0.5), z - (c.get().z() + 0.5), RivalCityLayout.footprint(c.get().size()))) return c;
+            if (c.isPresent() && c.get().beyond(x - 0.5, z - 0.5) <= SiegeLock.MARGIN) return c;
         }
         return Optional.empty();
     }
@@ -117,7 +117,7 @@ public final class SiegeGround {
         String dim = level.dimension().location().toString();
         return Sieges.Data.get(level.getServer()).sieges.values().stream().filter(s -> s.dim.equals(dim))
                 .flatMap(s -> RivalCityData.get(level.getServer()).get(s.city).filter(RivalCity::placed).stream())
-                .filter(c -> Math.max(Math.abs(x - c.x()), Math.abs(z - c.z())) <= far + RivalCityLayout.footprint(c.size())).toList();
+                .filter(c -> c.beyond(x, z) <= far).toList();
     }
 
     /** Whether the land at a spot is locked. Someone else's claim that reaches into the ground round the city is not: a banner next door freezes nobody's home. */
@@ -128,7 +128,7 @@ public final class SiegeGround {
     /** Whether a spot is claimed by someone other than the city. The city's own land is locked for whoever holds it, too. */
     private static boolean elsewhose(Level level, BlockPos pos, RivalCity c) {
         return Claims.ownerAt(level.getServer(), level.dimension(), pos).filter(o -> !o.equals(new Claimant(Claimant.CITY, c.id()))).isPresent()
-                && !SiegeLock.own(pos.getX() + 0.5 - (c.x() + 0.5), pos.getZ() + 0.5 - (c.z() + 0.5), RivalCityLayout.footprint(c.size()));
+                && c.beyond(pos.getX(), pos.getZ()) > 0;
     }
 
     private static boolean locked(LevelAccessor level, BlockPos pos) {

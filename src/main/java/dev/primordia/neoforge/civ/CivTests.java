@@ -954,7 +954,7 @@ public final class CivTests {
         RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try Start as a new player"));
         RivalCity o = built(server, t, two.get(1), CitySize.TOWN).orElseThrow(() -> new Refused("its other city found no ground to stand on. Try Start as a new player"));
         // Outside the capital, on the way to its other city: where its lord sets out.
-        double far = Math.max(1, Math.hypot(o.x() - c.x(), o.z() - c.z())), out = RivalCityLayout.footprint(c.size()) + 30;
+        double far = Math.max(1, Math.hypot(o.x() - c.x(), o.z() - c.z())), out = c.ground().wayOut(o.x() - c.x(), o.z() - c.z(), c.size()) + 30;
         to(p, Towns.levelOf(server, t), BlockPos.containing(c.x() + (o.x() - c.x()) / far * out, 0, c.z() + (o.z() - c.z()) / far * out));
         p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(o.x(), p.getEyeY(), o.z()));
         return dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, true)

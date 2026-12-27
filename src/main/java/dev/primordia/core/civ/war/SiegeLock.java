@@ -24,16 +24,6 @@ public final class SiegeLock {
     /** Which side of a city's wall a spot is on. */
     public enum Side { INSIDE, ON_WALL, OUTSIDE }
 
-    /** Whether an offset from the city's centre is on the locked ground, at any height. */
-    public static boolean locked(double dx, double dz, int footprint) {
-        return out(dx, dz) <= footprint + MARGIN;
-    }
-
-    /** Whether it is the city's own land, not only the ground round it. */
-    public static boolean own(double dx, double dz, int footprint) {
-        return out(dx, dz) <= footprint;
-    }
-
     public static Side side(double dx, double dz, int ring) {
         double d = out(dx, dz);
         return d < ring - 0.5 ? Side.INSIDE : d > ring + THICK + 0.5 ? Side.OUTSIDE : Side.ON_WALL;

@@ -50,7 +50,8 @@ public final class RivalCityLayout {
 
     /**
      * Half-width of the ground a city of this size covers: a village's 43 across; a town's and city's 81 inside the
-     * wall's towers, with gate turrets and a Martial ditch beyond them; a castle's 153 the same way; plus a block.
+     * wall's towers, with gate turrets and a Martial ditch beyond them; a castle's 153 the same way; plus a block. Only a square city's, a planet's and a castle's:
+     * for any city in the world ask {@link RivalCity#beyond} or {@link RivalCity#reach}.
      */
     public static int footprint(CitySize size) {
         if (size == CitySize.CASTLE) return dev.primordia.core.civ.CastlePlan.HALF + 1;

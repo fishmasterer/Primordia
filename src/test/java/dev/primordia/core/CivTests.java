@@ -3608,6 +3608,14 @@ public final class CivTests {
         int off = 0;
         for (int x = -108; x <= 108; x++) for (int z = -108; z <= 108; z++) if (outline.out(x, z) != Math.min(33, Math.max(0, dev.primordia.core.civ.CastlePlan.out(x, z) - 4))) off++;
         check("the land is graded round its outline, not round a square: " + off, off == 0);
+        var land = dev.primordia.core.civ.rival.CityGround.SQUARE;
+        int past = dev.primordia.core.civ.CastlePlan.HALF - dev.primordia.core.civ.CastlePlan.RING + 1, astray = 0;
+        for (int x = -108; x <= 108; x++) for (int z = -108; z <= 108; z++)
+            if (land.beyond(x, z, CitySize.CASTLE) != dev.primordia.core.civ.CastlePlan.out(x, z) - past) astray++;
+        check("whoever asks what a castle covers is told its own outline: " + astray, astray == 0);
+        check("and it reaches as far as the ground it claims", land.reach(CitySize.CASTLE) == dev.primordia.core.civ.rival.RivalCityLayout.footprint(CitySize.CASTLE));
+        var ways = land.gates(CitySize.CASTLE);
+        check("with its one gate south", ways.size() == 1 && ways.getFirst().dz() == dev.primordia.core.civ.CastlePlan.RING && ways.getFirst().outZ() == 1);
         dev.primordia.core.civ.rival.DryLand.Relief hills = (x, z) -> x > 300 ? 10 : x > 100 ? 20 : 40;
         var flat = dev.primordia.core.civ.rival.DryLand.flattest(0, 0, java.util.List.of(), (x, z) -> true, hills, 14, 32, 400);
         var close = dev.primordia.core.civ.rival.DryLand.flattest(0, 0, java.util.List.of(), (x, z) -> true, hills, 14, 32, 20);
@@ -4718,8 +4726,8 @@ public final class CivTests {
     /** The locked ground of a siege: who is thrown back at the wall, and where they land. */
     private static void siegeLock() {
         int ring = 38;
-        check("siege lock: 24 blocks past the city's own ground, corners too", dev.primordia.core.civ.war.SiegeLock.locked(65, -65, 41) && !dev.primordia.core.civ.war.SiegeLock.locked(65.5, 0, 41));
-        check("siege lock: the city's own land, and the ground round it", dev.primordia.core.civ.war.SiegeLock.own(41, -41, 41) && !dev.primordia.core.civ.war.SiegeLock.own(42, 0, 41));
+        check("siege lock: 24 blocks past the city's own ground, corners too", dev.primordia.core.civ.rival.CityGround.SQUARE.beyond(67, -67, dev.primordia.core.civ.CitySize.CITY) <= dev.primordia.core.civ.war.SiegeLock.MARGIN && dev.primordia.core.civ.rival.CityGround.SQUARE.beyond(67.5, 0, dev.primordia.core.civ.CitySize.CITY) > dev.primordia.core.civ.war.SiegeLock.MARGIN);
+        check("siege lock: the city's own land, and the ground round it", dev.primordia.core.civ.rival.CityGround.SQUARE.beyond(43, -43, dev.primordia.core.civ.CitySize.CITY) <= 0 && dev.primordia.core.civ.rival.CityGround.SQUARE.beyond(44, 0, dev.primordia.core.civ.CitySize.CITY) > 0);
         double[] in = dev.primordia.core.civ.war.SiegeLock.foot(60, 10, 0, 0, ring).orElseThrow();
         check("siege lock: from outside, at the outer foot", in[0] == 43 && in[1] > 6 && in[1] < 8);
         double[] out = dev.primordia.core.civ.war.SiegeLock.foot(0, 0, -5, -60, ring).orElseThrow();
