@@ -122,4 +122,7 @@ Bannerlord, so it is fought as a raid on the town with the lord's own troops.
   It goes to his city's stores. The Hall, buildings, chests and land are never touched. It counts as a raid in the war.
 - **After.** A town he took from is safe from every lord for 3 days played. His side's lords stay away for 7, whoever won.
 
-The lords do not go there by themselves yet: sending one is the next step (`Roamers`).
+- **Going there.** A lord out in the war weighs the town like an enemy city to raid (`Roamers.wants`, goal RAID with the town as its
+  target): only with at least twice the strength that stands guard in it. He stops 90 blocks from the Hall on his own side, the town is
+  told who stands there and with how many, and he falls on it at night with a member home. Afterwards he goes home with whoever is
+  left. A lord who walks with bodies near players and his raiders in the town are two things for now.

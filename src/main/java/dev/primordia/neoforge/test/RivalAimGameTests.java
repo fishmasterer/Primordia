@@ -495,8 +495,29 @@ public final class RivalAimGameTests {
             online = towns.onlineDays(t.id());
             helper.assertTrue(TownRaids.raidOn(t.id()).isEmpty() && !result.beaten() && dev.primordia.neoforge.money.Money.fund(server, t.id()) < fund, "He holds the square and takes what a raid takes: " + fund + " -> " + dev.primordia.neoforge.money.Money.fund(server, t.id()));
             helper.assertTrue(plan.lordSafe == online + dev.primordia.core.civ.war.LordRaidRules.SAFE && !TownRaids.lordMay(server, t, home), "Then the town is safe from every lord for a while");
+            // And he goes there by himself: a lord of that city, out in the war, makes for the town and falls on it once he stands before it.
+            plan.lordSafe = -1;
+            plan.lordSame.clear();
+            towns.tickOnlineDay(t.id());
+            p.moveTo(h.getX() + 1.5, h.getY(), h.getZ() + 0.5);
+            var out = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, home.id(), h.getX() + dev.primordia.core.civ.war.LordRaidRules.CAMP, h.getZ());
+            var wants = dev.primordia.neoforge.civ.war.Roamers.forTestsWants(server, home.id());
+            helper.assertTrue(wants.stream().anyMatch(w -> w.goal() == dev.primordia.core.civ.roam.Roamer.Goal.RAID && w.target().equals(t.id())) && out.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.RAID, t.id()),
+                    "A lord at war weighs the town, and with nobody on guard goes for it: " + out.purpose());
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            helper.assertTrue(TownRaids.lordAt(t.id(), out.id()) && !TownRaids.forTestsRaiders(t.id()).isEmpty(), "Before the town, he falls on it");
+            for (var r : TownRaids.forTestsRaiders(t.id())) r.kill();
+            for (int i = 0; i < 8 && TownRaids.raidOn(t.id()).isPresent(); i++) {
+                TownRaids.forTestsStep(server, t.id(), true);
+                for (var r : TownRaids.forTestsRaiders(t.id())) if (r.isAlive()) r.kill();
+            }
+            helper.assertTrue(TownRaids.raidOn(t.id()).isEmpty() && TownRaids.lordEnded(out.id()), "Beaten off");
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            var after = dev.primordia.neoforge.civ.war.Roamers.get(server, out.id());
+            helper.assertTrue(!TownRaids.lordEnded(out.id()) && after.map(x -> !x.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.RAID, t.id()) && x.roster().size() < out.roster().size()).orElse(true), "He hears of it, and is off home with fewer or broken: " + after);
         } finally {
             TownRaids.forTestsSummon = false;
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
             TownRaids.forTestsForget(server, t.id());
             RealmWars.forTestsForget(server, all);
             TownSides.forTestsForget(server, all);

@@ -13,6 +13,8 @@ public final class LordRaidRules {
     public static final int SAFE = PlayerSiegeRules.IMMUNE_ANY;
     /** Online days the same side's lords stay away after one of them came, whoever won. */
     public static final int SAME = PlayerSiegeRules.IMMUNE_SAME;
+    /** Blocks from the Hall at which a lord waits for the night. */
+    public static final double CAMP = 90;
     /** A lord comes only with at least this many times the strength that stands guard in the town, as at a city. */
     public static final double ODDS = 2;
 

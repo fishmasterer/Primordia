@@ -319,6 +319,25 @@ public final class TownRaids {
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, LordResult>> lordResults = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a raid does not outlast the world closing, and its lord then goes home
 
+    /** Whether this lord's raid on the town is going on. */
+    public static boolean lordAt(UUID town, UUID lord) {
+        Raid r = active.get().get(town);
+        return r != null && lord.equals(r.lord);
+    }
+
+    /** Whether a raid this lord led has ended and nobody has asked how. */
+    public static boolean lordEnded(UUID lord) {
+        return lordResults.get().containsKey(lord);
+    }
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> lordCamps = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: who has been told of; told again after a restart
+
+    /** A lord stands outside the town and waits for the night: its people are told, once. */
+    public static void lordCamps(MinecraftServer server, Town t, RivalCity home, UUID lord, String name, int troops) {
+        if (!lordCamps.get().add(lord)) return;
+        Sieges.tell(server, t, Notify.text("civ.town_raids.lord_camps", name.isEmpty() ? home.name() : name + " of " + home.name(), troops, t.name(), side(t, home.x(), home.z())).withStyle(ChatFormatting.RED));
+    }
+
     /** How the raid a lord led ended, once: whoever asks takes it away. */
     public static Optional<LordResult> lordResult(UUID lord) {
         return Optional.ofNullable(lordResults.get().remove(lord));
@@ -646,6 +665,7 @@ public final class TownRaids {
             p.lastRaidDay = online;
             Data.get(server).setDirty();
             lordResults.get().put(r.lord, new LordResult(t.id(), outcome, killed));
+            lordCamps.get().remove(r.lord);
             return;
         }
         scheduleNext(server, p, online);
