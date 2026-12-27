@@ -375,8 +375,7 @@ public final class NestGoals {
                 return;
             }
             c.getNavigation().stop();
-            c.getLookControl().setLookAt(Vec3.atCenterOf(target));
-            c.setActivity(Activity.WORK);
+            c.workAt(Vec3.atCenterOf(target), Activity.HARVEST);
             working(c, foraging ? Tasks.FORAGE : Tasks.HARVEST);
             if (++work < ticks(c, role, TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1))) return;
             if (foraging) {

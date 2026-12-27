@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Tall track",
-  "description": "Carries 70 weight at up to 4 speed, and 90% of that on rough ground.",
+  "description": "Carries 70 weight. Up to 6 speed on roads and 3.6 on rough ground.",
   "mass": 10,
   "cost": {"minecraft:iron_ingot": 10},
   "join": ["left"],

@@ -166,7 +166,7 @@ public final class Pads {
 
     /** Puts a vehicle on a Workshop's pad. False if there is no room for it there now. */
     static boolean park(ServerLevel to, BlockPos workshop, VehicleEntity v) {
-        if (!to.getBlockState(workshop).is(Vehicles.WORKSHOP.get()) || blocked(to, workshop, v).isPresent()
+        if (!(to.getBlockState(workshop).getBlock() instanceof VehicleWorkshopBlock) || blocked(to, workshop, v).isPresent()
                 || to.getBlockEntity(workshop) instanceof VehicleWorkshopBlockEntity be && be.building().isPresent()) return false;
         VehiclePad pad = of(to, workshop);
         float yaw = facing(to, workshop).toYRot();
@@ -323,10 +323,15 @@ public final class Pads {
         return over;
     }
 
+    /** The chests by a pad, for a player who could open them by hand. */
+    private static List<IItemHandler> open(ServerPlayer p, BlockPos workshop) {
+        return Claims.may(p, p.level().dimension(), workshop, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS) ? chests(p.serverLevel(), workshop) : List.of();
+    }
+
     /** What the chests by a pad hold of everything a vehicle may cost, for the screen. */
-    static Map<String, Integer> inChests(ServerLevel level, BlockPos workshop) {
+    static Map<String, Integer> inChests(ServerPlayer p, BlockPos workshop) {
         Map<String, Integer> out = new HashMap<>();
-        List<IItemHandler> chests = chests(level, workshop);
+        List<IItemHandler> chests = open(p, workshop);
         if (!chests.isEmpty()) for (String key : dev.primordia.core.civ.vehicle.VehicleRules.materials()) {
             int n = count(chests, key);
             if (n > 0) out.put(key, n);
@@ -343,8 +348,7 @@ public final class Pads {
     /** Takes what something costs, from the player, the chests by the pad and the town's stockpile, or nothing. Returns what there isn't enough of. */
     static Optional<String> pay(ServerPlayer p, BlockPos workshop, UUID town, Map<String, Integer> cost) {
         if (p.getAbilities().instabuild) return Optional.empty();
-        ServerLevel level = p.serverLevel();
-        List<IItemHandler> chests = chests(level, workshop);
+        List<IItemHandler> chests = open(p, workshop);
         Map<String, Integer> pockets = new HashMap<>(), near = new HashMap<>();
         for (String key : cost.keySet()) {
             pockets.put(key, Vehicles.count(p, key));

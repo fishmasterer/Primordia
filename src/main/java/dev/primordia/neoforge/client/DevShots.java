@@ -99,6 +99,8 @@ public final class DevShots {
     static final boolean MARKET = "market".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=won}: the field after a won battle ({@link WonShots}). */
     static final boolean WON = "won".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=workshop}: a market keeper's pages about workshops ({@link WorkshopShots}). */
+    static final boolean WORKSHOP = "workshop".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=bargain}: the bargaining table with a chief ({@link BargainShots}). */
     static final boolean BARGAIN = "bargain".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
@@ -110,7 +112,7 @@ public final class DevShots {
     /** {@code -Pshots=moments}: the staged moments of the Creature stage ({@link MomentShots}). */
     static final boolean MOMENTS = "moments".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
-    static final boolean OPENING = "opening".equals(System.getProperty("primordia.shots"));
+    static final boolean OPENING = System.getProperty("primordia.shots", "").startsWith("opening");
     /** {@code -Pshots=sleep}: the long sleep of a player who begins on land, the same way ({@link SleepShots}). */
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
@@ -125,6 +127,8 @@ public final class DevShots {
     static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=mates}: creatures that crew a ship, and their screen ({@link MatesShots}). */
+    static final boolean MATES = "mates".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
     static final boolean LIVED = "lived".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
@@ -222,6 +226,10 @@ public final class DevShots {
             AirShots.tick(mc, tick);
             return;
         }
+        if (MATES) {
+            MatesShots.tick(mc, tick);
+            return;
+        }
         if (LIVED) {
             LivedShots.tick(mc, tick);
             return;
@@ -232,6 +240,10 @@ public final class DevShots {
         }
         if (BEFRIEND) {
             BefriendShots.tick(mc, tick);
+            return;
+        }
+        if (WORKSHOP) {
+            WorkshopShots.tick(mc, tick);
             return;
         }
         if (BARGAIN) {

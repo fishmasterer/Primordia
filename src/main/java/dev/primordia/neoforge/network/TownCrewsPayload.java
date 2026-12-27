@@ -3,11 +3,13 @@ package dev.primordia.neoforge.network;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 import java.util.List;
 import java.util.Optional;
@@ -86,15 +88,21 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
         static final StreamCodec<ByteBuf, Quality> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Quality::level, ByteBufCodecs.VAR_INT, Quality::next, ByteBufCodecs.STRING_UTF8, Quality::comfort, Quality::new);
     }
 
-    /** A finished House: its plot, its name's word and number ({@code HouseNames}), its places, who lives there and how good it is. */
-    public record Home(String plot, String word, int nth, int places, List<Lodger> living, Quality quality) {
-        static final StreamCodec<ByteBuf, Home> CODEC = StreamCodec.composite(
+    /** Where a House stands: the middle of its floor, and the ground before its front. */
+    public record Place(BlockPos middle, BlockPos door) {
+        static final StreamCodec<ByteBuf, Place> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Place::middle, BlockPos.STREAM_CODEC, Place::door, Place::new);
+    }
+
+    /** A finished House: its plot, its name's word and number ({@code HouseNames}), its places, who lives there, how good it is and where it stands. */
+    public record Home(String plot, String word, int nth, int places, List<Lodger> living, Quality quality, Place place) {
+        static final StreamCodec<ByteBuf, Home> CODEC = NeoForgeStreamCodecs.composite(
                 ByteBufCodecs.STRING_UTF8, Home::plot,
                 ByteBufCodecs.STRING_UTF8, Home::word,
                 ByteBufCodecs.VAR_INT, Home::nth,
                 ByteBufCodecs.VAR_INT, Home::places,
                 Lodger.CODEC.apply(ByteBufCodecs.list()), Home::living,
                 Quality.CODEC, Home::quality,
+                Place.CODEC, Home::place,
                 Home::new);
 
         public boolean comfortable() {

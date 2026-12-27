@@ -44,9 +44,15 @@ public final class KnockOuts {
         return v.sortie() != null || v.town() != null && in(level.getServer(), level, v.town(), v.position(), false);
     }
 
-    /** Whether a vehicle is in the middle of a fight of its town's. */
+    /** Whether a vehicle is in the middle of a fight of its town's, or of the town its owner lives in. */
     static boolean fighting(ServerLevel level, VehicleEntity v) {
-        return v.town() != null && in(level.getServer(), level, v.town(), v.position(), true);
+        return embattled(level, v, true);
+    }
+
+    /** Whether a siege or a raid of its town, or of the town its owner lives in, is on where it is; with {@code now}, one that is being fought. */
+    static boolean embattled(ServerLevel level, VehicleEntity v, boolean now) {
+        UUID side = v.keeper() == null ? null : Owners.side(level.getServer(), v.keeper());
+        return side != null && in(level.getServer(), level, side, v.position(), now);
     }
 
     private static boolean in(MinecraftServer server, ServerLevel level, UUID town, Vec3 at, boolean fighting) {
@@ -76,7 +82,7 @@ public final class KnockOuts {
     /** Where it belongs: the Workshop it was built at, or its town's Hall. */
     static Optional<GlobalPos> home(MinecraftServer server, VehicleEntity v) {
         if (v.home().isPresent()) return v.home();
-        return TownSavedData.get(server).get(v.town()).map(Town::hall).map(h -> GlobalPos.of(
+        return (v.town() == null ? Optional.<Town>empty() : TownSavedData.get(server).get(v.town())).map(Town::hall).map(h -> GlobalPos.of(
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(h.dim())), new BlockPos(h.x(), h.y(), h.z())));
     }
 
@@ -100,7 +106,7 @@ public final class KnockOuts {
             return;
         }
         int x, z;
-        if (to.getBlockState(home.pos()).is(Vehicles.WORKSHOP.get())) { // to either side of the pad
+        if (to.getBlockState(home.pos()).getBlock() instanceof VehicleWorkshopBlock) { // to either side of the pad
             var c = Pads.beside(Pads.of(to, home.pos()), v);
             x = c.x();
             z = c.z();
@@ -152,8 +158,7 @@ public final class KnockOuts {
     }
 
     private static void tell(MinecraftServer server, VehicleEntity v, String key) {
-        if (v.town() == null) return;
-        TownSavedData.get(server).get(v.town()).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, key, v.design().name()));
+        if (v.keeper() != null) Notify.chatAll(server, Owners.people(server, v.keeper()), Notify.Tone.NEWS, key, v.design().name());
     }
 
     /**
@@ -161,12 +166,12 @@ public final class KnockOuts {
      * their city, once it hasn't been struck for a while and while nobody fights there.
      */
     static void mend(ServerLevel level, VehicleEntity v, Optional<Claimant> land) {
-        if (v.town() == null || v.getHealth() >= v.getMaxHealth() || !PrimordiaConfig.get(PrimordiaConfig.VEHICLE_MENDING)
+        if (v.keeper() == null || v.getHealth() >= v.getMaxHealth() || !PrimordiaConfig.get(PrimordiaConfig.VEHICLE_MENDING)
                 || level.getGameTime() - v.struckAt() < EngineRules.MEND_AFTER * 20L) return;
         MinecraftServer server = level.getServer();
-        boolean ours = land.filter(o -> Claimant.SETTLEMENT.equals(o.kind()) ? o.id().equals(v.town())
-                : Claimant.CITY.equals(o.kind()) && RivalCities.holder(server, o.id()).filter(v.town()::equals).isPresent()).isPresent();
-        if (!ours && !atHome(level, v) || in(server, level, v.town(), v.position(), true)) return;
+        boolean ours = land.filter(o -> Owners.land(server, v.keeper(), o)
+                || v.town() != null && Claimant.CITY.equals(o.kind()) && RivalCities.holder(server, o.id()).filter(v.town()::equals).isPresent()).isPresent();
+        if (!ours && !atHome(level, v) || fighting(level, v)) return;
         v.setHealth(EngineRules.mended(v.getHealth(), v.getMaxHealth()));
         if (v.getHealth() >= v.getMaxHealth()) level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_REFIT.get(), SoundSource.NEUTRAL, 0.6f, 1.2f);
         else if (Ticks.every(v, 100)) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX(), v.getY() + 0.8, v.getZ(), 3, 0.7, 0.4, 0.7, 0);

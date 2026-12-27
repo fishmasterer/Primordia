@@ -244,7 +244,7 @@ public final class JournalGuide {
                     "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town the Hall's Jobs page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
+                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -322,14 +322,14 @@ public final class JournalGuide {
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("crews", "Crews", List.of(
-                    "A town is run in crews, not one citizen at a time. On the Jobs page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
+                    "A town is run in crews, not one citizen at a time. On the Work page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
                     "Healers, traders, scouts, criers and street diggers are small crews: one citizen for each block, and one more for every 40 citizens. With less than two days of food, at least half the town's hands go after food.",
-                    "With - and + you hold a crew at a number of your own. Put to work moves citizens to it from the others. Call crew gathers the whole crew round you.",
+                    "With - and + you hold a crew at a number of your own. Its number is under More. Put to work gives everyone without a job one. Call them gathers the whole crew round you.",
                     "A creature you befriended can lead a crew. It works there, and everyone in that crew does the job 5 to 15 percent better. The better the leader is at the job, the more it helps.",
                     "Hold [key:orders] with your Bone Whistle for the town's order wheel. Point at who on the inner ring: guards, builders, food crews, all, or friends. Then point at the order on the outer ring, and let go.",
                     "Try this: give your builders one more block, then pick a befriended creature as their leader. Friends near you wear a name tag with the medal of their job.")),
             new Page("crew_goals", "Crew goals", List.of(
-                    "One crew a day can have a goal. Open the Hall's Jobs page, pick a crew and press Goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
+                    "One crew a day can have a goal. Open the Hall's Work page, pick a crew and press More, then Set the goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
                     "Met by dusk, the town gains 1 Cheer and the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
@@ -345,7 +345,7 @@ public final class JournalGuide {
                     "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
                     "With a Garden, Fountain, Market, Playhouse or Temple in its ward a House is comfortable. So is every House of a complete Homes ward. When most are, one more comes each dawn and a falling mood falls half as fast.",
                     "Five days in one job make a citizen skilled at it. A Granary, Workshop, Works, Market, Temple or Playhouse at level 3 makes its own kind of work better: the Planner says how when you raise it.",
-                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the Citizens page pick a House to see who lives there, or to move them.",
+                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the People page click a House to see who lives there, or to move them.",
                     "Try this: build a Garden between your Houses and look at the People page again. It says how many come at the next dawn, or why nobody does.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
@@ -426,6 +426,13 @@ public final class JournalGuide {
                     "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
+            new Page("workshops", "Workshops", List.of(
+                    "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
+                    "Each dawn it buys what it needs at that market and sells what it makes there. A fifth of what it has over the money it began with comes to your purse, wherever you are.",
+                    "It costs a little every day, even when it stands still. That happens when the market has none of what it uses, when its goods are too cheap, or when the keeper has no money left. The keeper tells you which.",
+                    "What it makes gets cheaper in that city. Buy some and carry it to one that is short, and you earn twice. You may own one workshop, and one more for each trade rank.",
+                    "War takes it. If your town besieges its city, or fights the town that holds it, the workshop is gone with all it holds. Sell it first.",
+                    "Try this: look for a city that has plenty of wheat and is short of leather, and buy a tannery there.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -558,6 +565,15 @@ public final class JournalGuide {
                     "Each vehicle costs 50 [money] a day. A city you hold makes room for 6, a house for 1, up to 24, and for 2 harvesters. Your cities save a quarter: Martial on war vehicles, Devout on preachers, Merchant on traders, Builder on harvesters.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.",
                     "A wrecked vehicle can be built again. Its cargo and half its parts wait in the wreck for 7 days, and the Atlas or a compass in your hand shows where. A Builder's Mallet mends a vehicle on the road with what it is made of.")),
+            new Page("own_vehicles", "Vehicles of your own", List.of(
+                    "In the Civilization stage a Field Workshop lets you build up to 2 vehicles of your own. It needs no town. Set it down where the 9 by 11 blocks before it are clear, and use it as you would a Vehicle Workshop.",
+                    "Your own vehicles cost nothing a day and take none of your town's room, but they can't carry weapons. Your town and your team may drive one and open its hold. Only you can change it, scrap it or empty its wreck.",
+                    "Nobody can hurt your vehicle unless their town is at war with yours, and on your own land not even then, outside a siege. If you live in no town, no other player can hurt it at all.")),
+            new Page("hauling", "Hauling", List.of(
+                    "Vehicles are quickest on a road: paths, gravel, stone and planks add 2 to their speed. With crates aboard one goes 10 at most on a road and 6 off it, and rough ground slows it further, so a road between two places that trade pays.",
+                    "A Loading Post moves goods between the chests that touch it and a vehicle parked within 7 blocks. It empties the hold until you use it with an empty hand, then it fills it. An arrow on it shows which.",
+                    "Use a post with an item to have it move only that, up to 9 kinds. Use it with one of them to take that off again. Sneak and use it with empty hands to have it move anything. It serves the vehicles that whoever set it down may use.",
+                    "A guard crew can run between two posts by itself, 18 blocks apart or more. Use the Bone Whistle on your town's crewed vehicle, pick Run between two loading posts, then where to load and where to unload. It waits at each.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -601,7 +617,7 @@ public final class JournalGuide {
                     "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
-                    "Those who fall are hurt, shown by a red drop. At home all are well the next day. On the road one in five mends each day. If a fight is lost, a quarter of the fallen are gone for good.")),
+                    "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop: well next day at home, one in five a day on the road.")),
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
                     "A party holds 16 troops, or 24 with a Marshal in your town. You may take more, but morale falls and one leaves each day. Your companions come along and don't count.",
@@ -1038,10 +1054,10 @@ public final class JournalGuide {
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
-                    new Group("work", "goods", "wealth", "crews", "crew_goals"),
+                    new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
-                    new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
+                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),

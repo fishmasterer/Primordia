@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Crawler track",
-  "description": "Carries 60 weight at up to 5 speed, and 80% of that on rough ground.",
+  "description": "Carries 60 weight. Up to 7 speed on roads and 4 on rough ground.",
   "mass": 8,
   "cost": {"minecraft:iron_ingot": 8},
   "join": ["left"],

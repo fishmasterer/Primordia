@@ -430,12 +430,12 @@ public final class GuardPosts {
         if (c.work.job() != Job.GUARD || c.work.post().filter(want::equals).isEmpty()) c.work.set(c, Job.GUARD, want);
     }
 
-    /** Keeps a guard's gear counting by our numbers, and one that went down there until it gets up, once a night; one of the garrison is out of the fight the next time. */
+    /** Keeps a guard's gear counting by our numbers, and one that went down there until it gets up, once a night; one of the garrison is out of the fight at once. */
     private static void tend(MinecraftServer server, Town t, CreatureEntity c, @org.jetbrains.annotations.Nullable UUID stack) {
         if (dev.primordia.neoforge.vanilla.GuardGearing.geared(c)) dev.primordia.neoforge.vanilla.GuardGearing.refresh(c);
         if (c.isDowned() && !gettingUp.get().containsKey(c.getUUID())) {
-            if (recovered.get().add(c.getUUID())) gettingUp.get().put(c.getUUID(), server.overworld().getGameTime() + GuardRules.RECOVER_TICKS);
-            else if (stack != null) Muster.fell(t.id(), c.getUUID(), stack);
+            if (stack != null) Muster.fell(t.id(), c.getUUID(), stack);
+            else if (recovered.get().add(c.getUUID())) gettingUp.get().put(c.getUUID(), server.overworld().getGameTime() + GuardRules.RECOVER_TICKS);
         }
         if (gettingUp.get().containsKey(c.getUUID()) || c.isDowned() && (Muster.fallen(t.id(), c.getUUID()) || Garrisons.leads(server, t.id(), c.getUUID()) && alarmed(server, t.id()))) c.holdDown(PERIOD * 2);
     }

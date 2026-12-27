@@ -365,7 +365,8 @@ public final class ShipTools {
                     dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD), ship.stats().refill()));
         }
         // Knocked-out pips come back, four times as fast with crew at the engine station, and faster again with an Engine room.
-        ship.mendKnocks(ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
+        ship.mendKnocks(ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()),
+                dev.primordia.core.voyage.ship.CrewWork.mends(Berths.pips(ship, dev.primordia.core.voyage.ship.CrewWork.Job.ENGINEER)));
         if (ship.wardUp()) {
             double mending = ship.powered().mending();
             int cost = (int) Math.ceil(BeltRules.tool(ShipPart.WARD_SHIELD).energy() / mending);
@@ -910,7 +911,7 @@ public final class ShipTools {
     static Optional<UUID> playerBehind(MinecraftServer server, Entity e) {
         if (e instanceof Player pl) return Optional.of(pl.getUUID());
         if (e instanceof ShipEntity s) return Optional.ofNullable(s.owner());
-        if (e instanceof VehicleEntity v) return leader(server, v.town());
+        if (e instanceof VehicleEntity v) return v.owner() != null ? Optional.of(v.owner()) : leader(server, v.town());
         if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return leader(server, c.groupOwner().get().id());
         return e instanceof OwnableEntity o ? Optional.ofNullable(o.getOwnerUUID()) : Optional.empty();
     }

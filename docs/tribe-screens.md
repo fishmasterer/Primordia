@@ -11,7 +11,25 @@ The player stays where they are, the game goes on, and being hit closes the scre
 | Huts | The chosen hut, see-through, where it would go | Style, turn, flip, another spot, build here, or carry the stake |
 | Rivals | The other chiefs round your fire, the warmest nearest | How to win, mark the way (a light over their camp), a player tribe's acts |
 
-Stores and Nest on the same row open the Nest's screens. A town's pages are still `TotemScreen`.
+Stores and Nest on the same row open the Nest's screens.
+
+## A town
+
+A town's pages are places in the town itself, opened from its sheet, from the Totem or from a Job Board. Sky picked them from drawings (27 Dec 2026).
+
+| Page | What it looks at | What is there to do |
+| --- | --- | --- |
+| People | Your friends in the street before one of your Houses; a click on a House, or Houses at the top, goes to that one and those who live there | Meet somebody (their own page), find, call, move house, change the people of two Houses, hatch, bring in a friend |
+| Work | The town from above, with a name and a number over each crew | Pick a crew, its share, its leader (those who could lead stand in the street), call it. Under More: goal, speciality, a number of your own, weapon, DNA |
+| Totem | The Camp page above, without rename and disband | Take a meal, the ability card, a contest |
+
+Only who is picked has a name over them. The others show one only when something is wrong: hurt, or no job. No House, No job and Hurt at the top
+are there while there is somebody to show for them.
+
+- `client/TownLifeScreen`: both pages. The street is before the House that shows most of the people (`CampShots.street`), out of the six nearest the Hall.
+- Somebody this game can't see where they are, but who is at home, stands there in a body made like theirs. Those who are away don't.
+- `client/SceneScreen`: what these pages and the camp's share: names over things, the two lines with their buttons, the shelf.
+- `TownCrewsPayload.Place`: where a House stands and which side its front is.
 
 ## Founding a tribe
 
@@ -35,7 +53,7 @@ The beam with the name stays on every founded Totem that has air over it, seen b
 - `client/CampView`: the camera. `to(shot)` glides there, `cast(...)` stands creatures in the picture and leaves the real ones out,
   `ghost(...)` shows a building see-through, `on(spot)` says where a spot of the world is on the screen. A screen that uses it is marked
   `CampView.Shown`, and the view ends with the screen. With the game's screen effects turned off the view cuts instead of gliding.
-- `client/CampScreen`: the five pages. `show(page)` turns to one, `meet(totem, id)` opens one kin's page (`client/KinScreen`, see kin-look.md). Words and buttons are `Fine` and
+- `client/CampScreen`: a tribe's five pages. `show(page)` turns to one, `meet(totem, id)` opens one kin's page (`client/KinScreen`, see kin-look.md). Words and buttons are `Fine` and
   `FinePress` (docs/ui-kit.md).
 - `client/WayMark`: the light over a marked rival's camp.
 - `CampScenePayload`: where the fire, the huts and the rivals' camps are, sent before the screen's other facts.

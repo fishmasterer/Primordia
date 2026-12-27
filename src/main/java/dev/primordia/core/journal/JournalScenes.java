@@ -284,12 +284,12 @@ public final class JournalScenes {
                     step("Cheer drops when you help.", "Walk over the hearts.", kin(Spot.LEFT), item("primordia:cheer", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("The bell spends Cheer.", "From level 2 on.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:cheer", Spot.RIGHT)))),
             new Scene("crews", List.of(
-                    step("Open the Hall's Jobs page.", "Each job has 0 to 4 blocks.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
+                    step("Open the Hall's Work page.", "Each job has 0 to 4 blocks.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
                     step("Give a crew more blocks.", "More of the town works at that job.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), kin(Spot.RIGHT), item("minecraft:iron_axe", Spot.ABOVE_RIGHT)),
                     step("Pick a leader.", "A creature you befriended makes the crew better.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order a whole crew.", "Point at who, then at the order.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("crew_goals", List.of(
-                    step("Set a goal in the morning.", "One crew a day, on the Jobs page.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
+                    step("Set a goal in the morning.", "One crew a day, on the Work page.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
                     step("Meet it by dusk.", "It earns 1 Cheer and a better day tomorrow.", kin(Spot.LEFT), item("minecraft:wheat", Spot.ABOVE_LEFT), bar(0.9, Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ten goals make a speciality.", "Pick one of two. The crew keeps it.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
             new Scene("mood", List.of(
@@ -348,6 +348,10 @@ public final class JournalScenes {
                     step("Ask what a city needs.", "Its market keeper opens the market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Sell where it is short.", "Each crate makes the next one cheaper.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
                     step("Buy, carry and sell.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
+            new Scene("workshops", List.of(
+                    step("Buy a workshop.", "Its market keeper sells one.", you(Spot.LEFT), item("minecraft:leather", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("It works at dawn.", "It buys, makes and sells right there.", item("minecraft:wheat", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("minecraft:leather", Spot.RIGHT)),
+                    step("Take your share.", "It comes to your purse each day.", item("minecraft:crafting_table", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
                     step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),
@@ -404,6 +408,16 @@ public final class JournalScenes {
                     step("Design at the Vehicle Workshop.", "A body, a bench and wheels, then a job.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
                     step("Pay the materials in person.", "Ready in 20 seconds, or 40 if heavy.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
                     step("Heavy needs pulling power.", "A large body or an engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
+            new Scene("own_vehicles", List.of(
+                    step("Set down a Field Workshop.", "Clear ground before it, 9 by 11 blocks.", you(Spot.LEFT), item("primordia:field_workshop", Spot.MID)),
+                    step("Build up to 2 of your own.", "They cost nothing a day.", you(Spot.LEFT), item("primordia:field_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Your town and team may drive them.", "Only you can change them.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("They carry no weapons.", "Only a town at war with yours can hurt them.", you(Spot.LEFT), item("minecraft:shield", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("hauling", List.of(
+                    step("Drive on roads.", "2 faster, and up to 10 with crates.", you(Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:cobblestone", Spot.RIGHT)),
+                    step("A Loading Post by a chest.", "Park within 7 blocks of it.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("Use it to turn it round.", "It fills holds or empties them.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:wheat", Spot.RIGHT)),
+                    step("Your crew runs the loop.", "Whistle, then pick two posts.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),

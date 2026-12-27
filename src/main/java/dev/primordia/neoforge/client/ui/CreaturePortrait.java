@@ -63,6 +63,11 @@ public final class CreaturePortrait {
         draw(g, genome, rig, body, x0, y0, x1, y1, FRONT, 10, false, face, true, true);
     }
 
+    /** A creature's head and shoulders in a box, as {@link #fill} has them. */
+    public static void bust(GuiGraphics g, Genome genome, int x0, int y0, int x1, int y1) {
+        fill(g, genome, rig(genome), TroopBody.NONE, x0, y0, x1, y1, new FaceInput(0, 0, genome.id().hashCode(), false, true));
+    }
+
     /** The same over the whole of a picture of its own, which cuts it off by itself ({@link FaceStills}). */
     static void still(GuiGraphics g, FaceStills.Who who, int size) {
         draw(g, who.genome(), who.rig(), who.body(), 0, 0, size, size, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);

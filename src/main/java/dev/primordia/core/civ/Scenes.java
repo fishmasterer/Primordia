@@ -24,6 +24,8 @@ public final class Scenes {
     public static final int AT_ONCE = 3, AREA = 16;
     /** Scenes are shown while a player is this near. */
     public static final int NEAR = 48;
+    /** How wide a full block is shown when it is a scene's prop, and the room between it and a body. */
+    public static final double PROP = 0.6, ELBOW_ROOM = 0.5;
     /** Ticks an actor may take to walk to its place. */
     public static final int GIVE_UP = 200;
     /** Ticks a player stands in a circle to have joined, and how much cheer a town can get that way in a day. */
@@ -106,6 +108,11 @@ public final class Scenes {
     /** How a city shows it feels about a town, from the relation between them. */
     public static String attitude(int relation) {
         return relation >= 40 ? "friendly" : relation <= -25 ? "hostile" : "neutral";
+    }
+
+    /** How much further out than written a body of this width stands, so that it is beside the prop: 1 where there is room already. */
+    public static double beside(double far, double width) {
+        return far <= 0 ? 1 : Math.max(1, (PROP / 2 + ELBOW_ROOM + width / 2) / far);
     }
 
     /** Whether two scenes would stand in one area. */
