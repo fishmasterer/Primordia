@@ -80,8 +80,14 @@ public final class HomeFindsWorld {
         return level.dimension() == Level.OVERWORLD && level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator;
     }
 
-    /** Spawn is taken as the world's middle: chunks made before spawn is found must see the same deal as those after. */
-    private static final int SPAWN = 0;
+    /** Where the deal takes spawn to be: a world's start valley, found before any chunk is made, or else the world's middle. */
+    private static int spawnX(ServerLevel level) {
+        return dev.primordia.neoforge.start.StartWorld.valley(level).map(f -> f.start().x()).orElse(0);
+    }
+
+    private static int spawnZ(ServerLevel level) {
+        return dev.primordia.neoforge.start.StartWorld.valley(level).map(f -> f.start().z()).orElse(0);
+    }
 
     /** The grid find of a cell, if the land took it. Safe on the threads that make ground. */
     static Optional<Placed> resolve(ServerLevel level, HomeFinds.Spot s) {
@@ -93,6 +99,7 @@ public final class HomeFindsWorld {
         var gen = source.getGenerator();
         var random = source.randomState();
         int x = s.x(), z = s.z();
+        if (dev.primordia.neoforge.start.StartWorld.keepsOff(level, x, z, s.kind().reach())) return Optional.empty();
         List<int[]> at = HomeFinds.samples();
         int[] heights = new int[at.size()];
         for (int i = 0; i < at.size(); i++) {
@@ -120,7 +127,7 @@ public final class HomeFindsWorld {
     public static List<Placed> near(ServerLevel level, int x, int z, int reach) {
         List<Placed> out = new ArrayList<>();
         if (gridded(level))
-            for (HomeFinds.Spot s : HomeFinds.near(level.getSeed(), x, z, reach, SPAWN, SPAWN)) resolve(level, s).ifPresent(out::add);
+            for (HomeFinds.Spot s : HomeFinds.near(level.getSeed(), x, z, reach, spawnX(level), spawnZ(level))) resolve(level, s).ifPresent(out::add);
         String dim = level.dimension().location().toString();
         for (Placed p : placedForTests.get().values()) if (p.reaches(x, z, reach) && testDim(p).equals(dim)) out.add(p);
         if (level.getServer() != null && level.getServer().isSameThread())
@@ -145,7 +152,7 @@ public final class HomeFindsWorld {
         String[] cell = key.split(",");
         if (cell.length != 2 || !gridded(level)) return Optional.empty();
         try {
-            return resolve(level, HomeFinds.spot(level.getSeed(), Integer.parseInt(cell[0]), Integer.parseInt(cell[1]), SPAWN, SPAWN));
+            return resolve(level, HomeFinds.spot(level.getSeed(), Integer.parseInt(cell[0]), Integer.parseInt(cell[1]), spawnX(level), spawnZ(level)));
         } catch (NumberFormatException e) {
             return Optional.empty();
         }

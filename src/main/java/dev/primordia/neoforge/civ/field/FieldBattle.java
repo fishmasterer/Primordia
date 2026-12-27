@@ -23,6 +23,7 @@ import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
@@ -30,9 +31,11 @@ import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.BlowPayload;
+import dev.primordia.neoforge.network.FieldBlowPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldMapPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
+import dev.primordia.neoforge.network.FieldSidesPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
 import net.minecraft.server.level.ServerPlayer;
@@ -301,7 +304,11 @@ final class FieldBattle {
             if (flies <= now) bites.put(f, now + BITE);
             return;
         }
-        if (in == GLINT && bodies.get(f.foe) instanceof ServerPlayer) c.glintBlow(f.blow == null || f.blow.guarded());
+        if (in == GLINT && bodies.get(f.foe) instanceof ServerPlayer p) {
+            boolean guarded = f.blow == null || f.blow.guarded();
+            c.glintBlow(guarded);
+            Net.send(p, new FieldBlowPayload(c.getId(), in, !guarded));
+        }
         Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.held(now) ? Phase.RECOVERY : f.lands || f.holding(now) || now < bites.getOrDefault(f, 0) ? Phase.STRIKE
                 : f.guards(now) || f.braces(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
         if (f.lands) bites.put(f, now + BITE);
@@ -574,18 +581,48 @@ final class FieldBattle {
         return g.members().getFirst().deep;
     }
 
+    /** Seconds until the horn. */
+    private int horn;
+    /** How each group held when it was last told of. */
+    private final Map<Group, GroupMood> moods = new HashMap<>();
+
+    /** The same with so many seconds until the horn. */
+    void tell(int horn) {
+        this.horn = horn;
+        tell();
+    }
+
     /** Tells whoever leads a side how their groups are. */
     void tell() {
         for (Army a : battle.armies()) if (a.leader() != null && bodies.get(a.leader()) instanceof ServerPlayer p && p.level() == level) {
-            if (mapped.add(p.getUUID())) Net.send(p, new FieldMapPayload(middle, FieldMap.of(battle.ground, battle.size)));
+            if (mapped.add(p.getUUID())) {
+                Net.send(p, new FieldMapPayload(middle, FieldMap.of(battle.ground, battle.size)));
+                for (Army b : battle.armies()) if (b != a) Net.send(p, new FieldSidesPayload(face(a), face(b)));
+            }
             Net.send(p, report(a));
         }
     }
 
+    /** Who stands for a side: the troop it has most of. */
+    private FieldSidesPayload.Side face(Army a) {
+        FieldForce force = forces.get(a);
+        return new FieldSidesPayload.Side(force.body(), force.units().stream().max(java.util.Comparator.comparingInt(FieldForce.Unit::count)).map(u -> u.troop().id()).orElse(""), force.colour());
+    }
+
+    private GroupMood mood(Group g) {
+        return moods.merge(g, GroupMood.of(GroupMood.STEADY, g.nerve(), g.broken()), (was, is) -> GroupMood.of(was, g.nerve(), g.broken()));
+    }
+
+    /** How many of an army's troops stand on the field. */
+    private static int standing(Army a) {
+        return a.groups().stream().mapToInt(Group::count).sum();
+    }
+
     FieldGroupsPayload report(Army a) {
         return new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
-                    (float) width(g), (float) deep(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) g.z())).toList(),
-                    battle.over() ? List.of() : seen(a), picked.getOrDefault(a, -1));
+                    (float) width(g), (float) deep(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) top(g.x(), g.z()), (float) g.z(), mood(g))).toList(),
+                    battle.over() ? List.of() : seen(a), picked.getOrDefault(a, -1), standing(a),
+                    battle.armies().stream().filter(b -> b != a).mapToInt(FieldBattle::standing).sum(), horn);
     }
 
     /** What a player who leads is told of their groups. */
@@ -596,8 +633,10 @@ final class FieldBattle {
     /** The enemy's groups as far as an army knows of them. */
     private List<FieldGroupsPayload.Foe> seen(Army a) {
         List<FieldGroupsPayload.Foe> out = new ArrayList<>();
-        for (Army b : battle.armies()) if (b != a) for (Group g : b.groups()) if (g.count() > 0) battle.lastSeen(a, g).ifPresent(at ->
-                out.add(new FieldGroupsPayload.Foe(g.id, g.type, at.count(), (float) at.x(), (float) at.z(), g.broken(), battle.sees(a, g))));
+        for (Army b : battle.armies()) if (b != a) for (Group g : b.groups()) if (g.count() > 0) battle.lastSeen(a, g).ifPresent(at -> {
+            boolean now = battle.sees(a, g);
+            out.add(new FieldGroupsPayload.Foe(g.id, g.type, at.count(), g.came(), (float) at.x(), (float) top(at.x(), at.z()), (float) at.z(), g.broken(), now, now ? mood(g) : moods.getOrDefault(g, GroupMood.STEADY)));
+        });
         return out;
     }
 
@@ -702,11 +741,6 @@ final class FieldBattle {
     /** Whether a side won; empty for a draw. */
     Optional<FieldSide> won() {
         return Optional.ofNullable(battle.won()).map(a -> a.home);
-    }
-
-    /** The nerve a side has left, 0 to 1. */
-    float nerve(FieldSide side) {
-        return (float) Mth.clamp(armies.get(side).nerve() / 100, 0, 1);
     }
 
     void clear() {
