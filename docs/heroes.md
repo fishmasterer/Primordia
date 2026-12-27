@@ -17,8 +17,9 @@ they chose. None of the numbers is playtested.
   Those who came to the town by themselves can't.
 - **For hire.** In every city that is no village somebody of another people waits at the Playhouse for a week (Recruits, Playhouse), the
   same for every player, with one skill at 20 to 35 and one at 10 to 20. Hiring costs 200 and 5 for each level of the two, and 20 a day
-  after that, both from the town's fund. Without pay for 3 dawns they leave, which is no death. One who is parked where nobody has the
-  land loaded stays there as an ordinary companion instead.
+  after that, both from the town's fund. Without pay for 3 dawns they leave, which is no death: they are a hero no more at
+  once, so their place and their pay are free. One who is parked in land that isn't loaded is an ordinary companion there from then on,
+  with no skills and no talents.
 - One who is given away or set free is a hero no more.
 - For now a hero can live only in the town its own player leads. One who is a member of any other, a teammate's too, leaves it at the
   next look (every 5 seconds) and goes with their player again. Visiting is no membership, so it moves nobody.

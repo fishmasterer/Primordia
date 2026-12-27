@@ -50,6 +50,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -147,6 +148,11 @@ public final class Heroes {
         WorldClock.everyPlayer(STEP, Heroes::step);
         NeoForge.EVENT_BUS.addListener(Heroes::strikes);
         NeoForge.EVENT_BUS.addListener(Heroes::landed);
+        // One who stopped being a hero while nobody had them loaded is an ordinary companion when they are back.
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof CreatureEntity c && c.getAttribute(Attributes.MAX_HEALTH) != null
+                    && c.getAttribute(Attributes.MAX_HEALTH).hasModifier(TOUGH) && of(c).isEmpty()) toughen(c, 0);
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.level() instanceof ServerLevel level) died(level.getServer(), c.getUUID());
         });

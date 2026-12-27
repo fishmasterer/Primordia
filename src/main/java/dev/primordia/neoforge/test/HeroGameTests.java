@@ -268,4 +268,31 @@ public final class HeroGameTests {
         helper.assertTrue(Heroes.of(friend).isEmpty() && friend.isAlive() && friend.isOwnedBy(p), "An ordinary companion again");
         done(helper, p, friend, kin, came);
     }
+
+    /** A world saved before heroes had pay loads, and one who stopped being a hero while away keeps nothing of it. */
+    @GameTest(template = "floor", batch = "hero_older", timeoutTicks = 100)
+    public static void olderBooksLoadAndFormerHeroesAreOrdinary(GameTestHelper helper) throws Exception {
+        var tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
+        tag.remove("Hired");
+        for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
+        var book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
+        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
+
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        town(helper, p, "Formerton");
+        CreatureEntity c = companion(helper, p);
+        float plain = c.getMaxHealth();
+        helper.assertTrue(Heroes.name(p, c), "A hero");
+        Heroes.forTestsPut(p.server, Heroes.of(c).orElseThrow().withPoints(HeroSkill.FIGHTING, HeroRules.pointsFor(50)));
+        helper.assertTrue(Heroes.choose(p, c.getUUID(), HeroPerk.THICK_HIDE) && c.getMaxHealth() > plain, "Tougher");
+        var away = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(away);
+        c.discard();
+        Heroes.dismiss(p.server, c.getUUID());
+        CreatureEntity back = Primordia.CREATURE.get().create(helper.getLevel());
+        back.load(away);
+        helper.assertTrue(helper.getLevel().addFreshEntity(back) && back.isOwnedBy(p) && back.getMaxHealth() == plain, "Back as an ordinary companion: " + plain + " and " + back.getMaxHealth());
+        done(helper, p, back);
+    }
 }
