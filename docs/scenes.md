@@ -18,11 +18,13 @@ is left out and named in the log and in `/primordia content`.
   1,200 ticks in all. Those not named watch the one who is.
 - `do`: `cheer`, `dance`, `work`, `sit`, `eat`, `bow`, `talk`, `argue`, `sing`, `look_out`, `watch`, `wait`, `put_out` (whoever holds the bucket sprays, the others pump). These use the moves
   creatures already have; `work` with a mallet is hammering, with a spear a drill.
-- `prop`: a block shown in the middle. `circle` false is a row, all facing south. `joy` true: joining it cheers the town.
+- `prop`: a block shown in the middle. It can't be walked into or taken, so a full block is shown 0.6 blocks wide, as something they brought along,
+  with the sound of it being set down and taken away. Actors stand beside it: a big body further out than its place says. `circle` false is a row, all facing south. `joy` true: joining it cheers the town.
 - `when`: `mood_least`, `mood_most`, `time` (dawn, day, dusk, night), `speciality` (trade, craft, war, faith, farm), `attitude`
   (friendly, neutral, hostile), `greets` (the attitude is to the nearest player's town, and it is played at them), `after`
   (taken, won, festival, siege, raid, birth, protest, request, ruins, fire, captured), `needs` (buildings), `stage` (tribe, civ).
-- Its name and line are `primordia.ui.scene.<id>` and `primordia.msg.civ.scene.<id>`.
+- Its name and line are `primordia.ui.scene.<id>` and `primordia.msg.civ.scene.<id>`. `primordia.ui.jobs.task.scene.<id>` is what the look card, the
+  Totem and the Kin page say an actor of a tribe is doing: "Mending a barrel together".
 
 ## Which one, and when
 
