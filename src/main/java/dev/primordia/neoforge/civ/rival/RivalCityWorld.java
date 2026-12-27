@@ -85,7 +85,8 @@ public final class RivalCityWorld {
                     .sound(SoundType.WOOD).noLootTable()));
 
     public static final String TAG_CITY = "PrimordiaCity", TAG_ROLE = "PrimordiaCityRole", TAG_INDEX = "PrimordiaCityIndex";
-    static final String CHIEF = "chief", KEEPER = "keeper", CITIZEN = "citizen", WORKER = "worker:", PERFORMER = "performer";
+    public static final String KEEPER = "keeper";
+    static final String CHIEF = "chief", CITIZEN = "citizen", WORKER = "worker:", PERFORMER = "performer";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
     public static final int WORKERS = 8;
     /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */

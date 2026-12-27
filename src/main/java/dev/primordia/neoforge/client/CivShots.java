@@ -174,6 +174,12 @@ final class CivShots {
         step(5, null, () -> mc.setScreen(null));
         step(40, "civ-12-keeper", () -> server(mc, p -> CityTalk.forTestsKeeper(p, p)));
         step(5, null, () -> mc.setScreen(null));
+        step(20, null, () -> server(mc, p -> {
+            for (var goods : List.of(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.OAK_LOG)) p.getInventory().add(new net.minecraft.world.item.ItemStack(goods, 64));
+            dev.primordia.neoforge.civ.rival.MarketDesk.forTestsOpen(p, p);
+        }));
+        step(20, "civ-12b-market", () -> { if (mc.screen instanceof MarketScreen s) s.forShots(); });
+        step(5, null, () -> mc.setScreen(null));
         step(30, "civ-13-anthem", () -> server(mc, p -> Anthems.open(p, CivShotsWorld.hall(p))));
         step(5, null, () -> mc.setScreen(null));
         step(40, "civ-14-grand-acts", () -> command(mc, "town act"));

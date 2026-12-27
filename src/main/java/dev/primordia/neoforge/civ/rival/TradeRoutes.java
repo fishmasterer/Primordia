@@ -121,7 +121,7 @@ public final class TradeRoutes {
         out.add(gap.isEmpty() ? "  Road: guarded by Waystations all the way."
                 : "  Road: unguarded near " + dev.primordia.neoforge.civ.travel.Waystations.where(
                         dev.primordia.neoforge.civ.travel.Waystations.point(server, town, c, gap.getAsDouble())) + ". Robbers can strike there; a Waystation guards it.");
-        out.add("Deliver: a crate of " + TradeRoute.CRATE + " of one item to its market keeper. The less it has of a good the more it pays, and the more Trade rises. Each crate you sell lowers that good's price for a while.");
+        out.add("Deliver: a crate of " + TradeRoute.CRATE + " of one item to its market keeper. The less it has of a good the more it pays, and the more Trade rises. Each crate you sell adds to its stock and lowers that price until it is used up.");
         if (CityMarket.known(server, c, town)) {
             String board = CityMarket.of(server, c, town.id()).board();
             if (!board.isEmpty()) out.add("  " + board);
@@ -210,8 +210,21 @@ public final class TradeRoutes {
         int done = doneToday(server, cityId, town.id());
         if (TradeRoute.left(grade(server, cityId, town), done - extra) <= 0) return Optional.empty();
         CityMarket market = CityMarket.of(server, c.get(), town.id());
-        TradeRoute.Worth w = TradeRoute.worth(item, market.band(item), c.get().speciality());
         int paid = market.pays(item);
+        Delivered d = count(server, c.get(), town, item, market.band(item), paid);
+        market.moved(item, 1);
+        Money.earnFund(server, town.id(), paid, MoneyRules.CRATES);
+        return Optional.of(d);
+    }
+
+    /**
+     * One crate counts for a town's route: loyalty, relation, the day's deliveries and any deal. Who is paid for it is the caller's.
+     * A crate the town bought there a few days ago wins no loyalty, as one of the city's speciality doesn't.
+     */
+    static Delivered count(MinecraftServer server, RivalCity c, Town town, String item, dev.primordia.core.civ.rival.PriceBand band, int paid) {
+        UUID cityId = c.id();
+        int done = doneToday(server, cityId, town.id());
+        TradeRoute.Worth w = TradeRoute.worth(item, band, Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
         int gained = w.loyalty() == 0 ? 0 : RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false);
         RivalCities.addRelation(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
@@ -220,11 +233,9 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
         Dealings.put(server, cityId, town.id(), dev.primordia.core.civ.rival.CityDealings.PAUSE_USED, 0);
-        market.moved(item, 1);
-        dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c.get()); // posts on the way grow (roads design, step 6)
+        dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c); // posts on the way grow (roads design, step 6)
         TradeDeals.delivered(server, cityId, town, item);
-        Money.earnFund(server, town.id(), paid, MoneyRules.CRATES);
-        return Optional.of(new Delivered(w, gained, paid));
+        return new Delivered(w, gained, paid);
     }
 
     /** The player hands the keeper a crate from their hand. */
