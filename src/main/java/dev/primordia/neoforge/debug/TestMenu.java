@@ -24,8 +24,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What is on the Test menu. The server writes it and the client only draws it, so a new button is one line here. Every
- * button is a command that can be typed too.
+ * What is on the Test menu. The server writes it and the client only draws it, so a new button is one line here: a system to
+ * try is an entry in {@link TestGuides}, and the methods below are the tools under that list. Every button is a command that can be typed too.
  */
 final class TestMenu {
     private TestMenu() {}
@@ -46,22 +46,32 @@ final class TestMenu {
     private static Button type(String label, String command, String tip) { return new Button(label, "primordia " + command + " ", tip, Kind.TYPE, false); }
 
     static TestMenuPayload payload(ServerPlayer p, boolean refresh) {
-        return new TestMenuPayload(refresh, TestTools.trying(p).map(TestGuides.Guide::id).orElse(""), guides(), tabs(p));
+        return new TestMenuPayload(refresh, TestTools.trying(p).map(TestGuides.Guide::id).orElse(""), guides(p), tabs(p), always(p));
     }
 
     static List<Tab> tabs(ServerPlayer p) {
-        return List.of(setUp(), town(p), give(), fight(p), travel(p), time(), show(p), reset());
+        return List.of(setUp(), fight(p), travel(p), town(p), give(), time(), show(p));
+    }
+
+    /** What is wanted in any test, along the bottom of the menu. */
+    static List<Button> always(ServerPlayer p) {
+        return List.of(toggle("God mode", "test god", "Nothing hurts you or the ship you ride. Again to stop", TestTools.god(p)), stay("Heal all", "test heal", "You and your companions"),
+                stay("Night", "test night", "Moves on to tonight. Meals and jobs all happen"), stay("Next dawn", "test dawn", "Moves on to tomorrow morning. Meals and jobs all happen"),
+                stay("Finish builds", "finish", "Everything being built within 64 blocks"), stay("Clean up", "test clear", "Removes what this menu spawned and calls off every raid"));
     }
 
     /** Shortcuts with nothing to see behind the menu. */
-    private static final Set<String> STAYS = Set.of("test god", "test heal", "test town stock", "finish");
+    private static final Set<String> STAYS = Set.of("test god", "test heal", "test town stock", "finish", "test clear", "dna add 1000", "test food 200", "test food 0",
+            "stock food 500", "test clocks full", "test clocks empty", "test born land", "test born water", "test born underground", "space energy 99", "space unlock", "space galaxy reveal 60");
 
-    private static List<Guide> guides() {
+    private static List<Guide> guides(ServerPlayer p) {
         List<Guide> out = new ArrayList<>();
         for (TestGuides.Guide g : TestGuides.ALL) {
-            List<Button> buttons = new ArrayList<>(List.of(go("Set it up", "test try " + g.id(), g.setup()),
-                    sure("From scratch", "test try " + g.id() + " fresh", "Starts you over as a new player, then sets it up")));
-            for (TestGuides.Shortcut s : g.shortcuts()) buttons.add(STAYS.contains(s.command()) ? stay(s.label(), s.command(), s.tip()) : go(s.label(), s.command(), s.tip()));
+            Button fresh = sure("Start as a new player", "test try " + g.id() + " fresh", "Forgets your progress, then sets it up. Items and buildings stay");
+            // A test of a beginning that is behind the player can only be started that way.
+            List<Button> buttons = new ArrayList<>(EarlyTests.needsFresh(p, g.id()) ? List.of(fresh) : List.of(go("Start this test", "test try " + g.id(), "Gives you all it needs and takes you there"), fresh));
+            Set<String> below = always(p).stream().map(Button::label).collect(java.util.stream.Collectors.toSet()); // those are there anyway
+            for (TestGuides.Shortcut s : g.shortcuts()) if (!below.contains(s.label())) buttons.add(STAYS.contains(s.command()) ? stay(s.label(), s.command(), s.tip()) : go(s.label(), s.command(), s.tip()));
             out.add(new Guide(g.id(), g.title(), g.group(), List.of(g.what(), g.setup()), g.steps().stream().map(x -> new Step(x.action(), x.expect())).toList(), buttons));
         }
         return out;
@@ -84,12 +94,13 @@ final class TestMenu {
         for (int i = 1; i <= 5; i++) level.add(stay("Level " + i, "test level " + i, "Raises your evolution level (it can't go down)"));
         List<Button> nests = new ArrayList<>();
         for (int i = 1; i <= 5; i++) nests.add(go("Level " + i, "test nest " + i, "Your nearest Nest, or a new one, at this level: food, beds and creatures"));
-        return new Tab("Set up", List.of(new Section("Jump ahead to a stage", jump), new Section("Start over at a stage", fresh), new Section("Evolution level", level),
+        return new Tab("Jump to a stage", List.of(new Section("From where you are, ahead", jump), new Section("As a new player (forgets your progress)", fresh), new Section("Evolution level", level),
                 new Section("Ready Nest here", nests),
                 new Section("Your species is born to", List.of(stay("Land", "test born land", "Lungs. Water is hard on it"), stay("Sea", "test born water", "Gills. Dry land is hard on it"),
                         stay("Caves", "test born underground", "Lungs, and eyes for the dark. Daylight is hard on it"))),
                 new Section("Breath and wet", List.of(stay("Fill", "test clocks full", "You and your pack have all your time"), stay("Empty", "test clocks empty", "You and your pack have none left. It only shows where a clock runs"))),
-                new Section("Its food", List.of(stay("Full", "test food 200", "200 food"), stay("Low", "test food 5", "5 food, so the next dawn is short"), stay("Empty", "test food 0", "No food")))));
+                new Section("Its food", List.of(stay("Full", "test food 200", "200 food"), stay("Low", "test food 5", "5 food, so the next dawn is short"), stay("Empty", "test food 0", "No food"))),
+                new Section("Back to the very start", List.of(sure("Start over", "test reset", "Forgets all progress and companions. Items and buildings stay")))));
     }
 
     private static Tab town(ServerPlayer p) {
@@ -105,33 +116,28 @@ final class TestMenu {
             bars.add(stay(b.displayName + " low", "bar " + id + " 10 " + c.name(), b.displayName + " of " + c.name() + " to 10"));
             bars.add(stay(b.displayName + " high", "bar " + id + " 90 " + c.name(), b.displayName + " of " + c.name() + " to 90"));
         }
-        return new Tab("Town", List.of(
-                new Section("Go to", List.of(go("My Hall", "test go hall", "Your Town Hall"), go("Nearest city", "test go city", "The nearest rival city. It is built whole if it isn't yet, which takes a while"),
-                        go("My banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"),
-                        go("Start valley", "test go valley", "The ledge this world began on, before dawn. Only in a world made since start valleys"))),
+        return new Tab("Change your town", List.of(
                 new Section("Town size", sizes),
-                new Section("Help it along", List.of(stay("Fill the stores", "test town stock", "Food, materials and money"), stay("Finish buildings", "finish", "Everything being built within 64 blocks"),
+                new Section("Help it along", List.of(stay("Fill the stores", "test town stock", "Food, materials and money"),
                         stay("Newcomers arrive", "test town arrive", "Those the next dawn would bring come now"), stay("Camp ready", "test town camp", "Everything at your siege camp is finished"),
-                        go("Visitors", "summon visitor", "Visitors come to your town"), go("Raid it", "test raid town", "Moves on to night"))),
+                        go("Visitors", "summon visitor", "Visitors come to your town"))),
                 new Section("How cities see you", cities),
                 new Section(known.isEmpty() ? "City bars" : "Bars of " + known.get(0).name(), bars)));
     }
-
-    private static Button toggleTip(String label, String command) { return stay(label, command, "Turns this part of the overlay on or off"); }
 
     private static Tab give() {
         List<Button> ranks = new ArrayList<>(), badges = new ArrayList<>();
         for (int i : new int[]{3, 6, 10}) ranks.add(stay("Rank " + i, "test rank " + i, "Raises your Voyage rank (it can't go down)"));
         for (int i = 1; i <= Badges.TIERS; i++) badges.add(stay("All, tier " + i, "test badge all " + i, "Earns every badge to this tier, with its DNA"));
         badges.add(type("One badge...", "test badge", "Type the badge, then a tier from 1 to 3"));
-        return new Tab("Give", List.of(
+        return new Tab("Give me things", List.of(
                 new Section("DNA and parts", List.of(stay("100 DNA", "dna add 100", "Spendable DNA"), stay("1,000 DNA", "dna add 1000", "Spendable DNA"), stay("All parts", "unlock all", "Unlocks every part"),
                         type("One part...", "unlock", "Type the part"), type("Grow a part...", "grow", "Adds a part to your body now"), go("Body editor", "edit", "Opens your editor anywhere"))),
                 new Section("Money", List.of(stay("5,000", "money give 5000", "Into your purse"), stay("50,000", "money give 50000", "Into your purse"))),
                 new Section("Companions", List.of(stay("Starter", "spawn starter", "A tame creature"), stay("Biped", "spawn biped", "A tame creature"), stay("Hexapod", "spawn hexapod", "A tame creature"),
                         stay("Crawler", "spawn crawler", "A tame creature"))),
                 new Section("Stores", List.of(stay("Food", "stock food 500", "Tribe or town food"), stay("Materials", "stock materials 500", "Town materials"), stay("Wealth", "stock wealth 500", "Town money, 50 each"),
-                        stay("Fuel", "stock fuel 500", "Town fuel"), stay("Finish buildings", "finish", "Everything being built within 64 blocks"))),
+                        stay("Fuel", "stock fuel 500", "Town fuel"))),
                 new Section("Ship", List.of(stay("Full tank", "space energy 99", "Fills your ship"), stay("All drives", "space unlock", "The Far and Deep drives, the Ark and the Ward shield"),
                         stay("Waymarks", "space waymarks", "Every planet's mark"), stay("Chart stars", "space galaxy reveal 60", "Every star within 60"),
                         type("Spice...", "space spice give", "Type the spice and how many"))),
@@ -151,14 +157,13 @@ final class TestMenu {
             war.add(go(name, "test war " + e.getKey(), "War with " + e.getValue() + ", and their war party now"));
             ships.add(go(name, "space empire ship \"" + e.getKey() + "\"", "A ship of " + e.getValue() + " flies with you"));
         }
-        return new Tab("Fight", List.of(
-                new Section("You", List.of(toggle("God mode", "test god", "Nothing hurts you or the ship you ride", TestTools.god(p)), stay("Heal all", "test heal", "You and your companions"),
-                        stay("Clean up", "test clear", "Removes what this menu spawned and calls off every raid"))),
+        return new Tab("Bosses and raids", List.of(
                 new Section("Bosses", bosses),
-                new Section("Raids", List.of(go("Nest raid", "test raid nest", "Needs a Nest"), go("Tribe raid", "test raid tribe", "Needs a tribe"), go("Prowlers", "test raid prowlers", "Needs a tribe"),
-                        go("Town raid", "test raid town", "Needs a town. Moves on to night"), go("Colony raid", "space climate threat raid", "Stand by your colony"), go("Colony blight", "space climate threat blight", "Stand by your colony"))),
-                new Section("Space", List.of(go("Corsairs", "space corsairs 2", "Two Corsairs"), go("Many Corsairs", "space corsairs 5", "Five Corsairs"), go("Gloam cordon", "space empire cordon", "Needs a town"))),
-                new Section("War party", war), new Section("Allied ship", ships)));
+                new Section("Raids on you", List.of(go("Nest raid", "test raid nest", "Wild creatures come for your Nest's food"), go("Tribe raid", "test raid tribe", "A rival tribe comes to your village"),
+                        go("Prowlers", "test raid prowlers", "Three wild creatures are after your Totem's food"), go("Town raid", "test raid town", "A rival city comes by night"),
+                        go("Colony raid", "space climate threat raid", "Stand by your colony"), go("Colony blight", "space climate threat blight", "Stand by your colony"))),
+                new Section("In space", List.of(go("Two Corsairs", "space corsairs 2", "Be in your ship"), go("Five Corsairs", "space corsairs 5", "Be in your ship"), go("Gloam cordon", "space empire cordon", "Needs a town"))),
+                new Section("War with an empire, and its war party here", war), new Section("An empire's ship at your side", ships)));
     }
 
     private static Tab travel(ServerPlayer p) {
@@ -175,7 +180,11 @@ final class TestMenu {
         stars.add(type("Any star...", "test star", "Type the star's name or number"));
         List<Button> events = new ArrayList<>();
         for (var v : dev.primordia.core.voyage.VoidRules.Event.values()) events.add(go(title(v.id), "space event " + v.id, "Starts where you are"));
-        return new Tab("Travel", List.of(new Section("Story planets", planets), new Section("Generated planets near you", made), new Section("Stars near you (in your ship)", stars),
+        List<Button> own = List.of(go("My town", "test go hall", "Your Town Hall"), go("My ship", "test go ship", "Your Launch Pad, with your ship on it and a full tank"),
+                go("Nearest city", "test go city", "It is built whole if it isn't yet, which takes a while"), go("Another city", "test go sister", "One under the ruler of another city"),
+                go("War Banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"),
+                go("Start valley", "test go valley", "The ledge this world began on, before dawn. Only in a world made since start valleys"), go("Hail an empire", "test go empire", "The first empire on the line"));
+        return new Tab("Go somewhere", List.of(new Section("On your own world", own), new Section("Story planets", planets), new Section("Generated planets near you", made), new Section("Stars near you (in your ship)", stars),
                 new Section("Space events", events)));
     }
 
@@ -183,9 +192,8 @@ final class TestMenu {
         List<Button> climate = new ArrayList<>();
         String[] names = {"Barren", "Sheltered", "Settled", "Living"};
         for (int i = 0; i < 4; i++) climate.add(stay(names[i], "test climate " + i, "Brings the planet you are on to level " + i));
-        return new Tab("Time", List.of(
-                new Section("Move time on (dawns, meals and jobs all happen)", List.of(stay("Nightfall", "test night", "To tonight"), stay("Next dawn", "test dawn", "To tomorrow morning"),
-                        stay("5 days", "days 5", "Five dawns"), stay("20 days", "days 20", "Twenty dawns"))),
+        return new Tab("Time and weather", List.of(
+                new Section("Move time on (dawns, meals and jobs all happen)", List.of(stay("5 days", "days 5", "Five dawns"), stay("20 days", "days 20", "Twenty dawns"))),
                 new Section("Weather", List.of(new Button("Clear", "weather clear", "", Kind.STAY, false), new Button("Rain", "weather rain", "", Kind.STAY, false), new Button("Thunder", "weather thunder", "", Kind.STAY, false))),
                 new Section("Climate of the planet you are on", climate),
                 new Section("Its days", List.of(stay("1 dawn", "space climate dawn 1", "For this planet and its colonies only"), stay("5 dawns", "space climate dawn 5", "For this planet and its colonies only"),
@@ -194,23 +202,16 @@ final class TestMenu {
 
     private static Tab show(ServerPlayer p) {
         Set<String> on = DebugTools.showing(p);
-        return new Tab("Show", List.of(
-                new Section("Overlay, top right", List.of(
+        return new Tab("Numbers on screen", List.of(
+                new Section("Top right, while you play", List.of(
                         toggle("Bosses", "test show boss", "Health, who it is after, who is fighting it and the damage they did", on.contains(TestOverlay.BOSS)),
                         toggle("Companions", "test show pack", "Health, attack, armour, bond and skill", on.contains(TestOverlay.PACK)),
                         toggle("Nest needs", "test show nest", "Food, beds, safety, roles and the next level's goals", on.contains(TestOverlay.NEST)),
                         toggle("World", "test show world", "Stage, tribe, town, and what you look at", on.contains(TestOverlay.WORLD)),
                         stay("All off", "test show off", "Hides the overlay"))),
-                new Section("Try it", List.of(toggle("Steps", "test show guide", "The steps of the system you set up last", on.contains(TestOverlay.GUIDE)))),
-                new Section("In chat", List.of(go("Inspect", "inspect", "Everything about what you look at"), go("Bug report", "report", "Writes a file to send with a bug report"), go("Space tests", "space help", "Every space test command"),
+                new Section("Your test", List.of(toggle("Its step", "test show guide", "What to do now, top right", on.contains(TestOverlay.GUIDE)))),
+                new Section("In chat", List.of(go("Inspect", "inspect", "Everything about what you look at"), go("Bug report", "report", "Writes a file with what you marked as broken, and everything about where you are"), go("Space tests", "space help", "Every space test command"),
                         go("All commands", "help", "Every test command")))));
-    }
-
-    private static Tab reset() {
-        return new Tab("Reset", List.of(
-                new Section("Between tests", List.of(stay("Clean up", "test clear", "Removes what this menu spawned and calls off every raid"), stay("Heal all", "test heal", "You and your companions"))),
-                new Section("From the beginning", List.of(sure("Start over", "test reset",
-                        "Forgets all progress and companions. Items and buildings stay")))));
     }
 
     /** soul_sand to Soul Sand. */

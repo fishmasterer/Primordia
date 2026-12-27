@@ -156,7 +156,29 @@ public final class MoveRules {
         /** Redcrag Ravager: front feet planted, its tail club goes all the way round. Back off or brace. */
         WHIRL(Weight.HEAVY, Pose.TAIL_HIGH),
         /** Redcrag Ravager: its back legs throw up a cloud that hides it, and a charge comes out. Harms nobody. */
-        DUST_KICK(Weight.LIGHT, Pose.HEAD_LOW);
+        DUST_KICK(Weight.LIGHT, Pose.HEAD_LOW),
+        /** Vinefang Stalker: springs up out of sight, and falls on where you were a moment ago. Walk out from under the leaves. */
+        DROP(Weight.HEAVY, Pose.CROUCH),
+        /** Vinefang Stalker: its tail whips round low and roots whoever it touches. Jump it. */
+        SNARE(Weight.HEAVY, Pose.TAIL_HIGH),
+        /** Vinefang Stalker: three slashes, each from another side. Back off, or parry one to end it. */
+        RAKE(Weight.LIGHT, Pose.SWIPE),
+        /** Vinefang Stalker: only its eyes are left to see as it goes round you, ready to pounce. A hit finds it. */
+        FADE(Weight.LIGHT, Pose.CROUCH),
+        /** Frostmane Colossus: both fists, and a ring of snow that rolls outwards. Jump as it comes. */
+        AVALANCHE(Weight.HEAVY, Pose.REAR_UP),
+        /** Frostmane Colossus: a lump of ice, thrown. A parry sends it back. */
+        BOULDER(Weight.HEAVY, Pose.REAR_UP),
+        /** Frostmane Colossus: catches one in front and squeezes until it is hurt enough to let go. */
+        HUG(Weight.HEAVY, Pose.SWIPE),
+        /** Frostmane Colossus: beats its chest, and a blizzard comes down. Harms nobody. */
+        WHITEOUT(Weight.LIGHT, Pose.REAR_UP),
+        /** Ashen Ribwalker: one long slow sweep of an arm. Only the far end of it cuts: step in close. */
+        REAP(Weight.HEAVY, Pose.SWIPE),
+        /** Ashen Ribwalker: hands of soul fire come up where you stand, one after another. Keep moving. */
+        GRASP(Weight.HEAVY, Pose.REAR_UP),
+        /** Ashen Ribwalker: wraps itself in its rags, and shots slide off for a while. Harms nobody. */
+        SHROUD(Weight.LIGHT, Pose.REAR_BACK);
 
         public final Weight weight;
         public final Pose pose;
@@ -230,6 +252,16 @@ public final class MoveRules {
             case FURROW -> new Shape(Area.LINE, 0, ApexMoves.FURROW_REACH, 1.3, 0.5, 0.4, true, false);
             case WHIRL -> new Shape(Area.RING, 360, 2.4, 1.4, 1.5, 0.2, false);
             case DUST_KICK -> new Shape(Area.REAR_ARC, 180, 0, 0, 0, 0, false);
+            case DROP -> new Shape(Area.RING, 360, 1.4, 1.5, 1.0, 0.25, true, false);
+            case SNARE -> new Shape(Area.RING, 360, 2.8, 0.6, 0, 0, true, false);
+            case RAKE -> new Shape(Area.CONE, 110, 1.8, 0.5, 0.2, 0, false); // each of three
+            case AVALANCHE -> new Shape(Area.RING, 360, ApexMoves.AVALANCHE_REACH, 1.3, 0.6, 0.35, true, false);
+            case BOULDER -> new Shape(Area.CONE, SNAP_CONE, 1.0, 1.1, 0.9, 0.1, false);
+            case HUG -> new Shape(Area.CONE, 90, 1.5, 0.5, 0, 0, true, false);
+            case REAP -> new Shape(Area.CONE, 200, 4.0, 1.7, 1.0, 0.1, true, false);
+            case GRASP -> new Shape(Area.CONE, SNAP_CONE, ApexMoves.GRASP_RADIUS, 0.8, 0.2, 0.3, true, false);
+            case SHROUD -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
+            case FADE, WHITEOUT -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -241,7 +273,7 @@ public final class MoveRules {
     /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
     public static boolean wide(Kind k) {
         return switch (k) {
-            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL -> true;
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP -> true;
             default -> false;
         };
     }
@@ -268,6 +300,7 @@ public final class MoveRules {
         double dist = Math.hypot(dx, dz);
         if (dist - targetRadius > attackerRadius + s.reach()) return false;
         if (Math.abs(dy) > 2.5) return false;
+        if (k == Kind.REAP && dist < attackerRadius + ApexMoves.REAP_INSIDE) return false;
         return switch (s.area()) {
             case CONE -> inCone(yawDeg, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
             case REAR_ARC -> inCone(yawDeg + 180, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
@@ -300,7 +333,7 @@ public final class MoveRules {
 
     /** Part moves made from melee range (the charge is made from further off). */
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
-            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW);
+            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

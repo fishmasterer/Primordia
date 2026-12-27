@@ -824,7 +824,8 @@ public final class SiegeGameTests {
     @GameTest(template = "floor", batch = "siege_orders", timeoutTicks = 200)
     public static void theCampBuildsWhatTheTownOrders(GameTestHelper helper) {
         Field f = Field.of(helper, 14600);
-        helper.runAfterDelay(5, () -> {
+        // The ladders are laid as an item, and a level finds no entity where the land isn't awake yet. On a busy machine that takes more than a few ticks.
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(BlockPos.betweenClosedStream(f.banner.offset(-10, 0, -10), f.banner.offset(10, 0, 10)).allMatch(f.level::isPositionEntityTicking), "Waiting for the camp's land")).thenExecute(() -> {
             at(f, f.banner);
             f.p.getInventory().clearContent();
             helper.assertTrue(!SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Ladders need the town's materials");
@@ -851,8 +852,8 @@ public final class SiegeGameTests {
             SiegeCamp.forTestsWork(f.server, f.city, CampWork.RAM.ticks() / 2);
             camp(f, 1);
             helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 2 && SiegeCamp.forTestsFrame(f.city, 0) == 7 && SiegeCamp.forTestsFrame(f.city, 1) > 1, "The ladders are made and their rack stands; the ram has grown");
-            var ladders = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(10, 32, 10), e -> e.getItem().is(SiegeLadders.ITEM.get())); // it may lie on the roof of a house an earlier test left
-            helper.assertTrue(ladders.stream().mapToInt(e -> e.getItem().getCount()).sum() == 2, "Two ladders lie by it");
+            var ladders = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(10, 32, 10), e -> e.getItem().is(SiegeLadders.ITEM.get()));
+            helper.assertTrue(ladders.stream().mapToInt(e -> e.getItem().getCount()).sum() == 2, "Two ladders lie by it: " + ladders + " by " + f.banner);
 
             // Struck by one of the city's engines, a quarter of the work is lost.
             left = SiegeCamp.forTestsView(f.p, f.banner).left().get(1);
@@ -868,8 +869,7 @@ public final class SiegeGameTests {
             made.forEach(net.minecraft.world.entity.Entity::discard);
             f.done();
             helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == -1, "Nothing is left of the camp");
-            helper.succeed();
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = "floor", batch = "siege_camp_shot", timeoutTicks = 200)

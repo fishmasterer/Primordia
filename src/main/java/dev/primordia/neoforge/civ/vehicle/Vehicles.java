@@ -18,6 +18,7 @@ import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
+import dev.primordia.core.civ.vehicle.DesignEntry;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehicleRules;
@@ -206,10 +207,19 @@ public final class Vehicles {
 
     /** What the Workshop screen opens with. */
     public static WorkshopPayloads.Open view(ServerPlayer p, BlockPos pos) {
-        UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
-        List<String> book = new ArrayList<>();
-        for (VehicleDesign d : VehicleSavedData.get(p.server).book(town)) book.add(d.encode());
-        VehicleDesign start = book.isEmpty() ? VehicleDesign.starter(speciesLooks(p)) : VehicleDesign.decode(book.get(0)).orElseThrow();
+        return view(p, pos, "");
+    }
+
+    /** The same, with word of what was just done: a screen that is open takes it, and none opens for it. */
+    private static WorkshopPayloads.Open view(ServerPlayer p, BlockPos pos, String says) {
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElseThrow();
+        UUID town = t.id();
+        VehicleSavedData data = VehicleSavedData.get(p.server);
+        VehicleDesign start = java.util.stream.Stream.concat(data.garage(p.getUUID()).stream(), data.shelf(town).stream())
+                .flatMap(e -> e.design().stream()).findFirst().orElseGet(() -> VehicleDesign.starter(speciesLooks(p)));
+        Map<UUID, Integer> built = data.built(town);
+        boolean leads = dev.primordia.neoforge.civ.Roles.may(p.server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD);
+        List<WorkshopPayloads.Lost> lost = data.lost(town).stream().map(l -> new WorkshopPayloads.Lost(l.id(), l.name(), l.code(), l.day(), l.about())).toList();
         String building = "";
         int left = 0;
         if (p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be && be.building().isPresent()) {
@@ -217,7 +227,17 @@ public final class Vehicles {
             left = (int) Math.min(Integer.MAX_VALUE, be.remaining(p.level().getGameTime()));
         }
         String status = unpaidToday(p.server, town) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
-        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, mine((ServerLevel) p.level(), pos, town), fleet(p.server, town), air(p.server, town));
+        return new WorkshopPayloads.Open(pos, start.encode(), cards(data.garage(p.getUUID()), VehicleRules.GARAGE_SIZE, built, e -> true),
+                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, town), fleet(p.server, town), air(p.server, town));
+    }
+
+    private static List<WorkshopPayloads.Card> cards(List<DesignEntry> all, int most, Map<UUID, Integer> built, java.util.function.Predicate<DesignEntry> may) {
+        return all.stream().limit(most).map(e -> new WorkshopPayloads.Card(e.id(), e.name(), e.code().length() > VehicleDesign.MAX_CODE ? "" : e.code(), e.author(), e.locked(), may.test(e), built.getOrDefault(e.id(), 0))).toList();
+    }
+
+    /** Whether a player may change or delete a design on their town's shelf: their own, or any for who builds for the town, once it isn't locked. */
+    private static boolean mayChange(ServerPlayer p, Town t, DesignEntry e) {
+        return !e.locked() && (e.by().filter(p.getUUID()::equals).isPresent() || dev.primordia.neoforge.civ.Roles.may(p.server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.BUILD));
     }
 
     /** What a town has, may have, and builds for less. */
@@ -349,9 +369,14 @@ public final class Vehicles {
             p.displayClientMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED), false);
             return;
         }
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElseThrow();
+        UUID town = t.id();
+        if (action == WorkshopPayloads.Action.DELETE || action == WorkshopPayloads.Action.LOCK) {
+            if (which != null) dev.primordia.neoforge.network.Net.send(p, view(p, pos, action == WorkshopPayloads.Action.LOCK ? lock(p, t, which) : delete(p, t, which)));
+            return;
+        }
         Optional<VehicleDesign> d = VehicleDesign.decode(encoded);
         if (d.isEmpty()) return;
-        UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
         if (action == WorkshopPayloads.Action.SELL) {
             sell(p, pos, town, which, d.get());
             return;
@@ -363,8 +388,17 @@ public final class Vehicles {
         }
         VehicleSavedData data = VehicleSavedData.get(p.server);
         if (action == WorkshopPayloads.Action.SAVE) {
-            Optional<VehicleDesign> as = data.saveDesign(town, d.get());
-            p.displayClientMessage(as.map(b -> Notify.text("civ.vehicles.saved_town_blueprint_book", b.name())).orElseGet(() -> Notify.text("civ.vehicles.book_full", VehicleRules.BOOK_SIZE)), true);
+            dev.primordia.neoforge.network.Net.send(p, view(p, pos, data.keep(p.getUUID(), entry(p, d.get())).map(b -> Notify.text("civ.vehicles.saved", b.name()))
+                    .orElseGet(() -> Notify.text("civ.vehicles.garage_full", VehicleRules.GARAGE_SIZE)).getString()));
+            return;
+        }
+        if (action == WorkshopPayloads.Action.SHARE) {
+            dev.primordia.neoforge.network.Net.send(p, view(p, pos, data.share(town, entry(p, d.get())).map(b -> Notify.text("civ.vehicles.shared", b.name()))
+                    .orElseGet(() -> Notify.text("civ.vehicles.shelf_full", VehicleRules.SHELF_SIZE)).getString()));
+            return;
+        }
+        if (action == WorkshopPayloads.Action.REPLACE || action == WorkshopPayloads.Action.SWAP) {
+            if (which != null) dev.primordia.neoforge.network.Net.send(p, view(p, pos, over(p, t, which, d.get(), action == WorkshopPayloads.Action.SWAP)));
             return;
         }
         if (action == WorkshopPayloads.Action.REFIT) {
@@ -373,7 +407,9 @@ public final class Vehicles {
                 p.displayClientMessage(Component.literal(why.get()).withStyle(ChatFormatting.RED), false);
                 return;
             }
-            intoBook(p, data, town, d.get());
+            UUID saved = keep(p, d.get());
+            VehicleEntity v = which == null ? null : find(p.server, town, which);
+            if (v != null) v.refitOf(saved);
             int seconds = Math.max(1, VehicleRules.refitTicks(d.get()) / 20);
             Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.refitting_into_ready_in", d.get().name(), seconds);
             p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
@@ -385,17 +421,67 @@ public final class Vehicles {
             p.displayClientMessage(Component.literal(why.get()).withStyle(ChatFormatting.RED), false);
             return;
         }
-        intoBook(p, data, town, d.get());
+        be.of(keep(p, d.get()), which);
         int seconds = VehicleRules.stats(d.get()).buildTicks() / 20;
         Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.building_ready_in_seconds", d.get().name(), seconds);
         p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
-    /** Keeps what is being built in the town's book, and says so where that isn't under its own name or there is no room. */
-    private static void intoBook(ServerPlayer p, VehicleSavedData data, UUID town, VehicleDesign d) {
-        Optional<VehicleDesign> as = data.saveDesign(town, d);
-        if (as.isEmpty()) Notify.news(p, Notify.Tone.NOTE, "civ.vehicles.book_full", VehicleRules.BOOK_SIZE);
-        else if (!as.get().name().equalsIgnoreCase(d.name())) Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.saved_as", d.name(), as.get().name());
+    private static DesignEntry entry(ServerPlayer p, VehicleDesign d) {
+        return VehicleSavedData.entry(d, p.getGameProfile().getName(), p.getUUID(), dev.primordia.neoforge.clock.WorldClock.day(p.server));
+    }
+
+    /**
+     * Keeps what a player is having built in their garage, and says so where that isn't under its own name or there is no
+     * room. Returns the saved design it is, if there is one.
+     */
+    @Nullable
+    public static UUID keep(ServerPlayer p, VehicleDesign d) {
+        VehicleSavedData data = VehicleSavedData.get(p.server);
+        Optional<DesignEntry> as = data.keep(p.getUUID(), entry(p, d));
+        if (as.isEmpty()) {
+            Notify.news(p, Notify.Tone.NOTE, "civ.vehicles.garage_full", VehicleRules.GARAGE_SIZE);
+            return RivalCities.townOf(p.server, p.getUUID()).map(t -> data.designOf(p.getUUID(), t.id(), d)).orElse(null);
+        }
+        if (!as.get().name().equalsIgnoreCase(d.name())) Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.saved_as", d.name(), as.get().name());
+        return as.get().id();
+    }
+
+    /** A saved design the player may change or delete, or why not. */
+    private static com.mojang.datafixers.util.Either<VehicleSavedData.Found, String> open(ServerPlayer p, Town t, UUID which) {
+        Optional<VehicleSavedData.Found> f = VehicleSavedData.get(p.server).design(p.getUUID(), t.id(), which);
+        if (f.isEmpty()) return com.mojang.datafixers.util.Either.right(Notify.text("civ.vehicles.design_gone").getString());
+        DesignEntry e = f.get().entry();
+        if (f.get().onShelf() && !mayChange(p, t, e)) return com.mojang.datafixers.util.Either.right(Notify.text(e.locked() ? "civ.vehicles.design_locked" : "civ.vehicles.design_not_yours", e.name()).getString());
+        return com.mojang.datafixers.util.Either.left(f.get());
+    }
+
+    private static String delete(ServerPlayer p, Town t, UUID which) {
+        return open(p, t, which).map(f -> {
+            VehicleSavedData.get(p.server).delete(f.onShelf(), f.onShelf() ? t.id() : p.getUUID(), which);
+            return Notify.text("civ.vehicles.deleted", f.entry().name()).getString();
+        }, why -> why);
+    }
+
+    /** Puts a design in place of a saved one, or lets that one go to make room for it. */
+    private static String over(ServerPlayer p, Town t, UUID which, VehicleDesign d, boolean swap) {
+        VehicleSavedData data = VehicleSavedData.get(p.server);
+        return open(p, t, which).map(f -> {
+            UUID owner = f.onShelf() ? t.id() : p.getUUID();
+            Optional<DesignEntry> as = swap ? data.swap(f.onShelf(), owner, which, entry(p, d)) : data.replace(f.onShelf(), owner, which, d, dev.primordia.neoforge.clock.WorldClock.day(p.server));
+            if (as.isEmpty()) return Notify.text(f.onShelf() ? "civ.vehicles.shelf_full" : "civ.vehicles.garage_full", f.onShelf() ? VehicleRules.SHELF_SIZE : VehicleRules.GARAGE_SIZE).getString();
+            return Notify.text(f.onShelf() ? "civ.vehicles.shared" : "civ.vehicles.saved", as.get().name()).getString();
+        }, why -> why);
+    }
+
+    /** The leader locks a design on the town's shelf, or opens it again. */
+    private static String lock(ServerPlayer p, Town t, UUID which) {
+        VehicleSavedData data = VehicleSavedData.get(p.server);
+        DesignEntry e = data.shelf(t.id()).stream().filter(x -> x.id().equals(which)).findFirst().orElse(null);
+        if (e == null) return Notify.text("civ.vehicles.design_gone").getString();
+        if (!dev.primordia.neoforge.civ.Roles.may(p.server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD)) return Notify.text("civ.vehicles.lock_leader").getString();
+        data.lock(t.id(), which, !e.locked());
+        return Notify.text(e.locked() ? "civ.vehicles.unlocked" : "civ.vehicles.locked", e.name()).getString();
     }
 
     /** Takes the materials and starts the build, or says why not. */
@@ -458,14 +544,17 @@ public final class Vehicles {
     }
 
     /** A finished build: the vehicle is set down in front of the Workshop. */
-    static void finish(ServerLevel level, BlockPos workshop, VehicleDesign d, @Nullable UUID town, @Nullable UUID builder) {
+    static void finish(ServerLevel level, BlockPos workshop, VehicleDesign d, @Nullable UUID town, @Nullable UUID builder, @Nullable UUID saved, @Nullable UUID again) {
         VehicleSavedData.get(level.getServer()).endBuild(net.minecraft.core.GlobalPos.of(level.dimension(), workshop.immutable()));
         Direction facing = level.getBlockState(workshop).getOptionalValue(VehicleWorkshopBlock.FACING).orElse(Direction.NORTH);
         VehicleEntity v = spawn(level, before(level, workshop, facing), d, town, facing.toYRot());
         if (v == null) return;
         v.setHome(workshop);
+        v.setPlate(new VehiclePlate(dev.primordia.neoforge.clock.WorldClock.day(level.getServer()), 0));
         if (town != null) {
-            VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
+            VehicleSavedData data = VehicleSavedData.get(level.getServer());
+            data.addVehicle(town, v.getUUID(), d.name(), saved);
+            if (again != null) data.found(town, again).ifPresent(l -> v.setPlate(l.plate().again()));
             noteJob(level, v);
         }
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
@@ -507,8 +596,14 @@ public final class Vehicles {
         return v;
     }
 
-    /** A wreck: half the materials and all the cargo drop where it stood. */
-    public static void wrecked(ServerLevel level, VehicleEntity v) {
+    /** A wreck: half the materials and all the cargo drop where it stood, and its town remembers it, to build it again. */
+    public static void wrecked(ServerLevel level, VehicleEntity v, net.minecraft.world.damagesource.DamageSource by) {
+        VehicleSavedData data = VehicleSavedData.get(level.getServer());
+        if (v.town() != null && data.fleet(v.town()).containsKey(v.getUUID())) {
+            if (v.known()) data.adopt(v.town(), v.getUUID(), v.design());
+            data.lose(v.town(), new LostVehicle(v.getUUID(), data.designOf(v.town(), v.getUUID()), v.line(), v.plate(), net.minecraft.core.GlobalPos.of(level.dimension(), v.blockPosition().immutable()),
+                    by.getLocalizedDeathMessage(v).getString().replace(v.getDisplayName().getString(), v.design().name()), dev.primordia.neoforge.clock.WorldClock.day(level.getServer()), LostVehicle.cargo(v.hold())));
+        }
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         for (var e : VehicleRules.wreck(v.design()).entrySet()) {
             Item item = representative(e.getKey());
@@ -536,7 +631,10 @@ public final class Vehicles {
 
     /** Keeps the town's count of vehicles that harvest: a refit may change what one is for. */
     private static void noteJob(ServerLevel level, VehicleEntity v) {
-        if (v.town() != null) VehicleSavedData.get(level.getServer()).setHarvester(v.town(), v.getUUID(),
+        if (v.town() == null) return;
+        VehicleSavedData data = VehicleSavedData.get(level.getServer());
+        if (v.known()) data.adopt(v.town(), v.getUUID(), v.design());
+        data.setHarvester(v.town(), v.getUUID(),
                 v.design().frame() != null && v.design().frame().stats().purpose() == FrameStats.Purpose.HARVESTER);
     }
 

@@ -603,8 +603,10 @@ public final class RivalCityGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(!seen.isEmpty(), "Nobody has given up yet; out: " + RivalCityWorld.citizens(server, c.id()).size() + ", called: " + dev.primordia.neoforge.civ.TownScenes.surrendering(c.id()));
+            // Later, with everyone at the square again, some go to look at the rubble: by themselves, if they get there first.
+            rubble[0] |= seen.remove("primordia:rubble_silence");
             helper.assertTrue(java.util.Set.of("primordia:giving_up", "primordia:laid_down").containsAll(seen), "Only that is played: " + seen);
-            // Later, with everyone at the square again, some go to look at the rubble.
+            helper.assertTrue(!seen.isEmpty(), "They went to the rubble and nobody has given up yet");
             helper.assertTrue(rubble[0] || (rubble[0] = dev.primordia.neoforge.civ.TownScenes.forTestsPut(server, laid, "primordia:rubble_silence")), "Nobody goes to the rubble");
             dev.primordia.neoforge.civ.TownScenes.playing(c.id()).stream().filter(s -> s.id.endsWith("rubble_silence")).forEach(s ->
                     helper.assertTrue(level.getBlockState(s.at).isAir(), "They stand beside it: " + s.at));
