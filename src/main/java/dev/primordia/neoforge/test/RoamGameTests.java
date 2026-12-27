@@ -17,6 +17,7 @@ import dev.primordia.neoforge.civ.rival.Caravans;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.TradeAgreements;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.war.RealmWars;
@@ -388,6 +389,41 @@ public final class RoamGameTests {
             RealmWars.forTestsDawn(at.server, both, () -> 0);
             helper.assertTrue(!RealmWars.atWar(at.server, at.a.id(), at.b.id()), "After a peace nobody begins anything for five dawns");
         } finally {
+            RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** Two rulers make a trade agreement at dawn: caravans pay the city they visit, and a war ends it. */
+    @GameTest(template = "floor", batch = "roam_trade_pact")
+    public static void rulersMakeATradeAgreement(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 5);
+        Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        UUID a = TradeAgreements.land(at.server, at.a.id()), b = TradeAgreements.land(at.server, at.b.id());
+        try {
+            Caravans.forTestsNorms();
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 200, at.a.z(), Map.of());
+            RivalCity to = RivalCityData.get(at.server).get(at.b.id()).orElseThrow();
+            int purse = Markets.purse(at.server, to);
+            Caravans.arrive(at.server, caravan, to);
+            helper.assertTrue(Markets.purse(at.server, to) == purse, "Without one a visit pays nothing");
+            TradeAgreements.forTestsDawn(at.server, both, null, () -> 0);
+            helper.assertTrue(TradeAgreements.forTestsBetween(at.server, a, b) && TradeAgreements.forTestsReadsBack(at.server), "Alike and neighbours, they agree, and it is kept as written");
+            Caravans.arrive(at.server, caravan, to);
+            helper.assertTrue(Markets.purse(at.server, to) == purse + dev.primordia.core.civ.CivTuning.money(100), "A partner's visit pays 100: " + (Markets.purse(at.server, to) - purse));
+            double[] partner = RealmWars.forTestsWeigh(at.server, at.a.id(), at.b.id()).orElseThrow();
+            TradeAgreements.forTestsForget(at.server, Set.of(a, b));
+            helper.assertTrue(partner[0] < RealmWars.forTestsWeigh(at.server, at.a.id(), at.b.id()).orElseThrow()[0], "A war on a partner is worth less");
+            TradeAgreements.forTestsMake(at.server, a, b);
+            RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+            helper.assertTrue(!TradeAgreements.forTestsBetween(at.server, a, b) && TradeAgreements.grudge(at.server, a, b) == -50 && TradeAgreements.grudge(at.server, b, a) == 0, "A war ends it, and the one attacked remembers");
+            helper.assertTrue(!Caravans.open(at.server, at.a, to), "And no caravan goes to an enemy's city");
+            TradeAgreements.forTestsDawn(at.server, both, null, () -> 0);
+            helper.assertTrue(!TradeAgreements.forTestsBetween(at.server, a, b), "None is made in a war");
+        } finally {
+            TradeAgreements.forTestsForget(at.server, Set.of(a, b));
             RealmWars.forTestsForget(at.server, both);
             at.leave();
         }

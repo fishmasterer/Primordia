@@ -14,6 +14,7 @@ stopping trade and buying the city do. Rules:
 | Break the pact | leader or Envoy only, asked twice | the town pays 4,000, relation -50, the treaty ends |
 | Pay for a raid | leader, steward or Envoy | 600 a level of the city paid; at dawn it raids a weaker city, which takes it as the town's war |
 | Tribute | leader, steward or Envoy answers | 600 a level of the city that demands it |
+| Trade agreement | leader, steward or Envoy, with a ruler | for 84 days caravans prefer each other's cities, and each visit pays the city's owner: `docs/trade-agreements.md` |
 | Stop or start trade | leader, steward or Envoy; breaking a promise not to trade, leader or Envoy only, asked twice | caravans and crates stop; the Trade bar holds for 3 days, then falls as usual |
 
 - **A pact** is a war against a third city, bargained for at the table: a treaty stands, and that city's relation with the town falls to -40 at least.

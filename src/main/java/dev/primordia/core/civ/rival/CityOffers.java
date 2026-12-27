@@ -17,7 +17,9 @@ public final class CityOffers {
         /** Stand together against a third city. */
         PACT("offerPact"),
         /** Stop trading with a third city. */
-        STOP("offerStop");
+        STOP("offerStop"),
+        /** A trade agreement ({@link TradePacts}); the third city is the one that offers. */
+        TRADE("offerTrade");
 
         /** Progress by the third city: the days left to answer. */
         public final String route;

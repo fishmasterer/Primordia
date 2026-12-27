@@ -176,6 +176,7 @@ public final class Caravans {
         }
         if (paid > 0) Markets.pay(server, c, -(int) Math.round(paid * scale));
         keep(server, r.id(), t);
+        TradeAgreements.visited(server, r, c);
     }
 
     /** Just before it leaves a city it buys what is cheap there, best first. */
@@ -206,7 +207,7 @@ public final class Caravans {
 
     /** Whether a city lets a caravan in: not one under siege, or at odds with its owner's. */
     public static boolean open(MinecraftServer server, RivalCity owner, RivalCity c) {
-        return owns(server, c) && c.dim().equals(owner.dim()) && Sieges.on(server, c.id()).isEmpty() && (c.id().equals(owner.id()) || !Dealings.atWar(server, owner, c) && !Demands.embargoed(server, owner, c));
+        return owns(server, c) && c.dim().equals(owner.dim()) && Sieges.on(server, c.id()).isEmpty() && (c.id().equals(owner.id()) || !Dealings.atWar(server, owner, c) && !dev.primordia.neoforge.civ.war.RealmWars.atWar(server, owner.id(), c.id()) && !Demands.embargoed(server, owner, c));
     }
 
     /** The same for this caravan, which may be a player's. */
@@ -223,11 +224,10 @@ public final class Caravans {
     public static Optional<RivalCity> next(MinecraftServer server, Roamer r, RivalCity owner, @org.jetbrains.annotations.Nullable UUID here, double gap) {
         Trade t = trade(server, r.id());
         if (t.owner().isEmpty() && GrandActs.staysIn(server, owner.id())) return owner.id().equals(here) ? Optional.empty() : Optional.of(owner).filter(c -> open(server, owner, c));
-        RivalActs.Data acts = RivalActs.Data.get(server);
         List<Stop> stops = new ArrayList<>();
         for (RivalCity c : RivalCityData.get(server).all()) {
             if (c.id().equals(here) || !open(server, r, owner, c)) continue;
-            boolean pact = t.owner().isPresent() ? PlayerCaravans.pact(server, t.owner().get(), c) : acts.partner(owner.id()).filter(c.id()::equals).isPresent() || acts.partner(c.id()).filter(owner.id()::equals).isPresent();
+            boolean pact = t.owner().isPresent() ? PlayerCaravans.pact(server, t.owner().get(), c) : TradeAgreements.partners(server, owner.id(), c.id());
             stops.add(new Stop(c.id(), days(r.from(c.x(), c.z()), gap), c.id().equals(owner.id()), 0, pact, shelves(server, c)));
         }
         return CaravanRules.next(t.cargo(), stops, norms(server, owner.dim()), (WorldClock.now(server) - t.home()) / 24000.0 * CaravanRules.AWAY).flatMap(s -> RivalCityData.get(server).get(s.id()));

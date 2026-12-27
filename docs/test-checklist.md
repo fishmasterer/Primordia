@@ -438,6 +438,21 @@ Send out a caravan with a hero to lead it. It trades from city to city and pays 
 - [ ] Press Call the caravan in and wait a moment.
   - **Should happen:** The money for all it has comes to your purse, and your hero is back, or waits in Storage if you are far away.
 
+### Trade agreements
+
+Agree to trade with a ruler's land. Caravans on both sides then prefer each other's cities.
+
+**Set it up:** You by the bell of a capital whose ruler likes you and is about as rich as your town.
+
+- [ ] Use the governor, by the bell, and press Talk about trade.
+  - **Should happen:** It says what an agreement does. You can press Offer a trade agreement.
+- [ ] Press it.
+  - **Should happen:** The governor agrees, and chat says for how many days.
+- [ ] Press Talk about trade again.
+  - **Should happen:** It says that the agreement stands and how many days are left. The offer is gone.
+- [ ] Press Open the war map and find that land.
+  - **Should happen:** Its line says that it has a trade agreement with your town.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.
