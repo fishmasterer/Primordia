@@ -1,30 +1,16 @@
 package dev.primordia.neoforge.client;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.BodyTalk;
-import dev.primordia.core.anim.CreatureRig;
-import dev.primordia.core.anim.OrientedBox;
-import dev.primordia.core.anim.Vec3;
-import dev.primordia.core.genome.Genome;
-import dev.primordia.core.look.FaceInput;
-import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.moment.Ease;
-import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.social.SocialRules;
 import dev.primordia.neoforge.PrimordiaClientConfig;
-import dev.primordia.neoforge.client.look.CreatureLooks;
+import dev.primordia.neoforge.client.ui.SideBody;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.BefriendPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -32,9 +18,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * What a player sees while a wild creature makes up its mind about them ({@code docs/befriending.md}): the two of them at the top
@@ -49,8 +32,6 @@ public final class Befriending {
     static final int HIGH = 60, HALF = 112, APART = 58;
     /** Ticks its name stays, and how many right answers teach you a mood. */
     static final int NAMED = 100, LEARNED = 3;
-
-    private static final PartLookup PARTS = WeaponLook.with(PartDataLoader.INSTANCE);
 
     /** The creature in the picture, since when, and when it went. */
     private static int id = -1;
@@ -102,10 +83,13 @@ public final class Befriending {
         int with = ClientState.hud.impressId();
         if (trust != null) {
             if (now - trustAt == BodyTalk.TOUCH_TICKS + 16 && !trust.name().isEmpty() && mc.screen == null && mc.player.hurtTime == 0
-                    && mc.level.getEntity(trust.creature()) instanceof CreatureEntity c) mc.setScreen(new NameFriendScreen(c, trust.name()));
+                    && mc.level.getEntity(trust.creature()) instanceof CreatureEntity c) {
+                BefriendView.naming(c);
+                mc.setScreen(new NameFriendScreen(c, trust.name()));
+            }
             if (now - trustAt > NAMED || now < trustAt) trust = null;
         }
-        boolean touching = trust != null && now - trustAt < BodyTalk.TOUCH_TICKS;
+        boolean touching = trust != null && now - trustAt < BodyTalk.TOUCH_TICKS + 20 || mc.screen instanceof NameFriendScreen;
         if (with >= 0 && with != id && !touching) {
             id = with;
             since = now;
@@ -128,6 +112,12 @@ public final class Befriending {
             if (mood != BodyTalk.NONE) asked = mood;
         }
     }
+
+    /** Whether its name is on the screen, or you are giving it one: chat keeps away. */
+    static boolean naming() { return trust != null || Minecraft.getInstance().screen instanceof NameFriendScreen; }
+
+    /** Whether the two bodies, or the name of the one that came to you, are on the screen. */
+    static boolean shows() { return id >= 0 || trust != null; }
 
     static void clear() {
         id = -1;
@@ -166,7 +156,7 @@ public final class Befriending {
         if (mc.level == null || mc.player == null) return;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double now = mc.level.getGameTime() + pt;
-        if (trust != null) named(g, font, w, h, now - trustAt);
+        if (trust != null && !(mc.screen instanceof NameFriendScreen)) named(g, font, w, h, now - trustAt);
         if (id < 0 || !(mc.level.getEntity(id) instanceof CreatureEntity c)) return;
         double in = Ease.out(0, 12, now - since) * (gone == 0 ? 1 : 1 - Ease.in(0, 10, now - gone));
         int y = (int) Math.round(Math.max(3, top + 2) - (1 - in) * (HIGH + 30)), ground = y + HIGH - 6;
@@ -174,13 +164,13 @@ public final class Befriending {
         shade(g, w / 2, y);
         line(g, w / 2, ground, close);
         pair(g, mc.player, c, w / 2, ground, close, pt);
-        boolean touching = trust != null;
-        // Its mood, or its name while it shows none, and the slips that are left if you have made one.
-        String word = touching || mood == BodyTalk.NONE ? c.speciesName() : Tidepool.tr("befriend.mood." + key(mood));
+        boolean touching = naming();
+        // Its mood, or its kind while it shows none, and the slips that are left if you have made one.
+        String word = mood == BodyTalk.NONE ? c.speciesName() : Tidepool.tr("befriend.mood." + key(mood));
         double flash = took >= 0 && now - tookAt < 16 ? 1 - (now - tookAt) / 16 : 0;
         boolean bad = took == BefriendPayload.WRONG;
         int ink = flash > 0 ? mix(Tidepool.GILT, bad ? Tidepool.BAD_LIGHT : Tidepool.GOOD, flash) : Tidepool.GILT;
-        Tidepool.centred(g, font, word, w / 2, ground + 5, ink, true);
+        if (!touching) Tidepool.centred(g, font, word, w / 2, ground + 5, ink, true); // then its name stands large below
         int right = w / 2 + font.width(word) / 2 + 5;
         ItemStack food = c.wishIcon();
         if (mood == BodyTalk.HUNGRY && !food.isEmpty()) {
@@ -262,68 +252,22 @@ public final class Befriending {
 
     // ---- the two bodies ----------------------------------------------------------------------------------------
 
-    /** How far a body reaches at rest: behind, ahead and up, in its own blocks. */
-    private record Reach(double back, double front, double up) {}
-
-    private static final Map<Genome, Reach> REACH = new LinkedHashMap<>(8, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Genome, Reach> e) { return size() > 12; }
-    };
-
-    private static Reach reach(Genome genome, CreatureRig rig) {
-        return REACH.computeIfAbsent(genome, k -> {
-            var rest = new CreatureRig.Motion(0, 0, 0, 0);
-            double back = 0, front = 0, up = 0.1;
-            for (OrientedBox b : BodyMesher.build(genome, PARTS, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, CreatureLooks.get(genome, rig).look(), FaceInput.NONE))
-                for (int i = 0; i < 8; i++) {
-                    Vec3 p = b.corner(i);
-                    back = Math.max(back, -p.z());
-                    front = Math.max(front, p.z());
-                    up = Math.max(up, p.y());
-                }
-            return new Reach(back, front, up);
-        });
-    }
-
     private static void pair(GuiGraphics g, Player me, CreatureEntity c, int cx, int ground, double close, float pt) {
         var form = ClientForms.get(me).orElse(null);
         var look = TroopLooks.of(c);
         if (form == null || look == null || look.rig() == null) return;
-        Reach mine = reach(form.shown().genome(), form.shown().rig()), its = reach(look.genome(), look.rig());
+        SideBody.Reach mine = SideBody.reach(form.shown().genome(), form.shown().rig()), its = SideBody.reach(look.genome(), look.rig());
         double mySize = form.drawScale(me), itsSize = c.getScale() * c.getAgeScale() * look.body().size();
         // Each fits its half; between them the larger one stays the larger, if not by as much as it is.
-        double rel = Math.sqrt(Mth.clamp(its.up * itsSize / (mine.up * mySize), 0.25, 4)), s1 = fit(mine) * Math.min(1, 1 / rel), s2 = fit(its) * Math.min(1, rel);
+        double rel = Math.sqrt(Mth.clamp(its.up() * itsSize / (mine.up() * mySize), 0.25, 4)), s1 = fit(mine) * Math.min(1, 1 / rel), s2 = fit(its) * Math.min(1, rel);
         double gap = 1 + APART * (1 - Ease.clamp(close)) + (close < 0 ? -10 * close : 0);
         g.enableScissor(cx - HALF - 20, 0, cx + HALF + 20, ground + 4);
-        body(g, form.shown().genome(), form.shown().rig(), form.animator.motion(pt), CreatureRenderer.face(me, Mth.rotLerp(pt, me.yHeadRotO, me.yHeadRot), false),
-                cx - gap / 2 - mine.front * s1 * 0.95, ground, s1, false, false);
-        body(g, look.genome(), look.rig(), c.motion(pt), CreatureRenderer.face(c, Mth.rotLerp(pt, c.yHeadRotO, c.yHeadRot), c.isDowned()),
-                cx + gap / 2 + its.front * s2 * 0.95, ground, s2, true, c.isDowned());
+        SideBody.draw(g, form.shown().genome(), form.shown().rig(), form.animator.motion(pt), CreatureRenderer.face(me, Mth.rotLerp(pt, me.yHeadRotO, me.yHeadRot), false),
+                cx - gap / 2 - mine.front() * s1 * 0.95, ground, s1, -108, false);
+        SideBody.draw(g, look.genome(), look.rig(), c.motion(pt), CreatureRenderer.face(c, Mth.rotLerp(pt, c.yHeadRotO, c.yHeadRot), c.isDowned()),
+                cx + gap / 2 + its.front() * s2 * 0.95, ground, s2, 108, c.isDowned());
         g.disableScissor();
     }
 
-    private static double fit(Reach r) { return Math.min((HIGH - 18) / r.up, (HALF - 24) / Math.max(0.1, r.back + r.front)); }
-
-    private static void body(GuiGraphics g, Genome genome, CreatureRig rig, CreatureRig.Motion motion, FaceInput face, double x, double y, double scale, boolean left, boolean lies) {
-        var look = CreatureLooks.get(genome, rig);
-        List<OrientedBox> boxes = BodyMesher.build(genome, PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, look.look(), face);
-        float s = (float) scale;
-        PoseStack ps = g.pose();
-        ps.pushPose();
-        ps.translate(x, y, 120);
-        ps.scale(s, s, -s);
-        ps.mulPose(Axis.ZP.rotationDegrees(180));
-        ps.mulPose(Axis.XP.rotationDegrees(-6));
-        ps.mulPose(Axis.YP.rotationDegrees(left ? 108 : -108)); // side on, turned a little to whoever looks
-        if (lies) {
-            ps.translate(0, genome.maxRadius(), 0);
-            ps.mulPose(Axis.ZP.rotationDegrees(80));
-        }
-        ps.scale(-1, 1, 1);
-        Lighting.setupForEntityInInventory();
-        CreatureRenderer.drawLook(boxes, genome, look, ps.last(), g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        g.flush();
-        Lighting.setupFor3DItems();
-        ps.popPose();
-    }
+    private static double fit(SideBody.Reach r) { return Math.min((HIGH - 18) / r.up(), (HALF - 24) / Math.max(0.1, r.back() + r.front())); }
 }

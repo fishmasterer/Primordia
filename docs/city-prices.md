@@ -56,6 +56,11 @@ sum out again, and refuses it if the prices have moved.
 - **Weapons** the player has and nobody wears are under the goods. A market pays a quarter of what one is worth (`MarketRules.WEAPON`), the same in every
   city, out of the same purse. It never has them on sale. They count for no route, Trade bar or trade rank. The one picked is shown next to what the
   player fights with.
+- **Orders** are the left side's second heading. A city posts one order for a weapon every 3 days and keeps each open for 9, so it has 3 at most
+  (`core/civ/rival/WeaponOrders`). An order names a blade, and any weapon with it that is plain or better fits. It pays 1.5 times what the weapon is worth,
+  with better pieces than its blade counted as no better. That is six times what the market gives, and it doesn't come out of the purse. A level 1 city asks for
+  tiers I and II, the others for II and III. All players share a city's orders, and the first to bring a weapon fills one. The order that ends first takes the
+  best weapon in the trade. Only which ones were filled is saved.
 - The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, and each morning closes a quarter of the gap to a full one,
   and what towns buy adds to it. All towns share it.
 - A crate sold also counts as a delivery on an open route, as long as the route carries more that day: it fills the Trade bar and fills
@@ -143,7 +148,7 @@ It comes from the rank of the player who trades, on the Market screen only. Rank
 ## Saving
 
 World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, supply (optional: without it the supply starts at the stock), land goods, day, purse and what towns bought there; the
-caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries; the prices each player has seen; under `Workshops` (optional) the workshops players own; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries, and whose it is if a player owns it; the prices each player has seen; under `Workshops` (optional) the workshops players own; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 

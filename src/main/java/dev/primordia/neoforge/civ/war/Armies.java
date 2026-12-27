@@ -128,7 +128,7 @@ public final class Armies {
         t.putDouble("Z", p.z());
         t.putInt("Food", p.food());
         t.putInt("Hungry", p.hungry());
-        t.putInt("Spirit", p.spirit());
+        SquadNbt.writeSpirit(t, p.spirit());
         SquadNbt.writeCaptives(t, p.captives());
         return t;
     }
@@ -140,7 +140,7 @@ public final class Armies {
         return Optional.of(new Party(t.getUUID("Id"), t.getUUID("Town"),
                 new Party.Leader(t.getString("LedBy").equals(Party.Leader.Kind.COMPANION.name()) ? Party.Leader.Kind.COMPANION : Party.Leader.Kind.PLAYER, led ? t.getUUID("Leader") : new UUID(0, 0)),
                 Garrisons.roster(t, "Stacks", t.getUUID("Town")), led ? State.byId(t.getString("State")) : State.HOME, t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"),
-                t.getInt("Food"), t.getInt("Hungry"), t.getInt("Spirit"), SquadNbt.readCaptives(t)));
+                t.getInt("Food"), t.getInt("Hungry"), t.getDouble("Spirit"), SquadNbt.readCaptives(t)));
     }
 
     // ---- looking it up ----------------------------------------------------------------------------------------------
@@ -259,7 +259,7 @@ public final class Armies {
         d.setDirty();
         putAway(p.id());
         long day = Garrisons.day(server, p.town());
-        Garrisons.change(server, p.town(), r -> r.with(p.roster().stacks().stream().map(s -> RosterRules.resting(s, day)).toList()));
+        Garrisons.change(server, p.town(), r -> RosterRules.beds(r.with(p.roster().stacks().stream().map(s -> RosterRules.resting(s, day)).toList()), day, new java.util.Random(server.overworld().getRandom().nextLong())));
         Garrisons.jail(server, p.town(), j -> j.with(p.captives()));
         Tribes.storeFood(server, p.town(), p.food());
         Captains.home(server, p);
@@ -274,19 +274,22 @@ public final class Armies {
             if (!p.town().equals(t.id())) continue;
             int eats = RosterRules.eats(p.mouths()), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
             int most = most(server, p);
-            double mends = Heroes.gift(server, p, HeroGift.MEND);
+            java.util.Random luck = new java.util.Random(server.overworld().getRandom().nextLong());
             Heroes.partyDawn(server, p, before - p.roster().fit(day));
-            Roster r = p.roster().each(s -> RosterRules.mended(RosterRules.leaves(s, hungry), day, healer(server, p), mends));
+            Roster r = hungry > 0 ? RosterRules.starved(p.roster(), RosterRules.STARVED, RosterRules.ROAD)
+                    : RosterRules.mended(p.roster(), day, RosterRules.mends(healer(server, p), Heroes.gift(server, p, HeroGift.MEND)), luck);
             // A captain's troops sleep at home as the garrison does.
             if (p.leader().kind() == Party.Leader.Kind.COMPANION && Captains.athome(p, t)) r = r.each(s -> s.withHurt(List.of()));
-            r = RosterRules.crowded(r, most, day).left();
-            int left = before - r.size();
-            Roster now = r.each(pay);
+            Roster paid = r.each(pay);
+            double spirit = RosterRules.dawn(p.spirit(), RosterRules.unpaid(p.roster()), RosterRules.unpaid(paid), hungry);
+            int morale = RosterRules.sum(morale(server, p.with(paid).withFood(p.food(), hungry).withSpirit(spirit)));
+            Roster stay = RosterRules.disheartened(paid, morale, luck), now = RosterRules.gone(stay, RosterRules.crowded(stay.size(), most));
+            int left = before - now.size();
             ServerPlayer leader = player(server, p);
             Captives captives = Captured.dawn(server, p.captives(), CaptiveRules.party(now.size()), leader == null ? List.of() : List.of(leader.getUUID()));
-            Data.get(server).put(p.with(now).with(captives).withFood(p.food() - eats, hungry).withSpirit(RosterRules.wornOff(p.spirit())));
+            Data.get(server).put(p.with(now).with(captives).withFood(p.food() - eats, hungry).withSpirit(spirit));
             if (leader == null) continue;
-            if (left > 0) Notify.event(leader, "town", hungry > RosterRules.PATIENCE ? "civ.army.starved" : "civ.army.crowded", left);
+            if (left > 0) Notify.event(leader, "town", stay.size() < before ? "civ.army.disheartened" : "civ.army.crowded", left);
             else if (hungry > 0) Notify.event(leader, "town", "civ.army.hungry");
         }
     }
@@ -699,8 +702,13 @@ public final class Armies {
     /** How a battle ended for an army. */
     public enum Outcome { WON, DRAWN, LOST }
 
-    /** A battle is over. Beaten, an army goes home; after a draw each side takes back its own and marches on. */
+    /** The same for one that ended without a blow, or was lost: there is nothing in it to be proud of. */
     public static void fought(MinecraftServer server, Party army, Outcome how) {
+        fought(server, army, how, 0);
+    }
+
+    /** A battle is over; {@code pride} is what a win adds to morale ({@link RosterRules#won}). Beaten, an army goes home; after a draw each side takes back its own and marches on. */
+    public static void fought(MinecraftServer server, Party army, Outcome how, double pride) {
         Party p = get(server, army.id()).orElse(null);
         if (p == null) return;
         boolean captain = p.leader().kind() == Party.Leader.Kind.COMPANION;
@@ -711,7 +719,7 @@ public final class Armies {
             case DRAWN -> "civ.army.drawn";
             case LOST -> "civ.army.beaten";
         }, left);
-        if (how != Outcome.DRAWN) p = p.withSpirit(RosterRules.spirit(p.spirit(), how == Outcome.WON));
+        if (how != Outcome.DRAWN) p = p.withSpirit(RosterRules.spirit(p.spirit(), how == Outcome.WON ? pride : RosterRules.LOST));
         if (how == Outcome.LOST && !p.captives().isEmpty()) { // whoever they held is free again
             if (leader != null) Notify.event(leader, "town", "civ.captives.freed", p.captives().size());
             p = p.with(Captives.NONE);

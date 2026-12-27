@@ -42,6 +42,7 @@ import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
+import dev.primordia.core.civ.war.AssaultLanes;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.CampWork;
@@ -60,6 +61,7 @@ import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.LordSiegeRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
 import dev.primordia.core.civ.rival.RivalActRules;
@@ -231,6 +233,8 @@ public final class CivTests {
         guardRules();
         siegeRules();
         assaultRules();
+        assaultLanes();
+        lordSieges();
         campWork();
         squads();
         marches();
@@ -2569,13 +2573,12 @@ public final class CivTests {
     private static void captives() {
         var city = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, new java.util.UUID(0, 7));
         java.util.function.BiFunction<Integer, Integer, Squad> of = (tier, n) -> new Squad(new java.util.UUID(tier, n), Squad.Rank.at(tier), java.util.Optional.empty(), n, List.of(5L), new java.util.UUID(0, 2), city, 900, 2);
-        var three = dev.primordia.core.civ.war.CaptiveRules.taken(List.of(10, 4, 0), List.of(1, 3, 6), 99, new java.util.Random(4));
-        check("half of the knocked out are taken: " + three, three.stream().mapToInt(i -> i).sum() == 7 && three.get(0) <= 10 && three.get(1) <= 4 && three.get(2) == 0);
-        check("the best first where not all can be guarded", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(100, 100), List.of(1, 3), 20, new java.util.Random(4)).equals(List.of(0, 20)));
-        check("nobody without room, or with nobody down", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(9), List.of(1), 0, new java.util.Random(1)).equals(List.of(0)) && dev.primordia.core.civ.war.CaptiveRules.taken(List.of(), List.of(), 5, new java.util.Random(1)).isEmpty());
+        check("all of the knocked out are taken where there is room", dev.primordia.core.civ.war.CaptiveRules.best(List.of(10, 4, 0), List.of(1, 3, 6), 99).equals(List.of(10, 4, 0)));
+        check("the best first where not all can be guarded", dev.primordia.core.civ.war.CaptiveRules.best(List.of(100, 100), List.of(1, 3), 20).equals(List.of(0, 20)));
+        check("nobody without room, or with nobody down", dev.primordia.core.civ.war.CaptiveRules.best(List.of(9), List.of(1), 0).equals(List.of(0)) && dev.primordia.core.civ.war.CaptiveRules.best(List.of(), List.of(), 5).isEmpty());
         check("sixteen troops guard eight", dev.primordia.core.civ.war.CaptiveRules.party(16) == 8 && dev.primordia.core.civ.war.CaptiveRules.party(1) == 0);
         check("only a raised Barracks has a Jail", dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1)) == 0 && dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1, 2, 3)) == 32);
-        check("their own city pays the whole recruit price and any other half", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), city.id()) == dev.primordia.core.civ.war.SquadTuning.now().price(2) && dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), new java.util.UUID(0, 8)) == dev.primordia.core.civ.war.SquadTuning.now().price(2) * 0.5);
+        check("a city pays a quarter of the recruit price", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1)) == dev.primordia.core.civ.war.SquadTuning.now().price(2) / 4);
         dev.primordia.core.civ.war.Captives some = dev.primordia.core.civ.war.Captives.NONE.with(of.apply(1, 6)).with(of.apply(3, 4));
         check("they are well, and have nothing learnt and nothing owed", some.size() == 10 && some.held().stacks().stream().allMatch(s -> s.hurt().isEmpty() && s.xp() == 0 && s.unpaid() == 0));
         dev.primordia.core.civ.war.Captives later = some;
@@ -2668,7 +2671,8 @@ public final class CivTests {
         check("no wall: the whole garrison holds the square", GuardRules.split(5, false).equals(new GuardRules.Split(0, 0, 5)));
         check("one guard stands down per 25 loyalty, never more than there are",
                 GuardRules.standingDown(60, 6) == 2 && GuardRules.standingDown(500, 3) == 3 && GuardRules.standingDown(-30, 3) == 0);
-        check("the militia is half the garrison", GuardRules.militia(7) == 3);
+        check("the militia is half the garrison, twenty at the most", GuardRules.militia(7) == 3 && GuardRules.militia(200) == 20);
+        check("of a large garrison a tenth stand down for each 25 loyalty", GuardRules.standingDown(50, 200) == 40);
     }
 
     static void siegeRules() {
@@ -2716,13 +2720,76 @@ public final class CivTests {
                         && SiegeRules.declareRefusal(true, true, 40, false, false, true).isPresent());
         check("the Atlas tells how to declare, then that a siege is on",
                 AtlasView.forceLine(Map.of()).contains("War Banner") && AtlasView.forceLine(Map.of(AtlasView.SIEGE, 1, AtlasView.KEPT, 30)).contains("30%"));
-        check("a Merchant hires 2 guards if it has 20 wealth", SiegeRules.hires(25) == 2 && SiegeRules.hires(15) == 1 && SiegeRules.hires(0) == 0);
+        check("a Merchant hires 2 guards if it has 20 wealth", SiegeRules.hires(25, 10) == 2 && SiegeRules.hires(15, 10) == 1 && SiegeRules.hires(0, 10) == 0);
+        check("and with a large garrison a fifth of it", SiegeRules.hires(10000, 200) == 40 && SiegeRules.hires(50, 200) == 5);
         check("its pay-off is the fifth of its wealth a win would take", SiegeRules.payoff(100) == 20);
         check("a Devout city's second bell rings once, at three quarters", SiegeRules.secondBell(0.74, 0.75) && !SiegeRules.secondBell(0.75, 0.8));
         check("a war party brings 6 companions, 7 for a Martial town", SiegeRules.warParty(false) == 6 && SiegeRules.warParty(true) == 7);
         check("guards whose city likes you stand down", SiegeRules.defending(6, 50) == 4 && SiegeRules.defending(2, 100) == 0);
         check("the winner takes a fifth of the stockpile, nothing from a hermit",
                 SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
+    }
+
+    static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-9;
+    }
+
+    /** How a lord besieges a city nobody plays. */
+    static void lordSieges() {
+        System.out.println("LordSiegeRules");
+        check("walls and friends stand against a besieger, and hunger weakens walls", near(LordSiegeRules.against(10, 2, 1, 3), 19.6) && near(LordSiegeRules.against(10, 2, 0, 0), 10));
+        check("a siege is begun at twice the strength", LordSiegeRules.worth(19.9, 10, 3, 1, false, false, 1, 1) == 0 && LordSiegeRules.worth(20, 10, 3, 1, false, false, 1, 1) > 0);
+        check("and kept up at one and a half", LordSiegeRules.worth(15, 10, 3, 1, true, true, 1, 1) > 0 && LordSiegeRules.worth(14.9, 10, 3, 1, true, true, 1, 1) == 0);
+        check("it is worth less than defending a city", LordSiegeRules.worth(99, 10, 3, 1, false, false, 1, 1) < 3.5 * 2);
+        check("a hungry lord hardly thinks of it", near(LordSiegeRules.worth(30, 10, 3, 1, false, false, 1, 0), LordSiegeRules.worth(30, 10, 3, 1, false, false, 1, 1) / 10));
+        double all = LordSiegeRules.advantage(2, false, 1, 1, 1);
+        check("engines take off what walls give: " + all, near(LordSiegeRules.advantage(2, false, 0, 0, 0), 6) && near(all, 6 / 1.65) && near(LordSiegeRules.advantage(2, true, 0, 0, 0), 5.25));
+        double soon = LordSiegeRules.odds(30, 10, all, 0.5, true, true), late = LordSiegeRules.odds(30, 10, all, 1.2, true, true), end = LordSiegeRules.odds(30, 10, all, 3, true, true);
+        check("they grow bolder with the days: " + soon + ", " + late + ", " + end, soon < late && late < end && near(end, 3) && LordSiegeRules.odds(30, 10, all, 0.5, false, true) < soon);
+        check("nobody storms with worse odds or without an engine", LordSiegeRules.storms(1, 3, 0, true) == 0 && LordSiegeRules.storms(5, 0, 0, true) == 0);
+        check("an empty city is walked into", LordSiegeRules.storms(0, 0, 0, false) == 1);
+        check("they wait for an engine that is nearly done", near(LordSiegeRules.storms(2, 3, 0, true), 0.2 * (1 - 0.85 * 0.25)) && LordSiegeRules.storms(2, 3, 0.9, true) < LordSiegeRules.storms(2, 3, 0, true) / 3);
+        int[] won = new int[3], many = {20, 40, 80};
+        for (int k = 0; k < 3; k++) for (int i = 0; i < 400; i++) if (LordSiegeRules.assault(many[k], 1, 20, 1, all, new java.util.Random(i * 31L + k)).taken()) won[k]++;
+        check("equals hardly ever take a city, and four times as many nearly always: " + java.util.Arrays.toString(won), won[0] < 40 && won[1] > won[0] && won[2] > 320);
+        var none = LordSiegeRules.assault(10, 1, 0, 1, all, new java.util.Random(1));
+        check("nobody falls for an empty one", none.taken() && none.attackers() == 0 && none.defenders() == 0);
+        check("their own kind is spared", LordSiegeRules.spoils(true, -2, 0.99) == HeldRules.Spoils.MERCY);
+        check("others: a fifth, three fifths, a fifth", LordSiegeRules.spoils(false, 0, 0.19) == HeldRules.Spoils.MERCY && LordSiegeRules.spoils(false, 0, 0.5) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 0, 0.81) == HeldRules.Spoils.DEVASTATE);
+        check("a cruel one never spares, a kind one never razes", LordSiegeRules.spoils(false, -1, 0) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 1, 0.99) == HeldRules.Spoils.PILLAGE);
+        check("an empty garrison draws a lord", LordSiegeRules.leave(0, 20, 20, 20, 1) == 8 && LordSiegeRules.leave(18, 20, 20, 20, 1) < 0.01 && LordSiegeRules.leave(0, 20, 10, 20, 1) == 0);
+        check("who shares fairly and keeps some", LordSiegeRules.leaves(0, 20, 20, 20) == 10 && LordSiegeRules.leaves(20, 20, 20, 20) == 0 && LordSiegeRules.leaves(0, 40, 10, 20) == 2);
+    }
+
+    /** How both sides of an assault use the ways into a city. */
+    static void assaultLanes() {
+        System.out.println("AssaultLanes");
+        AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true, false), ladder = new AssaultLanes.Lane("ladder/NORTH", AssaultLanes.LADDER, true, false, false),
+                breach = new AssaultLanes.Lane("breach", AssaultLanes.OPEN, true, false, true);
+        check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, ladder), 26).equals(List.of(ram, ladder)));
+        check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram, ladder), 25).equals(List.of(ram)));
+        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 26).equals(List.of(breach, ram)));
+        AssaultLanes.Lane gate = new AssaultLanes.Lane("gate", AssaultLanes.OPEN, true, false, false), more = new AssaultLanes.Lane("ladder/EAST", 3 * AssaultLanes.LADDER, true, false, false);
+        check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, ladder), 26).equals(List.of(gate, ladder)) && AssaultLanes.taken(List.of(gate, ladder, ram, more), 26).equals(List.of(gate, ram, more)));
+        check("not even by many ladders where it is broken", AssaultLanes.taken(List.of(more, breach), 26).equals(List.of(breach)));
+        check("none is none", AssaultLanes.taken(List.of(shut), 26).isEmpty());
+        check("they wait while something is on its way", !AssaultLanes.goIn(false, false, true));
+        check("and go when it is there, when a way is open, or when nothing comes", AssaultLanes.goIn(true, false, true) && AssaultLanes.goIn(false, true, true) && AssaultLanes.goIn(false, false, false));
+        check("the next goes where the fewest are", AssaultLanes.fewest(new int[]{3, 1, 1}) == 1);
+        check("with every way shut they run at under 60% of the first strength", !AssaultLanes.flee(0.6, 1, 0, 0, 2) && AssaultLanes.flee(0.59, 1, 0, 0, 2));
+        check("with one open of two, under 45%", !AssaultLanes.flee(0.45, 1, 0, 1, 2) && AssaultLanes.flee(0.44, 1, 0, 1, 2));
+        check("with a group inside by each, never", !AssaultLanes.flee(0.01, 1, 2, 2, 2));
+        check("and not without a way in or a start", !AssaultLanes.flee(0.01, 1, 0, 0, 0) && !AssaultLanes.flee(0.01, 0, 0, 0, 2));
+        check("a way in is lost to four with four more behind and fewer than four there", AssaultLanes.stand(true, true, 8, 4, 3, false) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 8, 4, 4, false) == AssaultLanes.Stand.FULL && AssaultLanes.stand(true, true, 7, 4, 3, false) == AssaultLanes.Stand.FULL);
+        check("quiet, empty and in force", AssaultLanes.stand(true, true, 7, 0, 0, false) == AssaultLanes.Stand.TOKEN && AssaultLanes.stand(false, false, 9, 0, 0, false) == AssaultLanes.Stand.UNUSED && AssaultLanes.stand(false, true, 8, 0, 0, false) == AssaultLanes.Stand.FULL);
+        check("and stays lost until four stand there again", AssaultLanes.stand(true, true, 0, 0, 3, true) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 0, 0, 4, true) == AssaultLanes.Stand.TOKEN);
+        List<AssaultLanes.Lane> three = List.of(ram, ladder, breach);
+        int[] share = AssaultLanes.share(20, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
+        check("four for the quiet one and the rest by worth: " + java.util.Arrays.toString(share), java.util.Arrays.equals(share, new int[]{5, 4, 11}));
+        int[] few = AssaultLanes.share(8, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
+        check("few defenders spare less for it: " + java.util.Arrays.toString(few), few[1] <= 1 && few[0] + few[1] + few[2] == 8);
+        check("one moves when more than a fifth are wrong", AssaultLanes.move(new int[]{8, 2}, new int[]{5, 5}).filter(m -> m[0] == 0 && m[1] == 1).isPresent() && AssaultLanes.move(new int[]{7, 3}, new int[]{5, 5}).isEmpty());
+        check("archers come down when those on foot are under a third", AssaultLanes.comeDown(3, 7) && !AssaultLanes.comeDown(4, 8) && !AssaultLanes.comeDown(0, 0));
     }
 
     static void assaultRules() {
@@ -2801,7 +2868,7 @@ public final class CivTests {
             check("a breach is in a plain stretch of the wall", AssaultRules.ladderAt(x, z, 38, stone).isEmpty());
         }
         for (int out = -1; out < 10; out++) check("anybody can walk over a breach's rubble", Math.abs(AssaultRules.rubble(out, 0) - AssaultRules.rubble(out + 1, 0)) <= 1);
-        check("four times the troops build twice as fast, and one alone at half the pace", AssaultRules.pace(9) == 1 && AssaultRules.pace(36) == 2 && AssaultRules.pace(1) == 0.5 && AssaultRules.pace(0) == 0.5);
+        check("four times the troops build twice as fast, and one alone at half the pace", AssaultRules.pace(40) == 1 && AssaultRules.pace(160) == 2 && AssaultRules.pace(1) == 0.5 && AssaultRules.pace(0) == 0.5);
         check("a camp shuts a city in when somebody is there half of the day", dev.primordia.core.civ.war.BlockadeRules.shutIn(12000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(11000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(0, 0));
         RivalCity shut = city(2, RivalTrait.MERCHANT).withLastDay(10), waits = RivalCityRules.catchUp(shut, 20, true), lives = RivalCityRules.catchUp(shut, 20);
         check("nothing comes into a city that is shut in, and it builds nothing", waits.amount(Resource.FOOD) == 0 && waits.citizens() == shut.citizens() && waits.buildings().equals(shut.buildings())
@@ -3054,9 +3121,21 @@ public final class CivTests {
         check("a party is 16, 8 more a rank and 8 with a Marshal", RosterRules.party(0, false) == 16 && RosterRules.party(5, true) == 64 && RosterRules.party(9, true) == 64);
         check("a garrison is 24 for each level of each Barracks", RosterRules.garrison(List.of(1, 3)) == 96 && RosterRules.garrison(List.of()) == 0);
         check("each eats one a day", RosterRules.eats(24) == 24 && RosterRules.eats(1) == 1 && RosterRules.eats(0) == 0 && RosterRules.days(80, 24) == 3);
-        check("after two days without, one in ten leaves", RosterRules.leaves(ten, 2) == ten && RosterRules.leaves(ten, 3).size() == 9 && RosterRules.leaves(ten.withSize(1), 3).size() == 0);
-        check("one of the worst leaves a party that is too big", RosterRules.crowded(raised, 9, 5).left().size() == 9 && RosterRules.crowded(raised, 9, 5).left().stacks().get(1).size() == 2 && RosterRules.crowded(raised, 10, 5).left() == raised);
-        check("one in five of the hurt mends on the road", RosterRules.mended(RosterRules.marching(ten, 5), 5, false).fit(5) == RosterRules.marching(ten, 5).fit(5) + 1 && RosterRules.marching(ten, 5).fit(99) == 8 && RosterRules.resting(ten, 5).fit(6) == 10);
+        var luck = new java.util.Random(5);
+        Roster big = Roster.NONE.with(of.apply(1000).withHurt(java.util.Collections.nCopies(100, 9L)));
+        check("nobody leaves with morale of 10, and under it the weakest soonest", RosterRules.disheartened(big, 10, luck) == big || RosterRules.disheartened(big, 10, luck).equals(big));
+        check("the chances are Bannerlord's: 13, 25, 43 and 57 in a hundred of tier I, 6, 11, 21 and 30 of tier VI", List.of(5, 0, -10, -20).stream().map(m -> Math.round(100 * RosterRules.leaves(6, m))).toList().equals(List.of(13L, 25L, 43L, 57L))
+                && List.of(5, 0, -10, -20).stream().map(m -> Math.round(100 * RosterRules.leaves(31, m))).toList().equals(List.of(6L, 11L, 21L, 30L)));
+        check("and never more than a middling troop's chance takes: " + RosterRules.disheartened(big, 0, luck).size(), RosterRules.disheartened(big, 0, luck).size() == 852);
+        check("the hurt leave first", RosterRules.disheartened(big, 0, luck).fit(5) == 852 && RosterRules.gone(big, 60).fit(5) == 900 && RosterRules.gone(big, 5000).isEmpty());
+        check("a quarter of those too many leave, and one at least", RosterRules.crowded(16, 16) == 0 && RosterRules.crowded(17, 16) == 1 && RosterRules.crowded(28, 16) == 3);
+        check("from the last stack on", RosterRules.gone(raised, 1).stacks().get(0).size() == 8 && RosterRules.gone(raised, 1).stacks().get(1).size() == 1 && RosterRules.gone(raised, 4).size() == 6);
+        Roster ill = Roster.NONE.with(RosterRules.marching(of.apply(40).withHurt(java.util.Collections.nCopies(40, 9L)), 5));
+        check("five mend a day on the road whatever the size, ten with a healer", RosterRules.mended(ill, 5, RosterRules.mends(false, 0), luck).fit(5) == 5 && RosterRules.mended(ill, 5, RosterRules.mends(true, 0), luck).fit(5) == 10
+                && RosterRules.mended(ill, 5, 99, luck).fit(5) == 40 && RosterRules.marching(ten, 5).fit(99) == 8);
+        Roster beds = RosterRules.beds(ill, 5, luck);
+        check("and fifteen at home", beds.fit(5) == 0 && beds.fit(6) == 15 && beds.fit(7) == 30 && beds.fit(8) == 40);
+        check("hunger makes a quarter of the healthy ill, and nobody leaves or mends", RosterRules.starved(big, 0.25, RosterRules.ROAD).fit(5) == 675 && RosterRules.starved(big, 0.25, RosterRules.ROAD).size() == 1000);
         check("every land shows its twenty troops, five rows deep", TroopTree.lands().size() == 10 && TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().size() == 20 && TroopTree.of(l).depth() == 5));
         check("no two of a tier share a place", TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().entrySet().stream().map(e -> e.getKey().tier() + " " + e.getValue()).distinct().count() == 20));
         Troop pike = Troop.byId("hornguard").orElseThrow(), shot = Troop.all().stream().filter(t -> t.role().id().equals("sniper")).findFirst().orElseThrow();
@@ -3080,8 +3159,15 @@ public final class CivTests {
         check("a recruit's price rises by Bannerlord's steps, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(75.0, 187.5, 375.0, 750.0, 1500.0, 2250.0).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
 
         var why = RosterRules.reasons(r, 8, 1, 20);
-        check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 15 - 2 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0);
-        check("fights change it for a while", RosterRules.spirit(25, true) == 30 && RosterRules.spirit(-20, false) == -30 && RosterRules.wornOff(3) == 0 && RosterRules.wornOff(-30) == -25);
+        check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 30 - 1 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0 && RosterRules.sum(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == -10);
+        check("a lost fight takes 20, and a tenth wears off each dawn", RosterRules.spirit(5, RosterRules.LOST) == -15 && RosterRules.spirit(-95, RosterRules.LOST) == -100 && Math.abs(RosterRules.dawn(-20, 0, 0, 0) + 18) < 1e-9);
+        check("a won one adds a little, and more against the odds", Math.abs(RosterRules.won(10.56, 10.56, RosterRules.IN_THE_FIELD) - 1.6) < 0.01 && RosterRules.won(100, 1, RosterRules.IN_THE_FIELD) < 0.6 && RosterRules.won(10, 80, RosterRules.IN_THE_FIELD) > 8
+                && RosterRules.won(10, 10, RosterRules.AT_A_PLACE) > RosterRules.won(10, 10, RosterRules.IN_THE_FIELD));
+        double events = 0;
+        List<Long> unpaidDays = new java.util.ArrayList<>();
+        for (int d = 0; d < 10; d++) { events = RosterRules.dawn(events, d == 0 ? 0 : 1, 1, 0); unpaidDays.add(Math.round(50 - RosterRules.UNPAID + events)); }
+        check("without pay morale is 24 the first day, 19 the third and under 10 the tenth: " + unpaidDays, unpaidDays.get(0) == 24 && unpaidDays.get(2) == 19 && unpaidDays.get(9) == 9);
+        check("hunger adds up from the second day", RosterRules.dawn(0, 0, 0, 1) == 0 && RosterRules.dawn(0, 0, 0, 2) == -5);
 
         var draft = PartyDraft.of(Roster.NONE, r);
         var took = draft.with(new PartyDraft.Step(PartyDraft.What.MOVE, false, kin, low.id(), "", 5), 5).with(new PartyDraft.Step(PartyDraft.What.DISMISS, true, kin, low.id(), "", 1), 5);

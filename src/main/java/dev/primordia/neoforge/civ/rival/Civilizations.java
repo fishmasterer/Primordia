@@ -120,9 +120,20 @@ public final class Civilizations {
         return of(server, c.id()).flatMap(Civilization::title).orElse(c.name());
     }
 
-    /** How a city's chief is addressed. */
-    static String chief(MinecraftServer server, RivalCity c) {
-        return of(server, c.id()).filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title).map(n -> "Ruler of " + n).orElse("Chief of " + c.name());
+    /** How who stands by a city's bell is addressed: the ruler in a capital, or its governor while the ruler is on the road; elsewhere a governor. */
+    public static String chief(MinecraftServer server, RivalCity c) {
+        return ruled(server, c).map(n -> "Ruler of " + n).orElse("Governor of " + c.name());
+    }
+
+    /** How whoever leads a city looks ({@link dev.primordia.core.look.Dress#leader}): the same by the bell and on the roads. */
+    public static int look(java.util.UUID city) { return dev.primordia.core.look.Dress.leader(city.getMostSignificantBits() ^ city.getLeastSignificantBits()); }
+
+    /** Whether the ruler of a civilization is at home in this city. */
+    static boolean rulerIn(MinecraftServer server, RivalCity c) { return ruled(server, c).isPresent(); }
+
+    /** The name of the civilization whose ruler is at home in this city. */
+    private static Optional<String> ruled(MinecraftServer server, RivalCity c) {
+        return of(server, c.id()).filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title).filter(n -> !dev.primordia.neoforge.civ.war.Roamers.away(server, c.id()));
     }
 
     /** The colour a city flies while no town holds it, 0xRRGGBB. */

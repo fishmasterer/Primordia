@@ -7,6 +7,7 @@ import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.road.RoadRules;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -73,6 +74,8 @@ public final class Markets {
         int purse;
         /** By town and item: "town item". */
         final Map<String, Bought> bought = new HashMap<>();
+        /** The rounds of its {@link WeaponOrders} that were filled. */
+        final java.util.Set<Integer> filled = new java.util.TreeSet<>();
     }
 
     /** A caravan's goods, on the road for one day. */
@@ -130,6 +133,7 @@ public final class Markets {
                 c.put("Land", land);
                 c.putLong("Day", s.day);
                 c.putInt("Purse", s.purse);
+                if (!s.filled.isEmpty()) c.putIntArray("Orders", s.filled.stream().mapToInt(Integer::intValue).toArray());
                 cs.put(id.toString(), c);
             });
             tag.put("Cities", cs);
@@ -178,6 +182,13 @@ public final class Markets {
                 c.put("Crates", goods);
                 c.putDouble("Money", t.money());
                 c.putLong("Home", t.home());
+                t.owner().ifPresent(o -> { // a player's own; one without it is a city's
+                    c.putUUID("Owner", o.player());
+                    c.putUUID("Hero", o.hero());
+                    c.putBoolean("Large", o.large());
+                    c.putBoolean("Ending", o.ending());
+                    c.putDouble("Own", o.own());
+                });
                 ca.put(id.toString(), c);
             });
             if (!ca.isEmpty()) tag.put("Caravans", ca); // without it a caravan has nothing yet but what it sets out with
@@ -227,7 +238,8 @@ public final class Markets {
                 CompoundTag c = ca.getCompound(id), goods = c.getCompound("Crates");
                 Map<String, Integer> crates = new TreeMap<>();
                 for (String item : goods.getAllKeys()) if (RivalCityRules.GOODS.contains(item) && goods.getInt(item) > 0) crates.put(item, goods.getInt(item));
-                d.caravans.put(UUID.fromString(id), new Caravans.Trade(crates, clean(c.getDouble("Money")), c.getLong("Home")));
+                d.caravans.put(UUID.fromString(id), new Caravans.Trade(crates, clean(c.getDouble("Money")), c.getLong("Home"),
+                        c.hasUUID("Owner") && c.hasUUID("Hero") ? Optional.of(new Caravans.Owner(c.getUUID("Owner"), c.getUUID("Hero"), c.getBoolean("Large"), c.getBoolean("Ending"), clean(c.getDouble("Own")))) : Optional.empty()));
             });
             for (Tag t : tag.getList("Workshops", Tag.TAG_COMPOUND)) each("workshop", () -> {
                 CompoundTag c = (CompoundTag) t;
@@ -262,6 +274,7 @@ public final class Markets {
             s.land = List.copyOf(land);
             s.day = c.getLong("Day");
             s.purse = Math.max(0, c.getInt("Purse"));
+            for (int round : c.getIntArray("Orders")) s.filled.add(round);
             return s;
         }
 
@@ -332,6 +345,7 @@ public final class Markets {
                 s.stock.entrySet().removeIf(e -> !RivalCityRules.GOODS.contains(e.getKey()) && Math.abs(e.getValue() - CityGoods.rest(c, e.getKey(), land)) < 0.05);
                 s.bought.values().removeIf(b -> today - b.day() >= BOUGHT_DAYS);
                 s.purse = CityGoods.refill(s.purse, full(c), days);
+                s.filled.removeIf(round -> WeaponOrders.over(round, today));
             }
             s.day = today;
             d.setDirty();
@@ -438,6 +452,17 @@ public final class Markets {
         Shelves s = shelves(server, c);
         s.purse = (int) Math.max(0, Math.min(Integer.MAX_VALUE, (long) s.purse + by));
         Data.get(server).setDirty();
+    }
+
+    // ---- weapons it has ordered -----------------------------------------------------------------------------------------
+
+    /** The weapons a city asks for today, the oldest order first. They are open to every town, and the first to bring one fills it. */
+    public static List<WeaponOrders.Order> orders(MinecraftServer server, RivalCity c) {
+        return WeaponOrders.open(c.id(), c.level(), WorldClock.day(server), shelves(server, c).filled);
+    }
+
+    static void filled(MinecraftServer server, RivalCity c, java.util.Collection<Integer> rounds) {
+        if (shelves(server, c).filled.addAll(rounds)) Data.get(server).setDirty();
     }
 
     // ---- what a town bought there ---------------------------------------------------------------------------------------
@@ -630,6 +655,11 @@ public final class Markets {
 
     public static void forTestsTick(MinecraftServer server) {
         tick(server);
+    }
+
+    /** Fills every order a city has open. */
+    public static void forTestsNoOrders(MinecraftServer server, RivalCity c) {
+        filled(server, c, orders(server, c).stream().map(WeaponOrders.Order::round).toList());
     }
 
     public static void forTestsForget(MinecraftServer server, UUID city) {

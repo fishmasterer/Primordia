@@ -95,7 +95,8 @@ final class TroopLooks {
             Look on = WORE.get(c.getId());
             if (on != null && on.of == g && System.nanoTime() - made < APART_NANOS) return on;
             Genome armed = c.weaponDesign().isEmpty() ? g : ClientForms.Shown.of(g, c.weaponDesign()).genome();
-            KinWear.Look looks = KinWear.dressed(armed, Dress.unpack(c.dress(), g.paint().base()).with(face));
+            Dress d = Dress.unpack(c.dress(), g.paint().base());
+            KinWear.Look looks = d.noble() ? KinWear.dressed(TroopLook.lord(g, d, PartDataLoader.INSTANCE), d) : KinWear.dressed(armed, d.with(face));
             SEEN.put(mixed, was = new Look(g, looks.genome(), looks.body(), new CreatureRig(looks.genome(), PARTS), mixed));
             made = System.nanoTime();
         }
@@ -111,7 +112,7 @@ final class TroopLooks {
         // A line with parts of its own has its side's colour on their tips.
         boolean tips = SquadMarks.troop(marks).filter(t -> !t.parts().isEmpty()).isPresent();
         long key = c.genomeKey();
-        if (marks == 0 && key != 0 && c.dress() != 0) return dressed(c, g, key);
+        if (key != 0 && c.dress() != 0 && (marks == 0 || Dress.unpack(c.dress(), 0).noble())) return dressed(c, g, key);
         if (body == 0 && key != 0 && !c.weaponDesign().isEmpty()) return armed(g, c.weaponDesign(), key);
         if (body == 0 || key == 0) return new Look(g, g, TroopBody.NONE, c.rig(), key);
         long mixed = key ^ (tips ? body | (long) SquadMarks.rgb(marks) << 32 : body) * 0x9E3779B97F4A7C15L;

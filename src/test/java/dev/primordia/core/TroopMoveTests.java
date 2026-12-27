@@ -317,7 +317,7 @@ public final class TroopMoveTests {
                 case SPIN, KEEL -> d / 20;
                 case HEAD, YAW, ROLL, JAW, TAIL, CURL, FLARE, WORK, NECK, FEET, KICK, OVER, ARMS, SWAY, ELBOW, WIDE, TOOL, AIM -> d / 0.3;
                 case LEAN, SINK, REACH, STEP, HOP, TWIST -> d / 0.08;
-                case ON, PAW -> 0;
+                case ON, PAW, BARE -> 0;
             });
         }
         return most < 1;

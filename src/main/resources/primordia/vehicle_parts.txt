@@ -31,6 +31,14 @@ v_horn
 v_stage
 v_tap_rig
 v_bore_head
+v_reaper
+v_seed_drill
+v_paver
+v_saw
+v_trawl_net
+v_bunk
+v_galley
+v_pen
 v_iron_plate
 v_diamond_plate
 v_figurehead

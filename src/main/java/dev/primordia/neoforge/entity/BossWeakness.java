@@ -65,12 +65,14 @@ public final class BossWeakness {
     /** How a hit on this side of it lands. */
     HitKind hit(MoveRules.Zone zone) {
         if (boss.rush().airborne() && !boss.isOpen()) return HitKind.PLAIN; // from below every side is the same
+        if (!boss.isOpen() && boss.brain().kit().soft(zone)) return HitKind.SOFT;
         return BossHide.hit(body(), boss.fight().sides(), zone, boss.isOpen(), boss.rearExposed(),
                 boss.combat().phase() == Phase.TELL && (boss.combat().kind() == Kind.STOMP || boss.combat().kind() == Kind.AVALANCHE));
     }
 
     /** Times the damage of a hit that landed like this. */
     double takes(HitKind hit, DamageSource source) {
+        if (boss.brain().kit().shut(source.getSourcePosition())) return 0;
         if (!isShot(source)) return BossHide.blow(hit);
         if (shrouded()) return 0;
         // One of our own shots was already cut to its share as it landed (shotShare); only an opening adds to that.
@@ -80,16 +82,16 @@ public final class BossWeakness {
 
     /** The share of a shot from {@code from} that gets through, with all it carries. */
     double shotShare(Vec3 from) {
-        if (shrouded()) return 0;
+        if (shrouded() || boss.brain().kit().shut(from)) return 0;
         return Math.min(1, BossHide.shot(body(), HitSides.of(boss, from), boss.isGliding()));
     }
 
     /** Wrapped up so that shots slide off, unless it is spent. */
     private boolean shrouded() { return boss.brain().kit().shrouded() && !boss.isOpen(); }
 
-    /** A shot bounced off its armour. A giant that has taken to throwing earth minds even those. */
+    /** A shot bounced off its armour. A giant that has taken to answering them minds even those. */
     void bounce(DamageSource source) {
-        if (boss.brain().throwsEarth() && BossRecovery.fighter(source.getEntity()) instanceof LivingEntity by) boss.brain().struck(source, by);
+        if (boss.brain().mindsShots() && BossRecovery.fighter(source.getEntity()) instanceof LivingEntity by) boss.brain().struck(source, by);
         if (boss.level() instanceof ServerLevel level) HitSides.clang(level, boss);
     }
 

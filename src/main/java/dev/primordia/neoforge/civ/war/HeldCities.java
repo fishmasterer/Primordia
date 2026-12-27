@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.money.MoneyRules;
@@ -42,7 +43,7 @@ public final class HeldCities {
     private HeldCities() {}
 
     /** Kept with the town's standing there: the wage limit, one higher so that 0 is none; and the day it was taken and the day it is still to be decided what becomes of it, likewise. */
-    private static final String ROUTE = "held", WAGES = "wages", TAKEN = "taken", SPOILS = "spoils", LED = "led", TOLD = "told";
+    private static final String ROUTE = "held", SPIRIT = "spirit", WAGES = "wages", TAKEN = "taken", SPOILS = "spoils", LED = "led", TOLD = "told";
     /** How far outside a city its troops can still be spoken to. */
     private static final int NEAR = 16;
 
@@ -91,6 +92,18 @@ public final class HeldCities {
         return n;
     }
 
+    /** What the garrisons of the cities a town holds are paid at the next dawn. One that hasn't had its day's notice yet is paid a day later. */
+    static int payroll(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        int n = 0;
+        for (UUID id : data.citiesOf(t.id())) {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || RivalCities.holder(server, id).filter(t.id()::equals).isEmpty() || RivalCities.progress(server, id, t.id(), ROUTE, TOLD) == 0) continue;
+            n += wages(c.roster().garrison());
+        }
+        return n;
+    }
+
     // ---- the wage limit ----------------------------------------------------------------------------------------------
 
     static int limit(MinecraftServer server, RivalCity c, UUID town) {
@@ -122,7 +135,11 @@ public final class HeldCities {
                 continue;
             }
             int[] went = {0, 0}; // without pay, and gone for it
-            List<Squad> now = c.roster().garrison().stream().map(s -> pay.apply(s, went)).filter(s -> s.size() > 0).toList();
+            Roster was = new Roster(c.roster().garrison()), paid = was.each(s -> pay.apply(s, went));
+            double spirit = RosterRules.dawn(RivalCities.progress(server, id, t.id(), ROUTE, SPIRIT) / -10.0, RosterRules.unpaid(was), RosterRules.unpaid(paid), 0);
+            RivalCities.putProgress(server, id, t.id(), ROUTE, SPIRIT, (int) Math.max(0, Math.round(spirit * -10)));
+            List<Squad> now = Garrisons.stays(paid, 0, spirit, new java.util.Random(server.overworld().getRandom().nextLong())).stacks();
+            went[1] = paid.size() - now.stream().mapToInt(Squad::size).sum();
             if (!now.equals(c.roster().garrison())) data.put(c.withGarrison(now));
             if (went[1] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", c.name(), went[1]);
             else if (went[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), went[0]);

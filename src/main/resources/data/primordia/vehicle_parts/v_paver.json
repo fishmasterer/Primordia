@@ -1,0 +1,32 @@
+{
+  "kind": "structure",
+  "name": "Paver",
+  "description": "Tap the jump key to start it. It lays a road 3 wide of stone, bricks or gravel from the hold, and planks over gaps of up to 8 blocks.",
+  "mass": 9,
+  "cost": {"minecraft:iron_ingot": 10, "#minecraft:planks": 2, "minecraft:redstone": 2},
+  "join": ["back"],
+  "limit": 1,
+  "open": "front",
+  "size": [3, 1, 1],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "harvest", "kin": "paver", "driven": true, "work": "pave", "power": 4, "hull": 4, "ways": "ahead", "soft": true, "on": ["land"]},
+  "boxes": [
+    [0, 3, 0, 2, 9, 12, "engine"],
+    [46, 3, 0, 48, 9, 12, "engine"],
+    [2, 5, 0, 46, 8, 2, "engine"],
+    [1, 9, 1, 47, 16, 3, "hull"],
+    [1, 9, 8, 47, 16, 10, "hull"],
+    [1, 9, 3, 3, 16, 8, "hull"],
+    [45, 9, 3, 47, 16, 8, "hull"],
+    [3, 8, 3, 45, 10, 8, "trim"],
+    [6, 10, 3, 18, 13, 8, "engine"],
+    [20, 10, 3, 31, 14, 8, "trim"],
+    [33, 10, 3, 43, 12.6, 8, "engine"],
+    [3, 0.4, 2, 45, 2, 5, "trim"],
+    [3, 0.5, 9.2, 45, 7.5, 12.8, "hull", {"do": "swing", "on": "speed", "axis": "x", "at": [24, 4, 11], "from": 0, "to": 0}, {"do": "spin", "on": "spool", "axis": "x", "at": [24, 4, 11], "from": 0, "to": 10}],
+    [3, 2.2, 7.5, 45, 5.8, 14.5, "hull", {"do": "swing", "on": "speed", "axis": "x", "at": [24, 4, 11], "from": 0, "to": 0}, {"do": "spin", "on": "spool", "axis": "x", "at": [24, 4, 11], "from": 0, "to": 10}],
+    [3, 0.5, 9.2, 45, 7.5, 12.8, "hull", {"do": "swing", "on": "speed", "axis": "x", "at": [24, 4, 11], "from": 45, "to": 45}, {"do": "spin", "on": "spool", "axis": "x", "at": [24, 4, 11], "from": 0, "to": 10}],
+    [3, 2.2, 7.5, 45, 5.8, 14.5, "hull", {"do": "swing", "on": "speed", "axis": "x", "at": [24, 4, 11], "from": 45, "to": 45}, {"do": "spin", "on": "spool", "axis": "x", "at": [24, 4, 11], "from": 0, "to": 10}],
+    [1.4, 3, 10, 46.6, 5, 12, "trim", {"do": "spin", "on": "spool", "axis": "x", "at": [24, 4, 11], "from": 0, "to": 10}]
+  ]
+}

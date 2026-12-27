@@ -232,6 +232,7 @@ public final class Weapons {
             case CLAW -> "arms";
             case TAIL -> "tail";
             case JAW -> "mouth";
+            case SHOOTER -> "shooter";
         };
     }
 
@@ -275,19 +276,14 @@ public final class Weapons {
 
     // ---- the market -----------------------------------------------------------------------------------------
 
-    /** What a market pays for these weapons of a player's, or empty when one of them isn't theirs to sell: gone, or on somebody. */
-    public static Optional<Integer> price(ServerPlayer p, java.util.Set<UUID> weapons) {
+    /** These weapons of a player's, or empty when one of them isn't theirs to sell: gone, or on somebody. */
+    public static Optional<List<Weapon>> forSale(ServerPlayer p, java.util.Set<UUID> weapons) {
         WeaponBook b = book(p.server, p.getUUID());
-        int sum = 0;
-        for (UUID id : weapons) {
-            Weapon w = b.weapon(id).filter(x -> x.wearer().isEmpty()).orElse(null);
-            if (w == null) return Optional.empty();
-            sum += MarketRules.weapon(w.design(), w.quality());
-        }
-        return Optional.of(sum);
+        List<Weapon> out = weapons.stream().flatMap(id -> b.weapon(id).stream()).filter(w -> w.wearer().isEmpty()).toList();
+        return out.size() == weapons.size() ? Optional.of(out) : Optional.empty();
     }
 
-    /** They are gone for good. Only after {@link #price}, and whoever calls it pays. */
+    /** They are gone for good. Only after {@link #forSale}, and whoever calls it pays. */
     public static void sold(ServerPlayer p, java.util.Set<UUID> weapons) {
         change(p.server, p.getUUID(), b -> {
             for (UUID id : weapons) b = b.without(id);

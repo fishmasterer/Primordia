@@ -256,7 +256,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
 
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */
     public static boolean taps(ShipLayout l) {
-        return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore());
+        return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore() && s.work() == null);
     }
 
     /**
@@ -268,7 +268,40 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
      * @param floor  how far under it the feet have room to hang
      * @param stands whether it is a perch to stand on
      */
-    public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands) {}
+    public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands, boolean closed) {}
+
+    /** Where each animal in its pen stands, across, up and along from the vehicle's foot in blocks; empty without a pen. */
+    public static List<double[]> stalls(ShipLayout l) {
+        Placed pen = l.modules().stream().filter(p -> VehicleParts.spec(p).map(s -> s.work() == Work.PEN).orElse(false)).findFirst().orElse(null);
+        if (pen == null) return List.of();
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
+        double size = size(l), x = pen.cells().stream().mapToDouble(c -> c.x() + 0.5).average().orElse(0), z = pen.cells().stream().mapToDouble(c -> c.z() + 0.5).average().orElse(0);
+        int y = pen.cells().stream().mapToInt(ShipLayout.Cell::y).min().orElse(0);
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < Work.PEN_ROOM; i++) {
+            double[] at = Work.stall(i);
+            out.add(new double[]{size * (x + at[0] + o[0] / ShipLayout.WIDE), size * (y + 2 / 16.0 + o[1] / ShipLayout.HIGH), size * (z + at[1] + o[2] / ShipLayout.WIDE)});
+        }
+        return out;
+    }
+
+    /** Where those who sleep in its bunks lie, across, up and along from the vehicle's foot in blocks; empty without a bunk. */
+    public static List<double[]> bunks(ShipLayout l) {
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
+        double size = size(l);
+        List<double[]> out = new ArrayList<>();
+        for (Placed bunk : l.modules()) {
+            if (VehicleParts.spec(bunk).map(s -> s.comfort() != Comfort.BUNK).orElse(true)) continue;
+            double x = bunk.cells().stream().mapToDouble(c -> c.x() + 0.5).average().orElse(0), z = bunk.cells().stream().mapToDouble(c -> c.z() + 0.5).average().orElse(0);
+            int y = bunk.cells().stream().mapToInt(ShipLayout.Cell::y).min().orElse(0);
+            for (int i = 0; i < Comfort.SLEEPERS; i++)
+                out.add(new double[]{size * (x + o[0] / ShipLayout.WIDE), size * (y + BERTHS[i] / 16.0 + o[1] / ShipLayout.HIGH), size * (z + o[2] / ShipLayout.WIDE)});
+        }
+        return out;
+    }
+
+    /** How high the mattresses of a bunk are, in its file's pixels. */
+    private static final double[] BERTHS = {6, 19};
 
     /** Where its riders sit, the driver first and then from the front back. */
     public static List<Place> seats(ShipLayout l) {
@@ -290,7 +323,8 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 double[] high = high(p, side);
                 out.add(new Place(size * (c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE), size * (c.y() + o[1] / ShipLayout.HIGH) + px * high[0],
                         size * (c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE), p.turn(), high[1] < 0 ? ROOM : Math.min(ROOM, px * (high[1] - high[0])),
-                        size * (pair ? 2 * SIDE + 0.1 : 0.9), px * high[0], high[0] <= PERCH));
+                        size * (pair ? 2 * SIDE + 0.1 : 0.9), px * high[0], high[0] <= PERCH,
+                        VehicleParts.spec(p).orElseThrow().comfort() == Comfort.CABIN));
             }
         }
         return out;
@@ -336,7 +370,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 z = i == 0 ? f.hl() - 0.28 : f.hl() - 0.35 - (i + 1) / 2 * 0.9;
                 floor = i == 0 ? 0.455 : 0;
             }
-            out.add(new Place(BIG * x, BIG * y, BIG * z, 0, ROOM, BIG * (i == 0 ? 0.9 : 0.7), BIG * floor, false));
+            out.add(new Place(BIG * x, BIG * y, BIG * z, 0, ROOM, BIG * (i == 0 ? 0.9 : 0.7), BIG * floor, false, false));
         }
         return out;
     }

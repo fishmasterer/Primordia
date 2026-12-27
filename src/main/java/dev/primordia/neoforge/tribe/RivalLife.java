@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.look.Dress;
 import dev.primordia.core.anim.Activity;
 import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.RivalRoutineRules;
@@ -10,8 +11,6 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -99,6 +98,19 @@ public final class RivalLife {
         c.setDropChance(EquipmentSlot.HEAD, 0f); // nobody farms chiefs for hats
         c.setTribeTool(CHIEF_STAFF);
         c.setCustomNameVisible(true);
+    }
+
+    /** How much bigger than their people a lord and a ruler are, and how tall the smallest of them stands, in blocks. */
+    private static final double LORD = 1.2, RULER = 1.4, LORD_TALL = 1.9, RULER_TALL = 2.2, MOST = 3;
+
+    /** Dresses who leads a city's troops on the roads: bigger than those they lead, in a cloak of their side's colour, a ruler with a crown. */
+    public static void cloak(CreatureEntity c, int colour, boolean ruler, int look) {
+        c.setDress(Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, colour, look));
+        c.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        double size = Math.min(MOST, Math.max(ruler ? RULER : LORD, (ruler ? RULER_TALL : LORD_TALL) / Math.max(0.1, c.getBbHeight())));
+        var scale = c.getAttribute(Attributes.SCALE);
+        if (scale != null && !scale.hasModifier(CHIEF_SCALE.id()))
+            scale.addPermanentModifier(new AttributeModifier(CHIEF_SCALE.id(), size - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     /** Where the camp's fire is: the plan's origin, which the Totem stands off by the camp's turn. */
@@ -204,26 +216,25 @@ public final class RivalLife {
                 return;
             }
             if (look != null) c.getLookControl().setLookAt(look.x, look.y, look.z, 10f, 20f);
-            if (doing == Doing.WORK && timer % 25 == 0 && workBlock != null) workParticles();
+            
         }
 
         private void arrive() {
             arrived = true;
             c.getNavigation().stop();
             c.setActivity(switch (doing) {
-                case WORK -> Activity.WORK;
+                case WORK -> work();
                 case CELEBRATE -> Activity.CELEBRATE;
                 case SLEEP -> Activity.REST;
                 default -> Activity.NONE;
             });
         }
 
-        private void workParticles() {
-            ServerLevel level = (ServerLevel) c.level();
-            BlockState s = level.getBlockState(workBlock);
-            Vec3 at = Vec3.atCenterOf(workBlock);
-            if (s.getFluidState().is(FluidTags.WATER)) level.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 0.5, at.z, 6, 0.3, 0.1, 0.3, 0.1);
-            else if (!s.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), at.x, at.y + 0.3, at.z, 4, 0.25, 0.25, 0.25, 0.05);
+        /** The move for what it works at. */
+        private Activity work() {
+            if (workBlock == null) return Activity.WORK;
+            BlockState s = c.level().getBlockState(workBlock);
+            return s.getFluidState().is(FluidTags.WATER) ? Activity.FISH : gathered(s) ? Activity.HARVEST : s.is(BlockTags.CAMPFIRES) ? Activity.KINDLE : Activity.HAMMER;
         }
 
         // ---- choosing what to do next -----------------------------------------------------------------------------

@@ -371,6 +371,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.civ.war.Armies.register();
+        dev.primordia.neoforge.civ.war.Payroll.register();
         dev.primordia.neoforge.civ.hero.Heroes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> dev.primordia.neoforge.civ.war.OldSquads.convert(e.getServer()));
         dev.primordia.neoforge.civ.war.RivalArmies.register();
@@ -411,6 +412,9 @@ public final class Primordia {
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.wild.SeaMeals.register(modBus);
+        dev.primordia.neoforge.wild.CaveMeals.register(modBus);
+        dev.primordia.neoforge.dwell.Burrowing.register(modBus);
+        dev.primordia.neoforge.worldgen.CaveGardensFeature.register(modBus);
         dev.primordia.neoforge.entity.Nests.register();
         dev.primordia.neoforge.home.HomeFindsSetup.register(modBus);
         dev.primordia.neoforge.start.StartSetup.register(modBus);
@@ -758,6 +762,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.OpeningClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openHatchChoice(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.form.Wings.Act.TYPE, dev.primordia.neoforge.form.Wings.Act.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.form.Wings.act(p, msg.what()); }));
+        r.playToClient(dev.primordia.neoforge.form.Wings.Shown.TYPE, dev.primordia.neoforge.form.Wings.Shown.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WingsClient.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.EvadePayload.TYPE, dev.primordia.neoforge.network.EvadePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EvadePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EvadeStatePayload.TYPE, dev.primordia.neoforge.network.EvadeStatePayload.STREAM_CODEC,

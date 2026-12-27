@@ -91,6 +91,8 @@ public final class DevShots {
     static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=planner}: the town planner over a made-up town, from the title screen ({@link PlannerShots}). */
     static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=lords}: lords and rulers in their cloaks, and what those cost ({@link LordShots}). */
+    static final boolean LORDS = "lords".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crowd}: a full rival city and its citizens ({@link CrowdShots}). */
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=try}: the Test menu and every setup on its first page, on natural land ({@link TryShots}). */
@@ -113,6 +115,8 @@ public final class DevShots {
     static final boolean MOMENTS = "moments".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
     static final boolean OPENING = System.getProperty("primordia.shots", "").startsWith("opening");
+    /** {@code -Pshots=glide}: a glide on one's own wings, a picture of every tick ({@link GlideShots}). */
+    static final boolean GLIDE = "glide".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=sleep}: the long sleep of a player who begins on land, the same way ({@link SleepShots}). */
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
@@ -127,6 +131,8 @@ public final class DevShots {
     static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=dress}: the rooms of a plain ship, as each is dressed by what it is for ({@link DressShots}). */
+    static final boolean DRESS = "dress".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=mates}: creatures that crew a ship, and their screen ({@link MatesShots}). */
     static final boolean MATES = "mates".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
@@ -206,7 +212,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -224,6 +230,10 @@ public final class DevShots {
         var c = mc.player.connection;
         if (AIR) {
             AirShots.tick(mc, tick);
+            return;
+        }
+        if (DRESS) {
+            DressShots.tick(mc, tick);
             return;
         }
         if (MATES) {
@@ -274,6 +284,10 @@ public final class DevShots {
             TryShots.tick(mc, tick);
             return;
         }
+        if (LORDS) {
+            LordShots.tick(mc, tick);
+            return;
+        }
         if (CROWD) {
             CrowdShots.tick(mc, tick);
             return;
@@ -312,6 +326,10 @@ public final class DevShots {
         }
         if (MOMENTS) {
             if (MomentShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (GLIDE) {
+            if (GlideShots.run(mc, tick)) mc.stop();
             return;
         }
         if (OPENING || SLEEP) {

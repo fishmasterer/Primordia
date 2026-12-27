@@ -9,6 +9,7 @@ import dev.primordia.neoforge.client.moment.Moment;
 import dev.primordia.neoforge.client.moment.MomentPlayer;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
@@ -17,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
  * The view from the side while you answer a wild creature, so that you see both bodies: it swings out with your first display and
  * goes back the moment you walk or look about. The controls stay yours all the while.
  */
-final class BefriendView implements Moment {
+public final class BefriendView implements Moment {
     /** Seconds to swing out and back, and how long it stays with nothing happening. */
     private static final double SWING = 0.7, STAYS = 8;
 
@@ -28,6 +29,7 @@ final class BefriendView implements Moment {
     private int side;
     private float yaw, pitch;
     private double away;
+    private boolean named;
 
     private BefriendView(CreatureEntity c) { this.c = c; }
 
@@ -35,9 +37,12 @@ final class BefriendView implements Moment {
     static void show(CreatureEntity c) { play(c, STAYS); }
 
     /** It came to you: the view stays for the touch of heads. */
-    static void touch(CreatureEntity c) { play(c, BodyTalk.TOUCH_TICKS / 20.0); }
+    static void touch(CreatureEntity c) { play(c, BodyTalk.TOUCH_TICKS / 20.0 + 1.5); }
 
-    static boolean on() { return current != null && MomentPlayer.away(); }
+    /** You are about to name it: the view stays until you have, since from your own eyes it is too near to see. */
+    static void naming(CreatureEntity c) { play(c, STAYS); }
+
+    public static boolean on() { return current != null && MomentPlayer.away(); }
 
     private static void play(CreatureEntity c, double stays) {
         LocalPlayer me = Minecraft.getInstance().player;
@@ -66,6 +71,15 @@ final class BefriendView implements Moment {
         now = seconds;
         LocalPlayer me = Minecraft.getInstance().player;
         if (me == null || leaves >= 0) return;
+        if (Minecraft.getInstance().screen instanceof NameFriendScreen) {
+            named = true;
+            until = seconds + 1;
+            yaw = me.getYRot();
+            pitch = me.getXRot();
+        } else if (named) {
+            leaves = seconds;
+            return;
+        }
         if (moves(me) || Math.abs(me.getYRot() - yaw) + Math.abs(me.getXRot() - pitch) > 4 || seconds > until || c.distanceTo(me) > 14) leaves = seconds;
         else away += (room(me, side) - away) * 0.15;
     }
@@ -78,6 +92,9 @@ final class BefriendView implements Moment {
 
     @Override
     public boolean holds() { return false; }
+
+    @Override
+    public boolean goesOnBehind(Screen screen) { return screen instanceof NameFriendScreen; }
 
     @Override
     public void ended() { if (current == this) current = null; }

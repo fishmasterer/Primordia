@@ -2,9 +2,13 @@ package dev.primordia.core;
 
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.companion.Shot;
+import dev.primordia.core.companion.Strain;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.civ.rival.MarketRules;
+import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.weapon.Armoury;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
@@ -15,6 +19,7 @@ import dev.primordia.core.weapon.Piece.Kind;
 import dev.primordia.core.weapon.Piece.Slot;
 import dev.primordia.core.weapon.Piece.Way;
 import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.ShooterStats;
 import dev.primordia.core.weapon.TailStats;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
@@ -45,6 +50,7 @@ public final class WeaponTests {
         for (Family f : List.of(Family.CLAW, Family.JAW)) balance(f);
         jaws();
         tails();
+        shooters();
         shared();
         quality();
         learning();
@@ -52,6 +58,7 @@ public final class WeaponTests {
         wearing();
         prizes();
         spoils();
+        orders();
         limits();
         looks();
         System.out.println("Weapon tests: " + passed + " passed, " + failed + " failed");
@@ -290,6 +297,47 @@ public final class WeaponTests {
         check(first.blow(STRONG) * first.rate() > 16 * .96, "holding on costs first jaws next to nothing over a bare mouth: " + first + " " + first.blow(STRONG));
     }
 
+    /** Every shooter: near the plain shots in a second, a burst and a whole cycle, each piece good for something, and no kind the best at all of it. */
+    private static void shooters() {
+        List<ShooterStats> all = new ArrayList<>();
+        double last = 0;
+        for (int t = 1; t <= 4; t++) {
+            List<Double> gains = new ArrayList<>();
+            for (Piece b : Piece.of(Family.SHOOTER, Slot.BLADE)) for (Piece k : Piece.of(Family.SHOOTER, Slot.KNUCKLE)) for (Piece o : Piece.of(Family.SHOOTER, Slot.BONE)) for (Piece s : Piece.of(Family.SHOOTER, Slot.SPUR)) {
+                if (b.tier != t) continue;
+                Weapon w = new Weapon(new UUID(0, 1), new Design(b, k, o, s), Quality.LEGENDARY, "", false, Optional.empty());
+                ShooterStats is = w.shooter(), held = w.heldShooter();
+                String code = w.design().code() + " " + is;
+                if (is.firing() > ShooterStats.MOST_FIRING || is.burst() > ShooterStats.MOST_BURST + 1e-9 || is.cycle() > ShooterStats.MOST_CYCLE) check(false, "in budget: " + code + " " + is.firing() + " " + is.burst() + " " + is.cycle());
+                if (is.rule().shots() < 2 || is.rule().shots() > 15 || is.worth() > 2.1 || is.rule().coolTicks() < 60 || is.rule().coolTicks() > 260) check(false, "sane: " + code);
+                double share = is.playerShare(held);
+                if (held.tier() > 2 || share <= 0 || share > 1 || is.firing() * share > held.firing() + 1e-9 || is.burst() * share > held.burst() + 1e-9) check(false, "held between players: " + code);
+                double[] reach = switch (is.kind()) { case CUT -> new double[]{20, 28}; case PIERCE -> new double[]{30, 40}; case BLUNT -> new double[]{20, 26}; };
+                if (is.rule().reach() < reach[0] - 1e-9 || is.rule().reach() > reach[1] + 1e-9 || is.count() != (is.kind() != Kind.CUT ? 1 : t == 1 ? 3 : t == 4 ? 5 : 4)) check(false, "reach and darts: " + code);
+                all.add(is);
+                if (k.tier == t && o.tier == t && s.tier == t) gains.add(ShooterStats.of(w.design(), Quality.PLAIN).cycle());
+            }
+            double mean = gains.stream().mapToDouble(d -> d).average().orElse(0);
+            check(mean > last, "shooters of tier " + t + " beat the last: " + mean + " over " + last);
+            last = mean;
+        }
+        check(all.size() == 6144, "all shooters");
+        ShooterStats first = ShooterStats.of(Design.FIRST_SHOOTER, Quality.PLAIN);
+        double plain = Math.max(Strain.rate(Shot.QUILLS, Strain.shots(Shot.QUILLS)), Strain.rate(Shot.ACID, Strain.shots(Shot.ACID)));
+        check(first.cycle() > plain * .98 && first.cycle() < plain * 1.1, "a first shooter is about as good as the best plain shot: " + first.cycle() + " " + plain);
+        check(all.stream().mapToDouble(ShooterStats::cycle).max().orElse(0) < plain * 1.16, "and the best little better");
+        Design dart = new Design(Piece.LONG_DART, Piece.FLARED_MUZZLE, Piece.LONG_BARREL, Piece.HEAVY_SAC);
+        ShooterStats far = ShooterStats.of(dart, Quality.PLAIN), near = ShooterStats.of(dart.with(Piece.RAZOR_FAN), Quality.PLAIN), lump = ShooterStats.of(dart.with(Piece.RAM_SHOT), Quality.PLAIN);
+        check(far.rule().reach() > near.rule().reach() + 8 && far.firing() < near.firing() * .85, "a dart flies further for less: " + far + near);
+        check(lump.splash() > 1.5 && lump.rule().speed() == 0 && near.fan() > 0 && far.fan() == 0, "a lump splashes: " + lump);
+        check(ShooterStats.of(dart.with(Piece.GREAT_SAC), Quality.PLAIN).rule().shots() > ShooterStats.of(dart.with(Piece.PLAIN_SAC), Quality.PLAIN).rule().shots(), "a big sac has more shots in it");
+        check(ShooterStats.of(dart.with(Piece.CROWN_MUZZLE), Quality.PLAIN).rule().spread() < ShooterStats.of(dart.with(Piece.PLAIN_MUZZLE), Quality.PLAIN).rule().spread(), "a good muzzle shoots straighter");
+        // Stopping before it overheats never pays more.
+        for (ShooterStats s : List.of(first, far, near, lump)) for (int k = 1; k < s.rule().shots(); k++)
+            check(20 * k * s.worth() / (k * s.rule().every() + Strain.BREATH_TICKS + s.rule().coolTicks() * (double) k / s.rule().shots()) <= s.cycle(), "a full burst is worth it");
+        for (Shot part : List.of(Shot.SPIT, Shot.QUILLS, Shot.ACID)) check(first.creature(part) * first.count() / part.cooldownTicks / .015 < 1.1 && far.creature(part) > 0, "a creature's keeps its part's pace: " + part);
+    }
+
     /** What one kind of weapon teaches of another. */
     private static void shared() {
         WeaponBook none = WeaponBook.EMPTY;
@@ -329,6 +377,51 @@ public final class WeaponTests {
         check(CarvingRules.openTier(true, false, Set.of(Piece.TWIN_SPUR)) == 4 && CarvingRules.openTier(false, true, Set.of()) == 2, "what was learned stays open");
     }
 
+    /** What a city orders: one every three days, three at most, and always something that can be made and is worth making. */
+    private static void orders() {
+        java.util.Set<Integer> none = java.util.Set.of();
+        java.util.Set<Piece> asked = new java.util.HashSet<>();
+        java.util.Random ids = new java.util.Random(5);
+        for (int n = 0; n < 200; n++) {
+            UUID city = new UUID(ids.nextLong(), ids.nextLong());
+            int level = 1 + n % 4;
+            List<WeaponOrders.Order> last = WeaponOrders.open(city, level, 99, none);
+            int fresh = 0;
+            for (long day = 100; day < 130; day++) {
+                List<WeaponOrders.Order> now = WeaponOrders.open(city, level, day, none);
+                if (now.size() != 3 || now.get(0).days() < 1 || now.get(0).days() > 3 || now.get(2).days() > 9 || now.get(2).days() < 7) check(false, "three orders, each open for nine days: " + now);
+                for (WeaponOrders.Order o : now) {
+                    WeaponOrders.Order was = last.stream().filter(x -> x.round() == o.round()).findFirst().orElse(null);
+                    if (was == null) fresh++;
+                    else if (was.blade() != o.blade() || was.days() != o.days() + 1) check(false, "an order stays what it was: " + was + o);
+                    if (WeaponOrders.over(o.round(), day)) check(false, "an open order is remembered: " + o);
+                    if (o.blade().tier > (level == 1 ? 2 : 3) || level > 1 && o.blade().tier == 1) check(false, "a tier for the city: " + level + o);
+                    if (!o.fits(o.likely(), Quality.PLAIN) || o.likely().tier() != o.blade().tier) check(false, "the picture is of one that fits: " + o);
+                    asked.add(o.blade());
+                }
+                last = now;
+            }
+            if (fresh != 10) check(false, "one every three days: " + fresh);
+            WeaponOrders.Order gone = last.get(1);
+            if (WeaponOrders.open(city, level, 129, java.util.Set.of(gone.round())).contains(gone) || !WeaponOrders.over(gone.round(), 150)) check(false, "a filled one is gone");
+        }
+        check(asked.size() == java.util.Arrays.stream(Piece.values()).filter(p -> p.slot == Slot.BLADE && p.tier < 4).count(), "every blade under tier IV is asked for: " + asked.size());
+
+        WeaponOrders.Order hook = new WeaponOrders.Order(1, Piece.LONG_HOOK, 2), again = new WeaponOrders.Order(2, Piece.LONG_HOOK, 5);
+        Design d = hook.likely();
+        Weapon plain = new Weapon(new UUID(0, 1), d, Quality.PLAIN, "", false, Optional.empty()), fine = new Weapon(new UUID(0, 2), d, Quality.FINE, "", false, Optional.empty()),
+                poor = new Weapon(new UUID(0, 3), d, Quality.POOR, "", false, Optional.empty()), other = new Weapon(new UUID(0, 4), Design.FIRST_TAIL, Quality.PLAIN, "", false, Optional.empty());
+        check(hook.pays(d, Quality.PLAIN) == Math.round(plain.worth() * 1.5), "an order pays one and a half times its worth: " + hook.pays(d, Quality.PLAIN));
+        Design dear = d;
+        for (Piece p : d.pieces()) if (p.slot != Slot.BLADE) dear = dear.with(Piece.of(p.family, p.slot).stream().filter(x -> x.tier == 4).findFirst().orElseThrow());
+        check(hook.fits(dear, Quality.PLAIN) && hook.pays(dear, Quality.PLAIN) == hook.pays(d, Quality.PLAIN), "and no more for pieces it didn't ask for");
+        WeaponOrders.Sale one = WeaponOrders.sell(List.of(hook), List.of(plain, fine, poor, other)), two = WeaponOrders.sell(List.of(hook, again), List.of(plain, fine, poor, other));
+        check(one.filled().equals(java.util.Map.of(fine.id(), 1)) && one.ordered() == hook.pays(d, Quality.FINE), "an order takes the best one: " + one);
+        check(two.filled().equals(java.util.Map.of(fine.id(), 1, plain.id(), 2)) && two.total() > one.total(), "and the next order the next: " + two);
+        check(one.prices().size() == 4 && one.prices().get(poor.id()) == MarketRules.weapon(d, Quality.POOR) && one.total() - one.ordered() == MarketRules.weapon(d, Quality.PLAIN) + MarketRules.weapon(d, Quality.POOR) + MarketRules.weapon(Design.FIRST_TAIL, Quality.PLAIN), "the market buys the rest: " + one);
+        check(WeaponOrders.sell(List.of(), List.of()).total() == 0, "nothing for nothing");
+    }
+
     /** A damaged save, and a book with no room left. */
     private static void limits() {
         WeaponBook odd = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, Double.NaN, Piece.THORN_SPUR, 3.0), Double.NaN, Double.NaN, List.of(), List.of());
@@ -344,12 +437,13 @@ public final class WeaponTests {
     /** Every piece can be drawn on an arm, and the picture knows which box is which piece's (the Shape view points at them). */
     private static void looks() {
         Genome body = WeaponSheet.body(null);
+        Genome spits = WeaponSheet.shooting(body, false), sac = WeaponSheet.shooting(body, true);
         CreatureRig rig = new CreatureRig(body, RealParts.PARTS);
         List<Design> all = new java.util.ArrayList<>();
         for (Piece p : Piece.values()) all.add(Design.first(p.family).with(p));
         for (Piece bone : Piece.of(Family.CLAW, Slot.BONE)) for (Piece spur : Piece.of(Family.CLAW, Slot.SPUR)) all.add(IRON.with(bone).with(spur));
         for (Design d : all) {
-            Genome shown = WeaponLook.on(body, d, RealParts.PARTS);
+            Genome shown = WeaponLook.on(d.family() == Family.SHOOTER ? all.indexOf(d) % 2 == 0 ? spits : sac : body, d, RealParts.PARTS);
             CreatureLook look = CreatureLook.build(shown, WeaponSheet.PARTS, rig, WeaponSheet.ART);
             Set<Slot> there = new java.util.HashSet<>(WeaponLook.slots(look, shown, d.family(), WeaponSheet.mesh(shown, look, rig).boxes(), WeaponSheet.ART));
             Set<Slot> want = java.util.EnumSet.allOf(Slot.class);
@@ -365,8 +459,10 @@ public final class WeaponTests {
         check(both.parts().stream().filter(p -> WeaponSheet.PARTS.get(p.partId()).isPresent() && RealParts.PARTS.get(p.partId()).isEmpty()).count() == 2, "a claw and a tail are drawn together");
         Design jaws = Design.FIRST_JAW.with(Piece.FANGS);
         check(!WeaponLook.on(body, jaws, RealParts.PARTS).equals(body), "jaws take the place of a mouth");
-        Genome spits = body.withParts(body.parts().stream().map(p -> p.partId().equals("primordia:mouth_basic") ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_spitter", p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p).toList());
         check(!spits.equals(body) && WeaponLook.on(spits, jaws, RealParts.PARTS).equals(spits), "but not of one that shoots");
+        Genome beam = body.withParts(java.util.stream.Stream.concat(java.util.stream.Stream.of(new dev.primordia.core.genome.PartPlacement("primordia:beam_organ", .5, 0, null, 1, false, dev.primordia.core.genome.PartShape.DEFAULT)), spits.parts().stream()).toList());
+        check(WeaponLook.place(body, Family.SHOOTER, RealParts.PARTS) < 0 && WeaponLook.place(sac, Family.SHOOTER, RealParts.PARTS) == sac.parts().size() - 1, "a shooter needs a part that shoots");
+        check(!Shot.of(dev.primordia.core.part.StatCalculator.profile(beam, RealParts.PARTS).abilities()).equals(Optional.of(Shot.BEAM)) || WeaponLook.place(beam, Family.SHOOTER, RealParts.PARTS) < 0, "and never takes a beam's place");
     }
 
     private static void check(boolean ok, String what) {

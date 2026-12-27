@@ -1,7 +1,7 @@
 package dev.primordia.core.battle;
 
-import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadTuning;
+import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
@@ -22,6 +22,7 @@ public final class BattleTests {
         same();
         skill();
         commanders();
+        groups();
         orders();
         fallen();
         nerve();
@@ -32,6 +33,8 @@ public final class BattleTests {
         answers();
         ranks();
         fear();
+        courage();
+        waves();
         fog();
         longBodies();
         clueless();
@@ -125,10 +128,44 @@ public final class BattleTests {
         try (var in = BattleTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
             var section = new java.util.HashMap<String, Double>();
             com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("battles").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            var brave = new java.util.HashMap<String, Double>();
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(BattleTests.class.getResourceAsStream("/data/primordia/civ_tuning.json"))).getAsJsonObject().getAsJsonObject("courage").entrySet().forEach(e -> brave.put(e.getKey(), e.getValue().getAsDouble()));
+            check("and for courage", CourageTuning.read(brave, problems).equals(CourageTuning.USUAL) && problems.isEmpty() && brave.size() == CourageTuning.class.getRecordComponents().length);
             check("the mod's own file says the usual numbers for battles", BattleTuning.read(section, problems).equals(BattleTuning.USUAL) && problems.isEmpty() && section.size() == BattleTuning.class.getRecordComponents().length);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    /** What groups do by themselves in each part of a plan. */
+    private static void groups() {
+        check("a sum runs straight between its ends and no further", GroupMind.line(3, 4, 1, 10, 0.1) == 1 && Math.abs(GroupMind.line(7, 4, 1, 10, 0.1) - 0.55) < 1e-9 && Math.abs(GroupMind.line(20, 4, 1, 10, 0.1) - 0.1) < 1e-9);
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, false), 4);
+        Army a = s.battle.armies().getFirst();
+        s.battle.plan(a, Plan.PUSH_TOGETHER);
+        Group line = a.groups().getFirst(), shots = a.groups().stream().filter(Group::shotsOnFoot).findFirst().orElseThrow(), riders = a.groups().stream().filter(Group::riders).findFirst().orElseThrow();
+        boolean before = false, early = false, behind = false, shape = true, guard = true, rode = false;
+        while (s.battle.metAt() > s.battle.now() && s.battle.now() < 6000) {
+            s.tick();
+            before |= shots.job() == Job.SCREEN;
+            Group at = riders.job() == Job.GUARD_SIDE && riders.order().kind() == Order.Kind.CHARGE ? riders.order().target() : null;
+            rode |= at != null;
+            guard &= at == null || Math.hypot(at.x() - riders.postX, at.z() - riders.postZ) < 60;
+            early |= !a.commander.joined && (riders.job() == Job.CHARGE || riders.job() == Job.GO_ROUND);
+        }
+        for (int i = 0; i < 300; i++) {
+            s.tick();
+            behind |= shots.job() == Job.SHOOT_BEHIND || shots.job() == Job.SKIRMISH;
+            shape &= !line.fights() || line.job() != Job.CHARGE || line.order().kind() == Order.Kind.ADVANCE || line.order().kind() == Order.Kind.HOLD;
+        }
+        check("shooters go before the line while the enemy is far", before);
+        check("and are out of its way when the lines meet", behind);
+        check("riders guard the sides until then", !early);
+        check("and ride at whoever comes close to their post, and nobody else", rode && guard);
+        check("a line that goes in keeps its shape", shape);
+        s.battle.plan(a, Plan.ALL_FORWARD);
+        for (int i = 0; i < 20; i++) s.tick();
+        check("all forward is for everybody", a.groups().stream().filter(Group::fights).allMatch(g -> g.job() == Job.CHARGE || g.job() == Job.CHASE));
     }
 
     /** The plan an army takes first against another on open ground. */
@@ -218,26 +255,29 @@ public final class BattleTests {
         check("about a quarter of those that can be guarded are: " + turned / could, turned / could > 0.17 && turned / could < 0.45);
     }
 
-    /** Nerve goes from one to the next: some run while the rest still hold, some of those come back, and whoever is hurt is relieved. */
+    /** Courage goes from one to the next: some run while the rest still hold, none of those comes back, and whoever is hurt is relieved. */
     private static void fear() {
-        int alone = 0, back = 0, relieved = 0, groups = 0;
+        boolean back = false;
+        int alone = 0, relieved = 0, groups = 0;
         for (int seed = 0; seed < 6; seed++) {
             BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 20 + seed);
             java.util.Set<Group> some = new java.util.HashSet<>();
+            java.util.Set<Fighter> ran = new java.util.HashSet<>();
             while (!s.battle.over()) {
                 s.tick();
+                for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) if (f.runs()) ran.add(f);
+                for (Fighter f : ran) back |= !f.runs() || f.group.standing.contains(f);
                 for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) if (f.runs() && !f.group.broken()) some.add(f.group);
             }
             groups += some.size();
             for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) {
-                if (f.runs || f.ran) alone++;
-                if (f.ran) back++;
+                if (f.runs) alone++;
                 if (f.restUntil > 0) relieved++;
             }
         }
-        System.out.printf("  in 6 battles %d ran before their group did, %d came back, %d were relieved%n", alone, back, relieved);
+        System.out.printf("  in 6 battles %d ran, %d were relieved%n", alone, relieved);
         check("some run while the rest hold", alone > 20 && groups > 12);
-        check("some come back", back > 3);
+        check("and nobody comes back", !back);
         check("the badly hurt are relieved", relieved > 12);
     }
 
@@ -362,21 +402,17 @@ public final class BattleTests {
     private static void betterThanAMob(List<Ground> grounds) {
         AtomicInteger won = new AtomicInteger();
         long[] time = new long[2];
-        double[] stood = new double[4];
+        double[] lost = new double[3];
         int n = grounds.size() * MIXES.length * 2;
         IntStream.range(0, n).parallel().forEach(i -> {
             String mix = MIXES[i % 4];
             BattleSim s = Fights.of(grounds.get(i / 8), side(mix, true), new Fights.Side("b", mix, 1, true, true), 40 + i);
-            java.util.Set<Group> broke = new java.util.HashSet<>();
-            while (!s.battle.over()) {
-                s.tick();
-                // Of its own accord, not because the whole army ran.
-                for (Army a : s.battle.armies()) for (Group g : a.groups()) if (g.broken() && broke.add(g) && !a.broken()) synchronized (stood) {
-                    stood[0] += g.count() / (double) g.came();
-                    stood[1]++;
-                    if (a.timed) continue;
-                    stood[2] += g.members().stream().filter(Fighter::fallen).count() / (double) g.came();
-                    stood[3]++;
+            while (!s.battle.over()) s.tick();
+            if (s.battle.won() != null) synchronized (lost) {
+                for (Fighter f : s.battle.won().enemy.fighters()) if (!f.leader()) {
+                    lost[0]++;
+                    if (f.fallen()) lost[1]++;
+                    if (f.runs()) lost[2]++;
                 }
             }
             if (s.battle.won() != null && s.battle.won().id == 0) won.incrementAndGet();
@@ -386,12 +422,89 @@ public final class BattleTests {
             }
         });
         System.out.printf("  beat a mob in %d of %d, %.3f ms a tick for 48 a side%n", won.get(), n, time[0] / 1e6 / time[1]);
-        System.out.printf("  a group that breaks has %.0f%% of it standing%n", 100 * stood[0] / stood[1]);
-        System.out.printf("  and %.0f%% of it fallen%n", 100 * stood[2] / stood[3]);
-        check("groups break before most have fallen", stood[2] / stood[3] < 0.6);
-        check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
+        System.out.printf("  of the beaten %.0f%% fell and %.0f%% ran%n", 100 * lost[1] / lost[0], 100 * lost[2] / lost[0]);
+        check("the beaten don't stand to the last", lost[1] / lost[0] < 0.8 && lost[2] / lost[0] > 0.25);
         check("beats a mob far more often than not", won.get() >= n * 0.55);
         check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);
+    }
+
+    /** What a fall and a flight are worth to whom. */
+    private static void courage() {
+        Fighter[] f = duel(BlowKind.QUICK, 0.9, 0.9);
+        check("better soldiers feel less", Fear.resists(f[0]) == 1 + f[0].tier / 2.0);
+        check("in a group as big as the figures were made for each counts once, and for more in a smaller one", Fear.weighs(100) == 1 && Fear.weighs(200) == 1 && Fear.weighs(8) > 4 && Fear.weighs(8) < 4.3);
+        double least = 100, most = 0;
+        BattleSim s = Fights.of(LEVEL, side("sand_levy:60", true), side("sand_levy:30", true), 3);
+        check("before the horn nobody has lost any courage", s.battle.armies().stream().flatMap(a -> a.groups().stream()).allMatch(g -> g.nerve() > 99.9));
+        s.battle.hearten(s.battle.armies().get(1).groups().getFirst(), 25);
+        s.tick();
+        for (Fighter o : s.battle.armies().get(0).groups().getFirst().all) {
+            least = Math.min(least, o.nerve);
+            most = Math.max(most, o.nerve);
+        }
+        check("they begin with 35 and up to 29 more, and a little for being more: " + least + " to " + most, least >= 36.6 && least < 42 && most > 60 && most <= 65.7);
+        check("and for the morale of their army", s.battle.armies().get(1).groups().getFirst().all.stream().allMatch(o -> o.heart >= 58 && o.heart <= 88));
+
+        Group us = s.battle.armies().get(0).groups().getFirst(), them = s.battle.armies().get(1).groups().getFirst();
+        double[] fall = shaken(s, us, them, false), shot = shaken(s, us, them, true);
+        check("a fall touches ten of either side: " + fall[0] + ", " + fall[1], fall[0] == 10 && fall[1] == 10);
+        check("friends lose more than enemies gain", Math.abs(fall[2] / Fear.weighs(60) / (-fall[3] / Fear.weighs(30)) - 4 / 3.0) < 0.1);
+        check("and a shot counts for two thirds", Math.abs(shot[2] / fall[2] - 2 / 3.0) < 0.05);
+
+        Fighter low = us.standing.getFirst();
+        low.nerve = low.heart / 2 - 3;
+        double was = low.nerve;
+        for (int i = 0; i < 20; i++) s.battle.tick();
+        check("under half of what they had they find a little again", Math.abs(low.nerve - was - 0.4) < 0.1);
+        for (int i = 0; i < 400; i++) s.battle.tick();
+        check("up to that half", Math.abs(low.nerve - low.heart / 2) < 1e-6);
+        low.nerve = 0;
+        low.breaking = true;
+        for (int i = 0; i < 4; i++) s.battle.tick();
+        check("at nothing one runs, and its group holds", low.runs() && !us.standing.contains(low) && us.fights() && !us.broken());
+    }
+
+    /** One of a group falls: how many of each side feel it, and how much the first of those does. */
+    private static double[] shaken(BattleSim s, Group us, Group them, boolean shot) {
+        java.util.Map<Fighter, Double> was = new java.util.HashMap<>();
+        for (Group g : List.of(us, them)) for (Fighter o : g.standing) was.put(o, o.nerve = 50);
+        Fighter f = us.standing.stream().filter(o -> !o.captain).findFirst().orElseThrow(), by = them.standing.stream().filter(o -> !o.captain).findFirst().orElseThrow();
+        s.battle.struck(by, f, 100, shot);
+        s.battle.fell(f, false);
+        double[] n = new double[4];
+        for (Group g : List.of(us, them)) for (Fighter o : g.standing) if (Math.abs(o.nerve - was.get(o)) > 1e-9) {
+            n[g == us ? 0 : 1]++;
+            n[g == us ? 2 : 3] = was.get(o) - o.nerve;
+        }
+        return n;
+    }
+
+    /** Those who wait for a place on the field keep their side in it, and find their way to their group. */
+    private static void waves() {
+        BattleSim s = Fights.of(LEVEL, side("sand_levy:12", true), side(Fights.WALL, true), 8);
+        Army few = s.battle.armies().getFirst();
+        few.reserve(20);
+        Group g = few.groups().getFirst();
+        Troop levy = Troop.byId("sand_levy").orElseThrow();
+        for (int i = 0; i < 1000; i++) s.tick();
+        int stood = g.count();
+        List<Fighter> come = s.battle.join(g, levy, 5, BattleSim.BODY);
+        few.reserve(15);
+        check("newcomers come in at their own edge, and count once they are with their group", g.count() == stood && g.came() == 17 && come.stream().allMatch(f -> f.x * few.home.x + f.z * few.home.z > s.battle.size.half() - 25));
+        boolean with = false;
+        for (int i = 0; i < 2400; i++) {
+            s.tick();
+            with |= come.stream().anyMatch(g.standing::contains);
+        }
+        check("they find their way to it", with);
+        while (few.stands() && few.up() > 0 && s.battle.now() < 9000) s.tick();
+        for (int i = 0; i < 700; i++) s.tick();
+        check("a side with some still waiting isn't beaten", !s.battle.over() && !few.broken() && few.stands());
+        s.battle.join(g, levy, 15, BattleSim.BODY);
+        few.reserve(0);
+        check("a group nobody was left of forms up again", g.fights() && !g.broken() && g.x() * few.home.x + g.z() * few.home.z > s.battle.size.half() - 25);
+        while (!s.battle.over()) s.tick();
+        check("and once the last wave is beaten it is over", s.battle.won() == few.enemy);
     }
 
     /** One of the attackers, one of the defenders and their battle, face to face, with a blow of that kind about to land. */
@@ -480,12 +593,13 @@ public final class BattleTests {
         p.played = true;
         p.x = f[0].x + 5;
         p.z = f[0].z;
-        check("one near the player who leads it stands as beside a captain", f[0].group.captainNear(f[0]));
+        check("one near the player who leads it is steadied", f[0].group.steadied(f[0]));
         f[0].nerve = f[1].nerve = 30;
-        check("a roar steadies", fought.roar(p) && f[0].nerve == 55 && f[1].nerve == 30);
-        check("but not again so soon", !fought.roar(p) && f[0].nerve == 55);
+        double heard = 30 + 25 / Fear.resists(f[0]);
+        check("a roar steadies", fought.roar(p) && f[0].nerve == heard && f[1].nerve == 30);
+        check("but not again so soon", !fought.roar(p) && f[0].nerve == heard);
         p.x = f[0].x + 20;
-        check("and none of it from far off", !f[0].group.captainNear(f[0]));
+        check("and none of it from far off", !f[0].group.steadied(f[0]));
     }
 
     /** A player on the other side of one, at a place. */
@@ -582,15 +696,15 @@ public final class BattleTests {
         check("a charge throws hardest, and those beside it are pushed", Impact.of(small, big, Impact.Kind.CHARGED, hit).shove() == 0.5 && Impact.of(small, big, Impact.Kind.PUSHED, 0).shove() < 0.3);
     }
 
-    /** How many Levies a better troop is worth in a fight. Its wage is more than that from tier III, as in Bannerlord: what it saves is room in a party, and food. */
+    /** Each tier is worth as many Levies as is set down for it: as many of it as that makes win about as often. Its wage is more from tier III, as in Bannerlord: what it saves is room in a party, and food. */
     private static void wages(List<Ground> grounds) {
         Troop levy = Troop.byId("sand_levy").orElseThrow();
-        int levies = 24, n = 48;
+        int n = 48;
         for (int tier : new int[] {3, 4, 5}) {
-            double worth = Group.WORTH[tier - 1];
+            double worth = BattleTuning.now().holds(tier);
             check("tier " + tier + " earns more than it is worth", Squad.Rank.at(tier).wage() > worth);
             List<Troop> better = Troop.all().stream().filter(t -> t.tier() == tier && !t.elite() && t.lands().contains("desert")).limit(3).toList();
-            int many = (int) Math.round(levies / worth), each = Math.max(1, many / better.size());
+            int many = (int) Math.round(24 / worth), levies = (int) Math.round(many * worth), each = Math.max(1, many / better.size());
             StringBuilder s = new StringBuilder();
             for (int i = 0; i < better.size(); i++) s.append(better.get(i).id()).append(':').append(i == 0 ? many - each * (better.size() - 1) : each).append(' ');
             AtomicInteger won = new AtomicInteger();

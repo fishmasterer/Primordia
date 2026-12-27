@@ -43,6 +43,7 @@ import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.RivalLife;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.ChatFormatting;
@@ -69,6 +70,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * Parties on the roads that are no player's (docs/roaming-parties.md, rules in {@link RoamRules}): each rival city's lord with troops
@@ -181,6 +184,8 @@ public final class Roamers {
         final List<Trouble> trouble;
         final Map<String, Long> walked;
         final List<RivalRoads.Out> roads;
+        /** Which caravan each of those is, by the note itself: a city and players can own several from one place. */
+        final Map<RivalRoads.Out, UUID> carts = new java.util.IdentityHashMap<>();
         long fed;
         /** The usual gap between neighbouring cities here, which every distance is weighed against. */
         final double gap;
@@ -196,15 +201,18 @@ public final class Roamers {
             walked = new HashMap<>(k.walked());
             roads = new ArrayList<>(RivalRoads.enabled() ? RivalRoads.out(server) : List.of());
             // Caravans are traders to those who guard the roads and those who rob them. One whose owners aren't on waits, and nobody touches it.
-            for (Roamer r : k.out()) if (r.caravan() && !r.inside(now) && r.inside() == 0 && answers(server, r.city()))
-                roads.add(new RivalRoads.Out(RoadParties.Kind.TRADE, r.city(), r.purpose().target(), new RoadParties.Spot(r.x(), r.z(), 1, 0), 0));
+            for (Roamer r : k.out()) if (r.caravan() && !r.inside(now) && r.inside() == 0 && answers(server, r)) {
+                RivalRoads.Out o = new RivalRoads.Out(RoadParties.Kind.TRADE, r.city(), r.purpose().target(), new RoadParties.Spot(r.x(), r.z(), 1, 0), 0);
+                roads.add(o);
+                carts.put(o, r.id());
+            }
             fed = k.day();
             gap = RoamRules.gap(RivalCityData.get(server).all().stream().filter(c -> c.placed() && c.dim().equals("minecraft:overworld")).map(c -> new double[]{c.x(), c.z()}).toList());
         }
 
         void keep() {
             Kept next = new Kept(List.copyOf(out.values()), rested, trouble, walked, fed);
-            Data.get(server).update(k -> k.equals(next) ? k : next);
+            change(server, k -> k.equals(next) ? k : next);
         }
 
         Optional<RivalCity> city(UUID id) {
@@ -241,6 +249,24 @@ public final class Roamers {
         return Data.get(server).get().out();
     }
 
+    /** Whether a city's lord is out on the roads. A capital's lord is its ruler. */
+    public static boolean away(MinecraftServer server, UUID city) {
+        return all(server).stream().anyMatch(r -> r.lord() && r.city().equals(city));
+    }
+
+    /** Every change to who is out. When a lord sets out or comes home, who stands by their city's bell is named anew: a capital has its ruler there, or a governor. */
+    private static void change(MinecraftServer server, UnaryOperator<Kept> how) {
+        Set<UUID> was = lords(server);
+        Data.get(server).update(how);
+        Set<UUID> now = lords(server);
+        for (UUID c : was) if (!now.contains(c)) RivalCityWorld.titleChief(server, c);
+        for (UUID c : now) if (!was.contains(c)) RivalCityWorld.titleChief(server, c);
+    }
+
+    private static Set<UUID> lords(MinecraftServer server) {
+        return all(server).stream().filter(Roamer::lord).map(Roamer::city).collect(Collectors.toSet());
+    }
+
     public static Optional<Roamer> get(MinecraftServer server, UUID id) {
         return all(server).stream().filter(r -> r.id().equals(id)).findFirst();
     }
@@ -273,6 +299,11 @@ public final class Roamers {
     /** Whether robbing what a city waits for is fair: a city a town holds can do nothing about it while nobody of that town is on. */
     private static boolean answers(MinecraftServer server, UUID city) {
         return RivalActs.holder(server, city).map(t -> dev.primordia.neoforge.civ.rival.RivalMinds.on(server, t)).orElse(true);
+    }
+
+    /** The same for a caravan: a player's waits while nobody of their town is on. */
+    private static boolean answers(MinecraftServer server, Roamer caravan) {
+        return Caravans.trade(server, caravan.id()).owner().map(o -> dev.primordia.neoforge.civ.rival.PlayerCaravans.on(server, o)).orElseGet(() -> answers(server, caravan.city()));
     }
 
     private static int out(RivalCity c) {
@@ -344,7 +375,7 @@ public final class Roamers {
             if (!r.lord() || r.inside(w.now)) continue;
             w.out.put(r.id(), (r.food() > 0 ? r : r.with(fewer(r.roster(), 1))).withFood(r.food() - 1));
         }
-        Caravans.dawn(w.server);
+        Caravans.dawn(w.server, w.out.values());
         if (!dev.primordia.neoforge.util.SharedTestWorld.is(w.server)) caravans(w); // on the test server only a test sends anyone out
     }
 
@@ -598,7 +629,7 @@ public final class Roamers {
         // Traders in sight of where it hides, with no lord beside them.
         RivalRoads.Out traders = w.roads.stream().filter(o -> o.kind() == RoadParties.Kind.TRADE && o.at() != null && Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()) <= RoamRules.SPIES
                         && w.city(o.from()).filter(c -> c.dim().equals(r.dim())).isPresent() && answers(server, o.to())
-                        && caravan(w, o.from()).map(c -> c.dim().equals(r.dim()) && UnseenFight.dares(own, strength(server, c))).orElse(true)
+                        && cart(w, o).map(c -> c.dim().equals(r.dim()) && UnseenFight.dares(own, strength(server, c))).orElse(true)
                         && w.out.values().stream().noneMatch(l -> l.lord() && !l.inside(w.now) && l.from(o.at().x(), o.at().z()) <= RoamRules.GUARDED))
                 .min(Comparator.comparingDouble(o -> Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()))).orElse(null);
         Goal goal = RoamRules.band(r.loot().isPresent(), lord == null ? Double.MAX_VALUE : lord.from(r.x(), r.z()), traders == null ? Double.MAX_VALUE : 0);
@@ -615,7 +646,7 @@ public final class Roamers {
             case AMBUSH -> {
                 if (r.from(traders.at().x(), traders.at().z()) <= RoamRules.TAKES) {
                     w.report(traders.from(), traders.to(), r.id(), r.x(), r.z());
-                    Roamer guards = caravan(w, traders.from()).orElse(null);
+                    Roamer guards = cart(w, traders).orElse(null);
                     if (guards != null) return rob(w, r, guards);
                     Optional<Roamer.Loot> took = Markets.carriedOff(server, traders.from(), traders.to()).map(l -> new Roamer.Loot(l.from(), l.to(), l.item(), l.crates()));
                     RivalRoads.robbed(server, traders.from());
@@ -644,9 +675,23 @@ public final class Roamers {
 
     // ---- caravans ---------------------------------------------------------------------------------------------------
 
-    /** The caravan a city owns, while it is on the road. */
+    /** The caravan a city owns, while it is on the road. Those of players are nobody else's. */
     private static Optional<Roamer> caravan(Work w, UUID city) {
-        return w.out.values().stream().filter(r -> r.caravan() && r.city().equals(city)).findFirst();
+        return w.out.values().stream().filter(r -> r.caravan() && r.city().equals(city) && Caravans.trade(w.server, r.id()).owner().isEmpty()).findFirst();
+    }
+
+    private static Optional<Roamer> cart(Work w, RivalRoads.Out o) {
+        return Optional.ofNullable(w.carts.get(o)).map(w.out::get);
+    }
+
+    /** A caravan of a player's is ready in a city, with so many guards, and buys what is cheap there before it goes. */
+    public static UUID sendOut(MinecraftServer server, RivalCity c, int guards) {
+        Work w = new Work(server);
+        Roamer r = caravan(w, c);
+        r = r.with(recruited(server, c, Roster.NONE, guards));
+        w.out.put(r.id(), r);
+        w.keep();
+        return r.id();
     }
 
     /**
@@ -656,9 +701,11 @@ public final class Roamers {
     @Nullable
     private static Roamer caravan(Work w, Roamer r) {
         MinecraftServer server = w.server;
-        RivalCity home = w.city(r.city()).filter(c -> Caravans.owns(server, c)).orElse(null);
+        Optional<Caravans.Owner> owner = Caravans.trade(server, r.id()).owner();
+        RivalCity home = w.city(r.city()).filter(c -> owner.isPresent() || Caravans.owns(server, c)).orElse(null);
+        if (owner.isPresent() && (home == null || owner.get().ending())) return answers(server, r) ? ending(w, r, owner.get()) : r;
         if (home == null) return null;
-        if (r.inside(w.now) || !answers(server, home.id())) return r; // a town's own caravan waits while nobody of that town is on
+        if (r.inside(w.now) || !answers(server, r)) return r; // a town's own caravan, or a player's, waits while nobody of that town is on
         RivalCity to = w.city(r.purpose().target()).orElse(null);
         if (r.inside() != 0) {
             // Shut in with its own city, or in one that is besieged, it stays where it is.
@@ -669,18 +716,28 @@ public final class Roamers {
             Roamer out = to == null ? r : r.at(gate(to, next.get().x(), next.get().z())[0], gate(to, next.get().x(), next.get().z())[1]);
             return bound(w, out.withInside(0), next.get());
         }
-        if (to == null || !Caravans.open(server, home, to)) {
+        if (to == null || !Caravans.open(server, r, home, to)) {
             Optional<RivalCity> next = Caravans.next(server, r, home, null, w.gap);
             return next.isEmpty() ? r : bound(w, r, next.get());
         }
         if (at(r, to)) {
             Caravans.arrive(server, r, to);
-            int full = CaravanRules.guards(home.level());
+            int full = owner.map(o -> CaravanRules.guards(home.level(), o.large())).orElseGet(() -> CaravanRules.guards(home.level()));
             Roamer in = r.withInside(w.now + CaravanRules.stay(server.overworld().getRandom().nextDouble()));
             return to.id().equals(home.id()) && r.roster().size() < full ? in.with(recruited(server, home, r.roster(), full - r.roster().size())) : in;
         }
         if (RivalRoads.late(r.id())) return r;
         return go(w, bound(w, r, to));
+    }
+
+    /** One step of a player's caravan that was called in: to the nearest city that lets it in, and there it is no more. */
+    @Nullable
+    private static Roamer ending(Work w, Roamer r, Caravans.Owner owner) {
+        RivalCity in = r.inside() != 0 ? w.city(r.purpose().target()).orElse(null) : null;
+        RivalCity to = in != null ? in : dev.primordia.neoforge.civ.rival.PlayerCaravans.refuge(w.server, r, owner).orElse(null);
+        if (to != null && in == null && !at(r, to)) return RivalRoads.late(r.id()) ? r : go(w, bound(w, r, to));
+        dev.primordia.neoforge.civ.rival.PlayerCaravans.ended(w.server, r, owner, to);
+        return null;
     }
 
     private static Roamer bound(Work w, Roamer r, RivalCity to) {
@@ -691,7 +748,7 @@ public final class Roamers {
     /** At dawn each city that could own a caravan and has none sends a new one, three times in four, while there is room. Merchants first. */
     private static void caravans(Work w) {
         for (RivalCity c : RivalCityData.get(w.server).all().stream().sorted(Comparator.comparing((RivalCity c) -> c.trait() != dev.primordia.core.civ.rival.RivalTrait.MERCHANT).thenComparing(RivalCity::id)).toList()) {
-            if (!RoamRules.room(w.out.values(), Roamer.Kind.CARAVAN, List.of())) return;
+            if (!RoamRules.room(w.out.values().stream().filter(r -> !r.caravan() || Caravans.trade(w.server, r.id()).owner().isEmpty()).toList(), Roamer.Kind.CARAVAN, List.of())) return;
             if (caravan(w, c.id()).isPresent() || !Caravans.owns(w.server, c) || !answers(w.server, c.id()) || Sieges.on(w.server, c.id()).isPresent()
                     || w.server.overworld().getRandom().nextDouble() >= CaravanRules.AGAIN) continue;
             Roamer r = caravan(w, c);
@@ -708,7 +765,7 @@ public final class Roamers {
 
     /** Where a caravan's cart is now, and which way it goes; empty while it is in a city, or waits for its owners. */
     public static Optional<RoadParties.Spot> cart(MinecraftServer server, UUID id) {
-        Roamer r = get(server, id).filter(x -> x.caravan() && x.inside() == 0 && answers(server, x.city())).orElse(null);
+        Roamer r = get(server, id).filter(x -> x.caravan() && x.inside() == 0 && answers(server, x)).orElse(null);
         if (r == null) return Optional.empty();
         Vec3 to = HEADS.get().get(id);
         double dx = to == null ? 1 : to.x - r.x(), dz = to == null ? 0 : to.z - r.z(), l = Math.max(1e-6, Math.hypot(dx, dz));
@@ -816,7 +873,7 @@ public final class Roamers {
         if (lord == null) return false;
         UnseenFight fight = UnseenFight.of(RoamRules.RAIDERS, strength(server, lord), RoamRules.RAIDERS, lord.roster().size(), server.overworld().getRandom().nextDouble());
         Roamer after = lord.with(fewer(lord.roster(), fight.foes()));
-        Data.get(server).update(k -> new Kept(k.out().stream().map(r -> r.id().equals(after.id()) ? after : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(after.id()) ? after : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
         if (fight.won()) return false;
         for (var t : RivalActs.townsKnowing(server, victim.id()))
             RivalActs.tell(server, t, Notify.text("civ.roam.beat_off", who(server, lord), raider.name(), victim.name()).withStyle(ChatFormatting.GRAY));
@@ -1005,6 +1062,7 @@ public final class Roamers {
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
+        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r), Civilizations.look(r.city()));
         Shown made = new Shown(bearer);
         for (int i = 0; i < Math.min(COLUMN, Math.min(number - 1, Math.max(stacks.size(), 2))); i++) {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
@@ -1042,11 +1100,17 @@ public final class Roamers {
 
     /** Who leads it. */
     public static Component who(MinecraftServer server, Roamer r) {
+        Optional<Caravans.Owner> owner = r.caravan() ? Caravans.trade(server, r.id()).owner() : Optional.empty();
+        if (owner.isPresent()) return Notify.text("civ.roam.own_caravan", dev.primordia.neoforge.civ.hero.Heroes.get(server, owner.get().hero()).map(dev.primordia.core.civ.hero.Hero::name).orElse("?"));
         if (r.caravan()) return Notify.text("civ.roam.caravan", RivalCityData.get(server).get(r.city()).map(RivalCity::name).orElse("?"));
         if (!r.lord()) return Notify.text("civ.roam.band", r.name());
         Optional<RivalCity> c = RivalCityData.get(server).get(r.city());
-        boolean ruler = c.filter(x -> Civilizations.isSeat(server, x.id()) && realm(server, x.id()).size() > 1).isPresent();
-        return ruler ? Notify.text("civ.roam.ruler", r.name(), Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", r.name(), c.map(RivalCity::name).orElse("?"));
+        return ruler(server, r) ? Notify.text("civ.roam.ruler", r.name(), Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", r.name(), c.map(RivalCity::name).orElse("?"));
+    }
+
+    /** Whether a party's lord rules a civilization. */
+    private static boolean ruler(MinecraftServer server, Roamer r) {
+        return r.lord() && Civilizations.isSeat(server, r.city()) && realm(server, r.city()).size() > 1;
     }
 
     /** What it is about, in words. */
@@ -1082,7 +1146,7 @@ public final class Roamers {
     /** A city's caravan, with these goods, is on its way from a place to another city. */
     public static Roamer forTestsCaravan(MinecraftServer server, UUID city, UUID to, double x, double z, Map<String, Integer> crates) {
         Work w = new Work(server);
-        w.out.values().removeIf(o -> o.caravan() && o.city().equals(city));
+        w.out.values().removeIf(o -> o.caravan() && o.city().equals(city) && Caravans.trade(server, o.id()).owner().isEmpty());
         Roamer r = bound(w, caravan(w, w.city(city).orElseThrow()).at(x, z).withInside(0), w.city(to).orElseThrow());
         w.out.put(r.id(), r);
         w.keep();
@@ -1102,14 +1166,14 @@ public final class Roamers {
     /** Changes one party as a test wants it. */
     public static void forTestsPut(MinecraftServer server, Roamer r) {
         putAway(r.id());
-        Data.get(server).update(k -> new Kept(java.util.stream.Stream.concat(k.out().stream().filter(o -> !o.id().equals(r.id())), java.util.stream.Stream.of(r)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> new Kept(java.util.stream.Stream.concat(k.out().stream().filter(o -> !o.id().equals(r.id())), java.util.stream.Stream.of(r)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
     }
 
     /** Nobody is on the roads any more, and nothing is remembered of them. */
     public static int forTestsClear(MinecraftServer server) {
         int n = all(server).size();
         for (UUID id : List.copyOf(SHOWN.get().keySet())) putAway(id);
-        Data.get(server).update(k -> Kept.NONE);
+        change(server, k -> Kept.NONE);
         return n;
     }
 
@@ -1168,7 +1232,7 @@ public final class Roamers {
     /** Takes the parties of some cities off the roads, as a test leaves. */
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
         for (Roamer r : all(server)) if (cities.contains(r.city())) putAway(r.id());
-        Data.get(server).update(k -> new Kept(k.out().stream().filter(r -> !cities.contains(r.city())).toList(), k.rested(), k.trouble().stream().filter(t -> !cities.contains(t.a()) && !cities.contains(t.b())).toList(), k.walked(), k.day()));
+        change(server, k -> new Kept(k.out().stream().filter(r -> !cities.contains(r.city())).toList(), k.rested(), k.trouble().stream().filter(t -> !cities.contains(t.a()) && !cities.contains(t.b())).toList(), k.walked(), k.day()));
     }
 
     /**

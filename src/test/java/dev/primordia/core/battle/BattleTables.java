@@ -1,6 +1,5 @@
 package dev.primordia.core.battle;
 
-import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
@@ -19,18 +18,19 @@ import java.util.stream.IntStream;
  */
 public final class BattleTables {
     private static final String[] MIXES = {Fights.MIXED, Fights.RIDERS, Fights.SHOTS, Fights.WALL};
-    private static final int PACE = 64, WAGE = 48, MOB = 96;
+    private static final int PACE = 64, WAGE = 48, MOB = 192;
     /** Ticks without a blow or a shot that count as standing still, once there has been one; before that they may take MARCH to find each other. */
     private static final int STILL = 2400, MARCH = 3600;
 
     public static void main(String[] args) {
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
-        List<String> want = args.length == 0 ? List.of("pace", "mob", "wages") : List.of(args);
+        List<String> want = args.length == 0 ? List.of("pace", "big", "mob", "wages") : List.of(args);
         if (want.contains("pace")) {
             pace(grounds, 24);
             pace(grounds, 48);
         }
+        if (want.contains("big")) pace(grounds, 100); // as many as the biggest armies put on the field at once
         if (want.contains("mob")) mob(grounds);
         if (want.contains("wages")) wages(grounds);
     }
@@ -115,7 +115,7 @@ public final class BattleTables {
             int at = tier;
             List<Troop> all = Troop.all().stream().filter(t -> t.tier() == at && t.lands().contains("desert")).toList();
             List<Troop> better = all.stream().anyMatch(t -> !t.elite()) ? all.stream().filter(t -> !t.elite()).limit(3).toList() : all.stream().limit(3).toList();
-            double wage = Squad.Rank.at(tier).wage(), low = 1, high = wage * 2;
+            double wage = BattleTuning.now().holds(tier), low = 1, high = wage * 2;
             int each = 3;
             String ours = String.join(" ", better.stream().map(t -> t.id() + ":" + each).toList());
             for (int step = 0; step < 6; step++) {
@@ -123,7 +123,7 @@ public final class BattleTables {
                 if (rate(grounds, ours, levy.id() + ":" + (int) Math.round(mid * each * better.size()), step) > 0.5) low = mid;
                 else high = mid;
             }
-            System.out.printf("tier %d holds %.1f Levies each, wage %.2f (%+.0f%%)  %s%n", tier, (low + high) / 2, wage, 100 * ((low + high) / 2 / wage - 1), ours);
+            System.out.printf("tier %d holds %.1f Levies each, set down as %.2f (%+.0f%%)  %s%n", tier, (low + high) / 2, wage, 100 * ((low + high) / 2 / wage - 1), ours);
         }
     }
 

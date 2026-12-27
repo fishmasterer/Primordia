@@ -87,6 +87,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Chunk attachment {@code primordia:cave_gardens}: whether a chunk has had its gardens. */
+    public static final Migrations<Dynamic<?>> CAVE_GARDENS = Versioned.dynamic("cave_gardens")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Chunk attachment {@code primordia:crew_work}: where a road crew's blocks stand. */
     public static final Migrations<Dynamic<?>> CREW_WORK = Versioned.dynamic("crew_work")
             .step(0, Versioned.introduced())

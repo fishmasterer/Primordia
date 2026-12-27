@@ -61,15 +61,15 @@ def kit_home_ape():
 def man_head(k, at, w, crest):
     """A face that looks ahead: two eyes side by side under one brow, a bare mask round them, ears at the sides."""
     g = k.group("head", at); k.box(g, (-w + 1, -5, -2.4), (2 * w - 2, 10, 7)); k.box(g, (-w, -3.6, -1.6), (2 * w, 7, 6)); q = k.bone("brow", g)
-    mask = lambda c: (c.tone + 1, D); k.box(q, (-w + 1.5, -4.6, -4.2), (2 * w - 3, 8, 3), mat=mask); k.box(q, (-w + 0.5, 1.8, -5.8), (2 * w - 1, 2, 4), rot=(6, 0, 0), pivot=(0, 2, -4)); mirror(k, q, (w - 3, 2, -5.4), (3, 2, 3), rot=(0, 0, -10), pivot=(w - 2, 3, -4))
-    k.box(q, (-1, -2, -4.8), (2, 4, 1), mat=mask); mirror(k, q, (w - 2.6, -5.4, -3), (3, 6, 6), "skin", rot=(0, 0, 6), pivot=(w - 1, -2, 0))
+    mask = lambda c: (c.tone + 1, D); k.box(q, (-w + 1.5, -4.6, -4.2), (2 * w - 3, 8, 3), mat=mask); k.box(q, (-w + 0.5, 3.4, -5.8), (2 * w - 1, 2, 4), rot=(6, 0, 0), pivot=(0, 3.6, -4)); mirror(k, q, (w - 3, 3.6, -5.4), (3, 2, 3), rot=(0, 0, -10), pivot=(w - 2, 4.6, -4))
+    k.box(q, (-1, -1, -4.8), (2, 5, 1), mat=mask); mirror(k, q, (w - 2.6, -5.4, -3), (3, 6, 6), "skin", rot=(0, 0, 6), pivot=(w - 1, -2, 0))
     k.box(q, (-w + 2, 4, -2), (2 * w - 4, 3, 6), rot=(-8, 0, 0), pivot=(0, 4, 0))
     if crest: k.box(q, (-2, 6, -2), (4, 4, 7), rot=(-10, 0, 0), pivot=(0, 6, 0)); mane(k, q, (-w + 1.6, 6, 5), 2 * w - 3, 11, 638)
     else:
         for x in (-2.6, 0, 2.6): sheet(k, q, x, 5.4, -3, 13, 7, [(0, 1, 34, 8, 3, -50), (3, 0, 26, 9, 3, -50)], lean=-x * 9, tip="e")
         mane(k, q, (-w + 1, 5, 5), 2 * w - 2, 12, 639)
     for s in (1, -1): e = k.bone("ear_" + "lr"[s > 0], g, pivot=(s * w, 0, 1), rot=(0, -s * 30, 0)); k.box(e, (s * (w + 1) - 1, -2, 0), (2, 4, 1), mat=mask)
-    k.eye((0, -4, -4.4), name="at_mouth"); k.eye((2.7, 0.1, -4.45)); return g, q
+    k.eye((0, -4, -4.4), name="at_mouth"); k.eye((2.7, 1.7, -4.45)); return g, q  # over the muzzle, which is short on these (CreatureLook.muzzle)
 
 
 def kit_home_walker():

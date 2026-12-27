@@ -3,7 +3,8 @@
   "textures": {
     "pad": "primordia:block/ship_bunk_iron",
     "frame": "primordia:block/ship_bunk_frame_iron",
-    "particle": "primordia:block/ship_bunk_iron"
+    "particle": "primordia:block/ship_bunk_iron",
+    "blanket": "primordia:block/ship_trim_plaid"
   },
   "elements": [
     {
@@ -99,6 +100,38 @@
         },
         "down": {
           "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [
+        0.7,
+        5.4,
+        6.5
+      ],
+      "to": [
+        15.3,
+        8.6,
+        15.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blanket"
+        },
+        "south": {
+          "texture": "#blanket"
+        },
+        "east": {
+          "texture": "#blanket"
+        },
+        "west": {
+          "texture": "#blanket"
+        },
+        "up": {
+          "texture": "#blanket"
+        },
+        "down": {
+          "texture": "#blanket"
         }
       }
     }

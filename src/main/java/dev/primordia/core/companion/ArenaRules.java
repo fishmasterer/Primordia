@@ -117,6 +117,28 @@ public final class ArenaRules {
         return false;
     }
 
+    // ---- the home world's hall underground ----------------------------------------------------------------------
+
+    /** How high the hall is over the middle of its floor, and at its walls, blocks. */
+    public static final int HALL_HIGH = 9, HALL_LOW = 6;
+    /** From each gap in its wall a way in runs out until it meets a cave, this far at most, and this high; blocks. */
+    public static final int WAY_LONG = 24, WAY_HIGH = 4;
+    /** The crack across the floor: as wide as this, so nobody as big as an apex falls in, and this deep. */
+    public static final int CRACK_WIDE = 2, CRACK_DEEP = 3;
+    private static final int CRACK_Z = -6, CRACK_FROM = -6, CRACK_TO = 3;
+
+    /** How many free blocks stand over the floor here. */
+    public static int hall(int x, int z) {
+        double out = Math.min(1, Math.hypot(x, z) / RADIUS);
+        return (int) Math.round(HALL_LOW + (HALL_HIGH - HALL_LOW) * Math.sqrt(1 - out * out));
+    }
+
+    /** How deep the crack is here, 0 for solid floor. It steps up at both ends, so whoever fell in walks out. */
+    public static int crack(int x, int z) {
+        if (z < CRACK_Z || z >= CRACK_Z + CRACK_WIDE || x < CRACK_FROM || x > CRACK_TO) return 0;
+        return Math.min(CRACK_DEEP, 1 + Math.min(x - CRACK_FROM, CRACK_TO - x));
+    }
+
     // ---- Loft's sky shelf -----------------------------------------------------------------------------------
 
     /** An arch's legs stand this high, with one block of lintel on them: too high for a stomp or to see through. */

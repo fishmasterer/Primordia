@@ -366,7 +366,7 @@ public final class TestTools {
         var town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
         if (town.isEmpty()) return SpaceTests.NO + "you have no town";
         if (!dev.primordia.neoforge.civ.rival.Demands.SITUATIONS.contains(what)) return SpaceTests.NO + "no such dealing";
-        return dev.primordia.neoforge.civ.rival.Demands.arrange(p.server, town.get(), what).map(at -> "Talk to the chief of " + at)
+        return dev.primordia.neoforge.civ.rival.Demands.arrange(p.server, town.get(), what).map(at -> "Talk to the governor of " + at)
                 .orElse(SpaceTests.NO + "your town needs to be stronger, or to have more cities near it");
     }
 
@@ -414,6 +414,7 @@ public final class TestTools {
         BlockPos at = DebugTools.inFront(p, 12);
         CreatureEntity c;
         if (what.equals("giant")) c = level.getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER) ? dev.primordia.neoforge.progress.Giants.spawnInSea(level, at)
+                : dev.primordia.neoforge.wild.spawn.SpawnProbe.inCave(level, p.blockPosition()) ? dev.primordia.neoforge.progress.Giants.spawnInCave(level, at)
                 : dev.primordia.neoforge.progress.Giants.spawnAt(level, at);
         else {
             c = Primordia.CREATURE.get().create(level);

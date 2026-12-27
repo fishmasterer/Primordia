@@ -114,15 +114,19 @@ public class InteriorGameTests {
             in.setBlockAndUpdate(seat, Blocks.CHEST.defaultBlockState());
             ((ChestBlockEntity) in.getBlockEntity(seat)).setItem(0, new ItemStack(Items.EMERALD, 7));
             in.setBlockAndUpdate(deck, Interiors.WALL.get().defaultBlockState());
+            BlockPos floor = shell.all(Rooms.Piece.DECK_COCKPIT).stream().map(place).filter(q -> !q.equals(deck)).findFirst().orElseThrow();
+            in.setBlockAndUpdate(floor, in.getBlockState(floor).setValue(Interiors.DeckBlock.ZONE, dev.primordia.core.voyage.ship.Zone.NONE)); // from before a floor told what its room is for
             s.setOnGround(true);
             helper.assertTrue(Interiors.leave(p, true) && Interiors.enter(p, s), "Out and in again");
             helper.assertTrue(in.getBlockState(seat).is(Interiors.SEAT.get()) && in.getBlockState(deck).is(Interiors.DECK_COCKPIT.get()), "The new pieces are there");
             helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(6), e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 7).size() == 1, "And what the chest held is by the door");
+            helper.assertTrue(shell.all(Rooms.Piece.LIGHT).stream().allMatch(q -> in.getBlockState(place.apply(q)).getLightEmission(in, place.apply(q)) == 15), "The lamps give what crops need, however soft they look");
             shell.facing().forEach((q, side) -> helper.assertTrue(in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepX() == side.x
                     && in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepZ() == side.z, "It looks " + side));
             shell.looks().forEach((q, look) -> {
                 var as = in.getBlockState(place.apply(q));
                 helper.assertTrue(!as.hasProperty(Interiors.STYLE) || as.getValue(Interiors.STYLE) == look.style(), "It is fitted out as " + look.style());
+                helper.assertTrue(!as.hasProperty(Interiors.DeckBlock.ZONE) || as.getValue(Interiors.DeckBlock.ZONE) == look.zone(), "It is the floor of " + look.zone());
             });
             helper.assertTrue(in.getBlockEntity(one.apply(Rooms.Piece.HELM)) instanceof Interiors.PanelBlockEntity, "The helm has a screen");
             p.teleportTo(in, seat.getX() + 0.5, seat.getY() + 0.4, seat.getZ() + 0.5, 0, 0);
@@ -1424,5 +1428,52 @@ public class InteriorGameTests {
     private static AABB room(BlockPos at, double[] body) {
         Vec3 v = Vec3.atBottomCenterOf(at);
         return new AABB(v.x - body[0] / 2, v.y, v.z - body[0] / 2, v.x + body[0] / 2, v.y + body[1], v.z + body[0] / 2);
+    }
+
+    /** The shelf of finds has a globe of home from the first, one more for each landing, and stands clear of what a player puts there. */
+    @GameTest(template = "floor", batch = "interiors_shelf", timeoutTicks = 200, skyAccess = true)
+    public static void theShelfFillsWithTheWorldsYouLandOn(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper, ShipmateGameTests.with(ShipToolsGameTests.dart(), "quarters", Rooms.Piece.NEST));
+        ServerPlayer p = y.p;
+        java.util.function.Supplier<dev.primordia.core.voyage.ship.FindShelf> shelf = () -> dev.primordia.neoforge.voyage.Shelves.of(p.server, p.getUUID(), record(p).plot());
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+        } catch (RuntimeException | AssertionError e) {
+            y.cleanUp();
+            throw e;
+        }
+        int[] step = {0};
+        BlockPos[] put = new BlockPos[1];
+        helper.succeedWhen(() -> {
+            var now = shelf.get();
+            if (step[0] == 0) {
+                helper.assertTrue(now.worlds().size() == 1 && now.worlds().getFirst().id().equals("home") && now.niches().size() == 1, "Home stands there: " + now.worlds().size() + " in " + now.niches().size());
+                for (String w : List.of("hush", "scald", "brumal", "loft")) dev.primordia.neoforge.voyage.Shelves.forTestsLanded(p.server, p.getUUID(), "primordia:" + w);
+                step[0] = 1;
+            }
+            now = shelf.get();
+            helper.assertTrue(now.worlds().stream().map(dev.primordia.core.voyage.ship.FindShelf.World::id).toList().equals(List.of("home", "primordia:hush", "primordia:scald", "primordia:brumal", "primordia:loft")), "The worlds in the order they were reached");
+            helper.assertTrue(now.worlds().get(1).name().equals("Hush") && !now.worlds().get(1).paint().equals(now.worlds().get(2).paint()), "Each its own");
+            var wire = io.netty.buffer.Unpooled.buffer();
+            var sent = new dev.primordia.neoforge.voyage.VoyagePayloads.Shelf(3, now);
+            dev.primordia.neoforge.voyage.VoyagePayloads.Shelf.STREAM_CODEC.encode(wire, sent);
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyagePayloads.Shelf.STREAM_CODEC.decode(wire).equals(sent) && !wire.isReadable(), "The same after the network");
+            var first = now.niches().getFirst();
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            // The upper left globe is home's, as one looks at the wall; the edge of the wall beside it is no other's.
+            var way = dev.primordia.neoforge.voyage.RoomView.way(first.side());
+            BlockPos in = new BlockPos(c.x() + first.at().x(), c.y() + first.at().y(), c.z() + first.at().z());
+            Vec3 on = Vec3.atCenterOf(in).add(Vec3.atLowerCornerOf(way.getNormal()).scale(0.5)).add(Vec3.atLowerCornerOf(way.getClockWise().getNormal()).scale(0.2)).add(0, 0.25, 0);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Shelves.slot(first.side(), new net.minecraft.world.phys.BlockHitResult(on, way, in, false)) == 0
+                    && dev.primordia.neoforge.voyage.Shelves.slot(first.side(), new net.minecraft.world.phys.BlockHitResult(on, way.getOpposite(), in, false)) == -1, "Home is the first from the left");
+            put[0] = new BlockPos(c.x() + first.at().x() + first.side().x, c.y() + first.at().y(), c.z() + first.at().z() + first.side().z);
+            helper.assertTrue(rooms(p).getBlockState(put[0]).isAir(), "Nothing before it");
+            rooms(p).setBlockAndUpdate(put[0], Blocks.CHEST.defaultBlockState());
+            boolean moved = !shelf.get().niches().contains(first);
+            rooms(p).removeBlock(put[0], false);
+            helper.assertTrue(moved, "It is never behind what a player put there");
+            helper.assertTrue(shelf.get().niches().contains(first), "And comes back");
+            y.cleanUp();
+        });
     }
 }

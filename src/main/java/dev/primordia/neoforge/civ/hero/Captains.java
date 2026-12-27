@@ -66,6 +66,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Heroes who lead a party of their own (docs/heroes.md, "Captains"). The party is a {@link Party} like a player's, led by the hero's
@@ -117,7 +118,7 @@ public final class Captains {
     }
 
     @Nullable
-    private static CreatureEntity body(ServerPlayer p, Hero h) {
+    static CreatureEntity body(ServerPlayer p, Hero h) {
         return p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && c.groupOwner().isEmpty() && Heroes.near(p, c) ? c : null;
     }
 
@@ -264,7 +265,7 @@ public final class Captains {
                 if (with != null) yield fights(with) || !with.isAlive() || with.isSpectator() || !p.dim().equals(with.level().dimension().location().toString()) ? null : with.position();
                 yield trader(server, t, d.of()).map(Vec3::atCenterOf).orElse(null);
             }
-            case NONE, GOVERN -> null;
+            case NONE, GOVERN, CARAVAN -> null;
         };
     }
 
@@ -396,6 +397,7 @@ public final class Captains {
             for (var s : p.roster().stacks()) tiers.put(s.id(), s.rank().tier());
             healer.put(p.id(), Armies.healer(server, p));
         }
+        for (var e : foes) tiers.put(e.getValue().squad().id(), e.getValue().squad().rank().tier());
         WoundTuning wounds = WoundTuning.now();
         Map<UUID, Integer> fell = new HashMap<>();
         for (int i = 0; i < f.own(); i++) {
@@ -420,7 +422,12 @@ public final class Captains {
         }
         if (f.won()) spoils(server, ours, share, all, lying);
         for (RivalArmies.Army a : theirs) RivalArmies.fought(server, a.id(), f.won() ? Armies.Outcome.LOST : Armies.Outcome.WON);
-        for (Party p : ours) Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST);
+        double pride = RosterRules.won(power(own.stream().map(Map.Entry::getValue), tiers), power(foes.stream().map(e -> e.getValue().squad().id()), tiers), RosterRules.IN_THE_FIELD);
+        for (Party p : ours) Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST, pride);
+    }
+
+    private static double power(Stream<UUID> who, Map<UUID, Integer> tiers) {
+        return who.mapToDouble(id -> SquadRules.power(tiers.get(id))).sum();
     }
 
     /** What captains who won bring: money for their town, and food and captives shared by how strong each of them came. */
@@ -450,8 +457,10 @@ public final class Captains {
 
     /** A captain's party is beaten: it is on its way home, and the hero is hurt for a day, or dead where the server lets heroes die. */
     public static void beaten(MinecraftServer server, Party p) {
-        Hero h = of(server, p).orElse(null);
-        if (h == null) return;
+        of(server, p).ifPresent(h -> hurt(server, h));
+    }
+
+    static void hurt(MinecraftServer server, Hero h) {
         Heroes.duty(server, h.id(), Duty.NONE);
         if (Heroes.dies(server)) {
             CreatureStorage.get(server).take(h.owner(), h.id());

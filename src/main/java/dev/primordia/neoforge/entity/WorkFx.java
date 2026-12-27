@@ -25,6 +25,7 @@ final class WorkFx {
     /** The blow landed this tick: water, leaves or chips fly. Returns what it plucked, if that was its work. */
     static ItemStack land(CreatureEntity c, Activity work) {
         Level level = c.level();
+        if (work == Activity.DRILL) return ItemStack.EMPTY; // a thrust at nothing
         boolean fishes = work == Activity.FISH || work == Activity.CATCH;
         BlockHitResult hit = aimedAt(c, fishes);
         if (hit == null) return ItemStack.EMPTY;
@@ -35,6 +36,24 @@ final class WorkFx {
             for (int i = 0; i < 10; i++) level.addParticle(ParticleTypes.SPLASH, at.x + rng.nextGaussian() * 0.15, at.y + 0.1, at.z + rng.nextGaussian() * 0.15, 0, 0.1, 0);
             for (int i = 0; i < 4; i++) level.addParticle(ParticleTypes.BUBBLE_POP, at.x + rng.nextGaussian() * 0.25, at.y + 0.05, at.z + rng.nextGaussian() * 0.25, 0, 0.02, 0);
             return ItemStack.EMPTY;
+        }
+        switch (work) {
+            case DRUM -> { level.addParticle(ParticleTypes.NOTE, at.x, at.y + 0.4, at.z, rng.nextDouble(), 0, 0); return ItemStack.EMPTY; }
+            case POUR -> {
+                for (int i = 0; i < 10; i++) level.addParticle(ParticleTypes.SPLASH, at.x + rng.nextGaussian() * 0.2, at.y + 0.1, at.z + rng.nextGaussian() * 0.2, 0, 0.05, 0);
+                return ItemStack.EMPTY;
+            }
+            case KINDLE -> {
+                for (int i = 0; i < 3; i++) level.addParticle(ParticleTypes.SMOKE, at.x + rng.nextGaussian() * 0.15, at.y + 0.2, at.z + rng.nextGaussian() * 0.15, 0, 0.05, 0);
+                for (int i = 0; i < 2; i++) level.addParticle(ParticleTypes.SMALL_FLAME, at.x + rng.nextGaussian() * 0.15, at.y + 0.1, at.z + rng.nextGaussian() * 0.15, 0, 0.02, 0);
+                return ItemStack.EMPTY;
+            }
+            case HEAL -> { // about whoever lies or stands there
+                Vec3 ahead = c.position().add(Vec3.directionFromRotation(0, c.getYHeadRot()).scale(c.getBbWidth() / 2 + 0.7));
+                for (int i = 0; i < 6; i++) level.addParticle(ParticleTypes.HAPPY_VILLAGER, ahead.x + rng.nextGaussian() * 0.35, ahead.y + 0.4 + rng.nextDouble() * 0.6, ahead.z + rng.nextGaussian() * 0.35, 0, 0, 0);
+                return ItemStack.EMPTY;
+            }
+            default -> {}
         }
         BlockState state = level.getBlockState(hit.getBlockPos());
         if (state.isAir()) return ItemStack.EMPTY;
@@ -64,6 +83,7 @@ final class WorkFx {
         return switch (anim.toil()) {
             case CATCH -> anim.toiled() >= WorkMoves.LANDED ? new ItemStack(Items.COD) : ItemStack.EMPTY;
             case HARVEST -> WorkMoves.holds(anim.toiled()) ? plucked : ItemStack.EMPTY;
+            case GIVE -> anim.toiled() <= WorkMoves.GIVEN ? new ItemStack(Items.BARREL) : ItemStack.EMPTY;
             default -> ItemStack.EMPTY;
         };
     }

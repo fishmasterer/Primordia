@@ -140,7 +140,11 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         if (ledger != null && xp > 0) ledger.learnt(server, squad, xp, SquadRules.worth(strength(), foes.strength()));
     }
 
-    void fought(MinecraftServer server, Armies.Outcome how) {
-        if (ledger != null) ledger.fought(server, how);
+    void fought(MinecraftServer server, Armies.Outcome how, FieldForce foes) {
+        if (ledger != null) ledger.fought(server, how, dev.primordia.core.civ.war.RosterRules.won(power(), foes.power(), dev.primordia.core.civ.war.RosterRules.IN_THE_FIELD));
+    }
+
+    private double power() {
+        return units.stream().mapToDouble(u -> u.count() * SquadRules.power(u.troop().tier())).sum();
     }
 }

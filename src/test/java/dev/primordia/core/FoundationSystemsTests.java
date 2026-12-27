@@ -26,6 +26,8 @@ import dev.primordia.core.text.Narration;
 import dev.primordia.core.companion.StatusBoard;
 import dev.primordia.core.companion.StatusBoard.Reason;
 import dev.primordia.core.sim.Cadence;
+import dev.primordia.core.text.Notice;
+import dev.primordia.core.text.PopUps;
 import dev.primordia.core.text.Wrap;
 import dev.primordia.core.voice.Crowd;
 
@@ -58,6 +60,8 @@ public final class FoundationSystemsTests {
         lookFocusDwellsAndLingers();
         wrapBreaksAtSpaces();
         toastsStayLongEnoughToRead();
+        aMessageHasAHeadline();
+        popUpsNeverCrowdTheScreen();
         easedGlidesThroughASteadyRun();
         easedLoneGainStillEases();
         pulseRisesHoldsAndRests();
@@ -259,7 +263,7 @@ public final class FoundationSystemsTests {
         check("someone shooting the Colossus gets ice back", BossMoves.answer(colossus, 15, k -> true) == Kind.BOULDER);
         check("the snare and the snow go under a jump and the ice can be parried", dev.primordia.core.companion.EvadeRules.hopClears(Kind.SNARE) && dev.primordia.core.companion.EvadeRules.hopClears(Kind.AVALANCHE)
                 && !MoveRules.hits(Kind.AVALANCHE, 0, 0, 4, 0.6, 1, 0.3, false) && !MoveRules.hits(Kind.SNARE, 0, 0, 2, 0.6, 1, 0.3, false) && !BossPhases.red(Kind.BOULDER));
-        check("no strike of theirs outlasts the longest a strike may take", java.util.Arrays.stream(Kind.values()).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("no strike of theirs outlasts the longest a strike may take", java.util.Arrays.stream(Kind.values()).allMatch(k -> ApexMoves.lasts(k) + 4 < ApexMoves.strikeLimit(k) && (k == Kind.UPHEAVAL || ApexMoves.strikeLimit(k) == MoveRules.LEAP_TIMEOUT_TICKS)));
         check("a walk clears the spot it drops on", (ApexMoves.DROP_FALLS - ApexMoves.DROP_AIMED + 4) * 0.215 > MoveRules.shape(Kind.DROP).reach());
         check("the blizzard blows through both slams", ApexMoves.BLIZZARD_TICKS >= 2 * (MoveRules.duration(Kind.AVALANCHE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true) + ApexMoves.lasts(Kind.AVALANCHE)));
         var ribwalker = ApexMoves.moves(Signature.DEATH_GLIDE, arms);
@@ -290,7 +294,26 @@ public final class FoundationSystemsTests {
             if (Math.hypot(x, z) > ArenaRules.RADIUS - 3 || Math.hypot(x, z) < 6 || !ArenaRules.reefBar(z, -x)) shut++;
         }
         check("its reef has four sandbars, alike, clear of the middle and of the ring", bars == 4 * 9 && shut == 0);
+        var bellow = ApexMoves.moves(Signature.NIGHTFALL, List.of(Kind.SNAP, Kind.STOMP, Kind.CRUNCH));
+        check("the Nightbellow rakes, brings the roof down and charges", bellow.containsAll(List.of(Kind.RAKE, Kind.EMBERS)) && !bellow.contains(Kind.SNUFF) && ApexMoves.charges(Signature.NIGHTFALL)
+                && BossMoves.next(fight(bellow, -1, 1, false, false, 12, null), k -> true).move() == Kind.EMBERS);
+        check("its signature starts in the dark", Signature.NIGHTFALL.moves(bellow).equals(List.of(Kind.SNUFF, Kind.CHARGE, Kind.EMBERS)));
+        int cracked = 0;
+        boolean steps = true, clear = true;
+        for (int x = -ArenaRules.RADIUS; x <= ArenaRules.RADIUS; x++) for (int z = -ArenaRules.RADIUS; z <= ArenaRules.RADIUS; z++) {
+            int deep = ArenaRules.crack(x, z);
+            if (Math.hypot(x, z) <= ArenaRules.RADIUS) clear &= ArenaRules.hall(x, z) >= ArenaRules.HALL_LOW && ArenaRules.hall(x, z) <= ArenaRules.HALL_HIGH;
+            if (deep == 0) continue;
+            cracked++;
+            clear &= !ArenaRules.pillar(x, z) && Math.hypot(x, z) >= 4;
+            steps &= Math.abs(deep - ArenaRules.crack(x + 1, z)) <= 1 && Math.abs(deep - ArenaRules.crack(x - 1, z)) <= 1;
+        }
+        check("its hall is high enough all over, and the crack is clear of the middle and of the pillars", clear && cracked == 20);
+        check("the crack steps up at both ends", steps);
+        check("a giant that goes under closes in from afar and not from beside them", BossMoves.next(fight(List.of(Kind.UPHEAVAL, Kind.STOMP), -1, 1, false, false, 12, null), k -> true).move() == Kind.UPHEAVAL
+                && BossMoves.next(fight(List.of(Kind.UPHEAVAL), -1, 1, false, false, 2, null), k -> true) == null);
         double walk = 0.215;
+        check("a walk clears where a giant comes up", dev.primordia.core.companion.ApexMoves.HEAVE_WAITS * walk > MoveRules.shape(Kind.UPHEAVAL).reach());
         check("a walk clears a lit spot, a rock and the step", ApexMoves.STILT_LIT_TICKS * walk > ApexMoves.STILT_RADIUS + 0.3 && ApexMoves.EMBER_FALLS_TICKS * walk > ApexMoves.EMBER_RADIUS + 0.3
                 && ApexMoves.STEP_TICKS * walk > MoveRules.shape(Kind.DUST_STEP).reach() + 1);
         check("the next leg is chosen after the last has landed", ApexMoves.STILT_LIT_TICKS < ApexMoves.STILT_GAP_TICKS);
@@ -340,6 +363,29 @@ public final class FoundationSystemsTests {
         check("from afar it hops over", BossMoves.next(fight(reap, -1, 1, false, false, 7, null), k -> true).move() == Kind.HUSK);
         check("its strikes end in time", java.util.stream.Stream.of(Kind.MOW, Kind.HUSK, Kind.STILLNESS).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
         check("while the chaff hangs there is time to walk clear, and between two cuts to step to the other side", ApexMoves.CHAFF_TICKS * walk > MoveRules.shape(Kind.HUSK).reach() && ApexMoves.CUT_EVERY_TICKS * walk > 2);
+        var sun = ApexMoves.moves(Signature.HIGH_NOON, List.of(Kind.DOUBLE_SWIPE, Kind.SNAP, Kind.POUNCE));
+        check("the Sunmane Sovereign swats, leaps and burns the grass", sun.equals(List.of(Kind.SWAT, Kind.PRIDE, Kind.GRASS_FIRE, Kind.SNAP)) && !ApexMoves.charges(Signature.HIGH_NOON));
+        check("from afar it leaps, and with that spent it rings them with fire", BossMoves.next(fight(sun, -1, 1, false, false, 8, null), k -> true).move() == Kind.PRIDE && BossMoves.next(fight(sun, -1, 1, false, false, 8, Kind.PRIDE), k -> true).move() == Kind.GRASS_FIRE);
+        check("its strikes end in time", java.util.stream.Stream.of(Kind.SWAT, Kind.PRIDE, Kind.GRASS_FIRE).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("whoever is furthest from the rest is alone", ApexMoves.alone(new double[][]{{0, 0}, {1, 0}, {9, 0}, {0, 6}}) == 2);
+        check("a pack that stays together has nobody alone, and neither has one on their own", ApexMoves.alone(new double[][]{{0, 0}, {2, 0}, {4, 0}}) == -1 && ApexMoves.alone(new double[][]{{5, 5}}) == -1);
+        check("the mark of its leap can be walked off", ApexMoves.PRIDE_TICKS * walk > ApexMoves.PRIDE_RADIUS + 0.3);
+        check("its fire leaves a way out of the ring", ApexMoves.FIRE_SPEED * ApexMoves.FIRE_TICKS < 0.9 * 2 * Math.PI * ApexMoves.FIRE_MIN);
+        var wreck = ApexMoves.moves(Signature.ABANDON_SHIP, List.of(Kind.PIN, Kind.SNAP, Kind.STOMP, Kind.CHARGE));
+        check("the Wreckback has its anchor, its door and its barrels", wreck.equals(List.of(Kind.ANCHOR, Kind.DOOR_SHUT, Kind.BROADSIDE, Kind.PIN, Kind.SNAP)) && !ApexMoves.charges(Signature.ABANDON_SHIP));
+        check("from afar it rolls its barrels", BossMoves.next(fight(wreck, -1, 1, false, false, 10, null), k -> true).move() == Kind.BROADSIDE);
+        check("all it does ends in time", java.util.stream.Stream.of(Kind.ANCHOR, Kind.DOOR_SHUT, Kind.ABANDON, Kind.SCUTTLE, Kind.HOMEWARD).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("whoever walks round its door gets past it", Math.toDegrees(walk / 3.5) > ApexMoves.DOOR_TURNS);
+        check("its anchor passes over whoever steps inside", ApexMoves.ANCHOR_INSIDE < ApexMoves.ANCHOR_REACH);
+        check("there is a way between two of its barrels", 2 * 5 * Math.sin(Math.toRadians(ApexMoves.BARREL_FAN / 2)) > 2 * ApexMoves.BARREL_RADIUS + 0.6);
+        check("only between it and its shell is anybody in its way", ApexMoves.inTheWay(0, 2, 0, 6, 1) && ApexMoves.inTheWay(1, 1.5, 0, 6, 1) && !ApexMoves.inTheWay(2, 2, 0, 6, 1) && !ApexMoves.inTheWay(0, -2, 0, 6, 1) && !ApexMoves.inTheWay(0, 5, 0, 6, 1) && !ApexMoves.inTheWay(0, 1, 0, 0, 1));
+        check("it gets home unless somebody stops it", ApexMoves.HOME_SPEED * ApexMoves.HOME_TICKS > ApexMoves.ABANDON_LEAPS);
+        var scree = ApexMoves.moves(Signature.LANDSLIDE, List.of(Kind.DOUBLE_SWIPE, Kind.CRUNCH, Kind.STOMP, Kind.CHARGE));
+        check("the Screeback scatters, digs and rolls", scree.equals(List.of(Kind.SLATES, Kind.DIG, Kind.ROLL_UP, Kind.CRUNCH)) && !ApexMoves.charges(Signature.LANDSLIDE));
+        check("from afar it rolls up", BossMoves.next(fight(scree, -1, 1, false, false, 10, null), k -> true).move() == Kind.ROLL_UP);
+        check("all it does ends in time", java.util.stream.Stream.of(Kind.SLATES, Kind.DIG, Kind.ROLL_UP, Kind.LANDSLIDE).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("its claws can be turned aside, its roll and its landslide not", !BossPhases.red(Kind.DIG) && !BossPhases.red(Kind.SLATES) && BossPhases.red(Kind.ROLL_UP) && BossPhases.red(Kind.LANDSLIDE));
+        check("the cracks stay open longer than it is stunned", ApexMoves.GAPS_TICKS > ApexMoves.CRACK_STUN_TICKS);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);
@@ -684,14 +730,39 @@ public final class FoundationSystemsTests {
     }
 
     static void toastsStayLongEnoughToRead() {
-        check("a short toast stays the minimum", dev.primordia.core.text.Notice.showMs(10, false) == dev.primordia.core.text.Notice.MIN_MS);
-        check("a long toast stays longer", dev.primordia.core.text.Notice.showMs(150, false) > dev.primordia.core.text.Notice.MIN_MS + 4000);
-        check("no toast stays forever", dev.primordia.core.text.Notice.showMs(5000, false) == dev.primordia.core.text.Notice.MAX_MS);
-        check("danger stays longer", dev.primordia.core.text.Notice.showMs(10, true) > dev.primordia.core.text.Notice.showMs(10, false));
-        check("kinds from groups", dev.primordia.core.text.Notice.kind("civ.toast.city_won", false) == dev.primordia.core.text.Notice.Kind.CIV
-                && dev.primordia.core.text.Notice.kind("part_found", false) == dev.primordia.core.text.Notice.Kind.BODY
-                && dev.primordia.core.text.Notice.kind("voyage.toast.drive", false) == dev.primordia.core.text.Notice.Kind.VOYAGE
-                && dev.primordia.core.text.Notice.kind("part_found", true) == dev.primordia.core.text.Notice.Kind.ALERT);
+        check("a short find stays the minimum", Notice.showMs(10, Notice.Rank.FIND) == Notice.MIN_MS);
+        check("a line of news is quicker", Notice.showMs(17, Notice.Rank.NEWS) == Notice.NEWS_MS);
+        check("a long toast stays longer", Notice.showMs(150, Notice.Rank.FIND) > Notice.MIN_MS + 4000);
+        check("no toast stays forever", Notice.showMs(5000, Notice.Rank.FIND) == Notice.MAX_MS);
+        check("danger stays longer", Notice.showMs(10, Notice.Rank.DANGER) > Notice.showMs(10, Notice.Rank.FIND));
+        check("ranks from groups", Notice.rank("town", false) == Notice.Rank.NEWS && Notice.rank("civ.toast.city_won", false) == Notice.Rank.FIND
+                && Notice.rank("part_found", false) == Notice.Rank.FIND && Notice.rank("part_found", true) == Notice.Rank.DANGER && Notice.rank("alert.raid", false) == Notice.Rank.DANGER);
+        check("a level has its own place", Notice.rank("evolution_level", false) == Notice.Rank.LEVEL && Notice.rank("alert.raid", true) == Notice.Rank.DANGER);
+    }
+
+    static void aMessageHasAHeadline() {
+        check("its first sentence", java.util.Arrays.equals(Notice.headline("Raiders burn a hut. Drive them off!"), new String[]{"Raiders burn a hut", "Drive them off!"}));
+        check("a short one is all headline", java.util.Arrays.equals(Notice.headline("Something huge stirs in the lair..."), new String[]{"Something huge stirs in the lair...", ""}));
+        check("a long one has none", Notice.headline("x".repeat(80)).length == 2 && Notice.headline("x".repeat(80))[0].isEmpty());
+    }
+
+    static void popUpsNeverCrowdTheScreen() {
+        PopUps<String> ups = new PopUps<>();
+        for (int i = 0; i < 5; i++) ups.add("news" + i, Notice.Rank.NEWS, "n" + i, 4000);
+        check("three show and two are counted", ups.side().size() == 3 && ups.more() == 2);
+        ups.add("part", Notice.Rank.FIND, "club", 6000);
+        check("a find takes the place of news", ups.side().stream().filter(PopUps.Item::stays).count() == 3 && ups.side().stream().anyMatch(i -> i.what.equals("club")) && ups.more() == 3);
+        check("one of a kind takes its place", !ups.add("part", Notice.Rank.FIND, "horn", 6000) && ups.side().stream().anyMatch(i -> i.what.equals("horn") && i.count == 2));
+        for (int t = 0; t < 100; t++) ups.pass(100, true, true);
+        check("what is covered waits", ups.side().stream().filter(PopUps.Item::stays).count() == 3);
+        for (int t = 0; t < 60; t++) ups.pass(100, false, false);
+        check("news goes before the find", ups.side().size() == 1);
+        for (int t = 0; t < 30; t++) ups.pass(100, false, false);
+        check("then all of them", ups.side().isEmpty() && ups.more() == 0);
+        ups.add("a", Notice.Rank.DANGER, "first", 9000);
+        ups.add("b", Notice.Rank.DANGER, "second", 9000);
+        for (int t = 0; t < 57; t++) ups.pass(100, true, false);
+        check("a second danger has its turn soon, and over anything", ups.danger().what.equals("second"));
     }
 
     // ---- round 2: runs, pulse, settle, narration ------------------------------------------------------------

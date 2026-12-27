@@ -28,7 +28,7 @@ public final class VehicleCheck {
     public enum Code {
         SHIP_PART(true), UNKNOWN(true), TOO_MANY(true), LIMIT(true), LOCKED(true), BENCH(true), OUTSIDE(true), OVERLAP(true), LOOSE(true), FACING(true),
         MIXED(true), WHEELS_AND_LEGS(true), RAIL_WHEELS(true), WINGS_AND_BAGS(true), WRONG_KIND(true), NO_MOVER(true), NO_OARS(true), OFF_GROUND(true), CARRY(true), FLOAT(true), ENGINE(true),
-        BURNER(true), PROPELLER(true), TAIL(true), LANDING(true), LIFT(true), TAKE_OFF(true), ON_BED(true), ONE_SIEGE_JOB(true), TOWER(true), ONE_PURPOSE(true), BLOCKED(true),
+        BURNER(true), PROPELLER(true), TAIL(true), LANDING(true), LIFT(true), TAKE_OFF(true), ON_BED(true), ONE_SIEGE_JOB(true), TOWER(true), ONE_PURPOSE(true), ONE_WORK(true), BLOCKED(true),
         SLOW(false), LARGE_BODY(false), CRATES(false), RAILS(false), OARS_SEAT(false), NO_PURPOSE(false), PLATE(false), HORN(false);
 
         public final boolean error;
@@ -126,6 +126,9 @@ public final class VehicleCheck {
         if (!s.heavy()) FrameStats.part(l, VehiclePart.SIEGE_TOWER).ifPresent(p -> add(out, Code.TOWER, "A siege tower needs a heavy vehicle (weight over " + VehicleTuning.HEAVY + ").", p));
         List<Placed> purposes = all(l, p -> p.group().purpose());
         if (flies && purposes.size() > 1) add(out, Code.ONE_PURPOSE, "An air vehicle carries one purpose part.", purposes.get(purposes.size() - 1));
+        List<Placed> works = all(l, p -> p.work() != null || p.bore());
+        boolean bores = first(l, VehiclePartSpec::bore).isPresent();
+        if (works.size() > 1 && (bores || !Work.together(Work.of(l)))) add(out, Code.ONE_WORK, "One work part per vehicle. Only a reaper and a seed drill go together.", works.get(works.size() - 1));
         FlightCheck.blocked(l).stream().findFirst().ifPresent(p -> add(out, Code.BLOCKED, "The " + name(p) + " needs a clear front.", p));
 
         // ---- warnings
@@ -183,7 +186,7 @@ public final class VehicleCheck {
             case OUTSIDE, LOOSE -> go(i, "Move it closer in, or take it off.");
             case OVERLAP -> go(i, "Move it, or take one of them off.");
             case BLOCKED -> go(i, "Clear the space ahead of it.");
-            case WINGS_AND_BAGS, ONE_SIEGE_JOB, TOWER, ONE_PURPOSE, HORN -> go(i, "Take one of them off.");
+            case WINGS_AND_BAGS, ONE_SIEGE_JOB, TOWER, ONE_PURPOSE, ONE_WORK, HORN -> go(i, "Take one of them off.");
             case PLATE -> go(i, "Add another beside it, or one on the other side.");
             case LOCKED, CRATES, RAILS, NO_PURPOSE -> Optional.empty();
         };

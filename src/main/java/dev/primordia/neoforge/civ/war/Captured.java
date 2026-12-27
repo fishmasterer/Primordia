@@ -49,20 +49,18 @@ public final class Captured {
         }
     }
 
-    /** A fight is won: half of the other side's knocked out are caught, and the best of them go along as far as the party can guard them. */
+    /** A fight is won: all of the other side's knocked out are caught, and the best of them go along as far as the party can guard them. */
     public static Caught won(MinecraftServer server, FieldForce won, Collection<Down> foes) {
         if (!(won.ledger() instanceof FieldLedger.Own own)) return Caught.NONE;
         Party p = Armies.get(server, own.party().id()).orElse(null);
         List<Down> down = foes.stream().filter(d -> d.n() > 0 && d.unit().squad() != null && d.force().ledger() != null).toList();
         if (p == null || down.isEmpty()) return Caught.NONE;
-        List<Integer> caught = CaptiveRules.caught(down.stream().map(Down::n).toList(), luck(server));
         List<Down> who = new ArrayList<>();
         List<Squad> like = new ArrayList<>();
-        for (int i = 0; i < caught.size(); i++) {
-            Down d = down.get(i);
-            Squad s = caught.get(i) == 0 ? null : d.force().ledger().squad(d.unit().squad()).orElse(null);
+        for (Down d : down) {
+            Squad s = d.force().ledger().squad(d.unit().squad()).orElse(null);
             if (s == null) continue;
-            who.add(new Down(d.force(), d.unit(), caught.get(i)));
+            who.add(d);
             like.add(CaptiveRules.captive(s));
         }
         int room = Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size());
@@ -91,16 +89,16 @@ public final class Captured {
         return new Caught(c.party, c.who, List.copyOf(like), c.room, List.copyOf(held));
     }
 
-    /** A raid is beaten off: half of those who fell go to the town's Jail, as far as it has room. */
+    /** A raid is beaten off: those who fell and live go to the town's Jail, as far as it has room. */
     static void raid(MinecraftServer server, Town t, UUID city, List<Squad> fell) {
         int got = jailed(server, t, city, fell);
         if (got > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.captives.raid", t.name(), got);
     }
 
-    /** Half of these who fell go to a town's Jail, as far as it has room. Returns how many. */
+    /** These who fell and live go to a town's Jail, as far as it has room. Returns how many. */
     static int jailed(MinecraftServer server, Town t, UUID city, List<Squad> fell) {
         int room = Math.max(0, Garrisons.jail(server, t.id()) - Garrisons.of(server, t.id()).jail().size());
-        List<Integer> take = CaptiveRules.taken(fell.stream().map(Squad::size).toList(), fell.stream().map(s -> s.rank().tier()).toList(), room, luck(server));
+        List<Integer> take = CaptiveRules.best(fell.stream().map(Squad::size).toList(), fell.stream().map(s -> s.rank().tier()).toList(), room);
         Captives got = Captives.NONE;
         for (int i = 0; i < take.size(); i++) if (take.get(i) > 0) got = RivalArmies.captured(server, city, fell.get(i).id(), take.get(i)).map(got::with).orElse(got);
         if (got.isEmpty()) return 0;
@@ -112,14 +110,14 @@ public final class Captured {
     /** One who fell in a fight that nobody saw: whose, of which squad, and whether they are dead. */
     public record Lying(UUID city, Squad squad, boolean dead) {}
 
-    /** Half of the knocked out go along with a captain's party, as far as it can guard them. Returns how many. */
+    /** The knocked out go along with a captain's party, as far as it can guard them. Returns how many. */
     public static int unseen(MinecraftServer server, UUID party, List<Lying> down) {
         Party p = Armies.get(server, party).orElse(null);
         if (p == null || down.isEmpty()) return 0;
         Map<UUID, List<Lying>> by = down.stream().collect(Collectors.groupingBy(l -> l.squad().id(), LinkedHashMap::new, Collectors.toList()));
         List<List<Lying>> squads = List.copyOf(by.values());
         int room = Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size());
-        List<Integer> take = CaptiveRules.taken(squads.stream().map(List::size).toList(), squads.stream().map(l -> l.getFirst().squad().rank().tier()).toList(), room, luck(server));
+        List<Integer> take = CaptiveRules.best(squads.stream().map(List::size).toList(), squads.stream().map(l -> l.getFirst().squad().rank().tier()).toList(), room);
         Captives got = Captives.NONE;
         for (int i = 0; i < take.size(); i++) if (take.get(i) > 0) {
             Lying l = squads.get(i).getFirst();

@@ -53,8 +53,9 @@ final class CreatureMoves {
         long now = c.level().getGameTime();
         LivingEntity t = c.getTarget();
         if (t != null && (!t.isAlive() || !c.canAttack(t))) t = null;
+        if (besideOwner()) return;
         glideTick();
-        boolean defends = Sieges.onDuty(c); // a besieged city's defender: it neither hides nor bolts, and one with a post keeps to it
+        boolean defends = Sieges.onDuty(c) || Sieges.storms(c); // one who fights in an assault: it neither hides nor bolts, and one with a post keeps to it
         stealthTick(defends ? null : t, now);
         if (lungeUntil > now) { lungeTick(t, now); return; }
         if (lungeRecovers) endLunge();
@@ -152,6 +153,7 @@ final class CreatureMoves {
         if (e instanceof CreatureEntity other && (other.isFriendlyWith(c) || other == c)) return false;
         if (c.isAlliedTo(e) || e.isAlliedTo(c)) return false;
         if (Sieges.onDuty(c)) return Sieges.defendsAgainst(c, e);
+        if (Sieges.storms(c)) return e instanceof CreatureEntity foe && Sieges.defendsAgainst(foe, c);
         LivingEntity owner = c.getOwner();
         if (e instanceof Mob m && (m.getTarget() == c || (owner != null && m.getTarget() == owner))) return true;
         if (c.isTame()) return e instanceof Monster;
@@ -190,23 +192,28 @@ final class CreatureMoves {
         Shot s = Shot.of(c.abilities()).orElse(null);
         if (s == null || !shotReady()) return false;
         if (!c.combat().shoot(s, t, () -> {
-            if (t.isAlive() && c.canAttack(t)) loose(s, t);
+            if (t.isAlive() && c.canAttack(t)) loose(s, t, c.shooter().orElse(null));
             c.combat().strikeDone();
         })) return false;
         lastUsed.put(Move.SPIT, c.level().getGameTime());
         return true;
     }
 
+    /** Its shot at {@code t}, without the tell. */
+    void looseForTest(LivingEntity t) { loose(Shot.of(c.abilities()).orElseThrow(), t, c.shooter().orElse(null)); }
+
     /** An apex's fan of quills, whatever shot its own parts give it. */
     void fan(LivingEntity t) {
         c.combat().tell(MoveRules.Kind.QUILL_FAN, t, () -> {
-            if (t.isAlive() && c.canAttack(t)) loose(Shot.QUILLS, t);
+            if (t.isAlive() && c.canAttack(t)) loose(Shot.QUILLS, t, null);
             c.combat().strikeDone();
         });
     }
 
-    private void loose(Shot s, LivingEntity t) {
-        SpitGlob.launchAt(c, t, s, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
+    /** {@code made}: the crafted shooter on that part, or null. */
+    private void loose(Shot s, LivingEntity t, @org.jetbrains.annotations.Nullable dev.primordia.core.weapon.Weapon made) {
+        if (made != null) SpitGlob.launchAt(c, t, s, made, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        else SpitGlob.launchAt(c, t, s, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
         c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), SpitGlob.sound(s), SoundSource.HOSTILE, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(c.getScale())));
     }
@@ -388,6 +395,44 @@ final class CreatureMoves {
         glideTo = null;
         c.setGliding(false);
     }
+
+    private boolean beside;
+
+    /** A winged companion flies beside its gliding owner, as fast as they do, and glides down to them when they land. True while it does. */
+    private boolean besideOwner() {
+        boolean may = c.has(dev.primordia.core.companion.Abilities.GLIDE) && c.travelsWithOwner() && c.getTarget() == null && c.holdAt() == null
+                && !c.isPassenger() && !c.isVehicle() && !c.isLeashed() && !c.isInWater() && !c.combat().busy();
+        ServerPlayer owner = may && c.getOwner() instanceof ServerPlayer p && p.level() == c.level() ? p : null;
+        if (owner == null || !dev.primordia.neoforge.form.Wings.isGliding(owner) || c.distanceToSqr(owner) > BESIDE_RANGE * BESIDE_RANGE) {
+            if (beside && owner != null && !c.onGround()) glideTo(owner.position());
+            else if (beside) stopGlide();
+            beside = false;
+            return false;
+        }
+        if (!beside) c.playSound(PrimordiaSounds.WING_BEAT.get(), 0.8f, 1.2f);
+        beside = true;
+        glideTo = null;
+        c.setGliding(true);
+        c.getNavigation().stop();
+        Vec3 with = dev.primordia.neoforge.form.Wings.moved(owner);
+        float yaw = with.horizontalDistanceSqr() > 1e-3 ? (float) Math.toDegrees(Math.atan2(-with.x, with.z)) : owner.getYRot();
+        double[] at = dev.primordia.core.companion.WingRules.beside(yaw, c.getId() & 3);
+        Vec3 off = owner.position().add(at[0], at[1], at[2]).subtract(c.position()).scale(0.18);
+        Vec3 v = with.add(off);
+        double most = dev.primordia.core.companion.WingRules.FASTEST * 1.3;
+        if (v.lengthSqr() > most * most) v = v.normalize().scale(most);
+        if (c.horizontalCollision || c.onGround()) v = new Vec3(v.x, Math.max(v.y, 0.4), v.z); // up off the ground, and over what is in its way
+        c.setDeltaMovement(v);
+        c.resetFallDistance();
+        if (v.horizontalDistanceSqr() > 0.01) {
+            c.setYRot((float) Math.toDegrees(Math.atan2(-v.x, v.z)));
+            c.yBodyRot = c.getYRot();
+        }
+        return true;
+    }
+
+    /** Further off than this, a companion isn't flying along with its owner. */
+    private static final double BESIDE_RANGE = 40;
 
     private void glideTick() {
         if (glideTo == null) return;
