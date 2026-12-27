@@ -1,8 +1,8 @@
 # Big rival cities
 
 Six plans for rival cities, as large as the towns of large-battle games: 200 by 274 blocks to 428 by 275, against 81 by 81
-for today's. **The plans are in the code, and a city can save which one it has, but no city in a world is built
-on one yet.** Players' own towns don't change.
+for the square city of before. **A new world's cities are built on them, and so are those of an old world that nobody has been to and that have
+room.** A city that stands keeps its size for good, and players' own towns don't change.
 
 | Plan (`CityShape`) | Width by depth | Gate to keep | What sets it apart |
 | --- | --- | --- | --- |
@@ -58,8 +58,7 @@ changes them on purpose raises `RivalCityLayout.PLAN_VERSION` and puts in the ne
 
 ## Where they stand
 
-`BigCities` settles a new city's plan and turn once, as it is founded, and it is saved with it. It is off (`BigCities.on`)
-until the last step.
+`BigCities` settles a new city's plan and turn once, as it is founded, and it is saved with it.
 
 - **Finding a spot.** `roomy` asks first whether the smallest plan has room, which costs next to nothing; `plan` then reads the
   land. A city may look at `LOOKS` spots, and one that finds none is laid as the square city. Counted on the Overworld's
@@ -103,6 +102,14 @@ A big city there stands two over the land on a deck, as a square one does (docs/
 gate it has at each size, and pools beside it (`Marsh.strip`, a strip at a time as its land is graded). Between the houses are ponds, and
 boards lie under its wall. Its quay is no higher over the water than anywhere else. Its steps don't count as somebody's building when it grows.
 
+### When it changes hands
+
+`CityLooks` counts its old town in pieces as it does a square city, for the old town stands the same way round and block for block as one
+whichever way the plan is turned (`BigCityBuilder.oldTown`). Those take the holder's colour at once and its look a building a day, fall when
+the city is taken by force, and are put up again. All the rest of it goes by the wall's piece: when that changes, `BigCityWorld.restyle`
+rebuilds what differs between the two palettes, a strip at a time and saved like growing (`Work.from`). It waits while the city is fought
+over, and while the look itself changes the city can't be besieged, for its wall is of two kinds.
+
 ## Besieging one
 
 A siege asks `Walls.of(ground, size)` for everything about a wall: gates, winches, towers, how far outside it a spot is, where
@@ -134,7 +141,21 @@ same for 72 villages and towns, which must also keep every house they have in th
 To look at them: `java -cp <test classpath> dev.primordia.core.BigCityPreview merchant::river martial:taiga:hill:town:1` writes
 blocks for `tools/town-preview/render.py`.
 
-## Still to come
+## What they cost the server
 
-Measuring the server, and then turning them on.
-Cities that already stand in a world keep their size for good.
+Measured on natural land with one player at a view of 10 chunks, on a 4-core machine. A tick has 50 ms.
+
+| What | A tick on average | 1 in 100 over |
+| --- | --- | --- |
+| Riding across wild land | 7 to 10 ms | 30 to 40 ms |
+| In the square of a square city, its people out | 13 ms | 42 ms |
+| In the square of the great city, its people out | 12 to 14 ms | 20 to 30 ms |
+| While the great city is built | 9 to 13 ms | 16 to 60 ms |
+
+- **Nothing waits for ground.** `hasChunk` says yes of a chunk that is only asked for, and reading it then stops the server until it is
+  made: that was a second or two for one city. `RivalCityWorld.ready` asks whether it is there, and a survey reads each chunk as it comes.
+- **It should stand before anyone gets there.** The survey starts 400 blocks off its edge, and a city that isn't there at all goes up at up to
+  16 strips a go in the same 4 ms. A village is whole about half a minute after its ground is read, the great city two to three minutes.
+  A rider who comes straight at one still sees the last of it go up.
+- **Nothing drops.** Blocks are set without telling their neighbours, columns are cleared from the top, and fences and panes are joined up after.
+  The great city left 875 items lying about before that.

@@ -13,7 +13,7 @@ One more tribe lives on the sea floor and one in the caves, by rules of their ow
 | --- | --- | --- |
 | How many | 3, of 4, 5 and 6 members | 2, level 1, one civilization |
 | From the world's spawn | 300 to 700 blocks, else as far as 2,400 | 1,000 to 1,600 blocks, else as far as 3,000, else none |
-| From each other | 250 blocks | 300 to 500 blocks |
+| From each other | 250 blocks | 375 to 625 blocks, or 300 to 500 in a world from before big cities |
 
 - Placed once, when the server starts, by the world's seed. Only the records are made: a camp or village is built when its ground first
   loads, like any other.

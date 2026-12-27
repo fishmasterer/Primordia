@@ -472,6 +472,7 @@ public final class RivalCityData extends SavedData {
         works.forEach((city, w) -> {
             CompoundTag t = new CompoundTag();
             w.to().ifPresent(size -> t.putString("To", size.name()));
+            w.from().ifPresent(p -> t.putString("From", p));
             t.putInt("Part", w.part());
             t.putLong("Due", w.due());
             t.putBoolean("Read", w.read());
@@ -559,7 +560,7 @@ public final class RivalCityData extends SavedData {
             java.util.Set<Long> kept = new java.util.HashSet<>();
             for (long chunk : t.getLongArray("Kept")) kept.add(chunk);
             d.works.put(UUID.fromString(k), new BigCityWorld.Work(t.contains("To") ? Optional.of(dev.primordia.core.civ.CitySize.valueOf(t.getString("To"))) : Optional.empty(),
-                    t.getInt("Part"), t.getLong("Due"), t.getBoolean("Read"), java.util.Set.copyOf(kept)));
+                    t.getInt("Part"), t.getLong("Due"), t.getBoolean("Read"), java.util.Set.copyOf(kept), t.contains("From") ? Optional.of(t.getString("From")) : Optional.empty()));
         }
         if (tag.contains("Rings")) d.rings = dev.primordia.core.civ.rival.Rings.valueOf(tag.getString("Rings"));
         CompoundTag hv = tag.getCompound("Halves");

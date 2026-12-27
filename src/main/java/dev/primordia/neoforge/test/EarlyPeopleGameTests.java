@@ -202,7 +202,8 @@ public final class EarlyPeopleGameTests {
                 helper.assertTrue(d >= 1000 && d <= 3000 && !c.placed() && c.level() == 1 && EarlyCities.asleep(server, c.id()), "A sleeping village, not built yet: " + c);
             }
             double apart = a.distanceTo(b.x(), b.z());
-            helper.assertTrue(apart >= 300 && apart <= 500, "300 to 500 blocks apart: " + apart);
+            double rule = RivalCityData.get(server).rings().usual(apart);
+            helper.assertTrue(rule >= 299 && rule <= 501, "300 to 500 blocks apart, as this world's rings count: " + apart);
             helper.assertTrue(Civilizations.together(server, a.id(), b.id()) && Civilizations.of(server, a.id()).orElseThrow().cities().size() == 2, "One civilization of two");
 
             placed.forEach(r -> RivalSavedData.get(server).remove(r.id()));
