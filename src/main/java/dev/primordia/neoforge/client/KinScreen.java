@@ -368,11 +368,16 @@ public class KinScreen extends Screen implements CampView.Shown {
         for (KinStory.Deed d : page.story()) days = Math.max(days, font.width(tr("day", d.day())) + 7);
         for (KinStory.Deed d : page.story()) {
             f.say(Component.literal(tr("day", d.day())), EDGE, y, SOFT, 0);
-            line(f, I18n.get("primordia.kin.deed." + d.kind().id(), d.kind() == KinStory.Kind.MASTER ? TotemScreen.jobName(d.about()).toLowerCase(java.util.Locale.ROOT) : d.about()), EDGE + days, y, WHITE, room() - days);
+            line(f, told(d), EDGE + days, y, WHITE, room() - days);
             y += 12;
         }
         int left = KinStory.KEPT - page.story().size();
         if (left > 0) line(f, left == KinStory.KEPT ? tr("room_all") : tr("room", left), EDGE, y, SOFT, room());
+    }
+
+    /** A deed in words. */
+    static String told(KinStory.Deed d) {
+        return I18n.get("primordia.kin.deed." + d.kind().id(), d.kind() == KinStory.Kind.MASTER ? TotemScreen.jobName(d.about()).toLowerCase(java.util.Locale.ROOT) : d.about());
     }
 
     private void shelf(Fine f) {
