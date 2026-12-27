@@ -291,6 +291,14 @@ tasks.register('weaponTests', JavaExec) {
     mainClass = 'dev.primordia.core.WeaponTests'
 }
 tasks.named('check') { dependsOn 'weaponTests' }
+// ./gradlew weaponSheet -Pout=/tmp/weapons.png   (every weapon piece on a body)
+tasks.register('weaponSheet', JavaExec) {
+    group = 'verification'
+    description = 'Draws every weapon piece on a body to one PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WeaponSheet'
+    args = [project.findProperty('out') ?: "${buildDir}/weapons.png"]
+}
 tasks.register('battleTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free checks for how armies fight (docs/battle-ai.md).'

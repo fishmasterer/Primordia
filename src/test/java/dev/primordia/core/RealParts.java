@@ -94,7 +94,7 @@ final class RealParts {
         return ArtLookup.of(map);
     }
 
-    private static PartArt art(String id, String from) {
+    static PartArt art(String id, String from) {
         String base = "/assets/primordia/parts/" + from.substring(from.indexOf(':') + 1) + "/";
         try (var geo = RealParts.class.getResourceAsStream(base + "geo.json"); var anim = RealParts.class.getResourceAsStream(base + "anim.json")) {
             if (geo == null) return null;

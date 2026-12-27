@@ -1,0 +1,88 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_plate_fist",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "hand",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        -1,
+        -2.5
+       ],
+       "size": [
+        5,
+        2,
+        5
+       ],
+       "uv": [
+        0,
+        8
+       ]
+      },
+      {
+       "origin": [
+        -3,
+        -3,
+        -3
+       ],
+       "size": [
+        6,
+        2,
+        6
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -2.5,
+        -3.5,
+        2.5
+       ],
+       "size": [
+        5,
+        4,
+        1
+       ],
+       "uv": [
+        20,
+        8
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
