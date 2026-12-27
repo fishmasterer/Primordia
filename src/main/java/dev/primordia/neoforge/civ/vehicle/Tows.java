@@ -41,7 +41,7 @@ public final class Tows {
         if (from == null) return no("civ.vehicles.tow.unknown");
         if (v != null && !idle(v)) return no("civ.vehicles.tow.busy");
         GlobalPos to = GlobalPos.of(p.level().dimension(), here.immutable());
-        if (v != null) to = v.home().filter(h -> stands(server, h)).orElse(to);
+        if (v != null) to = v.home().filter(h -> stands(server, h) && Owners.free(server, town, h)).orElse(to);
         double away = !from.dimension().equals(to.dimension()) ? -1 : Math.sqrt(from.pos().distSqr(to.pos()));
         int ticks = VehiclePad.towTicks(away);
         data.setTow(which, new Tow(to, server.overworld().getGameTime() + ticks));

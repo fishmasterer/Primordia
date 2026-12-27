@@ -89,6 +89,7 @@ public class VehicleWorkshopBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        if (!now.is(this) && level instanceof ServerLevel sl && sl.getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be) be.unbuilt().forEach(s -> popResource(sl, pos, s));
         if (!now.is(this) && level instanceof ServerLevel sl) VehicleSavedData.get(sl.getServer()).endBuild(net.minecraft.core.GlobalPos.of(sl.dimension(), pos.immutable()));
         super.onRemove(state, level, pos, now, moved);
     }

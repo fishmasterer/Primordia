@@ -635,6 +635,17 @@ public final class Vehicles {
         return (c >= 0 ? id.substring(c + 1) : id).replace('_', ' ');
     }
 
+    /** So much of each material, by item or tag, as stacks. */
+    static List<ItemStack> stacks(Map<String, Integer> materials) {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        materials.forEach((key, n) -> {
+            var item = representative(key);
+            if (item == net.minecraft.world.item.Items.AIR) return;
+            for (int left = n; left > 0; left -= item.getDefaultMaxStackSize()) out.add(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
+        });
+        return out;
+    }
+
     /** What a wreck drops for a cost line: the item, or a plain member of the tag. */
     public static Item representative(String key) {
         return switch (key) {

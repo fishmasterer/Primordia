@@ -7,6 +7,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -50,6 +51,11 @@ final class Owners {
     static boolean land(MinecraftServer server, UUID keeper, Claimant land) {
         if (Claimant.SETTLEMENT.equals(land.kind()) && land.id().equals(side(server, keeper))) return true;
         return VehicleSavedData.get(server).own(keeper) && Claims.relation(server, keeper, land) == Relation.MEMBER;
+    }
+
+    /** Whether a place is nobody's land or the keeper's own: it may be used as a home for their vehicles. */
+    static boolean free(MinecraftServer server, UUID keeper, @Nullable GlobalPos at) {
+        return at != null && Claims.ownerAt(server, at.dimension(), at.pos()).map(land -> land(server, keeper, land)).orElse(true);
     }
 
     /** Whether there is still such a keeper: a town may be no more. */

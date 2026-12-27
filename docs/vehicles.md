@@ -156,6 +156,9 @@ null for a player's own, and whatever asks for a town's vehicles (upkeep, the to
 
 - **Limit.** 2, those being built counted; the server setting `personalVehicles` (0 turns Field Workshops off, and what stands stays).
 - **No weapons** (`VehicleRules.armed`), by a build or a change. No upkeep, and no held city makes them cheaper.
+- **On somebody else's land** (a player's, a team's or a town's where the owner is neither member nor ally) it is towed home after 10 minutes with nobody
+  aboard and its owner not within 48 blocks. If its home is a stranger's land too, it is moved off to the nearest that isn't. Nobody can break it, so nobody has to live with it.
+- **A siege or raid** of the owner's town counts for it as for the town's own, but it is wrecked there, not knocked out.
 - **Leaving a town** changes nothing: the vehicle goes with its owner.
 - **Paying from chests** by a pad takes only from those the player could open by hand, at either Workshop (`Pads.open`).
 
@@ -172,6 +175,7 @@ blocks: nothing is placed for it but by a town's builders. Vehicles are built, c
   server sends the stage; `client/WorkshopRenderer` draws the vehicle so far, the corner posts and the crane arm.
 - **Blocked.** A blocked pad starts no build, and names what is in the way. A build that ends on one waits, paid for, until it is clear.
   A build from before Workshops had pads ends the way it did then.
+- **Breaking a Workshop** that is building gives back what the build cost (a town's, three quarters, which is the least it can have cost).
 - **Paying.** First the player's pockets, then chests that touch the pad or the Workshop, then, for a player with the Build right, logs and planks from the
   town's stockpile at 4 and 1 materials each (`VehiclePay`). All of a cost is there or nothing is taken.
 - **Tow home.** A vehicle that is idle and empty is called to the pad: it takes as long as a walk from where it is, 10 seconds at
