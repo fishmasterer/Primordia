@@ -61,7 +61,7 @@ What each ward of four plots is for (`core/civ/WardPlan`, `civ/TownWards`), and 
 
 | Purpose | What a complete ward gives |
 | --- | --- |
-| Homes | Its families need a day less for each step |
+| Homes | All its Houses are comfortable (`docs/townsfolk.md`) |
 | Trade | Every third day a city the town knows, and that would sell to it, brings a lot of its own good |
 | Craft | Its Works need one citizen fewer each |
 | Leisure | A show at dusk for a minute; whoever is within 16 blocks at the end gets 2 Cheer |

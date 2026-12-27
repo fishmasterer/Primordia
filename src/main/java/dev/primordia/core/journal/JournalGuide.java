@@ -310,23 +310,18 @@ public final class JournalGuide {
                     "Left Angry for a day, or Weary for three, some citizens stop work and stand round the Hall with signs from noon to dusk. Use one to hear what they want. The leader can sneak-use one to promise it, but must keep it within 2 days.",
                     "After three days of protest the town riots, and its money is halved until the second dusk.",
                     "A street party costs 20 food and 1,500 [money], once every 3 days. Throw one on the Mood page, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
-            new Page("families", "Families", List.of(
-                    "An empty House needs a family. Visit a neighbouring city, talk to its chief and open Families. A family costs about 400 [money] from your town's fund, less at a city that likes you, more for each further one that day.",
-                    "Fill the Houses buys as many as you have Houses and money for. Buy one each day is an order that stands until you stop it. They walk in by the south avenue after 2 minutes and take the empty House that suits them best.",
-                    "None comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. Kin from your Totem and creatures you befriended can live in Houses too.",
-                    "Each family has a trade and three wants, like a Garden near or a quiet street. Two met for 2 days and it is Settled: its members are gifted at their trade, and a young one hatches if there is room.",
-                    "With all three met for 3 more days and one favour done, it is Rooted, and its trade helps the whole town. A family never goes back a step, and a want you leave alone costs nothing.",
-                    "Try this: open the Hall's Citizens page, look at what a new family wants, and build one of those things next to its House. Move swaps it with a family in another House.")),
-            new Page("family_favours", "Family favours", List.of(
-                    "A Settled family asks for a favour now and then. One favour done is what it still needs to be Rooted. The Citizens page shows who asks and what for. No more than 3 wait at once.",
-                    "Lamps: put two more lanterns by its door. Meal: bring one of them a cooked meal between dusk and midnight. Watch: stand near the House for 2 minutes after dusk.",
-                    "Young one: find the one that wandered off, use it with an empty hand and lead it home. Crate: fetch the family's crate from the city it came from.",
-                    "Too busy? On the family's page, send a crew that has a leader. It does the favour in your place and stops its own work for the day. A favour nobody does goes away after 3 days and costs nothing.")),
+            new Page("townsfolk", "Newcomers", List.of(
+                    "People come to live in your empty Houses by themselves. One comes each dawn, one more for every 10 empty places, and two more to a Joyful town. They walk in by the south avenue.",
+                    "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
+                    "With a Garden, Fountain, Market, Playhouse or Temple in its ward a House is comfortable. So is every House of a complete Homes ward. When most are, one more comes each dawn and a falling mood falls half as fast.",
+                    "Five days in one job make a citizen skilled at it. A Granary, Workshop, Works, Market, Temple or Playhouse at level 3 makes its own kind of work better: the Planner says how when you raise it.",
+                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. At the Hall's People page pick a House to see who lives there, or to move them.",
+                    "Try this: build a Garden between your Houses and look at the People page again. It says how many come at the next dawn, or why nobody does.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "The Hall's Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
-                    "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. An empty House needs a family (see Families).",
+                    "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
                     "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. It takes the style of its land too: see Cities and their land.")),
             new Page("land_styles", "Cities and their land", List.of(
@@ -354,7 +349,7 @@ public final class JournalGuide {
                     "It happens by itself while your leader is on and near enough that the land 67 blocks each way from the Hall is loaded. Rival cities never grow this large.",
                     "A Great City is 115 blocks across, where a city is 81. It has 32 wards in place of 12 and 138 plots in place of 58. Its Hall gets a fourth floor.",
                     "Its land grows to 9 by 9 chunks round the Hall. The new wall goes up first, then the old one comes down. Your own blocks are never touched, and a Great City never shrinks back.",
-                    "Try this: fill your Houses with families to reach 80 citizens, and paint the wards you leave empty.")),
+                    "Try this: keep the town Joyful until 80 citizens live in it, and paint the wards you leave empty.")),
             new Page("own_buildings", "Raising town buildings", List.of(
                     "Get a Town Blueprint from the Hall's Planner, or use paper on the Hall. Use it while looking at the sky to pick a building. Sneak and use it on an empty plot to turn it, then use it to build there.",
                     "Your Builders do the rest from the town's stockpile. A wild tree on the plot is felled for you. Anything you built there blocks the plot until you take it away.",
@@ -374,7 +369,7 @@ public final class JournalGuide {
                     "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.",
                     "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
-                    "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a family may ask to come home with you: sneak-use it to agree.")),
+                    "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a few may ask to come home with you: sneak-use to agree.")),
             new Page("city_sheet", "The city sheet", List.of(
                     "Every city runs on the same few numbers. Point at a city you have met on your Atlas to see them on its card. Your own Hall's mark shows yours.",
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight. Militia is the citizens who join when it is under siege.",
@@ -925,7 +920,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),

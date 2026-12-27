@@ -48,7 +48,7 @@ import java.util.UUID;
 
 /**
  * What a complete ward does ({@link WardPlan#complete}). The first time it is complete it gets a name and a sign by its front.
- * Homes help their families settle sooner, Trade has market days, Craft spares the Works a hand each, Leisure puts on a show at
+ * Homes are comfortable, Trade has market days, Craft spares the Works a hand each, Leisure puts on a show at
  * dusk, Arms keeps more guard posts, and Green draws visitors as a landmark does.
  */
 public final class WardLife {
@@ -63,11 +63,6 @@ public final class WardLife {
     public static List<CityPlan.Plot> helping(MinecraftServer server, UUID town, WardPlan.Purpose purpose) {
         WardPlan w = TownWards.of(server, town);
         return w.wards().isEmpty() ? List.of() : w.helping(purpose, TownSavedData.get(server).buildings(town));
-    }
-
-    /** How many days fewer a family on this plot needs for its next step. */
-    static int sooner(MinecraftServer server, Town t, CityPlan.Plot plot) {
-        return TownWards.of(server, t.id()).helped(plot, WardPlan.Purpose.HOMES, TownSavedData.get(server).buildings(t.id())) ? WardPlan.FAMILY_DAYS : 0;
     }
 
     /** "Fern Row". */
@@ -162,7 +157,7 @@ public final class WardLife {
         if (level == null || !level.hasChunkAt(hall)) return;
         RivalCityData data = RivalCityData.get(server);
         List<RivalCity> sellers = data.atlas(t.id()).stream().map(data::get).flatMap(Optional::stream)
-                .filter(c -> data.existing(c.id(), t.id()).filter(s -> s.met()).isPresent() && FamilyMarket.price(server, c, t).isPresent() && !c.speciality().isEmpty()).toList();
+                .filter(c -> data.existing(c.id(), t.id()).filter(s -> s.met()).isPresent() && (data.existing(c.id(), t.id()).filter(s -> s.holds()).isPresent() || RivalCities.relation(server, c, t) > dev.primordia.core.civ.rival.RivalCityRules.HOSTILE) && !c.speciality().isEmpty()).toList();
         if (sellers.isEmpty()) return;
         int nth = (int) (day / WardPlan.MARKET_DAYS);
         for (CityPlan.Plot key : helping(server, t.id(), WardPlan.Purpose.TRADE)) {
