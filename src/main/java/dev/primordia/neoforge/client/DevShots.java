@@ -114,6 +114,8 @@ public final class DevShots {
     static final boolean JOURNAL = "journal".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
+    static final boolean LIVED = "lived".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=air}: the air of the home world by land and hour ({@link AirShots}). */
@@ -205,6 +207,10 @@ public final class DevShots {
         var c = mc.player.connection;
         if (AIR) {
             AirShots.tick(mc, tick);
+            return;
+        }
+        if (LIVED) {
+            LivedShots.tick(mc, tick);
             return;
         }
         if (ELEMENTS) {

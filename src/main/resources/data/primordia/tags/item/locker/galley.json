@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sugar",
+    "minecraft:wheat",
+    "minecraft:egg",
+    "minecraft:bowl",
+    "minecraft:milk_bucket",
+    "minecraft:cocoa_beans",
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:cake",
+    "minecraft:pumpkin",
+    "minecraft:honeycomb"
+  ]
+}
