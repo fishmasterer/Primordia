@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.weapon.Weapon;
@@ -275,16 +276,23 @@ public class MarketScreen extends Screen {
         else if (stepButton.isHovered()) T.tooltip(g, font, List.of(Tidepool.tr("market.step", STEPS[step])), mx, my, width, height);
     }
 
+    /** The keeper's cut at a rank, in words. The market's own is already this player's. */
+    private String cut(int rank) {
+        return String.format(java.util.Locale.ROOT, "%.1f%%", 100 * TradeRank.cut(market.markUp() * (1 + TradeRank.SKILL * rank()), rank));
+    }
+
     private int rank() { return TradeRank.rank(market.profit()); }
 
     /** What your trade rank does for you, and what the next one takes. */
     private List<String> rankLines() {
         List<String> out = new ArrayList<>(List.of(Tidepool.tr("market.rank", rank())));
-        for (int r = 1; r <= rank(); r++) if (r != TradeRank.BETTER || rank() == TradeRank.BETTER) out.add("+ " + Tidepool.tr("market.rank." + r));
+        for (int r = 1; r <= Math.min(rank(), TradeRank.NEWS); r++) out.add("+ " + Tidepool.tr("market.rank." + r));
+        if (rank() > 0) out.add("+ " + Tidepool.tr("market.rank.each", cut(rank()), WorkshopRules.most(rank())));
         int next = TradeRank.next(rank());
         if (next > 0) {
             out.add(Tidepool.tr("market.rank.next", Tidepool.number(market.profit()), Tidepool.number(next), rank() + 1));
-            out.add(Tidepool.tr("market.rank." + (rank() + 1)));
+            if (rank() < TradeRank.NEWS) out.add(Tidepool.tr("market.rank." + (rank() + 1)));
+            out.add(Tidepool.tr("market.rank.each", cut(rank() + 1), WorkshopRules.most(rank() + 1)));
         }
         return out;
     }

@@ -344,6 +344,10 @@ public final class JournalScenes {
                     step("Ask what a city needs.", "Its market keeper opens the market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Sell where it is short.", "Each crate makes the next one cheaper.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
                     step("Buy, carry and sell.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
+            new Scene("workshops", List.of(
+                    step("Buy a workshop.", "Its market keeper sells one.", you(Spot.LEFT), item("minecraft:leather", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("It works at dawn.", "It buys, makes and sells right there.", item("minecraft:wheat", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("minecraft:leather", Spot.RIGHT)),
+                    step("Take your share.", "It comes to your purse each day.", item("minecraft:crafting_table", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
                     step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),

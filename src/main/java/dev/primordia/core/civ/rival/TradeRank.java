@@ -10,12 +10,14 @@ public final class TradeRank {
 
     /** The profit each rank from 1 on takes. */
     private static final int[] AT = {500, 2_500, 6_000, 12_000};
-    /** Ranks: the first that sees tomorrow's prices, the first that knows today's prices everywhere, and those that are paid more. */
-    public static final int TREND = 1, NEWS = 2, BETTER = 3, BEST = AT.length;
+    /** Ranks: the first that sees tomorrow's prices, the first that knows today's prices everywhere, and the last. */
+    public static final int TREND = 1, NEWS = 2, BEST = AT.length;
     /** How much of what goods from home bring counts as profit: carrying goods from where they are cheap is what a rank is for. */
     public static final double HOME = 1 / 6.0;
-    /** The most that rank and a hero's talent together add to what goods bring. */
+    /** The most that a hero's talent adds to what goods bring. */
     public static final double MOST = 0.12;
+    /** What each rank takes off the keeper's cut: Bannerlord's 0.2% for each point of its Trade skill, with 75 points to a rank. */
+    public static final double SKILL = 0.15;
 
     public static int rank(double profit) {
         int r = 0;
@@ -28,14 +30,14 @@ public final class TradeRank {
         return rank >= AT.length ? 0 : AT[Math.max(0, rank)];
     }
 
-    /** What a rank adds to what goods bring. */
-    public static double better(int rank) {
-        return rank >= BEST ? 0.05 : rank >= BETTER ? 0.03 : 0;
+    /** The keeper's cut for a trader of this rank. */
+    public static double cut(double usual, int rank) {
+        return usual / (1 + SKILL * Math.max(0, rank));
     }
 
-    /** The same with a hero's talent for selling. */
-    public static double better(int rank, double talent) {
-        return Math.min(MOST, better(rank) + Math.max(0, talent));
+    /** What a hero's talent for selling adds to what goods bring. */
+    public static double better(double talent) {
+        return Math.min(MOST, Math.max(0, talent));
     }
 
     /** Crates of one good somebody bought and hasn't sold again, and what they paid for them in all. */

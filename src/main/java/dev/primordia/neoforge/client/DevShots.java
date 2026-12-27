@@ -99,6 +99,8 @@ public final class DevShots {
     static final boolean MARKET = "market".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=won}: the field after a won battle ({@link WonShots}). */
     static final boolean WON = "won".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=workshop}: a market keeper's pages about workshops ({@link WorkshopShots}). */
+    static final boolean WORKSHOP = "workshop".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=bargain}: the bargaining table with a chief ({@link BargainShots}). */
     static final boolean BARGAIN = "bargain".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
@@ -230,6 +232,10 @@ public final class DevShots {
         }
         if (BEFRIEND) {
             BefriendShots.tick(mc, tick);
+            return;
+        }
+        if (WORKSHOP) {
+            WorkshopShots.tick(mc, tick);
             return;
         }
         if (BARGAIN) {

@@ -299,6 +299,23 @@ A town lets you learn and make tier III weapons.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
+### Workshops in other cities
+
+Buy a workshop from a market keeper. It uses and makes goods there each day and pays you a share.
+
+**Set it up:** You in a friendly city with a trade route to it and money to spend. You own no workshop yet.
+
+- [ ] Use the market keeper, by the stall, with an empty hand. Press Buy a workshop and point at the kinds.
+  - **Should happen:** Each says what it makes, from what, and about how much a day at today's prices.
+- [ ] Press the one that would make the most.
+  - **Should happen:** It is yours, and your purse went down by its price.
+- [ ] Close, press Next dawn, then use the keeper and press the button with your workshop's name.
+  - **Should happen:** It says what it made yesterday, or why it stood still, and what it holds.
+- [ ] Press Make something else, then a kind.
+  - **Should happen:** Your purse pays for the tools, and it says that it starts work at dawn.
+- [ ] Press Sell it, then Sell it for.
+  - **Should happen:** The money is in your purse, and the keeper offers you a workshop again.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.
