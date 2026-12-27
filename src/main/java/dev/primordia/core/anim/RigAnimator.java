@@ -120,6 +120,8 @@ public final class RigAnimator {
     private FightPose toiling = FightPose.NONE, prevToiling = FightPose.NONE;
     /** The sculpted body it wears if it is an apex, or null, and where it is in a move that body makes its own way. */
     private String apex;
+    /** It is out of its shell. */
+    private boolean bare;
     private final ApexMotion.Clock apexMove = new ApexMotion.Clock();
     /** Ticks since it died, or -1; whether that is an apex's death; and how it held itself when it came. */
     private int dying = -1;
@@ -147,6 +149,12 @@ public final class RigAnimator {
     /** Says which apex's sculpted body this is ({@link dev.primordia.core.look.ApexLook#of}), or null for any other. Call it before every tick. */
     public RigAnimator apex(String body) {
         apex = body;
+        return this;
+    }
+
+    /** Says whether this body is out of its shell. Call it before every tick. */
+    public RigAnimator bare(boolean on) {
+        bare = on;
         return this;
     }
 
@@ -419,6 +427,7 @@ public final class RigAnimator {
         // A dry shake to fluff up: the same twist, shorter.
         if (act == Personality.Act.SHAKE) shake = Math.max(shake, Math.sin(Math.PI * Math.min(1, (actTick + pt) / (act.seconds * 20))) * actBlend);
         FightPose body = apex != null ? apexMove.pose(pt) : fight.pose(pt);
+        if (bare) body = body.with(FightPose.Ch.BARE, 1);
         if (said != FightPose.NONE || prevSaid != FightPose.NONE) body = body.plus(prevSaid.to(said, pt), 1 - body.get(FightPose.Ch.ON));
         if (toiling != FightPose.NONE || prevToiling != FightPose.NONE) body = body.plus(prevToiling.to(toiling, pt), 1 - body.get(FightPose.Ch.ON));
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),

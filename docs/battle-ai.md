@@ -16,9 +16,9 @@ Commander ── a Plan ──> GroupMind ── a Job, as an Order ──> Dril
 | `GroupMind` | Finds its group's own part in the plan: hold, help a neighbour, go round, pull back, chase |
 | `Order` | What a group is told. A player's keys and the AI make the same ones, so the AI can do nothing a player can't |
 | `Drill` | Carries an order out: moves the shape over the ground and gives each member a place in it |
-| `SoldierMind` | Keeps one soldier in its place, picks whom to strike, and runs when the group breaks |
+| `SoldierMind` | Keeps one soldier in its place, picks whom to strike, and runs when its courage is gone |
 | `Melee` | When a soldier winds up a blow, guards, or waits for an opening, and what comes of a blow |
-| `Fear` | Each soldier's own Nerve: who runs before the rest, and who comes back |
+| `Fear` | Each soldier's own courage, and who runs |
 | `Sight` | What a side has seen: 96 blocks in the open, 48 through wood, nothing over a ridge. A sighting is kept for 20 seconds |
 | `Blows` | What a body part does against another on a battlefield, for whoever deals the blows |
 
@@ -58,7 +58,8 @@ number: foot (line and shock), shots (on foot), riders, and those who shoot whil
 
 **Ours, and not Bannerlord's:** power goes by what our tests measure each tier to be worth. An army knows only what it has seen. City level
 stands for the leader's skill, and a player's captains know every plan but leaving. No place to wait is further than 50 blocks from where the army formed up, since our
-fields are small and nobody should have to look for them in a corner. An army that leaves runs from 25 blocks off its edge, not 75. The line stops while its shooters wear the enemy down.
+fields are small and nobody should have to look for them in a corner. An army that leaves runs from 25 blocks off its edge, not 75. The line stops while its shooters wear the enemy down, for a minute at most altogether, and a line stands
+for its stragglers for 30 seconds at most before it goes on slowly.
 
 ## Groups
 
@@ -92,22 +93,42 @@ Twice a second a group weighs the jobs its plan offers it and does the best (`Gr
 - Riders on guard go 36 and 43 blocks from their post, and not 50 and 60 m: our fields are smaller, and at 50 a mixed army beat a mob less often.
 - Helping a neighbour and chasing are jobs, since our groups keep their shape. No group closes up as a job of its own; `Drill` does that all the time.
 
-## Nerve
+## Courage
 
-A group has 0 to 100: it is what a side's bar shows. It loses three quarters of the share of its health it loses, 1.6 times that when struck from
-the side or behind, 15 when its captain falls, 20 when the leader does, and 10 when a group breaks near by. At 0, or when one runs and only 40% are
-left in their places, it runs, with a little under half of it still in place (`battleTests` measures it), and can stand again once.
+Each soldier has their own (`Fear`), and only two things change it: somebody falls, or somebody runs. Being hit, being struck from behind and a captain near by do
+nothing. At 0 one runs, for good. No group and no army breaks as a whole: they come apart one by one, faster the more are gone, and whoever is left fights on and still
+takes orders. The figures are in the `courage` section of `civ_tuning.json`.
 
-Each soldier has their own Nerve too (`Fear`), better tiers a little more and no two the same. It falls when they are hit, when a friend within 7
-blocks falls, and when one runs; it rises when an enemy close by falls. Friends' falls and flights count half
-within 8 blocks of their captain, and half behind the first rank. No more than four of them count in two seconds, so a big line is no more afraid than a small one.
-At 0 they run alone, which costs their group a little. So a line comes apart where it is worst off, some seconds before the whole of it
-goes. Whoever gets clear steadies and comes back, once.
+- **Start:** 35, up to 29 more by luck, half of what morale is over 50, and up to 5 either way for the balance of the two sides. Never under 15.
+- **How much one matters** when they fall or run: 1.1 at tier I to 2 at tier VI, a little more for riders, twice (and as a hero) for who leads the side, x 1.2 for a captain.
+- **How little one feels:** everything is divided by 1 + half the tier.
 
-**Getting stuck.** Whoever walks for three seconds and gets nowhere steps out of its corner and goes round the other way. A beaten army that nobody has struck or shot at for
-a minute has got away, wherever its last ones are.
+| | Up to 10 friends lose | Up to 10 enemies gain |
+|---|---|---|
+| Falls to a blow | x 3 x C | x 2.25 |
+| Falls to a shot | x 2 x C | x 1.5 |
+| Runs | x 1.1 x C | x 2 |
 
-An army breaks when groups that held half of the fighters who came are broken. (The design counts groups; this way a big line isn't lost for two small ones.) Someone knocked out is out of
+- C is 1 + 2 x the share of the side that has fallen or run.
+- **Friends:** those within 4 blocks, then others of the group. **Enemies:** whoever did it, those within 4 blocks, those near whoever did it, then that one's group. Of one who runs, only
+  enemies within 4 blocks take heart. One who is cut down running costs only friends within 4 blocks.
+- Under half of what one began with, one gets back 0.4 a second, up to that half.
+- A group is **running** when most of those who haven't fallen have run, and so is an army. The bar shows how much of the courage they came with those who haven't fallen still have.
+
+**Ours, and not Bannerlord's:**
+
+- **A fall counts for more in a small group** (`crowd`). A fall touches ten at most, so the last of a hundred has felt about 33, and the last of eight only 7. The source's figures assume a formation of a hundred or more. A tier I
+  soldier loses about 2 to 4 courage a fall, so 7 falls can never empty a start of 35 to 64, and nobody runs. Scaling by falls felt keeps the figures true at the source's size and fades
+  to 1 by itself as groups grow. Each therefore counts 4.1 times in
+  a group of 8, 1.7 times in one of 25, and once from 100 up. `battleTests` keeps the beaten side's fallen under 80%.
+- A player who falls costs their side courage as any leader does. A leader feels none, and stays as long as anyone does.
+- A player who leads their side halves what friends within 8 blocks lose, and their roar gives those within 12 blocks 25, divided like the rest. Those who run already don't hear it.
+- A side of which nobody holds has got away once nobody was struck or shot at for 20 seconds. Bannerlord has no such rule; our fields are long to walk off.
+
+**Later waves.** A side may say how many still wait for a place (`Army.reserve`), and bring them with `Battle.join` or as a new group. They come in at their side's edge and count with their group once they
+are beside it. Those who wait count in the balance and in what is gone, and while any do their side isn't beaten.
+
+**Getting stuck.** Whoever walks for three seconds and gets nowhere steps out of its corner and goes round the other way. Someone knocked out is out of
 the fight as someone dead is.
 
 ## Close fighting
