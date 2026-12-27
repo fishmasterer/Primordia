@@ -31,6 +31,7 @@ import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Land;
+import dev.primordia.core.voyage.ship.LandShape;
 import dev.primordia.core.voyage.ship.HullWalk;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.PowerRules;
@@ -109,6 +110,7 @@ public final class ShipyardTests {
             fits();
             ride();
             land();
+            landShape();
             reasons();
             fixes();
             groups();
@@ -1656,18 +1658,22 @@ public final class ShipyardTests {
         check("the haze hides where it ends", Land.END <= Land.wide(Land.RINGS - 1) * 5 / 2f && Land.HAZE < Land.END);
 
         Random rnd = new Random(5);
-        int[] high = new int[Land.ALL], rgb = new int[Land.ALL];
+        int[] high = new int[Land.ALL], water = new int[Land.ALL], tall = new int[Land.ALL];
+        Land.Look[] look = new Land.Look[Land.ALL], leaf = new Land.Look[Land.ALL];
         for (int i = 0; i < Land.ALL; i++) {
             high[i] = rnd.nextInt(5) == 0 ? Land.NOTHING : rnd.nextInt(384) - 64;
-            rgb[i] = rnd.nextInt(0x1000000);
+            water[i] = rnd.nextInt(3) == 0 ? Land.NOTHING : rnd.nextInt(384) - 64;
+            look[i] = new Land.Look(rnd.nextInt(60_000), rnd.nextInt(60_000), rnd.nextInt(60_000), rnd.nextInt(300), rnd.nextInt(0x1000000), rnd.nextInt(0x1000000));
+            tall[i] = rnd.nextInt(Land.MOST_TALL + 1);
+            leaf[i] = look[rnd.nextInt(i + 1)];
         }
-        byte[] worst = new Land.Tile(high, rgb).encode();
+        Land.Tile there = Land.Tile.of(high, water, look, tall, leaf);
+        byte[] worst = there.encode();
         Land.Tile back = Land.Tile.decode(worst);
-        check("a tile comes back whole", Arrays.equals(back.high(), high) && Arrays.equals(back.rgb(), rgb));
+        check("a tile comes back whole", Arrays.equals(back.high(), high) && Arrays.equals(back.water(), water) && Arrays.equals(back.look(), there.look())
+                && Arrays.equals(back.tall(), there.tall()) && Arrays.equals(back.leaf(), there.leaf()) && back.looks().equals(there.looks()));
         check("and the worst of them fits in a message and in a second's share: " + worst.length, worst.length <= 4096 && worst.length < Land.BYTES);
-        Arrays.fill(high, 63);
-        Arrays.fill(rgb, 0x3060C0);
-        check("open sea is next to nothing", new Land.Tile(high, rgb).encode().length < 320);
+        check("the open sea is next to nothing", landTile((x, z) -> 40, 63, 0).encode().length < 330);
         int refused = 0;
         for (int i = 0; i < 300; i++) {
             byte[] bad = i < 100 ? Arrays.copyOf(worst, rnd.nextInt(worst.length)) : new byte[rnd.nextInt(600)];
@@ -1715,6 +1721,91 @@ public final class ShipyardTests {
             double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((q.x() - Rooms.CELL_X) * Rooms.ACROSS + 3, q.y() * Rooms.UP + 2.5, (q.z() - Rooms.CELL_Z) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
             check("the middle of a room is the middle of its module", Math.abs(at[0] - is[0]) + Math.abs(at[1] - is[1]) + Math.abs(at[2] - is[2]) < 1e-4);
         }
+    }
+
+    /** A tile of the innermost ring at the middle of the world, with a sea and a tree on every so many samples. */
+    private static Land.Tile landTile(java.util.function.IntBinaryOperator ground, int sea, int trees) {
+        Land.Look grass = new Land.Look(1, 2, 3, 0, -1, -1), wet = new Land.Look(4, 4, 4, 0, -1, -1), leaves = new Land.Look(5, 6, 5, 0, -1, -1);
+        int[] high = new int[Land.ALL], water = new int[Land.ALL], tall = new int[Land.ALL];
+        Land.Look[] look = new Land.Look[Land.ALL], leaf = new Land.Look[Land.ALL];
+        for (int n = 0; n < Land.ALL; n++) {
+            high[n] = ground.applyAsInt(n % Land.POINTS * Land.STEP, n / Land.POINTS * Land.STEP);
+            boolean sunk = high[n] < sea;
+            water[n] = sunk ? sea : Land.NOTHING;
+            look[n] = sunk ? wet : grass;
+            if (trees > 0 && n % trees == 0 && !sunk) {
+                tall[n] = 7;
+                leaf[n] = leaves;
+            }
+        }
+        return Land.Tile.of(high, water, look, tall, leaf);
+    }
+
+    /** Far land is made of blocks again: whole steps, level water, and no hole between two columns. */
+    static void landShape() {
+        java.util.function.IntBinaryOperator hills = (x, z) -> (int) (66 + 14 * Math.sin(x / 11.0) * Math.cos(z / 17.0));
+        Land.Tile tile = landTile(hills, 63, 5);
+        for (int ring = 0; ring < Land.RINGS; ring++) {
+            Land.Spot at = new Land.Spot(ring, 0, 0);
+            int wide = LandShape.wide(ring), n = Land.SIDE * LandShape.SPLIT;
+            int[] top = new int[n * n], covered = new int[n * n];
+            int[] faces = {0, 0, 0};
+            java.util.Map<LandShape.Way, java.util.BitSet> walls = new java.util.EnumMap<>(LandShape.Way.class);
+            for (LandShape.Way way : LandShape.Way.values()) walls.put(way, new java.util.BitSet());
+            boolean[] ok = {true, true};
+            LandShape.of(at, tile, (i, k) -> 0, (way, part, look, x0, y0, z0, x1, y1, z1) -> {
+                faces[0]++;
+                if (part == LandShape.Part.LEAVES || part == LandShape.Part.TRUNK) {
+                    faces[2]++;
+                    return;
+                }
+                boolean sea = part == LandShape.Part.WATER;
+                if (sea && Math.abs(y1 - (63 - LandShape.DIP)) > 1e-4) ok[0] = false;
+                if (!sea && (y0 != Math.rint(y0) || y1 != Math.rint(y1))) ok[1] = false;
+                int from = (int) x0 / wide, back = (int) z0 / wide, to = (int) x1 / wide, front = (int) z1 / wide;
+                if (way == LandShape.Way.UP) for (int k = back; k < front; k++) for (int i = from; i < to; i++) {
+                    covered[k * n + i]++;
+                    top[k * n + i] = sea ? 63 : (int) y1;
+                }
+                else for (int k = back; k < Math.max(front, back + 1); k++) for (int i = from; i < Math.max(to, from + 1); i++)
+                    for (int y = (int) Math.floor(y0); y < Math.ceil(y1); y++) walls.get(way).set((k * (n + 1) + i) * 512 + y + 100);
+            });
+            check("ring " + ring + ": water is level, and ground stands in whole blocks", ok[0] && ok[1]);
+            check("ring " + ring + ": every column has one top", Arrays.stream(covered).allMatch(c -> c == 1));
+            check("ring " + ring + ": trees stand on it", faces[2] > 20);
+            check("ring " + ring + ": far fewer faces than columns have: " + faces[0], faces[0] < n * n * 1.6);
+            int holes = 0;
+            for (int k = 0; k < n; k++) for (int i = 1; i < n; i++) {
+                int a = top[k * n + i - 1], b = top[k * n + i];
+                for (int y = Math.min(a, b); y < Math.max(a, b); y++) if (!walls.get(a > b ? LandShape.Way.EAST : LandShape.Way.WEST).get((k * (n + 1) + i) * 512 + y + 100)) holes++;
+                a = top[(i - 1) * n + k];
+                b = top[i * n + k];
+                for (int y = Math.min(a, b); y < Math.max(a, b); y++) if (!walls.get(a > b ? LandShape.Way.SOUTH : LandShape.Way.NORTH).get((i * (n + 1) + k) * 512 + y + 100)) holes++;
+            }
+            check("ring " + ring + ": no hole between two columns: " + holes, holes == 0);
+        }
+        // The nearest ring has the ground exactly where it was sampled, and nothing where a finer tile or a chunk is.
+        int[] off = {0, 0};
+        LandShape.of(new Land.Spot(0, 0, 0), landTile(hills, 0, 0), (i, k) -> i < 8 ? 1 : 0, (way, part, look, x0, y0, z0, x1, y1, z1) -> {
+            if (x1 < 32) off[0]++;
+            if (way != LandShape.Way.UP) return;
+            for (int z = (int) z0; z < z1; z++) for (int x = (int) x0; x < x1; x++) if (x % 4 == 0 && z % 4 == 0 && y1 != hills.applyAsInt(x, z)) off[1]++;
+        });
+        check("nothing is drawn where something finer is: " + off[0], off[0] == 0);
+        check("the ground is where it was sampled: " + off[1], off[1] == 0);
+        // A spring on a slope is not a sheet of water in the air.
+        Land.Look grass = new Land.Look(1, 2, 3, 0, -1, -1), wet = new Land.Look(4, 4, 4, 0, -1, -1);
+        int[] high = new int[Land.ALL], water = new int[Land.ALL], hung = {0};
+        Land.Look[] look = new Land.Look[Land.ALL];
+        for (int n = 0; n < Land.ALL; n++) {
+            high[n] = 100 - n % Land.POINTS * 3;
+            water[n] = n == 5 * Land.POINTS + 5 ? high[n] + 1 : Land.NOTHING;
+            look[n] = n == 5 * Land.POINTS + 5 ? wet : grass;
+        }
+        LandShape.of(new Land.Spot(1, 0, 0), Land.Tile.of(high, water, look, new int[Land.ALL], new Land.Look[Land.ALL]), (i, k) -> 0, (way, part, l, x0, y0, z0, x1, y1, z1) -> {
+            if (part == LandShape.Part.WATER) hung[0]++;
+        });
+        check("no water hangs in the air: " + hung[0], hung[0] == 0);
     }
 
     private static boolean covers(List<Land.Spot> round, int ring, double x, double z) {
