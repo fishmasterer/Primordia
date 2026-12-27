@@ -1056,6 +1056,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_held_towns} (HeldTowns): towns of players a rival ruler took and holds (docs/held-towns.md). */
+    public static final Migrations<CompoundTag> HELD_TOWNS = Versioned.nbt("held_towns")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_sides} (TownSides): what is remembered of the wars players' towns are in (docs/town-wars.md). */
     public static final Migrations<CompoundTag> TOWN_SIDES = Versioned.nbt("town_sides")
             .step(0, Versioned.introduced())

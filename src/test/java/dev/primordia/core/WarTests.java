@@ -5,6 +5,8 @@ import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.core.civ.war.ArmyRules;
 import dev.primordia.core.civ.rival.WarRules.Side;
 import dev.primordia.core.civ.rival.WarPayRules;
+import dev.primordia.core.civ.war.HeldTown;
+import dev.primordia.core.civ.war.HeldTownRules;
 import dev.primordia.core.civ.war.LordRaidRules;
 import dev.primordia.core.civ.rival.WarPayment;
 import dev.primordia.core.civ.rival.Wars;
@@ -69,6 +71,7 @@ final class WarTests {
         armies();
         towns();
         payments();
+        heldTowns();
         lordRaids();
         dawns();
     }
@@ -81,6 +84,14 @@ final class WarTests {
         check("no lord comes to a town in its first days", !LordRaidRules.may(TownWarRules.YOUNG - 1, -1, -1, -1) && LordRaidRules.may(TownWarRules.YOUNG, -1, -1, -1));
         check("nor in its safe days, nor the same side too soon, nor twice on one day", !LordRaidRules.may(10, 11, -1, -1) && !LordRaidRules.may(10, -1, 12, -1) && !LordRaidRules.may(10, -1, -1, 10) && LordRaidRules.may(10, 10, 10, 9));
         check("a lord dares it at twice the guards", LordRaidRules.dares(40, 20) && !LordRaidRules.dares(39, 20));
+    }
+
+    private static void heldTowns() {
+        check("a town is held 20 days played at most", HeldTownRules.left(10, 10) == HeldTownRules.DAYS && !HeldTownRules.over(29, 10) && HeldTownRules.over(30, 10));
+        check("both are told 5 days before", HeldTownRules.warns(25, 10) && !HeldTownRules.warns(24, 10) && !HeldTownRules.warns(26, 10));
+        check("bought back for 10 days of its income", HeldTownRules.price(120) == 1200 && HeldTownRules.price(-5) == 0);
+        check("who is left stays, up to what the town could post, and at least one", HeldTownRules.garrison(40, 25) == 25 && HeldTownRules.garrison(7, 25) == 7 && HeldTownRules.garrison(0, 0) == 1);
+        check("those who hold it fall for good", new HeldTown(A, B, B, 3, 24).fewer(18).troops() == 6);
     }
 
     private static void payments() {

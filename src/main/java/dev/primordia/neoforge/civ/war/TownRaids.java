@@ -182,6 +182,10 @@ public final class TownRaids {
         UUID lord;
         /** Troops of that lord who have not come yet: they come as those before them fall. */
         int reserve;
+        /** A ruler's siege: a square held to the full takes the town (HeldTowns). */
+        boolean siege;
+        /** The town's people fight the troops that hold it, to have it back. */
+        boolean retake;
         final List<CreatureEntity> raiders = new ArrayList<>();
         public double meter;
         final ServerBossEvent bar;
@@ -244,7 +248,7 @@ public final class TownRaids {
 
     /** Announces the next raid when its warning comes due, and starts it at dusk on its day. */
     static void plan(MinecraftServer server, Town t, boolean night) {
-        if (active.get().containsKey(t.id())) return;
+        if (active.get().containsKey(t.id()) || HeldTowns.is(server, t.id())) return; // nobody raids a town a ruler holds
         Data data = Data.get(server);
         Plan p = data.of(t.id());
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -330,11 +334,35 @@ public final class TownRaids {
         return lordResults.get().containsKey(lord);
     }
 
-    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> lordCamps = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: who has been told of; told again after a restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lordCamps = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the day each lord set camp; told again, and camped anew, after a restart
+
+    /** Whether a ruler has camped before the town long enough to assault it. */
+    public static boolean lordCamped(MinecraftServer server, UUID lord) {
+        Long since = lordCamps.get().get(lord);
+        return since != null && WorldClock.day(server) >= since + dev.primordia.core.civ.war.HeldTownRules.CAMPS;
+    }
+
+    /** The troops that hold a town come out to meet those who would have it back. Killed to the last before dawn, the town is free. */
+    static Optional<Raid> retake(MinecraftServer server, Town t, dev.primordia.core.civ.war.HeldTown h) {
+        Optional<ServerLevel> level = level(server, t);
+        RivalCity city = RivalCityData.get(server).get(h.city()).orElse(null);
+        if (city == null || level.isEmpty() || active.get().containsKey(t.id()) || home(server, level.get(), t).isEmpty()) return Optional.empty();
+        int first = Math.min(h.troops(), LordRaidRules.WAVE);
+        Raid r = new Raid(t.id(), city.id(), city.name(), first, false);
+        r.retake = true;
+        r.reserve = h.troops() - first;
+        spawn(level.get(), t, city, r);
+        if (r.raiders.isEmpty()) return Optional.empty();
+        active.get().put(t.id(), r);
+        level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
+        Sieges.tell(server, t, Notify.text("civ.held_town.retaking", t.name(), h.troops()).withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.civ.Diplomacy.callAllies(server, t.id(), "civ.diplomacy.ally_raided", t.name());
+        return Optional.of(r);
+    }
 
     /** A lord stands outside the town and waits for the night: its people are told, once. */
     public static void lordCamps(MinecraftServer server, Town t, RivalCity home, UUID lord, String name, int troops) {
-        if (!lordCamps.get().add(lord)) return;
+        if (lordCamps.get().putIfAbsent(lord, WorldClock.day(server)) != null) return;
         Sieges.tell(server, t, Notify.text("civ.town_raids.lord_camps", name.isEmpty() ? home.name() : name + " of " + home.name(), troops, t.name(), side(t, home.x(), home.z())).withStyle(ChatFormatting.RED));
     }
 
@@ -348,7 +376,7 @@ public final class TownRaids {
      * its first days, nobody raids it, and it is not in the safe days after a lord came.
      */
     public static boolean lordMay(MinecraftServer server, Town t, RivalCity home) {
-        if (!TownSides.enabled() || !(enabled(server) || forTestsSummon) || active.get().containsKey(t.id())) return false;
+        if (!TownSides.enabled() || !(enabled(server) || forTestsSummon) || active.get().containsKey(t.id()) || HeldTowns.is(server, t.id())) return false;
         if (!RealmWars.atWar(server, home.id(), t.id()) || !dev.primordia.neoforge.civ.rival.RivalMinds.on(server, t)) return false;
         long online = TownSavedData.get(server).onlineDays(t.id());
         Plan p = Data.get(server).of(t.id());
@@ -360,17 +388,23 @@ public final class TownRaids {
      * What a lost raid takes is what any raid takes. Empty if it can't be now.
      */
     public static Optional<Raid> lord(MinecraftServer server, Town t, RivalCity home, UUID lord, String name, int troops) {
+        return lord(server, t, home, lord, name, troops, false);
+    }
+
+    /** The same. {@code siege}: led by the ruler, who takes the town if his troops hold its square to the full with its people there. */
+    public static Optional<Raid> lord(MinecraftServer server, Town t, RivalCity home, UUID lord, String name, int troops, boolean siege) {
         Optional<ServerLevel> level = level(server, t);
         if (troops <= 0 || !lordMay(server, t, home) || !WorldClock.isNight(server) && !forTestsSummon || level.isEmpty() || home(server, level.get(), t).isEmpty()) return Optional.empty();
         int first = Math.min(troops, LordRaidRules.WAVE);
         Raid r = new Raid(t.id(), home.id(), name.isEmpty() ? home.name() : name + " of " + home.name(), first, false);
         r.lord = lord;
+        r.siege = siege && HeldTowns.enabled();
         r.reserve = troops - first;
         spawn(level.get(), t, home, r);
         if (r.raiders.isEmpty()) return Optional.empty();
         active.get().put(t.id(), r);
         level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
-        Sieges.tell(server, t, Notify.text("civ.town_raids.lord_comes", r.name, t.name(), troops).withStyle(ChatFormatting.RED));
+        Sieges.tell(server, t, Notify.text(r.siege ? "civ.held_town.assault" : "civ.town_raids.lord_comes", r.name, t.name(), troops, TownRaidRules.HOLD / 20 / 60).withStyle(ChatFormatting.RED));
         dev.primordia.neoforge.civ.Diplomacy.callAllies(server, t.id(), "civ.diplomacy.ally_raided", t.name());
         return Optional.of(r);
     }
@@ -461,16 +495,17 @@ public final class TownRaids {
         Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(c.species()).map(s -> s.body());
         if (body.isEmpty()) return;
         var rng = level.getRandom();
-        double toward = Math.atan2(c.z() - t.hall().z(), c.x() - t.hall().x());
+        double toward = r.retake ? rng.nextDouble() * Math.PI * 2 : Math.atan2(c.z() - t.hall().z(), c.x() - t.hall().x());
         boolean first = r.raiders.isEmpty();
         for (int i = 0; i < n; i++) {
-            double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
+            double angle = toward + (rng.nextDouble() - 0.5) * (r.retake ? Math.PI * 2 : 0.8);
             double dist = TownRaidRules.SPAWN_MIN + rng.nextDouble() * (TownRaidRules.SPAWN_MAX - TownRaidRules.SPAWN_MIN);
-            dist += TownWall.beyond(Towns.size(level.getServer(), t));
+            if (r.retake) dist = 8 + rng.nextDouble() * 10; // those who hold the town stand about its square
+            else dist += TownWall.beyond(Towns.size(level.getServer(), t));
             // From as far out as is loaded around the Hall, never nearer than the town's edge.
             int x = 0, z = 0;
             boolean loaded = false;
-            for (double d = dist; d >= TownRaidRules.SPAWN_NEAREST && !loaded; d -= 8) {
+            for (double d = dist; d >= (r.retake ? 4 : TownRaidRules.SPAWN_NEAREST) && !loaded; d -= 8) {
                 x = t.hall().x() + (int) Math.round(Math.cos(angle) * d);
                 z = t.hall().z() + (int) Math.round(Math.sin(angle) * d);
                 loaded = level.isLoaded(new BlockPos(x, 0, z));
@@ -510,6 +545,11 @@ public final class TownRaids {
             for (CreatureEntity c : r.raiders.subList(before, r.raiders.size())) alive.add(c);
         }
         if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED); return; }
+        if (home(server, level.get(), t.get()).isEmpty() && (r.siege || r.retake)) {
+            // Everyone left: a siege is lost as a raid is and takes no town, and a town is not retaken by nobody.
+            end(server, r, r.retake ? Outcome.GAVE_UP : Outcome.LOST_AWAY);
+            return;
+        }
         if (home(server, level.get(), t.get()).isEmpty()) {
             // Everyone left: the guards settle it.
             end(server, r, Garrisons.unseen(server, t.get(), alive.size() + r.reserve) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
@@ -530,6 +570,7 @@ public final class TownRaids {
         boolean defenderIn = !level.get().getEntitiesOfClass(LivingEntity.class, squareBox(town),
                 e -> foe(server, town, e) || e instanceof ServerPlayer sp && sp.isAlive() && !sp.isSpectator() && RivalCities.members(server, town).contains(sp.getUUID())).isEmpty();
         r.meter = TownRaidRules.meterTick(r.meter, raiderIn, defenderIn, SECOND);
+        if (r.siege && defenderIn) r.meter = 0; // a town is not lost to one death: whoever steps back into the square starts the hold again
         if (r.meter >= 1) { end(server, r, Outcome.LOST); return; }
         bar(level.get(), town, r);
     }
@@ -614,6 +655,31 @@ public final class TownRaids {
         Plan p = Data.get(server).of(t.id());
         int killed = 0;
         for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
+        if (r.retake) {
+            RealmWars.count(server, r.city, t.id(), killed, 0, 0);
+            HeldTowns.held(server, t.id()).ifPresent(h -> {
+                if (outcome == Outcome.DEFENDED) HeldTowns.free(server, h, "retaken");
+                else {
+                    Sieges.tell(server, t, Notify.text("civ.held_town.still", t.name(), r.name).withStyle(ChatFormatting.RED));
+                }
+            });
+            if (outcome != Outcome.DEFENDED) HeldTowns.fell(server, t.id(), killed);
+            return;
+        }
+        if (r.siege && outcome == Outcome.LOST) {
+            // The ruler's troops hold the square with the town's people there: the town is theirs to hold. Nothing is carried off.
+            RealmWars.count(server, t.id(), r.city, 0, 1, 0);
+            int left = Math.max(1, r.reserve + r.raiders.size() - killed);
+            int stay = RivalCityData.get(server).get(r.city).map(c -> HeldTowns.take(server, t, c, r.name, left)).orElse(0);
+            dev.primordia.neoforge.civ.Moods.raid(server, t, false);
+            p.lordSafe = online + LordRaidRules.SAFE;
+            p.lordSame.put(RealmWars.side(server, r.city), online + LordRaidRules.SAME);
+            p.lastRaidDay = online;
+            Data.get(server).setDirty();
+            lordResults.get().put(r.lord, new LordResult(t.id(), outcome, killed + stay));
+            lordCamps.get().remove(r.lord);
+            return;
+        }
         // In a war between the two, what happened here counts for it.
         if (r.city != null) {
             RealmWars.count(server, r.city, t.id(), killed, 0, 0);
@@ -750,6 +816,11 @@ public final class TownRaids {
     }
 
     // ---- for tests -------------------------------------------------------------------------------------------------------
+
+    /** As if a lord had set camp so many days ago. */
+    public static void forTestsCamped(MinecraftServer server, UUID lord, int days) {
+        lordCamps.get().put(lord, WorldClock.day(server) - days);
+    }
 
     public static void forTestsPlan(MinecraftServer server, Town t, boolean night) {
         plan(server, t, night);

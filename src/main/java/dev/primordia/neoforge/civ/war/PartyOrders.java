@@ -136,6 +136,7 @@ public final class PartyOrders {
             return s.what() == PartyDraft.What.CAPTURE && s.n() > theirs ? "beaten" : "";
         }, d -> {
             if (d.other().size() > Math.max(town.size(), post != null ? HeldCities.most(post) : Garrisons.most(server, t.id()))) return "garrison_full";
+            if (buyer.isEmpty() && post == null && d.other().size() > town.size() && HeldTowns.is(server, t.id())) return "garrison_full"; // troops come out of a held town, none go in
             if (buyer.isEmpty() && post == null && d.jail().size() > Math.max(jail.size(), Garrisons.jail(server, t.id()))) return "jail_full";
             if (buyer.isPresent() && Ransoms.price(d.jail()) > Markets.purse(server, buyer.get())) return "city_poor";
             return guards(d, held);

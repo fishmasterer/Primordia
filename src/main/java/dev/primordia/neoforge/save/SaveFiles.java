@@ -104,6 +104,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.RealmWars.Data.NAME, SaveFormats.REALM_WARS, dev.primordia.neoforge.civ.war.RealmWars.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.WarPayments.Data.NAME, SaveFormats.WAR_PAYMENTS, dev.primordia.neoforge.civ.war.WarPayments.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.HeldTowns.Data.NAME, SaveFormats.HELD_TOWNS, dev.primordia.neoforge.civ.war.HeldTowns.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.TownSides.Data.NAME, SaveFormats.TOWN_SIDES, dev.primordia.neoforge.civ.war.TownSides.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.LordArmies.Data.NAME, SaveFormats.LORD_ARMIES, dev.primordia.neoforge.civ.war.LordArmies.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.TradeAgreements.Data.NAME, SaveFormats.TRADE_AGREEMENTS, dev.primordia.neoforge.civ.rival.TradeAgreements.Data.FACTORY);

@@ -479,7 +479,9 @@ public final class Roamers {
                         if (TownRaids.lordAt(town.id(), now.id())) break; // it goes on
                         if (!TownRaids.lordMay(server, town, home)) return go(w, now.with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)));
                         TownRaids.lordCamps(server, town, home, now.id(), now.name(), now.roster().size());
-                        TownRaids.lord(server, town, home, now.id(), now.name(), now.roster().size());
+                        // The ruler himself comes to take it, after a day before it. Any other lord raids it the first night.
+                        boolean ruler = HeldTowns.enabled() && Civilizations.isSeat(server, home.id());
+                        if (!ruler || TownRaids.lordCamped(server, now.id())) TownRaids.lord(server, town, home, now.id(), now.name(), now.roster().size(), ruler);
                         break;
                     }
                     var camp = LordRaids.tribe(server, now.purpose().target()).orElse(null);

@@ -793,6 +793,15 @@ public final class Sieges {
 
     /** A town member planted a War Banner. Returns whether it declared a siege (otherwise the banner comes back). */
     public static boolean declare(ServerPlayer p, BlockPos pos) {
+        // Planted in a town a ruler holds, by its own people or an ally: the call to retake it. The banner comes back either way.
+        Optional<Town> held = HeldTowns.all(p.server).stream().map(h -> TownSavedData.get(p.server).get(h.town()).orElse(null))
+                .filter(t -> t != null && t.hall().dim().equals(p.level().dimension().location().toString()) && pos.distSqr(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z())) <= 48 * 48).findFirst();
+        if (held.isPresent()) {
+            Optional<Component> no = HeldTowns.retakeRefusal(p, held.get());
+            if (no.isPresent()) Notify.bar(p, no.get().copy().withStyle(ChatFormatting.RED));
+            else HeldTowns.retake(p, held.get());
+            return false;
+        }
         return declare(p, pos, !WorldClock.isNight(p.server), true);
     }
 

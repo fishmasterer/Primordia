@@ -54,7 +54,7 @@ public final class CityTalk {
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
             RECRUITS = "recruits", PEOPLE = "people", CAPTIVES = "captives", RAID = "raid_dawn", CALL_OFF = "raid_dawn:off",
-            FREE = "captives:free", WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no", PEACE_PAY = "peace:pay", PEACE_PAY_YES = "peace:pay:yes:", PAY_OFF = "peace:payoff";
+            FREE = "captives:free", WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no", PEACE_PAY = "peace:pay", PEACE_PAY_YES = "peace:pay:yes:", PAY_OFF = "peace:payoff", TOWN_BACK = "town:back";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -210,6 +210,8 @@ public final class CityTalk {
                 kept + " of your troops are held here. They come home to your town's garrison.", dev.primordia.neoforge.civ.war.CityCaptives.refusal(p, c, t)));
         dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), dev.primordia.neoforge.civ.war.RealmWars.side(server, c.id())).filter(x -> x.from().equals(t.id())).ifPresent(x ->
                 acts.add(0, action(PAY_OFF, "Pay off the peace (" + sum(x.rest()) + ")", "Your town pays " + sum(x.daily()) + " a day for " + x.left() + " more days. This pays all of it now.", dev.primordia.neoforge.civ.war.WarPayments.payOffRefusal(p, t, x))));
+        if (dev.primordia.neoforge.civ.war.HeldTowns.sells(server, c, t)) acts.add(0, action(TOWN_BACK, "Buy your town back (" + sum(dev.primordia.neoforge.civ.war.HeldTowns.price(server, t)) + ")",
+                Civilizations.label(server, c) + " holds " + t.name() + ". For this its troops march home and the town is yours as it was. Any peace does the same.", dev.primordia.neoforge.civ.war.HeldTowns.buyRefusal(p, t)));
         // In a war the peace comes first: theirs to answer, or the leader's to ask for.
         if (dev.primordia.neoforge.civ.war.TownSides.enabled() && dev.primordia.neoforge.civ.war.TownSides.war(server, c, t).isPresent()) {
             Optional<Component> leader = t.leader().equals(p.getUUID()) ? Optional.empty() : Optional.of(Notify.text("civ.town_war.leader", t.name()));
@@ -586,6 +588,12 @@ public final class CityTalk {
                     page(p, c, e, "Peace has a price, " + t.name() + ". " + sum(pay) + " a day, and we lay down our arms.", "Your town's fund pays " + sum(pay) + " at every dawn one of you is here, for "
                             + dev.primordia.core.civ.rival.WarPayRules.DAYS + " such days: " + sum(pay * dev.primordia.core.civ.rival.WarPayRules.DAYS) + " in all. The sum never changes, and you can pay the rest off at once at any time. Miss "
                             + dev.primordia.core.civ.rival.WarPayRules.MISSES + " payments and the truce is over.", List.of(new CityTalkPayload.Action(PEACE_PAY_YES + pay, "Agree to pay", sum(pay) + " a day for " + dev.primordia.core.civ.rival.WarPayRules.DAYS + " days.", true)));
+                    return;
+                }
+            }
+            case TOWN_BACK -> {
+                if (dev.primordia.neoforge.civ.war.HeldTowns.buyBack(p, c, t) && e != null) {
+                    replied(p, c, t, e, "A town for a purse. Our troops will be gone by morning, and " + t.name() + " is yours again.");
                     return;
                 }
             }
