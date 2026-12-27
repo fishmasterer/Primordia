@@ -382,7 +382,7 @@ public final class RivalAimGameTests {
             UUID us = TownSides.id(server, t.id()), them = RealmWars.side(server, strong.id());
             TownSides.forTestsAway(server, t.id(), 0);
             RealmWars.forTestsWar(server, strong.id(), t.id());
-            helper.assertTrue(TownSides.price(server, strong, t) == 0, "In an even war no peace is for sale");
+            helper.assertTrue(TownSides.price(server, strong, t) == 0, "In a level war no peace is for sale");
             RealmWars.count(server, t.id(), strong.id(), 0, 0, 5);
             int daily = TownSides.price(server, strong, t);
             helper.assertTrue(daily > 0 && !RealmWars.forTestsGrants(server, us, them), "Behind, and refused for nothing: it has a price: " + daily);

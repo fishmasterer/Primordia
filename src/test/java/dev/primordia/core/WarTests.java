@@ -76,7 +76,7 @@ final class WarTests {
     /** Dawn after dawn for civilizations of 3, 2 and 2 cities, each touching both others: how many wars there are, and that they end. */
     /** Players as a side: weighed like any other, but only while they may be, with a day's warning, and peace is theirs to answer. */
     private static void payments() {
-        check("an even war is paid for by nobody", WarPayRules.share(100, 100 + WarRules.EVEN) == 0 && WarPayRules.share(300, 100) == 0);
+        check("level or ahead pays nothing, a little behind pays the least", WarPayRules.share(100, 100) == 0 && WarPayRules.share(300, 100) == 0 && WarPayRules.share(100, 100 + WarRules.EVEN) == 0.05);
         check("5, 10 and 15 percent by how far behind", WarPayRules.share(0, 200) == 0.05 && WarPayRules.share(0, 400) == 0.10 && WarPayRules.share(0, WarRules.MOST) == 0.15);
         check("a day's sum is that share of the income, times the rate", WarPayRules.daily(1000, 0.15) == Math.round(1000 * 0.15 * WarPayRules.RATE) && WarPayRules.daily(1000, 0) == 0 && WarPayRules.daily(0, 0.15) == 0);
         check("something owed is never nothing", WarPayRules.daily(10, 0.05) == 1);

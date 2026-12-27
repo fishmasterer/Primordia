@@ -16,13 +16,14 @@ public final class WarPayRules {
     public static final double RATE = 0.35;
 
     /**
-     * The part of its daily income a side pays: nothing in an even war, then 5, 10 or 15 percent by how far behind it is.
+     * The part of its daily income a side pays: nothing for the side ahead or level, 5 percent in an almost even war, then 5, 10 or 15 percent by how far behind it is.
      *
      * @param ours   the payer's score in the war ({@link WarRules#tally}), and {@code theirs} the other's
      */
     public static double share(double ours, double theirs) {
         double behind = theirs - ours;
-        if (behind <= WarRules.EVEN) return 0;
+        if (behind <= 0) return 0;
+        if (behind <= WarRules.EVEN) return 0.05; // an almost even war: the one behind still pays, the least
         double third = (WarRules.MOST - WarRules.EVEN) / 3;
         return behind <= WarRules.EVEN + third ? 0.05 : behind <= WarRules.EVEN + 2 * third ? 0.10 : 0.15;
     }

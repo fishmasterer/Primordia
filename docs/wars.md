@@ -95,6 +95,6 @@ Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test
 ## Money for peace
 
 When two rival sides make peace, the one behind in the war's tally pays the one ahead for 25 dawns: 5, 10 or 15 percent of what its
-cities' keepers have to spend each morning, by how far behind it is, times 0.35 (`WarPayRules`). In an even war nobody pays. The sum
+cities' keepers have to spend each morning, by how far behind it is, times 0.35 (`WarPayRules`). A side that is level or ahead never pays; in an almost even war the one behind pays the least, 5 percent. The sum
 is fixed at the peace (ours: in Bannerlord it is worked out again and runs on). It moves between market purses, as far as they hold
 it, and stops if the two go to war again. For towns of players see `docs/town-wars.md`.
