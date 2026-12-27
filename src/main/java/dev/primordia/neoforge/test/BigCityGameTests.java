@@ -146,7 +146,7 @@ public final class BigCityGameTests {
             helper.assertTrue(laid.placed() && laid.ground().shape().equals(c.ground().shape()) && laid.ground().turn() == c.ground().turn(), "It keeps its plan");
             level.setBlockAndUpdate(new BlockPos(c.x(), laid.y() + 1, c.z()), Blocks.AIR.defaultBlockState());
         } finally {
-            BigCities.forTestsOn(false);
+            BigCities.forTestsOn(true);
             data.forTestsRings(null);
             for (UUID id : ring) RivalCityWorld.forget(server, id);
             data.forgetTown(town.id());
@@ -171,6 +171,7 @@ public final class BigCityGameTests {
         data.put(unseen);
         data.put(stands);
         try {
+            BigCities.forTestsOn(false);
             helper.assertTrue(BigCities.forTestsSettle(level, unseen) == unseen, "While big cities are off nothing is asked");
             BigCities.forTestsOn(true);
             BigCities.begin(server);
@@ -189,7 +190,7 @@ public final class BigCityGameTests {
             RivalCityWorld.forget(server, tight.id());
             helper.assertTrue(!again, "and it stays as it was settled");
         } finally {
-            BigCities.forTestsOn(false);
+            BigCities.forTestsOn(true);
             RivalCityWorld.forget(server, unseen.id());
             RivalCityWorld.forget(server, stands.id());
         }
@@ -363,7 +364,7 @@ public final class BigCityGameTests {
         ServerLevel level = helper.getLevel();
         var server = level.getServer();
         RivalCityData data = RivalCityData.get(server);
-        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 54_000);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, -66_000);
         CityGround plan = CityGround.on(CityShape.HARBOUR_FORT, 1);
         var s = RivalCityRules.start(1);
         UUID id = UUID.randomUUID();
@@ -371,7 +372,9 @@ public final class BigCityGameTests {
                 s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(plan));
         flood(level, at, plan);
         for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) level.getChunk((at.getX() >> 4) + i, (at.getZ() >> 4) + k);
-        int land = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 1;
+        int surface = Integer.MAX_VALUE; // some of this flat world's villages stand here and there
+        for (int i = -16; i <= 16; i += 4) for (int k = -16; k <= 16; k += 4) surface = Math.min(surface, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX() + i, at.getZ() + k) - 1);
+        int land = surface;
         TownLookGameTests.biome(level, at.atY(land), net.minecraft.world.level.biome.Biomes.SWAMP);
         int[] stage = {0};
         helper.onEachTick(() -> {

@@ -1291,7 +1291,7 @@ public final class TownLookGameTests {
                 }
                 return;
             }
-            if (!RivalCityWorld.loaded(level, now.x(), now.z(), CityBuilder.WALLED_HALF)) return;
+            for (int x = now.x() - CityBuilder.WALLED_HALF >> 4; x <= now.x() + CityBuilder.WALLED_HALF >> 4; x++) for (int z = now.z() - CityBuilder.WALLED_HALF >> 4; z <= now.z() + CityBuilder.WALLED_HALF >> 4; z++) level.getChunk(x, z);
             switch (stage[0]) {
                 case 0 -> {
                     BigCityGameTests.check(helper, level, now, dev.primordia.core.civ.CitySize.CITY, new BlockPos[2]);
