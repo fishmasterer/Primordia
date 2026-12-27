@@ -64,9 +64,10 @@ final class CaravanTests {
 
     private static void choices() {
         Cargo c = new Cargo(Map.of("tools", 6), 1_000, CaravanRules.START, CaravanRules.ROOM);
-        check("nothing pays anywhere, so it goes home", CaravanRules.next(c, List.of(stop(NEAR, 1, 0.9), stop(HOME, 3, 0.9)), NORMS, 1).orElseThrow().id().equals(HOME));
+        Cargo little = new Cargo(Map.of("tools", 1), 1_000, CaravanRules.START, CaravanRules.ROOM);
+        check("nothing pays anywhere, so it goes home", CaravanRules.next(little, List.of(stop(NEAR, 1, 1), stop(HOME, 3, 1)), NORMS, 1).orElseThrow().id().equals(HOME));
         check("nowhere to go, so it stays", CaravanRules.next(c, List.of(), NORMS, 1).isEmpty());
-        check("the only market is very far off, and it goes", CaravanRules.next(c, List.of(stop(NEAR, 1, 0.9), stop(FAR, 9, 3)), NORMS, 1).orElseThrow().id().equals(FAR));
+        check("the only market is very far off, and it goes", CaravanRules.next(little, List.of(stop(NEAR, 1, 1), stop(FAR, 9, 3)), NORMS, 1).orElseThrow().id().equals(FAR));
         Stop plain = stop(NEAR, 1, 2), pact = new Stop(RICH, plain.days(), false, 100, true, plain.shelves());
         check("a trade agreement doubles a city's worth, and safety adds a twentieth", Math.abs(CaravanRules.worth(c, pact, NORMS, 1) / CaravanRules.worth(c, plain, NORMS, 1) - 2.1) < 1e-6);
         check("home pulls harder every day", CaravanRules.worth(c, stop(HOME, 2, 1.5), NORMS, 20) > 2 * CaravanRules.worth(c, stop(HOME, 2, 1.5), NORMS, 2));
