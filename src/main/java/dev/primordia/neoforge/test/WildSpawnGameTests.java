@@ -305,8 +305,13 @@ public final class WildSpawnGameTests {
     /** Around noon a herd walks to water to drink. */
     @GameTest(template = "floor", batch = "rhythm_noon", timeoutTicks = 400)
     public static void herdWalksToWaterAtNoon(GameTestHelper helper) {
+        // Water that ran out of another test's arena may lie nearer than this one's, where the herd can't get to it.
+        BlockPos middle = helper.absolutePos(new BlockPos(3, 1, 3));
+        int far = dev.primordia.core.wild.spawn.HerdRhythm.DRINK_RANGE + 6;
+        for (BlockPos p : BlockPos.betweenClosed(middle.offset(-far, -4, -far), middle.offset(far, 4, far)))
+            if (!helper.getLevel().getFluidState(p).isEmpty()) helper.getLevel().setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
         helper.setBlock(new BlockPos(5, 1, 5), net.minecraft.world.level.block.Blocks.WATER);
-        var herd = liveHerd(helper, 1, 4545, 6000);
+        var herd = liveHerd(helper, 1, middle.asLong(), 6000); // its own herd each time: a herd remembers its water
         BlockPos water = helper.absolutePos(new BlockPos(5, 1, 5));
         helper.succeedWhen(() -> helper.assertTrue(herd.get(0).distanceToSqr(Vec3.atCenterOf(water)) < 3 * 3,
                 "Should be by the water, at " + herd.get(0).blockPosition() + ", goal " + HerdRhythmGoal.of(herd.get(0)).map(HerdRhythmGoal::describe).orElse("none")
