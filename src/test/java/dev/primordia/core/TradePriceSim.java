@@ -73,16 +73,17 @@ public final class TradePriceSim {
         String item = "minecraft:leather";
         RivalCity from = c.withWants(c.wants(), item, 0), to = c.withWants(List.of(item, "minecraft:sand", "minecraft:wheat"), c.speciality(), 0);
         double has = CityGoods.rest(from, item, List.of()), lacks = CityGoods.rest(to, item, List.of());
-        int made = 0;
+        int made = 0, purse = (int) CityGoods.purse(level);
         for (int trip = 1; trip <= trips; trip++) {
             CityGoods.Good a = good(from, item, has, 0.2, CivDifficulty.NORMAL), b = good(to, item, lacks, 0.2, CivDifficulty.NORMAL);
             made = 0;
             int n = 0, spent = 0;
-            while (n < Math.min(load, a.whole()) && b.pays(n) > a.asks(n) && spent + b.pays(n) <= CityGoods.purse(level)) {
+            while (n < Math.min(load, a.whole()) && b.pays(n) > a.asks(n) && spent + b.pays(n) <= purse) {
                 spent += b.pays(n);
                 made += b.pays(n) - a.asks(n);
                 n++;
             }
+            purse = CityGoods.refill(purse - spent, (int) CityGoods.purse(level), every);
             has = CityGoods.after(has - n, CityGoods.rest(from, item, List.of()), every, false);
             lacks = CityGoods.after(lacks + n, CityGoods.rest(to, item, List.of()), every, false);
         }

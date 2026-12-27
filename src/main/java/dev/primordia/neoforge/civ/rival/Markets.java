@@ -268,9 +268,9 @@ public final class Markets {
                 s.stock.replaceAll((item, n) -> CityGoods.after(n, CityGoods.rest(c, item, land), days, shut));
                 s.stock.entrySet().removeIf(e -> !RivalCityRules.GOODS.contains(e.getKey()) && Math.abs(e.getValue() - CityGoods.rest(c, e.getKey(), land)) < 0.05);
                 s.bought.values().removeIf(b -> today - b.day() >= BOUGHT_DAYS);
+                s.purse = CityGoods.refill(s.purse, full(c), days);
             }
             s.day = today;
-            s.purse = full(c);
             d.setDirty();
         }
         return s;

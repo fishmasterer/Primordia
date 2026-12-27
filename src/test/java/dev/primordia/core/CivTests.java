@@ -33,6 +33,8 @@ import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityDemands;
+import dev.primordia.core.civ.rival.BargainTuning;
+import dev.primordia.core.civ.rival.CityBargain;
 import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
@@ -216,6 +218,7 @@ public final class CivTests {
         cityDealings();
         cityOffers();
         cityDemands();
+        cityBargain();
         chiefFavours();
         tradeContracts();
         guardRules();
@@ -1941,6 +1944,43 @@ public final class CivTests {
             var section = new java.util.HashMap<String, Double>();
             o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
             check("the mod's own file says the usual numbers", DemandTuning.read(section, problems).equals(DemandTuning.USUAL) && problems.isEmpty() && section.size() == 16);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static void cityBargain() {
+        int scale = dev.primordia.core.civ.CivTuning.money(1);
+        var none = new CityBargain.Deal(0, 0, 0, 0, 0, 0);
+        check("an empty table is fair", CityBargain.accepts(none) && CityBargain.balance(none) == 0 && none.gift());
+        check("goods count 40% for the city that gets them and 210% for the one that gives", CityBargain.sum(new CityBargain.Deal(0, 1000, 0, 0, 0, 0)) == 400 && CityBargain.sum(new CityBargain.Deal(0, 0, 0, 1000, 0, 0)) == -2100);
+        check("so a swap of like for like is refused", !CityBargain.accepts(new CityBargain.Deal(0, 1000, 0, 1000, 0, 0)));
+        int far = CityBargain.war(0.01), sure = CityBargain.war(0.95);
+        check("a war costs near 4,000 of a cool city, and a friend pays 2,000 for it: " + far + ", " + sure, far > 3900 * scale && far <= 4000 * scale && sure == -2000 * scale && CityBargain.war(0.5) < CityBargain.war(0.4));
+        check("an end to trade costs 2,000, less the better it likes you", CityBargain.embargo(0) == 2000 * scale && CityBargain.embargo(40) == 1000 * scale && CityBargain.embargo(80) == 0 && CityBargain.embargo(100) == 0);
+        check("a quarter of its purse at most, and its own pay for a war it wants", CityBargain.most(1200, 0) == 300 && CityBargain.most(1200, 500) == 300 && CityBargain.most(1200, -2000) == 2300 && CityBargain.most(-5, 0) == 0);
+        var short1 = new CityBargain.Deal(100, 500, 0, 0, 1000, 0);
+        var fair = CityBargain.fair(short1, 5000, 300);
+        check("making it fair changes the credits only", fair.pays() == 800 && fair.asks() == 0 && fair.goods() == 500 && CityBargain.sum(fair) == 0 && CityBargain.balance(fair) == 0 && CityBargain.balance(short1) < 0);
+        check("and it asks for credits when the town would pay less than nothing", CityBargain.fair(new CityBargain.Deal(50, 1000, 0, 0, 0, 0), 5000, 300).asks() == 300 && CityBargain.fair(new CityBargain.Deal(50, 100, 0, 0, 0, 0), 5000, 300).asks() == 40);
+        check("a poor town can't", !CityBargain.accepts(CityBargain.fair(short1, 200, 300)) && CityBargain.fair(short1, 200, 300).pays() == 200);
+        var r = new java.util.Random(8);
+        boolean ok = true;
+        for (int i = 0; i < 2000; i++) {
+            var d = new CityBargain.Deal(r.nextInt(5000), r.nextInt(4000), r.nextInt(3000), r.nextInt(3000), r.nextInt(6000) - 2000, r.nextInt(2) * r.nextInt(3000));
+            var f = CityBargain.fair(d, Integer.MAX_VALUE, Integer.MAX_VALUE);
+            ok &= CityBargain.accepts(f) && CityBargain.sum(f) < 1 && (f.pays() == 0 || f.asks() == 0) && Math.abs(CityBargain.balance(d)) <= 1 && CityBargain.accepts(d) == (CityBargain.balance(d) >= 0);
+        }
+        check("with enough money any deal can be made fair, to the credit, and the mark says what it answers", ok);
+        check("paying too much is worth 3 at most", CityBargain.thanks(none.credits(99 * scale, 0)) == 0 && CityBargain.thanks(none.credits(250 * scale, 0)) == 2 && CityBargain.thanks(none.credits(90000 * scale, 0)) == 3 && CityBargain.thanks(none.credits(0, 500)) == 0);
+        check("closed on day 4, again on day 7", !CityBargain.rested(5, 4) && !CityBargain.rested(5, 6) && CityBargain.rested(5, 7) && CityBargain.rested(0, 0));
+        check("a purse closes half its gap each morning", CityGoods.refill(0, 1200, 1) == 600 && CityGoods.refill(0, 1200, 2) == 900 && CityGoods.refill(2400, 1200, 1) == 1800 && CityGoods.refill(100, 1200, 0) == 100 && CityGoods.refill(0, 1200, 400) == 1200);
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("bargain");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual numbers", BargainTuning.read(section, problems).equals(BargainTuning.USUAL) && problems.isEmpty() && section.size() == 5);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

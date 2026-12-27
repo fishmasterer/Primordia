@@ -51,7 +51,7 @@ The good picked shows its price now and after the trade. Nothing happens until T
 sum out again, and refuses it if the prices have moved.
 
 - Goods come from and go to the player's bag and the holds of their town's vehicles within 48 blocks. Only plain stacks count, never a named one.
-- The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, full again each morning,
+- The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, and each morning closes half the gap to a full one,
   and what towns buy adds to it. All towns share it.
 - A crate sold also counts as a delivery on an open route, as long as the route carries more that day: it fills the Trade bar and fills
   contracts, but the town's fund gets nothing for it.
