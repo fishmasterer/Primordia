@@ -265,6 +265,14 @@ public final class Models {
         fire(b, 0, 1.9);
     }
 
+    /** Somebody small, who looks north. */
+    private static void figure(Block b, double x, double z, double k, double[] cloth) {
+        b.box(x - 0.35 * k, 0, z - 0.2 * k, 0.3 * k, 0.9 * k, 0.4 * k, Skin.BROWN_WOOL, Skin.BROWN_WOOL, WHITE);
+        b.box(x + 0.05 * k, 0, z - 0.2 * k, 0.3 * k, 0.9 * k, 0.4 * k, Skin.BROWN_WOOL, Skin.BROWN_WOOL, WHITE);
+        b.box(x - 0.45 * k, 0.9 * k, z - 0.25 * k, 0.9 * k, k, 0.5 * k, Skin.WOOL, Skin.WOOL, cloth);
+        b.box(x - 0.35 * k, 1.9 * k, z - 0.35 * k, 0.7 * k, 0.7 * k, 0.7 * k, Skin.PLASTER, Skin.PLASTER, WHITE);
+    }
+
     private static void fire(Block b, double x, double z) {
         b.box(x - 0.4, 0, z - 0.4, 0.8, 0.14, 0.8, Skin.COBBLE, Skin.COBBLE, WHITE);
         b.glows(true).box(x - 0.2, 0.14, z - 0.2, 0.4, 0.4, 0.4, Skin.SNOW, Skin.SNOW, new double[]{1, 0.6, 0.2});
@@ -325,7 +333,7 @@ public final class Models {
     // ---- what moves about ------------------------------------------------------------------------------------------
 
     /** Things put on the map that no ground was levelled for. */
-    public enum Token { YOU, PLAN, DUE, STOP, MEMBER, TENT }
+    public enum Token { YOU, PLAN, DUE, STOP, MEMBER, TENT, LORD, ARMY, ROBBERS, CARAVAN, SIEGE }
 
     public static Mesh of(Token t, int colour) {
         double[] c = Mesh.tint(colour);
@@ -348,11 +356,36 @@ public final class Models {
                 b.box(-1, 0, -0.15, 0.3, 1, 0.3, Skin.SPRUCE_LOG, Skin.SPRUCE_LOG, WHITE);
                 b.box(0.7, 0, -0.15, 0.3, 1, 0.3, Skin.SPRUCE_LOG, Skin.SPRUCE_LOG, WHITE);
             }
-            case MEMBER -> {
-                b.box(-0.35, 0, -0.2, 0.3, 0.9, 0.4, Skin.BROWN_WOOL, Skin.BROWN_WOOL, WHITE);
-                b.box(0.05, 0, -0.2, 0.3, 0.9, 0.4, Skin.BROWN_WOOL, Skin.BROWN_WOOL, WHITE);
-                b.box(-0.45, 0.9, -0.25, 0.9, 1, 0.5, Skin.WOOL, Skin.WOOL, c);
-                b.box(-0.35, 1.9, -0.35, 0.7, 0.7, 0.7, Skin.PLASTER, Skin.PLASTER, WHITE);
+            case MEMBER -> figure(b, 0, 0, 1, c);
+            case LORD -> {
+                figure(b, 0, 0, 1.15, c);
+                banner(b, 1.1, 0, 0.2, 4.4, c, 1.3);
+            }
+            case ARMY -> {
+                for (int i = 0; i < 6; i++) figure(b, i % 3 * 1.3 - 1.3, i / 3 * 1.4 - 0.3, i == 1 ? 1.15 : 0.9, c);
+                banner(b, -2.2, 0, 0, 4.4, c, 1.3);
+                banner(b, 2.2, 0, 0, 4.4, c, 1.3);
+            }
+            case ROBBERS -> {
+                figure(b, -0.8, 0.3, 0.95, c);
+                figure(b, 0.7, -0.2, 0.95, c);
+                fire(b, 0, 1.5);
+            }
+            case CARAVAN -> {
+                b.box(-0.9, 0.5, -1.2, 1.8, 0.25, 2.4, Skin.PLANKS, Skin.PLANKS, WHITE);
+                for (int i = 0; i < 4; i++) b.box(i % 2 == 0 ? -1.1 : 0.9, 0, i / 2 * 1.6 - 1.15, 0.2, 0.75, 0.75, Skin.DARK_PLANKS, Skin.DARK_PLANKS, WHITE);
+                b.box(-0.75, 0.75, -1.05, 1.5, 0.9, 2.1, Skin.WOOL, Skin.WOOL, WHITE);
+                b.box(-0.5, 1.65, -1.05, 1, 0.4, 2.1, Skin.WOOL, Skin.WOOL, c);
+                b.box(-0.6, 0, -2.6, 1.2, 1.2, 1.1, Skin.HAY, Skin.HAY, WHITE);
+                figure(b, 1.6, -1.6, 0.9, c);
+            }
+            case SIEGE -> {
+                for (int t0 = 0; t0 < 2; t0++) for (int i = 0; i < 4; i++) b.box(t0 * 3.6 - 2.9 + i * 0.22, i * 0.4, -0.4, 2 - i * 0.44, 0.41, 1.8, Skin.WOOL, Skin.WOOL, i % 2 == 0 ? c : WHITE);
+                fire(b, -0.1, 1.6);
+                b.box(-0.35, 0.9, -2.6, 0.7, 0.6, 2.6, Skin.OAK_LOG, Skin.OAK_LOG, WHITE); // the ram, under its roof
+                b.box(-0.8, 1.9, -2, 1.6, 0.25, 1.8, Skin.DARK_PLANKS, Skin.DARK_PLANKS, WHITE);
+                for (int i = 0; i < 4; i++) b.box(i % 2 == 0 ? -0.8 : 0.6, 0, i / 2 * 1.6 - 2, 0.2, 1.9, 0.2, Skin.SPRUCE_LOG, Skin.SPRUCE_LOG, WHITE);
+                banner(b, 0, 0, 0.6, 4.6, c, 1.4);
             }
             case TENT -> {
                 for (int i = 0; i < 5; i++) b.box(-1.2 + i * 0.22, i * 0.4, -1, 2.4 - i * 0.44, 0.41, 2, Skin.WOOL, Skin.WOOL, i % 2 == 0 ? c : WHITE);

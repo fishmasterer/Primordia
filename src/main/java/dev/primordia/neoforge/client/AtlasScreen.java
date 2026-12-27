@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.atlas.Way;
 import dev.primordia.core.social.Feeling;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.CityTalk;
+import dev.primordia.neoforge.civ.war.WorldSight;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -51,7 +52,7 @@ public class AtlasScreen extends Screen {
     /** What stands in the light. */
     private enum Show { ALL, YOURS, TRADE, WAR }
 
-    private enum Is { HALL, CITY, TOWN, TRIBE, SPRING, POST, NODE, WRECK, DUE, PLAN, MEMBER, BAND, STOP }
+    private enum Is { HALL, CITY, TOWN, TRIBE, SPRING, POST, NODE, WRECK, DUE, PLAN, MEMBER, BAND, STOP, PARTY, SIEGE }
 
     /**
      * Something on the map.
@@ -224,7 +225,24 @@ public class AtlasScreen extends Screen {
             var b = war.bands().get(i);
             if (!b.task().isEmpty()) things.add(new Thing(Is.BAND, i, -1, b.x(), b.z(), b.name(), Tidepool.tr("hero.task." + b.task()) + ". " + Tidepool.tr("atlas.war.troops", b.troops()), true));
         }
+        gatherSight();
     }
+
+    /** Whom the town sees on the roads, and the sieges among its rivals. */
+    private void gatherSight() {
+        var sight = atlas.war().sight();
+        for (int i = 0; i < sight.sieges().size(); i++) {
+            var s = sight.sieges().get(i);
+            things.add(new Thing(Is.SIEGE, i, -1, s.x(), s.z(), Tidepool.tr("atlas.siege"), s.line(), false));
+        }
+        for (int i = 0; i < sight.parties().size(); i++) {
+            var p = sight.parties().get(i);
+            things.add(new Thing(Is.PARTY, i, -1, p.x(), p.z(), p.name(), p.line(), false));
+        }
+    }
+
+    @Nullable
+    private WorldSight.Seen party(Thing t) { return t.is() == Is.PARTY ? atlas.war().sight().parties().get(t.index()) : null; }
 
     private String where(String what, int px, int pz) {
         int dx = px - atlas.hallX(), dz = pz - atlas.hallZ();
@@ -253,8 +271,8 @@ public class AtlasScreen extends Screen {
         return switch (show) {
             case ALL -> true;
             case YOURS -> t.yours() && t.is() != Is.DUE;
-            case TRADE -> t.is() == Is.HALL || t.is() == Is.POST || t.is() == Is.SPRING || t.is() == Is.STOP || t.is() == Is.CITY && atlas.cities().get(t.index()).met();
-            case WAR -> t.is() == Is.HALL || t.is() == Is.CITY || t.is() == Is.TOWN || t.site() < 0 && t.is() != Is.STOP;
+            case TRADE -> t.is() == Is.HALL || t.is() == Is.POST || t.is() == Is.SPRING || t.is() == Is.STOP || party(t) != null && party(t).kind() != WorldSight.Kind.LORD && party(t).kind() != WorldSight.Kind.ARMY || t.is() == Is.CITY && atlas.cities().get(t.index()).met();
+            case WAR -> t.is() == Is.HALL || t.is() == Is.CITY || t.is() == Is.TOWN || t.site() < 0 && t.is() != Is.STOP && (party(t) == null || party(t).kind() != WorldSight.Kind.CARAVAN);
         };
     }
 
@@ -332,6 +350,22 @@ public class AtlasScreen extends Screen {
         return null;
     }
 
+    /** Where something with no ground of its own is drawn, in blocks: outside a place that it is at, on the side of the viewer, each a little further round. */
+    private double[] spot(Thing t) {
+        Ground g = land.ground();
+        double tx = t.x(), tz = t.z();
+        if (g == null) return new double[]{tx, tz};
+        int level = land.level(far);
+        double wide = Ground.wide(level), size = Lens.size(level, far);
+        for (Ground.Stand s : g.shown(level)) {
+            double room = (g.sites().get(s.site()).kind().room * s.size() * size + 2 * size) * wide;
+            if (Math.hypot(tx - s.x() * wide, tz - s.z() * wide) >= room) continue;
+            double way = Math.toRadians(60 - 32 * (things.indexOf(t) % 4));
+            return new double[]{s.x() * wide + Math.cos(way) * room, s.z() * wide + Math.sin(way) * room};
+        }
+        return new double[]{tx, tz};
+    }
+
     /** Where something is on the screen, in fine pixels: its middle, the top of it, and how far it reaches to each side. Null while it isn't in sight. */
     @Nullable
     private double[] at(Lens l, Thing t) {
@@ -349,8 +383,9 @@ public class AtlasScreen extends Screen {
             room = k.room * size * 0.9;
             tall = size * switch (k) { case CITY -> 9; case CASTLE, HALL, TOWN -> 6; case VILLAGE -> 5; case CAMP -> 3.6; case RUMOUR -> 1; default -> 2.8; };
         } else {
-            px = t.x() / l.wide();
-            pz = t.z() / l.wide();
+            double[] spot = spot(t);
+            px = spot[0] / l.wide();
+            pz = spot[1] / l.wide();
             py = g.high(l.level(), px, pz);
             room = 1.6 * l.size();
             tall = 4.4 * l.size();
@@ -610,13 +645,30 @@ public class AtlasScreen extends Screen {
 
     private List<AtlasLandView.Token> tokens() {
         List<AtlasLandView.Token> out = new ArrayList<>();
-        for (Thing t : things) if (t.site() < 0 && (show == Show.ALL || lit(t))) switch (t.is()) {
-            case DUE -> out.add(new AtlasLandView.Token(Models.Token.DUE, WAR, t.x(), t.z(), 0, 0));
-            case PLAN -> out.add(new AtlasLandView.Token(Models.Token.PLAN, PLAN, t.x(), t.z(), 0, 0));
-            case MEMBER -> out.add(new AtlasLandView.Token(Models.Token.MEMBER, ALLY, t.x(), t.z(), 0, 0));
-            case BAND -> out.add(new AtlasLandView.Token(Models.Token.TENT, sites.get(0).colour(), t.x(), t.z(), 0, 0));
-            case STOP -> out.add(new AtlasLandView.Token(Models.Token.STOP, WAR, t.x(), t.z(), 0, 0));
-            default -> {}
+        for (Thing t : things) if (t.site() < 0 && lit(t)) {
+            double[] at = spot(t);
+            var party = party(t);
+            Models.Token what = switch (t.is()) {
+                case DUE -> Models.Token.DUE;
+                case PLAN -> Models.Token.PLAN;
+                case MEMBER -> Models.Token.MEMBER;
+                case BAND -> Models.Token.TENT;
+                case SIEGE -> Models.Token.SIEGE;
+                case PARTY -> switch (party.kind()) { case LORD -> Models.Token.LORD; case ARMY -> Models.Token.ARMY; case ROBBERS -> Models.Token.ROBBERS; case CARAVAN -> Models.Token.CARAVAN; };
+                default -> Models.Token.STOP;
+            };
+            int colour = switch (t.is()) {
+                case PLAN -> PLAN;
+                case MEMBER -> ALLY;
+                case BAND -> sites.get(0).colour();
+                case SIEGE -> atlas.war().sight().sieges().get(t.index()).colour();
+                case PARTY -> party.colour();
+                default -> WAR;
+            };
+            // Whoever is on the road looks where they go; robbers sit by their fire.
+            boolean goes = party != null && party.kind() != WorldSight.Kind.ROBBERS && Math.hypot(party.toX() - t.x(), party.toZ() - t.z()) > 8;
+            float yaw = goes ? (float) Math.toDegrees(Math.atan2(party.toX() - t.x(), t.z() - party.toZ())) : 0;
+            out.add(new AtlasLandView.Token(what, colour, at[0], at[1], yaw, 0));
         }
         // You hang over the land, clear of the roofs you stand among.
         double lift = 3 + Math.sin(Util.getMillis() / 400.0) * 0.3;
@@ -662,13 +714,14 @@ public class AtlasScreen extends Screen {
         return switch (t.is()) {
             case TRIBE -> a[3] < 13 && show != Show.YOURS || far > 1500;
             case SPRING, POST, NODE, WRECK -> far > 700 && show == Show.ALL;
+            case PARTY -> party(t).kind() != WorldSight.Kind.ARMY && far > 1200 && show != Show.WAR;
             default -> false;
         };
     }
 
     private int colour(Thing t) {
         if (t.is() == Is.HALL) return 0xFFB9D2FF;
-        if (t.is() == Is.DUE || t.is() == Is.STOP) return BAD;
+        if (t.is() == Is.DUE || t.is() == Is.STOP || t.is() == Is.SIEGE) return BAD;
         var c = city(t);
         if (c != null && !c.met()) return SOFT;
         if (t.is() == Is.TOWN) return switch (atlas.towns().get(t.index()).stance()) { case "war" -> BAD; case "allied" -> GOOD; default -> WHITE; };

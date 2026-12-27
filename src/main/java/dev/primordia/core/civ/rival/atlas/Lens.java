@@ -33,7 +33,9 @@ public record Lens(int level, double x, double z, double far, double y, double n
     public double wide() { return Ground.wide(level); }
 
     /** How large places are drawn, in columns, so that they look as large whatever the level. */
-    public double size() { return far / wide() / WHOLE; }
+    public double size() { return size(level, far); }
+
+    public static double size(int level, double far) { return far / Ground.wide(level) / WHOLE; }
 
     /** From the eye to the middle of the view, in columns. */
     public double off() {

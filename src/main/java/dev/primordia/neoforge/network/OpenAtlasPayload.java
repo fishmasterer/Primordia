@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.network;
 
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.war.WorldSight;
 import dev.primordia.core.civ.rival.AtlasLand;
 import dev.primordia.core.civ.rival.atlas.Realm;
 import net.minecraft.network.FriendlyByteBuf;
@@ -76,8 +77,8 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
     /** What is left of one of the town's vehicles: its name and one line on it. */
     public record Wreck(int x, int z, String name, String line) {}
 
-    /** The war map: rival civilizations, the sieges and raids that are due, the other members who are on, and their plans. */
-    public record War(List<Nation> nations, List<Due> due, List<Fellow> members, List<Pin> pins, List<Band> bands) {}
+    /** The war map: rival civilizations, the sieges and raids that are due, the other members who are on, their plans, and whom the town sees on the roads. */
+    public record War(List<Nation> nations, List<Due> due, List<Fellow> members, List<Pin> pins, List<Band> bands, WorldSight.Sight sight) {}
 
     /** A rival civilization: its colour, where its ruler sits (or a city of it you have met), and a line each on what it is and how it stands to you. */
     public record Nation(String name, int colour, int x, int z, List<String> lines) {}
@@ -233,6 +234,23 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
             buf.writeUtf(x.task);
             buf.writeBoolean(x.yours);
         });
+        list(b, m.war.sight.parties(), (buf, x) -> {
+            buf.writeEnum(x.kind());
+            buf.writeUtf(x.name());
+            buf.writeInt(x.colour());
+            buf.writeInt(x.x());
+            buf.writeInt(x.z());
+            buf.writeInt(x.toX());
+            buf.writeInt(x.toZ());
+            buf.writeVarInt(x.troops());
+            buf.writeUtf(x.line(), 512);
+        });
+        list(b, m.war.sight.sieges(), (buf, x) -> {
+            buf.writeInt(x.x());
+            buf.writeInt(x.z());
+            buf.writeInt(x.colour());
+            buf.writeUtf(x.line(), 512);
+        });
         b.writeBoolean(m.onWar);
     }
 
@@ -259,7 +277,9 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
                 list(b, buf -> new Due(buf.readInt(), buf.readInt(), buf.readUtf(512))),
                 list(b, buf -> new Fellow(buf.readUtf(), buf.readInt(), buf.readInt())),
                 list(b, buf -> new Pin(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readBoolean())),
-                list(b, buf -> new Band(buf.readUUID(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(), buf.readBoolean())));
+                list(b, buf -> new Band(buf.readUUID(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(), buf.readBoolean())),
+                new WorldSight.Sight(list(b, buf -> new WorldSight.Seen(buf.readEnum(WorldSight.Kind.class), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(512))),
+                        list(b, buf -> new WorldSight.Siege(buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(512)))));
         return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, b.readBoolean());
     }
 

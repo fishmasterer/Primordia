@@ -1298,6 +1298,54 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Lords, robbers and sieges are on the Atlas when the town can know of them, and a city it hasn't met is not named. */
+    @GameTest(template = "floor", batch = "town_atlas_sight", timeoutTicks = 200)
+    public static void theAtlasShowsLordsAndSieges(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        var met = data.get(ring.get(0)).orElseThrow();
+        var stranger = data.get(ring.get(1)).orElseThrow();
+        data.put(data.standing(met.id(), town.id(), 0).metNow());
+        int hx = town.hall().x(), hz = town.hall().z();
+        java.util.Set<java.util.UUID> both = java.util.Set.of(met.id(), stranger.id());
+        try {
+            var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, met.id(), hx + 60, hz);
+            var other = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, stranger.id(), hx - 60, hz);
+            // One goes to a city the town knows, the other to one it doesn't.
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.HOME, met.id(), met.x(), met.z(), 0)));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, other.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.HOME, stranger.id(), stranger.x(), stranger.z(), 0)));
+            var sight = dev.primordia.neoforge.civ.war.WorldSight.of(server, town);
+            var known = sight.parties().stream().filter(s -> s.x() == hx + 60).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Nobody seen: " + sight));
+            var unknown = sight.parties().stream().filter(s -> s.x() == hx - 60).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No stranger seen: " + sight));
+            helper.assertTrue(known.name().contains(met.name()) && known.line().contains(met.name()) && known.troops() > 0 && known.toX() == met.x(), "A lord of a city it has met, and where they go: " + known);
+            helper.assertTrue(!unknown.name().contains(stranger.name()) && !unknown.line().contains(stranger.name()) && unknown.troops() > 0, "A stranger's city is not named: " + unknown);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.at(hx + 5000, hz));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().noneMatch(s -> s.name().equals(known.name())), "Nobody sees that far");
+
+            var plan = java.util.List.of(dev.primordia.core.civ.war.CampWork.RAM);
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsCamp(server, new dev.primordia.neoforge.civ.war.LordSieges.Camp(met.id(), stranger.id(), plan, 1, 0, 0, 0));
+            var siege = dev.primordia.neoforge.civ.war.WorldSight.of(server, town).sieges();
+            helper.assertTrue(siege.size() == 1 && siege.get(0).x() == met.x() && siege.get(0).line().contains(met.name()) && !siege.get(0).line().contains(stranger.name()), "It hears of the siege, by somebody it hasn't met: " + siege);
+            var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.encode(buf, view);
+            helper.assertTrue(dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.decode(buf).war().sight().equals(view.war().sight()) && buf.readableBytes() == 0, "And it all arrives");
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsForget(server, both);
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsCamp(server, new dev.primordia.neoforge.civ.war.LordSieges.Camp(stranger.id(), met.id(), plan, 1, 0, 0, 0));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WorldSight.of(server, town).sieges().isEmpty(), "Nothing of a siege at a city it hasn't met");
+        } finally {
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsForget(server, both);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, both);
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 200)
     public static void aTradeRouteCarriesCratesByGrade(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
