@@ -108,6 +108,11 @@ public final class CivTests {
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
                 case "bargain" -> bargain(p);
+                case "own_caravan" -> {
+                    String at = cityPrices(p);
+                    String made = dev.primordia.neoforge.civ.hero.HeroTools.make(p);
+                    yield made.startsWith(NO) ? made : at + ", and a hero is beside you";
+                }
                 case "workshops" -> {
                     String at = cityPrices(p);
                     dev.primordia.neoforge.civ.rival.Workshops.forTestsNone(p);

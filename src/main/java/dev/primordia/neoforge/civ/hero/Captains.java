@@ -104,7 +104,7 @@ public final class Captains {
     }
 
     @Nullable
-    private static CreatureEntity body(ServerPlayer p, Hero h) {
+    static CreatureEntity body(ServerPlayer p, Hero h) {
         return p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && c.groupOwner().isEmpty() && Heroes.near(p, c) ? c : null;
     }
 
@@ -203,7 +203,7 @@ public final class Captains {
                 if (with != null) yield fights(with) || !with.isAlive() || with.isSpectator() || !p.dim().equals(with.level().dimension().location().toString()) ? null : with.position();
                 yield trader(server, t, d.of()).map(Vec3::atCenterOf).orElse(null);
             }
-            case NONE, GOVERN -> null;
+            case NONE, GOVERN, CARAVAN -> null;
         };
     }
 
@@ -297,8 +297,10 @@ public final class Captains {
 
     /** A captain's party is beaten: it is on its way home, and the hero is hurt for a day, or dead where the server lets heroes die. */
     public static void beaten(MinecraftServer server, Party p) {
-        Hero h = of(server, p).orElse(null);
-        if (h == null) return;
+        of(server, p).ifPresent(h -> hurt(server, h));
+    }
+
+    static void hurt(MinecraftServer server, Hero h) {
         Heroes.duty(server, h.id(), Duty.NONE);
         if (Heroes.dies(server)) {
             CreatureStorage.get(server).take(h.owner(), h.id());

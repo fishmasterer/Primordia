@@ -348,6 +348,10 @@ public final class JournalScenes {
                     step("Buy a workshop.", "Its market keeper sells one.", you(Spot.LEFT), item("minecraft:leather", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("It works at dawn.", "It buys, makes and sells right there.", item("minecraft:wheat", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("minecraft:leather", Spot.RIGHT)),
                     step("Take your share.", "It comes to your purse each day.", item("minecraft:crafting_table", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
+            new Scene("own_caravans", List.of(
+                    step("Pick who leads it.", "One of your heroes, at a market keeper.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("It trades by itself.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Take your share.", "A part of what it earns, each day.", kin(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
                     step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),
