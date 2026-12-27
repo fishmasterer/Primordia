@@ -53,7 +53,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
      * @param heroTroops what the heroes with the player add to {@code most}, and {@code heroMorale} to the party's morale
      */
     public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks, int heroTroops, int heroMorale, int jailMost, int purse) {
-        public static final Numbers NONE = new Numbers(16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0);
+        public static final Numbers NONE = new Numbers(30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0);
     }
 
     /** One step up for a species: from a troop to the next, what one costs, and what stops it but learning and money. */

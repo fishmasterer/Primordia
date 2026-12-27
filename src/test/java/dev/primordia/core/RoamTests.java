@@ -65,7 +65,7 @@ final class RoamTests {
     }
 
     private static void numbers() {
-        check("a village's lord has 12 troops, a great city's ruler 36, and nobody over 40", RoamRules.troops(1, false) == 12 && RoamRules.troops(5, true) == 36 && RoamRules.troops(9, true) == 40);
+        check("a village's lord has 30 troops, a great city's ruler 120, and nobody more", RoamRules.troops(1, false) == 30 && RoamRules.troops(5, true) == 120 && RoamRules.troops(9, true) == 120);
         for (int level = 1; level <= 5; level++)
             for (int n = RoamRules.LEAST; n <= RoamRules.FULL; n++) {
                 int[] t = RoamRules.tiers(n, level);

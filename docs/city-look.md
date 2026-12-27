@@ -11,7 +11,7 @@ Every 5 seconds, on loaded ground, for nothing. Towns founded before this get it
 
 | Piece | When | Notes |
 | --- | --- | --- |
-| Hall | From the start, on the ground kept north of the square (21 by 9) | One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
+| Hall | From the start, on the ground kept north of the square (21 by 9) | It takes 2 to 6 minutes. The leader hears when it starts and when it stands, and the Town page says how far it is. One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
 | Square | From the start | Paved, a stall, a lamp at each corner |
 | Avenues | Lamps and trees from a town, kerbs in a city | They follow the hills as the streets do. Doorsteps stay clear |
 | Houses | When placed | Four sorts by plot, some with a shopfront. A blueprint id ends in `/v1` to `/v3` for the sorts after the first |
@@ -29,7 +29,7 @@ look's stone, wood, roof and colour (`core/civ/TownRampart`).
   `primordia_town_walls` by the wall's ring. A town's and a city's wall share a ring, so a city's goes up on the same line.
 - **How far out it stands** is `TownWall.ring(size)` and nothing else. A bigger size needs only its ring there.
 - **It goes up** every 5 seconds: each gatehouse whole, one a pass, and then the wall between them six columns at a time. A gate
-  waits until all of it is loaded. The Test menu's towns start with their wall finished.
+  waits until all of it is loaded. The Test menu's towns start with their wall, Hall, square and streets finished.
 - **Trees** that grew on its line are felled. A player's blocks stay, and the wall goes round them.
 - **Older worlds.** A wall from before this was level with the Hall, on banks of dirt. The first time its town is loaded it comes
   down, dirt and all, and the new one goes up in the same pass.

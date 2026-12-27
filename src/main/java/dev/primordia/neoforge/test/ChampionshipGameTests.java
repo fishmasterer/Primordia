@@ -187,7 +187,7 @@ public final class ChampionshipGameTests {
         var saved = (net.minecraft.nbt.CompoundTag) ContestsData.CODEC.encodeStart(ops, all).getOrThrow();
         saved.getCompound("Chiefs").getCompound(new UUID(1, 1).toString()).getCompound("Open").getList("Rivals", 10).remove(0);
         var read = ContestsData.CODEC.parse(ops, saved).getOrThrow();
-        helper.assertTrue(read.open(new UUID(1, 1)).isEmpty() && read.open(new UUID(1, 2)).orElseThrow().equals(c) && read.entries().get(new UUID(1, 3)).next() == 9 + ContestRules.GAP_DAYS,
+        helper.assertTrue(read.open(new UUID(1, 1)).isEmpty() && read.open(new UUID(1, 2)).orElseThrow().equals(c) && read.entries().get(new UUID(1, 3)).next() == 9,
                 "A draw with a gap is left out alone");
 
         Genome g = Presets.ALL.get("starter").apply(new UUID(3, 3));

@@ -10,7 +10,7 @@ import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-/** How a creature fights a bout, at the Games and in a championship: it closes on its foe and strikes once a second, and does nothing else. */
+/** How a creature fights a bout, in a championship: it closes on its foe and strikes once a second, and does nothing else. */
 public final class SparGoal extends Goal {
     private final CreatureEntity c;
     private final BooleanSupplier in;

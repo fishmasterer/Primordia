@@ -719,6 +719,8 @@ public final class PartyScreen extends PlaceScreen {
             if (!mine && home()) out.add(Tidepool.tr("party.garrison.eats", RosterRules.eats(size)));
             if (mine) {
                 out.add("+" + RosterRules.PARTY + " " + Tidepool.tr("party.size.base"));
+                int level = view.numbers().most() - view.numbers().heroTroops() - (view.numbers().marshal() ? RosterRules.MARSHAL : 0) - RosterRules.PARTY;
+                out.add((level > 0 ? "+" + level : "\u00a77+0") + " " + Tidepool.tr("party.size.level", RosterRules.PER_LEVEL));
                 out.add((view.numbers().marshal() ? "+" + RosterRules.MARSHAL : "\u00a77+0") + " " + Tidepool.tr("party.size.marshal", RosterRules.MARSHAL));
                 if (view.numbers().heroTroops() > 0) out.add("+" + view.numbers().heroTroops() + " " + Tidepool.tr("party.size.heroes"));
                 pace(out);
@@ -731,7 +733,9 @@ public final class PartyScreen extends PlaceScreen {
     private void pace(List<String> out) {
         if (draft.party().isEmpty()) return;
         out.add(Tidepool.tr("party.pace", String.format(Locale.ROOT, "%.1f", PartyRules.march(draft.party().stacks()))));
-        draft.party().stacks().stream().min(Comparator.comparingDouble(s -> PartyRules.pace(List.of(s)))).ifPresent(s -> out.add(Tidepool.tr("party.pace.slowest", name(s))));
+        draft.party().stacks().stream().min(Comparator.comparingDouble(s -> PartyRules.pace(s))).ifPresent(s -> out.add(Tidepool.tr("party.pace.slowest", name(s))));
+        int slower = (int) Math.round(100 * (1 - PartyRules.crowd(draft.party().size())));
+        if (slower > 0) out.add(Tidepool.tr("party.pace.crowd", slower, draft.party().size()));
     }
 
     /** The player's own side: how many, how they are, and what they cost. */

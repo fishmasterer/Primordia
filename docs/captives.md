@@ -18,7 +18,7 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 - **By a party:** one for every 2 of its troops (`GUARDS`). **In the Jail:** 16 for each Barracks of level 2 or 3 (`JAIL`).
 - Beside the roster, not in it: `Party.captives`, `Garrisons.Garrison.jail`. They don't fight, count for no strength, take no room from
   troops, learn nothing and are paid nothing. Their wounds are seen to at once.
-- **Dawn** (`Captured.dawn`): each eats one food. Those beyond the limit get away, those who won't serve first and of them the best. Then
+- **Dawn** (`Captured.dawn`): every 20 eat one food. Those beyond the limit get away, those who won't serve first and of them the best. Then
   each of the others may offer to serve: 40, 30, 20, 12, 6 or 3 in a hundred by tier. Whoever has offered stays willing.
 - A party that is beaten loses all of them. One that goes home puts them in the Jail, and those it has no room for get away at dawn.
 

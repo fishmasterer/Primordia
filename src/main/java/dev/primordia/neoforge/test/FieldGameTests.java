@@ -220,6 +220,34 @@ public final class FieldGameTests {
         .thenSucceed();
     }
 
+    /** Of a large army only so many stand on the field. When half of those have fallen the next come in, and nobody has won before the last have. */
+    @GameTest(template = "floor", batch = "battlefields_waves", timeoutTicks = PATIENCE)
+    public static void reservesComeInWaves(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        helper.assertTrue(Fields.fight(p, FieldLand.JUNGLE, army("starter", 60), army("starter", 220)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(120, () -> {
+            var now = Fields.forTestsReport(p).orElseThrow();
+            helper.assertTrue(foes(p).size() == 150, "At most three in four of the places are one side's: " + foes(p).size());
+            helper.assertTrue(now.ours() == 60 && now.waits() == 10 && now.theirs() == 220, "Everybody counts, on the field or not: " + now.ours() + " " + now.waits() + " " + now.theirs());
+            helper.assertTrue(Fields.soundHorn(p), "Off they go");
+        }).thenExecuteAfter(5, () -> foes(p).stream().limit(70).forEach(c -> c.hurt(c.damageSources().genericKill(), 100_000)))
+        .thenExecuteAfter(130, () -> {
+            helper.assertTrue(foes(p).size() <= 80, "With fewer than half gone nobody comes: " + foes(p).size());
+            foes(p).stream().limit(10).forEach(c -> c.hurt(c.damageSources().genericKill(), 100_000));
+        }).thenWaitUntil(() -> helper.assertTrue(foes(p).size() > 120, "Then the rest do: " + foes(p).size()))
+        .thenExecute(() -> {
+            helper.assertTrue(!Fields.decided(p), "and the battle goes on");
+            helper.assertTrue(Fields.leave(p), "They may leave");
+        }).thenSucceed();
+    }
+
+    /** The enemy's troops on the field with a player. */
+    private static java.util.List<CreatureEntity> foes(ServerPlayer p) {
+        var out = new java.util.ArrayList<CreatureEntity>();
+        for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && c.isAlive() && Fields.foes(p, c).orElse(false)) out.add(c);
+        return out;
+    }
+
     /** A player strikes for themselves: troops may guard, a blow from behind hurts more, a sprint knocks down, and who falls watches the rest. */
     @GameTest(template = "floor", batch = "battlefields_own", timeoutTicks = PATIENCE)
     public static void aPlayerFightsInTheBattle(GameTestHelper helper) {

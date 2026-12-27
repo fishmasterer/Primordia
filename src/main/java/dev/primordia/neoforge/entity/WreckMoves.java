@@ -65,15 +65,14 @@ final class WreckMoves {
         switch (k) {
             case DOOR_SHUT -> {
                 door = 0;
-                boss.playSound(SoundEvents.SHULKER_CLOSE, 1.6f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_WRECK_SHELL.get(), 2, 1);
             }
             case ANCHOR -> {
                 anchor = 0;
                 met.clear();
                 double body = boss.getBbWidth() / 2, half = ApexMoves.ANCHOR_ANGLE / 2;
                 ApexShow.once(boss, ApexFx.ANCHOR, ApexShow.ground(boss), boss.position(), boss.combat().lockedYaw(), body + ApexMoves.ANCHOR_REACH - 0.4, -half, half, ApexMoves.ANCHOR_TICKS, body);
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.6f, 0.5f);
-                boss.playSound(SoundEvents.CHAIN_PLACE, 1.6f, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_WRECK_ANCHOR.get(), 2.5f, 1);
             }
             case BROADSIDE -> {
                 for (int i = 0; i < ApexMoves.BARRELS; i++) {
@@ -81,7 +80,7 @@ final class WreckMoves {
                     barrels.add(new Barrel(boss.position().add(way.scale(boss.getBbWidth() / 2 + 0.6)), way.scale(ApexMoves.BARREL_SPEED)));
                 }
                 ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position().add(way(boss.combat().lockedYaw()).scale(boss.getBbWidth() / 2)), 1.2);
-                boss.playSound(SoundEvents.BARREL_OPEN, 1.8f, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_WRECK_BARREL.get(), 2, 1);
                 boss.combat().strikeDone();
             }
             case ABANDON -> {
@@ -182,7 +181,7 @@ final class WreckMoves {
         double body = boss.getBbWidth() / 2;
         ApexShow.slash(boss, ApexFx.SLASH, Dye.STEEL, MoveRules.shape(Kind.DOOR_SHUT).reach(), -60, 60, 0, 0.35, 1.6);
         ApexShow.once(boss, ApexFx.WAVE, ApexShow.ground(boss), boss.position(), body, body + 3, 5, boss.combat().lockedYaw(), 120, 0.8);
-        boss.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.3f, 0.8f);
+        boss.playSound(PrimordiaSounds.APEX_WRECK_DOOR.get(), 2.5f, 1);
         boss.combat().strikeDone();
     }
 
@@ -200,7 +199,6 @@ final class WreckMoves {
         });
         if (anchor < ApexMoves.ANCHOR_TICKS) return;
         anchor = -1;
-        boss.playSound(PrimordiaSounds.STOMP.get(), 1.2f, 1.2f);
         boss.combat().strikeDone();
     }
 
@@ -245,7 +243,7 @@ final class WreckMoves {
 
     private boolean breaks(ServerLevel level, Barrel b) {
         ApexShow.once(boss, ApexFx.STAVES, Dye.ROOT, b.at, MoveRules.yawToward(b.way.x, b.way.z));
-        level.playSound(null, b.at.x, b.at.y, b.at.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, boss.getSoundSource(), 0.7f, 1.3f);
+        level.playSound(null, b.at.x, b.at.y, b.at.z, PrimordiaSounds.APEX_WRECK_BREAK.get(), boss.getSoundSource(), 1.5f, 1);
         return true;
     }
 
@@ -280,7 +278,7 @@ final class WreckMoves {
         var hit = boss.partMoves().area(Kind.SCUTTLE, met::contains);
         if (!hit.isEmpty()) {
             ApexShow.slash(boss, ApexFx.SLASH, Dye.STEEL, 1.2, 50, -50, 20, 0.6, 0.9);
-            boss.playSound(PrimordiaSounds.CRUNCH.get(), 1, 1.4f);
+            boss.playSound(PrimordiaSounds.APEX_WRECK_CLAW.get(), 2, 1);
         }
         met.addAll(hit);
         if (run % 3 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position().subtract(step), 0.7);
@@ -305,7 +303,7 @@ final class WreckMoves {
         boolean stopped = level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(ApexMoves.HOME_STOPS + 1, 1, ApexMoves.HOME_STOPS + 1), boss.partMoves()::isFoe).stream()
                 .anyMatch(e -> ApexMoves.inTheWay(e.getX() - boss.getX(), e.getZ() - boss.getZ(), left.x, left.z, half));
         moves(stopped ? Vec3.ZERO : left.normalize().scale(Math.min(ApexMoves.HOME_SPEED, left.length())));
-        if (stopped && home % 8 == 0) boss.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.6f);
+        if (stopped && home % 8 == 0) boss.playSound(PrimordiaSounds.APEX_WRECK_CLAW.get(), 1.5f, 1);
     }
 
     /** It has its shell on again, wherever it stands. */
@@ -313,7 +311,7 @@ final class WreckMoves {
         if (shell == null) return;
         ApexShow.once(boss, ApexFx.BURST, Dye.DUST, shell, 1.8);
         if (shell.distanceTo(boss.position()) > 2) ApexShow.once(boss, ApexFx.BURST, Dye.DUST, boss.position(), 1.8);
-        boss.playSound(SoundEvents.SHULKER_CLOSE, 1.4f, 0.6f);
+        boss.playSound(PrimordiaSounds.APEX_WRECK_SHELL.get(), 2, 1);
         shell = null;
         boss.setShed(false);
     }

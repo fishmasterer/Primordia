@@ -44,6 +44,8 @@ public final class SaveCorpus {
             // A city from before squads: its guards who were down are the hurt of the squads it is given (SaveGameTests.oldGarrisonsAreWhoTheyWere).
             "primordia_rival_cities", tag -> tag.getList("Cities", Tag.TAG_COMPOUND).forEach(t -> {
                 if (t instanceof CompoundTag c && !c.contains("Garrison")) for (String key : List.of("GuardsDown", "GuardsDownUntil")) c.remove(key);
+                // A garrison from before December 2026 grows to the size it has today (the same test).
+                if (t instanceof CompoundTag c && !tag.contains(dev.primordia.neoforge.civ.rival.RivalCityData.GARRISONS)) c.remove("Garrison");
             }),
             // A town that has no vehicle, design, build or lost vehicle left is saved with empty lists and not read back.
             "primordia_vehicles", tag -> tag.getList("Towns", Tag.TAG_COMPOUND).removeIf(t -> t instanceof CompoundTag c

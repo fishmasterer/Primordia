@@ -56,7 +56,7 @@ public final class TownRoles {
     public enum Act {
         /** Place blueprints and claim posts, ring the Hall's bell: anything that spends the ledger. */
         BUILD(Rank.STEWARD),
-        /** Hold festivals and the Games, invite guests of honour. */
+        /** Hold festivals, invite guests of honour. */
         FESTIVAL(Rank.STEWARD),
         /** Spend the town's fund ({@code core.money.TownFund}) on something that belongs to the town. */
         FUND(Rank.STEWARD, Office.TREASURER),

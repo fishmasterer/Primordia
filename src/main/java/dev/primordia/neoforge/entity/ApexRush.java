@@ -59,6 +59,13 @@ final class ApexRush {
 
     boolean flies() { return is(FLIER); }
 
+    /** The sea thrown at whoever is near: each of the two apexes in its own way, and a giant as any big animal does. */
+    void waveSound() {
+        if (is(ELDER)) boss.playSound(PrimordiaSounds.APEX_ELDER_SURGE.get(), 2.5f, 1);
+        else if (boss.isApex()) boss.playSound(PrimordiaSounds.APEX_UNDERTOW_WAVE.get(), 2.5f, 1);
+        else boss.playSound(PrimordiaSounds.TIDE_SPLASH.get(), 1.6f, 0.6f);
+    }
+
     /** It took off for a dive and isn't down yet. */
     boolean airborne() { return from != null; }
 
@@ -118,7 +125,7 @@ final class ApexRush {
         boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.4f, 0.7f);
         boss.combat().tell(Kind.CHARGE, at, () -> {
             diving = WaterAndAir.DIVE_MAX_TICKS;
-            Voices.say(boss, Voice.Utterance.ROAR);
+            boss.playSound(PrimordiaSounds.APEX_HIGHWING_DIVE.get(), 3, 1);
         });
     }
 
@@ -252,7 +259,7 @@ final class ApexRush {
     void pull() {
         boss.combat().tell(Kind.PULL, () -> {
             double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.PULL).reach();
-            boss.playSound(PrimordiaSounds.TIDE_SPLASH.get(), 1.4f, 0.7f);
+            waveSound();
             for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(reach),
                     e -> boss.partMoves().isFoe(e) && e.distanceTo(boss) <= reach)) {
                 if (Evade.slips(e) || e instanceof CreatureEntity c && c.isDodging()) continue;

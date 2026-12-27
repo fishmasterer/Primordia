@@ -100,10 +100,10 @@ final class HeroTests {
         check("and 20 against another player's side in peace", HeroRules.damage(best(HeroGift.DAMAGE), true) == 0.20);
         check("recruits: a quarter off at most", HeroRules.gives(best(HeroGift.HIRE), HeroGift.HIRE) == 0.25);
         check("pace: 15 in a hundred at most", HeroRules.gives(best(HeroGift.PACE), HeroGift.PACE) == 0.15);
-        check("troops: ten for Leading and up to twelve for perks", HeroRules.troops(RosterRules.party(0, false), List.of(best(HeroGift.TROOPS))) == RosterRules.party(0, false) + 22);
-        check("a party never has more than 64", HeroRules.troops(60, List.of(best(HeroGift.TROOPS))) == 64 && HeroRules.troops(64, List.of(best(HeroGift.TROOPS))) == 64);
+        check("troops: twenty for Leading and up to 24 for perks", HeroRules.troops(RosterRules.party(0, false), List.of(best(HeroGift.TROOPS))) == RosterRules.party(0, false) + 44);
+        check("a party never has more than 170", HeroRules.troops(150, List.of(best(HeroGift.TROOPS))) == 170 && HeroRules.troops(170, List.of(best(HeroGift.TROOPS))) == 170);
         Hero one = at(100, HeroSkill.LEADING), other = at(50, HeroSkill.LEADING);
-        check("only the best counts, never the sum", HeroRules.best(List.of(one, other, one), HeroGift.TROOPS) == 10 && HeroRules.best(List.of(), HeroGift.TROOPS) == 0);
+        check("only the best counts, never the sum", HeroRules.best(List.of(one, other, one), HeroGift.TROOPS) == 20 && HeroRules.best(List.of(), HeroGift.TROOPS) == 0);
         check("a governor's gifts are for the place, never the party", HeroRules.best(List.of(best(HeroGift.LOYALTY)), HeroGift.LOYALTY) == 0 && HeroRules.gives(best(HeroGift.LOYALTY), HeroGift.LOYALTY) == 5);
     }
 

@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.test;
 
-import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.progress.StageGoals.Rank;
 import dev.primordia.neoforge.Primordia;
@@ -128,10 +127,14 @@ public final class BossReachGameTests {
         });
     }
 
-    /** Its walk may take all of LEASH_WALK_TICKS: one that something on the way holds up is put home only then. */
-    @GameTest(template = "floor", batch = "reachLeash", timeoutTicks = BossReach.LEASH_WALK_TICKS + 200)
+    @GameTest(template = "floor", batch = "reachLeash", timeoutTicks = 4000)
     public static void anAlphaLedAwayGoesBackToItsHerd(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
+        // Ground loads in its own time: 500 ticks once went by before the alpha could walk.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(a.awake(), "Waiting for the arena to load")).thenExecute(() -> ledAway(helper, a));
+    }
+
+    private static void ledAway(GameTestHelper helper, BossStuckGameTests.Arena a) {
         var nest = a.at(-20, 0, 0);
         CreatureEntity alpha = a.boss(Rank.ALPHA, 16, 0, 0);
         alpha.setHomeNest(nest);

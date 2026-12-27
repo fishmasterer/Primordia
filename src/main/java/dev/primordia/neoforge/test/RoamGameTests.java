@@ -459,7 +459,8 @@ public final class RoamGameTests {
             var war = RealmWars.state(at.server).war(RealmWars.side(at.server, at.a.id()), RealmWars.side(at.server, at.b.id())).orElseThrow();
             helper.assertTrue(war.losses() > 0 && (!at.out(weak) || at.get(weak).roster().size() < 12), "They fight, and who fell is counted: " + war);
             Roamers.forTestsForget(at.server, Set.of(at.b.id()));
-            // With no lord in the way, the next thing is the enemy's city.
+            // With no lord in the way, the next thing is the enemy's city, for one with enough troops for it.
+            Roamers.forTestsPut(at.server, at.get(strong).with(new Roster(List.of(Squad.levies(UUID.randomUUID(), at.b.guardsAtMost() * 4, at.a.species(), strong.roster().stacks().get(0).home())))));
             Roamers.forTestsLook(at.server);
             Roamers.forTestsLook(at.server);
             helper.assertTrue(at.get(strong).purpose().same(Goal.RAID, at.b.id()), "Then they go to raid the enemy's city: " + at.get(strong).purpose());
@@ -539,7 +540,7 @@ public final class RoamGameTests {
             RealmWars.forTestsWar(server, at.a.id(), at.b.id());
             Roamer lord = Roamers.forTestsLord(server, at.a.id(), at.b.x() - 60, at.b.z());
             var home = lord.roster().stacks().get(0).home();
-            Roamer full = lord.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 40, List.of(), at.a.species(), home, 0, 0))));
+            Roamer full = lord.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 60, List.of(), at.a.species(), home, 0, 0))));
             Roamers.forTestsPut(server, full);
             Roamers.forTestsLook(server);
             helper.assertTrue(at.get(lord).purpose().same(Goal.RAID, at.b.id()), "The last city of a side is raided, never besieged: " + at.get(lord).purpose());
@@ -555,7 +556,7 @@ public final class RoamGameTests {
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.on(server, at.b.id()).orElseThrow().work() > before && RivalActs.free(server, at.b.id()), "They work on it, and nobody storms with nothing built");
             Roamer help = Roamers.forTestsLord(server, far.id(), at.b.x() + 150, at.b.z());
-            Roamers.forTestsPut(server, help.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 40, List.of(), far.species(), help.roster().stacks().get(0).home(), 0, 0)))));
+            Roamers.forTestsPut(server, help.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 60, List.of(), far.species(), help.roster().stacks().get(0).home(), 0, 0)))));
             Roamers.forTestsLook(server);
             help = at.get(help);
             helper.assertTrue(help.purpose().same(Goal.DEFEND, at.b.id()), "A lord of its side comes to help: " + help.purpose());
@@ -575,7 +576,7 @@ public final class RoamGameTests {
             var war = RealmWars.state(server).war(RealmWars.side(server, at.a.id()), RealmWars.side(server, far.id())).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The war goes on"));
             helper.assertTrue(war.tookA() + war.tookB() == 1 && war.losses() > 0, "What it cost is counted: " + war);
             RivalCity taken = RivalCityData.get(server).get(at.b.id()).orElseThrow();
-            helper.assertTrue(taken.roster().size() > 0 && at.get(lord).roster().size() < 40 && at.get(lord).purpose().goal() == Goal.HOME, "They leave troops there and turn for home: " + taken.roster().size() + ", " + at.get(lord).roster().size());
+            helper.assertTrue(taken.roster().size() > 0 && at.get(lord).roster().size() < 60 && at.get(lord).purpose().goal() == Goal.HOME, "They leave troops there and turn for home: " + taken.roster().size() + ", " + at.get(lord).roster().size());
             // Troops for a city of their own that has none.
             RivalCityData.get(server).put(taken.withGarrison(List.of()));
             Roamers.forTestsPut(server, full.with(new Roamer.Purpose(Goal.HOME, at.a.id(), at.a.x(), at.a.z(), 0)));
@@ -583,7 +584,7 @@ public final class RoamGameTests {
             helper.assertTrue(at.get(lord).purpose().same(Goal.GARRISON, at.b.id()), "A lord goes where hardly anybody is left: " + at.get(lord).purpose());
             for (int i = 0; i < 20 && at.get(lord).purpose().goal() == Goal.GARRISON; i++) Roamers.forTestsLook(server);
             int left = RivalCityData.get(server).get(at.b.id()).orElseThrow().roster().size();
-            helper.assertTrue(left > 0 && at.get(lord).roster().size() == 40 - left, "and leaves some of theirs there: " + left + ", " + at.get(lord).roster().size());
+            helper.assertTrue(left > 0 && at.get(lord).roster().size() == 60 - left, "and leaves some of theirs there: " + left + ", " + at.get(lord).roster().size());
         } finally {
             LordSieges.forTestsForget(server, all);
             RealmWars.forTestsForget(server, all);

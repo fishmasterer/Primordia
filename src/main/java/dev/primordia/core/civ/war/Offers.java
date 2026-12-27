@@ -40,6 +40,8 @@ public record Offers(Map<String, List<Slot>> by, long day, long forced) {
     }
 
     public static final int SLOTS = 3;
+    /** How many of a troop wait in each place and are hired together. */
+    public static final int BAND = 3;
     /** The standing that opens each place. The first is open to anyone but an enemy. */
     public static final List<Integer> NEEDS = List.of(0, 10, 30);
     /** Whoever waits this many days is a tier better, up to {@link #TOP}, or {@link #TOP_CAPITAL} where a ruler sits. */
