@@ -35,6 +35,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   `GroundShadow`, all tested without the game) and drawn by `EditorStage`; `EditorStage.draw` works in the screen's own space, with
   the creature's transform passed in. Controls are the hide, bone and cord pieces of `client/ui/Hide` (art: `tools/art/make_ui_hide.py`) round one `Shelf` of part tiles, and the panel's sentences come from
   `core/editor/BodyReading`. Its light is painted per corner, so a new setting is a row in `Setting` and one in `Diorama.makings`.
+- Controllers, splitscreen and what a new screen needs for them: `docs/controllers.md`.
 - The creature editor's mouse has its own check: `-Pshots=drag` drags and resizes parts with the game's own mouse input on a plain and a sculpted
   body and logs what each did. What a drag does is `core/editor/PartDrag`, tested on every home body (`EditorDragTests`): new art or a new
   body has to keep each part's boxes its own, and Size, Shape and a drag showing on screen.

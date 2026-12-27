@@ -1468,15 +1468,16 @@ public final class CoreTests {
                 && Math.abs(PackPlaces.apart(0, 2, s[0], s[1]) - PackPlaces.SHOOTER_OFF) < 1e-6 && PackPlaces.shooter(3, 8, 0, 2, 8) == null);
     }
 
-    /** On foot the left bumper is Evade; in a ship's crew seat it still steps the tool belt. */
+    /** On foot the left bumper is Evade; at the helm it looks around; in a ship's crew seat it still steps the tool belt. */
     static void evadeOnAController() {
         try {
             String pad = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/controlify/controllers/default_bind/default.json"));
             String bridge = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/compat/controlify/PrimordiaControlify.java"));
             var bumper = java.util.regex.Pattern.compile("\"([a-z_:0-9]+)\": \\{ \"button\": \"controlify:button/left_shoulder\"").matcher(pad).results().map(m -> m.group(1)).toList();
-            check("the left bumper is Evade and the belt", bumper.equals(List.of("primordia:evade", "primordia:belt_back"))
+            check("the left bumper is Evade, looking around and the belt", bumper.equals(List.of("primordia:evade", "primordia:look_around", "primordia:belt_back"))
                     && pad.contains("\"controlify:prev_slot\": { \"type\": \"empty\" }"));
             check("each only in its own place", bridge.contains("EvadeClient.EVADE, iconId(\"ability_dash\"), AFOOT)")
+                    && java.util.regex.Pattern.compile("\"look_around\"[^;]*, HELM\\)").matcher(bridge).find()
                     && java.util.regex.Pattern.compile("\"belt_back\"\\)[^;]*allowedContexts\\(CREW\\)").matcher(bridge).find());
         } catch (java.io.IOException e) {
             check("controller defaults can be read: " + e, false);

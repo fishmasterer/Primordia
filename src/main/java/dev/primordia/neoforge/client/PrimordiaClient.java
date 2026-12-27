@@ -23,6 +23,7 @@ public final class PrimordiaClient {
         dev.primordia.neoforge.nest.PackSkills.clientSkill = id -> ClientState.hud.pack().stream().filter(m -> m.entityId() == id && m.near() && !m.downed())
                 .findFirst().map(m -> dev.primordia.core.companion.FieldSkills.Skill.of(m.skill())).orElse(dev.primordia.core.companion.FieldSkills.Skill.NONE);
         dev.primordia.neoforge.util.Tooltips.shiftDown = net.minecraft.client.gui.screens.Screen::hasShiftDown;
+        dev.primordia.neoforge.util.Tooltips.shiftButton = () -> PadKeys.shift.get();
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(Primordia.MIGRATION_SCENT.get(),
                 net.minecraft.resources.ResourceLocation.withDefaultNamespace("angle"),
                 new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> {
