@@ -98,8 +98,31 @@ be, so walls, water and trees stop them as they would anyone. Every blow is the 
 the damage events, players' and stray shots' too. Who falls dies or lies knocked out by docs/knock-outs.md, leaves nothing,
 and if they came from a player's army is written down there at once (`FieldForce`), as is what their squads learn.
 
-A player's blows land on the other side only. Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them. The battle ends when
+A player's blows land on the other side only, and "The player's own fighting" says what comes of them. The battle ends when
 nobody of one side is left standing on the field, and everyone goes home ten seconds later.
+
+### The player's own fighting
+
+The rules are `Battle.played`, `roar` and `Group.captainNear`; `FieldBattle.played` brings them to the game's own damage.
+A player's blow does 1.5 times what it does elsewhere (`field_player_hurts` in `civ_tuning.json`), because troops have 2.5 times their health here.
+Troops' blows and shots do 0.65 of it to a player (`field_hurts_player`), whose health is plain while the fight lasts longer.
+
+| What the player does | What comes of it |
+| --- | --- |
+| Strikes a troop from the front | It turns the blow aside as often as it would a quick one of its own kind's, about half the time, unless it is winding up a blow. The player can then strike nobody for 12 ticks, and it hits back |
+| Strikes one that is down, held, off its balance or looking elsewhere | It can't guard, and is hurt 1.5 times as much |
+| Sprints 8 blocks and strikes | A charge: no guard stops it, it does 1.5 times as much and knocks down all but a body 1.8 times the player's size or more, as drawn. One with its horns or shields set stops it, and the player takes that troop's blow, 1.5 times as hard |
+| Holds the use button with both hands empty | Braces, as the Evade key does, and never sidesteps. The orders key takes the button for itself |
+| Braces against a troop | It holds as against any creature (`EvadeRules`), and a parry leaves the troop open. A heavy blow or a shove, which glints red, breaks it |
+| Roars | Troops of theirs within 12 blocks get 25 nerve and their group a third of that, once in 45 seconds |
+| Stands within 8 blocks of their troops | They lose half as much nerve when a friend falls or runs, as beside a captain |
+
+The view goes behind the player's own body as they arrive, and what they had comes back when they leave (`client/BattleView`; `battleFromBehind` in the
+client config turns it off, and the perspective key works as always).
+
+Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them.
+The view then follows one of their groups (`FieldFallPayload`): attack goes to the next group, use to the one before, and sneak gives back their own eyes.
+Orders point from where the view stands.
 
 ## Meeting an army
 
@@ -139,10 +162,12 @@ under the crosshair (Attack only when an enemy is looked at), a small map top ri
 how many stand and what it is doing. In a narrow window with many sorts only the one picked says what it is doing. `./gradlew runClient -Pshots=orders`
 takes pictures of it and of the map at three sizes, also with all seven sorts.
 
-Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, the outer one what. It has the
-orders without a key: advance, go round left or right, wait in reserve (22 blocks behind the front of their zone), and under Plans what all the captains
-are to do (`FieldCommand.PLANS`, the three simple ones first), which hands every group back to them. Let go to give the order. On a controller the orders
-button opens it, with the orders that need a place added, given where you look.
+Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`); on a controller the orders button does. It asks one thing: what
+to do, in at most eight outlined slices with a picture each. The commonest eight come first, and the right mouse button or Y turns to the rest: advance, hold
+shots, next shape, wait in reserve (22 blocks behind the front of their zone), leave the field, own call. Who it is for is the row along the bottom, moved along by
+the scroll wheel, the numbers, a click or the bumpers: everyone, one sort of troop, or Plans, what all the captains are to do (`FieldCommand.PLANS`, the three simple
+ones first), which hands every group back to them. The middle says who is picked and what they are doing. Let go to give the order; one with a place goes where you
+look. `-Pshots=wheel` takes pictures of it.
 
 `FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only on the field, and only at groups their side knows of.
 `core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
@@ -165,7 +190,7 @@ what just happened, with no number to learn but how many stand.
   A gold outline wavers, a grey and ragged one runs. Those that would cover others slide up, the nearest lowest (`core/field/PennantRows`).
 - **Your health** at the bottom left, away while the order cards are up.
 - **A curve by the crosshair** on the side a troop's blow comes from, from the glint until it lands (`FieldBlowPayload`): white to guard. Red, in three pieces, is
-  for blows to step away from, which no troop has yet.
+  for heavy blows and shoves, which go through a guard: step away from those.
 
 Nerve is told in words only: steady, shaken under 65, wavering under 35, and running once broken (`core/field/GroupMood`). The server picks the word, so the enemy's number
 never leaves it. Minecraft's hotbar, hearts, food and boss bars, the pack column, goal lines and the look card are away meanwhile, and the ability slots show only

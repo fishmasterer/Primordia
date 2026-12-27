@@ -35,8 +35,8 @@ final class BattleShots {
     private BattleShots() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window. */
-    static final boolean ORDERS = "orders".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window; {@code -Pshots=wheel}: the order wheel. */
+    static final boolean WHEEL = "wheel".equals(System.getProperty("primordia.shots")), ORDERS = WHEEL || "orders".equals(System.getProperty("primordia.shots"));
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
     /** Ticks after a film's place is looked for that it starts. */
     private static final int STARTS = 30;
@@ -123,7 +123,7 @@ final class BattleShots {
         if (there == 145) key(mc, GLFW.GLFW_KEY_TAB, true);
         if (there == 146) key(mc, GLFW.GLFW_KEY_TAB, false);
         if (there == 148 && mc.screen instanceof BattleWheelScreen w) w.padAim(0, -1);
-        if (there == 164 && mc.screen instanceof BattleWheelScreen w) w.padPlans();
+        if (there == 164 && mc.screen instanceof BattleWheelScreen w) w.padStep(-1);
         if (there == 176) key(mc, orders, false);
         if (there == 177) LOG.info("Shots: the orders key let go: screen {}, still held {}", mc.screen, PlayerFormClient.ORDERS.isDown());
         if (there == 178 || there == FIRST + EACH * 5 + 80) mc.setScreen(new BattleMapScreen());
@@ -183,18 +183,27 @@ final class BattleShots {
     private static void orders(Minecraft mc, UUID who, int key) {
         var server = mc.getSingleplayerServer();
         if (there == 5) mc.options.guiScale().set(0);
+        if (WHEEL) {
+            if (there >= 190) seven();
+            if (there == 30 || there == 110 || there == 192) mc.setScreen(new BattleWheelScreen(there != 110));
+            if (mc.screen instanceof BattleWheelScreen w) {
+                if (there == 32) w.padStep(1);
+                if (there == 36) w.padAim(1, 0.1f);
+                if (there == 112) w.padStep(-1);
+                if (there == 194) w.padMore();
+                if (there == 196) w.padAim(0.9f, -0.4f);
+            }
+            sizes(mc, there - 32, "wheel-1-pad");
+            sizes(mc, there - 114, "wheel-2-plans");
+            sizes(mc, there - 196, "wheel-3-more-seven");
+            if (there == 274) mc.stop();
+            return;
+        }
         if (there == 10) server.execute(() -> look(server.getPlayerList().getPlayer(who), VIEWS[1]));
         if (there == 30 || there == 420) key(mc, key, true);
         if (there == 50) BattleOrdersClient.press(GLFW.GLFW_KEY_1);
         sizes(mc, there - 55, "orders-1");
-        // As many sorts of troop as there can be, which no made-up army has: told as the server would.
-        if (there >= 128 && there <= 135) {
-            var rows = new ArrayList<dev.primordia.neoforge.network.FieldGroupsPayload.Row>();
-            var one = BattleOrdersClient.groups().get(0);
-            for (var sort : dev.primordia.core.civ.war.Troop.Group.values()) rows.add(new dev.primordia.neoforge.network.FieldGroupsPayload.Row(sort, 3 + sort.ordinal(), 9, 80, one.body(), one.deep(), one.shape(), false, false, one.told(),
-                    one.x() + sort.ordinal() * 6 - 18, one.y(), one.z(), sort.ordinal() == 4 ? dev.primordia.core.field.GroupMood.WAVERING : one.mood()));
-            BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 9));
-        }
+        if (there >= 128 && there <= 135) seven();
         if (there == 135) shot(mc, "orders-1-seven");
         if (there == 140) key(mc, key, false);
         if (there == 145) mc.setScreen(new BattleMapScreen());
@@ -205,6 +214,15 @@ final class BattleShots {
         if (there == 458) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
         sizes(mc, there - 460, "orders-3-fighting");
         if (there == 537) mc.stop();
+    }
+
+    /** As many sorts of troop as there can be, which no made-up army has: told as the server would. */
+    private static void seven() {
+        var rows = new ArrayList<dev.primordia.neoforge.network.FieldGroupsPayload.Row>();
+        var one = BattleOrdersClient.groups().get(0);
+        for (var sort : dev.primordia.core.civ.war.Troop.Group.values()) rows.add(new dev.primordia.neoforge.network.FieldGroupsPayload.Row(sort, 3 + sort.ordinal(), 9, 80, one.body(), one.deep(), one.shape(), false, false, one.told(),
+                one.x() + sort.ordinal() * 6 - 18, one.y(), one.z(), sort.ordinal() == 4 ? dev.primordia.core.field.GroupMood.WAVERING : one.mood()));
+        BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 9));
     }
 
     /** The window at each size for 25 ticks from {@code since} 0 on, with a picture of it. */

@@ -79,8 +79,8 @@ public final class JournalScenes {
                     step("Their tribe is yours too.", "You need no Totem.", you(Spot.LEFT), item("primordia:totem", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("trying", List.of(
                     step("Make a world with cheats on.", "Then press [key:testmenu].", you(Spot.LEFT), key("testmenu", Spot.MID)),
-                    step("Pick a system.", "Set it up takes you there.", you(Spot.LEFT), item("minecraft:writable_book", Spot.MID)),
-                    step("Follow the steps.", "Each says what should happen.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+                    step("Pick a test.", "Start this test takes you there.", you(Spot.LEFT), item("minecraft:writable_book", Spot.MID)),
+                    step("Do what the card says.", "The blue line should happen.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("ask_creature", List.of(
                     step("Check what you can eat.", "The icon by the hunger bar.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), item("minecraft:beef", Spot.RIGHT)),
                     step("Friends wait at the Nest.", "If your pack is full.", item("primordia:nest", Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
@@ -404,6 +404,11 @@ public final class JournalScenes {
                     step("Build a Barracks.", "It holds 24 troops a level.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Give them a leader.", "A companion makes them learn faster.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order them from the wheel.", "They hold posts, follow or charge.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+            new Scene("heroes", List.of(
+                    step("Raise one of your kin.", "Pick them under People and press Hero.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
+                    step("They learn by doing.", "Six skills, each from its own work.", kin(Spot.LEFT), bar(0.6, Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Choose a talent.", "Two are offered at 50, and two at 100.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Knocked out, not lost.", "They are back after a day.", item("primordia:nest", Spot.LEFT), kin(Spot.RIGHT)))),
             new Scene("recruits", List.of(
                     step("Speak to a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),

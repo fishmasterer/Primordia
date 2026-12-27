@@ -26,6 +26,8 @@
     "MinecraftMixin",
     "PoolBitsMixin",
     "PoolSightMixin",
+    "SleepSkyMixin",
+    "SleepTimeMixin",
     "TabButtonMixin",
     "VignetteMixin",
     "WorldListEntryMixin"

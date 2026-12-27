@@ -32,6 +32,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.EnumValue<CreatureGraphics> CREATURE_GRAPHICS;
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
+    /** See a battle from behind your own body. */
+    public static final ModConfigSpec.BooleanValue BATTLE_FROM_BEHIND;
 
     /** How much is drawn around creatures' bodies. */
     public enum CreatureGraphics { PLAIN, RICH }
@@ -109,6 +111,8 @@ public final class PrimordiaClientConfig {
                 .defineInList("timingHelp", 0, java.util.Arrays.asList(0, 2, 4));
         FACE_ATTACKER = b.comment("Turn to face the attacker while you brace: CONTROLLER (only while a controller is in use), ON or OFF.")
                 .defineEnum("faceAttackerWhileBracing", FaceAttacker.CONTROLLER);
+        BATTLE_FROM_BEHIND = b.comment("Look from behind your own body when you come to a battlefield. The view you had comes back when you leave, and the perspective key works as always.")
+                .define("battleFromBehind", true);
         ANTHEM_VOLUME = b.comment("How loud towns' anthems and their vehicles' horns are, 0 to 100. 0: never heard.").defineInRange("anthemVolume", 60, 0, 100);
         ANTHEMS_MUTED = b.comment("Towns and cities whose anthem you turned off, by id. The game writes this; clear it to hear them all again.").define("anthemsMuted", "");
         SPEC = b.build();
