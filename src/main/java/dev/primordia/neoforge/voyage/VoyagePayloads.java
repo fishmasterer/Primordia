@@ -439,6 +439,41 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: what the screens in the rooms of the ship you are inside show ({@link dev.primordia.neoforge.voyage.Boards}). */
+    public record Boards(dev.primordia.core.voyage.ship.ShipBoards boards) implements CustomPacketPayload {
+        public static final Type<Boards> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_boards"));
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.ShipBoards.Danger> DANGER = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, dev.primordia.core.voyage.ship.ShipBoards.Danger::hazard,
+                ByteBufCodecs.BOOL, dev.primordia.core.voyage.ship.ShipBoards.Danger::kept, dev.primordia.core.voyage.ship.ShipBoards.Danger::new);
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.ShipBoards.Stop> STOP = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, dev.primordia.core.voyage.ship.ShipBoards.Stop::world,
+                ByteBufCodecs.INT, dev.primordia.core.voyage.ship.ShipBoards.Stop::sky, dev.primordia.core.voyage.ship.ShipBoards.Stop::new);
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.ShipBoards.Health> HEALTH = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, dev.primordia.core.voyage.ship.ShipBoards.Health::name,
+                ByteBufCodecs.VAR_INT, dev.primordia.core.voyage.ship.ShipBoards.Health::share, dev.primordia.core.voyage.ship.ShipBoards.Health::new);
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.ShipBoards.Block> BLOCK = StreamCodec.of((b, c) -> b.writeByte(c.along()).writeByte(c.across()).writeByte(c.system()),
+                b -> new dev.primordia.core.voyage.ship.ShipBoards.Block(b.readUnsignedByte(), b.readUnsignedByte(), b.readByte()));
+        public static final StreamCodec<ByteBuf, Boards> STREAM_CODEC = StreamCodec.of((b, m) -> {
+            var x = m.boards;
+            ByteBufCodecs.STRING_UTF8.encode(b, x.world());
+            b.writeBoolean(x.space());
+            DANGER.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.DANGERS)).encode(b, x.dangers());
+            Larder.STREAM_CODEC.encode(b, new Larder(x.cargo()));
+            STOP.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.STOPS)).encode(b, x.journey());
+            ByteBufCodecs.VAR_INT.encode(b, x.days());
+            ByteBufCodecs.VAR_INT.encode(b, x.found());
+            ByteBufCodecs.VAR_INT.encode(b, x.species());
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.NAMES)).encode(b, x.names());
+            HEALTH.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.CREW)).encode(b, x.crew());
+            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)).encode(b, x.knocked());
+            BLOCK.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.PLAN)).encode(b, x.plan());
+        }, b -> new Boards(new dev.primordia.core.voyage.ship.ShipBoards(ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(),
+                DANGER.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.DANGERS)).decode(b), Larder.STREAM_CODEC.decode(b).shelf(),
+                STOP.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.STOPS)).decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
+                ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.NAMES)).decode(b), HEALTH.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.CREW)).decode(b),
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)).decode(b), BLOCK.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.PLAN)).decode(b))));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: the places the consoles of the ship you are in point to ({@link dev.primordia.neoforge.voyage.Charted}), in the world it is in. */
     public record Charted(ResourceLocation dim, java.util.List<dev.primordia.core.voyage.ship.Places.Poi> places) implements CustomPacketPayload {
         public static final Type<Charted> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_charted"));

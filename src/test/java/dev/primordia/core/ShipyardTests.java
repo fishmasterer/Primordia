@@ -28,6 +28,7 @@ import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.ModuleKind;
+import dev.primordia.core.voyage.ship.RoomKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Land;
@@ -933,6 +934,9 @@ public final class ShipyardTests {
         check("furnishing can go to the named alone", shut.mayFurnish(other, me, false) && !shut.mayFurnish(friend, me, true));
         check("lock furnishing leaves only the owner, whatever else is set", !shut.withLocked(true).mayFurnish(other, me, true) && shut.withLocked(true).mayFurnish(me, me, false)
                 && shut.withLocked(true).mayCrew(friend, me, true));
+        check("the hold is only its owner's at first, old ships too, and can go to the team", !m.mayHold(friend, me, true) && m.mayHold(me, me, false) && m.withHold(CrewRights.Access.TEAM).mayHold(friend, me, true)
+                && !m.withHold(CrewRights.Access.TEAM).mayHold(friend, me, false) && m.withHold(CrewRights.Access.TEAM).withLocked(true).mayHold(friend, me, true)
+                && m.withHold(CrewRights.Access.TEAM).withFly(CrewRights.Access.TEAM).with(other, "O").without(other).hold() == CrewRights.Access.TEAM);
         check("every right survives a name added or taken off", shut.withLocked(true).withCrew(CrewRights.Access.ME).with(friend, "F").without(friend).equals(shut.withLocked(true).withCrew(CrewRights.Access.ME)));
     }
 
@@ -1864,6 +1868,10 @@ public final class ShipyardTests {
             check("every room of a ship by " + own + " is fitted out so, and all of its shell", s.looks().values().stream().allMatch(k -> k.style() == own && k.other() == own)
                     && s.pieces().entrySet().stream().allMatch(e -> (e.getValue() == Rooms.Piece.FREE) != s.looks().containsKey(e.getKey())));
             looks.addAll(s.looks().values());
+            screens(l);
+            screens(l.place(new Placed("hold", 1, 1, 4)));
+            RoomKind room = Modules.get(m[1]).orElseThrow().room();
+            check("the places in " + m[1] + " know what room they are in", s.kinds().containsValue(room) && s.pieces().keySet().stream().filter(k -> s.kind(k.x(), k.y(), k.z()).isPresent()).allMatch(k -> s.kind(k.x(), k.y(), k.z()).get() == room));
             // Beside a cabin of another maker: the wall between is by each on its own side.
             String other = own == Inside.IRON ? "dome_store" : "iron_store";
             Inside next = own == Inside.IRON ? Inside.DOME : Inside.IRON;
@@ -1873,6 +1881,7 @@ public final class ShipyardTests {
             check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("hold", 1, 1, 4))).pieces()));
             looks.addAll(two.looks().values());
         }
+        for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
         check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
         for (Inside.Detail d : Inside.Detail.values()) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
@@ -1891,6 +1900,25 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+    }
+
+    /** A ship's wall screens: each once, two blocks side by side on a wall of the room it is about, with nothing before them; the door's always. */
+    private static void screens(ShipLayout l) {
+        Rooms.Shell r = Rooms.of(l);
+        for (Inside.Detail d : Inside.Detail.values()) {
+            if (!d.live()) continue;
+            List<Map.Entry<Rooms.Spot, Inside.Look>> on = r.looks().entrySet().stream().filter(e -> e.getValue().detail() == d).toList();
+            check(l.name() + ": " + d + " is there once or not at all", on.isEmpty() || on.size() == 2);
+            if (d == Inside.Detail.OUTSIDE) check(l.name() + ": the bay door's room says what is outside", on.size() == 2);
+            if (on.size() != 2) continue;
+            Rooms.Spot a = on.get(0).getKey(), b = on.get(1).getKey();
+            Side out = on.get(0).getValue().facing();
+            check(l.name() + ": " + d + " is two blocks side by side on one wall", a.y() == b.y() && out == on.get(1).getValue().facing() && Math.abs(a.x() - b.x()) == (out.x == 0 ? 1 : 0) && Math.abs(a.z() - b.z()) == (out.z == 0 ? 1 : 0));
+            for (Rooms.Spot s : List.of(a, b)) check(l.name() + ": nothing stands before " + d, r.at(s.x() + out.x, s.y(), s.z() + out.z) == Rooms.Piece.FREE);
+        }
+        List<dev.primordia.core.voyage.ship.ShipBoards.Block> plan = dev.primordia.core.voyage.ship.ShipBoards.plan(l);
+        check(l.name() + ": seen from above it has its nose first and its left at 0", plan.stream().mapToInt(c -> c.along()).min().orElse(-1) == 0 && plan.stream().mapToInt(c -> c.across()).min().orElse(-1) == 0
+                && plan.stream().map(c -> List.of(c.along(), c.across())).distinct().count() == plan.size());
     }
 
     /** Parts laid out one by one: whichever way they are turned and whatever joins them, all in them is there to use and can be walked to. */

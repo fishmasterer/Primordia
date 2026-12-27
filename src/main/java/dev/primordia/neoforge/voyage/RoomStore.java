@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.voyage.ship.ShipBoards;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -9,8 +10,10 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -29,6 +32,9 @@ public final class RoomStore {
 
     final Map<UUID, NonNullList<ItemStack>> lockers = new LinkedHashMap<>();
     final NonNullList<ItemStack> larder = NonNullList.withSize(LARDER, ItemStack.EMPTY);
+    /** The last worlds the ship was at, the newest last, and the day of the first of them (-1: none yet). */
+    private final List<ShipBoards.Stop> journey = new ArrayList<>();
+    private int since = -1;
     final Deque<Change> log = new ArrayDeque<>();
 
     /** A player's own locker slots: the same 18 in every locker of the ship. */
@@ -45,6 +51,23 @@ public final class RoomStore {
         return lockers.values().stream().anyMatch(l -> l.stream().anyMatch(s -> !s.isEmpty())) || larder.stream().anyMatch(s -> !s.isEmpty());
     }
 
+    public List<ShipBoards.Stop> journey() {
+        return List.copyOf(journey);
+    }
+
+    public int since() {
+        return since;
+    }
+
+    /** The ship is at this world. True if it wasn't when last asked, which is then to be saved. */
+    public boolean arrived(String world, int sky, int day) {
+        if (!journey.isEmpty() && journey.getLast().world().equals(world)) return false;
+        if (since < 0) since = day;
+        journey.add(new ShipBoards.Stop(world, sky));
+        while (journey.size() > ShipBoards.STOPS) journey.removeFirst();
+        return true;
+    }
+
     public void note(Change c) {
         log.addLast(c);
         while (log.size() > LOG) log.removeFirst();
@@ -55,7 +78,7 @@ public final class RoomStore {
     }
 
     boolean empty() {
-        return !lockersHoldAnything() && log.isEmpty();
+        return !lockersHoldAnything() && log.isEmpty() && journey.isEmpty();
     }
 
     CompoundTag write(int plot, HolderLookup.Provider reg) {
@@ -84,6 +107,15 @@ public final class RoomStore {
             lg.add(e);
         }
         t.put("Log", lg);
+        ListTag stops = new ListTag();
+        for (ShipBoards.Stop s : journey) {
+            CompoundTag e = new CompoundTag();
+            e.putString("World", s.world());
+            e.putInt("Sky", s.sky());
+            stops.add(e);
+        }
+        t.put("Journey", stops);
+        t.putInt("Since", since);
         return t;
     }
 
@@ -95,6 +127,8 @@ public final class RoomStore {
             ContainerHelper.loadAllItems(l, s.locker(l.getUUID("Who")), reg);
         }
         ContainerHelper.loadAllItems(t.getCompound("Larder"), s.larder, reg);
+        for (Tag x : t.getList("Journey", Tag.TAG_COMPOUND)) s.journey.add(new ShipBoards.Stop(((CompoundTag) x).getString("World"), ((CompoundTag) x).getInt("Sky")));
+        if (!s.journey.isEmpty()) s.since = t.getInt("Since");
         for (Tag x : t.getList("Log", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) x;
             if (e.hasUUID("Who")) s.note(new Change(e.getUUID("Who"), e.getString("Name"), e.getString("Block"), e.getBoolean("Placed"), e.getLong("When")));
