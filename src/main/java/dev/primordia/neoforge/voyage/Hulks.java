@@ -177,7 +177,7 @@ public final class Hulks {
         @Override
         public void travel(Vec3 input) {
             if (level().isClientSide || !isAlive()) return;
-            setDeltaMovement(Deep.is(level()) || onGround() ? Vec3.ZERO : new Vec3(0, -0.06, 0));
+            setDeltaMovement(Deep.is(level()) ? Vec3.ZERO : new Vec3(0, -0.06, 0));
             move(MoverType.SELF, getDeltaMovement());
         }
 

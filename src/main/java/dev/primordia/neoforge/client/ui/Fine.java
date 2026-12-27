@@ -87,7 +87,7 @@ public final class Fine implements AutoCloseable {
         g.pose().popPose();
     }
 
-    /** A bar {@code wide} fine pixels long and {@code dots} dots high (3, 4 or 9), filled up to {@code share}; empty from there. */
+    /** A bar {@code wide} fine pixels long and {@code dots} dots high (3, 4, 6 or 9), filled up to {@code share}; empty from there. */
     public void bar(int dots, double x, double y, int wide, String colour, double share) {
         bar(dots, x, y, wide, colour, share, OFF);
     }
@@ -135,6 +135,68 @@ public final class Fine implements AutoCloseable {
         FaceStills.disc(g, who, x, y, size, (int) Math.round(size * unit * Minecraft.getInstance().getWindow().getGuiScale()), left);
         g.setColor(1, 1, 1, alpha);
         RenderSystem.enableBlend();
+    }
+
+    /** How wide a square {@link #frame} is, and the height of a {@link #plaque}. */
+    public static final int FRAME = 21, PLAQUE_H = 14;
+
+    /** The mouse, or anything else in GUI pixels, in fine ones on the screen that is open. */
+    public static double from(double gui) {
+        return gui / unit(Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    /** A thin square frame, {@link #FRAME} wide: {@code kind} "" or "hot", "on" for the chosen one, "room" for an empty place. */
+    public void frame(String kind, double x, double y) {
+        sprite(kind.isEmpty() ? "square" : "square_" + kind, x - 1, y - 1, FRAME * 2 + 4, FRAME * 2 + 6);
+    }
+
+    /** A face filling a square {@link #frame}. */
+    public void framed(FaceStills.Who who, String kind, double x, double y) {
+        x = snap(x);
+        y = snap(y);
+        FaceStills.square(g, who, x + 1, y + 1, FRAME - 2, (int) Math.round((FRAME - 2) * unit * Minecraft.getInstance().getWindow().getGuiScale()));
+        g.setColor(1, 1, 1, alpha);
+        frame(kind, x, y);
+    }
+
+    /** The bone button's face: {@code kind} "", "hot" or "off". */
+    public void plaque(String kind, double x, double y, int wide) {
+        int all = wide * 2;
+        run(kind.isEmpty() ? "plaque" : "plaque_" + kind, x, y, all, PLAQUE_H * 2 + 4, 0, all);
+    }
+
+    /** A row of small round pips, {@code lit} of {@code of} in a colour. Returns its width. */
+    public double pips(int lit, int of, String colour, double x, double y) {
+        for (int i = 0; i < of; i++) sprite("pip_" + (i < lit ? colour : OFF), x + i * 5, y, 8, 10);
+        return of * 5;
+    }
+
+    /** A bone line under a chosen word. */
+    public void rule(double x, double y, double wide) {
+        box(x - 0.5, y - 0.5, wide + 1, 2, 0xFF000000 | LINE);
+        box(x, y, wide, 0.5, 0xFFFFFAEA);
+        box(x, y + 0.5, wide, 0.5, 0xFFC8B18A);
+    }
+
+    /** A plain box, to half a fine pixel. */
+    public void box(double x, double y, double wide, double high, int argb) {
+        g.pose().pushPose();
+        g.pose().scale(0.5f, 0.5f, 1);
+        int x0 = (int) Math.round(x * 2), y0 = (int) Math.round(y * 2);
+        g.fill(x0, y0, x0 + (int) Math.round(wide * 2), y0 + (int) Math.round(high * 2), argb);
+        g.pose().popPose();
+    }
+
+    /** One of the kit's 9x9 icons, a little smaller where that keeps its dots whole. */
+    public void icon(String name, double x, double y) {
+        double dot = unit * Minecraft.getInstance().getWindow().getGuiScale() * 0.75;
+        float k = Math.abs(dot - Math.round(dot)) < 0.01 ? 0.75f : 1;
+        g.pose().pushPose();
+        g.pose().translate(snap(x) + (k == 1 ? -1 : 0), snap(y) + (k == 1 ? -1 : 0), 0);
+        g.pose().scale(k, k, 1);
+        RenderSystem.enableBlend();
+        Tidepool.icon(g, name, 0, 0);
+        g.pose().popPose();
     }
 
     /** Text with a thin dark line round it. {@code align}: 0 starts at x, 0.5 has its middle there, 1 ends there. */
