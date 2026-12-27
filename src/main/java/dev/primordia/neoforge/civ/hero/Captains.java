@@ -496,7 +496,10 @@ public final class Captains {
     public static Optional<CreatureEntity> bearer(ServerLevel level, Party p) {
         Hero h = of(level.getServer(), p).orElse(null);
         CompoundTag tag = h == null ? null : CreatureStorage.get(level.getServer()).stored(h.owner(), h.id()).orElse(null);
-        return tag == null ? Optional.empty() : Armies.standIn(level, p.id(), tag);
+        return tag == null ? Optional.empty() : Armies.standIn(level, p.id(), tag).map(c -> {
+            c.standFor(h.id(), h.owner());
+            return c;
+        });
     }
 
     /** A captain learns to scout by the way they walk at the head of a party. */

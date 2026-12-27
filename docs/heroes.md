@@ -101,7 +101,7 @@ party then walks home by itself and joins the garrison, more than it has room fo
   out with (`Hero.setOut`), or with as many captives as they can guard while the Jail has room. At home the hurt are well at the next dawn, the captives
   go to the Jail, and troops of the garrison take the places of the dead, though half of what the garrison may hold always stays. Then they go back.
 - **Not as there:** a fight is over at once, where Bannerlord's go on in rounds that others can join or break off.
-- **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together.
+- **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together, and fight in it (below).
 - **Robbers.** A patrol strong enough drives off those who come for a caravan on its road, and wins back one that was held. An escort does the
   same for a trader within 64 blocks.
 - **Beaten**, their troops go home and the hero is hurt for a day (or dead, one in ten, where `heroDeath` is on).
@@ -114,7 +114,14 @@ there. A city's is away as a captain is. The place, and no other, gains by them:
 (`TownMood.Source.GOVERNOR`), and either their share more income.
 A governor whose player leaves the team, or whose city is lost, gives up the place. What a governor gives counts at each dawn of the town, whether or not their player is on. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
 
-## Still to come
+## On a battlefield
 
-- On a big battlefield a hero doesn't fight yet. Their body there will be a copy with a new id, which must carry the id of the original, so that
-  the hero's record and crafted weapon are found. `SPARE` counts for captains only until then.
+`neoforge/civ/hero/HeroFights`. The heroes beside a player, and the captains of parties that join them, fight along on a big battlefield. Each is one of
+the captains of the biggest group that has no hero yet, with that group's arms, as a troop of tier 1 to 5 by their Fighting. They aren't
+counted among the troops.
+
+Who fights there is a copy with an id of its own that carries the hero's (`CreatureEntity.standFor`, `knownAs`), so the hero's talents and own weapon
+count and the hero learns from its blows. Whatever becomes of the copy is none of the hero's, but whoever is knocked out there is hurt for a day once
+their player is back beside them. A captain who is knocked out in a won battle stays with their party. In a small fight, where nobody goes to a
+battlefield, companions fight themselves.
+

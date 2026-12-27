@@ -57,6 +57,28 @@ public final class Battle {
         fear = new Fear(this, new SplittableRandom(seed ^ 0xfea4));
     }
 
+    /** Somebody with a name fights in a group as one of its captains, with the arms of a troop of their own tier and their own body. Before {@link #deploy}. */
+    public Fighter hero(Group g, Troop troop, int tier, Body body) {
+        Fighter f = join(g, troop, tier, body, true);
+        g.strengthAtStart = g.strength();
+        return f;
+    }
+
+    private Fighter join(Group g, Troop troop, int tier, Body body, boolean led) {
+        Army a = g.army;
+        Fighter f = new Fighter(nextFighter++, a, troop.role(), tier, SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
+                body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
+        f.group = g;
+        f.knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
+        f.captain = led;
+        f.nerve = fear.start(f);
+        g.all.add(f);
+        g.standing.add(f);
+        a.fighters.add(f);
+        g.wholeAtStart += f.whole;
+        return f;
+    }
+
     // ---- setting up --------------------------------------------------------------------------------------------
 
     /** Brings a side. The first to come is side 0. */
@@ -97,22 +119,9 @@ public final class Battle {
     /** A group of so many of a troop, the first of them its captain if it has one. */
     public Group group(Army a, Troop troop, int count, Body body, boolean captain) {
         Group g = new Group(nextGroup++, a, troop.role().group());
-        var knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
         g.body = body.wide;
         g.deep = body.deep;
-        for (int i = 0; i < count; i++) {
-            boolean led = captain && i == 0;
-            Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
-                    body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
-            f.group = g;
-            f.knows = knows;
-            f.captain = led;
-            f.nerve = fear.start(f);
-            g.all.add(f);
-            g.standing.add(f);
-            a.fighters.add(f);
-            g.wholeAtStart += f.whole;
-        }
+        for (int i = 0; i < count; i++) join(g, troop, troop.tier(), body, captain && i == 0);
         g.strengthAtStart = g.strength();
         if (a.mob) g.stance = Group.Stance.CHARGE;
         a.groups.add(g);

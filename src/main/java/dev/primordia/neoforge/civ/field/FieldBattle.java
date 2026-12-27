@@ -30,6 +30,7 @@ import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.hero.HeroFights;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.civ.war.Captured;
@@ -132,8 +133,12 @@ final class FieldBattle {
     /** The sides a player leads. */
     private final Set<Army> led = new HashSet<>();
 
-    /** @param member who they are in their army, or null for nobody in particular */
-    private record Soldier(FieldForce.Unit unit) {}
+    /** One of a unit, or with {@code hero} somebody with a name who fights among it. */
+    private record Soldier(FieldForce.Unit unit, @Nullable FieldForce.Lead hero) {
+        Soldier(FieldForce.Unit unit) {
+            this(unit, null);
+        }
+    }
 
     /** @param leaders the player who leads each side, for the sides that have one */
     FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, ServerPlayer> leaders) {
@@ -151,17 +156,30 @@ final class FieldBattle {
             armies.put(side, army);
             forces.put(army, force);
             owners.put(army, Owner.settlement(UUID.randomUUID()));
+            Map<FieldForce.Unit, Group> groups = new HashMap<>();
             for (FieldForce.Unit u : force.units()) {
                 CreatureEntity one = create(army, new Soldier(u)); // only to measure
                 Group g = battle.group(army, u.troop(), u.count(), body(one, Armies.madeHere(one) ? u.troop() : null), u.captain());
-                battle.hearten(g, force.nerve(level.getServer()));
                 Armies.forget(one);
+                groups.put(u, g);
                 for (int i = 0; i < g.members().size(); i++) {
                     Fighter f = g.members().get(i);
                     troops.add(f);
                     soldiers.put(f, new Soldier(u));
                 }
             }
+            Set<FieldForce.Unit> withHero = new HashSet<>();
+            for (FieldForce.Lead h : force.heroes()) {
+                FieldForce.Unit u = FieldForce.among(h, force.units(), withHero);
+                if (u == null) continue;
+                withHero.add(u);
+                CreatureEntity one = create(army, new Soldier(u, h)); // only to measure
+                Fighter f = battle.hero(groups.get(u), u.troop(), h.tier(), body(one, null));
+                Armies.forget(one);
+                troops.add(f);
+                soldiers.put(f, new Soldier(u, h));
+            }
+            for (Group g : groups.values()) battle.hearten(g, force.nerve(level.getServer()));
             ServerPlayer leader = leaders.get(side);
             if (leader != null) {
                 led.add(army);
@@ -180,7 +198,7 @@ final class FieldBattle {
 
     private CreatureEntity create(Army army, Soldier s) {
         FieldForce force = forces.get(army);
-        CreatureEntity known = force.made(level, s.unit()).orElse(null);
+        CreatureEntity known = s.hero() != null ? HeroFights.copy(level, owners.get(army).id(), s.hero()).orElse(null) : force.made(level, s.unit()).orElse(null);
         if (known != null) return known;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGroupOwner(owners.get(army));
@@ -225,7 +243,7 @@ final class FieldBattle {
         Soldier s = soldiers.get(f);
         CreatureEntity c = create(f.army, s);
         Group g = f.group();
-        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f, s.unit().troop()));
+        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f || s.hero() != null, s.unit().troop()));
         var health = c.getAttribute(Attributes.MAX_HEALTH);
         health.setBaseValue(health.getBaseValue() * f.whole / health.getValue());
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
@@ -917,13 +935,14 @@ final class FieldBattle {
             Net.send(p, new FieldNewsPayload(FieldNewsPayload.What.FELLED, f.group().type, felled.merge(by, 1, Integer::sum)));
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
-        if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
+        if (s != null && s.hero() != null) HeroFights.fell(level.getServer(), s.hero().id());
+        else if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
     }
 
     /** A squad learns from the blows its own land. */
     private void teach(Fighter by, Fighter to, double share, boolean felled) {
         Soldier s = soldiers.get(by);
-        if (s != null && s.unit().squad() != null) lessons.merge(s.unit().squad(), SquadRules.lesson(by.tier, to.tier, share, felled), Double::sum);
+        if (s != null && s.hero() == null && s.unit().squad() != null) lessons.merge(s.unit().squad(), SquadRules.lesson(by.tier, to.tier, share, felled), Double::sum);
     }
 
     private void writeDown() {
@@ -946,7 +965,7 @@ final class FieldBattle {
     /** Those who fought against an army and lie knocked out, unit by unit, or with {@code all} the dead too. */
     private List<Captured.Down> beaten(Army by, boolean all) {
         Map<Army, Map<FieldForce.Unit, Integer>> n = new HashMap<>();
-        for (Fighter f : all ? fell : hurt) if (f.army != by && soldiers.containsKey(f)) n.computeIfAbsent(f.army, k -> new HashMap<>()).merge(soldiers.get(f).unit(), 1, Integer::sum);
+        for (Fighter f : all ? fell : hurt) if (f.army != by && soldiers.containsKey(f) && soldiers.get(f).hero() == null) n.computeIfAbsent(f.army, k -> new HashMap<>()).merge(soldiers.get(f).unit(), 1, Integer::sum);
         List<Captured.Down> out = new ArrayList<>();
         n.forEach((army, units) -> units.forEach((unit, k) -> out.add(new Captured.Down(forces.get(army), unit, k))));
         return out;

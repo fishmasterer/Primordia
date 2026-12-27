@@ -146,6 +146,11 @@ public final class Heroes {
         return c.getServer() == null ? Optional.empty() : get(c.getServer(), c.getUUID());
     }
 
+    /** The same for a copy that fights for a hero elsewhere as well ({@link HeroFights}). Whatever becomes of the copy itself is none of the hero's. */
+    static Optional<Hero> known(CreatureEntity c) {
+        return c.getServer() == null ? Optional.empty() : get(c.getServer(), c.knownAs());
+    }
+
     public static List<Hero> owned(MinecraftServer server, UUID player) {
         return book(server).of(player);
     }
@@ -162,7 +167,7 @@ public final class Heroes {
         // One who stopped being a hero while nobody had them loaded is an ordinary companion when they are back.
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof CreatureEntity c && c.getAttribute(Attributes.MAX_HEALTH) != null
-                    && c.getAttribute(Attributes.MAX_HEALTH).hasModifier(TOUGH) && of(c).isEmpty()) toughen(c, 0);
+                    && c.getAttribute(Attributes.MAX_HEALTH).hasModifier(TOUGH) && known(c).isEmpty()) toughen(c, 0);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.level() instanceof ServerLevel level) died(level.getServer(), c.getUUID());
@@ -175,6 +180,7 @@ public final class Heroes {
         begin(p);
         for (Hero h : owned(p.server, p.getUUID())) {
             Captains.look(p.server, h);
+            HeroFights.look(p, h);
             Governance.look(p.server, h);
             if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
                 WALKED.get().remove(h.id());
@@ -462,6 +468,7 @@ public final class Heroes {
 
     /** A player's heroes who are with them now and on their feet. */
     public static List<Hero> with(ServerPlayer p) {
+        if (p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) return HeroFights.along(p);
         return owned(p.server, p.getUUID()).stream().filter(h -> p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && near(p, c)).toList();
     }
 
@@ -473,6 +480,7 @@ public final class Heroes {
     public static List<Hero> with(MinecraftServer server, Party party) {
         if (party.leader().kind() == Party.Leader.Kind.COMPANION) return Captains.of(server, party).map(List::of).orElse(List.of());
         ServerPlayer p = server.getPlayerList().getPlayer(party.leader().id());
+        if (p != null && p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) return with(p); // in its battle
         return p == null || !party.dim().equals(p.level().dimension().location().toString()) || !PartyRules.with(party, p.getX(), p.getZ()) ? List.of() : with(p);
     }
 
@@ -502,15 +510,15 @@ public final class Heroes {
 
     private static void strikes(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || !(e.getSource().getEntity() instanceof CreatureEntity c) || c == e.getEntity()) return;
-        of(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(h, players(e.getEntity()) && !PrimordiaConfig.townWar())))));
+        known(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(h, players(e.getEntity()) && !PrimordiaConfig.townWar())))));
     }
 
     /** A blow teaches to fight if it was struck at something that fights: nobody learns from cattle. */
     private static void landed(LivingDamageEvent.Post e) {
         LivingEntity hit = e.getEntity();
         if (!(hit.level() instanceof ServerLevel level) || !(e.getSource().getEntity() instanceof CreatureEntity c) || c == hit) return;
-        if (hit instanceof Enemy || hit instanceof Player || hit instanceof Mob m && m.getTarget() != null)
-            learn(level.getServer(), c.getUUID(), HeroSkill.FIGHTING, HeroRules.blow(Math.min(e.getNewDamage(), hit.getMaxHealth())));
+        if (hit instanceof Enemy || hit instanceof Player || hit instanceof Mob m && m.getTarget() != null || c.standsFor().isPresent())
+            learn(level.getServer(), c.knownAs(), HeroSkill.FIGHTING, HeroRules.blow(Math.min(e.getNewDamage(), hit.getMaxHealth())));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------------

@@ -25,8 +25,22 @@ import java.util.UUID;
  *
  * @param body  the body of everyone who has none of their own
  * @param ledger where the army they are is written down, or null for one made up for this battle
+ * @param heroes those with a name who fight along on a battlefield. They are none of the army's count
  */
-public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable FieldLedger ledger) {
+public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable FieldLedger ledger, List<Lead> heroes) {
+    /**
+     * A hero who fights among these units, as one of the captains of the biggest of them ({@code Heroes}).
+     *
+     * @param as   their creature as it is saved, of which a copy goes to the battle
+     * @param tier how good a fighter they are, as a troop of that tier
+     * @param with the stacks they may be among
+     */
+    public record Lead(UUID id, UUID owner, net.minecraft.nbt.CompoundTag as, int tier, java.util.Set<UUID> with) {}
+
+    public FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable FieldLedger ledger) {
+        this(body, colour, nature, units, ledger, List.of());
+    }
+
     /**
      * So many of one troop, the first of them their captain if they have one.
      *
@@ -36,6 +50,7 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
 
     public FieldForce {
         units = List.copyOf(units);
+        heroes = List.copyOf(heroes);
     }
 
     public int count() {
@@ -59,7 +74,8 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
             Troop troop = u.squad().troop().or(() -> best(Troop.Group.LINE, u.squad().rank().tier())).orElse(null);
             if (troop != null && u.fit() > 0) units.add(new Unit(troop, u.fit(), u.fit() >= CAPTAINED, u.squad().id()));
         }
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.player(), units, new FieldLedger.Own(army, List.copyOf(all.subList(1, all.size())))));
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.player(), units, new FieldLedger.Own(army, List.copyOf(all.subList(1, all.size()))),
+                dev.primordia.neoforge.civ.hero.HeroFights.leads(p, all)));
     }
 
     /** A group smaller than this has no captain. */
@@ -86,6 +102,12 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
 
     static Optional<Troop> best(Troop.Group group, int tier) {
         return Troop.all().stream().filter(t -> t.role().group() == group && t.lands().isEmpty() && !t.elite() && t.tier() <= tier).max(Comparator.comparingInt(Troop::tier));
+    }
+
+    /** The unit a hero is among: the biggest of those they may be with that no other hero has, or the biggest. Null where none of them came. */
+    @Nullable
+    static Unit among(Lead h, List<Unit> units, java.util.Set<Unit> led) {
+        return units.stream().filter(u -> u.squad() != null && h.with().contains(u.squad())).max(Comparator.comparing((Unit u) -> !led.contains(u)).thenComparingInt(Unit::count)).orElse(null);
     }
 
     // ---- what is written down of an army ----------------------------------------------------------------------

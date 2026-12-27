@@ -188,6 +188,7 @@ final class HeroTests {
     }
 
     private static void captains() {
+        check("a better fighter fights as a better troop", HeroRules.tier(0) == 1 && HeroRules.tier(24) == 1 && HeroRules.tier(50) == 3 && HeroRules.tier(100) == 5);
         check("they start no fight between equals", !UnseenFight.dares(100, 100) && UnseenFight.dares(111, 100));
         var even = UnseenFight.of(100, 100, 20, 20, 0.5);
         check("equals: luck decides, and it costs both", even.won() && even.own() == 12 && even.foes() == 12 && !UnseenFight.of(100, 100, 20, 20, 0.4).won());

@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.civ.field.FieldForce;
+import dev.primordia.neoforge.civ.field.FieldLevel;
+import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
@@ -24,6 +27,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.hero.Captains;
 import dev.primordia.neoforge.civ.hero.Duties;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
+import dev.primordia.neoforge.civ.hero.HeroFights;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.war.Armies;
@@ -264,6 +268,36 @@ public final class CaptainGameTests {
         Armies.all(server).stream().filter(q -> q.town().equals(at.town.id())).forEach(q -> helper.assertTrue(q.captives().size() <= q.roster().size() / 2, "Nobody holds more than they can guard"));
         second.discard();
         at.done(city.id());
+    }
+
+    /** On a battlefield a copy of a hero leads a group with the hero's own skills. What it learns is the hero's, and knocked out the hero is hurt, but there is only ever one of them. */
+    @GameTest(template = "floor", batch = "hero_field", timeoutTicks = 60000)
+    public static void aHeroFightsOnABattlefield(GameTestHelper helper) {
+        Place at = place(helper, "Heroton", 6);
+        var server = at.server();
+        at.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        at.p.setOnGround(true);
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        FieldForce own = FieldForce.of(at.p, body, 0x3F6FD8).orElseThrow();
+        helper.assertTrue(own.count() == 6 && own.heroes().size() == 1 && own.heroes().getFirst().id().equals(at.id()), "Six, and a hero who is none of them");
+        helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own,
+                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), 8, 4)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> {
+            List<CreatureEntity> made = new java.util.ArrayList<>();
+            for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) made.add(c);
+            List<CreatureEntity> copies = made.stream().filter(c -> c.knownAs().equals(at.id())).toList();
+            helper.assertTrue(made.size() == 7 && copies.size() == 1 && !copies.getFirst().getUUID().equals(at.id()), "The six and a copy of the hero: " + made.size() + ", " + copies.size());
+            helper.assertTrue(Heroes.with(at.p).stream().anyMatch(h -> h.id().equals(at.id())), "The hero's talents count there");
+            helper.assertTrue(at.hero.isAlive() && !at.hero.isRemoved() || at.hero.isRemoved() && at.hero.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK, "The hero's own creature is where it was");
+            Fields.soundHorn(at.p);
+        }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecuteAfter(20, () -> {
+            helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0, "The hero learnt from it");
+            boolean fell = HeroFights.forTestsFell(at.id()) || Fainting.recovers(server, at.p.getUUID(), at.id());
+            Heroes.forTestsStep(at.p);
+            boolean here = helper.getLevel().getEntity(at.id()) instanceof CreatureEntity c && c.isAlive();
+            helper.assertTrue(here != Fainting.recovers(server, at.p.getUUID(), at.id()) && here != fell, "Knocked out they are hurt for a day, and beside their player otherwise: " + fell + ", " + here);
+            HeroGameTests.done(helper, at.p, at.hero);
+        });
     }
 
     /** With a third hurt a captain on guard goes home, is well at dawn, takes others of the garrison for those who fell, and leaves their captives in the Jail. */
