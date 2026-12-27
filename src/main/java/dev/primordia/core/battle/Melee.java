@@ -22,18 +22,16 @@ final class Melee {
     private static final int REST = 34, OPEN = 16;
     /** How long a guard is held after the blow it was raised for was due. */
     private static final int LINGER = 3;
-    /** The chance to see a blow coming, what each tier and a steady stance add, and how much harder a quick one is to see. */
-    private static final double SEES = 0.70, TIER = 0.03, HELD = 0.15, WALKING = 0.08, HARD = 0.7;
-    /** Nobody sees every blow. */
-    private static final double MOST = 0.90;
+    /** How much harder a quick blow is to see. */
+    private static final double HARD = 0.7;
     /** Ticks from one blow to the next, waiting included, as they come out. */
     static final int EVEN = 50;
     /** The chance that one picks its blow for the moment and not by whim: at tier 0, and more for each. */
     private static final double READS = 0.50, READS_TIER = 0.05;
     /** The tiers from which one steps back from a sweep, steps aside from a heavy blow and braces against a shove, and strikes first at a slow one. */
     static final int STEPS_BACK = 2, STEPS_ASIDE = 3, STRIKES_FIRST = 4;
-    /** The chance that one who sees such a blow gives that answer, at the tier that first knows it, and for each tier above; and that it strikes first. */
-    private static final double ANSWERS = 0.1, ANSWERS_TIER = 0.3, FIRST = 0.75;
+    /** The chance that one who could strike first at a slow blow does. */
+    private static final double FIRST = 0.75;
     /** Whom a sweep hits at most, and the cosine of half its arc. */
     static final int SWEPT = 3;
     private static final double ARC = 0.35;
@@ -190,24 +188,24 @@ final class Melee {
     /** The one a blow is meant for may see it, and then answers it as well as it knows how, or doesn't. */
     private void warn(Fighter by, Fighter to, int now) {
         if (to.played || to.army.timed || now < to.downUntil || to.pinned(now) || !Blows.front(to, by.x, by.z)) return;
-        double sees = sees(to);
+        double sees = Skill.sees(to);
         if (by.blow == QUICK) sees *= HARD;
         if (now < to.openUntil) sees *= 0.35;
         if (now < to.guardUntil && to.guardFor != by || to.steps(now)) sees *= 0.5; // busy with another
         if (to.landsAt >= 0) { // in the middle of its own: it goes through with one that lands first, and only the better let go of one that won't
             if (to.landsAt <= by.landsAt || luck.nextDouble() > 0.15 * to.tier) return;
         }
-        if (luck.nextDouble() >= sees) return;
+        if (luck.nextDouble() >= sees || luck.nextDouble() >= Skill.answers(to)) return;
         int from = now + Math.max(1, 9 - 2 * to.tier);
         boolean room = to.group == null || to.group.shape != Shape.TIGHT && to.group.shape != Shape.RING;
         if (by.blow == SHOVE) {
-            if (!answers(to, STEPS_ASIDE)) return; // there is no guard against it
+            if (to.tier < STEPS_ASIDE) return; // there is no guard against it
             to.landsAt = -1;
             to.bracedFor = by;
             to.bracedUntil = by.landsAt + 1;
             return;
         }
-        if (by.blow != null && by.blow.slow && to.tier >= STRIKES_FIRST && to.landsAt < 0 && now >= to.readyAt && now >= to.openUntil && from + QUICK.wind < by.landsAt && to.reaches(by) && luck.nextDouble() < FIRST) {
+        if (by.blow != null && by.blow.slow && to.tier >= STRIKES_FIRST && to.landsAt < 0 && now >= to.guardUntil && now >= to.readyAt && now >= to.openUntil && from + QUICK.wind < by.landsAt && to.reaches(by) && luck.nextDouble() < FIRST) {
             to.foe = by;
             to.blow = QUICK;
             to.waits = 0;
@@ -215,7 +213,7 @@ final class Melee {
             to.landsAt = from + QUICK.wind;
             return;
         }
-        if (room && (by.blow == SWEEP && answers(to, STEPS_BACK) || by.blow == HEAVY && answers(to, STEPS_ASIDE))) {
+        if (room && (by.blow == SWEEP && to.tier >= STEPS_BACK || by.blow == HEAVY && to.tier >= STEPS_ASIDE)) {
             double dx = to.x - by.x, dz = to.z - by.z, d = Math.max(1e-6, Math.hypot(dx, dz));
             to.stepX = by.blow == SWEEP ? dx / d : -dz / d * to.hand;
             to.stepZ = by.blow == SWEEP ? dz / d : dx / d * to.hand;
@@ -231,19 +229,12 @@ final class Melee {
         to.guardFrom = from;
         to.guardUntil = by.landsAt + LINGER;
         to.guardFor = by;
-    }
-
-    /** The chance that it sees a blow coming. */
-    private static double sees(Fighter f) {
-        return Math.min(MOST, SEES + TIER * f.tier + (f.group == null ? 0 : switch (f.group.stance) {
-            case HOLD -> HELD;
-            case WALK -> WALKING;
-            default -> 0;
-        }));
-    }
-
-    private boolean answers(Fighter f, int tier) {
-        return f.tier >= tier && luck.nextDouble() < ANSWERS + ANSWERS_TIER * (f.tier - tier);
+        // A good one sees that and changes its blow for one that goes through a guard.
+        if (by.blow != null && by.blow.guarded() && by.knows.contains(HEAVY) && luck.nextDouble() < Skill.changes(by)) {
+            by.blow = HEAVY;
+            by.landsAt = Math.max(by.landsAt, now + HEAVY.wind);
+            to.guardUntil = by.landsAt + LINGER;
+        }
     }
 
     // ---- what comes of it ---------------------------------------------------------------------------------------
@@ -301,7 +292,7 @@ final class Melee {
         by.run = 0;
         if (charge) return Blows.stops(to, by) ? new Battle.Blow(Battle.Met.STOPPED, 1.5, false) : new Battle.Blow(Battle.Met.HIT, OPENING, size(to) <= size(by) * TOPPLES * TOPPLES);
         if (now < to.downUntil || now < to.openUntil || to.pinned(now) || !Blows.front(to, by.x, by.z)) return new Battle.Blow(Battle.Met.HIT, OPENING, false);
-        if (guards(by, to, now) || to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < sees(to) * HARD) {
+        if (guards(by, to, now) || to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < Skill.sees(to) * Skill.answers(to) * HARD) {
             by.turnedAt = now;
             if (!to.shoots) to.foe = by;
             return turned(by, to, now);

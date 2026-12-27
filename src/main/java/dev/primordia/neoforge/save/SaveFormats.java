@@ -998,7 +998,7 @@ public final class SaveFormats {
     /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
     public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())
-            // v2 (captains and governors): optional {@code Duty} of each. An older world has none, so the step changes nothing: it
+            // v2 (captains and governors): optional {@code Duty} of each, and {@code SetOut} of one who leads. An older world has none, so the step changes nothing: it
             // warns an older release before it drops them.
             .step(1, tag -> tag)
             .build();
@@ -1013,6 +1013,10 @@ public final class SaveFormats {
             .build();
     /** Trade agreements between lands (docs/trade-agreements.md). */
     public static final Migrations<CompoundTag> TRADE_AGREEMENTS = Versioned.nbt("trade_agreements")
+            .step(0, Versioned.introduced())
+            .build();
+    /** World data {@code primordia_lord_sieges} (LordSieges): the camps of rival lords before enemy cities (docs/sieges.md, "Lords who besiege"). */
+    public static final Migrations<CompoundTag> LORD_SIEGES = Versioned.nbt("lord_sieges")
             .step(0, Versioned.introduced())
             .build();
 

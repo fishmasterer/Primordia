@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.hero;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.CaptainRules;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
@@ -10,14 +11,19 @@ import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RobberyRules;
+import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
+import dev.primordia.core.civ.war.LootRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.civ.war.PartyWits;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
+import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.core.civ.war.UnseenFight;
+import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.field.Meetings;
@@ -26,14 +32,18 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.travel.Waystations;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.civ.war.PartyOrders;
 import dev.primordia.neoforge.civ.war.RivalArmies;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.Fainting;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -49,11 +59,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Heroes who lead a party of their own (docs/heroes.md, "Captains"). The party is a {@link Party} like a player's, led by the hero's
@@ -127,6 +140,7 @@ public final class Captains {
         Vec3 at = c.position();
         if (!CreatureStorage.store(p, c, true)) return false;
         Heroes.duty(p.server, hero, Duty.FOLLOW);
+        Heroes.setOut(p.server, hero, troops.size());
         Armies.start(p.server, new Party(UUID.randomUUID(), t.id(), new Party.Leader(Party.Leader.Kind.COMPANION, hero), troops, Party.State.MARCH, p.level().dimension().location().toString(), at.x, at.z, food, 0, 0, Captives.NONE));
         Notify.event(p, "town", "civ.heroes.captain", h.name(), troops.size());
         return true;
@@ -174,9 +188,37 @@ public final class Captains {
     public static Party step(MinecraftServer server, Party p, Town t) {
         Hero h = of(server, p).orElse(null);
         if (h == null || !away(server, h) || RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(p.town())).isEmpty()) return p.with(Party.State.HOME);
-        int pack = RosterRules.eats(p.roster().size()) * RosterRules.PACK_DAYS;
-        if (p.food() >= pack || !p.dim().equals(t.hall().dim()) || p.from(t.hall().x(), t.hall().z()) > PartyRules.GATE) return p;
-        return p.withFood(p.food() + Tribes.takeFood(server, t.id(), pack - p.food()), p.hungry());
+        if (!athome(p, t)) return p;
+        ServerPlayer owner = player(server, p);
+        Party now = owner != null && keeps(h) ? refit(server, owner, p, h, t) : p;
+        int pack = RosterRules.eats(now.mouths()) * RosterRules.PACK_DAYS;
+        return now.food() >= pack ? now : now.withFood(now.food() + Tribes.takeFood(server, t.id(), pack - now.food()), now.hungry());
+    }
+
+    /** Whether a party stands by its town's Hall, where it finds food, a Jail and beds: whoever is hurt is well at the next dawn there. */
+    public static boolean athome(Party p, Town t) {
+        return p.dim().equals(t.hall().dim()) && p.from(t.hall().x(), t.hall().z()) <= PartyRules.GATE;
+    }
+
+    /** Whether a captain keeps a place or a road, and goes home by themselves when they have to. */
+    private static boolean keeps(Hero h) {
+        return h.duty().kind() == Duty.Kind.GUARD || h.duty().kind() == Duty.Kind.PATROL;
+    }
+
+    /** At home a captain hands over their captives, as many as the Jail holds, and takes along garrison troops for those they lost, as many as it spares. */
+    private static Party refit(MinecraftServer server, ServerPlayer owner, Party p, Hero h, Town t) {
+        if (GuardPosts.alarmed(server, t.id())) return p;
+        p = Armies.jailed(server, p);
+        boolean few = PartyWits.worn(p.roster().size(), p.roster().size(), h.setOut());
+        int lost = Math.min(h.setOut(), most(server, t.id(), h)) - p.roster().size();
+        if (lost > 0 && Roles.may(server, t, owner.getUUID(), TownRoles.Act.WAR_BANNER)) {
+            Party more = Armies.filled(server, p, lost);
+            if (more != p) Notify.event(owner, "town", "civ.heroes.captain_filled", h.name(), more.roster().size() - p.roster().size());
+            p = more;
+        }
+        // They make do with those they have, rather than wait at home for good.
+        if (few) Heroes.setOut(server, h.id(), Math.max(1, p.roster().size()));
+        return p;
     }
 
     /** Where a captain's party is going, or null while it stays. Nobody goes anywhere, or fights, while their player is off. */
@@ -184,12 +226,31 @@ public final class Captains {
     public static Vec3 heads(MinecraftServer server, Party p, Town t) {
         Hero h = of(server, p).orElse(null);
         if (h == null || player(server, p) == null) return null;
-        RivalArmies.Army foe = foe(server, p, h).orElse(null);
-        if (foe != null) return new Vec3(foe.x(), 0, foe.z());
-        Duty d = h.duty();
-        // Somebody who keeps a place walks home for more before the last day's food is gone.
-        if ((d.kind() == Duty.Kind.GUARD || d.kind() == Duty.Kind.PATROL) && p.food() < RosterRules.eats(p.roster().size())) return new Vec3(t.hall().x(), 0, t.hall().z());
-        return post(server, p, h, t);
+        Around round = around(server, p, h, t);
+        PartyWits.Act act = round.act;
+        Map<UUID, UUID> runs = RUNS.get();
+        if (act.what() != PartyWits.What.FLEE) runs.remove(p.id());
+        else if (!act.foe().orElseThrow().id().equals(runs.put(p.id(), act.foe().get().id())) && TOLD.get().add(act.foe().get().id()))
+            Notify.event(player(server, p), "town", "civ.heroes.captain_runs", h.name(), city(server, act.foe().get().id()));
+        PartyWits.Other foe = act.foe().orElse(null);
+        if (act.what() == PartyWits.What.ATTACK) return new Vec3(foe.x(), 0, foe.z());
+        if (act.what() == PartyWits.What.FLEE) {
+            double[] to = PartyWits.away(round.own, round.foes, safe(server, p, t, round, foe));
+            return new Vec3(to[0], 0, to[1]);
+        }
+        return keeps(h) && wantsHome(server, p, h, t) ? new Vec3(t.hall().x(), 0, t.hall().z()) : post(server, p, h, t);
+    }
+
+    /** Whether a captain walks home, or stays there: for food before the last day's is gone, to mend, for others in place of those who fell, or with as many captives as they can hold. */
+    private static boolean wantsHome(MinecraftServer server, Party p, Hero h, Town t) {
+        int troops = p.roster().size(), fit = Armies.number(server, p);
+        return p.food() < RosterRules.eats(p.mouths()) || PartyWits.worn(troops, fit, h.setOut()) || athome(p, t) && PartyWits.mending(troops, fit)
+                || !p.captives().isEmpty() && p.captives().size() >= CaptiveRules.party(troops) && Garrisons.jailRoom(server, t.id()) > 0;
+    }
+
+    /** Whether a captain keeps up with a player, for which they hurry. On their own errands they walk, and catch only who is slower. */
+    public static boolean hurries(MinecraftServer server, Party p) {
+        return of(server, p).filter(h -> goesWith(server, h) != null).isPresent();
     }
 
     /** Where a captain should be by their duty. */
@@ -236,65 +297,155 @@ public final class Captains {
 
     // ---- what they fight --------------------------------------------------------------------------------------------
 
-    /** A rival city's army that a captain goes for: near what they keep, an enemy of their town, and not too strong for them. */
-    private static Optional<RivalArmies.Army> foe(MinecraftServer server, Party p, Hero h) {
+    /** Which army each captain runs from now. */
+    private static final ServerScoped<Map<UUID, UUID>> RUNS = ServerScoped.of(HashMap::new); // memory-only: they look again at their next step
+    /** The armies a captain's player has heard of that their captain runs from. */
+    private static final ServerScoped<Set<UUID>> TOLD = ServerScoped.of(HashSet::new); // memory-only: told once more after a restart
+
+    /** What a captain sees around them, and what they make of it. */
+    private record Around(PartyWits.Other own, List<PartyWits.Other> with, List<PartyWits.Other> shields, List<PartyWits.Other> foes, PartyWits.Act act) {}
+
+    private static Around around(MinecraftServer server, Party p, Hero h, Town t) {
+        PartyWits.Other own = other(server, p);
         ServerLevel level = level(server, p);
-        if (level == null || Armies.number(server, p) == 0) return Optional.empty();
-        double x = p.x(), z = p.z(), reach = CaptainRules.KEEPS;
-        switch (h.duty().kind()) {
-            case GUARD -> {
-                x = h.duty().x();
-                z = h.duty().z();
-            }
-            case PATROL -> {}
-            default -> {
-                ServerPlayer with = goesWith(server, h);
-                if (with != null && (fights(with) || with(server, p, with) && Armies.with(with).filter(o -> Armies.number(server, o) > 0).isPresent())) return Optional.empty(); // they fight in that one's battle
-                reach = CaptainRules.BESIDE;
-            }
+        if (level == null || Armies.number(server, p) == 0) return new Around(own, List.of(), List.of(), List.of(), PartyWits.NOTHING);
+        ServerPlayer goes = goesWith(server, h);
+        // They fight in that one's battle, and stay with them.
+        boolean behind = goes != null && (fights(goes) || with(server, p, goes) && Armies.with(goes).filter(o -> Armies.number(server, o) > 0).isPresent());
+        boolean guards = h.duty().kind() == Duty.Kind.GUARD;
+        double x = guards ? h.duty().x() : p.x(), z = guards ? h.duty().z() : p.z();
+        double reach = behind ? 0 : keeps(h) ? CaptainRules.KEEPS : CaptainRules.BESIDE;
+        List<PartyWits.Other> with = new ArrayList<>(), shields = new ArrayList<>(), foes = new ArrayList<>();
+        for (Party o : Armies.all(server)) {
+            if (o.id().equals(p.id()) || !o.dim().equals(p.dim()) || p.from(o.x(), o.z()) > PartyWits.REFUGE || o.state() == Party.State.HOME || !o.town().equals(p.town()) || player(server, o) == null) continue;
+            if (o.leader().kind() == Party.Leader.Kind.COMPANION) with.add(other(server, o));
+            shields.add(other(server, o));
         }
-        double own = strength(server, p);
-        return RivalArmies.near(level, x, z, reach).stream().filter(a -> !RivalArmies.held(a.id()) && !RivalArmies.homeward(server, a.id()) && Meetings.hostile(server, p, a))
-                .filter(a -> UnseenFight.dares(own, Meetings.strength(server, a))).min(java.util.Comparator.comparingDouble(a -> p.from(a.x(), a.z())));
+        double look = Math.max(reach, PartyWits.SEES) + PartyWits.SEES;
+        for (RivalArmies.Army a : RivalArmies.near(level, p.x(), p.z(), guards ? Math.max(look, p.from(x, z) + look) : look)) {
+            if (RivalArmies.held(a.id()) || RivalArmies.homeward(server, a.id()) || !Meetings.hostile(server, p, a) || RivalArmies.number(server, a.id()) == 0) continue;
+            boolean comes = TownSavedData.get(server).get(a.town()).filter(to -> PartyWits.passes(a.x(), a.z(), to.hall().x(), to.hall().z(), x, z)).isPresent();
+            foes.add(new PartyWits.Other(a.id(), a.x(), a.z(), Meetings.strength(server, a), PartyRules.march(RivalArmies.units(server, a.id()).stream().map(RivalArmies.Unit::squad).toList()), comes));
+        }
+        return new Around(own, with, shields, foes, PartyWits.decide(own, with, shields, foes, x, z, reach, goes == null, RUNS.get().containsKey(p.id())));
+    }
+
+    private static PartyWits.Other other(MinecraftServer server, Party p) {
+        return new PartyWits.Other(p.id(), p.x(), p.z(), strength(server, p), PartyRules.WALK * Armies.pace(server, p), false);
+    }
+
+    /** Where a captain is safe from a foe: their town, the cities it holds, and friends who are the stronger. */
+    private static List<double[]> safe(MinecraftServer server, Party p, Town t, Around round, PartyWits.Other foe) {
+        List<double[]> out = new ArrayList<>();
+        if (t.hall().dim().equals(p.dim())) out.add(new double[] {t.hall().x(), t.hall().z()});
+        RivalCityData data = RivalCityData.get(server);
+        for (RivalCity c : data.all()) if (c.dim().equals(p.dim()) && Governance.holds(server, t, c.id())) out.add(new double[] {c.x(), c.z()});
+        for (PartyWits.Other o : round.shields) if (o.strength() > foe.strength()) out.add(new double[] {o.x(), o.z()});
+        return out;
     }
 
     private static double strength(MinecraftServer server, Party p) {
         return UnseenFight.strength(Meetings.strength(server, p), RosterRules.morale(Armies.morale(server, p)));
     }
 
-    /** After a step: a captain who has come up to a foe fights it, with nobody there to see. */
+    private static String city(MinecraftServer server, UUID army) {
+        return RivalArmies.get(server, army).flatMap(a -> RivalCityData.get(server).get(a.city())).map(RivalCity::name).orElse("");
+    }
+
+    /**
+     * After a step: a captain who has come up to a foe they go for fights it, with nobody there to see. One who is caught by a stronger
+     * foe has to fight as well, but not in the shelter of their town.
+     */
     public static void meets(MinecraftServer server, Party p, Town t) {
         Hero h = of(server, p).orElse(null);
         if (h == null || player(server, p) == null) return;
-        foe(server, p, h).filter(a -> p.from(a.x(), a.z()) <= CaptainRules.MEETS).ifPresent(a -> fight(server, p, h, a, server.overworld().getRandom().nextDouble()));
+        Around round = around(server, p, h, t);
+        PartyWits.Other foe = round.act.foe().orElse(null);
+        double far = foe == null ? 0 : p.from(foe.x(), foe.z());
+        if (foe == null || far > (round.act.what() == PartyWits.What.ATTACK ? CaptainRules.MEETS : CaptainRules.CAUGHT)) return;
+        // Whoever is near enough fights along, and only they count now.
+        List<Party> ours = new ArrayList<>(List.of(p));
+        for (PartyWits.Other o : round.with) if (p.from(o.x(), o.z()) <= PartyWits.TOGETHER) Armies.get(server, o.id()).ifPresent(ours::add);
+        List<RivalArmies.Army> theirs = new ArrayList<>();
+        RivalArmies.get(server, foe.id()).ifPresent(theirs::add);
+        for (PartyWits.Other o : round.foes) if (o != foe && Math.hypot(o.x() - foe.x(), o.z() - foe.z()) <= PartyWits.TOGETHER) RivalArmies.get(server, o.id()).ifPresent(theirs::add);
+        double a = ours.stream().mapToDouble(o -> strength(server, o)).sum(), b = theirs.stream().mapToDouble(o -> Meetings.strength(server, o)).sum();
+        boolean attacks = round.act.what() == PartyWits.What.ATTACK;
+        if (attacks ? UnseenFight.dares(a, b) : UnseenFight.dares(b, a) && !athome(p, t)) fight(server, ours, theirs, attacks, server.overworld().getRandom().nextDouble());
     }
 
-    static void fight(MinecraftServer server, Party p, Hero h, RivalArmies.Army a, double luck) {
-        List<UUID> own = new ArrayList<>(), foes = new ArrayList<>();
-        for (Armies.Unit u : Armies.units(server, p)) own.addAll(Collections.nCopies(u.fit(), u.squad().id()));
-        for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) foes.addAll(Collections.nCopies(u.fit(), u.squad().id()));
-        UnseenFight f = UnseenFight.of(strength(server, p), Meetings.strength(server, a), own.size(), foes.size(), luck);
-        String city = RivalCityData.get(server).get(a.city()).map(RivalCity::name).orElse("");
-        lesson(server, p, foes.size(), 1);
+    /** Settles a fight. {@code begun} is whether the captains began it, whose luck it is then. */
+    static void fight(MinecraftServer server, List<Party> ours, List<RivalArmies.Army> theirs, boolean begun, double luck) {
+        List<Map.Entry<Party, UUID>> own = new ArrayList<>();
+        List<Map.Entry<RivalArmies.Army, RivalArmies.Unit>> foes = new ArrayList<>();
+        Map<UUID, Double> share = new HashMap<>();
+        for (Party p : ours) {
+            for (Armies.Unit u : Armies.units(server, p)) own.addAll(Collections.nCopies(u.fit(), Map.entry(p, u.squad().id())));
+            share.put(p.id(), strength(server, p));
+        }
+        for (RivalArmies.Army a : theirs) for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) foes.addAll(Collections.nCopies(u.fit(), Map.entry(a, u)));
+        double all = share.values().stream().mapToDouble(v -> v).sum(), against = theirs.stream().mapToDouble(a -> Meetings.strength(server, a)).sum();
+        UnseenFight f = begun ? UnseenFight.of(all, against, own.size(), foes.size(), luck) : UnseenFight.of(against, all, foes.size(), own.size(), luck).turned();
+        String city = city(server, theirs.getFirst().id());
+        for (Party p : ours) lesson(server, p, foes.size(), all <= 0 ? 0 : share.get(p.id()) / all);
         Random r = new Random(server.overworld().getRandom().nextLong());
         Collections.shuffle(own, r);
         Collections.shuffle(foes, r);
         Map<UUID, Integer> tiers = new HashMap<>();
-        for (var s : p.roster().stacks()) tiers.put(s.id(), s.rank().tier());
-        for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) tiers.put(u.squad().id(), u.squad().rank().tier());
+        Map<UUID, Boolean> healer = new HashMap<>();
+        for (Party p : ours) {
+            for (var s : p.roster().stacks()) tiers.put(s.id(), s.rank().tier());
+            healer.put(p.id(), Armies.healer(server, p));
+        }
+        for (var e : foes) tiers.put(e.getValue().squad().id(), e.getValue().squad().rank().tier());
         WoundTuning wounds = WoundTuning.now();
-        boolean healer = Armies.healer(server, p);
-        for (UUID id : own.subList(0, f.own())) Armies.fell(server, p, id, r.nextDouble() < wounds.diesUnseen(tiers.get(id), healer));
-        for (UUID id : foes.subList(0, f.foes())) RivalArmies.fell(server, a.id(), id, r.nextDouble() < wounds.diesUnseen(tiers.get(id), false));
-        Heroes.learn(server, h.id(), HeroSkill.FIGHTING, HeroRules.DAY / 2);
-        ServerPlayer owner = player(server, p);
-        if (owner != null) Notify.event(owner, "town", f.won() ? "civ.heroes.captain_won" : "civ.heroes.captain_lost", h.name(), city, f.own());
-        RivalArmies.fought(server, a.id(), f.won() ? Armies.Outcome.LOST : Armies.Outcome.WON);
-        Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST, RosterRules.won(power(own, tiers), power(foes, tiers), RosterRules.IN_THE_FIELD));
+        Map<UUID, Integer> fell = new HashMap<>();
+        for (int i = 0; i < f.own(); i++) {
+            Party p = own.get(i).getKey();
+            UUID stack = own.get(i).getValue();
+            Armies.fell(server, p, stack, r.nextDouble() < wounds.diesUnseen(tiers.get(stack), healer.get(p.id())));
+            fell.merge(p.id(), 1, Integer::sum);
+        }
+        List<Captured.Lying> lying = new ArrayList<>();
+        for (int i = 0; i < f.foes(); i++) {
+            RivalArmies.Army a = foes.get(i).getKey();
+            Squad s = foes.get(i).getValue().squad();
+            boolean dead = r.nextDouble() < wounds.diesUnseen(s.rank().tier(), false);
+            RivalArmies.fell(server, a.id(), s.id(), dead);
+            lying.add(new Captured.Lying(a.city(), s, dead));
+        }
+        for (Party p : ours) {
+            Hero h = of(server, p).orElseThrow();
+            Heroes.learn(server, h.id(), HeroSkill.FIGHTING, HeroRules.DAY / 2);
+            ServerPlayer owner = player(server, p);
+            if (owner != null) Notify.event(owner, "town", f.won() ? "civ.heroes.captain_won" : "civ.heroes.captain_lost", h.name(), city, fell.getOrDefault(p.id(), 0));
+        }
+        if (f.won()) spoils(server, ours, share, all, lying);
+        for (RivalArmies.Army a : theirs) RivalArmies.fought(server, a.id(), f.won() ? Armies.Outcome.LOST : Armies.Outcome.WON);
+        double pride = RosterRules.won(power(own.stream().map(Map.Entry::getValue), tiers), power(foes.stream().map(e -> e.getValue().squad().id()), tiers), RosterRules.IN_THE_FIELD);
+        for (Party p : ours) Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST, pride);
     }
 
-    private static double power(List<UUID> who, Map<UUID, Integer> tiers) {
-        return who.stream().mapToDouble(id -> SquadRules.power(tiers.get(id))).sum();
+    private static double power(Stream<UUID> who, Map<UUID, Integer> tiers) {
+        return who.mapToDouble(id -> SquadRules.power(tiers.get(id))).sum();
+    }
+
+    /** What captains who won bring: money for their town, and food and captives shared by how strong each of them came. */
+    private static void spoils(MinecraftServer server, List<Party> ours, Map<UUID, Double> share, double all, List<Captured.Lying> lying) {
+        int money = Captured.loot(server, ours.getFirst().town(), lying), food = LootRules.food(lying.size());
+        List<Captured.Lying> left = new ArrayList<>(lying.stream().filter(l -> !l.dead()).toList());
+        Collections.shuffle(left, new Random(server.overworld().getRandom().nextLong()));
+        int from = 0, of = left.size();
+        double sum = 0;
+        for (Party p : ours) {
+            sum += all <= 0 ? 0 : share.get(p.id()) / all;
+            int to = Math.min(of, (int) Math.round(of * sum)), eats = all <= 0 ? 0 : (int) (food * share.get(p.id()) / all);
+            int took = Captured.unseen(server, p.id(), left.subList(from, Math.max(from, to)));
+            from = Math.max(from, to);
+            Armies.feed(server, p.id(), eats);
+            ServerPlayer owner = player(server, p);
+            if (owner != null) Notify.event(owner, "town", "civ.heroes.captain_spoils", Money.text(p == ours.getFirst() ? money : 0), eats, took);
+        }
     }
 
     /** What a captain's troops learn from so many foes nobody saw them meet, shared as at home ({@link Garrisons}). */
@@ -381,7 +532,7 @@ public final class Captains {
         Heroes.learn(server, h.id(), HeroSkill.SCOUTING, HeroRules.walked(all));
     }
 
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Double>> WALKED = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: under 100 blocks that aren't counted yet
+    private static final ServerScoped<Map<UUID, Double>> WALKED = ServerScoped.of(HashMap::new); // memory-only: under 100 blocks that aren't counted yet
 
     @Nullable
     private static ServerLevel level(MinecraftServer server, Party p) {
@@ -393,6 +544,6 @@ public final class Captains {
 
     /** Settles a fight between a captain and an army now. */
     public static void forTestsFight(MinecraftServer server, UUID hero, RivalArmies.Army a, double luck) {
-        party(server, hero).ifPresent(p -> fight(server, p, Heroes.get(server, hero).orElseThrow(), a, luck));
+        party(server, hero).ifPresent(p -> fight(server, List.of(p), List.of(a), true, luck));
     }
 }
