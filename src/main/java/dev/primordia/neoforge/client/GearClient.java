@@ -86,7 +86,7 @@ public final class GearClient {
         Map<Kind, Integer> on = worn(p);
         int pack = on.getOrDefault(Kind.JUMP_PACK, 0), glider = on.getOrDefault(Kind.GLIDER, 0);
         // A creative player's second jump is for flying, and an elytra's is for its wings.
-        if (pack > 0 && pressed && jumped < GearRules.jumps(pack) && !p.getAbilities().mayfly && !p.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
+        if (pack > 0 && pressed && !WingsClient.takesJump(p) && jumped < GearRules.jumps(pack) && !p.getAbilities().mayfly && !p.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
             jumped++;
             Vec3 v = p.getDeltaMovement();
             p.setDeltaMovement(v.x, Math.max(v.y, GearRules.lift(pack)), v.z);
@@ -94,7 +94,7 @@ public final class GearClient {
             PacketDistributor.sendToServer(new CaptainGear.Act(CaptainGear.Act.JUMP));
         }
         Vec3 v = p.getDeltaMovement();
-        if (glider > 0 && jump && !p.isShiftKeyDown() && v.y < -0.1) {
+        if (glider > 0 && jump && !dev.primordia.neoforge.form.Wings.isGliding(p) && !p.isShiftKeyDown() && v.y < -0.1) {
             Vec3 look = p.getLookAngle(), flat = new Vec3(look.x, 0, look.z);
             double hx = v.x, hz = v.z;
             if (flat.lengthSqr() > 1e-6) {

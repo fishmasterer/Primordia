@@ -4,7 +4,6 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.claim.ClaimAction;
 import dev.primordia.core.companion.Abilities;
-import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.wild.NetherRules;
 import dev.primordia.neoforge.claim.Claims;
@@ -372,12 +371,6 @@ public final class NetherParts {
             Vec3 v = p.getDeltaMovement();
             p.setDeltaMovement(v.x, v.y - NetherRules.SLAG_SINK, v.z);
         }
-        // Hollow Bones II+: glides sink slower.
-        int bones = tier(p, Abilities.HOLLOW_BONES);
-        if (bones >= 2 && dev.primordia.neoforge.form.Movement.isGliding(p)) {
-            Vec3 v = p.getDeltaMovement();
-            p.setDeltaMovement(v.x, Math.max(v.y, -CompanionRules.GLIDE_MAX_FALL * (1 - NetherRules.glideSinkCut(bones))), v.z);
-        }
     }
 
     /**
@@ -419,7 +412,7 @@ public final class NetherParts {
         int sails = tier(p, Abilities.THERMAL);
         if (sails <= 0) return;
         if (wet(p)) wetSailsUntil = p.tickCount + NetherRules.WET_SAILS_TICKS;
-        if (p.tickCount < wetSailsUntil || !dev.primordia.neoforge.form.Movement.isGliding(p)) return;
+        if (p.tickCount < wetSailsUntil || !dev.primordia.neoforge.form.Movement.isGliding(p) && (p.getDeltaMovement().y >= -0.1 || !dev.primordia.neoforge.form.Wings.free(p))) return;
         BlockPos.MutableBlockPos m = p.blockPosition().mutable();
         int maxReach = NetherRules.thermalReach(sails, true);
         for (int i = 1; i <= maxReach; i++) {
@@ -433,6 +426,7 @@ public final class NetherParts {
                 boolean soul = s.is(Blocks.SOUL_FIRE) || s.is(Blocks.SOUL_CAMPFIRE);
                 double lift = NetherRules.THERMAL_LIFT * (soul && sails >= 3 ? NetherRules.SOUL_FIRE_LIFT : 1);
                 Vec3 v = p.getDeltaMovement();
+                if (v.y < lift) dev.primordia.neoforge.form.Movement.updraft = true;
                 p.setDeltaMovement(v.x, Math.max(v.y, lift), v.z);
                 return;
             }

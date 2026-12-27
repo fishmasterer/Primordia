@@ -338,7 +338,10 @@ public class ShipmateGameTests {
             husk.setNoGravity(true);
             helper.assertTrue(!Turrets.forTestsVolley(r.ship) && husk.getHealth() == husk.getMaxHealth(), "It never starts a fight");
             husk.setTarget(r.p);
-            helper.assertTrue(husk.getTarget() == r.p && Turrets.forTestsVolley(r.ship) && husk.getHealth() < husk.getMaxHealth(), "It fires back at one that is after the pilot");
+            helper.assertTrue(husk.getTarget() == r.p, "The husk is after the pilot, not " + husk.getTarget());
+            helper.assertTrue(Turrets.forTestsVolley(r.ship), "It fires back at one that is after the pilot: helm " + r.ship.getControllingPassenger() + ", energy " + ShipTools.energy(r.ship)
+                    + ", gunner " + Berths.pips(r.ship, Job.GUNNER) + ", husk " + husk + " hit " + husk.invulnerableTime);
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "And hits it");
             Berths.forTestsJob(r.p.server, plot(r.p), pip, "");
             husk.invulnerableTime = 0;
             Turrets.forTestsForget(r.ship);

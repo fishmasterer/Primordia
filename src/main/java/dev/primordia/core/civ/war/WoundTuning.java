@@ -19,6 +19,11 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
     public static final WoundTuning USUAL = new WoundTuning(6, 5, 0.02, 0.01, 100, 0.1);
     private static volatile WoundTuning now = USUAL;
 
+    /** The level a troop of this rank counts as. */
+    public double level(int rank) {
+        return firstLevel + levelStep * (Math.max(1, rank) - 1);
+    }
+
     /**
      * The chance that a troop which would have died does.
      *
@@ -30,8 +35,7 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
     }
 
     private double dies(int rank, double skill) {
-        double level = firstLevel + levelStep * (Math.max(1, rank) - 1);
-        return 1 / (1 + perLevel * level + perSkill * skill);
+        return 1 / (1 + perLevel * level(rank) + perSkill * skill);
     }
 
     /** What a healer's skill counts for where their player isn't. */

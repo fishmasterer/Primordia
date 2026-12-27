@@ -34,7 +34,7 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 - **Tools** (`tools/art/make_tribe_tools.py`) are sculpted item models; in a slot they are still the flat picture. A tool someone
   already wears, such as the gatherer's basket, isn't drawn a second time.
 - **Cloaks** (`core/anim/Cloak`) are the one cloth that moves: cut once for each body, then laid over its back and hung round its flanks in
-  84 thin pieces that sway as it walks. Seen from far away it is 16 pieces that hang still. A governor wears none; a ruler at the bell does.
+  84 thin pieces that sway as it walks. Seen from far away it is 16 pieces that hang still. A governor wears none; a ruler wears it at the bell and at the bargaining table (`Hall`).
   Look at them, and what they cost a frame, with `-Pshots=lords`.
 - **A leader's own look** (`Dress.leader`) comes from one number: shade of hide, markings, build, size, and horns, a scar over one eye or
   neither. It travels in the dress, so nothing else is sent. An heir (`Dress.heir`) keeps the hide and the back of who came before.

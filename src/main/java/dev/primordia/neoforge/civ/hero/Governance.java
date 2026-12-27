@@ -80,6 +80,7 @@ final class Governance {
         MinecraftServer server = p.server;
         if (!Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD)) return "steward";
         if (h.duty().kind().leads()) return "leads";
+        if (h.duty().kind() == Duty.Kind.CARAVAN) return "caravan";
         Optional<Tribe> lives = TribeSavedData.get(server).withMember(h.id());
         if (place.equals(t.id())) return lives.filter(x -> x.id().equals(t.id())).isPresent() ? "" : "must_live";
         if (!holds(server, t, place)) return "not_held";

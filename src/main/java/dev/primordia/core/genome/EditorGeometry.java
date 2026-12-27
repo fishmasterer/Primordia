@@ -50,7 +50,7 @@ public final class EditorGeometry {
     private static double seen(Vec3 origin, Vec3 dir, OrientedBox b, Img atlas) {
         if (b.skin() == null || atlas == null) return intersect(origin, dir, b);
         Vec3 d = origin.sub(b.center());
-        Vec3[] axes = {b.ax(), b.ay(), b.az()};
+        Vec3[] axes = b.measures();
         double[] half = {b.hx(), b.hy(), b.hz()};
         double tMin = Double.NEGATIVE_INFINITY, tMax = Double.POSITIVE_INFINITY;
         int in = -1, out = -1; // faces in OrientedBox.FACES order: -x, +x, -y, +y, -z, +z
@@ -76,7 +76,8 @@ public final class EditorGeometry {
         float u0 = Math.min(uv[face * 4], uv[face * 4 + 2]), u1 = Math.max(uv[face * 4], uv[face * 4 + 2]);
         float v0 = Math.min(uv[face * 4 + 1], uv[face * 4 + 3]), v1 = Math.max(uv[face * 4 + 1], uv[face * 4 + 3]);
         if (u1 - u0 < 1e-3 || v1 - v0 < 1e-3) return false; // the edge of a flat plane
-        float[] at = b.skin().at(face, part(p.dot(b.ax()), b.hx()), part(p.dot(b.ay()), b.hy()), part(p.dot(b.az()), b.hz()));
+        Vec3[] along = b.measures();
+        float[] at = b.skin().at(face, part(p.dot(along[0]), b.hx()), part(p.dot(along[1]), b.hy()), part(p.dot(along[2]), b.hz()));
         int x = (int) Math.floor(clamp(at[0], u0, u1 - 1e-3)), y = (int) Math.floor(clamp(at[1], v0, v1 - 1e-3));
         return x >= 0 && y >= 0 && x < atlas.w() && y < atlas.h() && Img.alpha(atlas.get(x, y)) >= SEEN_ALPHA;
     }
@@ -86,7 +87,7 @@ public final class EditorGeometry {
     /** Slab test in the box's own axes; the entry distance, or -1 if the ray misses. */
     static double intersect(Vec3 origin, Vec3 dir, OrientedBox b) {
         Vec3 d = origin.sub(b.center());
-        Vec3[] axes = {b.ax(), b.ay(), b.az()};
+        Vec3[] axes = b.measures();
         double[] half = {b.hx(), b.hy(), b.hz()};
         double tMin = Double.NEGATIVE_INFINITY, tMax = Double.POSITIVE_INFINITY;
         for (int k = 0; k < 3; k++) {

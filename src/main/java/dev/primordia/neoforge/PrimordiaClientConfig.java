@@ -17,6 +17,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
+    public static final ModConfigSpec.BooleanValue GLIDE_LEANS;
     public static final ModConfigSpec.EnumValue<ShipDoors> SHIP_DOORS;
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
     public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
@@ -80,6 +81,8 @@ public final class PrimordiaClientConfig {
                 .defineEnum("shipDoors", ShipDoors.AUTO);
         SHIP_LEANS = b.comment("Tip the view from a ship's seats and outside its windows as it turns, climbs and dives, and from a vehicle's seat as it banks or rocks. Turn it off if that makes you feel unwell.")
                 .define("shipLeans", true);
+        GLIDE_LEANS = b.comment("Tip the view a little as you turn on your own wings. How much it widens with speed follows Minecraft's FOV Effects setting.")
+                .define("glideLeans", true);
         STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")
                 .define("steerByLooking", true);
         THROTTLE_STAYS = b.comment("A ship's throttle stays where you put it. Off: the ship goes while you hold forward and stops when you let go.")

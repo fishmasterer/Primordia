@@ -55,6 +55,10 @@ public final class LostCompanions {
             for (CreatureEntity c : level.getEntities(EntityTypeTest.forClass(CreatureEntity.class), c -> c.isAlive() && c.travelsWithOwner())) {
                 ServerPlayer p = c.getOwnerUUID() == null ? null : server.getPlayerList().getPlayer(c.getOwnerUUID());
                 if (!mayBeLost(c, p)) continue;
+                if (dev.primordia.neoforge.form.Wings.flewLately(p, AFTER_GLIDE)) { // on their own wings, it keeps up below them
+                    if (Math.hypot(c.getX() - p.getX(), c.getZ() - p.getZ()) > BELOW_FROM) bringBelow(c, p);
+                    continue;
+                }
                 double d = c.distanceTo(p);
                 if (d <= CompanionRules.LOST_FROM) continue;
                 int t = was.getOrDefault(c.getUUID(), 0) + STEP;
@@ -67,6 +71,22 @@ public final class LostCompanions {
         int n = 0;
         for (CreatureEntity c : home) if (goHome(c, server.getPlayerList().getPlayer(c.getOwnerUUID()))) n++;
         return n;
+    }
+
+    /** How far off, blocks, a companion on foot is brought under its gliding owner, and how long after they land that goes on, ticks. */
+    static final double BELOW_FROM = 20;
+    static final int AFTER_GLIDE = 60;
+
+    /** Puts a companion on open ground under its owner, who is far above it. Over the sea or treetops it waits for better ground. */
+    private static void bringBelow(CreatureEntity c, ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        var under = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition());
+        if (level.dimensionType().hasCeiling() || under.getY() > p.getY() + 1) under = p.blockPosition();
+        var at = Unstick.landing(level, c, under, 1);
+        if (at == null) return;
+        c.getNavigation().stop();
+        c.fallDistance = 0;
+        c.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), c.getYRot(), c.getXRot());
     }
 
     /** Whether this companion can be lost now at all (see the class notes). */
