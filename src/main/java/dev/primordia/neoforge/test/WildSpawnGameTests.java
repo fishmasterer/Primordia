@@ -305,6 +305,11 @@ public final class WildSpawnGameTests {
     /** Around noon a herd walks to water to drink. */
     @GameTest(template = "floor", batch = "rhythm_noon", timeoutTicks = 400)
     public static void herdWalksToWaterAtNoon(GameTestHelper helper) {
+        // Water that other tests left near by would be nearer. This one runs alone, so nobody misses it.
+        BlockPos mid = helper.absolutePos(new BlockPos(1, 2, 1));
+        int r = dev.primordia.core.wild.spawn.HerdRhythm.DRINK_RANGE + 1;
+        for (BlockPos at : BlockPos.betweenClosed(mid.offset(-r, -4, -r), mid.offset(r, 2, r)))
+            if (helper.getLevel().getFluidState(at).is(net.minecraft.tags.FluidTags.WATER)) helper.getLevel().setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         helper.setBlock(new BlockPos(5, 1, 5), net.minecraft.world.level.block.Blocks.WATER);
         var herd = liveHerd(helper, 1, 4545, 6000);
         BlockPos water = helper.absolutePos(new BlockPos(5, 1, 5));

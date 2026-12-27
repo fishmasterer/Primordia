@@ -132,7 +132,7 @@ The Market shows the rank under the player's name; point at it for what it gives
 | 1 | 500 | the Market shows what each good will cost tomorrow, if nobody trades there |
 | 2 | 2,500 | today's prices in every city the town has met, for Where to sell it |
 | 3 | 6,000 | nothing more of its own |
-| 4 | 12,000 | nothing more of its own |
+| 4 | 12,000 | whole cities may be bought from their ruler, at the bargaining table (`docs/city-dealings.md`) |
 
 Each rank also takes something off the keeper's cut, both ways, and allows one more workshop. The cut is Bannerlord's `6% / (1 + 0.002 x skill)`, with 75 points of its Trade skill to a rank: 6%, 5.2%, 4.6%, 4.1% and 3.75%.
 It comes from the rank of the player who trades, on the Market screen only. Ranks 3 and 4 used to add 3% and 5% to what goods bring; that is gone, because Bannerlord has nothing like it.

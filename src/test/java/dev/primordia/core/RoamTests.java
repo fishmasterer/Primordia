@@ -57,6 +57,9 @@ final class RoamTests {
         check("more for the weaker enemy, and no more past half again as strong", RoamRules.huntLord(30, 25, 0.2, 0, 1) < RoamRules.huntLord(30, 20, 0.2, 0, 1) && RoamRules.huntLord(30, 20, 0.2, 0, 1) == RoamRules.huntLord(60, 20, 0.2, 0, 1));
         check("a slower lord tries half as hard, and nobody chases for ever", Math.abs(RoamRules.huntLord(30, 12, 0.2, 0, 0) - RoamRules.huntLord(30, 12, 0.2, 0, 1) / 2) < 1e-9 && RoamRules.huntLord(30, 12, 0.2, RoamRules.CHASE + 1, 1) == 0);
         check("a city is raided with three quarters of what stands there, not with less", RoamRules.raid(15, 20, 0.5) > 0 && RoamRules.raid(14, 20, 0.5) == 0 && RoamRules.raid(10, 0, 0.5) > 0);
+        check("a tribe is raided from five gaps off at most, and never without food", RoamRules.raidTribe(20, 5, RoamRules.far(1900, 400), 1, false) > 0 && RoamRules.raidTribe(20, 5, RoamRules.far(2100, 400), 1, false) == 0 && RoamRules.raidTribe(20, 5, 0.5, 0, false) == 0);
+        check("one who is at it stays at it", RoamRules.raidTribe(20, 5, 0.5, 1, true) > RoamRules.raidTribe(20, 5, 0.5, 1, false));
+        check("a tribe is helped for less than a city, and not once it is over", RoamRules.defendTribe(100, 0.5, 4, 6000, 1) < RoamRules.defend(100, 0.5, 4, 6000, false, 1) && RoamRules.defendTribe(1000, 0.5, 4, 1200, 1) == 0);
         check("an empty city is worth more than a held one, and a near one more than a far one", RoamRules.raid(20, 5, 0.5) > RoamRules.raid(20, 20, 0.5) && RoamRules.raid(20, 5, 0.2) > RoamRules.raid(20, 5, 1));
         check("a lord runs from one who would dare to fight them, and from no other", RoamRules.runs(12, 30) && !RoamRules.runs(30, 12) && !RoamRules.runs(20, 20));
     }

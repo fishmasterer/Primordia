@@ -15,7 +15,7 @@ import java.util.Map;
  * @param thanks   the most that paying too much adds to the relation
  */
 public record BargainTuning(double gets, double gives, double purse, int restDays, int thanks) {
-    public static final BargainTuning USUAL = new BargainTuning(0.4, 2.1, 0.25, 3, 3);
+    public static final BargainTuning USUAL = new BargainTuning(0.4, 2.1, 1, 3, 3);
     private static volatile BargainTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
