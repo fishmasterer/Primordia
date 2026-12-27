@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroBook;
 import dev.primordia.core.civ.hero.HeroGift;
@@ -87,6 +88,12 @@ public final class Heroes {
             return out;
         });
         private static final Codec<List<HeroPerk>> PERKS = WorldCodecs.list(WorldCodecs.byId(HeroPerk::byId, HeroPerk::id, "perk"));
+        private static final Codec<Duty> DUTY = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.byName(Duty.Kind.class).fieldOf("Kind").forGetter(Duty::kind),
+                WorldCodecs.field(WorldCodecs.UUID, "Of", Duty.NOBODY).forGetter(Duty::of),
+                WorldCodecs.field(Codec.INT, "X", 0).forGetter(Duty::x),
+                WorldCodecs.field(Codec.INT, "Z", 0).forGetter(Duty::z)
+        ).apply(i, Duty::new));
         private static final Codec<Hero> HERO = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.UUID.fieldOf("Id").forGetter(Hero::id),
                 WorldCodecs.UUID.fieldOf("Owner").forGetter(Hero::owner),
@@ -97,9 +104,10 @@ public final class Heroes {
                 WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(h -> h.today().day()),
                 WorldCodecs.field(POINTS, "Today", Map.of()).forGetter(h -> h.today().points()),
                 WorldCodecs.field(Codec.INT, "Pay", 0).forGetter(Hero::pay),
-                WorldCodecs.field(Codec.INT, "Unpaid", 0).forGetter(Hero::unpaid)
-        ).apply(i, (id, owner, kind, name, points, perks, day, today, pay, unpaid) ->
-                new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks), new Hero.Today(day, today), pay, unpaid)));
+                WorldCodecs.field(Codec.INT, "Unpaid", 0).forGetter(Hero::unpaid),
+                WorldCodecs.field(DUTY, "Duty", Duty.NONE).forGetter(Hero::duty)
+        ).apply(i, (id, owner, kind, name, points, perks, day, today, pay, unpaid, duty) ->
+                new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks), new Hero.Today(day, today), pay, unpaid, duty)));
         private static final Codec<HeroBook> BOOK = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(HERO, () -> SaveBackups.unreadable(NAME)), "Heroes", List.of()).forGetter(b -> List.copyOf(b.heroes().values())),
                 WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Begun", List.of()).forGetter(b -> List.copyOf(b.begun())),
@@ -163,6 +171,8 @@ public final class Heroes {
     private static void step(ServerPlayer p) {
         begin(p);
         for (Hero h : owned(p.server, p.getUUID())) {
+            Captains.look(p.server, h);
+            Governance.look(p.server, h);
             if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
                 WALKED.get().remove(h.id());
                 continue;
@@ -263,7 +273,7 @@ public final class Heroes {
         for (ServerLevel l : server.getAllLevels()) if (l.getEntity(id) instanceof CreatureEntity c) toughen(c, 0);
     }
 
-    private static void died(MinecraftServer server, UUID id) {
+    static void died(MinecraftServer server, UUID id) {
         Hero h = get(server, id).orElse(null);
         if (h == null) return;
         Data.get(server).update(b -> b.without(id));
@@ -320,9 +330,11 @@ public final class Heroes {
 
     /** Whether a hero nobody got up in time dies of it this time: only where the server, or a Hardcore world, lets heroes die. */
     public static boolean dies(CreatureEntity c) {
-        MinecraftServer server = c.getServer();
-        return server != null && of(c).isPresent() && (PrimordiaConfig.get(PrimordiaConfig.HERO_DEATH) || Fainting.permanentDeath(server))
-                && c.getRandom().nextDouble() < HeroRules.DIES;
+        return c.getServer() != null && of(c).isPresent() && dies(c.getServer());
+    }
+
+    static boolean dies(MinecraftServer server) {
+        return (PrimordiaConfig.get(PrimordiaConfig.HERO_DEATH) || Fainting.permanentDeath(server)) && server.overworld().getRandom().nextDouble() < HeroRules.DIES;
     }
 
     /** What a player's heroes make of the time one of them takes to recover: 0 changes nothing, 1 halves it. */
@@ -356,8 +368,10 @@ public final class Heroes {
         return now.isPresent();
     }
 
-    /** Dawn of a town's day teaches the heroes who live there: to govern, whoever leads a crew or the garrison, and to heal, its Healers. */
+    /** Dawn of a town's day teaches the heroes who live there: to govern, whoever governs a place or leads a crew or the garrison, and to heal, its Healers. */
     public static void townDawn(MinecraftServer server, UUID town) {
+        for (Hero h : List.copyOf(book(server).heroes().values()))
+            if (h.duty().kind() == Duty.Kind.GOVERN && RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(town)).isPresent()) learn(server, h.id(), HeroSkill.GOVERNING, HeroRules.DAY);
         Tribe t = TribeSavedData.get(server).get(town).orElse(null);
         if (t == null) return;
         Collection<UUID> leads = Crews.leaders(server, t).values();
@@ -401,6 +415,35 @@ public final class Heroes {
         return HeroRules.bonus(gets, spent, HeroRules.best(with(p), HeroGift.SELL));
     }
 
+    /** A player speaks to a hero of theirs who leads a party: what they could do now. */
+    public static void talk(ServerPlayer p, UUID hero) {
+        Duties.show(p, hero);
+    }
+
+    // ---- away on duty -----------------------------------------------------------------------------------------------
+
+    static void duty(MinecraftServer server, UUID id, Duty d) {
+        Data.get(server).update(b -> b.change(id, h -> h.on(d)));
+    }
+
+    /** Who governs a place, the town itself or a city it holds: their id, name, look and what they are. */
+    public record Governor(UUID id, String name, Optional<dev.primordia.core.genome.Genome> body, String role) {}
+
+    /** The hero who governs a place of a town's: the town by its own id, a city it holds by the city's. */
+    public static Optional<Governor> governorOf(MinecraftServer server, Town town, UUID place) {
+        return Governance.of(server, town, place).map(h -> new Governor(h.id(), h.name(), Governance.body(server, h), h.kind() == Hero.Kind.KIN ? "kin" : "companion"));
+    }
+
+    /** The loyalty a day a place gains by the hero who governs it. */
+    public static int loyalty(MinecraftServer server, Town town, UUID place) {
+        return Governance.of(server, town, place).map(h -> (int) HeroRules.gives(h, HeroGift.LOYALTY)).orElse(0);
+    }
+
+    /** The share of its income a place earns on top by the hero who governs it. */
+    public static double income(MinecraftServer server, Town town, UUID place) {
+        return Governance.of(server, town, place).map(h -> HeroRules.gives(h, HeroGift.INCOME)).orElse(0.0);
+    }
+
     // ---- what they give ---------------------------------------------------------------------------------------------
 
     /** A player's heroes who are with them now and on their feet. */
@@ -412,9 +455,10 @@ public final class Heroes {
         return c.isAlive() && !c.isDowned() && c.level() == p.level() && c.distanceTo(p) <= PartyRules.WITH;
     }
 
-    /** The heroes who go with a party: those of the player who leads it, while the two are together. */
+    /** The heroes who go with a party: the one who leads it, or those of the player who does, while the two are together. */
     public static List<Hero> with(MinecraftServer server, Party party) {
-        ServerPlayer p = party.leader().kind() == Party.Leader.Kind.PLAYER ? server.getPlayerList().getPlayer(party.leader().id()) : null;
+        if (party.leader().kind() == Party.Leader.Kind.COMPANION) return Captains.of(server, party).map(List::of).orElse(List.of());
+        ServerPlayer p = server.getPlayerList().getPlayer(party.leader().id());
         return p == null || !party.dim().equals(p.level().dimension().location().toString()) || !PartyRules.with(party, p.getX(), p.getZ()) ? List.of() : with(p);
     }
 

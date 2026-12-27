@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
@@ -13,6 +14,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.civ.hero.Captains;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -53,7 +55,13 @@ public final class PartyOrders {
                 open(p);
                 return;
             }
-            case DONE -> t.ifPresent(town -> settle(p, town, m.steps()));
+            case DONE -> {
+                if (!m.captain().equals(PartyActionPayload.GARRISON)) {
+                    t.ifPresent(town -> settle(p, town, m.captain(), m.steps()));
+                    return; // the screen is closed, and the captain may be none any more
+                }
+                t.ifPresent(town -> settle(p, town, m.steps()));
+            }
             case CALL_UP -> {
                 if (t.isPresent() && dev.primordia.neoforge.civ.Roles.check(p, t.get(), TownRoles.Act.WAR_BANNER)) Garrisons.call(p, t.get(), null);
             }
@@ -85,7 +93,18 @@ public final class PartyOrders {
             if (apart.isPresent()) return no(p, "apart." + apart.get());
             if (!dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.WAR_BANNER) || Garrisons.busy(p, t.id())) return false;
         }
-        PartyDraft draft = PartyDraft.of(mine, town);
+        PartyDraft draft = work(p, t, PartyDraft.of(mine, town), steps, d -> d.other().size() > Math.max(town.size(), Garrisons.most(server, t.id())) ? "garrison_full" : "").orElse(null);
+        if (draft == null) return false;
+        Roster party = draft.party(), garrison = draft.other();
+        if (!garrison.equals(town)) Garrisons.change(server, t.id(), r -> garrison);
+        if (!party.equals(mine)) Armies.put(p, t, party, Armies.apart(p, t).isEmpty());
+        return true;
+    }
+
+    /** The draft with every step done and paid for, or empty after saying what stops it. */
+    private static Optional<PartyDraft> work(ServerPlayer p, Town t, PartyDraft draft, List<PartyDraft.Step> steps, java.util.function.Function<PartyDraft, String> stop) {
+        MinecraftServer server = p.server;
+        long day = Garrisons.day(server, t.id());
         int cost = 0, raised = 0;
         for (PartyDraft.Step s : steps) {
             if (s.what() == PartyDraft.What.RAISE) {
@@ -94,20 +113,85 @@ public final class PartyOrders {
                 int n = draft.raises(s);
                 if (from == null || to == null || n == 0) continue;
                 List<String> stops = Garrisons.stops(p, t.id(), from, to);
-                if (!stops.isEmpty()) return no(p, "needs_" + stops.getFirst());
+                if (!stops.isEmpty()) return none(p, "needs_" + stops.getFirst());
                 cost += n * Garrisons.price(server, t.id(), from, to);
                 raised += n;
             }
             draft = draft.with(s, day);
         }
-        if (draft.other().size() > Math.max(town.size(), Garrisons.most(server, t.id()))) return no(p, "garrison_full");
-        if (cost > 0 && !dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.FUND)) return false;
-        if (cost > 0 && !Money.charge(server, t.id(), cost, MoneyRules.WAGES)) return no(p, "poor");
-        Roster party = draft.party(), garrison = draft.other();
-        if (!garrison.equals(town)) Garrisons.change(server, t.id(), r -> garrison);
-        if (!party.equals(mine)) Armies.put(p, t, party, Armies.apart(p, t).isEmpty());
+        String no = stop.apply(draft);
+        if (!no.isEmpty()) return none(p, no);
+        if (cost > 0 && !dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.FUND)) return Optional.empty();
+        if (cost > 0 && !Money.charge(server, t.id(), cost, MoneyRules.WAGES)) return none(p, "poor");
         if (raised > 0) Notify.bar(p, Notify.Tone.NEWS, "civ.party.raised", raised);
+        return Optional.of(draft);
+    }
+
+    private static Optional<PartyDraft> none(ServerPlayer p, String why) {
+        no(p, why);
+        return Optional.empty();
+    }
+
+    // ---- a captain's party on the other side ------------------------------------------------------------------------
+
+    /** Whether a captain's party is near enough to a player to change troops with. */
+    public static boolean beside(ServerPlayer p, Party x) {
+        return x.dim().equals(p.level().dimension().location().toString()) && dev.primordia.core.civ.war.PartyRules.with(x, p.getX(), p.getZ());
+    }
+
+    /** Shows a player their party beside that of a hero who leads one near them, or could: an empty one, until they give them troops. */
+    public static void openCaptain(ServerPlayer p, UUID hero) {
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        Hero h = t == null ? null : captain(p, hero).orElse(null);
+        if (h != null) Net.send(p, view(p, t, h));
+    }
+
+    /** One of a player's heroes who could change troops with them now. Says why not. */
+    private static Optional<Hero> captain(ServerPlayer p, UUID hero) {
+        Hero h = Heroes.get(p.server, hero).filter(x -> x.owner().equals(p.getUUID())).orElse(null);
+        if (h == null) return Optional.empty();
+        String stop = Captains.stopTroops(p, h);
+        if (stop.isEmpty()) return Optional.of(h);
+        Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.duty.stop." + stop);
+        return Optional.empty();
+    }
+
+    /** The same as with the garrison, between a player and a captain: food goes with the troops, by how many eat. */
+    public static boolean settle(ServerPlayer p, Town t, UUID hero, List<PartyDraft.Step> steps) {
+        MinecraftServer server = p.server;
+        Hero h = steps.isEmpty() ? null : captain(p, hero).orElse(null);
+        if (h == null) return steps.isEmpty();
+        Party own = Armies.of(p).orElse(null), other = Captains.party(server, hero).orElse(null);
+        if (own != null && !beside(p, own)) return no(p, "apart.army_not_home");
+        Roster mine = own == null ? Roster.NONE : own.roster(), theirs = other == null ? Roster.NONE : other.roster();
+        PartyDraft draft = work(p, t, PartyDraft.of(mine, theirs, true), steps, d -> d.other().size() > Math.max(theirs.size(), Captains.most(server, t.id(), h)) ? "captain_full" : "").orElse(null);
+        if (draft == null) return false;
+        int food = (own == null ? 0 : own.food()) + (other == null ? 0 : other.food()), eat = draft.party().size() + draft.other().size();
+        int share = eat == 0 ? 0 : (int) ((long) food * draft.other().size() / eat);
+        if (other == null && !draft.other().isEmpty() && !Captains.lead(p, hero, draft.other(), share)) return false;
+        if (own != null) Armies.set(server, own, draft.party(), food - share);
+        else if (!draft.party().isEmpty()) {
+            Armies.put(p, t, draft.party(), false);
+            Armies.of(p).ifPresent(x -> Armies.set(server, x, x.roster(), food - share));
+        }
+        if (other != null) {
+            Armies.set(server, other, draft.other(), share);
+            if (draft.other().isEmpty()) Captains.disband(p, h);
+        }
         return true;
+    }
+
+    private static PartyPayload view(ServerPlayer p, Town t, Hero h) {
+        MinecraftServer server = p.server;
+        PartyPayload v = view(p, t, true);
+        Roster theirs = Captains.party(server, h.id()).map(Party::roster).orElse(Roster.NONE);
+        List<PartyPayload.Up> ups = new ArrayList<>();
+        Map<UUID, Genome> bodies = new LinkedHashMap<>();
+        ups(p, t, List.of(v.party(), theirs), ups, bodies);
+        PartyPayload.Numbers n = v.numbers();
+        var now = new PartyPayload.Numbers(n.most(), Captains.most(server, t.id(), h), n.day(), n.food(), n.hungry(), n.spirit(), 0, 0, n.citizens(), n.fund(), 0, n.colour(), n.marshal(), n.barracks(), n.heroTroops(), n.heroMorale());
+        List<PartyPayload.Hero> lead = v.heroes().stream().filter(x -> x.id().equals(h.id())).toList(), rest = v.heroes().stream().filter(x -> !x.id().equals(h.id())).toList();
+        return new PartyPayload(true, t.name(), "", v.party(), theirs, v.state(), now, true, v.spends(), ups, List.copyOf(bodies.values()), rest, lead, h.id());
     }
 
     private static boolean no(ServerPlayer p, String why) {
@@ -115,7 +199,6 @@ public final class PartyOrders {
         return false;
     }
 
-    /** What the Party screen shows {@code p}. */
     /** The next befriended creature in the town who can lead the garrison does, and after the last of them nobody. */
     private static void nextLeader(ServerPlayer p, Town t) {
         List<UUID> can = leaders(p.server, t);
@@ -129,6 +212,7 @@ public final class PartyOrders {
                 .filter(id -> dev.primordia.neoforge.civ.Crews.mayLead(server, tribe, Roles.GUARD, id)).toList()).orElse(List.of());
     }
 
+    /** What the Party screen shows {@code p}. */
     public static PartyPayload view(ServerPlayer p, Town t, boolean open) {
         MinecraftServer server = p.server;
         Garrisons.Garrison g = Garrisons.of(server, t.id());
@@ -138,17 +222,7 @@ public final class PartyOrders {
         Roster other = apart.isEmpty() ? g.roster() : Roster.NONE;
         Map<UUID, Genome> bodies = new LinkedHashMap<>();
         List<PartyPayload.Up> ups = new ArrayList<>();
-        Set<List<Object>> seen = new HashSet<>();
-        for (Roster r : List.of(mine, other)) for (Squad s : r.stacks()) {
-            Garrisons.look(server, s).ifPresent(b -> bodies.put(s.species(), b));
-            Set<Troop> line = new LinkedHashSet<>();
-            s.troop().ifPresent(x -> line(x, line));
-            for (Troop from : line) for (Troop to : from.next()) if (seen.add(List.of(s.species(), from, to))) {
-                List<String> stops = new ArrayList<>(Garrisons.stops(p, t.id(), s, to));
-                stops.remove("learn");
-                ups.add(new PartyPayload.Up(s.species(), from.id(), to.id(), Garrisons.price(server, t.id(), s, to), stops));
-            }
-        }
+        ups(p, t, List.of(mine, other), ups, bodies);
         Tribe tribe = TribeSavedData.get(server).get(t.id()).orElse(null);
         List<PartyPayload.Hero> heroes = new ArrayList<>(), leaders = new ArrayList<>();
         dev.primordia.neoforge.form.Forms.get(p).genome().ifPresent(b -> heroes.add(new PartyPayload.Hero(p.getUUID(), p.getGameProfile().getName(), b, 0)));
@@ -164,7 +238,23 @@ public final class PartyOrders {
                 Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) Heroes.gift(server, x, HeroGift.MORALE)).orElse(0));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
-                ups, List.copyOf(bodies.values()), heroes, leaders);
+                ups, List.copyOf(bodies.values()), heroes, leaders, PartyActionPayload.GARRISON);
+    }
+
+    /** The bodies in these rosters, and every step up from a troop that is in them. */
+    private static void ups(ServerPlayer p, Town t, List<Roster> of, List<PartyPayload.Up> ups, Map<UUID, Genome> bodies) {
+        MinecraftServer server = p.server;
+        Set<List<Object>> seen = new HashSet<>();
+        for (Roster r : of) for (Squad s : r.stacks()) {
+            Garrisons.look(server, s).ifPresent(b -> bodies.put(s.species(), b));
+            Set<Troop> line = new LinkedHashSet<>();
+            s.troop().ifPresent(x -> line(x, line));
+            for (Troop from : line) for (Troop to : from.next()) if (seen.add(List.of(s.species(), from, to))) {
+                List<String> stops = new ArrayList<>(Garrisons.stops(p, t.id(), s, to));
+                stops.remove("learn");
+                ups.add(new PartyPayload.Up(s.species(), from.id(), to.id(), Garrisons.price(server, t.id(), s, to), stops));
+            }
+        }
     }
 
     private static void line(Troop from, Set<Troop> out) {

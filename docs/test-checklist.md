@@ -485,6 +485,23 @@ Kin and companions with a name learn six skills and are never troops.
 - [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
   - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
 
+### Captains and governors
+
+A hero leads a second party with a duty from the war map, or governs.
+
+**Set it up:** A town with a dozen troops in its garrison, a hero beside you, and one of your kin to raise. You stand at its Hall.
+
+- [ ] Press the Party key (O), move all troops to your party and press Done.
+  - **Should happen:** A banner bearer and some of the troops walk behind you.
+- [ ] Press O, click the hero's card, then Give a duty, Lead a party. Move 6 over and press Done.
+  - **Should happen:** The hero leaves your side, and a second banner with their troops follows you.
+- [ ] Open the war map (Hall, Realm), click them under Parties, choose Guard a place and click the map.
+  - **Should happen:** Their banner moves there on the map, and the list says what they do.
+- [ ] Click them again and choose Go home.
+  - **Should happen:** They walk home, their troops join the garrison, and the hero is free again.
+- [ ] Raise your kin under People, then Give a duty, Govern.
+  - **Should happen:** Their page says that they govern your town.
+
 ### Recruiting
 
 Cities, villages and tribes offer their own troops, as Bannerlord's notables do.

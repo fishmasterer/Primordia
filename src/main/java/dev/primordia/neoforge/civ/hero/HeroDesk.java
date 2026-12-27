@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.hero;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
@@ -84,6 +85,18 @@ public final class HeroDesk {
                 HeroPerk.byId(m.perk()).ifPresent(k -> Heroes.choose(p, m.id(), k));
                 yield true;
             }
+            case DUTIES -> {
+                Duties.show(p, m.id());
+                yield false;
+            }
+            case GOVERNORS -> {
+                Duties.governors(p, m.id());
+                yield false;
+            }
+            case DUTY -> {
+                Duties.give(p, m.id(), m.perk());
+                yield false;
+            }
         };
         if (show) show(p, m.id());
     }
@@ -93,7 +106,7 @@ public final class HeroDesk {
     }
 
     @Nullable
-    private static CreatureEntity find(MinecraftServer server, UUID id) {
+    static CreatureEntity find(MinecraftServer server, UUID id) {
         for (ServerLevel l : server.getAllLevels()) if (l.getEntity(id) instanceof CreatureEntity c && c.isAlive()) return c;
         return null;
     }
@@ -109,7 +122,7 @@ public final class HeroDesk {
         int colour = t == null ? 0 : Garrisons.colour(server, t);
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
-        if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p, id, c), colour, task(p, id, c), hours(p, id),
+        if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
                 CivTuning.money(h.pay()), 0, points(h.points()), h.perks().stream().map(HeroPerk::id).toList(), outfit(c)));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
@@ -117,7 +130,7 @@ public final class HeroDesk {
         if (member.isEmpty() && !(c.ownCompanion() && p.getUUID().equals(c.getOwnerUUID()))) return Optional.empty();
         String why = t == null ? "no_town" : c.isBaby() ? "young" : kin && member.get().newcomer() ? "newcomer"
                 : Heroes.room(server, p.getUUID(), kin ? Hero.Kind.KIN : Hero.Kind.COMPANION) == 0 ? kin ? "full.kin" : "full.companion" : "";
-        return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), 0, 0, 0,
+        return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), "", 0, 0, 0,
                 points(Map.of()), List.of(), outfit(c)));
     }
 
@@ -127,7 +140,7 @@ public final class HeroDesk {
         for (Hero h : Heroes.owned(p.server, p.getUUID())) {
             CreatureEntity c = find(p.server, h.id());
             HeroSkill best = Arrays.stream(HeroSkill.values()).max(Comparator.comparingInt(h::points)).orElseThrow();
-            body(p, h.id(), c).ifPresent(b -> out.add(new PartyPayload.Hero(h.id(), h.name(), b, 1, h.kind() == Hero.Kind.KIN ? "kin" : "companion", task(p, h.id(), c),
+            body(p.server, p.getUUID(), h.id(), c).ifPresent(b -> out.add(new PartyPayload.Hero(h.id(), h.name(), b, 1, h.kind() == Hero.Kind.KIN ? "kin" : "companion", task(p, h.id(), c),
                     h.level(best) == 0 ? "" : best.id(), h.level(best), !HeroRules.open(h).isEmpty())));
         }
         out.sort(Comparator.comparing(h -> !h.task().equals("with")));
@@ -143,21 +156,31 @@ public final class HeroDesk {
     }
 
     /** What a hero looks like: as they stand, or as they are stored or recover. */
-    static Optional<Genome> body(ServerPlayer p, UUID id, @Nullable CreatureEntity c) {
+    static Optional<Genome> body(MinecraftServer server, UUID owner, UUID id, @Nullable CreatureEntity c) {
         if (c != null) return c.genome();
-        CreatureStorage storage = CreatureStorage.get(p.server);
-        CompoundTag kept = storage.recovering(p.getUUID()).stream().filter(r -> r.id().equals(id)).map(r -> r.creature).findFirst()
-                .orElseGet(() -> storage.stored(p.getUUID(), id).orElse(null));
+        CreatureStorage storage = CreatureStorage.get(server);
+        CompoundTag kept = storage.recovering(owner).stream().filter(r -> r.id().equals(id)).map(r -> r.creature).findFirst()
+                .orElseGet(() -> storage.stored(owner, id).orElse(null));
         return kept == null ? Optional.empty() : CreatureRecord.summary(kept).genome().flatMap(g -> GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, g).result());
     }
 
     /** What a hero does or where they are: a key under {@code hero.task}. */
     static String task(ServerPlayer p, UUID id, @Nullable CreatureEntity c) {
         if (Fainting.recovers(p.server, p.getUUID(), id)) return "hurt";
+        Duty.Kind duty = Heroes.get(p.server, id).map(h -> h.duty().kind()).orElse(Duty.Kind.NONE);
+        if (duty.leads() && Captains.party(p.server, id).isEmpty()) return "returns";
+        if (duty != Duty.Kind.NONE) return duty.id();
         var home = TribeSavedData.get(p.server).withMember(id);
         if (home.isPresent()) return Crews.leaders(p.server, home.get()).containsValue(id) ? "leads" : "home";
         if (c != null) return c.isDowned() ? "down" : Heroes.near(p, c) ? "with" : "waits";
         return CreatureStorage.get(p.server).stored(p.getUUID(), id).isPresent() ? "stored" : "far";
+    }
+
+    /** The name of where a hero does their duty, if it has one. */
+    private static String place(ServerPlayer p, @Nullable Town t, Hero h) {
+        UUID of = h.duty().of();
+        return t == null || of.equals(Duty.NOBODY) ? "" : of.equals(t.id()) ? t.name() : dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(of).map(Town::name)
+                .or(() -> RivalCityData.get(p.server).get(of).map(RivalCity::name)).or(() -> Optional.ofNullable(p.server.getPlayerList().getPlayer(of)).map(o -> o.getGameProfile().getName())).orElse("");
     }
 
     private static int hours(ServerPlayer p, UUID id) {
@@ -199,7 +222,7 @@ public final class HeroDesk {
             Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.nobody");
             return;
         }
-        Net.send(p, new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "playhouse", 0,
+        Net.send(p, new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "playhouse", "", 0,
                 CivTuning.money(HeroRules.PAY), w.price(), points(w.knows()), List.of(), outfit(null)));
     }
 

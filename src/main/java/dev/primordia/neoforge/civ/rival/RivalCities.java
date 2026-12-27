@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
@@ -419,6 +420,7 @@ public final class RivalCities {
                 boolean governed = Governors.governed(s, online);
                 int upkeep = dev.primordia.core.civ.rival.GovernorRules.upkeep(guarded, governed, true);
                 if (s.holds() && upkeep > 0) upkeep += dev.primordia.core.civ.rival.CityWays.peace(c.get().trait());
+                if (governed) upkeep += Heroes.loyalty(server, t, id);
                 if (s.holds()) upkeep += CityPlanning.mood(server, c.get()); // how what you placed there suits its people
                 String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
                 CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
@@ -466,7 +468,8 @@ public final class RivalCities {
         double ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
                 Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
-        return (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
+        double hero = 1 + (Governors.governed(s, online) ? Heroes.income(server, t, c.id()) : 0);
+        return (int) Math.round(hero * works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
     }
 
     /**

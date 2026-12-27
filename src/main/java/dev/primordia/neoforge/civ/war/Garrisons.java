@@ -215,7 +215,7 @@ public final class Garrisons {
         Data.get(server).look(body);
     }
 
-    static long day(MinecraftServer server, UUID town) {
+    public static long day(MinecraftServer server, UUID town) {
         return TownSavedData.get(server).onlineDays(town);
     }
 

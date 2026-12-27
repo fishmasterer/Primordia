@@ -24,6 +24,7 @@ on, the mood moves a fifth of the way to it.
 | Festivals | +2 a star for 3 days |
 | Street party | +5 for 2 days |
 | Anthem | +2 for a town with a tune of its own (`docs/anthem.md`) |
+| Governor | +1 to +5 by the hero who governs it (`docs/heroes.md`). The line is there only while one does |
 
 Links carry money too: a Market by a House, and a Workshop by a Market, earn 50 credits a day each; a Temple by a
 Workshop is one unhappy point. Spore's own are the Works by a House (money: `docs/town-income.md`),

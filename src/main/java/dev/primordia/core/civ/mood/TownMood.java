@@ -56,7 +56,7 @@ public final class TownMood {
 
     /** What makes a mood, each a line on the Hall. {@code asked}: citizens protest for it, and it can be promised. */
     public enum Source {
-        LINKS(true), FOOD(true), HOMES(true), WORK(true), LEISURE(true), CIVIC(false), SAFETY(false), FESTIVAL(false), PARTY(false), ANTHEM(false), CLIMATE(false);
+        LINKS(true), FOOD(true), HOMES(true), WORK(true), LEISURE(true), CIVIC(false), SAFETY(false), FESTIVAL(false), PARTY(false), ANTHEM(false), GOVERNOR(false), CLIMATE(false);
 
         public final boolean asked;
 
@@ -108,9 +108,16 @@ public final class TownMood {
      * @param leisure   finished buildings, and one crier, that entertain; a raised building counts for more than one
      * @param civic     lamps, banners, flowers and monuments, and the town's Fountains, Statues and Gardens, counted by {@link #civicCount}
      * @param anthem    it has a tune of its own
+     * @param golems    iron golems near its Hall
+     * @param governor  what the hero who governs it adds
      */
     public record Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem,
-                        int golems) {
+                        int golems, int governor) {
+        /** A town that no hero governs. */
+        public Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem, int golems) {
+            this(links, foodDays, citizens, beds, idle, noBuilder, leisure, civic, walls, anthem, golems, 0);
+        }
+
         /** A town with no golems. */
         public Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem) {
             this(links, foodDays, citizens, beds, idle, noBuilder, leisure, civic, walls, anthem, 0);
@@ -162,6 +169,7 @@ public final class TownMood {
         boolean party = t.partyDay() >= 0 && online - t.partyDay() < PARTY_DAYS.get();
         out.add(new Row(Source.PARTY, party ? PARTY_MOOD.whole() : 0, 0, 0));
         out.add(new Row(Source.ANTHEM, n.anthem ? MoodValue.ANTHEM.whole() : 0, n.anthem ? 1 : 0, 0));
+        if (n.governor > 0) out.add(new Row(Source.GOVERNOR, n.governor, 0, 0));
         return List.copyOf(out);
     }
 

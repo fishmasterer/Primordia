@@ -66,8 +66,44 @@ a friendly city's prices are the same both ways, so buying and selling back woul
 A hero beaten with nobody to help is hurt for a day and comes back: at the home Nest on its food, or in Storage. Heroes who live in a town
 move back in after. The server setting `heroDeath` (off) lets one in ten of them die of it, and a Hardcore world always does.
 
+## Duties
+
+What a hero does away from their player is their `Duty`, saved with them: lead a party (follow, guard, patrol, escort) or govern. Give a
+duty on their page opens a list (`client/HeroPickScreen`, `neoforge/civ/hero/Duties`) of what they could do, and why not for the rest.
+Meanwhile their creature is in its player's Storage, so that it is in one place only. Taking it out ends the duty: a captain's
+party then walks home by itself and joins the garrison, more than it has room for if need be. Nobody is lost by it.
+
+## Captains
+
+`neoforge/civ/hero/Captains`, rules in `CaptainRules`.
+
+- **One** hero of a player leads a party, until names have ranks. The party is an ordinary one (`docs/squads.md`), led by the hero's id, with
+  food, morale and wages of its own. It holds 16 troops, or 24 with a Marshal in the town, and what the hero's own Leading adds.
+- **Troops** change hands on the Party screen, with the captain on the left, while the two are within 64 blocks. The food is shared by how
+  many eat. A captain with no troops left is with their player again.
+- **On the war map** each party of the town is a banner, and a row in the list. Clicking one of your own gives it a duty: follow, guard a
+  place, the town or a pinned plan, patrol the road to a city or town the town trades with, or go with a member or a city's trader.
+- **They walk by themselves**, with nobody near, but only while a member of the town is on. One who guards or patrols goes home for more
+  food with a day's left.
+- **What they fight.** Armies of cities that are hostile to the town, within 128 blocks of what they keep, or 40 when they go with somebody, and only when they are a
+  tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to half its troops fall, the fewer the
+  weaker the other side was, and the loser 60%. As in any fight, most of those are only hurt. The rule is
+  `core/civ/war/UnseenFight`, for any two parties that no player sees.
+- **They bring nothing yet.** A captain who wins alone brings neither loot nor captives.
+- **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together.
+- **Robbers.** A patrol strong enough drives off those who come for a caravan on its road, and wins back one that was held. An escort does the
+  same for a trader within 64 blocks.
+- **Beaten**, their troops go home and the hero is hurt for a day (or dead, one in ten, where `heroDeath` is on).
+- One who leaves the team, is given away or is dismissed leads no more, and the party goes home to the town that pays it.
+
+## Governors
+
+`neoforge/civ/hero/Governance`. One for a town and one for each city it holds; a leader or steward decides. The town's has to live in it and stays
+there. A city's is away as a captain is. The place, and no other, gains by them: a city their loyalty each day, the town the same as mood
+(`TownMood.Source.GOVERNOR`), and either their share more income.
+A governor whose player leaves the team, or whose city is lost, gives up the place. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
+
 ## Still to come
 
-- Captains with a party of their own, and governors. A governor whose player leaves the team gives up the place.
-- On a battlefield a hero's body is a copy with a new id. It must carry the id of the original, so that the hero's record and crafted
-  weapon are found. `SPARE`, `SIGHT`, `LOYALTY` and `INCOME` give nothing until then.
+- On a big battlefield a hero doesn't fight yet. Their body there will be a copy with a new id, which must carry the id of the original, so that
+  the hero's record and crafted weapon are found. `SPARE` counts for captains only until then.

@@ -116,13 +116,13 @@ final class PartyShots {
         var n = new PartyPayload.Numbers(marshal ? 24 : 16, 48, 0, 12, 0, 12, 0, 140, 31, 1240, 5, 0xC4622D, marshal, 2, 0, 0);
         return new PartyPayload(true, "Saltmere", apart, mine, town, "MARCH", n, true, true, ups, bodies,
                 List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3, "companion", "with", "scouting", 41, true)),
-                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)));
+                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), dev.primordia.neoforge.network.PartyActionPayload.GARRISON);
     }
 
     private static HeroPayload hero(HeroPayload.About about) {
         boolean hire = about == HeroPayload.About.HIRE;
         List<Integer> points = java.util.stream.Stream.of(52, 34, 8, 0, 61, 41).map(l -> HeroRules.pointsFor(l) + 40).toList();
-        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", 0, 20, hire ? 470 : 0, points,
+        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", "", 0, 20, hire ? 470 : 0, points,
                 hire ? List.of() : List.of("wound_binder"), List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY));
     }
 

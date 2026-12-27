@@ -11,9 +11,10 @@ import java.util.UUID;
  * and immutable.
  *
  * @param party the player's own troops
- * @param other the garrison they stand beside, or nobody
+ * @param other the garrison they stand beside, the party of a hero with them, or nobody
+ * @param road  whether those others are on the road as well, where wounds take longer
  */
-public record PartyDraft(Roster party, Roster other, List<Step> steps) {
+public record PartyDraft(Roster party, Roster other, boolean road, List<Step> steps) {
     public enum What {
         /** To the other side. */
         MOVE,
@@ -40,7 +41,11 @@ public record PartyDraft(Roster party, Roster other, List<Step> steps) {
     }
 
     public static PartyDraft of(Roster party, Roster other) {
-        return new PartyDraft(party, other, List.of());
+        return of(party, other, false);
+    }
+
+    public static PartyDraft of(Roster party, Roster other, boolean road) {
+        return new PartyDraft(party, other, road, List.of());
     }
 
     /** What a stack's troops are: the troop, or the rank of some who aren't one yet. */
@@ -65,7 +70,7 @@ public record PartyDraft(Roster party, Roster other, List<Step> steps) {
             case MOVE -> {
                 Roster.Split split = from.take(s.id(), step.n(), day);
                 from = split.left();
-                to = to.with(step.mine() ? RosterRules.resting(split.taken().orElseThrow(), day) : RosterRules.marching(split.taken().orElseThrow(), day));
+                to = to.with(step.mine() && !road ? RosterRules.resting(split.taken().orElseThrow(), day) : RosterRules.marching(split.taken().orElseThrow(), day));
             }
             case RAISE -> {
                 Troop next = Troop.byId(step.to()).filter(t -> s.troop().filter(x -> x.next().contains(t)).isPresent()).orElse(null);
@@ -76,7 +81,7 @@ public record PartyDraft(Roster party, Roster other, List<Step> steps) {
         }
         List<Step> all = new ArrayList<>(steps);
         all.add(step);
-        return new PartyDraft(step.mine() ? from : to, step.mine() ? to : from, all);
+        return new PartyDraft(step.mine() ? from : to, step.mine() ? to : from, road, all);
     }
 
     /** How many of a stack one step of raising would raise. */

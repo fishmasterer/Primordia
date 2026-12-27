@@ -241,6 +241,11 @@ public final class RivalArmies {
         if (HELD.get().remove(army)) PEACE.get().put(army, WorldClock.now(server) + MeetingRules.PARTED);
     }
 
+    /** Whether it is on its way back to its city. */
+    public static boolean homeward(MinecraftServer server, UUID army) {
+        return city(server, army).flatMap(c -> c.roster().army()).filter(CityArmy::home).isPresent();
+    }
+
     public static boolean held(UUID army) {
         return HELD.get().contains(army);
     }

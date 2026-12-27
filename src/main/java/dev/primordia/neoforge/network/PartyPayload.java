@@ -30,9 +30,10 @@ import java.util.UUID;
  * @param steps    every step up from a troop that is here, and what stops it
  * @param bodies   the bodies of the species that are here
  * @param heroes   those who go with the player, and {@code leaders} who drills the garrison
+ * @param captain  the hero whose party {@code garrison} is instead, or {@link PartyActionPayload#GARRISON}
  */
 public record PartyPayload(boolean open, String town, String apart, Roster party, Roster garrison, String state, Numbers numbers, boolean commands, boolean spends,
-                           List<Up> steps, List<Genome> bodies, List<Hero> heroes, List<Hero> leaders) implements CustomPacketPayload {
+                           List<Up> steps, List<Genome> bodies, List<Hero> heroes, List<Hero> leaders, UUID captain) implements CustomPacketPayload {
     /**
      * @param most    the most troops of the party, and {@code garrisonMost} of the garrison
      * @param day     the town's online day, by which wounds are told
@@ -63,7 +64,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         }
     }
 
-    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of());
+    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), PartyActionPayload.GARRISON);
 
     public static final Type<PartyPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "party"));
     public static final StreamCodec<FriendlyByteBuf, PartyPayload> STREAM_CODEC = StreamCodec.of(PartyPayload::write, PartyPayload::read);
@@ -103,6 +104,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
             o.writeVarInt(h.level);
             o.writeBoolean(h.choice);
         });
+        b.writeUUID(m.captain);
     }
 
     private static PartyPayload read(FriendlyByteBuf b) {
@@ -117,7 +119,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
                 b.readList(i -> new Up(i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readList(FriendlyByteBuf::readUtf))),
-                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero));
+                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), b.readUUID());
     }
 
     private static Hero hero(FriendlyByteBuf b) {

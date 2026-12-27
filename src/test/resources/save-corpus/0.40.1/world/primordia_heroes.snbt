@@ -5,6 +5,7 @@
     Heroes: [
         {
             Day: -1L,
+            Duty: {Kind: "GUARD", Of: [I; 0, 0, 0, 0], X: -120, Z: 340},
             Id: [I; 1, 2, 3, 4],
             Kind: "KIN",
             Name: "Asha",
@@ -17,6 +18,7 @@
         },
         {
             Day: 44L,
+            Duty: {Kind: "GOVERN", Of: [I; 31, 32, 33, 34], X: 0, Z: 0},
             Id: [I; 5, 6, 7, 8],
             Kind: "COMPANION",
             Name: "Pip",
