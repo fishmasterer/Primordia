@@ -158,6 +158,13 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
         return m.equals(members) ? this : with(food, m, freeHatched, nextFreeHatch, starvingDays);
     }
 
+    /** The member as kin or as a companion from now on: kin raised to a hero live here as companions do. */
+    public Tribe withKind(UUID member, TribeMember.Kind kind) {
+        List<TribeMember> m = new ArrayList<>(members);
+        m.replaceAll(x -> x.id().equals(member) ? x.withKind(kind) : x);
+        return m.equals(members) ? this : with(food, m, freeHatched, nextFreeHatch, starvingDays);
+    }
+
     /** How many members live in the House on {@code home}. */
     public int living(String home) {
         return (int) members.stream().filter(m -> m.home().equals(home)).count();

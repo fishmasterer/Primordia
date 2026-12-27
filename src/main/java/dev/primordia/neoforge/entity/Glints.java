@@ -21,8 +21,11 @@ final class Glints {
     private static final int ARM_DOTS = 3;
 
     static void flash(CreatureEntity c, MoveRules.Kind k, float yawDeg) {
+        flash(c, k, yawDeg, MoveRules.shape(k).blockable());
+    }
+
+    static void flash(CreatureEntity c, MoveRules.Kind k, float yawDeg, boolean white) {
         if (!(c.level() instanceof ServerLevel level)) return;
-        boolean white = MoveRules.shape(k).blockable();
         double yaw = Math.toRadians(yawDeg), ahead = c.getBbWidth() / 2 + 0.2;
         double x = c.getX() - Math.sin(yaw) * ahead, y = c.getEyeY(), z = c.getZ() + Math.cos(yaw) * ahead;
         var head = c.longNeckHead(yawDeg, k.pose == MoveRules.Pose.HEAD_LOW);
