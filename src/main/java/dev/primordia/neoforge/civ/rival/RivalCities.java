@@ -502,7 +502,7 @@ public final class RivalCities {
         CityStanding.Held h = s.held().orElseThrow();
         double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)), ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
                 Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
-        return (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over(server, t)));
+        return (int) Math.round(RivalCityRules.pays(s.loyalty()) * works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over(server, t)));
     }
 
     /** What all of a town's cities will pay at the next dawn if nothing changes, before its mood. */

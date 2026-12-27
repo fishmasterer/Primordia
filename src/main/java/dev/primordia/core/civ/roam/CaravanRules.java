@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.roam;
 
+import dev.primordia.core.civ.rival.CityPrices;
+
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -83,6 +85,11 @@ public final class CaravanRules {
         return out;
     }
 
+    /** Food counts for a tenth more. */
+    private static double food(String item) {
+        return CityPrices.kind(item, false) == CityPrices.Kind.FOOD ? 1.1 : 1;
+    }
+
     // ---- where to go ------------------------------------------------------------------------------------------------
 
     /** What its goods are worth in a city: each by how far its price is over the average, which counts for more the more it has of it. */
@@ -93,7 +100,7 @@ public final class CaravanRules {
             Norm n = norms.get(e.getKey());
             if (s == null || n == null) continue;
             double t = 1.1 - 0.2 * Math.sqrt(cargo.holds(e.getKey(), s.usual()));
-            sum += Math.max(0, s.price() - n.average() * t) * Math.min(0.4 * cargo.start(), s.usual() * e.getValue());
+            sum += Math.max(0, s.price() - n.average() * t) * Math.min(0.4 * cargo.start(), s.usual() * e.getValue()) * food(e.getKey());
         }
         return sum * (0.3 + cargo.full());
     }
@@ -106,7 +113,7 @@ public final class CaravanRules {
             Norm n = norms.get(e.getKey());
             if (n == null || s.price() <= 0) continue;
             double cheap = Math.pow(n.average() / s.price(), 2) - 1.1;
-            if (cheap > 0) sum += Math.min(3 * Math.sqrt(s.usual()) * cheap, 0.3 * s.stock() * s.usual() * s.price());
+            if (cheap > 0) sum += Math.min(3 * Math.sqrt(s.usual()) * cheap, 0.3 * s.stock() * s.usual());
         }
         return Math.min(cargo.money() / 2, sum * Math.max(0.1, 1 - 2 * (cargo.full() - 0.3 * Math.min(sale, tenth) / tenth)));
     }
@@ -157,7 +164,7 @@ public final class CaravanRules {
         double gap = n.average() * (1 - 0.4 * Math.sqrt(cargo.holds(item, s.usual()))) - s.price();
         if (gap <= 0 || s.price() <= 0) return 0;
         double cash = Math.min(1.1, 0.1 + cargo.money() / (cargo.start() / 2)), room = 1.1 - cargo.full();
-        return n.average() / s.price() * 0.1 * Math.sqrt(Math.max(0, s.demand())) * gap * (s.usual() * cash + 200 * room);
+        return n.average() / s.price() * 0.1 * Math.sqrt(Math.max(0, s.demand())) * gap * (s.usual() * cash + 200 * room) * food(item);
     }
 
     /** The goods it buys here, best first. */

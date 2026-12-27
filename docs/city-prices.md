@@ -39,7 +39,8 @@ cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market do
 | 2.2 or more | "Name your price." | 8 |
 
 - Each crate is paid at the price halfway between before it and after it, one after the other. The keeper keeps 6% each way: it asks 1.06 times
-  the price and pays the price divided by 1.06. Half that in a city the town holds and nothing in a Partner, which is ours: Bannerlord changes nothing there. So a crate sold straight back never makes money.
+  the price and pays the price divided by 1.06. A city the town holds takes the same, and a
+  Partner takes nothing, which is ours. So a crate sold straight back never makes money.
 - Trouble raises what a city needs: food by 1.6 times after a lost fight, with under 2 days of food or at a festival, and by 2.5 with no food at
   all; timber, stone, metal, sand, clay, glass and coal by 1.6 at war; everything by 2.5 under another town's siege. The town that lays a siege never gets
   its prices.

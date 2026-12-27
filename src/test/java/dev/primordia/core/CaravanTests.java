@@ -83,6 +83,10 @@ final class CaravanTests {
         check("the dearer, the more it sells", CaravanRules.sells(many, "tools", at(2), n) > CaravanRules.sells(many, "tools", at(1.5), n));
         check("it buys what is cheap, never what is dear", CaravanRules.spends(one, "wool", at(0.5), n) > 0 && CaravanRules.spends(one, "wool", at(1.2), n) == 0);
         check("and less of what it has a lot of", CaravanRules.wish(many, "tools", at(0.5), n) < CaravanRules.wish(many, "wool", at(0.5), n));
+        Norm usual = new Norm(1, 0.5);
+        check("food appeals a tenth more", Math.abs(CaravanRules.wish(one, "minecraft:wheat", at(0.5), usual) / CaravanRules.wish(one, "minecraft:sand", at(0.5), usual) - 1.1) < 1e-9);
+        Cargo empty = new Cargo(Map.of(), 1_000, CaravanRules.START, CaravanRules.ROOM);
+        check("a city with little of a bargain is worth 0.3 of that at the usual price", Math.abs(CaravanRules.purchase(empty, Map.of("wool", new Shelf(0.2, 100, 1, 300)), NORMS, 0) - 30) < 1e-9);
         check("at most 15% of what it set out with on one good", CaravanRules.spends(one, "wool", at(0.3), n) <= 0.15 * CaravanRules.START + 1e-6);
         check("a full caravan buys nothing", CaravanRules.spends(new Cargo(Map.of("tools", 11), 1_000, CaravanRules.START, CaravanRules.ROOM), "wool", at(0.3), n) == 0);
         Map<String, Shelf> here = Map.of("wool", at(0.4), "salt", at(0.7), "tools", at(1.4));

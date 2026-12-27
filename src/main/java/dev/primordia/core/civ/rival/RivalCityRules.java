@@ -363,6 +363,11 @@ public final class RivalCityRules {
     public static final double REBELS = 0.25;
     public static final int RESTLESS = 35;
 
+    /** How much of its money a held city pays: all from loyalty 50, half at 25, and nothing below that. */
+    public static double pays(int loyalty) {
+        return loyalty < REBEL_BELOW ? 0 : Math.min(1, 0.5 + 0.5 * (loyalty - REBEL_BELOW) / 25);
+    }
+
     /** Whether a held city would rebel if nobody stopped it: only one that was taken by force does. */
     public static boolean ready(CityStanding s) {
         return s.loyalty() < REBEL_BELOW && s.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent();

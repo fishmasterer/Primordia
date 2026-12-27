@@ -1391,6 +1391,7 @@ public final class CivTests {
         var rebelled = RivalCityRules.onlineDay(occ, 1, false, false);
         check("an Occupied city below 25 is ready to rebel, and its loyalty goes on falling", rebelled.holds() && rebelled.loyalty() == 23 && RivalCityRules.ready(rebelled) && !RivalCityRules.ready(occ)
                 && RivalCityRules.onlineDay(rebelled, 2, false, false).loyalty() == 19);
+        check("it pays less as its loyalty falls from 50, half at 25, and then nothing", RivalCityRules.pays(80) == 1 && RivalCityRules.pays(50) == 1 && Math.abs(RivalCityRules.pays(30) - 0.6) < 1e-9 && RivalCityRules.pays(25) == 0.5 && RivalCityRules.pays(24) == 0);
         int rose = 0;
         for (int d = 0; d < 4000; d++) if (RivalCityRules.rises(new java.util.UUID(3, 5), new java.util.UUID(8, 13), d)) rose++;
         check("one day in four it does: " + rose, Math.abs(rose - 1000) < 110);
@@ -3194,8 +3195,8 @@ public final class CivTests {
 
     static void livingCities() {
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper keeps its cut, half that in a city you hold, and nothing in a Partner", MarketRules.markUp(0.2, none) == 0.2
-                && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.OCCUPIED)) == 0.1 && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.PARTNER)) == 0);
+        check("a keeper keeps its cut, in a city you hold too, and nothing in a Partner", MarketRules.markUp(0.2, none) == 0.2
+                && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.OCCUPIED)) == 0.2 && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.PARTNER)) == 0);
         check("a hostile city won't trade", !MarketRules.trades(-50) && MarketRules.trades(-49));
         check("a gift is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
                 && dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:oak_log") == 16);
