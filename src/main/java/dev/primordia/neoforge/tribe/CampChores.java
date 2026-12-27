@@ -131,7 +131,7 @@ public final class CampChores {
             Optional<Tribe> t = TribeGoals.tribe(c);
             if (t.isEmpty() || !HelpOut.working(c, t.get()) || !HelpOut.free(c, t.get())) return Optional.empty();
             // Carrying what lies about comes first, as it always has on this rung.
-            if (HelpOut.nearestDrop(c, t.get(), HelpOut.ITEM_AGE, p -> false).isPresent()) return Optional.empty();
+            if (HelpOut.hasDrop(c, t.get())) return Optional.empty();
             return t;
         }
 

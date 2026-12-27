@@ -115,6 +115,10 @@ public final class RigAnimator {
     /** The sculpted body it wears if it is an apex, or null, and where it is in a move that body makes its own way. */
     private String apex;
     private final ApexMotion.Clock apexMove = new ApexMotion.Clock();
+    /** Ticks since it died, or -1; whether that is an apex's death; and how it held itself when it came. */
+    private int dying = -1;
+    private boolean greatDeath;
+    private FightPose last = FightPose.NONE;
     private Personality personality = Personality.CURIOUS;
     private Personality.Act act = Personality.Act.NONE, queued = Personality.Act.NONE;
     private int actTick, actCount, idleTicks, nextActAt = 160;
@@ -137,6 +141,14 @@ public final class RigAnimator {
     /** Says which apex's sculpted body this is ({@link dev.primordia.core.look.ApexLook#of}), or null for any other. Call it before every tick. */
     public RigAnimator apex(String body) {
         apex = body;
+        return this;
+    }
+
+    /** Says how many ticks ago this body died, or -1 while it lives. Call it before every tick. */
+    public RigAnimator dies(int ticks, boolean apex) {
+        if (ticks >= 0 && dying < 0) last = life(0).fight();
+        dying = ticks;
+        greatDeath = apex;
         return this;
     }
 
@@ -372,6 +384,12 @@ public final class RigAnimator {
 
     /** The life layer at a frame. */
     public Life life(float pt) {
+        if (dying >= 0) {
+            double t = dying + pt;
+            FightPose p = DeathMotion.pose(apex, greatDeath, t);
+            // The blow that did it still shows; everything else it was busy with stops.
+            return new Life(lerp(pt, prevHurt, hurt), 0, 0, 0, 0, 0, 0, 0, false, 0, pose, 0, 0, Personality.Act.NONE, 0, 0, seed, t < 5 ? last.unwound().to(p, t / 5) : p, null);
+        }
         double shake = shakeTicks <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, (shakeTicks - pt) / SHAKE_TICKS));
         // A dry shake to fluff up: the same twist, shorter.
         if (act == Personality.Act.SHAKE) shake = Math.max(shake, Math.sin(Math.PI * Math.min(1, (actTick + pt) / (act.seconds * 20))) * actBlend);
