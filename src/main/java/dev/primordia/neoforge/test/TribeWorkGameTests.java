@@ -211,7 +211,7 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
-    /** A Hauler gives up on an item it can't reach, though it is the nearest, and carries the next one home. */
+    /** A builder with nothing to build, here one that was a Hauler, gives up on an item it can't reach, though it is the nearest, and carries the next one home. */
     @GameTest(template = "floor", batch = "tribe_haul", timeoutTicks = 1600)
     public static void haulerGivesUpOnWhatItCannotReach(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -398,8 +398,8 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "A herbivore tribe can't hunt");
 
         var rows = TribeRoles.rows(server, t.id());
-        helper.assertTrue(rows.size() == 9 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
-                "The Roles tab shows nine rows (Healer, Hauler, Scout and Fisher too, town jobs hidden) with lock hints");
+        helper.assertTrue(rows.size() == 6 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
+                "The Roles tab shows six rows (Healer too, town jobs hidden) with lock hints");
         cleanUp(helper, t);
         helper.succeed();
     }
@@ -696,7 +696,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(store.count("minecraft:oak_slab") == 5, "Planks beside the Totem pay for slabs, far from the site");
         helper.assertTrue(store.take("minecraft:oak_slab", 2) == 2 && chest.getItem(0).getCount() == 3, "and are taken");
         var cards = TribeHuts.cards(server, t.id());
-        helper.assertTrue(cards.size() == dev.primordia.core.tribe.HutKind.values().length && cards.get(0).need().isEmpty() && cards.get(0).food() == dev.primordia.core.tribe.HutKind.DEN.food(), "Cards ask for food only");
+        helper.assertTrue(cards.size() == dev.primordia.core.tribe.HutKind.PLANNED.size() && cards.get(0).need().isEmpty() && cards.get(0).food() == dev.primordia.core.tribe.HutKind.DEN.food(), "Cards ask for food only");
 
         targets(helper, t, Roles.GUARD, 1);
         TribeRoles.recheck(server, t);

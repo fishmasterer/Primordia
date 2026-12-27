@@ -86,7 +86,7 @@ public final class JournalGuide {
             new Page("ask_tribe", "Your tribe", List.of(
                     "How do I join someone's tribe? Join their team: sneak and right-click their leader with an empty hand, and they do it back. See Playing with friends.",
                     "Why can't I place my Totem? It needs a Nest of yours close by, level 5 and the apex dealt with, and 300 DNA. It can't be near a village, another tribe's land or a stranger's Nest. The message says which it is.",
-                    "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers, Hunters or Fishers more hands on the Jobs tab.",
+                    "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers or Hunters more hands on the Jobs tab.",
                     "How do I get more kin? Use an egg on the Totem. If the tribe is full, build a Den first. Your own companions join when you bring them to the Totem.",
                     "How do I win a rival tribe? Play music for it, trade with it, or beat its chief. See Rival tribes. You can win each one a different way.",
                     "When can I build a town? With all five rivals won and 14 members. The two needn't come in any order.")),
@@ -225,7 +225,7 @@ public final class JournalGuide {
                     "You can also do it by hand. The chief uses an egg on the Totem to hatch kin, for the usual food and DNA, and keeps the egg. Use a tool on a member to pin it to that job: a hoe for a gatherer, an axe for a builder, a sword for a hunter.")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
-                    "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
+                    "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Jobs tab shows what each job does, what it brought in today and who holds it. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town the Hall's Jobs page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
@@ -235,14 +235,14 @@ public final class JournalGuide {
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
-                    "A Smoke Rack keeps up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Fishers.")),
+                    "A Smoke Rack keeps up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Gatherers.")),
             new Page("tribe_tools", "Tools and the fire", List.of(
-                    "A Club Rack, Axe Rack and Spear Rack arm your hunters and guards. Clubs break a rival's Totem twice as fast, axes hit hardest and spears are thrown. Use a rack with an empty hand to say who may take from it.",
-                    "A Drum, Flute or Horn Stand counts as bringing that instrument to a rival, and kin who play along answer calls you miss.",
+                    "An Armoury arms your hunters and guards. A club's third hit stuns, an axe hits two foes, a spear is thrown and stops a charge. Pick their weapons on the Jobs tab. Use the Armoury with an empty hand to hang the weapon you wear as a design.",
+                    "The Drum Circle has a drum, a flute and a horn, so you needn't bring them to a rival, and kin who play along answer calls you miss.",
                     "The chief crafts a Chief's Staff from sticks, a bone block, a feather and a gold nugget, and uses it on the Totem once. From then on kin near you or the Totem work faster and take less from blows.",
                     "Put down an Alarm Drum on your land. When a raid comes a guard strikes it, or you do, and every grown member takes a weapon and defends the camp.",
                     "Keep logs in the Totem's stores. The firepit burns 2 each dusk, and breakfast cooked on a stoked fire heals more. Fire also keeps night prowlers away.",
-                    "Show, on the Totem's Tribe tab, is how grand your tribe looks: racks, stands, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
+                    "Show, on the Totem's Tribe tab, is how grand your tribe looks: weapons, instruments, outfits, members and the staff. New rivals start out liking a tribe with more of it, and give in to its staff.")),
             new Page("camp_rooms", "A camp inside a mountain", List.of(
                     "Your camp can be anywhere: inside a mountain, on a cliff or under a dome. It is every floor your kin can walk to from the Totem. They open wooden doors by themselves.",
                     "With a roof over your Totem, raiders and thieves come in by your own way in, and your first guard holds it. Iron doors keep them out. If they can't get in at all, they wait outside and leave.",
@@ -890,8 +890,8 @@ public final class JournalGuide {
                     "Out in new land you may come upon a find: a bone field, an empty nest, a crashed ship or a giant's bone heap. Each has something for you once, and for each of your friends.",
                     "Guards keep bone fields and wrecks. Win them over or beat them, but not both: strike first and they won't be won over.",
                     "At a bone field dig the four ribs, then the skull. At an empty nest use your call and keep the newcomer safe. At a wreck find the three plates, then open the hatch. By a heap, sneak the bones away while the giant sleeps, or fell it.",
-                    "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon rack for your Totem.",
-                    "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes weapon racks cheaper. A town's leader can take one to the Hall for a Bone Arch.",
+                    "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon for your Totem.",
+                    "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes the Armoury cheaper. A town's leader can take one to the Hall for a Bone Arch.",
                     "Finds stay useful. An empty nest you held is a place to travel to from your Nest. A Waystation raised in an old camp starts as a rest stop. Once you fly, a crashed ship's console charts a star.")),
             new Page("free_peoples", "Tribes and villages already here", List.of(
                     "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",

@@ -85,6 +85,7 @@ public final class TribeGoals {
         goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey, or a guard by day, walks the claim's edge
         goals.addGoal(ROLE_PRIORITY, new HelpOut.HelpGoal(c, true)); // a Hauler carries what lies about
         goals.addGoal(ROLE_PRIORITY, new Healers.HealGoal(c));
+        goals.addGoal(ORDER_PRIORITY - 1, new Healers.CarryGoal(c)); // whatever the order
         goals.addGoal(ROLE_PRIORITY, new Fishers.FishGoal(c)); // brief T3
         goals.addGoal(ROLE_PRIORITY, new TraderWalk.WalkGoal(c));
         RivalLife.add(c, goals); // a rival camp's members keep a day of their own
@@ -199,7 +200,10 @@ public final class TribeGoals {
      * Walks the load home and hands it in within {@link TribeWorkRules#HAND_IN_RANGE} of the Totem. Returns true once
      * handed in. Food over the Totem's cap is lost, as when the chief drops it there.
      */
-    static boolean goHome(CreatureEntity c, Tribe t) {
+    static boolean goHome(CreatureEntity c, Tribe t) { return goHome(c, t, SmokeRack.smokes(TribeRoles.roleOf(t, c.getUUID()))); }
+
+    /** The same, for a load of meat or fish ({@code smokes}) or one that the Smoke Rack has no use for. */
+    static boolean goHome(CreatureEntity c, Tribe t, boolean smokes) {
         BlockPos totem = Tribes.totemPos(t);
         double left = dist(c, totem);
         if (left > TribeWorkRules.reach(TribeWorkRules.HAND_IN_RANGE + 1, c.getBbWidth())) {
@@ -219,7 +223,7 @@ public final class TribeGoals {
             int stored = Tribes.storeFood(c.getServer(), t.id(), load);
             dev.primordia.neoforge.job.JobToday.add(c.getServer(), t.id(), TribeRoles.roleOf(t, c.getUUID()), stored);
             // Meat and fish a full store turns away go on the Smoke Rack (brief T extra).
-            if (stored < load && SmokeRack.smokes(TribeRoles.roleOf(t, c.getUUID())))
+            if (stored < load && smokes)
                 SmokeRack.keep(c.getServer(), t, load - stored);
             c.level().playSound(null, totem, PrimordiaSounds.GOODS_DROP.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
         }
@@ -338,12 +342,14 @@ public final class TribeGoals {
             if (--searchCooldown > 0) return false;
             searchCooldown = 10;
             target = find();
-            if (target == null) report(c, dev.primordia.core.job.Tasks.HARVEST, dev.primordia.core.job.Reason.NOTHING_RIPE);
+            if (target == null && !fishing) report(c, dev.primordia.core.job.Tasks.HARVEST, dev.primordia.core.job.Reason.NOTHING_RIPE);
             return target != null;
         }
 
         /** Whether the target is a foraging spot (open water or grass) rather than a ripe crop. */
         private boolean foraging;
+        /** Nothing is ripe, but there are fish: {@link Fishers.FishGoal} takes it from here. */
+        private boolean fishing;
 
         @Override
         public boolean canContinueToUse() {
@@ -363,7 +369,7 @@ public final class TribeGoals {
         BlockPos find() {
             Optional<Tribe> t = tribe(c);
             if (t.isEmpty()) return null;
-            foraging = false;
+            foraging = fishing = false;
             walk.reset();
             ServerLevel level = (ServerLevel) c.level();
             long now = level.getGameTime();
@@ -373,6 +379,8 @@ public final class TribeGoals {
             FoodSpots spots = FoodSpots.of(level, t.get());
             BlockPos ripe = spots.ripe(level, from, p -> !avoided(p, now));
             if (ripe != null) return ripe;
+            fishing = Fishers.gathers(c) && Fishers.near(c, t.get()).isPresent();
+            if (fishing) return null;
             foraging = true;
             // Nothing ripe: fish or forage near the Totem rather than stand about.
             return spots.wild(level, from, p -> !avoided(p, now) && rested(t.get(), p, now));
@@ -755,6 +763,8 @@ public final class TribeGoals {
             return false;
         }
         private BlockPos totem;
+        /** A guard with a shield stands in the line; everyone else comes to the Totem. */
+        private KinFight.Post line;
 
         DefendGoal(CreatureEntity c) {
             this.c = c;
@@ -767,16 +777,25 @@ public final class TribeGoals {
             Optional<Tribe> t = tribe(c);
             if (t.isEmpty() || order(c, t.get()) != TribeOrder.DEFEND) return false;
             totem = Tribes.totemPos(t.get());
-            return dist(c, totem) > 6;
+            line = KinFight.holdsLine(c) ? KinFight.line((ServerLevel) c.level(), t.get(), c.getUUID()) : null;
+            return line != null ? !inLine() : dist(c, totem) > 6;
+        }
+
+        private boolean inLine() {
+            return c.position().distanceTo(line.at()) <= Math.max(0.8, c.getBbWidth() / 2);
         }
 
         @Override
         public boolean canContinueToUse() {
-            return c.getTarget() == null && dist(c, totem) > 3 && defending(c);
+            return c.getTarget() == null && (line != null ? !inLine() : dist(c, totem) > 3) && defending(c);
         }
 
         @Override
         public void tick() {
+            if (line != null && dist(c, totem) <= TribeWorkRules.WORK_RANGE) {
+                if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)) c.getNavigation().moveTo(line.at().x, line.at().y, line.at().z, 1.25);
+                return;
+            }
             // Members far out (left behind on a rally, or a long way off with the party) come home at once: a path
             // that long is past what the navigator plans, so they used to stand where they were.
             if (!callHome(c, totem)) walkTo(c, totem, 1.25);
@@ -785,6 +804,10 @@ public final class TribeGoals {
         @Override
         public void stop() {
             c.getNavigation().stop();
+            if (line == null || !inLine()) return;
+            Vec3 ahead = c.position().add(line.face().scale(4));
+            c.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, ahead); // shields to the front
+            c.yBodyRot = c.getYRot();
         }
     }
 

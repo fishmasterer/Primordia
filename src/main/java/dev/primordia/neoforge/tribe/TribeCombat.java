@@ -30,6 +30,8 @@ public final class TribeCombat {
 
     static void register() {
         WorldClock.every(TribeCombatRules.HEAL_TICKS, TribeCombat::healAll);
+        KinFight.register();
+        WorldClock.every(Healers.MEND_CHECK, Healers::mend);
         // The camp's own fires don't burn the camp (playtest 0.25.8: members walked into the hearth and campfires
         // set by the Totem until they died). Other fire and lava still hurt.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
@@ -65,8 +67,9 @@ public final class TribeCombat {
     }
 
     /** Sets a member's fighting modifiers for its role and weapon; members out of a fighting role lose the skill's. */
-    public static void apply(CreatureEntity c, String role, double skill, boolean tool, java.util.Optional<dev.primordia.core.tribe.Weapon> weapon) {
-        set(c.getAttribute(Attributes.ATTACK_DAMAGE), ROLE_ATTACK, TribeCombatRules.attackDelta(role, skill, weapon),
+    public static void apply(CreatureEntity c, String role, double skill, boolean tool, java.util.Optional<dev.primordia.core.tribe.Weapon> weapon,
+                             java.util.Optional<dev.primordia.core.weapon.Design> design) {
+        set(c.getAttribute(Attributes.ATTACK_DAMAGE), ROLE_ATTACK, TribeCombatRules.attackDelta(role, skill, weapon, design),
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         set(c.getAttribute(Attributes.ARMOR), ROLE_ARMOUR, TribeCombatRules.armour(role, tool), AttributeModifier.Operation.ADD_VALUE);
     }
