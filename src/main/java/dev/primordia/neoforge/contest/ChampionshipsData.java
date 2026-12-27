@@ -24,26 +24,32 @@ public final class ChampionshipsData extends WorldStore<ChampionshipsData.Kept> 
      * @param open      the championship each city holds now
      * @param won       how many each player has won, which lowers what a bet pays
      * @param practised the day each player was last paid for a practice fight
+     * @param bets      what each player who is in one now has put on themselves: theirs again if the game stops before it is decided
      * @param day       the day the cities last thought about opening one
      */
-    public record Kept(Map<UUID, Championship> open, Map<UUID, Integer> won, Map<UUID, Long> practised, long day) {
-        static final Kept NONE = new Kept(Map.of(), Map.of(), Map.of(), -1);
+    public record Kept(Map<UUID, Championship> open, Map<UUID, Integer> won, Map<UUID, Long> practised, Map<UUID, Integer> bets, long day) {
+        static final Kept NONE = new Kept(Map.of(), Map.of(), Map.of(), Map.of(), -1);
 
         public Kept {
             open = Map.copyOf(open);
             won = Map.copyOf(won);
             practised = Map.copyOf(practised);
+            bets = Map.copyOf(bets);
         }
 
-        Kept opened(Championship c) { return new Kept(WorldCodecs.with(open, c.city(), c), won, practised, day); }
+        Kept opened(Championship c) { return new Kept(WorldCodecs.with(open, c.city(), c), won, practised, bets, day); }
 
-        Kept closed(UUID city) { return new Kept(WorldCodecs.without(open, city), won, practised, day); }
+        Kept closed(UUID city) { return new Kept(WorldCodecs.without(open, city), won, practised, bets, day); }
 
-        Kept champion(UUID player) { return new Kept(open, WorldCodecs.with(won, player, won.getOrDefault(player, 0) + 1), practised, day); }
+        Kept champion(UUID player) { return new Kept(open, WorldCodecs.with(won, player, won.getOrDefault(player, 0) + 1), practised, bets, day); }
 
-        Kept paid(UUID player, long on) { return new Kept(open, won, WorldCodecs.with(practised, player, on), day); }
+        Kept paid(UUID player, long on) { return new Kept(open, won, WorldCodecs.with(practised, player, on), bets, day); }
 
-        Kept thought(long on) { return new Kept(open, won, practised, on); }
+        Kept bet(UUID player, int put) { return new Kept(open, won, practised, WorldCodecs.with(bets, player, bets.getOrDefault(player, 0) + put), day); }
+
+        Kept decided(UUID player) { return new Kept(open, won, practised, WorldCodecs.without(bets, player), day); }
+
+        Kept thought(long on) { return new Kept(open, won, practised, bets, on); }
     }
 
     private static final Codec<Prize> PRIZE = RecordCodecBuilder.create(i -> i.group(
@@ -64,6 +70,7 @@ public final class ChampionshipsData extends WorldStore<ChampionshipsData.Kept> 
             WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, CHAMPIONSHIP, () -> SaveBackups.skipped(NAME)), "Open", Map.of()).forGetter(Kept::open),
             WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.INT, () -> SaveBackups.skipped(NAME)), "Won", Map.of()).forGetter(Kept::won),
             WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG, () -> SaveBackups.skipped(NAME)), "Practised", Map.of()).forGetter(Kept::practised),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.INT, () -> SaveBackups.skipped(NAME)), "Bets", Map.of()).forGetter(Kept::bets),
             WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(Kept::day)
     ).apply(i, Kept::new));
 

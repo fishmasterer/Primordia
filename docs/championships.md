@@ -14,7 +14,7 @@ https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 ## How a championship goes
 
 - Each day each city with a colosseum, and without a siege, may open one: 15% with only its own lord in it, 10% more for each other lord there, 60% at most.
-  It stays open for 15 days. Players hear of it whose town has met the city, within 3,000 blocks. A siege ends it.
+  It stays open for 15 days. Players hear of it whose town has met the city, within 3,000 blocks. A siege ends it, and whoever is fighting in it gets their bets back.
 - Sixteen enter: the player, up to 6 lords, then soldiers of the garrison. Up to 3 of the player's heroes who are beside them take the last soldiers' places.
 - The prize is a won weapon of tier III, or of tier IV with 3 lords or more. It suits the nearest player who heard of it. All of it is settled and saved when it opens.
 - Four rounds. Each round draws everybody who is left into matches of two or four sides, with up to four on each. Half the sides go on, whole, and the last round is one against one.
@@ -24,13 +24,14 @@ https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 - Before each round the player may bet up to 150 on themselves. A bet pays 4, 3, 2.2 and 1.6 times in the four rounds, less 0.3 for each championship won before, and never less than 1.1.
   It is paid only to the champion.
 - The champion gets the prize, their bets, and 12 Influence with the city.
-- There is one try. Being beaten, leaving the colosseum, giving up and logging out all lose it. After a crash it is still open.
-- Nobody else can hurt a fighter, and a fighter hurts nobody else. Nobody enters in creative mode or without room for the prize. One player fights in a colosseum at a time.
+- There is one try. Being beaten, leaving the colosseum, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash it is still open, and the bets are given back.
+- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Whoever climbs into the seats is put back on the sand. Nobody enters in creative mode or without room for the prize. One player fights in a colosseum at a time.
 
 ## Practice
 
 While no championship is open there, thirty of the garrison come in, six at most at a time and slowly at first. It is everybody for themselves. Whoever beats 3, 6, 10 or 20
-is paid 5, 10, 25 or 60, and the last one standing 250. It is paid once a day.
+is paid 5, 10, 25 or 60, and the last one standing 250. It is paid once a day,
+lasts ten minutes at most, and leaves the player with the health they came with.
 
 ## The Totem's championship
 

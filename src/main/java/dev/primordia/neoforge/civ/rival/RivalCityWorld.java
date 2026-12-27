@@ -309,13 +309,13 @@ public final class RivalCityWorld {
         RivalCityLayout.Site site = RivalCityLayout.judge(samples);
         if (!RivalCityLayout.accepts(site, tried)) return site;
         int y = RivalCityLayout.plazaY(samples);
-        var by = builtBy(level, c.x(), c.z(), max, y);
+        var by = builtBy(level, c.x(), c.z(), max, y, BUILT_DEPTH);
         if (by != null) {
             LOG.info("Rival city {} not laid at {}, {}: {} at {}", c.name(), c.x(), c.z(),
                     net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(by.getType()), by.getBlockPos().toShortString());
             return RivalCityLayout.Site.BUILT;
         }
-        if (madeBlocks(level, c.x(), c.z(), max, y) >= MADE_LIMIT) {
+        if (madeBlocks(level, c.x(), c.z(), max, y, BUILT_DEPTH) >= MADE_LIMIT) {
             LOG.info("Rival city {} not laid at {}, {}: built blocks on its ground", c.name(), c.x(), c.z());
             return RivalCityLayout.Site.BUILT;
         }
@@ -613,17 +613,17 @@ public final class RivalCityWorld {
      * loot chests nobody has opened.
      */
     static boolean built(ServerLevel level, int cx, int cz, int half, int y) {
-        return builtBy(level, cx, cz, half, y) != null;
+        return builtBy(level, cx, cz, half, y, BUILT_DEPTH) != null;
     }
 
     /** The first built block entity on the footprint, or null: what turned a site away, for the log. */
     @Nullable
-    static net.minecraft.world.level.block.entity.BlockEntity builtBy(ServerLevel level, int cx, int cz, int half, int y) {
+    static net.minecraft.world.level.block.entity.BlockEntity builtBy(ServerLevel level, int cx, int cz, int half, int y, int depth) {
         for (int x = (cx - half) >> 4; x <= (cx + half) >> 4; x++)
             for (int z = (cz - half) >> 4; z <= (cz + half) >> 4; z++)
                 for (var e : level.getChunk(x, z).getBlockEntities().entrySet()) {
                     BlockPos p = e.getKey();
-                    if (Math.abs(p.getX() - cx) > half || Math.abs(p.getZ() - cz) > half || Math.abs(p.getY() - y) > BUILT_DEPTH) continue;
+                    if (Math.abs(p.getX() - cx) > half || Math.abs(p.getZ() - cz) > half || Math.abs(p.getY() - y) > depth) continue;
                     if (!natural(e.getValue())) return e.getValue();
                 }
         return null;
@@ -651,17 +651,17 @@ public final class RivalCityWorld {
 
     /**
      * Counts player-made blocks on the surface of a square (the top block of each column and the two below it, near
-     * the plaza's height): planks, cobblestone, bricks, glass, fences, walls, doors, rails, wool, paths and farmland.
+     * height {@code y}): planks, cobblestone, bricks, glass, fences, walls, doors, rails, wool, paths and farmland.
      * Builds with no chest in them have no block entity for {@link #built} to see. A vanilla village counts too,
      * which is right: a rival city shouldn't flatten one either.
      */
-    static int madeBlocks(ServerLevel level, int cx, int cz, int half, int y) {
+    static int madeBlocks(ServerLevel level, int cx, int cz, int half, int y, int depth) {
         int n = 0;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = cx - half; x <= cx + half; x++)
             for (int z = cz - half; z <= cz + half; z++) {
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-                if (Math.abs(top - y) > BUILT_DEPTH) continue;
+                if (Math.abs(top - y) > depth) continue;
                 for (int dy = 0; dy < 3; dy++) {
                     if (made(level.getBlockState(at.set(x, top - dy, z)))) {
                         if (++n >= MADE_LIMIT) return n;

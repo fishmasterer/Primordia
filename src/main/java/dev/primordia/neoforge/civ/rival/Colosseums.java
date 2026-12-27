@@ -153,8 +153,8 @@ public final class Colosseums {
         int uneven = ColosseumSite.judge(samples);
         if (uneven < 0) return -1;
         int y = ColosseumSite.level(samples);
-        return RivalCityWorld.builtBy(level, s.midX(), s.midZ(), ColosseumSite.LOOK, y) != null
-                || RivalCityWorld.madeBlocks(level, s.midX(), s.midZ(), ColosseumSite.LOOK, y) >= RivalCityWorld.MADE_LIMIT ? -1 : uneven;
+        return RivalCityWorld.builtBy(level, s.midX(), s.midZ(), ColosseumSite.LOOK, y, ColosseumSite.WORST) != null
+                || RivalCityWorld.madeBlocks(level, s.midX(), s.midZ(), ColosseumSite.LOOK, y, ColosseumSite.WORST) >= RivalCityWorld.MADE_LIMIT ? -1 : uneven;
     }
 
     private static Set<ChunkRef> ground(RivalCity c, Spot s) {

@@ -110,7 +110,13 @@ public final class ColosseumGameTests {
         Set s = set(helper, 33000);
         ServerPlayer p = s.p;
         ColosseumFights.openNow(p.server, s.city).orElseThrow();
+        Money.earn(p, 100, dev.primordia.core.money.MoneyRules.LOOT);
+        int had = Money.balance(p);
+        ColosseumFights.fight(p, s.city.id(), 40);
+        ColosseumFights.forTestsCrash(p);
+        helper.assertTrue(Money.balance(p) == had - 40, "The bet is put");
         ColosseumFights.fight(p, s.city.id(), 0);
+        helper.assertTrue(Money.balance(p) == had, "The game stopped before it was decided, so the bet is theirs again: " + Money.balance(p) + " of " + had);
         boolean[] struck = {false};
         helper.onEachTick(() -> {
             ColosseumFights.forTestsHurry(p);
@@ -163,7 +169,11 @@ public final class ColosseumGameTests {
             helper.assertTrue(beaten[0] == 6 && ColosseumFights.round(p) < 0, "Over");
             done[0] = true;
             helper.assertTrue(Money.balance(p) == had + ColosseumRules.pay(6), "Paid for six: " + (Money.balance(p) - had));
-            helper.assertTrue(ColosseumFights.practise(p, s.city.id()), "They may go on");
+            p.setHealth(3);
+            helper.assertTrue(ColosseumFights.practise(p, s.city.id()) && p.getHealth() == p.getMaxHealth(), "They may go on");
+            ColosseumFights.forTestsLeave(p);
+            helper.assertTrue(p.getHealth() == 3, "Practice is no cure: " + p.getHealth());
+            ColosseumFights.practise(p, s.city.id());
             p.teleportTo(p.getX(), p.getY(), p.getZ() + 200);
             s.gone();
         });

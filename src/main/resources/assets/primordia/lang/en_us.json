@@ -12581,6 +12581,8 @@
   "primordia.msg.contest.city.side_won": "Your side goes on without you, and you with it!",
   "primordia.msg.contest.city.yield": "You yield. Your side can still win this round for you.",
   "primordia.msg.contest.city.lost": "Your side is out. %s of %s wins the championship.",
+  "primordia.msg.contest.city.siege": "A siege ends the championship.",
+  "primordia.msg.contest.city.bet_back": "Your championship was never decided, so you get your bets back: %s.",
   "primordia.msg.contest.city.left": "You left the colosseum. %s of %s wins the championship.",
   "primordia.msg.contest.city.fell": "You fell. %s of %s wins the championship.",
   "primordia.msg.contest.city.gave_up": "You gave up. %s of %s wins the championship.",

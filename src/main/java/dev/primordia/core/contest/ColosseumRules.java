@@ -29,6 +29,8 @@ public final class ColosseumRules {
     public static final int HEROES = 3;
     /** Ticks a match may take before the sides with more health left go on. */
     public static final int MATCH = 120 * 20;
+    /** A practice fight lasts no longer than this, and a champion to be may rest this long between two rounds. */
+    public static final int LONGEST_PRACTICE = 600 * 20, REST = 300 * 20;
 
     /** The chance that a city opens one on a day, with so many lords in it. None where nobody rules at home. */
     public static double chance(int lords) { return lords <= 0 ? 0 : Math.min(MOST_CHANCE, CHANCE + EACH_LORD * (lords - 1)); }

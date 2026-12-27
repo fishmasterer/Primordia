@@ -110,6 +110,8 @@ public final class ColosseumFights {
         State state = State.WAITING;
         int round, wait, time, mySide, staked, came, beaten, nextIn;
         boolean yielded;
+        /** The health they came to practise with, and leave with: it is no cure. */
+        float health;
         final List<In> ring = new ArrayList<>();
 
         Session(UUID city, ServerLevel level, Colosseums.Arena arena, Championship contest, Map<UUID, Genome> bodies, Set<Integer> heroes) {
@@ -162,6 +164,10 @@ public final class ColosseumFights {
 
     private static void newDay(MinecraftServer server) {
         if (!RivalCities.enabled()) return;
+        for (UUID id : data(server).get().bets().keySet()) { // the game stopped in the middle of it: they may enter again, and have their bets back
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null && !SESSIONS.get().containsKey(id)) giveBack(p);
+        }
         long day = WorldClock.day(server);
         for (Championship c : data(server).get().open().values()) // a siege puts an end to one, and so does a colosseum that is gone
             if (!fought(c.city()) && (ColosseumRules.over(c, day) || besieged(server, c.city()) || Colosseums.of(server, c.city()).isEmpty())) data(server).update(k -> k.closed(c.city()));
@@ -171,6 +177,14 @@ public final class ColosseumFights {
             if (Colosseums.of(server, c.id()).isEmpty() || open(server, c.id()).isPresent() || besieged(server, c.id())) continue;
             if (server.overworld().getRandom().nextDouble() < ColosseumRules.chance(lords(server, c).size())) open(server, c);
         }
+    }
+
+    private static void giveBack(ServerPlayer p) {
+        int put = data(p.server).get().bets().getOrDefault(p.getUUID(), 0);
+        if (put <= 0) return;
+        data(p.server).update(k -> k.decided(p.getUUID()));
+        Money.earn(p, put, MoneyRules.GAMES);
+        Notify.news(p, Notify.Tone.NOTE, "contest.city.bet_back", Money.text(put));
     }
 
     private static boolean fought(UUID city) { return SESSIONS.get().values().stream().anyMatch(s -> s.city.equals(city)); }
@@ -246,7 +260,11 @@ public final class ColosseumFights {
                 continue;
             }
             if (now == null) shown.put(c.id(), now = new ArrayList<>());
-            now.removeIf(e -> !e.isAlive() || e.isRemoved());
+            now.removeIf(e -> {
+                if (e.isAlive() && !e.isRemoved()) return false;
+                RivalCityWorld.leave(e); // so that one whose chunk was unloaded doesn't come back beside whoever takes its place
+                return true;
+            });
             Colosseum b = a.spot().building();
             if (now.isEmpty() || !KEEPER.equals(now.getFirst().getPersistentData().getString(RivalCityWorld.TAG_ROLE))) {
                 int[] at = b.host();
@@ -375,8 +393,10 @@ public final class ColosseumFights {
             s = c == null ? null : open(p.server, city).flatMap(x -> prepare(p, c, x)).orElse(null);
             if (s == null) return refuse(p, "none");
         }
+        if (s.round == 0) giveBack(p); // from before the game stopped
         int put = Math.max(0, Math.min(ColosseumRules.MOST_BET, bet));
         if (put > 0 && !Money.pay(p, put, MoneyRules.GAMES)) return refuse(p, "money");
+        if (put > 0) data(p.server).update(k -> k.bet(p.getUUID(), put));
         s.staked += ColosseumRules.pays(put, s.round, data(p.server).get().won().getOrDefault(p.getUUID(), 0));
         SESSIONS.get().put(p.getUUID(), s);
         int round = s.round;
@@ -402,6 +422,7 @@ public final class ColosseumFights {
         if (!why.isEmpty()) return refuse(p, why);
         Session s = new Session(city, p.serverLevel(), a, null, Map.of(), Set.of());
         SESSIONS.get().put(p.getUUID(), s);
+        s.health = p.getHealth();
         double[] mid = s.building.middle();
         stand(p, s, new double[] {mid[0], mid[1], p.getYRot()});
         for (int i = 0; i < ColosseumRules.AT_ONCE; i++) sendIn(p, s);
@@ -484,7 +505,15 @@ public final class ColosseumFights {
     private static void step(ServerPlayer p, Session s) {
         if (!p.isAlive() || Forms.isDowned(p) || p.isSpectator()) { leave(p, "fell"); return; }
         if (p.level() != s.level || s.arena.spot().outside(p.getBlockX(), p.getBlockZ()) > (s.state == State.WAITING ? 12 : 0)) { leave(p, "left"); return; }
-        if (s.state == State.WAITING) return;
+        if (besieged(p.server, s.city)) {
+            giveBack(p);
+            leave(p, "siege");
+            return;
+        }
+        if (s.state == State.WAITING) {
+            if ((s.time += LOOK) >= ColosseumRules.REST) leave(p, "left");
+            return;
+        }
         if (s.state == State.PAUSE) {
             s.wait -= LOOK;
             if (s.wait <= 0) {
@@ -496,13 +525,11 @@ public final class ColosseumFights {
         s.time += LOOK;
         for (In i : List.copyOf(s.ring)) {
             if (!i.body.isAlive() || i.body.isRemoved()) s.ring.remove(i); // lost some other way
-            else if (!s.building.onSand(i.body.getX() - s.arena.spot().x(), i.body.getZ() - s.arena.spot().z(), -1) && Math.abs(i.body.getY() - s.arena.y() - 1) > .6) { // up among the seats: back on the sand
-                Vec3 back = s.middle();
-                i.body.teleportTo(back.x, back.y, back.z);
-            }
+            else if (inSeats(s, i.body)) i.body.teleportTo(s.middle().x, s.middle().y, s.middle().z);
         }
+        if (!s.yielded && inSeats(s, p)) p.teleportTo(s.middle().x, s.middle().y, s.middle().z);
         if (s.practice()) {
-            if (s.yielded) { practised(p, s); return; }
+            if (s.yielded || s.time >= ColosseumRules.LONGEST_PRACTICE) { practised(p, s); return; }
             if (s.came < ColosseumRules.PRACTICE && s.ring.size() < ColosseumRules.AT_ONCE && (s.nextIn -= LOOK) <= 0) sendIn(p, s);
             if (s.ring.isEmpty() && s.came >= ColosseumRules.PRACTICE) practised(p, s);
             return;
@@ -511,6 +538,11 @@ public final class ColosseumFights {
         for (In i : s.ring) stand.add(i.side);
         if (!s.yielded) stand.add(s.mySide);
         if (stand.size() <= s.match.through() || s.time >= ColosseumRules.MATCH) decided(p, s, stand);
+    }
+
+    /** Whether somebody got up among the seats, where a fight can't follow. */
+    private static boolean inSeats(Session s, Entity e) {
+        return !s.building.onSand(e.getX() - s.arena.spot().x(), e.getZ() - s.arena.spot().z(), -1) && Math.abs(e.getY() - s.arena.y() - 1) > .6;
     }
 
     /** The match is over: the sides that stand go on, or when time is up those with the most health left. */
@@ -534,6 +566,7 @@ public final class ColosseumFights {
         p.setHealth(p.getMaxHealth());
         if (s.round >= Championship.ROUNDS) { champion(p, s); return; }
         s.state = State.WAITING;
+        s.time = 0;
         Notify.bar(p, Notify.Tone.NEWS, s.yielded ? "contest.city.side_won" : "contest.city.won");
         RivalCityData.get(p.server).get(s.city).ifPresent(c -> view(p, c, s));
     }
@@ -570,7 +603,7 @@ public final class ColosseumFights {
         boolean all = !s.yielded && s.ring.isEmpty();
         clear(s);
         end(p, s);
-        p.setHealth(p.getMaxHealth());
+        p.setHealth(Math.min(s.health, p.getMaxHealth()));
         long day = WorldClock.day(p.server);
         int pay = ColosseumRules.pay(all ? ColosseumRules.PRACTICE : s.beaten);
         if (pay > 0 && data(p.server).get().practised().getOrDefault(p.getUUID(), -1L) < day) {
@@ -588,6 +621,7 @@ public final class ColosseumFights {
         clear(s);
         end(p, s);
         if (s.practice()) {
+            if (p.isAlive() && !Forms.isDowned(p)) p.setHealth(Math.min(s.health, p.getHealth()));
             Notify.news(p, Notify.Tone.NOTE, "contest.city.practised_free", s.beaten);
             return;
         }
@@ -599,7 +633,7 @@ public final class ColosseumFights {
     /** The end of a player's part in a colosseum. A championship is over with it, whoever won. */
     private static void end(ServerPlayer p, Session s) {
         SESSIONS.get().remove(p.getUUID());
-        if (!s.practice()) data(p.server).update(k -> k.closed(s.city));
+        if (!s.practice()) data(p.server).update(k -> k.closed(s.city).decided(p.getUUID()));
     }
 
     private static void clear(Session s) {
@@ -614,12 +648,13 @@ public final class ColosseumFights {
 
     // ---- blows ----------------------------------------------------------------------------------------------------------
 
-    /** Only two who are in the same match, on other sides and before either has yielded, can hurt one another. Nobody else can hurt either. */
+    /** Only two who are in the same match, on other sides and before either has yielded, can hurt one another. Nobody else can hurt either, or be hurt by them. */
     private static void struck(LivingIncomingDamageEvent e) {
         LivingEntity v = e.getEntity();
         if (v.level().isClientSide) return;
         Entity by = e.getSource().getEntity();
-        Session s = isFighter(v) ? of(v) : by != null && isFighter(by) ? of(by) : v instanceof ServerPlayer p ? SESSIONS.get().get(p.getUUID()) : null;
+        Session s = isFighter(v) ? of(v) : by != null && isFighter(by) ? of(by) : v instanceof ServerPlayer p ? fighting(p) : null;
+        if (s == null && by instanceof ServerPlayer p) s = fighting(p);
         if (s == null) {
             if (isFighter(v) || by != null && isFighter(by)) e.setCanceled(true);
             return;
@@ -630,6 +665,12 @@ public final class ColosseumFights {
         }
         int a = side(s, v), b = side(s, by);
         if (s.state != State.FIGHT || a < 0 || b < 0 || a == b) e.setCanceled(true);
+    }
+
+    /** What a player is in the middle of. Between two rounds they are like anybody else. */
+    private static Session fighting(ServerPlayer p) {
+        Session s = SESSIONS.get().get(p.getUUID());
+        return s == null || s.state == State.WAITING ? null : s;
     }
 
     /** The side somebody stands on now, or -1 for whoever isn't in it, or no longer. */
@@ -646,7 +687,7 @@ public final class ColosseumFights {
         Session s = isFighter(v) ? of(v) : v instanceof ServerPlayer p ? SESSIONS.get().get(p.getUUID()) : null;
         if (s == null || s.state != State.FIGHT || !ContestRules.yields(v.getHealth(), e.getNewDamage(), v.getMaxHealth())) return;
         In i = in(s, v);
-        if (i == null && e.getSource().getEntity() == null) return;
+        if (i == null && e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         e.setNewDamage(0);
         ServerPlayer p = player(s);
         if (i == null) {
@@ -680,6 +721,12 @@ public final class ColosseumFights {
     public static boolean waits(ServerPlayer p) { return SESSIONS.get().containsKey(p.getUUID()) && SESSIONS.get().get(p.getUUID()).state == State.WAITING; }
 
     public static void forTestsHurry(ServerPlayer p) { Optional.ofNullable(SESSIONS.get().get(p.getUUID())).ifPresent(s -> s.wait = Math.min(s.wait, LOOK)); }
+
+    /** They walk out of it. */
+    public static void forTestsLeave(ServerPlayer p) { leave(p, "left"); }
+
+    /** Forgets what is only in memory of a fight, as when the game stops all at once. */
+    public static void forTestsCrash(ServerPlayer p) { Optional.ofNullable(SESSIONS.get().remove(p.getUUID())).ifPresent(ColosseumFights::clear); }
 
     public static void forTestsShow(MinecraftServer server) { show(server); }
 
