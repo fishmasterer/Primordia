@@ -43,6 +43,9 @@ final class Stormers {
     private static final double SIGHT = 20, IN_THE_WAY = 5, HEIGHT = 5, KEEPS_UP = 6;
     /** How near a ladder's foot or a tower one starts up it, how fast it climbs, and how far apart two of them are on a ladder. */
     private static final double UP_FROM = 2.5, TOWER_FROM = 6, CLIMBS = 0.15, APART = 2.5;
+    /** They spread out over the defenders. So many go for one at no cost; each more who goes for the same one makes it count as this many blocks further off. */
+    private static final int TOGETHER = 2;
+    private static final double CROWDED = 6;
     /** What one of the militia is worth, against a Guard's 1. */
     private static final double MILITIA = 0.5;
     /** Seconds between two shots, and those that beaten troops run before they are out of the fight. */
@@ -171,6 +174,7 @@ final class Stormers {
         c.moveTo(at.x, at.y, at.z, p.getYRot(), 0);
         if (!level.noCollision(c)) c.moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
         c.enterBattle(next.squad().rank().tier(), Armies.healer(level.getServer(), party), true);
+        CityGuards.harder(c);
         c.setNoAi(false);
         bodies.put(c.getUUID(), new Body(party, next.squad(), p.getUUID(), c));
         if (level.addFreshEntity(c)) {
@@ -243,7 +247,8 @@ final class Stormers {
         // On the way in only whoever stands in it is fought, and nobody stops to shoot.
         double sight = inside ? SIGHT : IN_THE_WAY;
         if (!(c.getTarget() instanceof CreatureEntity f && f.isAlive() && !f.isDowned() && foes.contains(f) && f.distanceTo(c) <= sight + 4)) {
-            c.setTarget(foes.stream().filter(f -> f.distanceTo(c) <= sight && Math.abs(f.getY() - c.getY()) <= HEIGHT).min(Comparator.comparingDouble(f -> f.distanceToSqr(c))).orElse(null));
+            c.setTarget(foes.stream().filter(f -> f.distanceTo(c) <= sight && Math.abs(f.getY() - c.getY()) <= HEIGHT)
+                    .min(Comparator.comparingDouble(f -> f.distanceTo(c) + CROWDED * Math.max(0, on(f) + 1 - TOGETHER))).orElse(null));
         }
         if (c.getTarget() != null) return;
         if (inside) {
@@ -285,6 +290,11 @@ final class Stormers {
                 }
             }
         }
+    }
+
+    /** How many of them go for a defender. */
+    private long on(CreatureEntity foe) {
+        return bodies.values().stream().filter(b -> b.creature.getTarget() == foe).count();
     }
 
     private static void go(CreatureEntity c, Vec3 to, double near) {

@@ -1474,9 +1474,17 @@ public final class Sieges {
         return CityGuards.watches(e);
     }
 
-    /** Two defenders of one city. */
+    /** Whether it is one of the troops a party brought into tonight's assault on some city. */
+    public static boolean storms(CreatureEntity e) {
+        for (Night n : nights.get().values()) if (n.stormers.has(e)) return true;
+        return false;
+    }
+
+    /** Two defenders of one city, or two of the troops who attack it. */
     public static boolean together(CreatureEntity a, CreatureEntity b) {
-        return CityGuards.together(a, b);
+        if (CityGuards.together(a, b)) return true;
+        for (Night n : nights.get().values()) if (n.stormers.has(a) && n.stormers.has(b)) return true;
+        return false;
     }
 
     /** Whether a city's folk may be hurt by {@code by}: only its fighters, only by the besiegers, only at night. */

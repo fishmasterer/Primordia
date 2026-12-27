@@ -1484,7 +1484,10 @@ public final class SiegeGameTests {
             var with = Sieges.forTestsStormers(f.city);
             helper.assertTrue(with.size() == 40, "As many as there is room for: " + with.size());
             helper.assertTrue(with.stream().allMatch(e -> Sieges.fightable(f.server, Sieges.forTestsDefenders(f.level, f.city).getFirst(), e)), "They may strike the defenders");
-            CreatureEntity one = with.getFirst();
+            CreatureEntity one = with.getFirst(), guard = Sieges.forTestsDefenders(f.level, f.city).getFirst();
+            helper.assertTrue(Sieges.storms(one) && !Sieges.storms(guard) && Sieges.together(one, with.get(1)) && !Sieges.together(one, guard), "They fight together, as the defenders do");
+            var blow = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+            helper.assertTrue(one.getAttribute(blow).getModifiers().stream().anyMatch(m -> guard.getAttribute(blow).hasModifier(m.id()) && m.amount() == dev.primordia.core.civ.war.GuardRules.SIEGE_BLOW - 1), "and their blows do as much more");
             float health = one.getHealth();
             one.hurt(f.level.damageSources().playerAttack(f.p), 5);
             helper.assertTrue(one.getHealth() == health, "and their leader can't hurt them");

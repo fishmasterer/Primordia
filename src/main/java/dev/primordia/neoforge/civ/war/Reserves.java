@@ -68,7 +68,8 @@ final class Reserves {
             if (line == null) return;
             List<Place> of = places.stream().filter(p -> p.line == line).toList();
             Place p = of.get(level.random.nextInt(of.size()));
-            CityGuards.carryOff(level, n, line);
+            // One who fell back from the line still fights elsewhere: then nobody steps in until somebody has fallen.
+            if (CityGuards.carryOff(level, n, line) == null && CityGuards.carryOff(level, n, null) == null && CityGuards.all(level, n).size() >= GuardRules.AT_ONCE) return;
             CityGuards.comesUp(level, c, g, n, p.gate, line, p.post);
             if (line == GuardRules.Line.GATE) gate--; else wall--;
         }

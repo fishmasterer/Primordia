@@ -275,6 +275,8 @@ final class CityGuards {
             n.who.put(e.getUUID(), troop);
             troop.troop().ifPresent(t -> e.setSquadMarks(dev.primordia.core.anim.SquadMarks.of(dev.primordia.neoforge.civ.rival.Civilizations.colour(level.getServer(), c), false, t)));
         }
+        // A soldier has a soldier's health on either side of the wall, not a wild creature's, which is more than twice that.
+        if (role.equals(Sieges.GUARD)) Armies.ownHealth(e);
         arm(e, kit, troop == null ? null : troop.troop().orElse(null));
         e.setHealth(e.getMaxHealth());
         Duty d = new Duty(c.id(), g, gate, line, at);
@@ -291,6 +293,11 @@ final class CityGuards {
 
     private static void arm(CreatureEntity e, GuardRules.Kit kit, @javax.annotation.Nullable dev.primordia.core.civ.war.Troop troop) {
         if (troop == null) GuardPosts.kit(e, kit); else GuardPosts.kit(e, kit, troop);
+        harder(e);
+    }
+
+    /** Blows in an assault are wound up on both sides, so each does more. */
+    static void harder(CreatureEntity e) {
         var attack = e.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attack == null) return;
         attack.removeModifier(SIEGE_BLOW);

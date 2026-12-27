@@ -102,6 +102,13 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 - Guards on the wall come down for good when those on foot are under a third of both, or when a way within 16 blocks of them is lost.
 - A gate that was opened at its winch is shut again by a guard who stands there for 10 seconds with none of you within 8 blocks.
 
+**Alike on both sides**
+
+- A garrison's soldier has a soldier's health (`Armies.ownHealth`), as your troops have. It had a wild creature's before, more than twice that. Captains and chiefs still have more.
+- Both sides' blows do 1.4 times their own (`GuardRules.SIEGE_BLOW`), both go round behind a foe who is held by a comrade, both hit every foe in a wide blow, and neither runs off hurt.
+- Your troops spread out over the defenders instead of all going for the nearest.
+- In a test of 2 minutes with the same species on both sides, 40 of a party of 170 against 60 of a garrison of 190, each fighter did about as much harm as one of the other side.
+
 ### Gates
 
 | What | Number |
