@@ -1,0 +1,24 @@
+{
+    Chiefs: {
+        1a866362-d464-4ff6-9f9e-b4fc4f87e1e4: {
+            Open: {
+                Prize: "long_hook.103/plain_cuff.96/stout_bone.110/thorn_spur.90",
+                Quality: "fine",
+                Rivals: [
+                    {From: "Reedback", Grade: 1, Name: "Kora", Species: [I; 1, 2, 3, 4]},
+                    {From: "Redcrag", Grade: 2, Name: "Shai", Species: [I; 5, 6, 7, 8]},
+                    {From: "Reedback", Grade: 2, Name: "Brel", Species: [I; 1, 2, 3, 4]},
+                    {From: "Redcrag", Grade: 3, Name: "Moth", Species: [I; 5, 6, 7, 8]},
+                    {From: "Reedback", Grade: 1, Name: "Tarrin", Species: [I; 1, 2, 3, 4]},
+                    {From: "Redcrag", Grade: 4, Name: "Wex", Species: [I; 5, 6, 7, 8]},
+                    {From: "Reedback", Grade: 3, Name: "Olm", Species: [I; 1, 2, 3, 4]}
+                ],
+                Seed: 4711L
+            }
+        },
+        2768a5ce-87ff-427e-8ba3-cc9c98ff2019: {
+            Next: 12L
+        }
+    },
+    DataVersion: 1
+}

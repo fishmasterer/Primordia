@@ -12,12 +12,16 @@ import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Piece.Slot;
+import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.client.CreatureRenderer;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.client.look.PartArtLoader;
 import dev.primordia.neoforge.client.ui.Pictures;
+import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
@@ -28,10 +32,11 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 
-/** Draws a weapon by itself, held up from the side with the shoulder at the left, for the Shape view. */
-final class WeaponDrawing {
+/** Draws a weapon by itself, held up from the side with the shoulder at the left, for the Shape view and wherever else one is on show. */
+public final class WeaponDrawing {
     static final PartLookup PARTS = WeaponLook.with(PartDataLoader.INSTANCE);
     /** Looking at the creature's right arm from outside and a little above. */
     private static final double YAW = Math.toRadians(112), PITCH = Math.toRadians(10);
@@ -65,6 +70,16 @@ final class WeaponDrawing {
 
     private final Pictures pictures = new Pictures();
     private final GlowMask glow = new GlowMask();
+
+    private static String tr(String key, Object... args) { return Tidepool.tr("shape." + key, args); }
+
+    public static String title(Design d) {
+        return tr("name", tr("material." + Material.of(d.topTier()).name().toLowerCase(Locale.ROOT)), tr("piece." + d.blade().id()).toLowerCase(Locale.ROOT));
+    }
+
+    public static String title(Weapon w) { return title(w.design(), w.quality()); }
+
+    public static String title(Design d, Quality q) { return q == Quality.PLAIN ? title(d) : tr("name", tr("quality." + q.id()), title(d).toLowerCase(Locale.ROOT)); }
 
     static Arm arm(Genome body, Design d) {
         Genome g = WeaponLook.on(body, d, PartDataLoader.INSTANCE);
@@ -106,7 +121,7 @@ final class WeaponDrawing {
     }
 
     /** Once a frame, before any picture. */
-    void frame(GuiGraphics g, Genome body) { pictures.frame(g, body); }
+    public void frame(GuiGraphics g, Genome body) { pictures.frame(g, body); }
 
     /** One piece in a square of {@code px}; what isn't known of it yet, from the left, is only a dark drawing. */
     void piece(GuiGraphics g, Genome body, Piece p, double known, int cx, int cy, int px) {
@@ -119,7 +134,7 @@ final class WeaponDrawing {
     }
 
     /** A whole weapon in a square. */
-    void whole(GuiGraphics g, Genome body, Design d, int cx, int cy, int px) {
+    public void whole(GuiGraphics g, Genome body, Design d, int cx, int cy, int px) {
         pictures.draw(g, d.code(), cx, cy, px, (to, x, y, size) -> paint(to, body, d, null, x, y, size, -1));
     }
 
@@ -150,7 +165,7 @@ final class WeaponDrawing {
         ps.popPose();
     }
 
-    void close() {
+    public void close() {
         pictures.close();
         glow.close();
     }

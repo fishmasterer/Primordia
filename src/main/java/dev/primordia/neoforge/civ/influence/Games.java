@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.contest.SparGoal;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.species.SpeciesRegistry;
@@ -21,20 +22,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -154,7 +152,7 @@ public final class Games {
             scale(e.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE, kit.damage());
             e.setHealth(e.getMaxHealth());
             e.setCustomName(Component.literal(city.name() + " " + kit.title()).withStyle(ChatFormatting.GOLD));
-            e.goalSelector.addGoal(0, new SparGoal(e, s));
+            e.goalSelector.addGoal(0, new SparGoal(e, () -> s.champs.contains(e.getUUID()) && !s.out.contains(e.getUUID()), () -> nearest(e, s)));
             if (level.addFreshEntity(e)) made.add(e);
         }
         if (made.isEmpty()) { // nobody to fight: the bout is skipped, unwon
@@ -199,7 +197,7 @@ public final class Games {
         return ring(level, host.blockPosition());
     }
 
-    static BlockPos ring(ServerLevel level, BlockPos h) {
+    public static BlockPos ring(ServerLevel level, BlockPos h) {
         int[][] tries = {{4, 0}, {-4, 0}, {0, 4}, {0, -4}, {3, 3}, {-3, -3}, {2, 0}, {-2, 0}};
         for (int[] d : tries)
             for (int dy = 0; dy <= 2; dy++)
@@ -344,52 +342,14 @@ public final class Games {
         if (factor != 1) a.addPermanentModifier(new AttributeModifier(id, factor - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
-    /** A champion closes on the nearest fighter still in the bout and strikes, once a second. */
-    static final class SparGoal extends Goal {
-        private final CreatureEntity c;
-        private final Festivals.Session s;
-        private int cooldown;
-
-        SparGoal(CreatureEntity c, Festivals.Session s) {
-            this.c = c;
-            this.s = s;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.TARGET));
+    /** The fighter still in the bout who is nearest to a champion; null when there is none. */
+    private static LivingEntity nearest(CreatureEntity c, Festivals.Session s) {
+        ServerPlayer host = null;
+        for (UUID f : s.fighters) {
+            ServerPlayer p = c.getServer() == null ? null : c.getServer().getPlayerList().getPlayer(f);
+            if (p == null || p.level() != c.level() || s.out.contains(f)) continue;
+            if (host == null || p.distanceTo(c) < host.distanceTo(c)) host = p;
         }
-
-        @Override
-        public boolean canUse() {
-            return c.isAlive() && s.champs.contains(c.getUUID()) && !s.out.contains(c.getUUID());
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return canUse();
-        }
-
-        @Override
-        public boolean requiresUpdateEveryTick() {
-            return true;
-        }
-
-        @Override
-        public void tick() {
-            if (cooldown > 0) cooldown--;
-            if (!(c.level() instanceof ServerLevel level)) return;
-            ServerPlayer host = null; // the nearest fighter still in the bout
-            for (UUID f : s.fighters) {
-                ServerPlayer p = level.getServer().getPlayerList().getPlayer(f);
-                if (p == null || p.level() != level || s.out.contains(f)) continue;
-                if (host == null || p.distanceTo(c) < host.distanceTo(c)) host = p;
-            }
-            if (host == null) return;
-            c.getLookControl().setLookAt(host, 30, 30);
-            if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 10)) c.getNavigation().moveTo(host, 1.15);
-            double reach = c.getBbWidth() / 2 + host.getBbWidth() / 2 + 1.5;
-            if (cooldown == 0 && c.distanceTo(host) <= reach) {
-                c.swing(InteractionHand.MAIN_HAND);
-                c.doHurtTarget(host);
-                cooldown = 20;
-            }
-        }
+        return host;
     }
 }

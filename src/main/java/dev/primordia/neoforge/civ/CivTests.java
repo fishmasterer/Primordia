@@ -97,6 +97,7 @@ public final class CivTests {
         try {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
+                case "contest" -> contest(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -408,6 +409,14 @@ public final class CivTests {
         if (!Towns.readyToFound(p)) throw new Refused("the Tribe stage could not be finished");
         give(p, Primordia.TOWN_HALL_ITEM.get(), 1);
         return "Your tribe is ready, and you carry a Town Hall";
+    }
+
+    private static String contest(ServerPlayer p) {
+        claws(p);
+        if (!dev.primordia.neoforge.contest.Championships.announceNow(p)) throw new Refused("you need a tribe of your own");
+        var totem = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).ledBy(p.getUUID()).map(dev.primordia.neoforge.tribe.Tribes::totemPos).orElseThrow();
+        if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) throw new Refused("go to your Totem first");
+        return "A championship is open. Use your Totem";
     }
 
     private static String claws(ServerPlayer p) {

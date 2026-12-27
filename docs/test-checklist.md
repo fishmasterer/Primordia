@@ -35,6 +35,21 @@ Weapons for your arms, made of four pieces in the editor.
 - [ ] Beat a raid on your tribe, or a rival chief for the first time.
   - **Should happen:** A message says you won a weapon. It is under Yours.
 
+### A championship
+
+Fight three bouts at your Totem for a weapon that is on show.
+
+**Set it up:** A tribe with a championship open, a body with arms, and a weapon to wear. You stand at your Totem.
+
+- [ ] Use the Totem and press Championship.
+  - **Should happen:** You see the prize, what it teaches, all eight fighters, and whom you meet first.
+- [ ] Press Enter and win the first bout.
+  - **Should happen:** The rival yields and isn't killed. Your health is full again for the next bout.
+- [ ] Win the last bout.
+  - **Should happen:** The prize you saw is under Yours in the Shape view.
+- [ ] Use From scratch, open one again and walk out of the ring of fire.
+  - **Should happen:** You have lost, and a message says who won and when the next is.
+
 ### Your troops and party
 
 Troops at home and on the road are stacks on one screen, as in Bannerlord.

@@ -329,6 +329,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_contests} (ContestsData): each chief's open championship, or the day the next is announced. */
+    public static final Migrations<CompoundTag> CONTESTS = Versioned.nbt("contests")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())

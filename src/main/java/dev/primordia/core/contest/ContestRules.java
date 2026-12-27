@@ -1,0 +1,88 @@
+package dev.primordia.core.contest;
+
+import dev.primordia.core.weapon.CarvingRules;
+import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Quality;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.SplittableRandom;
+import java.util.Set;
+import java.util.UUID;
+
+/** The championships (docs/championships.md): when one is held, who comes, how strong they are and what the prize is. */
+public final class ContestRules {
+    private ContestRules() {}
+
+    /** Days from a tribe's founding to its first championship, and from the end of one to the next. */
+    public static final int FIRST_DAYS = 1, GAP_DAYS = 3;
+    /** Blocks from the Totem a chief may be to enter, and from the ring's middle before they have left it. */
+    public static final int RING = 12, LEFT = 24;
+    /** Ticks before the first bout and between two, and what a bout lasts before it is settled on points. */
+    public static final int PAUSE = 100, BOUT = 90 * 20;
+    /** A fighter who would be left with this share of their health yields instead, and nobody dies. */
+    public static final double YIELD = .3;
+
+    // ---- the fighters -------------------------------------------------------------------------------------------
+
+    public static final int GRADES = 4;
+
+    /**
+     * What a fighter of a grade has whatever their body, so that a tribe among giants meets no harder contest than one among mice. For a body
+     * with 24 health: the first falls to bare hands, the third is an even fight for them, and the fourth takes iron or a good dodge.
+     */
+    public record Strength(double health, double attack, double armour) {}
+
+    private static final Strength[] STRENGTH = {new Strength(50, 2.5, 0), new Strength(70, 3, 2), new Strength(95, 3.5, 4), new Strength(120, 4, 6)};
+    /** Seven who come to a tribe: the first place is a beginner's, and the two best stand on the other side of the draw. */
+    private static final int[] NEAR = {1, 2, 2}, FAR = {1, 3, 3, 4};
+
+    public static Strength strength(int grade) { return STRENGTH[Math.max(1, Math.min(GRADES, grade)) - 1]; }
+
+    static double might(int grade) { return Math.sqrt(strength(grade).health * strength(grade).attack); }
+
+    /** A blow that leaves this much or less ends the bout. */
+    public static boolean yields(double health, double blow, double max) { return health - blow <= max * YIELD; }
+
+    /** When time is up the one with the greater share of health left wins; the rival, if it is the same. */
+    public static boolean onPoints(double yours, double theirs) { return yours > theirs; }
+
+    /** Someone who could come: their tribe, and their species. */
+    public record Guest(String from, UUID species, String speciesName) {}
+
+    /** Seven fighters from these tribes, who take turns to send one. */
+    public static List<Fighter> draw(List<Guest> guests, long seed) {
+        if (guests.isEmpty()) return List.of();
+        SplittableRandom random = new SplittableRandom(~seed);
+        List<Guest> order = new ArrayList<>(guests);
+        Collections.shuffle(order, random);
+        List<Integer> far = new ArrayList<>();
+        for (int g : FAR) far.add(g);
+        Collections.shuffle(far, random);
+        List<Fighter> out = new ArrayList<>();
+        List<String> taken = new ArrayList<>();
+        for (int i = 0; i < NEAR.length + FAR.length; i++) {
+            Guest g = order.get(i % order.size());
+            String name = dev.primordia.core.species.GivenNames.pick(g.speciesName, random.nextLong(), taken);
+            taken.add(name);
+            out.add(new Fighter(name, g.from, g.species, i < NEAR.length ? NEAR[i] : far.get(i - NEAR.length)));
+        }
+        return out;
+    }
+
+    // ---- the prize ----------------------------------------------------------------------------------------------
+
+    /** One contest in this many has a weapon of tier I for its prize, a fine one. */
+    private static final int LESSER = 4;
+
+    /** A tribe's championship: a weapon of tier II, now and then of tier I, that teaches its winner something if any can. */
+    public static Contest tribe(List<Guest> guests, Set<Piece> known, long seed) {
+        SplittableRandom random = new SplittableRandom(seed);
+        boolean lesser = random.nextInt(LESSER) == 0;
+        Design d = CarvingRules.prize(lesser ? 1 : CarvingRules.TRIBE_TIER, known, random);
+        Quality q = CarvingRules.prizeQuality(d, random), least = lesser ? Quality.FINE : Quality.PLAIN;
+        return new Contest(d, q.compareTo(least) < 0 ? least : q, draw(guests, seed), seed);
+    }
+}

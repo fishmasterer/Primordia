@@ -1,7 +1,7 @@
 # Weapons made of pieces
 
 Weapons for a creature's arms, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
-other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe.
+other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, and step 2, the Tribe championship.
 
 ## The rules (`core/weapon`, no Minecraft)
 
@@ -26,6 +26,7 @@ other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDs
 - **Made** in the Shape view, for materials, a charcoal and stamina that comes back at a Nest.
 - **A raid beaten off** gives the tribe's chief one of tier I.
 - **A rival chief** beaten for the first time gives one of tier II, once for each rival (`Armoury.chiefs`).
+- **A championship** gives the one weapon it has on show (`docs/championships.md`).
 
 A prize has pieces the winner doesn't know yet, so that taking it apart teaches something.
 
