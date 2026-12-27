@@ -92,6 +92,18 @@ public final class HeldCities {
         return n;
     }
 
+    /** What the garrisons of the cities a town holds are paid at the next dawn. One that hasn't had its day's notice yet is paid a day later. */
+    static int payroll(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        int n = 0;
+        for (UUID id : data.citiesOf(t.id())) {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || RivalCities.holder(server, id).filter(t.id()::equals).isEmpty() || RivalCities.progress(server, id, t.id(), ROUTE, TOLD) == 0) continue;
+            n += wages(c.roster().garrison());
+        }
+        return n;
+    }
+
     // ---- the wage limit ----------------------------------------------------------------------------------------------
 
     static int limit(MinecraftServer server, RivalCity c, UUID town) {
