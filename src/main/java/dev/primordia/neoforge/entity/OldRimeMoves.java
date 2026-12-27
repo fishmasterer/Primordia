@@ -52,12 +52,12 @@ final class OldRimeMoves {
         switch (k) {
             case PLOUGH -> {
                 plough.starts();
-                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_RIME_PLOUGH.get(), 2, 1);
             }
             case BLAST -> {
                 breath = 0;
                 chilled.clear();
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.4f, 0.4f);
+                boss.playSound(PrimordiaSounds.APEX_RIME_BLAST.get(), 2, 1);
             }
             case HEAVY_STOMP -> {
                 shock = 0;
@@ -67,7 +67,7 @@ final class OldRimeMoves {
                     if (jumped(e)) passed.add(e);
                 ApexShow.once(boss, ApexFx.WAVE, Dye.SNOW, boss.position(), boss.getBbWidth() / 2, r - 1, ApexMoves.HEAVY_REACH / ApexMoves.HEAVY_SPEED, 0, 0, 1.7);
                 ApexShow.once(boss, ApexFx.SPLASH, Dye.SNOW, boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() + 0.6);
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.6f, 0.45f);
+                boss.playSound(PrimordiaSounds.APEX_RIME_STOMP.get(), 2.5f, 1);
             }
             case HERD -> {
                 run = 0;
@@ -79,7 +79,7 @@ final class OldRimeMoves {
                     clear[i] = clear(lane(i, 0));
                     ApexShow.once(boss, ApexFx.HERD, Dye.ICE, lane(i, 0), boss.combat().lockedYaw(), 0, clear[i], ApexMoves.HERD_SPEED, ApexMoves.HERD_HALF_WIDTH / 1.2);
                 }
-                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.6f, 0.4f);
+                boss.playSound(PrimordiaSounds.APEX_RIME_PLOUGH.get(), 2.5f, 0.85f);
             }
             default -> { return false; }
         }

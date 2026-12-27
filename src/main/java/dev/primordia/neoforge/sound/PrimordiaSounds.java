@@ -551,6 +551,454 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_EMBER_BURST = register("ambient.life.ember_burst");
     /** Spores chime. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_SPORE_BELL = register("ambient.life.spore_bell");
+    /** Redcrag Ravager stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_IDLE = register("apex.ravager.idle");
+    /** Redcrag Ravager calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_FAR = register("apex.ravager.far");
+    /** Redcrag Ravager roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_ROAR = register("apex.ravager.roar");
+    /** Redcrag Ravager roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_CRY = register("apex.ravager.cry");
+    /** Redcrag Ravager is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_LIGHT = register("apex.ravager.light");
+    /** Redcrag Ravager gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_HEAVY = register("apex.ravager.heavy");
+    /** Redcrag Ravager is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_HURT = register("apex.ravager.hurt");
+    /** Redcrag Ravager dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_DEATH = register("apex.ravager.death");
+    /** Redcrag Ravager's tusks tear. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_GORE = register("apex.ravager.gore");
+    /** Redcrag Ravager's tail lands. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_WHIRL = register("apex.ravager.whirl");
+    /** Redcrag Ravager kicks up dust. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_KICK = register("apex.ravager.kick");
+    /** Vinefang Stalker stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_IDLE = register("apex.stalker.idle");
+    /** Vinefang Stalker calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_FAR = register("apex.stalker.far");
+    /** Vinefang Stalker roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_ROAR = register("apex.stalker.roar");
+    /** Vinefang Stalker roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_CRY = register("apex.stalker.cry");
+    /** Vinefang Stalker is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_LIGHT = register("apex.stalker.light");
+    /** Vinefang Stalker gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_HEAVY = register("apex.stalker.heavy");
+    /** Vinefang Stalker is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_HURT = register("apex.stalker.hurt");
+    /** Vinefang Stalker dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_DEATH = register("apex.stalker.death");
+    /** Vinefang Stalker drops. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_DROP = register("apex.stalker.drop");
+    /** Vinefang Stalker's tail cracks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_SNARE = register("apex.stalker.snare");
+    /** Vinefang Stalker claws. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_STALKER_RAKE = register("apex.stalker.rake");
+    /** Frostmane Colossus stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_IDLE = register("apex.colossus.idle");
+    /** Frostmane Colossus calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_FAR = register("apex.colossus.far");
+    /** Frostmane Colossus roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_ROAR = register("apex.colossus.roar");
+    /** Frostmane Colossus roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_CRY = register("apex.colossus.cry");
+    /** Frostmane Colossus is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_LIGHT = register("apex.colossus.light");
+    /** Frostmane Colossus gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_HEAVY = register("apex.colossus.heavy");
+    /** Frostmane Colossus is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_HURT = register("apex.colossus.hurt");
+    /** Frostmane Colossus dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_DEATH = register("apex.colossus.death");
+    /** Frostmane Colossus's snow thunders down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_AVALANCHE = register("apex.colossus.avalanche");
+    /** Frostmane Colossus throws ice. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_HURL = register("apex.colossus.hurl");
+    /** Frostmane Colossus's ice shatters. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_BOULDER = register("apex.colossus.boulder");
+    /** Frostmane Colossus crushes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_COLOSSUS_HUG = register("apex.colossus.hug");
+    /** Miremother stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_IDLE = register("apex.mire.idle");
+    /** Miremother calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_FAR = register("apex.mire.far");
+    /** Miremother roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_ROAR = register("apex.mire.roar");
+    /** Miremother roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_CRY = register("apex.mire.cry");
+    /** Miremother is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_LIGHT = register("apex.mire.light");
+    /** Miremother gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_HEAVY = register("apex.mire.heavy");
+    /** Miremother is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_HURT = register("apex.mire.hurt");
+    /** Miremother dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_DEATH = register("apex.mire.death");
+    /** Miremother's tongue lashes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_TONGUE = register("apex.mire.tongue");
+    /** Miremother lands. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_FLOP = register("apex.mire.flop");
+    /** Miremother shakes the ground. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MIRE_CROAK = register("apex.mire.croak");
+    /** Rootcrown Hart stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_IDLE = register("apex.hart.idle");
+    /** Rootcrown Hart calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_FAR = register("apex.hart.far");
+    /** Rootcrown Hart roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_ROAR = register("apex.hart.roar");
+    /** Rootcrown Hart roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_CRY = register("apex.hart.cry");
+    /** Rootcrown Hart is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_LIGHT = register("apex.hart.light");
+    /** Rootcrown Hart gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_HEAVY = register("apex.hart.heavy");
+    /** Rootcrown Hart is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_HURT = register("apex.hart.hurt");
+    /** Rootcrown Hart dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_DEATH = register("apex.hart.death");
+    /** Rootcrown Hart tosses. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_TOSS = register("apex.hart.toss");
+    /** Rootcrown Hart's roots burst up. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_ROOTS = register("apex.hart.roots");
+    /** Rootcrown Hart's leaves cut. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HART_LEAVES = register("apex.hart.leaves");
+    /** Goldenreap stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_IDLE = register("apex.mantis.idle");
+    /** Goldenreap calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_FAR = register("apex.mantis.far");
+    /** Goldenreap roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_ROAR = register("apex.mantis.roar");
+    /** Goldenreap roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_CRY = register("apex.mantis.cry");
+    /** Goldenreap is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_LIGHT = register("apex.mantis.light");
+    /** Goldenreap gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_HEAVY = register("apex.mantis.heavy");
+    /** Goldenreap is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_HURT = register("apex.mantis.hurt");
+    /** Goldenreap dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_DEATH = register("apex.mantis.death");
+    /** Goldenreap's scythe rings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_SCYTHE = register("apex.mantis.scythe");
+    /** Goldenreap mows. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_MOW = register("apex.mantis.mow");
+    /** Goldenreap leaps. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_MANTIS_LEAP = register("apex.mantis.leap");
+    /** Sunmane Sovereign stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_IDLE = register("apex.sun.idle");
+    /** Sunmane Sovereign calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_FAR = register("apex.sun.far");
+    /** Sunmane Sovereign roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_ROAR = register("apex.sun.roar");
+    /** Sunmane Sovereign roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_CRY = register("apex.sun.cry");
+    /** Sunmane Sovereign is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_LIGHT = register("apex.sun.light");
+    /** Sunmane Sovereign gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_HEAVY = register("apex.sun.heavy");
+    /** Sunmane Sovereign is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_HURT = register("apex.sun.hurt");
+    /** Sunmane Sovereign dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_DEATH = register("apex.sun.death");
+    /** Sunmane Sovereign swats. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_SWAT = register("apex.sun.swat");
+    /** Sunmane Sovereign pounces. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_POUNCE = register("apex.sun.pounce");
+    /** Sunmane Sovereign's fire runs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SUN_FIRE = register("apex.sun.fire");
+    /** Dunesting Tyrant stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_IDLE = register("apex.dune.idle");
+    /** Dunesting Tyrant calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_FAR = register("apex.dune.far");
+    /** Dunesting Tyrant roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_ROAR = register("apex.dune.roar");
+    /** Dunesting Tyrant roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_CRY = register("apex.dune.cry");
+    /** Dunesting Tyrant is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_LIGHT = register("apex.dune.light");
+    /** Dunesting Tyrant gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_HEAVY = register("apex.dune.heavy");
+    /** Dunesting Tyrant is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_HURT = register("apex.dune.hurt");
+    /** Dunesting Tyrant dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_DEATH = register("apex.dune.death");
+    /** Dunesting Tyrant stings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_STING = register("apex.dune.sting");
+    /** Dunesting Tyrant's jaws clamp. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_CLAMP = register("apex.dune.clamp");
+    /** Dunesting Tyrant bursts through sand. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_SAND = register("apex.dune.sand");
+    /** Dunesting Tyrant moves under the sand. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_DUNE_SWIM = register("apex.dune.swim");
+    /** Screeback stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_IDLE = register("apex.scree.idle");
+    /** Screeback calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_FAR = register("apex.scree.far");
+    /** Screeback roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_ROAR = register("apex.scree.roar");
+    /** Screeback roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_CRY = register("apex.scree.cry");
+    /** Screeback is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_LIGHT = register("apex.scree.light");
+    /** Screeback gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_HEAVY = register("apex.scree.heavy");
+    /** Screeback is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_HURT = register("apex.scree.hurt");
+    /** Screeback dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_DEATH = register("apex.scree.death");
+    /** Screeback rolls. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_ROLL = register("apex.scree.roll");
+    /** Screeback's slates fly. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_SLATES = register("apex.scree.slates");
+    /** Screeback slams the ground. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_SCREE_SLAM = register("apex.scree.slam");
+    /** Wreckback stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_IDLE = register("apex.wreck.idle");
+    /** Wreckback calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_FAR = register("apex.wreck.far");
+    /** Wreckback roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_ROAR = register("apex.wreck.roar");
+    /** Wreckback roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_CRY = register("apex.wreck.cry");
+    /** Wreckback is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_LIGHT = register("apex.wreck.light");
+    /** Wreckback gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_HEAVY = register("apex.wreck.heavy");
+    /** Wreckback is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_HURT = register("apex.wreck.hurt");
+    /** Wreckback dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_DEATH = register("apex.wreck.death");
+    /** Wreckback's door slams. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_DOOR = register("apex.wreck.door");
+    /** Wreckback's anchor swings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_ANCHOR = register("apex.wreck.anchor");
+    /** Wreckback's barrels roll. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_BARREL = register("apex.wreck.barrel");
+    /** Wreckback's barrel breaks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_BREAK = register("apex.wreck.break");
+    /** Wreckback's claw snaps. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_CLAW = register("apex.wreck.claw");
+    /** Wreckback's hull shuts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WRECK_SHELL = register("apex.wreck.shell");
+    /** Nightbellow stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_IDLE = register("apex.bellow.idle");
+    /** Nightbellow calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_FAR = register("apex.bellow.far");
+    /** Nightbellow roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_ROAR = register("apex.bellow.roar");
+    /** Nightbellow roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_CRY = register("apex.bellow.cry");
+    /** Nightbellow is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_LIGHT = register("apex.bellow.light");
+    /** Nightbellow gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_HEAVY = register("apex.bellow.heavy");
+    /** Nightbellow is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_HURT = register("apex.bellow.hurt");
+    /** Nightbellow dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_DEATH = register("apex.bellow.death");
+    /** Nightbellow claws. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_RAKE = register("apex.bellow.rake");
+    /** Nightbellow's stones land. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_STONES = register("apex.bellow.stones");
+    /** Nightbellow clicks in the dark. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_BELLOW_DARK = register("apex.bellow.dark");
+    /** Ashen Ribwalker stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_IDLE = register("apex.ribwalker.idle");
+    /** Ashen Ribwalker calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_FAR = register("apex.ribwalker.far");
+    /** Ashen Ribwalker roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_ROAR = register("apex.ribwalker.roar");
+    /** Ashen Ribwalker roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_CRY = register("apex.ribwalker.cry");
+    /** Ashen Ribwalker is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_LIGHT = register("apex.ribwalker.light");
+    /** Ashen Ribwalker gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_HEAVY = register("apex.ribwalker.heavy");
+    /** Ashen Ribwalker is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_HURT = register("apex.ribwalker.hurt");
+    /** Ashen Ribwalker dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_DEATH = register("apex.ribwalker.death");
+    /** Ashen Ribwalker reaps. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_REAP = register("apex.ribwalker.reap");
+    /** Ashen Ribwalker's hands rise. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_GRASP = register("apex.ribwalker.grasp");
+    /** Ashen Ribwalker's shroud spreads. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIBWALKER_SHROUD = register("apex.ribwalker.shroud");
+    /** Undertow stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_IDLE = register("apex.undertow.idle");
+    /** Undertow calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_FAR = register("apex.undertow.far");
+    /** Undertow roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_ROAR = register("apex.undertow.roar");
+    /** Undertow roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_CRY = register("apex.undertow.cry");
+    /** Undertow is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_LIGHT = register("apex.undertow.light");
+    /** Undertow gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_HEAVY = register("apex.undertow.heavy");
+    /** Undertow is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_HURT = register("apex.undertow.hurt");
+    /** Undertow dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_DEATH = register("apex.undertow.death");
+    /** Undertow's wave breaks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_WAVE = register("apex.undertow.wave");
+    /** Undertow's jaws snap. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_UNDERTOW_SNAP = register("apex.undertow.snap");
+    /** Tidecrown Elder stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_IDLE = register("apex.elder.idle");
+    /** Tidecrown Elder calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_FAR = register("apex.elder.far");
+    /** Tidecrown Elder roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_ROAR = register("apex.elder.roar");
+    /** Tidecrown Elder roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_CRY = register("apex.elder.cry");
+    /** Tidecrown Elder is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_LIGHT = register("apex.elder.light");
+    /** Tidecrown Elder gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_HEAVY = register("apex.elder.heavy");
+    /** Tidecrown Elder is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_HURT = register("apex.elder.hurt");
+    /** Tidecrown Elder dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_DEATH = register("apex.elder.death");
+    /** Tidecrown Elder's wave breaks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_SURGE = register("apex.elder.surge");
+    /** Tidecrown Elder's jaws snap. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_SNAP = register("apex.elder.snap");
+    /** Tidecrown Elder's bubbles rise. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_ELDER_BUBBLES = register("apex.elder.bubbles");
+    /** Highwing stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_IDLE = register("apex.highwing.idle");
+    /** Highwing calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_FAR = register("apex.highwing.far");
+    /** Highwing roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_ROAR = register("apex.highwing.roar");
+    /** Highwing roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_CRY = register("apex.highwing.cry");
+    /** Highwing is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_LIGHT = register("apex.highwing.light");
+    /** Highwing gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_HEAVY = register("apex.highwing.heavy");
+    /** Highwing is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_HURT = register("apex.highwing.hurt");
+    /** Highwing dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_DEATH = register("apex.highwing.death");
+    /** Highwing's wings blow. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_GALE = register("apex.highwing.gale");
+    /** Highwing's feathers fly. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_FEATHERS = register("apex.highwing.feathers");
+    /** Highwing dives. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_HIGHWING_DIVE = register("apex.highwing.dive");
+    /** Stillwarden stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_IDLE = register("apex.warden.idle");
+    /** Stillwarden calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_FAR = register("apex.warden.far");
+    /** Stillwarden roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_ROAR = register("apex.warden.roar");
+    /** Stillwarden roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_CRY = register("apex.warden.cry");
+    /** Stillwarden is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_LIGHT = register("apex.warden.light");
+    /** Stillwarden gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_HEAVY = register("apex.warden.heavy");
+    /** Stillwarden is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_HURT = register("apex.warden.hurt");
+    /** Stillwarden dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_DEATH = register("apex.warden.death");
+    /** Stillwarden's leg stabs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_STILT = register("apex.warden.stilt");
+    /** Stillwarden comes down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_STEP = register("apex.warden.step");
+    /** Stillwarden's lanterns hum. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_WARDEN_LANTERN = register("apex.warden.lantern");
+    /** Cinderback stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_IDLE = register("apex.cinder.idle");
+    /** Cinderback calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_FAR = register("apex.cinder.far");
+    /** Cinderback roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_ROAR = register("apex.cinder.roar");
+    /** Cinderback roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_CRY = register("apex.cinder.cry");
+    /** Cinderback is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_LIGHT = register("apex.cinder.light");
+    /** Cinderback gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_HEAVY = register("apex.cinder.heavy");
+    /** Cinderback is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_HURT = register("apex.cinder.hurt");
+    /** Cinderback dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_DEATH = register("apex.cinder.death");
+    /** Cinderback hurls a rock. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_SPIT = register("apex.cinder.spit");
+    /** Cinderback's rock lands. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_ROCK = register("apex.cinder.rock");
+    /** Cinderback bursts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_CINDER_BURST = register("apex.cinder.burst");
+    /** Old Rime stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_IDLE = register("apex.rime.idle");
+    /** Old Rime calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_FAR = register("apex.rime.far");
+    /** Old Rime roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_ROAR = register("apex.rime.roar");
+    /** Old Rime roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_CRY = register("apex.rime.cry");
+    /** Old Rime is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_LIGHT = register("apex.rime.light");
+    /** Old Rime gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_HEAVY = register("apex.rime.heavy");
+    /** Old Rime is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_HURT = register("apex.rime.hurt");
+    /** Old Rime dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_DEATH = register("apex.rime.death");
+    /** Old Rime ploughs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_PLOUGH = register("apex.rime.plough");
+    /** Old Rime's breath howls. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_BLAST = register("apex.rime.blast");
+    /** Old Rime stomps. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RIME_STOMP = register("apex.rime.stomp");
+    /** Gloamjaw stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_IDLE = register("apex.gloam.idle");
+    /** Gloamjaw calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_FAR = register("apex.gloam.far");
+    /** Gloamjaw roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_ROAR = register("apex.gloam.roar");
+    /** Gloamjaw roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_CRY = register("apex.gloam.cry");
+    /** Gloamjaw is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_LIGHT = register("apex.gloam.light");
+    /** Gloamjaw gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_HEAVY = register("apex.gloam.heavy");
+    /** Gloamjaw is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_HURT = register("apex.gloam.hurt");
+    /** Gloamjaw dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_DEATH = register("apex.gloam.death");
+    /** Gloamjaw's light chimes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_LURE = register("apex.gloam.lure");
+    /** Gloamjaw's spores puff. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_SPORES = register("apex.gloam.spores");
+    /** Gloamjaw's hood snaps shut. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_GLOAM_HOOD = register("apex.gloam.hood");
+    /** Keeper stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_IDLE = register("apex.keeper.idle");
+    /** Keeper calls far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_FAR = register("apex.keeper.far");
+    /** Keeper roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_ROAR = register("apex.keeper.roar");
+    /** Keeper roars. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_CRY = register("apex.keeper.cry");
+    /** Keeper is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_LIGHT = register("apex.keeper.light");
+    /** Keeper gathers itself. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_HEAVY = register("apex.keeper.heavy");
+    /** Keeper is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_HURT = register("apex.keeper.hurt");
+    /** Keeper dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_DEATH = register("apex.keeper.death");
+    /** Keeper's hammer falls. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_HAMMER = register("apex.keeper.hammer");
+    /** Keeper's fire runs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_FORGE = register("apex.keeper.forge");
+    /** Keeper's steam bursts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> APEX_KEEPER_QUENCH = register("apex.keeper.quench");
     /** Something hums in the sky. */
     public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_HUM = register("opening_hum");
     /** Ship drones overhead. */

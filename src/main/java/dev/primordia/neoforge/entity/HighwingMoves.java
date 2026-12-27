@@ -63,7 +63,7 @@ final class HighwingMoves {
                     ApexShow.once(boss, ApexFx.PLUME, Dye.FEATHER, start, to.x, to.y, to.z, Math.max(1, to.horizontalDistance() / ApexMoves.FEATHER_SPEED),
                             2 * (FLIES - to.horizontalDistance() / ApexMoves.FEATHER_SPEED) + ApexMoves.FEATHER_STICKS_TICKS);
                 }
-                boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.2f, 1.4f);
+                boss.playSound(PrimordiaSounds.APEX_HIGHWING_FEATHERS.get(), 2, 1);
             }
             default -> { return false; }
         }
@@ -117,7 +117,7 @@ final class HighwingMoves {
         for (LivingEntity e : ApexHits.land(boss, Kind.GALE, boss.getBoundingBox().inflate(r + 1, 1.5, r + 1), boss.position(),
                 e -> MoveRules.hits(Kind.GALE, boss.combat().lockedYaw(), e.getX() - boss.getX(), e.getZ() - boss.getZ(), e.getY() - boss.getY(), body, e.getBbWidth() / 2, e.onGround()) && !sheltered(e)))
             BossPhase.shove(e, boss.position(), e instanceof ServerPlayer p && Evade.isBracing(p) ? ApexMoves.GUST_STEADY : ApexMoves.GUST_PUSH);
-        boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.6f, 0.6f);
+        boss.playSound(PrimordiaSounds.APEX_HIGHWING_GALE.get(), 2.5f, 1);
         ApexShow.once(boss, ApexFx.GUST, Dye.STEEL, boss.position(), boss.combat().lockedYaw(), body, body + r, MoveRules.shape(Kind.GALE).angle());
         if (--gusts > 0 && !boss.combat().parried()) {
             untilGust = ApexMoves.GUST_GAP_TICKS;
@@ -136,7 +136,7 @@ final class HighwingMoves {
         if (out > flies && !home) { // in the ground, trembling before they go back
             if (out == back) {
                 cut.clear();
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.2f, 1.5f);
+                boss.playSound(PrimordiaSounds.APEX_HIGHWING_FEATHERS.get(), 2, 1.15f);
             }
             return;
         }

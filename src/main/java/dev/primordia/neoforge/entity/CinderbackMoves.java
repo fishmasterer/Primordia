@@ -63,7 +63,7 @@ final class CinderbackMoves {
             case LAVA_TRAIL -> march.starts();
             case SHELL_DROP -> {
                 boss.partMoves().area(Kind.SHELL_DROP);
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.5f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_CINDER_BURST.get(), 2, 1);
                 double body = boss.getBbWidth() / 2, r = body + MoveRules.shape(Kind.SHELL_DROP).reach();
                 ApexShow.once(boss, ApexFx.SPLASH, Dye.MAGMA, boss.position(), body, r * 0.8);
                 ApexShow.once(boss, ApexFx.WAVE, Dye.ASH, boss.position(), body, r, 7, 0, 0, 1.3);
@@ -125,7 +125,8 @@ final class CinderbackMoves {
         rocks.add(rock);
         ApexShow.once(boss, ApexFx.EMBER, cold() ? Dye.DUST : Dye.FIRE, rock.at, ApexMoves.EMBER_RADIUS, ApexMoves.EMBER_FALLS_TICKS);
         if (!cold()) ApexShow.once(boss, ApexFx.BURST, Dye.MAGMA, boss.position().add(0, boss.getBbHeight() * 0.9, 0), 1);
-        boss.playSound(PrimordiaSounds.SWING.get(), 0.9f, 0.5f);
+        if (cold()) boss.playSound(PrimordiaSounds.SWING.get(), 0.9f, 0.5f);
+        else boss.playSound(PrimordiaSounds.APEX_CINDER_SPIT.get(), 2, 1);
     }
 
     /** @return whether it is down */
@@ -135,7 +136,7 @@ final class CinderbackMoves {
         for (LivingEntity e : ApexHits.spot(boss, Kind.EMBERS, r.at, wide)) if (!cold()) e.igniteForTicks(ApexMoves.BURN_TICKS);
         ApexShow.once(boss, ApexFx.SPLASH, cold() ? Dye.DUST : Dye.MAGMA, r.at, wide * 0.7, wide * 1.8);
         if (!cold()) ApexShow.once(boss, ApexFx.PATCH, Dye.FIRE, r.at, wide * 0.6, 30);
-        level.playSound(null, r.at.x, r.at.y, r.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 0.7f);
+        level.playSound(null, r.at.x, r.at.y, r.at.z, (cold() ? PrimordiaSounds.APEX_BELLOW_STONES : PrimordiaSounds.APEX_CINDER_ROCK).get(), boss.getSoundSource(), 1.5f, 1);
         return true;
     }
 
@@ -147,7 +148,7 @@ final class CinderbackMoves {
             double d = Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ());
             return Math.abs(d - r) <= ApexMoves.ERUPT_HALF_WIDTH + e.getBbWidth() / 2;
         }).forEach(e -> e.igniteForTicks(ApexMoves.BURN_TICKS));
-        boss.playSound(PrimordiaSounds.STOMP.get(), 1.6f, 0.5f + 0.15f * burst);
+        boss.playSound(PrimordiaSounds.APEX_CINDER_BURST.get(), 2.5f, 0.85f + 0.1f * burst);
         ApexShow.once(boss, ApexFx.FIRE_RING, Dye.FIRE, boss.position(), r, ApexMoves.ERUPT_HALF_WIDTH, 2.4);
         if (burst < ApexMoves.ERUPT_RINGS.length) {
             untilBurst = ApexMoves.ERUPT_GAP_TICKS;

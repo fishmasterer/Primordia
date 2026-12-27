@@ -61,7 +61,7 @@ final class MireMoves {
                 held = caught.contains(boss.combat().aim()) ? boss.combat().aim() : caught.isEmpty() ? null : caught.get(0);
                 holds = 0;
                 lost = 0;
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.4f, 1.5f);
+                boss.playSound(PrimordiaSounds.APEX_MIRE_TONGUE.get(), 2, 1);
                 if (boss.level() instanceof ServerLevel level) tongue(level);
                 if (held == null) boss.combat().strikeDone();
             }
@@ -190,7 +190,7 @@ final class MireMoves {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(mud + 1, 1.5, mud + 1), boss.partMoves()::isFoe))
             if (ApexHits.near(e, at, mud) && !Evade.slips(e)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ApexMoves.MUD_TICKS, 1), boss);
         show(level, ApexFx.SPLASH, ++made, at, r, mud);
-        boss.playSound(PrimordiaSounds.STOMP.get(), 1.6f, 0.5f);
+        boss.playSound(PrimordiaSounds.APEX_MIRE_FLOP.get(), 2.5f, 1);
         boss.combat().strikeDone();
     }
 
@@ -255,8 +255,7 @@ final class MireMoves {
         }
         ApexHits.land(boss, Kind.CROAK, boss.getBoundingBox().inflate(r, 1, r), boss.position(), e -> ApexHits.near(e, boss.position(), r) && !dry(e));
         show(level, ApexFx.CROAK, ++made, boss.position(), boss.getBbWidth() / 2, r);
-        boss.playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.6f, 0.4f + 0.05f * n);
-        boss.playSound(net.minecraft.sounds.SoundEvents.FROG_LONG_JUMP, 2, 0.4f);
+        boss.playSound(PrimordiaSounds.APEX_MIRE_CROAK.get(), 2.5f, 0.92f + 0.08f * n);
         if (croak < ApexMoves.CROAKS * ApexMoves.CROAK_EVERY_TICKS) return;
         croak = -1;
         boss.combat().strikeDone();

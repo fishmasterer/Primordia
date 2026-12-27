@@ -68,7 +68,7 @@ final class SunMoves {
                 met.clear();
                 round = t == null ? boss.position().add(ahead().scale(ApexMoves.FIRE_MAX)) : t.position();
                 way = boss.getRandom().nextBoolean() ? 1 : -1;
-                boss.playSound(net.minecraft.sounds.SoundEvents.FIRECHARGE_USE, 1.3f, 0.7f);
+                boss.playSound(PrimordiaSounds.APEX_SUN_FIRE.get(), 2, 1);
             }
             case HIGH_NOON -> {
                 blaze();
@@ -126,7 +126,7 @@ final class SunMoves {
     private List<LivingEntity> paw(int side) {
         List<LivingEntity> hit = boss.partMoves().area(Kind.SWAT);
         ApexShow.slash(boss, ApexFx.CLAWS, Dye.GOLD, MoveRules.shape(Kind.SWAT).reach(), 75 * side, -75 * side, 18 * side, 0.5, side > 0 ? 1 : 1.5);
-        boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, side > 0 ? 0.9f : 0.65f);
+        boss.playSound(PrimordiaSounds.APEX_SUN_SWAT.get(), 2, side > 0 ? 1.05f : 0.9f);
         return hit;
     }
 
@@ -172,7 +172,7 @@ final class SunMoves {
         ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(boss), boss.position(), r * 0.6, r + 1);
         ApexShow.once(boss, ApexFx.WAVE, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2, r + 1, 6, 0, 0, 0.9);
         ApexShow.slash(boss, ApexFx.CLAWS, Dye.GOLD, 1.6, 60, -60, 40, 0.5, 1.2);
-        boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
+        boss.playSound(PrimordiaSounds.APEX_SUN_POUNCE.get(), 2.5f, 1);
         boss.combat().strikeDone();
     }
 

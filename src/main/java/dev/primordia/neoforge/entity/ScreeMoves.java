@@ -9,7 +9,6 @@ import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -55,7 +54,7 @@ final class ScreeMoves {
                 turns = again = false;
                 met.clear();
                 hide(true);
-                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.5f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_SCREE_ROLL.get(), 2, 1);
             }
             case SLATES -> {
                 slates = 0;
@@ -69,14 +68,14 @@ final class ScreeMoves {
                     ApexShow.once(boss, ApexFx.SLATE, Dye.DUST, from.add(way.scale(body)).add(0, 0.9, 0), way.x * far, -0.9, way.z * far, far / ApexMoves.SLATE_SPEED, 40);
                 }
                 gapsUntil = boss.tickCount + ApexMoves.GAPS_TICKS;
-                boss.playSound(SoundEvents.DEEPSLATE_TILES_BREAK, 1.8f, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_SCREE_SLATES.get(), 2, 1);
             }
             case DIG -> {
                 boss.partMoves().area(Kind.DIG);
                 Vec3 at = boss.position().add(way(boss.combat().lockedYaw()).scale(body + 1.3));
                 ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(boss), at, 1, 2.6);
                 for (int s = -1; s <= 1; s += 2) ApexShow.slash(boss, ApexFx.CLAWS, Dye.STEEL, MoveRules.shape(Kind.DIG).reach(), 30 * s, 8 * s, 80, 0.9, 1.1);
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.9f);
+                boss.playSound(PrimordiaSounds.APEX_SCREE_SLAM.get(), 2, 1);
                 if (boss.combat().parried()) boss.combat().stun(ApexMoves.DIG_STUCK_TICKS); // both of them stuck in the ground
                 else boss.combat().strikeDone();
             }
@@ -86,7 +85,7 @@ final class ScreeMoves {
                 from = boss.position();
                 ApexShow.once(boss, ApexFx.WAVE, Dye.DUST, from, body, body + ApexMoves.SLIDE_REACH, ApexMoves.SLIDE_REACH / ApexMoves.SLIDE_SPEED, 0, 0, 1.2);
                 ApexShow.once(boss, ApexFx.ROCKS, Dye.DUST, from, body, body + ApexMoves.SLIDE_REACH, ApexMoves.SLIDE_REACH / ApexMoves.SLIDE_SPEED);
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.8f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_SCREE_SLAM.get(), 3, 0.85f);
             }
             default -> { return false; }
         }
@@ -205,8 +204,7 @@ final class ScreeMoves {
         Vec3 at = boss.position().add(way(boss.combat().lockedYaw()).scale(boss.getBbWidth() / 2)).add(0, 0.8, 0);
         ApexShow.once(boss, ApexFx.BURST, Dye.DUST, at, 2.2);
         ApexShow.once(boss, ApexFx.SPARKS, Dye.GOLD, at, 1.6);
-        boss.playSound(SoundEvents.DEEPSLATE_TILES_BREAK, 2, 0.5f);
-        boss.playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.4f, 0.6f);
+        boss.playSound(PrimordiaSounds.APEX_SCREE_SLAM.get(), 2.5f, 1);
         boss.combat().stun(ApexMoves.CRACK_STUN_TICKS);
     }
 

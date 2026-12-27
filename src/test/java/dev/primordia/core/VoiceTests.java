@@ -1,21 +1,31 @@
 package dev.primordia.core;
 
+import com.google.gson.JsonParser;
+import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.Stats;
 import dev.primordia.core.social.Display;
+import dev.primordia.core.voice.ApexVoice;
 import dev.primordia.core.voice.Voice;
 import dev.primordia.core.voice.Voice.Layer;
 import dev.primordia.core.voice.Voice.Utterance;
+import dev.primordia.core.wild.ApexDesign;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.UUID;
 
 import static dev.primordia.core.CoreTests.check;
 import static dev.primordia.core.CoreTests.genome;
@@ -90,5 +100,50 @@ final class VoiceTests {
         check("steps: six legs skitter, lighter and higher", f6.skitter() && f6.pitch() > f4.pitch() && f6.volume() < f4.volume());
         check("steps: no legs is soft", Voice.footfall(genome(List.of(place("primordia:mouth_basic", 1.0, 0, 1, false))), PARTS, 1.0).volume() < 1);
         check("voice: every sound id is namespaced", Voice.allSounds().stream().allMatch(s -> s.startsWith("minecraft:") || s.startsWith("primordia:")));
+        apexes();
+    }
+
+    /** Every apex in the game has a voice nobody else has, with every sound it can be asked for, and its warnings are never heard but as warnings. */
+    private static void apexes() {
+        try {
+            Path assets = Path.of("src/main/resources/assets/primordia");
+            var events = JsonParser.parseString(Files.readString(assets.resolve("sounds.json"))).getAsJsonObject();
+            List<Path> designs;
+            try (var files = Files.list(Path.of("src/main/resources/data/primordia/apex"))) { designs = files.sorted().toList(); }
+            Set<String> bodies = new HashSet<>(), files = new HashSet<>();
+            Set<Utterance> warnings = Set.of(Utterance.WARN_LIGHT, Utterance.WARN_HEAVY);
+            int sounds = 0;
+            for (Path f : designs) {
+                var g = ApexDesign.read(JsonParser.parseString(Files.readString(f)).getAsJsonObject(), new UUID(1, 2), RealParts.PARTS);
+                Voice.Profile v = Voice.of(g, RealParts.PARTS, 2.5);
+                String body = v.apex();
+                check("apex voice: " + f.getFileName() + " has its own", body != null && bodies.add(body));
+                Map<Utterance, String> said = new HashMap<>();
+                for (Utterance u : Utterance.values()) {
+                    List<Layer> heard = Voice.speak(v, u, new SplittableRandom(1));
+                    if (u != Utterance.BITE && u != Utterance.EAT) said.put(u, heard.get(0).sound());
+                }
+                Set<String> ids = new HashSet<>(said.values());
+                for (Kind k : Kind.values()) if (ApexVoice.blow(body, k) != null) ids.add(ApexVoice.blow(body, k));
+                for (String id : ids) {
+                    var event = events.getAsJsonObject(id.replace("primordia:", ""));
+                    check("apex voice: " + id + " is in the game", event != null);
+                    if (event == null) continue;
+                    for (var s : event.getAsJsonArray("sounds")) {
+                        String name = s.getAsJsonObject().get("name").getAsString();
+                        sounds++;
+                        check("apex voice: " + name + " is its own file", name.startsWith("primordia:apex/" + body + "/") && files.add(name)
+                                && Files.exists(assets.resolve("sounds/" + name.replace("primordia:", "") + ".ogg")));
+                    }
+                }
+                check("apex voice: " + body + "'s warnings are only warnings", said.entrySet().stream().noneMatch(e -> !warnings.contains(e.getKey())
+                        && (e.getValue().equals(said.get(Utterance.WARN_LIGHT)) || e.getValue().equals(said.get(Utterance.WARN_HEAVY))))
+                        && !said.get(Utterance.WARN_LIGHT).equals(said.get(Utterance.WARN_HEAVY)));
+            }
+            check("apex voice: every voice belongs to an apex", bodies.equals(ApexVoice.bodies()));
+            check("apex voice: there was something to check", sounds > 200);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

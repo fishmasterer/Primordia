@@ -2,6 +2,7 @@ package dev.primordia.core.voice;
 
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.look.ApexLook;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
@@ -42,6 +43,10 @@ public final class Voice {
         ROAR,
         /** A short warning before a bite. */
         GROWL,
+        /** A fight begins: a boss has seen you. */
+        CHALLENGE,
+        /** It winds up something quick, or something you had better not be hit by. */
+        WARN_LIGHT, WARN_HEAVY,
         /** A questioning sound when an Impress encounter starts. */
         CURIOUS,
         /** A display it liked. */
@@ -70,8 +75,14 @@ public final class Voice {
         List<String> sounds() { return List.of(idle, call, roar, growl, hurt, death, bite, eat, happy); }
     }
 
-    /** A creature's voice: its main timbre, an optional second one from another kind of mouth, and its pitch. */
-    public record Profile(Timbre timbre, Optional<Timbre> second, float pitch) {}
+    /**
+     * A creature's voice: its main timbre, an optional second one from another kind of mouth, and its pitch.
+     *
+     * @param apex the apex body whose own voice this is ({@link ApexVoice}), or null; it still bites and eats as its mouth does
+     */
+    public record Profile(Timbre timbre, Optional<Timbre> second, float pitch, String apex) {
+        public Profile(Timbre timbre, Optional<Timbre> second, float pitch) { this(timbre, second, pitch, null); }
+    }
 
     /** Pitch limits Minecraft accepts. */
     public static final float MIN_PITCH = 0.5f, MAX_PITCH = 2.0f;
@@ -220,7 +231,8 @@ public final class Voice {
         mouths.sort((a, b) -> a.seg() != b.seg() ? Double.compare(b.seg(), a.seg()) : Double.compare(b.scale(), a.scale()));
         Timbre first = mouths.isEmpty() ? CHITTER : timbre(mouths.get(0).partId());
         Optional<Timbre> second = mouths.stream().map(p -> timbre(p.partId())).filter(t -> t != first).findFirst();
-        return new Profile(first, second, sizePitch(scale));
+        String apex = ApexLook.of(g);
+        return new Profile(first, second, sizePitch(scale), apex != null && ApexVoice.bodies().contains(apex) ? apex : null);
     }
 
     /** A body with no genome yet (a creature before it loads): the critter voice at a size. */
@@ -232,10 +244,12 @@ public final class Voice {
 
     /** The layers to play for an utterance. */
     public static List<Layer> speak(Profile v, Utterance u, RandomGenerator rng) {
+        List<Layer> own = v.apex() == null ? null : ApexVoice.speak(v.apex(), u, rng);
+        if (own != null) return own;
         float base = v.pitch() * (1 + (float) ((rng.nextDouble() * 2 - 1) * JITTER));
         List<Layer> out = new ArrayList<>(voice(v.timbre(), u, base, 1.0f));
         // A second kind of mouth joins in on the loud utterances, quieter and a moment later.
-        if (v.second().isPresent() && (u == Utterance.CALL || u == Utterance.ROAR || u == Utterance.HURT)) {
+        if (v.second().isPresent() && (u == Utterance.CALL || u == Utterance.ROAR || u == Utterance.WARN_HEAVY || u == Utterance.HURT)) {
             for (Layer l : voice(v.second().get(), u, base, SECOND_VOLUME)) out.add(new Layer(l.sound(), l.volume(), l.pitch(), l.delay() + 3));
         }
         return out;
@@ -246,8 +260,8 @@ public final class Voice {
             case IDLE -> List.of(layer(t.idle(), 0.6f * vol, base, 0));
             // A second, higher note makes it read as a call, not a grunt.
             case CALL -> List.of(layer(t.call(), vol, base * t.callPitch(), 0), layer(t.idle(), 0.5f * vol, base * t.callPitch() * 1.25f, 6));
-            case ROAR -> List.of(layer(t.roar(), 1.2f * vol, base * t.roarPitch(), 0));
-            case GROWL -> List.of(layer(t.growl(), 0.45f * vol, base * 0.85f, 0));
+            case ROAR, WARN_HEAVY -> List.of(layer(t.roar(), 1.2f * vol, base * t.roarPitch(), 0));
+            case GROWL, CHALLENGE, WARN_LIGHT -> List.of(layer(t.growl(), 0.45f * vol, base * 0.85f, 0));
             // Rising, like a question.
             case CURIOUS -> List.of(layer(t.idle(), 0.7f * vol, base, 0), layer(t.idle(), 0.6f * vol, base * 1.3f, 5));
             case HAPPY -> !t.happy().equals(t.idle()) ? List.of(layer(t.happy(), 0.8f * vol, base, 0)) : List.of(layer(t.idle(), 0.8f * vol, base * 1.3f, 0), layer(t.idle(), 0.6f * vol, base * 1.5f, 4));

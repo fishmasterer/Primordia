@@ -8995,6 +8995,2918 @@
       }
     ]
   },
+  "apex.ravager.idle": {
+    "subtitle": "subtitles.primordia.apex.ravager.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.far": {
+    "subtitle": "subtitles.primordia.apex.ravager.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.roar": {
+    "subtitle": "subtitles.primordia.apex.ravager.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.cry": {
+    "subtitle": "subtitles.primordia.apex.ravager.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.light": {
+    "subtitle": "subtitles.primordia.apex.ravager.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.heavy": {
+    "subtitle": "subtitles.primordia.apex.ravager.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.hurt": {
+    "subtitle": "subtitles.primordia.apex.ravager.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.death": {
+    "subtitle": "subtitles.primordia.apex.ravager.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.gore": {
+    "subtitle": "subtitles.primordia.apex.ravager.gore",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/gore1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/gore2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.whirl": {
+    "subtitle": "subtitles.primordia.apex.ravager.whirl",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/whirl1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/whirl2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ravager.kick": {
+    "subtitle": "subtitles.primordia.apex.ravager.kick",
+    "sounds": [
+      {
+        "name": "primordia:apex/ravager/kick1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ravager/kick2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.idle": {
+    "subtitle": "subtitles.primordia.apex.stalker.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.far": {
+    "subtitle": "subtitles.primordia.apex.stalker.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.roar": {
+    "subtitle": "subtitles.primordia.apex.stalker.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.cry": {
+    "subtitle": "subtitles.primordia.apex.stalker.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.light": {
+    "subtitle": "subtitles.primordia.apex.stalker.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.heavy": {
+    "subtitle": "subtitles.primordia.apex.stalker.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.hurt": {
+    "subtitle": "subtitles.primordia.apex.stalker.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.death": {
+    "subtitle": "subtitles.primordia.apex.stalker.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.drop": {
+    "subtitle": "subtitles.primordia.apex.stalker.drop",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/drop1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/drop2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.snare": {
+    "subtitle": "subtitles.primordia.apex.stalker.snare",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/snare1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/snare2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.stalker.rake": {
+    "subtitle": "subtitles.primordia.apex.stalker.rake",
+    "sounds": [
+      {
+        "name": "primordia:apex/stalker/rake1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/stalker/rake2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.idle": {
+    "subtitle": "subtitles.primordia.apex.colossus.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.far": {
+    "subtitle": "subtitles.primordia.apex.colossus.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.roar": {
+    "subtitle": "subtitles.primordia.apex.colossus.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.cry": {
+    "subtitle": "subtitles.primordia.apex.colossus.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.light": {
+    "subtitle": "subtitles.primordia.apex.colossus.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.heavy": {
+    "subtitle": "subtitles.primordia.apex.colossus.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.hurt": {
+    "subtitle": "subtitles.primordia.apex.colossus.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.death": {
+    "subtitle": "subtitles.primordia.apex.colossus.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.avalanche": {
+    "subtitle": "subtitles.primordia.apex.colossus.avalanche",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/avalanche1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/avalanche2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.hurl": {
+    "subtitle": "subtitles.primordia.apex.colossus.hurl",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/hurl1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/hurl2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.boulder": {
+    "subtitle": "subtitles.primordia.apex.colossus.boulder",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/boulder1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/boulder2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.colossus.hug": {
+    "subtitle": "subtitles.primordia.apex.colossus.hug",
+    "sounds": [
+      {
+        "name": "primordia:apex/colossus/hug1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/colossus/hug2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.idle": {
+    "subtitle": "subtitles.primordia.apex.mire.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.far": {
+    "subtitle": "subtitles.primordia.apex.mire.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.roar": {
+    "subtitle": "subtitles.primordia.apex.mire.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.cry": {
+    "subtitle": "subtitles.primordia.apex.mire.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.light": {
+    "subtitle": "subtitles.primordia.apex.mire.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.heavy": {
+    "subtitle": "subtitles.primordia.apex.mire.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.hurt": {
+    "subtitle": "subtitles.primordia.apex.mire.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.death": {
+    "subtitle": "subtitles.primordia.apex.mire.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.tongue": {
+    "subtitle": "subtitles.primordia.apex.mire.tongue",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/tongue1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/tongue2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.flop": {
+    "subtitle": "subtitles.primordia.apex.mire.flop",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/flop1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/flop2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mire.croak": {
+    "subtitle": "subtitles.primordia.apex.mire.croak",
+    "sounds": [
+      {
+        "name": "primordia:apex/mire/croak1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mire/croak2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.idle": {
+    "subtitle": "subtitles.primordia.apex.hart.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.far": {
+    "subtitle": "subtitles.primordia.apex.hart.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.roar": {
+    "subtitle": "subtitles.primordia.apex.hart.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.cry": {
+    "subtitle": "subtitles.primordia.apex.hart.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.light": {
+    "subtitle": "subtitles.primordia.apex.hart.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.heavy": {
+    "subtitle": "subtitles.primordia.apex.hart.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.hurt": {
+    "subtitle": "subtitles.primordia.apex.hart.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.death": {
+    "subtitle": "subtitles.primordia.apex.hart.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.toss": {
+    "subtitle": "subtitles.primordia.apex.hart.toss",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/toss1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/toss2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.roots": {
+    "subtitle": "subtitles.primordia.apex.hart.roots",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/roots1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/roots2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.hart.leaves": {
+    "subtitle": "subtitles.primordia.apex.hart.leaves",
+    "sounds": [
+      {
+        "name": "primordia:apex/hart/leaves1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/hart/leaves2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.idle": {
+    "subtitle": "subtitles.primordia.apex.mantis.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.far": {
+    "subtitle": "subtitles.primordia.apex.mantis.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.roar": {
+    "subtitle": "subtitles.primordia.apex.mantis.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.cry": {
+    "subtitle": "subtitles.primordia.apex.mantis.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.light": {
+    "subtitle": "subtitles.primordia.apex.mantis.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.heavy": {
+    "subtitle": "subtitles.primordia.apex.mantis.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.hurt": {
+    "subtitle": "subtitles.primordia.apex.mantis.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.death": {
+    "subtitle": "subtitles.primordia.apex.mantis.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.scythe": {
+    "subtitle": "subtitles.primordia.apex.mantis.scythe",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/scythe1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/scythe2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.mow": {
+    "subtitle": "subtitles.primordia.apex.mantis.mow",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/mow1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/mow2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.mantis.leap": {
+    "subtitle": "subtitles.primordia.apex.mantis.leap",
+    "sounds": [
+      {
+        "name": "primordia:apex/mantis/leap1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/mantis/leap2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.idle": {
+    "subtitle": "subtitles.primordia.apex.sun.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.far": {
+    "subtitle": "subtitles.primordia.apex.sun.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.roar": {
+    "subtitle": "subtitles.primordia.apex.sun.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.cry": {
+    "subtitle": "subtitles.primordia.apex.sun.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.light": {
+    "subtitle": "subtitles.primordia.apex.sun.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.heavy": {
+    "subtitle": "subtitles.primordia.apex.sun.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.hurt": {
+    "subtitle": "subtitles.primordia.apex.sun.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.death": {
+    "subtitle": "subtitles.primordia.apex.sun.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.swat": {
+    "subtitle": "subtitles.primordia.apex.sun.swat",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/swat1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/swat2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.pounce": {
+    "subtitle": "subtitles.primordia.apex.sun.pounce",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/pounce1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/pounce2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.sun.fire": {
+    "subtitle": "subtitles.primordia.apex.sun.fire",
+    "sounds": [
+      {
+        "name": "primordia:apex/sun/fire1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/sun/fire2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.idle": {
+    "subtitle": "subtitles.primordia.apex.dune.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.far": {
+    "subtitle": "subtitles.primordia.apex.dune.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.roar": {
+    "subtitle": "subtitles.primordia.apex.dune.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.cry": {
+    "subtitle": "subtitles.primordia.apex.dune.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.light": {
+    "subtitle": "subtitles.primordia.apex.dune.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.heavy": {
+    "subtitle": "subtitles.primordia.apex.dune.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.hurt": {
+    "subtitle": "subtitles.primordia.apex.dune.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.death": {
+    "subtitle": "subtitles.primordia.apex.dune.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.sting": {
+    "subtitle": "subtitles.primordia.apex.dune.sting",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/sting1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/sting2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.clamp": {
+    "subtitle": "subtitles.primordia.apex.dune.clamp",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/clamp1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/clamp2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.sand": {
+    "subtitle": "subtitles.primordia.apex.dune.sand",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/sand1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/sand2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.dune.swim": {
+    "subtitle": "subtitles.primordia.apex.dune.swim",
+    "sounds": [
+      {
+        "name": "primordia:apex/dune/swim1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/dune/swim2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.idle": {
+    "subtitle": "subtitles.primordia.apex.scree.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.far": {
+    "subtitle": "subtitles.primordia.apex.scree.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.roar": {
+    "subtitle": "subtitles.primordia.apex.scree.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.cry": {
+    "subtitle": "subtitles.primordia.apex.scree.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.light": {
+    "subtitle": "subtitles.primordia.apex.scree.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.heavy": {
+    "subtitle": "subtitles.primordia.apex.scree.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.hurt": {
+    "subtitle": "subtitles.primordia.apex.scree.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.death": {
+    "subtitle": "subtitles.primordia.apex.scree.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.roll": {
+    "subtitle": "subtitles.primordia.apex.scree.roll",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/roll1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/roll2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.slates": {
+    "subtitle": "subtitles.primordia.apex.scree.slates",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/slates1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/slates2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.scree.slam": {
+    "subtitle": "subtitles.primordia.apex.scree.slam",
+    "sounds": [
+      {
+        "name": "primordia:apex/scree/slam1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/scree/slam2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.idle": {
+    "subtitle": "subtitles.primordia.apex.wreck.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.far": {
+    "subtitle": "subtitles.primordia.apex.wreck.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.roar": {
+    "subtitle": "subtitles.primordia.apex.wreck.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.cry": {
+    "subtitle": "subtitles.primordia.apex.wreck.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.light": {
+    "subtitle": "subtitles.primordia.apex.wreck.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.heavy": {
+    "subtitle": "subtitles.primordia.apex.wreck.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.hurt": {
+    "subtitle": "subtitles.primordia.apex.wreck.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.death": {
+    "subtitle": "subtitles.primordia.apex.wreck.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.door": {
+    "subtitle": "subtitles.primordia.apex.wreck.door",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/door1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/door2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.anchor": {
+    "subtitle": "subtitles.primordia.apex.wreck.anchor",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/anchor1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/anchor2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.barrel": {
+    "subtitle": "subtitles.primordia.apex.wreck.barrel",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/barrel1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/barrel2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.break": {
+    "subtitle": "subtitles.primordia.apex.wreck.break",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/break1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/break2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.claw": {
+    "subtitle": "subtitles.primordia.apex.wreck.claw",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/claw1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/claw2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.wreck.shell": {
+    "subtitle": "subtitles.primordia.apex.wreck.shell",
+    "sounds": [
+      {
+        "name": "primordia:apex/wreck/shell1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/wreck/shell2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.idle": {
+    "subtitle": "subtitles.primordia.apex.bellow.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.far": {
+    "subtitle": "subtitles.primordia.apex.bellow.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.roar": {
+    "subtitle": "subtitles.primordia.apex.bellow.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.cry": {
+    "subtitle": "subtitles.primordia.apex.bellow.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.light": {
+    "subtitle": "subtitles.primordia.apex.bellow.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.heavy": {
+    "subtitle": "subtitles.primordia.apex.bellow.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.hurt": {
+    "subtitle": "subtitles.primordia.apex.bellow.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.death": {
+    "subtitle": "subtitles.primordia.apex.bellow.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.rake": {
+    "subtitle": "subtitles.primordia.apex.bellow.rake",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/rake1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/rake2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.stones": {
+    "subtitle": "subtitles.primordia.apex.bellow.stones",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/stones1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/stones2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.bellow.dark": {
+    "subtitle": "subtitles.primordia.apex.bellow.dark",
+    "sounds": [
+      {
+        "name": "primordia:apex/bellow/dark1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/bellow/dark2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.idle": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.far": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.roar": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.cry": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.light": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.heavy": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.hurt": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.death": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.reap": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.reap",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/reap1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/reap2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.grasp": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.grasp",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/grasp1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/grasp2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.ribwalker.shroud": {
+    "subtitle": "subtitles.primordia.apex.ribwalker.shroud",
+    "sounds": [
+      {
+        "name": "primordia:apex/ribwalker/shroud1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/ribwalker/shroud2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.idle": {
+    "subtitle": "subtitles.primordia.apex.undertow.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.far": {
+    "subtitle": "subtitles.primordia.apex.undertow.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.roar": {
+    "subtitle": "subtitles.primordia.apex.undertow.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.cry": {
+    "subtitle": "subtitles.primordia.apex.undertow.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.light": {
+    "subtitle": "subtitles.primordia.apex.undertow.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.heavy": {
+    "subtitle": "subtitles.primordia.apex.undertow.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.hurt": {
+    "subtitle": "subtitles.primordia.apex.undertow.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.death": {
+    "subtitle": "subtitles.primordia.apex.undertow.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.wave": {
+    "subtitle": "subtitles.primordia.apex.undertow.wave",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/wave1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/wave2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.undertow.snap": {
+    "subtitle": "subtitles.primordia.apex.undertow.snap",
+    "sounds": [
+      {
+        "name": "primordia:apex/undertow/snap1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/undertow/snap2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.idle": {
+    "subtitle": "subtitles.primordia.apex.elder.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.far": {
+    "subtitle": "subtitles.primordia.apex.elder.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.roar": {
+    "subtitle": "subtitles.primordia.apex.elder.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.cry": {
+    "subtitle": "subtitles.primordia.apex.elder.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.light": {
+    "subtitle": "subtitles.primordia.apex.elder.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.heavy": {
+    "subtitle": "subtitles.primordia.apex.elder.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.hurt": {
+    "subtitle": "subtitles.primordia.apex.elder.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.death": {
+    "subtitle": "subtitles.primordia.apex.elder.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.surge": {
+    "subtitle": "subtitles.primordia.apex.elder.surge",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/surge1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/surge2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.snap": {
+    "subtitle": "subtitles.primordia.apex.elder.snap",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/snap1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/snap2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.elder.bubbles": {
+    "subtitle": "subtitles.primordia.apex.elder.bubbles",
+    "sounds": [
+      {
+        "name": "primordia:apex/elder/bubbles1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/elder/bubbles2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.idle": {
+    "subtitle": "subtitles.primordia.apex.highwing.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.far": {
+    "subtitle": "subtitles.primordia.apex.highwing.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.roar": {
+    "subtitle": "subtitles.primordia.apex.highwing.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.cry": {
+    "subtitle": "subtitles.primordia.apex.highwing.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.light": {
+    "subtitle": "subtitles.primordia.apex.highwing.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.heavy": {
+    "subtitle": "subtitles.primordia.apex.highwing.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.hurt": {
+    "subtitle": "subtitles.primordia.apex.highwing.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.death": {
+    "subtitle": "subtitles.primordia.apex.highwing.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.gale": {
+    "subtitle": "subtitles.primordia.apex.highwing.gale",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/gale1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/gale2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.feathers": {
+    "subtitle": "subtitles.primordia.apex.highwing.feathers",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/feathers1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/feathers2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.highwing.dive": {
+    "subtitle": "subtitles.primordia.apex.highwing.dive",
+    "sounds": [
+      {
+        "name": "primordia:apex/highwing/dive1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/highwing/dive2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.idle": {
+    "subtitle": "subtitles.primordia.apex.warden.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.far": {
+    "subtitle": "subtitles.primordia.apex.warden.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.roar": {
+    "subtitle": "subtitles.primordia.apex.warden.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.cry": {
+    "subtitle": "subtitles.primordia.apex.warden.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.light": {
+    "subtitle": "subtitles.primordia.apex.warden.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.heavy": {
+    "subtitle": "subtitles.primordia.apex.warden.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.hurt": {
+    "subtitle": "subtitles.primordia.apex.warden.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.death": {
+    "subtitle": "subtitles.primordia.apex.warden.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.stilt": {
+    "subtitle": "subtitles.primordia.apex.warden.stilt",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/stilt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/stilt2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.step": {
+    "subtitle": "subtitles.primordia.apex.warden.step",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/step1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/step2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.warden.lantern": {
+    "subtitle": "subtitles.primordia.apex.warden.lantern",
+    "sounds": [
+      {
+        "name": "primordia:apex/warden/lantern1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/warden/lantern2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.idle": {
+    "subtitle": "subtitles.primordia.apex.cinder.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.far": {
+    "subtitle": "subtitles.primordia.apex.cinder.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.roar": {
+    "subtitle": "subtitles.primordia.apex.cinder.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.cry": {
+    "subtitle": "subtitles.primordia.apex.cinder.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.light": {
+    "subtitle": "subtitles.primordia.apex.cinder.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.heavy": {
+    "subtitle": "subtitles.primordia.apex.cinder.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.hurt": {
+    "subtitle": "subtitles.primordia.apex.cinder.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.death": {
+    "subtitle": "subtitles.primordia.apex.cinder.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.spit": {
+    "subtitle": "subtitles.primordia.apex.cinder.spit",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/spit1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/spit2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.rock": {
+    "subtitle": "subtitles.primordia.apex.cinder.rock",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/rock1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/rock2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.cinder.burst": {
+    "subtitle": "subtitles.primordia.apex.cinder.burst",
+    "sounds": [
+      {
+        "name": "primordia:apex/cinder/burst1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/cinder/burst2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.idle": {
+    "subtitle": "subtitles.primordia.apex.rime.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.far": {
+    "subtitle": "subtitles.primordia.apex.rime.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.roar": {
+    "subtitle": "subtitles.primordia.apex.rime.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.cry": {
+    "subtitle": "subtitles.primordia.apex.rime.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.light": {
+    "subtitle": "subtitles.primordia.apex.rime.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.heavy": {
+    "subtitle": "subtitles.primordia.apex.rime.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.hurt": {
+    "subtitle": "subtitles.primordia.apex.rime.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.death": {
+    "subtitle": "subtitles.primordia.apex.rime.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.plough": {
+    "subtitle": "subtitles.primordia.apex.rime.plough",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/plough1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/plough2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.blast": {
+    "subtitle": "subtitles.primordia.apex.rime.blast",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/blast1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/blast2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.rime.stomp": {
+    "subtitle": "subtitles.primordia.apex.rime.stomp",
+    "sounds": [
+      {
+        "name": "primordia:apex/rime/stomp1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/rime/stomp2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.idle": {
+    "subtitle": "subtitles.primordia.apex.gloam.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.far": {
+    "subtitle": "subtitles.primordia.apex.gloam.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.roar": {
+    "subtitle": "subtitles.primordia.apex.gloam.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.cry": {
+    "subtitle": "subtitles.primordia.apex.gloam.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.light": {
+    "subtitle": "subtitles.primordia.apex.gloam.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.heavy": {
+    "subtitle": "subtitles.primordia.apex.gloam.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.hurt": {
+    "subtitle": "subtitles.primordia.apex.gloam.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.death": {
+    "subtitle": "subtitles.primordia.apex.gloam.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.lure": {
+    "subtitle": "subtitles.primordia.apex.gloam.lure",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/lure1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/lure2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.spores": {
+    "subtitle": "subtitles.primordia.apex.gloam.spores",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/spores1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/spores2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.gloam.hood": {
+    "subtitle": "subtitles.primordia.apex.gloam.hood",
+    "sounds": [
+      {
+        "name": "primordia:apex/gloam/hood1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/gloam/hood2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.idle": {
+    "subtitle": "subtitles.primordia.apex.keeper.idle",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/idle1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/idle2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.far": {
+    "subtitle": "subtitles.primordia.apex.keeper.far",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/far1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/far2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.roar": {
+    "subtitle": "subtitles.primordia.apex.keeper.roar",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/roar1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/roar2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.cry": {
+    "subtitle": "subtitles.primordia.apex.keeper.cry",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/cry1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/cry2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.light": {
+    "subtitle": "subtitles.primordia.apex.keeper.light",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/light1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/light2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.heavy": {
+    "subtitle": "subtitles.primordia.apex.keeper.heavy",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/heavy1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/heavy2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.hurt": {
+    "subtitle": "subtitles.primordia.apex.keeper.hurt",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/hurt1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/hurt2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/hurt3",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.death": {
+    "subtitle": "subtitles.primordia.apex.keeper.death",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/death1",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.hammer": {
+    "subtitle": "subtitles.primordia.apex.keeper.hammer",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/hammer1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/hammer2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.forge": {
+    "subtitle": "subtitles.primordia.apex.keeper.forge",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/forge1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/forge2",
+        "weight": 12
+      }
+    ]
+  },
+  "apex.keeper.quench": {
+    "subtitle": "subtitles.primordia.apex.keeper.quench",
+    "sounds": [
+      {
+        "name": "primordia:apex/keeper/quench1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:apex/keeper/quench2",
+        "weight": 12
+      }
+    ]
+  },
   "opening_hum": {
     "subtitle": "subtitles.primordia.opening_hum",
     "sounds": [
