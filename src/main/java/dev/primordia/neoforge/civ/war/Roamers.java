@@ -208,7 +208,7 @@ public final class Roamers {
                 carts.put(o, r.id());
             }
             fed = k.day();
-            gap = RoamRules.gap(RivalCityData.get(server).all().stream().filter(c -> c.placed() && c.dim().equals("minecraft:overworld")).map(c -> new double[]{c.x(), c.z()}).toList());
+            gap = RoamRules.gap(RivalCityData.get(server).all().stream().filter(c -> RivalCityData.get(server).onMap(c) && c.dim().equals("minecraft:overworld")).map(c -> new double[]{c.x(), c.z()}).toList());
         }
 
         void keep() {
@@ -303,7 +303,7 @@ public final class Roamers {
 
     /** Whether a city is one a lord rides from or to: it stands, acts for itself, and its people walk on dry land. */
     static boolean stands(MinecraftServer server, RivalCity c) {
-        return c.placed() && c.dwelling().buildable() && RivalActs.free(server, c.id());
+        return RivalCityData.get(server).onMap(c) && c.dwelling().buildable() && RivalActs.free(server, c.id());
     }
 
     /**
@@ -312,7 +312,7 @@ public final class Roamers {
      */
     static boolean foe(MinecraftServer server, RivalCity home, RivalCity c) {
         if (stands(server, c)) return true;
-        return c.placed() && c.dwelling().buildable() && TownSides.enabled() && RivalActs.holder(server, c.id()).isPresent() && RealmWars.atWar(server, home.id(), c.id());
+        return RivalCityData.get(server).onMap(c) && c.dwelling().buildable() && TownSides.enabled() && RivalActs.holder(server, c.id()).isPresent() && RealmWars.atWar(server, home.id(), c.id());
     }
 
     /** Whether robbing what a city waits for is fair: a city a town holds can do nothing about it while nobody of that town is on. */
@@ -702,7 +702,7 @@ public final class Roamers {
     }
 
     private static boolean reaches(MinecraftServer server, RivalCity home, RivalCity c) {
-        return c.placed() && c.dim().equals(home.dim()) && c.dwelling().buildable() && !dev.primordia.neoforge.civ.rival.EarlyCities.asleep(server, c.id())
+        return RivalCityData.get(server).onMap(c) && c.dim().equals(home.dim()) && c.dwelling().buildable() && !dev.primordia.neoforge.civ.rival.EarlyCities.asleep(server, c.id())
                 && c.distanceTo(home.x(), home.z()) <= RivalCityData.get(server).rings().wide(RoamRules.REACH);
     }
 
@@ -853,7 +853,7 @@ public final class Roamers {
     /** At dawn each city that could own a caravan and has none sends a new one, three times in four, while there is room. Merchants first. */
     private static void caravans(Work w) {
         for (RivalCity c : RivalCityData.get(w.server).all().stream().sorted(Comparator.comparing((RivalCity c) -> c.trait() != dev.primordia.core.civ.rival.RivalTrait.MERCHANT).thenComparing(RivalCity::id)).toList()) {
-            if (!RoamRules.room(w.out.values().stream().filter(r -> !r.caravan() || Caravans.trade(w.server, r.id()).owner().isEmpty()).toList(), Roamer.Kind.CARAVAN, List.of(), limits())) return;
+            if (!RoamRules.room(w.out.values().stream().filter(r -> !r.caravan() || Caravans.trade(w.server, r.id()).owner().isEmpty()).toList(), Roamer.Kind.CARAVAN, List.of(), limits(w.server))) return;
             if (caravan(w, c.id()).isPresent() || !Caravans.owns(w.server, c) || !answers(w.server, c.id()) || Sieges.on(w.server, c.id()).isPresent()
                     || w.server.overworld().getRandom().nextDouble() >= CaravanRules.AGAIN) continue;
             Roamer r = caravan(w, c);
@@ -994,21 +994,21 @@ public final class Roamers {
 
     // ---- setting out ------------------------------------------------------------------------------------------------
 
-    /** At most one party sets out at each look: the lord who has been home longest, or by night robbers to a road nobody keeps. */
     /** The most caravans that choose their next city in one step. */
     private static final int CHOOSE = 1;
 
     /** How many may be on the roads. */
-    private static RoamRules.Limits limits() {
-        return dev.primordia.neoforge.civ.rival.RealmBench.asked() ? RoamRules.CONQUEST : RoamRules.STAGE;
+    private static RoamRules.Limits limits(MinecraftServer server) {
+        return dev.primordia.neoforge.civ.rival.RealmBench.asked() || dev.primordia.neoforge.civ.rival.Conquest.open(server) ? RoamRules.CONQUEST : RoamRules.STAGE;
     }
 
+    /** At most one party sets out at each look: the lord who has been home longest, or by night robbers to a road nobody keeps. */
     private static void setOut(Work w) {
         MinecraftServer server = w.server;
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> next = data.all().stream().filter(c -> stands(server, c) && RivalCities.level(server, c.dim()).isPresent() && Sieges.on(server, c.id()).isEmpty() && LordSieges.on(server, c.id()).isEmpty()
                         && w.out.values().stream().noneMatch(r -> r.lord() && r.city().equals(c.id())) && !Leaders.hiding(server, c.id()) && w.day - w.rested.getOrDefault(c.id(), -100L) > RoamRules.REST
-                        && RoamRules.room(w.out.values(), Roamer.Kind.LORD, realm(server, c.id()), limits()) && !neighbours(server, c).isEmpty())
+                        && RoamRules.room(w.out.values(), Roamer.Kind.LORD, realm(server, c.id()), limits(server)) && !neighbours(server, c).isEmpty())
                 .min(Comparator.comparingLong((RivalCity c) -> w.rested.getOrDefault(c.id(), -100L)).thenComparing(RivalCity::id));
         if (next.isPresent()) {
             Roamer r = lord(server, next.get(), next.get().x() + 0.5 + out(next.get(), 1, 0), next.get().z() + 0.5, w.now, w.day);
@@ -1016,11 +1016,11 @@ public final class Roamers {
             w.out.put(r.id(), r.with(new Purpose(first.goal(), first.target(), first.x(), first.z(), w.now)));
             return;
         }
-        if (!WorldClock.isNight(server) || !RivalRoads.enabled() || !RoamRules.room(w.out.values(), Roamer.Kind.BAND, List.of(), limits())) return;
+        if (!WorldClock.isNight(server) || !RivalRoads.enabled() || !RoamRules.room(w.out.values(), Roamer.Kind.BAND, List.of(), limits(server))) return;
         if (server.overworld().getRandom().nextDouble() >= RoamRules.COME) return;
         for (RivalCity c : data.all()) {
             RivalCity to = RivalActs.Data.get(server).partner(c.id()).flatMap(data::get).orElse(null);
-            if (to == null || !stands(server, c) || !answers(server, to.id()) || !to.placed() || !to.dim().equals(c.dim()) || w.walked.getOrDefault(road(c.id(), to.id()), -1L) == w.day) continue;
+            if (to == null || !stands(server, c) || !answers(server, to.id()) || !data.onMap(to) || !to.dim().equals(c.dim()) || w.walked.getOrDefault(road(c.id(), to.id()), -1L) == w.day) continue;
             if (w.out.values().stream().anyMatch(r -> r.band() && r.city().equals(c.id()) || r.lord() && (r.purpose().same(Goal.PATROL, to.id()) || r.purpose().same(Goal.ESCORT, c.id())))) continue;
             double[] hide = RoamRules.hideout(line(server, c, to), server.overworld().getRandom().nextDouble());
             if (dev.primordia.neoforge.civ.rival.Castles.watched(server, c.dim(), hide[0], hide[1])) continue; // nobody robs under a castle's walls

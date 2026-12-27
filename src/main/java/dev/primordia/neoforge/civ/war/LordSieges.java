@@ -135,7 +135,8 @@ public final class LordSieges {
         if (!Roamers.foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())) return false;
         if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
         if (c.castle()) return true; // it is nobody's last city, and makes no side bigger
-        int cities = (int) RivalCityData.get(server).all().stream().filter(x -> x.placed() && x.dim().equals(c.dim())).count();
+        RivalCityData data = RivalCityData.get(server);
+        int cities = (int) data.all().stream().filter(x -> data.onMap(x) && x.dim().equals(c.dim()) && data.conquest(x.id()) == data.conquest(c.id())).count();
         // A town's only city may fall: the town itself remains.
         return (RivalActs.holder(server, c.id()).isPresent() || Roamers.realm(server, c.id()).size() > 1) && Roamers.realm(server, home.id()).size() < LordSiegeRules.most(cities);
     }

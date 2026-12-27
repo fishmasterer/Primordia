@@ -14,3 +14,9 @@ What keeps it cheap:
 - Lords think again every ten seconds, but not all at the same step.
 - One caravan chooses its next city in a step, and one lord weighs gathering an army.
 - Which civilization a city is in is looked up, not searched for.
+
+## The search in real land
+
+`JAVA_TOOL_OPTIONS=-Dprimordia.realmBench=plan ./gradlew runServer` plans the conquest (`docs/conquest.md`) for two towns 20,000 blocks apart and
+opens the second, then stops. It needs `eula=true` in `run/eula.txt`, a normal `level-type` and `max-tick-time=-1` in `run/server.properties`,
+and a new world. Game tests are played in a flat world, where every spot is dry.

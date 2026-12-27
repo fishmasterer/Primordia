@@ -312,6 +312,12 @@ public final class Civilizations {
         RivalCityWorld.titleChief(server, city);
     }
 
+    /** With the empires of the conquest ({@link Conquest}): their capitals are given their rulers. */
+    static void founded(MinecraftServer server, List<Civilization> all) {
+        keep(server, new Kept(all, Data.get(server).get().apart()));
+        update(server);
+    }
+
     /** These civilizations and no other (RealmBench). */
     static void forTestsKeep(MinecraftServer server, List<Civilization> all) { keep(server, new Kept(all, List.of())); }
 

@@ -211,6 +211,22 @@ public final class EarlyCities {
     }
 
     static boolean villageMayStart(ServerLevel level, int x, int z, int blocks) {
+        return villageMayStart(level, x, z, blocks, (village, at) -> true);
+    }
+
+    /**
+     * The same, but only where the land is of a kind the village starts in. Still asks no chunk: the game's own search makes the ones it asks,
+     * which takes a fifth of a second and leaves them in the world.
+     */
+    static boolean villageStarts(ServerLevel level, int x, int z, int blocks) {
+        return villageMayStart(level, x, z, blocks, (village, at) -> {
+            for (int up = 0; up <= 64; up += 32) // the surface may lie higher than the sea, over a cave's kind of land
+                if (village.biomes().contains(level.getUncachedNoiseBiome(at.getMiddleBlockX() >> 2, (level.getSeaLevel() + up) >> 2, at.getMiddleBlockZ() >> 2))) return true;
+            return false;
+        });
+    }
+
+    private static boolean villageMayStart(ServerLevel level, int x, int z, int blocks, java.util.function.BiPredicate<Structure, ChunkPos> on) {
         if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
         var state = level.getChunkSource().getGeneratorState();
         int reach = blocks / 16 + 1, cx = x >> 4, cz = z >> 4;
@@ -220,7 +236,7 @@ public final class EarlyCities {
                 for (int dx = -reach; dx <= reach; dx += reach)
                     for (int dz = -reach; dz <= reach; dz += reach) {
                         ChunkPos at = spread.getPotentialStructureChunk(state.getLevelSeed(), cx + dx, cz + dz);
-                        if (Math.abs(at.x - cx) <= reach && Math.abs(at.z - cz) <= reach) return true;
+                        if (Math.abs(at.x - cx) <= reach && Math.abs(at.z - cz) <= reach && on.test(village.value(), at)) return true;
                     }
             }
         return false;

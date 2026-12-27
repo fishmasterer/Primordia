@@ -217,7 +217,7 @@ public final class Dealings {
 
     /** Whether a rival city may be raided for a pact or for pay: never one that any town holds, nor a free city. */
     public static boolean fairGame(MinecraftServer server, RivalCity o) {
-        return o.placed() && RivalActs.holder(server, o.id()).isEmpty() && !FreeCities.is(server, o.id()) && !RivalCityData.get(server).isCharter(o.id());
+        return RivalCityData.get(server).onMap(o) && RivalActs.holder(server, o.id()).isEmpty() && !FreeCities.is(server, o.id()) && !RivalCityData.get(server).isCharter(o.id());
     }
 
     /**
@@ -458,7 +458,7 @@ public final class Dealings {
 
     /** Whether a city can raid another today: neither is besieged or taken. */
     private static boolean canGo(MinecraftServer server, RivalCity c, RivalCity on) {
-        return c.placed() && RivalActs.free(server, c.id()) && fairGame(server, on) && Sieges.on(server, c.id()).isEmpty() && Sieges.on(server, on.id()).isEmpty();
+        return RivalCityData.get(server).onMap(c) && RivalActs.free(server, c.id()) && fairGame(server, on) && Sieges.on(server, c.id()).isEmpty() && Sieges.on(server, on.id()).isEmpty();
     }
 
     /** A city at war through a pact raids the city it is at war with, if that one is the weaker. Returns whether it did. */

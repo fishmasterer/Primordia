@@ -294,6 +294,7 @@ public final class RivalCityWorld {
         MinecraftServer server = level.getServer();
         if (EarlyCities.asleep(server, c.id())) return (x, z) -> EarlyCities.mayMove(level, c.id(), x, z);
         RivalCityData data = RivalCityData.get(server);
+        if (data.conquest(c.id())) return (x, z) -> Conquest.mayStand(server, x, z) && (!c.castle() || Castles.mayStand(server, c).at(x, z));
         if (c.castle()) return Castles.mayStand(server, c);
         List<dev.primordia.core.civ.rival.DryLand.Spot> all = new ArrayList<>();
         for (Town t : TownSavedData.get(server).all()) {
@@ -450,7 +451,9 @@ public final class RivalCityWorld {
 
     /** The same as a siege meets it: a town whose kit has a stone wall (a Hermit's, or one in the desert) counts as stone. */
     public static RivalCityLayout.Wall wall(net.minecraft.server.MinecraftServer server, RivalCity c) {
-        int[] shown = RivalCityData.get(server).shown(c.id());
+        RivalCityData data = RivalCityData.get(server);
+        // A place of the conquest that nobody has come near yet has the walls it will be built with.
+        int[] shown = !c.placed() && data.conquest(c.id()) ? new int[]{0, c.size().ordinal() + 1} : data.shown(c.id());
         RivalCityLayout.Wall built = builtWall(shown);
         if (built != RivalCityLayout.Wall.PALISADE) return built;
         ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(c.dim())));
@@ -1476,6 +1479,7 @@ public final class RivalCityWorld {
     /** Takes a city out of the world record: its claims go; its blocks stay. */
     public static void forget(MinecraftServer server, UUID city) {
         hide(server, city);
+        Conquest.dropped(server, city, "no land in reach takes it");
         Claims.releaseAll(server, claimant(city));
         RivalCityData.get(server).forgetCity(city);
         RivalActs.Data.get(server).forget(city);

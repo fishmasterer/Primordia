@@ -809,6 +809,9 @@ public final class SaveFormats {
             // v9 (castles): {@code Castles}, and how wide the ground of each place is ({@code Halves}). An older world has no castles, and its
             // cities get the width all of them had as it is read, so the step changes nothing: it warns an older release before it drops them.
             .step(8, tag -> tag)
+            // v10 (conquest): {@code Conquest}, the places that came with the conquest of the world. No older world has any, so the step changes
+            // nothing: it warns an older release, which would run 53 cities by the rules for seven.
+            .step(9, tag -> tag)
             .build();
 
     /**
@@ -1248,6 +1251,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_civilizations} (Civilizations): which rival cities stand under which ruler. */
     public static final Migrations<CompoundTag> CIVILIZATIONS = Versioned.nbt("civilizations")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_conquest} (Conquest): how far the conquest of the world is, all its places, and the towns in it. */
+    public static final Migrations<CompoundTag> CONQUEST = Versioned.nbt("conquest")
             .step(0, Versioned.introduced())
             .build();
 
