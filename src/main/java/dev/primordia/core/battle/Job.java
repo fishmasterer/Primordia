@@ -17,8 +17,6 @@ public enum Job {
     HARRY("Harry"),
     GUARD_SIDE("Guard the side"),
     GO_ROUND("Go round"),
-    /** Riders between the line and theirs who mean to go round it. */
-    HEAD_OFF("Head them off"),
     /** Ride ahead of the line, when riders go first. */
     VANGUARD("Ride ahead"),
     RESERVE("Wait in reserve"),

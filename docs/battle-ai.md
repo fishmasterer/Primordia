@@ -68,9 +68,9 @@ Twice a second a group weighs the jobs its plan offers it and does the best (`Gr
 |---|---|
 | Walk up, hold | 1 |
 | Charge | below |
-| Guard the side, ride ahead (all riders in one body), go round (only a foe that is busy with somebody else and not turned this way), head off riders who go round the line | 1.2 |
-| Screen: before the line | shooters' share x trust x 0.5 within 4 s of the enemy to 1.2 from 8 s |
-| Shoot from behind | shooters' share x trust x 0.5 to 1.1 by how squarely the line faces the enemy x 1.2 within 4 s to 0.5 from 8 s |
+| Guard the side, ride ahead (all riders in one body), go round (only a foe that is busy with somebody else and not turned this way) | 1.2 |
+| Screen: before the line, and in the second stage only with Wear them down or a stand | shooters' share x trust x 0.5 within 4 s of the enemy to 1.2 from 8 s |
+| Shoot from behind | shooters' share x trust x 0.5 to 1.1 by how squarely the line faces the enemy (0.8 with the enemy straight beside it) x 1.2 within 4 s to 0.5 from 8 s; 9 when they wait on a height they can shoot over the line from |
 | Skirmish | shooters' share: 0.1 to 1 as up to half of them have shots left |
 | Harry | 1, for those who shoot while they run |
 | Pull back | (their strength there / ours x P / 3, 0.1 to 1.21) x 1 within 4 s to 0.1 at 10 s; only from a foe that has us nearest and isn't much faster |
@@ -80,14 +80,16 @@ Twice a second a group weighs the jobs its plan offers it and does the best (`Gr
 - **Charge** goes by seconds to contact at our own run: for foot 1 within 4 s, less further off; for riders best at 4 s. x 1.2 between 1.5 and 4 s, x 1.2 when the foe is
   busy with another, up to 10% by the slope, x 1.5 for riders, x 0.5 for foot against riders. A group its plan sends in (the second stage, or a line that waits on good ground)
   goes by that alone. Any other asks whether it is strong enough there too, beside how the whole battle goes: who is losing is less choosy.
+- Riders who **guard a side** ride at the nearest foe once it is within 36 blocks of their post, and turn back 43 from it.
 - A line that was sent in stands and sets itself when riders come at it within 6 seconds.
 - **All forward** has everybody charge, shooters too: they shoot as they go and strike from 6 blocks.
 
 **Ours, and not Bannerlord's:**
 
-- A line that goes in keeps its shape, and shock troops until the last 6 blocks. Where each fought alone, better troops lost to Levies.
+- A line that goes in keeps its shape (Bannerlord's only when it is narrower than its foe's), and shock troops until the last 6 blocks. Where each fought alone, better troops lost to Levies.
 - Riders wait until their line is within 45 blocks of the foe, and aren't put off by other riders. They choose whom to go for by what they are good against.
-- Only riders of tier III and up ride through and come again: it is what that tier teaches.
+- Only riders of tier III and up ride through and come again: it is what that tier teaches. Bannerlord's only charge the nearest.
+- Riders on guard go 36 and 43 blocks from their post, and not 50 and 60 m: our fields are smaller, and at 50 a mixed army beat a mob less often.
 - Helping a neighbour and chasing are jobs, since our groups keep their shape. No group closes up as a job of its own; `Drill` does that all the time.
 
 ## Nerve

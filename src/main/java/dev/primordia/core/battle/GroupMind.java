@@ -15,6 +15,8 @@ final class GroupMind {
     private static final double FRIEND = 1.3;
     /** Blocks from its foe within which the line has to be before riders go in. */
     private static final double BACKED = 45;
+    /** Riders on guard ride at a foe within so many blocks of their post, turn back so many from it, and are on guard again so near to it. */
+    private static final double GUARD_COMES = 36, GUARD_LEAVES = 43, GUARD_POST = 20;
 
     private final Battle battle;
     private final Group g;
@@ -22,7 +24,7 @@ final class GroupMind {
     // What it sees, worked out at each look.
     private Group near, nearFast, prey, broken;
     private double gap, fastGap, fastWas = 1e9;
-    private boolean shotAt, line, met, braces;
+    private boolean shotAt, line, met, braces, out;
 
     GroupMind(Battle battle, Group g) {
         this.battle = battle;
@@ -189,15 +191,14 @@ final class GroupMind {
         if (forward) return j == Job.CHARGE && prey != null || j == Job.CHASE && prey == null && broken != null ? ABOVE_ALL : j == Job.WALK_UP ? 1 : 0;
         double time = near == null ? 1e9 : gap / top(near);
         return switch (j) {
-            case HOLD -> g.foot() && (waits || leaving) ? 1 : 0;
+            case HOLD -> g.foot() && (waits || leaving) ? 1 : 0.01;
             case WALK_UP -> (g.foot() || rides && plan == Plan.RIDERS_FIRST && !joined) && !waits && !leaving ? 1 : 0;
             case CHARGE -> prey == null ? 0 : Math.max(charge(false), !stands && !leaving && (g.foot() && (joined || waits) || rides && joined && backed()) ? charge(true) : 0);
-            case SCREEN -> shots && !leaving && (!joined || stands) && plan != Plan.RING ? shoots() * trust(now) * line(time, 4, 0.5, 8, 1.2) : 0;
-            case SHOOT_BEHIND -> shots ? shoots() * (plan == Plan.RING ? 1 : trust(now) * squarely() * line(time, 4, 1.2, 8, 0.5)) : 0;
+            case SCREEN -> shots && !leaving && (!joined || stands || plan == Plan.WEAR_THEM_DOWN) && plan != Plan.RING ? shoots() * trust(now) * line(time, 4, 0.5, 8, 1.2) : 0;
+            case SHOOT_BEHIND -> shots && waits && !joined && c.over ? ABOVE_ALL : shots ? shoots() * (plan == Plan.RING ? 1 : trust(now) * squarely() * line(time, 4, 1.2, 8, 0.5)) : 0;
             case SKIRMISH -> shots && !leaving && plan != Plan.HOLD_THE_CROSSING && (joined || plan == Plan.PUSH_TOGETHER || plan == Plan.RIDERS_FIRST || plan == Plan.RING) ? shoots() : 0;
             case HARRY -> circles && g.range() > 0 && prey != null ? 1 : 0;
             case GUARD_SIDE -> rides && !(plan == Plan.RIDERS_FIRST && !joined) && !(joined && !stands && !leaving && backed()) ? 1.2 : circles ? 0.5 : 0;
-            case HEAD_OFF -> rides && (!joined || stands || leaving) && plan != Plan.RIDERS_FIRST && goesRound() ? 1.2 : 0;
             case GO_ROUND -> !rides || !joined || stands || leaving || prey == null ? 0 : g.job == Job.GO_ROUND && g.round < 3 || facing(prey) != g && behind(prey) ? 1.2 : 0;
             case VANGUARD -> rides && plan == Plan.RIDERS_FIRST && !joined ? 1.2 : 0;
             case PULL_BACK -> pullBack() * (leaving && !g.foot() ? 1.5 : 1);
@@ -228,15 +229,7 @@ final class GroupMind {
         if (near == null) return 1.1;
         Commander c = army.commander;
         double dx = x(near) - c.frontX, dz = z(near) - c.frontZ, d = Math.max(1, Math.hypot(dx, dz));
-        return line((dx * c.faceX + dz * c.faceZ) / d, 0, 0.5, 1, 1.1);
-    }
-
-    /** Whether riders of theirs are on their way round the line. */
-    private boolean goesRound() {
-        if (nearFast == null || nearFast.type == Troop.Group.RUNNING_SHOTS || fastGap > 60) return false;
-        Commander c = army.commander;
-        double dx = x(nearFast) - c.frontX, dz = z(nearFast) - c.frontZ, d = Math.max(1, Math.hypot(dx, dz));
-        return d < 60 && (dx * c.faceX + dz * c.faceZ) / d < 0.6;
+        return line((dx * c.faceX + dz * c.faceZ) / d, -1, 0.5, 1, 1.1);
     }
 
     /** Whether its own line is near enough to come in behind it. */
@@ -282,9 +275,9 @@ final class GroupMind {
     /** Back from a foe that has this one nearest and is too strong for it, if it can be got away from. */
     private double pullBack() {
         if (near == null || facing(near) != g || top(near) > top(g) + 2 || army.enemyMostlyBroken()) return 0;
-        double us = 1 + bite(g, g.count()), them = 1;
+        double us = 1 + bite(g, g.count()), them = 1 + bite(near, army.sight.of(near).count());
         for (Group o : army.groups) if (o != g && o.fights() && o.foe == near && away(o, near) / top(o) < 4) us += bite(o, o.count());
-        for (Group e : army.enemy.groups) if (e.fights() && army.sight.knows(e, battle.now()) && away(g, e) / top(e) < 4) them += bite(e, army.sight.of(e).count());
+        for (Group e : army.enemy.groups) if (e != near && e.fights() && army.sight.knows(e, battle.now()) && away(g, e) / top(e) < 4 && facing(e) == g) them += bite(e, army.sight.of(e).count());
         return Math.max(0.1, Math.min(1.21, them / us * army.commander.balance / 3)) * line(gap / top(near), 4, 1, 10, 0.1);
     }
 
@@ -344,7 +337,10 @@ final class GroupMind {
                 if (Math.max(Math.abs(x), Math.abs(z)) > most || battle.ground.deep(x, z)) g.side = g.side >= 0 ? -1 : 1;
                 yield Order.goTo(Math.max(-most, Math.min(most, x)), Math.max(-most, Math.min(most, z)), x(prey) - x, z(prey) - z, Shape.LOOSE);
             }
-            case GUARD_SIDE -> Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE);
+            case GUARD_SIDE -> {
+                Group e = guards();
+                yield e == null ? Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE) : Order.of(Order.Kind.CHARGE, Shape.WEDGE, e);
+            }
             case GO_ROUND -> Order.of(g.side >= 0 ? Order.Kind.GO_ROUND_LEFT : Order.Kind.GO_ROUND_RIGHT, Shape.WEDGE, roundFor());
             case VANGUARD -> { // all of them in one body before the line
                 double all = 0, before = 0;
@@ -356,16 +352,20 @@ final class GroupMind {
                 double left = all / 2 - before;
                 yield Order.goTo(c.frontX + c.faceX * 20 + c.faceZ * left, c.frontZ + c.faceZ * 20 - c.faceX * left, c.faceX, c.faceZ, Shape.LINE);
             }
-            case HEAD_OFF -> { // between them and the line
-                double hx = (x(nearFast) + c.frontX) / 2, hz = (z(nearFast) + c.frontZ) / 2;
-                yield Order.goTo(hx, hz, x(nearFast) - hx, z(nearFast) - hz, Shape.LINE);
-            }
             case RESERVE -> Order.of(Order.Kind.RESERVE, Shape.LINE, null);
             case PULL_BACK -> Order.of(Order.Kind.FALL_BACK, Shape.LINE, near);
             case REGROUP -> Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE);
             case CHASE -> Order.of(Order.Kind.CHARGE, Shape.LINE, broken);
             case RUN -> Order.of(Order.Kind.RETREAT, null, null);
         };
+    }
+
+    /** Whom riders who guard a side ride at: whoever comes nearest, once it is close to their post, until that takes them too far from it. */
+    private Group guards() {
+        if (!g.riders()) return null;
+        double off = g.off(g.postX, g.postZ);
+        out = near != null && off <= (out ? GUARD_LEAVES : GUARD_POST) && Math.hypot(x(near) - g.postX, z(near) - g.postZ) < (out ? GUARD_LEAVES : GUARD_COMES);
+        return out ? near : null;
     }
 
     /** Whose back it goes for: their shooters if they have any that stand, or the line that is held. It keeps its mind on the way. */

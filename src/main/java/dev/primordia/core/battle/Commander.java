@@ -546,6 +546,9 @@ public final class Commander {
     // ---- posts -------------------------------------------------------------------------------------------------
 
     /** Lays the groups out round the front: the line side by side, shock at its ends, shooters behind, riders out to the sides. */
+    /** Whether shooters behind the line stand high enough to shoot over it. */
+    boolean over;
+
     private void posts() {
         double len = Math.hypot(faceX, faceZ);
         faceX /= len;
@@ -577,7 +580,7 @@ public final class Commander {
         double end = Math.max(ends[0], ends[1]);
         shots.sort((a, b) -> Double.compare(aside(b), aside(a)));
         // Shooters can't shoot through their own line. From a height they stand behind it and shoot over; on the level, at its ends.
-        boolean over = ledge(frontX, frontZ, faceX, faceZ);
+        over = ledge(frontX, frontZ, faceX, faceZ);
         double sw = 0, wing = end;
         for (Group g : shots) sw += wide(g) + 3;
         double sat = sw / 2;

@@ -138,10 +138,13 @@ public final class BattleTests {
         Army a = s.battle.armies().getFirst();
         s.battle.plan(a, Plan.PUSH_TOGETHER);
         Group line = a.groups().getFirst(), shots = a.groups().stream().filter(Group::shotsOnFoot).findFirst().orElseThrow(), riders = a.groups().stream().filter(Group::riders).findFirst().orElseThrow();
-        boolean before = false, early = false, behind = false, shape = true;
+        boolean before = false, early = false, behind = false, shape = true, guard = true, rode = false;
         while (s.battle.metAt() > s.battle.now() && s.battle.now() < 6000) {
             s.tick();
             before |= shots.job() == Job.SCREEN;
+            Group at = riders.job() == Job.GUARD_SIDE && riders.order().kind() == Order.Kind.CHARGE ? riders.order().target() : null;
+            rode |= at != null;
+            guard &= at == null || Math.hypot(at.x() - riders.postX, at.z() - riders.postZ) < 60;
             early |= !a.commander.joined && (riders.job() == Job.CHARGE || riders.job() == Job.GO_ROUND);
         }
         for (int i = 0; i < 300; i++) {
@@ -152,6 +155,7 @@ public final class BattleTests {
         check("shooters go before the line while the enemy is far", before);
         check("and are out of its way when the lines meet", behind);
         check("riders guard the sides until then", !early);
+        check("and ride at whoever comes close to their post, and nobody else", rode && guard);
         check("a line that goes in keeps its shape", shape);
         s.battle.plan(a, Plan.ALL_FORWARD);
         for (int i = 0; i < 20; i++) s.tick();
