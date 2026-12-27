@@ -150,7 +150,7 @@ public final class CastleGameTests {
         // The banner: near its one gate, and nowhere behind it.
         helper.assertTrue(!Sieges.declare(p, o.offset(0, 1, -90), true), "Behind it there is no gate to plant a banner before");
         helper.assertTrue(Sieges.declare(p, o.offset(5, 1, ring + 25), true), "Declared before its gate");
-        helper.assertTrue(RivalCities.relation(server, data.get(lord).orElseThrow(), t) <= SiegeRules.DECLARE_CITY, "The city its lord rules takes it as done to itself");
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(t.id()), dev.primordia.core.faction.Side.city(lord)).meter() <= SiegeRules.DECLARE_CITY, "The city its lord rules takes it as done to itself");
         // The camp's catapults have brought the wall down: the gap is in the plain stretch on the camp's side.
         Sieges.forTestsWear(server, c.id(), 1);
         Sieges.forTestsStep(server, c.id(), false);
