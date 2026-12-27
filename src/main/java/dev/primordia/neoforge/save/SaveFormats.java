@@ -956,6 +956,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
+    public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_recruits} (Recruits): the troops each city, village and tribe has on offer. */
     public static final Migrations<CompoundTag> RECRUITS = Versioned.nbt("recruits")
             .step(0, Versioned.introduced())

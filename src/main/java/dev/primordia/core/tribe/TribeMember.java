@@ -29,6 +29,10 @@ public record TribeMember(UUID id, Kind kind, String role, long joined, String h
         return new TribeMember(id, kind, role, joined, plot, newcomer);
     }
 
+    public TribeMember withKind(Kind k) {
+        return new TribeMember(id, k, role, joined, home, newcomer);
+    }
+
     public boolean kin() {
         return kind == Kind.KIN;
     }

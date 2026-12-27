@@ -3,13 +3,17 @@ package dev.primordia.neoforge.nest;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.nest.Recovery;
+import dev.primordia.core.civ.hero.Hero;
+import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.NestKeeping;
 import dev.primordia.neoforge.entity.Nests;
+import dev.primordia.neoforge.ownership.Ownership;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.GlobalPos;
@@ -39,6 +43,8 @@ import java.util.UUID;
 public final class Fainting {
     private Fainting() {}
 
+    /** On a hero who lived in a town when it fell. */
+    private static final String TOWNS = "PrimordiaLivedInTown";
     /** How often recoveries go on, in ticks. */
     private static final int STEP = 20;
 
@@ -109,8 +115,9 @@ public final class Fainting {
         return server.getWorldData().isHardcore() || NestConfig.get(NestConfig.PERMANENT_DEATH);
     }
 
-    /** Whether this creature faints instead of dying: a player's own, and not a tribe's or a town's. */
+    /** Whether this creature faints instead of dying: a player's own, and not a tribe's or a town's. A hero always does ({@link Heroes#dies} aside), wherever it lives. */
     public static boolean faints(CreatureEntity c) {
+        if (Heroes.of(c).isPresent()) return true;
         return c.level() instanceof ServerLevel level && c.isTame() && c.getOwnerUUID() != null && c.groupOwner().isEmpty() && !permanentDeath(level.getServer());
     }
 
@@ -118,7 +125,13 @@ public final class Fainting {
     public static void faint(CreatureEntity c) {
         ServerLevel level = (ServerLevel) c.level();
         MinecraftServer server = level.getServer();
-        UUID owner = c.getOwnerUUID();
+        boolean hero = Heroes.of(c).isPresent();
+        UUID owner = Heroes.of(c).map(Hero::owner).orElse(c.getOwnerUUID());
+        if (hero && c.groupOwner().isPresent()) { // one who lives in a town recovers as its player's own, and moves back in after
+            Tribes.lost(server, c.getUUID());
+            Ownership.assign(c, Owner.player(owner));
+            c.getPersistentData().putBoolean(TOWNS, true);
+        }
         ServerPlayer p = server.getPlayerList().getPlayer(owner);
         boolean resident = c.order() == Order.NEST && c.keptAt() != null && !dev.primordia.neoforge.tribe.Pens.penned(c);
         GlobalPos nest = resident ? GlobalPos.of(level.dimension(), c.keptAt()) : homeOf(server, owner, p, c);
@@ -132,7 +145,7 @@ public final class Fainting {
         CompoundTag tag = new CompoundTag();
         c.saveWithoutId(tag);
         c.discard();
-        Recovering r = new Recovering(tag, nest, resident && nest != null, nest == null ? Recovery.STORAGE_TICKS : Recovery.TICKS);
+        Recovering r = new Recovering(tag, nest, resident && nest != null, hero ? (int) (Recovery.TICKS / (1 + Heroes.recovers(server, owner))) : nest == null ? Recovery.STORAGE_TICKS : Recovery.TICKS);
         CreatureStorage.get(server).recover(owner, r);
         if (nest != null && resident && level.getBlockEntity(nest.pos()) instanceof NestBlockEntity n) NestJobs.assign(n); // its work goes to the others
         if (p != null) Notify.alert(p, Notify.text(nest == null ? "nest.fainting.to_storage" : "nest.fainting.to_nest", name).withStyle(net.minecraft.ChatFormatting.RED));
@@ -218,11 +231,14 @@ public final class Fainting {
         storage.well(p.getUUID(), r);
         storage.add(p.getUUID(), r.creature, true);
         boolean packRoom = CreatureEntity.packSize(p) < CreatureEntity.packLimit(p);
-        if (!r.resident && !packRoom && (nest.isCamp() || nest.residentCount() >= nest.residentCapacity())) return; // well, in Storage
+        if (!r.resident && !packRoom && !r.creature.getCompound("NeoForgeData").getBoolean(TOWNS) && (nest.isCamp() || nest.residentCount() >= nest.residentCapacity())) return; // well, in Storage
         CreatureEntity c = CreatureStorage.release(p, r.id(), level, r.nest.pos());
         if (c == null) return;
         c.setHealth(c.getMaxHealth() * Recovery.WAKES_AT);
         level.sendParticles(Motes.KIN.type(), c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.4, 0.4, 0.4, 0);
+        boolean lived = c.getPersistentData().getBoolean(TOWNS);
+        c.getPersistentData().remove(TOWNS);
+        if (lived && Tribes.adopt(p, c)) return;
         if (!r.resident && packRoom) {
             if (c.distanceTo(p) > CreatureMoves.PACK_RANGE) c.setOrder(Order.STAY); // it waits here for you
         } else if (nest.isCamp() || NestKeeping.settle(nest, c) != null) CreatureStorage.store(p, c, true);

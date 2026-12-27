@@ -69,6 +69,8 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SHARED_SHELF;
     /** Whether towns may build what flies. */
     public static final ModConfigSpec.BooleanValue CIV_AIR;
+    /** Whether a hero who is knocked out may die of it. */
+    public static final ModConfigSpec.BooleanValue HERO_DEATH;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
@@ -279,6 +281,8 @@ public final class PrimordiaConfig {
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
                 "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);
+        HERO_DEATH = b.comment("One in ten heroes nobody gets up in time dies for good. Off: they always recover.",
+                "Always on in a Hardcore world, and where companions die for good (permanentDeath).").define("heroDeath", false);
         b.pop();
         SPEC = b.build();
     }

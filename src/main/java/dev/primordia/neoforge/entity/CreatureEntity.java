@@ -2772,7 +2772,7 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         // Falling out of the world leaves nobody to feed, so there it faints at once.
-        if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && dev.primordia.neoforge.nest.Fainting.faints(this)) {
+        if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && dev.primordia.neoforge.nest.Fainting.faints(this) && !dev.primordia.neoforge.civ.hero.Heroes.dies(this)) {
             dev.primordia.neoforge.nest.Fainting.faint(this);
             return;
         }
@@ -3000,7 +3000,7 @@ public class CreatureEntity extends TamableAnimal {
      * faints and recovers at the Nest, anything else (or with permanent death on) dies for real.
      */
     private void downedUnrescued() {
-        if (dev.primordia.neoforge.nest.Fainting.faints(this)) {
+        if (dev.primordia.neoforge.nest.Fainting.faints(this) && !dev.primordia.neoforge.civ.hero.Heroes.dies(this)) {
             dev.primordia.neoforge.nest.Fainting.faint(this);
             return;
         }
