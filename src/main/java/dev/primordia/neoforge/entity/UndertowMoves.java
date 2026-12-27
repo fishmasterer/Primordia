@@ -91,6 +91,8 @@ final class UndertowMoves {
         int n = (int) Math.round(front * 5);
         for (int i = 0; i <= n; i++) {
             double a = yaw - half + 2 * half * i / n, x = boss.getX() - Math.sin(a) * front, z = boss.getZ() + Math.cos(a) * front;
+            if (boss.isGiant() && wet) // as tall as it is
+                level.sendParticles(ParticleTypes.BUBBLE, x, boss.getY(0.5), z, 8, 0.2, (boss.getBbHeight() / 2 + dev.primordia.core.progress.GiantRules.WAVE_TALL) / 2, 0.2, 0.05);
             level.sendParticles(boss.isUnderWater() ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH, x, boss.getY() + 0.6, z, 4, 0.2, 0.3, 0.2, 0.1);
             if (i % 2 == 0) level.sendParticles(ParticleTypes.CLOUD, x, boss.getY() + 0.8, z, 1, 0.1, 0.1, 0.1, 0.01);
         }

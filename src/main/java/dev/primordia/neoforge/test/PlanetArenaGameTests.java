@@ -133,6 +133,41 @@ public final class PlanetArenaGameTests {
         surge(helper, reef(helper, () -> {}), ApexDesigns.REEF, -1, 4, 13, 4, 10.6);
     }
 
+    /** Beached once, it blows bubbles at whoever stands on a sandbar, until it has struck someone. */
+    @GameTest(template = "floor", batch = "reefWary", timeoutTicks = 900)
+    public static void theElderIsNotBeachedTwiceRunning(GameTestHelper helper) {
+        Arena a = reef(helper, () -> {});
+        CreatureEntity boss = apex(a, ApexDesigns.REEF, -1, -2, 4);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 8, 4);
+        foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        boolean[] beached = {false};
+        int[] again = {0}, bubbles = {0};
+        Kind[] was = {null};
+        helper.onEachTick(() -> {
+            foe.setHealth(foe.getMaxHealth());
+            foe.moveTo(a.mid().getX() + 8.5, a.mid().getY(), a.mid().getZ() + 4.5);
+            if (helper.getTick() == 20) boss.chargeForTest(foe);
+            if (!beached[0]) {
+                if (helper.getTick() == 10) BossBrainGameTests.hit(boss, foe, 5);
+                if (helper.getTick() > 20 && boss.combatKind() == Kind.CHARGE && boss.combatPhase() == Phase.RECOVERY) beached[0] = true;
+                return;
+            }
+            if (boss.combatPhase() == Phase.NONE) boss.moveTo(a.mid().getX() - 0.5, a.mid().getY() - 1.5, a.mid().getZ() + 4.5); // off the bar, out of its bite
+            if (helper.getTick() % 30 == 0) BossBrainGameTests.hit(boss, foe, 5);
+            Kind now = boss.combatPhase() == Phase.TELL ? boss.combatKind() : null;
+            if (now != was[0]) {
+                if (now == Kind.CHARGE) again[0]++;
+                if (now == Kind.BUBBLES) bubbles[0]++;
+            }
+            was[0] = now;
+        });
+        helper.succeedWhen(() -> {
+            if (again[0] > 0) helper.fail("It surged at them again");
+            helper.assertTrue(beached[0] && bubbles[0] > 0 && helper.getTick() > 500, "Beached " + beached[0] + ", bubbles " + bubbles[0] + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
     /** Only somebody who can stay under water is sent to the sea, and only somebody who can leave it ashore. */
     @GameTest(template = "floor", batch = "reefMap", timeoutTicks = 100)
     public static void lairMapsSuitTheBody(GameTestHelper helper) {

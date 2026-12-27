@@ -45,7 +45,7 @@ final class ApexRush {
     private Vec3 centre;
     /** Its spot is on top of something its prey stands under; and it came down there and hasn't hopped off yet. */
     private boolean roofed, perched;
-    /** Its last dive came down on a roof, and it has struck nobody since: it won't fall for that again. */
+    /** Its last dive came down on a roof, or the Elder's last surge on a sandbar, and it has struck nobody since: it won't fall for that again. */
     private boolean wary;
 
     ApexRush(CreatureEntity boss) { this.boss = boss; }
@@ -101,6 +101,7 @@ final class ApexRush {
     boolean stops(boolean wall) {
         if (!surging) return false;
         landed = wall || !boss.isInWater();
+        wary = landed && is(ELDER);
         if (landed && boss.level() instanceof ServerLevel level)
             level.sendParticles(ParticleTypes.SPLASH, boss.getX(), boss.getY() + 0.3, boss.getZ(), 40, boss.getBbWidth() * 0.5, 0.2, boss.getBbWidth() * 0.5, 0.2);
         return true;
@@ -195,8 +196,11 @@ final class ApexRush {
         return 0;
     }
 
-    /** Whether it would dive at {@code t}: not at someone under a roof right after a roof stopped it. It goes in on foot instead. */
-    boolean divesAt(LivingEntity t) { return !wary || !flies() || roof(t) == 0; }
+    /**
+     * Whether it would dive or surge at {@code t}: not at someone under a roof right after a roof stopped it, when it goes in
+     * on foot instead, nor at someone on dry ground right after that beached it, when it blows bubbles.
+     */
+    boolean chargesAt(LivingEntity t) { return !wary || (flies() ? roof(t) == 0 : !is(ELDER) || t.isInWater()); }
 
     /** It has struck someone. */
     void struck() { wary = false; }
@@ -245,7 +249,7 @@ final class ApexRush {
 
     // ---- the pull -------------------------------------------------------------------------------------------
 
-    /** Undertow's signature: everyone near is drawn in towards it, and harmed by nothing yet. */
+    /** Undertow's signature, and the Elder's: everyone near is drawn in towards it, and harmed by nothing yet. */
     void pull() {
         boss.combat().tell(Kind.PULL, () -> {
             double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.PULL).reach();
@@ -253,7 +257,8 @@ final class ApexRush {
             for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(reach),
                     e -> boss.partMoves().isFoe(e) && e.distanceTo(boss) <= reach)) {
                 if (Evade.slips(e) || e instanceof CreatureEntity c && c.isDodging()) continue;
-                boolean steady = e instanceof ServerPlayer p && Evade.isBracing(p);
+                // Bracing holds nobody on a sandbar against the Elder: its signature is no time to stand on one.
+                boolean steady = e instanceof ServerPlayer p && Evade.isBracing(p) && (e.isInWater() || !is(ELDER));
                 // Up to its jaws, not through them.
                 double gap = e.distanceTo(boss) - (boss.getBbWidth() + e.getBbWidth()) / 2;
                 BossPhase.shove(e, boss.position(), -Math.max(0, Math.min(gap, steady ? WaterAndAir.PULL_STEADY : WaterAndAir.PULL)));
