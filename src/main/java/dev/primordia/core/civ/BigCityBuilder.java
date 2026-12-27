@@ -1,5 +1,6 @@
 package dev.primordia.core.civ;
 
+import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.CityShape.Edge;
 import dev.primordia.core.civ.CityShape.Place;
 import dev.primordia.core.civ.CityShape.Rect;
@@ -31,6 +32,8 @@ public final class BigCityBuilder {
     private final CityShape shape;
     private final CityKit k;
     private final int seed;
+    /** Whether the plan's quay or drop is there; without it the wall goes all the way round. */
+    private final boolean open;
     private final Random random;
     private final CityBuilder.Plan p;
     private final Rect all;
@@ -39,11 +42,14 @@ public final class BigCityBuilder {
     private final boolean[][] taken;
     /** Ground the blocks of houses are cut round. */
     private final List<Rect> kept = new ArrayList<>();
+    /** The ground of each thing that is built whole or not at all, for {@link #stage}. */
+    private final List<Rect> things = new ArrayList<>();
 
-    private BigCityBuilder(CityShape shape, CityKit k, int seed) {
+    private BigCityBuilder(CityShape shape, CityKit k, int seed, boolean open) {
         this.shape = shape;
         this.k = k;
         this.seed = seed;
+        this.open = open;
         this.random = new Random(seed);
         this.all = shape.bounds();
         this.p = new CityBuilder.Plan(Math.max(Math.max(-all.x0(), all.x1()), Math.max(-all.z0(), all.z1())));
@@ -54,7 +60,56 @@ public final class BigCityBuilder {
 
     /** The whole city. */
     public static CityBuilder.Plan build(CityShape shape, CityKit k, int seed) {
-        return new BigCityBuilder(shape, k, seed).build();
+        return new BigCityBuilder(shape, k, seed, true).build();
+    }
+
+    /**
+     * A city on its own ground at a size, turned to the world: all of its plan as a city, and before that the middle of the
+     * same plan. Its streets and houses are the ones it keeps, so growing adds round them and moves none.
+     */
+    public static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size) {
+        BigCityBuilder b = new BigCityBuilder(on.shape().orElseThrow(), k, seed, on.open() != CityGround.Open.WALLED);
+        CityBuilder.Plan p = b.build();
+        if (!size.atLeast(CitySize.CITY)) p = b.stage(p, size);
+        if (on.turn() == 0) return p;
+        CityBuilder.Plan out = new CityBuilder.Plan(p.half);
+        p.forEach((x, y, z, s) -> {
+            int[] at = CityGround.turned(x, z, on.turn());
+            out.set(at[0], y, at[1], CityBuilder.turn(s, on.turn()));
+        });
+        return out;
+    }
+
+    /** Where a village's fence stands, and the inner face of a town's palisade. */
+    public static final int FENCE = CityGround.VILLAGE - 2, PALISADE = CityGround.TOWN - 5;
+
+    /** The middle of the whole plan inside a fence or a palisade, with a gate on each side. What its edge would cut in two is left out. */
+    private CityBuilder.Plan stage(CityBuilder.Plan whole, CitySize size) {
+        boolean village = size == CitySize.VILLAGE;
+        int half = village ? CityGround.VILLAGE : CityGround.TOWN, ring = village ? FENCE : PALISADE, clear = village ? FENCE : PALISADE - 4, old = CityShape.OLD_TOWN;
+        boolean[][] without = new boolean[2 * half + 1][2 * half + 1];
+        for (Rect r : things) {
+            boolean inside = Math.min(r.x0(), r.z0()) > -clear && Math.max(r.x1(), r.z1()) < clear;
+            boolean inWay = r.x0() <= CityGrid.VERGE && r.x1() >= -CityGrid.VERGE || r.z0() <= CityGrid.VERGE && r.z1() >= -CityGrid.VERGE;
+            if (inside && !inWay) continue;
+            for (int x = Math.max(r.x0(), -half); x <= Math.min(r.x1(), half); x++)
+                for (int z = Math.max(r.z0(), -half); z <= Math.min(r.z1(), half); z++) without[x + half][z + half] = true;
+        }
+        CityBuilder.Plan p = new CityBuilder.Plan(half);
+        CityKit.Mix street = k.street(size);
+        whole.forEach((x, y, z, b) -> {
+            int out = Math.max(Math.abs(x), Math.abs(z));
+            if (out > half) return;
+            boolean avenue = out > old && Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE;
+            if (y == 0) p.set(x, 0, z, avenue ? street.at(x, 0, z) : out >= clear ? k.ground().at(x, 0, z) : without[x + half][z + half] ? CampPlan.h(x, 4, z, 2) < .2 ? "coarse_dirt" : "grass_block" : b);
+            else if (y > 0 && out < clear && !avenue && !without[x + half][z + half]) p.set(x, y, z, b);
+        });
+        if (village) {
+            for (int i = -ring; i <= ring; i++)
+                if (Math.abs(i) > CityGrid.AVENUE)
+                    for (int[] at : new int[][] {{i, ring}, {i, -ring}, {ring, i}, {-ring, i}}) p.set(at[0], 1, at[1], CampPlan.h(at[0], 1, at[1], 5) < .3 ? k.leaf() + "[persistent=true]" : k.fence());
+        } else CityBuilder.wallPlan(k, CitySize.TOWN, ring).forEach((x, y, z, b) -> { if (Math.max(Math.abs(x), Math.abs(z)) >= clear) p.set(x, y, z, b); });
+        return p;
     }
 
     private CityBuilder.Plan build() {
@@ -198,6 +253,7 @@ public final class BigCityBuilder {
     private void tree(int x, int z, int height, int s) {
         p.set(x, 0, z, "grass_block");
         CityBuilder.tree(p, k, x, 1, z, height, s, 2);
+        things.add(new Rect(x - 3, z - 3, x + 3, z + 3));
     }
 
     // ---- blocks of houses ---------------------------------------------------------------------------------------------
@@ -320,6 +376,7 @@ public final class BigCityBuilder {
     private void house(int x0, int z0, int turn, int storeys, boolean shop, int s) {
         CityBuilder.house(p, new CityBuilder.Frame(x0, z0, CityGrid.LOT, turn), painted(s), storeys, shop, s % 3 == 0, s);
         take(square(x0, z0, CityGrid.LOT));
+        things.add(square(x0, z0, CityGrid.LOT));
     }
 
     /** A Merchant's houses on no land in particular aren't all of one plaster and tile. */
@@ -342,11 +399,13 @@ public final class BigCityBuilder {
     private void kitchenPlot(int x0, int z0, int turn, int s) {
         CityBuilder.garden(p, new CityBuilder.Frame(x0, z0, CityGrid.LOT, turn), k, s, false);
         take(square(x0, z0, CityGrid.LOT));
+        things.add(square(x0, z0, CityGrid.LOT));
     }
 
     private void ward(CityWards.Kind kind, int x0, int z0, int turn, int level, int s) {
         CityWards.build(p, k, kind, x0, z0, turn, level, s);
         take(square(x0, z0, CityGrid.WARD));
+        things.add(square(x0, z0, CityGrid.WARD));
     }
 
     /** The ground no house took: a tree, stores, flowers. */
@@ -376,6 +435,7 @@ public final class BigCityBuilder {
     private void place(CityShape.Spot s) {
         Rect g = s.ground();
         kept.add(g);
+        things.add(g);
         switch (s.kind()) {
             case MARKET -> market(g);
             case TEMPLE -> temple(g);
@@ -530,7 +590,7 @@ public final class BigCityBuilder {
     private Edge edgeBy(int x, int z) {
         for (int d = 1; d <= 4; d++)
             for (int[] o : new int[][] {{d, 0}, {-d, 0}, {0, d}, {0, -d}})
-                if (!shape.has(x + o[0], z + o[1])) return shape.edgeTowards(x + o[0], z + o[1]);
+                if (!shape.has(x + o[0], z + o[1])) return open ? shape.edgeTowards(x + o[0], z + o[1]) : Edge.WALL;
         return Edge.WALL;
     }
 
@@ -605,6 +665,7 @@ public final class BigCityBuilder {
     /** The keep on its rise: a bank, a stair up from the town, a wall of its own, the lord's hall and four towers. */
     private void keep() {
         int cx = shape.keepX, cz = shape.keepZ, rise = shape.keepRise, r = CityShape.KEEP;
+        things.add(shape.keepGround());
         CityKit.Mix s = k.wallStone();
         for (int x = -r - 3; x <= r + 3; x++)
             for (int z = -r; z <= r + 3; z++) {
