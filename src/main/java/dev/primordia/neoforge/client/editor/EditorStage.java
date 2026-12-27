@@ -38,13 +38,23 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -58,11 +68,13 @@ import java.util.Map;
  * creature under three lamps with its own shadow. The colours come from {@link StageLight}, worked out for every corner, so the
  * game's own lighting is not used at all. What to draw comes from {@code core.diorama}; this turns it into triangles.
  */
-final class EditorStage {
+public final class EditorStage {
     private static final ResourceLocation SKY = at("editor_sky"), LAND = at("editor_skyline"), SHADOW = at("editor_shadow"), HALO = at("editor_halo"),
             WASH = at("editor_wash");
     /** No tint. */
     private static final int WHITE = 0xFFFFFF;
+    /** What a dark shape's own colours are dimmed by. */
+    private static final int SHAPE = 0xFF0C0E11;
 
     private static ResourceLocation at(String path) { return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path); }
 
@@ -71,9 +83,6 @@ final class EditorStage {
 
     /** A prop with its corners baked, and the boxes it throws a shadow with. */
     private record Baked(Diorama.Prop prop, List<Corner> corners, List<OrientedBox> boxes) {}
-
-    /** Development screenshots: the country to stand in, wherever the player is, or null. */
-    static Setting forTests;
 
     private final Setting setting;
     /** The block underfoot on a planet or in a modded dimension, "" where the setting has its own ground. */
@@ -93,17 +102,49 @@ final class EditorStage {
     private boolean forPen;
     private static final int PEN_RADIUS = 11;
 
+    /** The land's own colours for grass, leaves and water: those round the player, or a named setting's. */
+    private final BlockAndTintGetter colours;
+    /** The creature is only a dark shape: a kind that isn't known yet. */
+    private boolean dark;
+
+    /** A setting of its own, wherever the player is, such as the home of a species. */
+    public EditorStage(Setting setting) {
+        var mc = Minecraft.getInstance();
+        this.setting = setting;
+        here = BlockPos.ZERO;
+        seed = setting.ordinal() * 31L + 5;
+        cover = "";
+        top = setting.top();
+        low = setting.horizon();
+        colours = new Tints(mc.level, mc.level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(setting.biome()))));
+    }
+
+    /** Draws the creature as a dark shape with no light of its own, or as it is. */
+    public void dark(boolean on) { dark = on; }
+
+    /** A level whose grass, leaves and water have one biome's colours everywhere. */
+    private record Tints(Level level, Biome biome) implements BlockAndTintGetter {
+        @Override public float getShade(Direction side, boolean shade) { return level.getShade(side, shade); }
+        @Override public LevelLightEngine getLightEngine() { return level.getLightEngine(); }
+        @Override public int getBlockTint(BlockPos at, ColorResolver colour) { return colour.getColor(biome, at.getX(), at.getZ()); }
+        @Override public BlockEntity getBlockEntity(BlockPos at) { return null; }
+        @Override public BlockState getBlockState(BlockPos at) { return Blocks.AIR.defaultBlockState(); }
+        @Override public FluidState getFluidState(BlockPos at) { return Fluids.EMPTY.defaultFluidState(); }
+        @Override public int getHeight() { return level.getHeight(); }
+        @Override public int getMinBuildHeight() { return level.getMinBuildHeight(); }
+    }
+
     /** @param afloat a body that lives in water, which always stands on the sea floor */
-    EditorStage(net.minecraft.world.entity.Entity who, boolean afloat) {
+    public EditorStage(net.minecraft.world.entity.Entity who, boolean afloat) {
         var mc = Minecraft.getInstance();
         Level level = mc.level;
         here = who.blockPosition();
+        colours = level;
         seed = here.getX() / 64 * 31L + here.getZ() / 64;
         String dimension = level.dimension().location().toString();
         var biome = level.getBiome(here);
         boolean own = !dimension.startsWith("minecraft:");
-        if (forTests != null) setting = forTests;
-        else if (afloat || who.isUnderWater()) setting = Setting.SEABED;
+        if (afloat || who.isUnderWater()) setting = Setting.SEABED;
         else if (!own && dimension.equals("minecraft:overworld") && level.getBrightness(LightLayer.SKY, here) == 0 && here.getY() < level.getSeaLevel()) setting = Setting.CAVES;
         else setting = Setting.of(NestFrame.land(dimension, biome.unwrapKey().map(k -> k.location().toString()).orElse("")));
         cover = own && setting != Setting.SEABED ? underfoot(level) : "";
@@ -129,7 +170,7 @@ final class EditorStage {
      * @param size  how big the creature is, in blocks
      * @param atX   how far the creature has walked from the middle of the slice, with {@code atZ}, in the test {@code pen}
      */
-    void draw(GuiGraphics g, int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, boolean pen, double atX, double atZ, Daylight hour,
+    public void draw(GuiGraphics g, int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, boolean pen, double atX, double atZ, Daylight hour,
               List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, double time, PracticeDummy dummy) {
         g.flush();
         double x = pen ? atX : 0, z = pen ? atZ : 0;
@@ -144,7 +185,7 @@ final class EditorStage {
         Vec3 toward = row(view, 2, 1 / scale);
         if (near.dot(toward) < 0) near = near.scale(-1);
         StageLight light = StageLight.of(setting, hour);
-        List<StageLight.Glow> glows = look.glow() == null || look.look() == null ? List.of() : Glows.of(boxes, look.look().glow());
+        List<StageLight.Glow> glows = dark || look.glow() == null || look.look() == null ? List.of() : Glows.of(boxes, look.look().glow());
         boolean above = pitch > 1; // from below, the ground would hide the belly
         if (above) {
             lay(pen ? PEN_RADIUS : Stage.radius(size), pen);
@@ -165,7 +206,8 @@ final class EditorStage {
             end(b);
             shade(view, cast, Stage.sun(right, near), light, x, z);
         }
-        creature(view, boxes, look, genome, light, glows, right, near);
+        if (dark) flatCreature(view, boxes, look, genome, SHAPE);
+        else creature(view, boxes, look, genome, light, glows, right, near);
         if (above) pool(view, x, z, light, glows);
         halos(view, scale, glows, light);
         motes(view, scale, time, hour, size);
@@ -263,7 +305,7 @@ final class EditorStage {
 
     private int tint(BlockState s, int index) {
         var mc = Minecraft.getInstance();
-        return index < 0 ? WHITE : mc.getBlockColors().getColor(s, mc.level, here, index) & WHITE;
+        return index < 0 ? WHITE : mc.getBlockColors().getColor(s, colours, here, index) & WHITE;
     }
 
     /** The game's own picture of each side: whatever quads the block's model has facing that way. */
@@ -354,7 +396,7 @@ final class EditorStage {
             var fluid = lava ? net.minecraft.world.level.material.Fluids.LAVA : net.minecraft.world.level.material.Fluids.WATER;
             s = mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid).getStillTexture());
         } else s = mc.getBlockRenderer().getBlockModel(state(slice.liquid())).getParticleIcon(ModelData.EMPTY);
-        int tint = water ? BiomeColors.getAverageWaterColor(mc.level, here) & WHITE : WHITE, alpha = lava ? 0xFF000000 : 0xB8000000;
+        int tint = water ? BiomeColors.getAverageWaterColor(colours, here) & WHITE : WHITE, alpha = lava ? 0xFF000000 : 0xB8000000;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -627,7 +669,8 @@ final class EditorStage {
         return t;
     }
 
-    void close() {
+    /** Lets go of its textures. Their names are fixed, so only one stage can be open at a time. */
+    public void close() {
         var textures = Minecraft.getInstance().getTextureManager();
         for (ResourceLocation r : List.of(SKY, LAND, SHADOW, HALO, WASH)) textures.release(r);
         skyTexture = landTexture = shadowTexture = haloTexture = washTexture = null;

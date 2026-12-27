@@ -817,11 +817,16 @@ public class EditorScreen extends Screen {
     /** Development screenshots: the country and the light to stand in; null for where the player is. */
     public void forTestsStage(dev.primordia.core.diorama.Setting setting, dev.primordia.core.diorama.Daylight light) {
         showHints = false;
-        EditorStage.forTests = setting;
+        forTestsSetting = setting;
         daylight = light;
         if (stage != null) stage.close();
         stage = null;
     }
+
+    private static dev.primordia.core.diorama.Setting forTestsSetting;
+
+    /** Development screenshots: the creature as a kind that isn't known yet. */
+    public void forTestsDark(boolean on) { if (stage != null) stage.dark(on); }
 
     /** Development screenshots: a controller in use, its mark so many tiles along the shelf. */
     public void forTestsPad(int along) {
@@ -2123,7 +2128,7 @@ public class EditorScreen extends Screen {
         PoseStack.Pose last = ps.last();
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
         else {
-            if (stage == null) stage = new EditorStage(target, swimEditor());
+            if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
             double unzoomed = pen ? size / 2.2 : size;
             stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime, pen ? dummy : null);
             // On the pen's floor the creature's own space has moved with it, and what falls or flies is in that.
