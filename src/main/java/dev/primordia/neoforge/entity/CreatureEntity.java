@@ -1152,7 +1152,7 @@ public class CreatureEntity extends TamableAnimal {
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
         setBase(Attributes.ARMOR, s.defence());
         setBase(Attributes.FOLLOW_RANGE, s.perception());
-        setBase(Attributes.JUMP_STRENGTH, s.jump());
+        setBase(Attributes.JUMP_STRENGTH, CompanionRules.creatureJump(s.jump()));
         var rank = rank();
         // Nether natives start at the alpha floor: the Nether is for a body that has been rebuilt once or twice.
         if (heatproof && rank == dev.primordia.core.progress.StageGoals.Rank.NORMAL && !isTame()) {
@@ -2597,7 +2597,10 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, net.minecraft.world.damagesource.DamageSource source) {
-        return !has(Abilities.GLIDE) && super.causeFallDamage(distance, multiplier, source);
+        if (has(Abilities.GLIDE)) return false;
+        // Measured here, not as an attribute: a planet's low gravity makes every jump higher.
+        double forgiven = CompanionRules.fallForgiven(getAttributeValue(Attributes.JUMP_STRENGTH) + getJumpBoostPower(), getGravity());
+        return super.causeFallDamage((float) Math.max(0, distance - forgiven), multiplier, source);
     }
 
     // ---- orders (M4) -------------------------------------------------------------------------------------

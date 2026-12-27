@@ -860,6 +860,28 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** A body with the springiest legs jumps a couple of blocks at most, isn't hurt landing that, and is still hurt by a real fall. */
+    @GameTest(template = "floor")
+    public static void springyLegsLandTheirOwnJump(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        Genome g = c.genome().orElseThrow();
+        for (int i = 0; i < 4; i++) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:leg_jumper").orElseThrow());
+        c.setGenome(g);
+        double parts = dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).stats().jump();
+        double jump = c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
+        double most = dev.primordia.core.companion.CompanionRules.MAX_CREATURE_JUMP;
+        helper.assertTrue(parts > most, "The parts should add up to more than the limit, not " + parts);
+        helper.assertTrue(Math.abs(jump - most) < 1e-6, "Its jump should be held to " + most + ", not " + jump);
+        c.setHealth(c.getMaxHealth());
+        var fall = helper.getLevel().damageSources().fall();
+        double up = dev.primordia.core.companion.CompanionRules.jumpHeight(jump, c.getGravity());
+        helper.assertFalse(c.causeFallDamage((float) up + 1, 1, fall), "Landing its own jump a block lower shouldn't hurt");
+        helper.assertTrue(c.getHealth() == c.getMaxHealth(), "It should be unhurt");
+        helper.assertTrue(c.causeFallDamage(12, 1, fall), "A long fall still hurts");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void abilitiesComeFromParts(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);

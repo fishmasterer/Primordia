@@ -2,6 +2,7 @@ package dev.primordia.core.editor;
 
 import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.part.Stats;
 
 /**
@@ -31,9 +32,9 @@ public record BodyReading(int survives, int kills, double runs, double sees, dou
         return of(health, s.defence(), attack, speed, s.perception(), jump);
     }
 
-    /** A companion's body: its stats are its own, with nothing added for the way it is built. */
+    /** A companion's body: its stats are its own, with nothing added for the way it is built, and its jump is held to a creature's limit. */
     public static BodyReading companion(Stats s) {
-        return of(s.health(), s.defence(), s.attack(), WALK * s.speed() / WALK_SPEED, s.perception(), s.jump());
+        return of(s.health(), s.defence(), s.attack(), WALK * s.speed() / WALK_SPEED, s.perception(), CompanionRules.creatureJump(s.jump()));
     }
 
     private static BodyReading of(double health, double armour, double attack, double runs, double sees, double jump) {
@@ -43,9 +44,7 @@ public record BodyReading(int survives, int kills, double runs, double sees, dou
 
     /** How high a jump of this strength goes, falling as the game does: 0.42 clears a block. */
     public static double jumpHeight(double strength) {
-        double y = 0;
-        for (double v = strength; v > 0; v = (v - 0.08) * 0.98) y += v;
-        return y;
+        return CompanionRules.jumpHeight(strength, CompanionRules.GRAVITY);
     }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
