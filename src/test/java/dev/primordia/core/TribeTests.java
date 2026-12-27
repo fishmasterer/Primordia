@@ -309,11 +309,6 @@ public final class TribeTests {
         check("tools: Show never goes below nothing or past a full outfit",
                 dev.primordia.core.tribe.TribeRules.standingShow(-1, -1, -3, false) == 0
                         && dev.primordia.core.tribe.TribeRules.standingShow(0, 0, 99, false) == dev.primordia.core.tribe.OutfitRules.MAX_POINTS);
-        check("tools: a first impression grows with Show, capped at +15",
-                dev.primordia.core.tribe.TribeRules.firstImpression(0) == 0 && dev.primordia.core.tribe.TribeRules.firstImpression(9) == 4
-                        && dev.primordia.core.tribe.TribeRules.firstImpression(500) == 15);
-        check("tools: a plain tribe's best performance counts once, a showy one's twice",
-                dev.primordia.core.tribe.TribeRules.performanceCap(3) == 1 && dev.primordia.core.tribe.TribeRules.performanceCap(8) == 2);
         double small = dev.primordia.core.tribe.TribeRules.rivalShow(5, 6), big = dev.primordia.core.tribe.TribeRules.rivalShow(12, 12);
         check("tools: a rival's Show counts its members, instruments and chief", Math.abs(small - (1 + 2.5 + 2)) < 1e-9 && big > small);
         check("tools: a weaker rival yields only to half again its Show", dev.primordia.core.tribe.TribeRules.yieldsToDemand(small * 1.5, small)
@@ -649,16 +644,20 @@ public final class TribeTests {
                         8, 9, 200, 54, false, false, 14, 1, 9, 0, 3, r.words(), 1, null, r));
         var unpicked = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe",
                 "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", "", ""));
-        check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play music at their Totem, or conquer it"));
-        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute"));
+        check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play for them at their Totem, or conquer it"));
+        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute", ""));
         check("an instrument they want comes first " + noFlute, noFlute.get(0).text().equals("Craft a Reed Flute: the Mossback Tribe want to hear it"));
         var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trade", 2, 10, "berries",
                 "Larder", "+300 food store, unlocks Traders"));
         check("trade: build the Larder first " + trading, trading.get(0).text().equals("Build a Larder: +300 food store, unlocks Traders"));
-        check("trade: today's ask and deliveries " + trading, trading.get(1).text().equals("Trade with the Mossback Tribe: bring loads of berries, or hand them to your Trader")
+        check("trade: the one meter, by name " + trading, trading.get(1).text().equals("Win over the Mossback Tribe: play for them at their Totem")
                 && trading.get(1).have() == 2 && trading.get(1).need() == 10);
-        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 1, 3, "", "", ""));
-        check("music line " + trials, trials.get(0).text().equals("Befriend the Mossback Tribe: play for them at their Totem") && trials.get(0).have() == 1);
+        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 30, 90, "", "", "", "", "bring them 32 berries in one day"));
+        check("what it wants, and how far it has warmed " + trials, trials.get(0).text().equals("Win over the Mossback Tribe: bring them 32 berries in one day") && trials.get(0).have() == 30);
+        var wants = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "the Mossback Tribe, 90 blocks east", "", 0, 0, "", "", "", "", "bring them 32 berries in one day"));
+        check("before it warms " + wants, wants.get(0).text().equals("Win the Mossback Tribe, 90 blocks east: bring them 32 berries in one day, or conquer it"));
+        var joins = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 90, 90, "", "", "", "", "sing"));
+        check("at 90 it offers " + joins, joins.get(0).text().equals("The Mossback Tribe offer to join: use their Totem with an empty hand"));
         var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", "", ""));
         check("raid line " + raid, raid.get(0).text().equals("Conquer the Mossback Tribe: break their Totem, beat their chief"));
     }

@@ -37,18 +37,13 @@ public final class MusicRules {
     /**
      * The band: kin of the chief's tribe standing within {@link #RANGE} of the rival's Totem play along (Spore's tribal
      * stage: you bring members to a rival and they play with you). Any band forgives one more miss, and a full band of
-     * {@link #BAND_FULL} makes a good performance count for two. Lead them there with the Rally order.
+     * {@link #BAND_FULL} makes a good performance worth the most ({@link RivalWants#song}). Lead them there with the Rally order.
      */
     public static final int BAND_FULL = 3;
 
     /** Misses a performance may have with this many kin playing along. */
     public static int missesAllowed(int band) {
         return MISSES_ALLOWED + (band > 0 ? 1 : 0);
-    }
-
-    /** How many performances a good one counts for with this many kin playing along. */
-    public static int worth(int band) {
-        return band >= BAND_FULL ? 2 : 1;
     }
 
     /** The instrument a new chief starts with, by its own diet: plant-eaters the flute, meat-eaters the horn, others the drum. */

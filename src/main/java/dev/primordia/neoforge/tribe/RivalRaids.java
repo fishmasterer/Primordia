@@ -310,6 +310,8 @@ public final class RivalRaids {
         switch (outcome) {
             case DEFENDED -> {
                 t.ifPresent(tr -> dev.primordia.neoforge.weapon.Weapons.win(server, tr.chief(), 1, r.name));
+                // Every raider fell before the Totem, so no hut burned: just what a Warlike one wants to see.
+                if (RivalSavedData.get(server).get(r.rival).filter(x -> x.kind() == dev.primordia.core.tribe.RivalKind.WARLIKE).isPresent()) RivalMeetings.met(server, r.rival);
                 if (chief != null) {
                     Notify.event(chief, "tribe", "tribe.rival_raids.tribe_beat_off_raiders", r.name);
                     Progression.giveDna(chief, RivalRaidRules.DEFENDED_DNA, "defended the tribe");
