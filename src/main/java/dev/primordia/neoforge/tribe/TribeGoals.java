@@ -573,6 +573,7 @@ public final class TribeGoals {
                 .hunted(hunter.getUUID());
         data.put(w.withGear(g));
         if (g.huntsOf(hunter.getUUID()) != dev.primordia.core.tribe.NamedWeapons.HUNTS) return;
+        KinStories.tell(server, hunter.getUUID(), dev.primordia.core.tribe.KinStory.Kind.NAMED_WEAPON, dev.primordia.core.tribe.NamedWeapons.name(hunter.getUUID()));
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         String who = hunter.hasCustomName() ? hunter.getCustomName().getString() : "A hunter";
         if (chief != null) dev.primordia.neoforge.util.Notify.news(chief, dev.primordia.neoforge.util.Notify.Tone.NEWS, "tribe.weapon_named",
