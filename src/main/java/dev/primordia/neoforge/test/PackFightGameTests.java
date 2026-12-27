@@ -40,6 +40,12 @@ public final class PackFightGameTests {
         ChunkPos.rangeClosed(new ChunkPos(a), new ChunkPos(b)).forEach(c -> level.setChunkForced(c.x, c.z, true));
         for (int x = 3 - r; x <= 3 + r; x++) for (int z = 3 - r; z <= 3 + r; z++) for (int y = 0; y < 5; y++)
             helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        // What an earlier test left standing higher up goes too: a camp's people are set down on the top of the ground.
+        for (BlockPos p : BlockPos.betweenClosed(a, b)) {
+            BlockPos.MutableBlockPos at = p.mutable();
+            for (int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1; top > a.getY(); top--)
+                if (!level.getBlockState(at.setY(top)).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
     }
 
     static CreatureEntity creature(GameTestHelper helper, double x, double z, String... parts) {

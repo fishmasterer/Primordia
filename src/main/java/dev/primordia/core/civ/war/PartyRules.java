@@ -36,8 +36,13 @@ public final class PartyRules {
 
     /** Where it is after one step towards a place, stopping {@code short} of it. */
     public static Party step(Party p, double pace, double tx, double tz, double shortOf) {
+        return step(p, pace, tx, tz, shortOf, true);
+    }
+
+    /** The same for one that may not {@code hurry} after anybody. */
+    public static Party step(Party p, double pace, double tx, double tz, double shortOf, boolean hurry) {
         double far = p.from(tx, tz);
-        double go = Math.min(far - shortOf, WALK * (far > BEHIND ? HURRY : 1) * pace * STEP / 20);
+        double go = Math.min(far - shortOf, WALK * (hurry && far > BEHIND ? HURRY : 1) * pace * STEP / 20);
         return go <= 0 ? p : p.at(p.x() + (tx - p.x()) * go / far, p.z() + (tz - p.z()) * go / far);
     }
 

@@ -90,9 +90,9 @@ public final class BattleSim {
         if (!f.up() || !f.shoots || f.foe == null || !f.foe.up() || now < f.downUntil || now < ready[f.id]) return;
         Fighter to = f.foe;
         double d = f.off(to);
-        ready[f.id] = now + SHOT + luck.nextInt(20);
+        ready[f.id] = now + (int) ((SHOT + luck.nextInt(20)) * Skill.takes(f.tier));
         battle.loosed(f);
-        double chance = (0.8 - 0.012 * d) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
+        double chance = (1 - (0.2 + 0.012 * d) * Skill.strays(f.tier)) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
         boolean hit = luck.nextDouble() < chance;
         double off = hit ? 0 : 2.5;
         shots.add(new Shot(now, f.x, f.z, to.x + (luck.nextDouble() - 0.5) * off, to.z + (luck.nextDouble() - 0.5) * off, hit));
