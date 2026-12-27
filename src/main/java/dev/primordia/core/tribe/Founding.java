@@ -29,7 +29,7 @@ public final class Founding {
         HAS_TRIBE,
         /** No Nest the player may use within {@link TribeRules#NEST_RANGE} blocks in this dimension. */
         NO_NEST,
-        /** The Nest under it is on the seabed: tribes of the sea come later. */
+        /** The Nest under it is on the seabed and the founder's body can't breathe there. */
         SEABED,
         /** An early village is nearer than {@link EarlyPeoplesRules#TOTEM_FROM_CITY}: a town here would have it at its gates and off its Atlas. */
         NEAR_CITY,
@@ -47,7 +47,7 @@ public final class Founding {
      * @param creatureDone whether the player finished the creature stage
      * @param leadsTribe   whether they lead a tribe already
      * @param nestInRange  whether a Nest they may use (own or a teammate's) is within range, same dimension
-     * @param seabed       whether the Nest in range stands on the seabed
+     * @param seabed       whether the Nest in range stands on the seabed, where the founder's body can't live
      * @param nearCity     whether an early village is too close
      * @param owners       who holds a chunk, if anyone
      * @param friendly     whether a holder is the player or a teammate, and not a settlement: a teammate's Nest land

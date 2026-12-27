@@ -37,10 +37,10 @@ public final class Firepit {
     static void dusk(MinecraftServer server, ServerLevel level, Tribe t) {
         TribeWorkData data = TribeWorkData.get(server);
         TribeWork w = data.of(t);
-        boolean fed = takeLogs(TribeHuts.stores(level, t), TribeRules.FIRE_LOGS);
+        boolean sea = SeaCamp.at(level, t), fed = sea || takeLogs(TribeHuts.stores(level, t), TribeRules.FIRE_LOGS); // a vent needs no logs
         data.put(w.withGear(w.gear().withFueled(fed ? WorldClock.day(server) : -1)));
         BlockPos hearth = TribeLife.hearth(level, t);
-        if (fed && !(level.getBlockState(hearth).getBlock() instanceof CampfireBlock)) hearth = build(level, t);
+        if (fed && !burns(level, hearth, sea)) hearth = build(level, t);
         if (fed) {
             TribeLife.light(level, hearth);
             return;
@@ -78,9 +78,11 @@ public final class Firepit {
     static void first(ServerLevel level, Tribe t, Direction side) {
         TribeLife.forgetHearth(t);
         BlockPos at = TribeLife.hearth(level, t);
-        if (!(level.getBlockState(at).getBlock() instanceof CampfireBlock)) at = build(level, t, side);
+        if (!burns(level, at, SeaCamp.at(level, t))) at = build(level, t, side);
         TribeLife.light(level, at);
     }
+
+    private static boolean burns(ServerLevel level, BlockPos at, boolean sea) { return sea ? SeaCamp.hearth(level, at) : level.getBlockState(at).getBlock() instanceof CampfireBlock; }
 
     static BlockPos build(ServerLevel level, Tribe t) { return build(level, t, null); }
 
@@ -91,9 +93,15 @@ public final class Firepit {
         if (side != null) for (int r = CampLand.FIRE_OUT; r >= 2; r--) spots.add(totem.relative(side, r));
         CampLand.front(level, t).ifPresent(d -> spots.add(totem.relative(d, CampLand.FIRE_OUT))); // before the pole, where the camp's paths meet
         for (int r = 2; r <= 3; r++) for (Direction d : Direction.Plane.HORIZONTAL) spots.add(totem.relative(d, r));
+        boolean sea = SeaCamp.at(level, t);
         for (BlockPos p : spots) {
                 for (int dy = 1; dy >= -1; dy--) {
                     BlockPos at = p.above(dy);
+                    if (sea) {
+                        if (!SeaCamp.open(level, at)) continue;
+                        TribeLife.forgetHearth(t);
+                        return at;
+                    }
                     if (level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir()
                             && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
                         level.setBlock(at, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false), 11);

@@ -152,6 +152,7 @@ public final class RivalRaids {
                     : Math.sqrt(chief.blockPosition().distSqr(Tribes.totemPos(t)));
             if (dist > RivalRaidRules.CHIEF_RANGE) continue; // roll later tonight, if the chief comes home
             rolled.get().put(t.id(), today);
+            if (SeaCamp.at(chief.serverLevel(), t)) continue; // no tribe of the land comes down there
             if (!RivalRaidRules.eligible(enabled, true, dist, today, data.lastRaidDay(t.id()))) continue;
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
             Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),

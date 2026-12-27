@@ -919,6 +919,15 @@ public final class Primordia {
                     c.getSource().sendSuccess(() -> Component.literal("The " + r.name() + " settle about 40 blocks ahead. Give them a few seconds to build"), false);
                     return 1;
                 })).then(Commands.literal("sea_tribe").executes(c -> lowTribe(c, dev.primordia.core.dwell.Dwelling.WATER)))
+                .then(Commands.literal("own_sea_tribe").executes(c -> {
+                    String no = dev.primordia.neoforge.tribe.SeaCamp.foundFor(c.getSource().getPlayerOrException());
+                    if (!no.isEmpty()) {
+                        c.getSource().sendFailure(Component.literal(no));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.literal("Your tribe stands on the sea floor"), false);
+                    return 1;
+                }))
                 .then(Commands.literal("cave_tribe").executes(c -> lowTribe(c, dev.primordia.core.dwell.Dwelling.UNDERGROUND)))
                 .then(Commands.literal("stones").executes(c -> {
                     var at = dev.primordia.neoforge.tribe.MeetingStones.visit(c.getSource().getPlayerOrException());

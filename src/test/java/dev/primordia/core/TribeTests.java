@@ -398,7 +398,7 @@ public final class TribeTests {
         check("needs a Nest near", Founding.placeRefusal(site(true, false, false, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.NO_NEST)));
         check("not at an early village's gates", Founding.placeRefusal(new Founding.Site(true, false, true, true, c -> Optional.empty(), c -> false, c -> false), DIM, 8, 8)
                 .equals(Optional.of(Refusal.NEAR_CITY)));
-        check("no Totem on the seabed yet", Founding.placeRefusal(new Founding.Site(true, false, true, true, false, c -> Optional.empty(), c -> false, c -> false), DIM, 8, 8)
+        check("no Totem on the seabed for a body that can't breathe there", Founding.placeRefusal(new Founding.Site(true, false, true, true, false, c -> Optional.empty(), c -> false, c -> false), DIM, 8, 8)
                 .equals(Optional.of(Refusal.SEABED)));
         check("no Totem in the Nether", Founding.placeRefusal(site(true, false, true, none, Set.of(), Set.of()), "minecraft:the_nether", 8, 8)
                 .equals(Optional.of(Refusal.NETHER)));

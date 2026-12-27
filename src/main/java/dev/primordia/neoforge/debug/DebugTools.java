@@ -162,6 +162,7 @@ public final class DebugTools {
             new String[]{"giant", "bring a giant in 48 to 80 blocks away"},
             new String[]{"rivals appear", "every rival tribe settles now"},
             new String[]{"early tribe", "a free tribe's camp 40 blocks ahead of you"},
+            new String[]{"early own_sea_tribe", "found your own tribe on the nearest sea floor, with a body that breathes there"},
             new String[]{"early sea_tribe", "a free tribe on the nearest sea floor with room for one, and you at its gate"},
             new String[]{"early cave_tribe", "a free tribe in the nearest caves with room for one, and you at its gate"},
             new String[]{"early stones", "the nearest Meeting Stones, built, and you beside them"},
