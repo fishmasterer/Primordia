@@ -35,6 +35,7 @@ public final class TribeView {
         WorldClock.everyPlayer(40, TribeView::sync);
     }
 
+    /** Sends what changed now, and not at the next look. */
     static void sync(ServerPlayer p) {
         TribeViewPayload now = build(p);
         if (now.equals(last.get().get(p.getUUID()))) return;
@@ -70,13 +71,13 @@ public final class TribeView {
             // A tribe without a body copy (a test, or a save mid-upgrade) wears plain hide.
             Paint paint = t.copy() == null || t.copy().body() == null ? null : t.copy().body().paint();
             looks.add(new TribeViewPayload.Look(t.id(), Tribes.totemPos(t), (t.claimRadius() + 1) * 16,
-                    paint == null ? HIDE : paint.base(), paint == null ? HIDE_ACCENT : paint.accent(), trophies(p.server, t)));
+                    paint == null ? HIDE : paint.base(), paint == null ? HIDE_ACCENT : paint.accent(), trophies(p.server, t), t.name()));
         }
         // Rivals' camps are painted the same way, each in its own colours.
         for (dev.primordia.core.tribe.RivalTribe r : RivalSavedData.get(p.server).all()) {
             if (looks.size() >= TribeViewPayload.MAX) break;
             if (!r.placed() || !r.camp().dim().equals(dim) || Math.abs(r.camp().x() - p.getBlockX()) > CAMP_SEEN || Math.abs(r.camp().z() - p.getBlockZ()) > CAMP_SEEN) continue;
-            looks.add(new TribeViewPayload.Look(r.id(), RivalCamps.campPos(r), CampPlan.REACH + 6, CampPlan.paint(r.index()), CampPlan.accent(r.index()), List.of()));
+            looks.add(new TribeViewPayload.Look(r.id(), RivalCamps.campPos(r), CampPlan.REACH + 6, CampPlan.paint(r.index()), CampPlan.accent(r.index()), List.of(), "")); // no name: only a tribe of players has it on its Totem
         }
         List<TribeViewPayload.Site> sites = new ArrayList<>();
         Optional<Tribe> own = Tribes.ledBy(p);

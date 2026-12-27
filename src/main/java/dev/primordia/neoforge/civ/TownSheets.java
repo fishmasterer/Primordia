@@ -228,8 +228,9 @@ public final class TownSheets {
         int rings = Towns.size(server, t).rings;
         double pay = Moods.payAtDawn(server, t.id());
         List<Cause> out = new ArrayList<>();
-        add(out, "works", TownIncome.paid(TownIncome.works(placed, rings, citizens(server, t.id()), TownWards.of(server, t.id())), pay));
-        add(out, "trade", TownIncome.paid(TownIncome.trade(placed, rings), pay) + Trade.STALL_MONEY * Townsfolk.times(server, t.id(), Trade.STALL));
+        double hero = 1 + dev.primordia.neoforge.civ.hero.Heroes.income(server, t, t.id()); // as at dawn (Moods.dawn)
+        add(out, "works", (int) Math.round(hero * TownIncome.paid(TownIncome.works(placed, rings, citizens(server, t.id()), TownWards.of(server, t.id())), pay)));
+        add(out, "trade", (int) Math.round(hero * TownIncome.paid(TownIncome.trade(placed, rings), pay)) + Trade.STALL_MONEY * Townsfolk.times(server, t.id(), Trade.STALL));
         add(out, "cities", TownIncome.paid(RivalCities.pay(server, t), Moods.payWithoutParty(server, t)));
         add(out, "coin", CivTuning.money(gives(server, t, StandingWork.COIN)));
         double wages = Garrisons.of(server, t.id()).roster().stacks().stream().mapToDouble(s -> CivTuning.money(SquadRules.wage(s))).sum()
