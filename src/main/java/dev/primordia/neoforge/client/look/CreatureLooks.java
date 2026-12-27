@@ -27,7 +27,7 @@ import java.util.Map;
  */
 public final class CreatureLooks {
     /** What bodies are drawn with: every part, and those only troops grow. */
-    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE);
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE));
 
     private CreatureLooks() {}
 

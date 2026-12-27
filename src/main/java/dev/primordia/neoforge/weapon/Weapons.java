@@ -1,0 +1,252 @@
+package dev.primordia.neoforge.weapon;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.weapon.CarvingRules;
+import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Material;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Weapon;
+import dev.primordia.core.weapon.WeaponBook;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.WeaponActPayload;
+import dev.primordia.neoforge.network.WeaponBookPayload;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.Ticks;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+
+/**
+ * The weapons players own, make and wear (docs/weapon-parts.md). {@link WeaponsData} is the only place a weapon is kept; what a body has on is
+ * looked up there, so taking a weapon off, dying and changing hands can never lose or double one.
+ */
+public final class Weapons {
+    private Weapons() {}
+
+    /** How far off a companion may be to be handed a weapon at the Nest. */
+    private static final double HAND_OVER = 48;
+    private static final int REST_EVERY = 200;
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) send(p, "", null); });
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> { if (e.getEntity() instanceof ServerPlayer p && Ticks.every(p, REST_EVERY)) rest(p); });
+        // Last, so a death that something put off takes nothing.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof CreatureEntity c && c.getServer() != null) died(c);
+        });
+        WeaponBlows.register();
+    }
+
+    // ---- the books ------------------------------------------------------------------------------------------
+
+    public static WeaponBook book(MinecraftServer server, UUID player) { return WeaponsData.get(server).get().of(player); }
+
+    /** The one way a book changes. Whoever owns it is told, if they are here. */
+    private static void change(MinecraftServer server, UUID player, UnaryOperator<WeaponBook> change, String event, UUID about) {
+        WeaponBook was = book(server, player);
+        WeaponsData.get(server).update(a -> a.with(player, change));
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        if (p != null && (!event.isEmpty() || !book(server, player).equals(was))) send(p, event, about);
+    }
+
+    /** What a player may learn and make by now: nothing before they can lead a tribe. */
+    public static int openTier(ServerPlayer p) {
+        return Stages.allows(p, StageRules.Feature.TRIBE_COMMAND) && !Stages.isSpawnling(p) ? CarvingRules.TRIBE_TIER : 0;
+    }
+
+    private static void send(ServerPlayer p, String event, UUID about) {
+        Net.send(p, new WeaponBookPayload(book(p.server, p.getUUID()), openTier(p), event, Optional.ofNullable(about)));
+    }
+
+    /** The stage changed, and with it what may be made. */
+    public static void refresh(ServerPlayer p) { send(p, "", null); }
+
+    private static void rest(ServerPlayer p) {
+        WeaponBook b = book(p.server, p.getUUID());
+        if (b.stamina() >= CarvingRules.maxStamina(b.skill()) || !NestBlock.nestNear(p.level(), p.blockPosition())) return;
+        change(p.server, p.getUUID(), x -> x.rested(REST_EVERY), "", null);
+    }
+
+    // ---- who wears what -------------------------------------------------------------------------------------
+
+    /** Whether a body has arms to wear one on. */
+    public static boolean hasArms(Optional<Genome> g) { return g.filter(x -> WeaponLook.arms(x, PartDataLoader.INSTANCE) >= 0).isPresent(); }
+
+    /** The weapon on a player's body, whatever is in their hand. */
+    public static Optional<Weapon> worn(ServerPlayer p) {
+        if (Stages.isSpawnling(p)) return Optional.empty();
+        return book(p.server, p.getUUID()).wornBy(p.getUUID()).filter(w -> hasArms(Forms.genome(p)));
+    }
+
+    /** The weapon a player strikes with: the one they wear, while they hold nothing. */
+    public static Optional<Weapon> inUse(ServerPlayer p) { return p.getMainHandItem().isEmpty() ? worn(p) : Optional.empty(); }
+
+    /** The weapon on a creature: one of its own player's, and only while it is theirs alone. {@link CreatureEntity#weapon} remembers it. */
+    static Optional<Weapon> worn(CreatureEntity c) {
+        UUID owner = c.getOwnerUUID();
+        if (owner == null || !c.ownCompanion() || c.getServer() == null) return Optional.empty();
+        return book(c.getServer(), owner).wornBy(c.getUUID()).filter(w -> hasArms(c.genome()));
+    }
+
+    /**
+     * Shows on a creature what the books say it wears. Run now and then for each companion, so it holds however a creature changes hands: a
+     * weapon of anyone but its owner comes off it and is only kept again.
+     */
+    public static void refresh(CreatureEntity c) {
+        MinecraftServer server = c.getServer();
+        if (server == null) return;
+        UUID owner = c.ownCompanion() ? c.getOwnerUUID() : null;
+        WeaponsData.get(server).get().books().forEach((p, b) -> { if (!p.equals(owner) && b.wornBy(c.getUUID()).isPresent()) change(server, p, x -> x.takeOff(c.getUUID()), "", null); });
+        c.showWeapon(worn(c).orElse(null));
+    }
+
+    private static void died(CreatureEntity c) {
+        for (UUID p : WeaponsData.get(c.getServer()).get().books().keySet()) change(c.getServer(), p, b -> b.takeOff(c.getUUID()), "", null);
+        c.showWeapon(null);
+    }
+
+    /** After anything about a wearer's weapon changed. */
+    private static void shown(MinecraftServer server, UUID wearer) {
+        ServerPlayer p = server.getPlayerList().getPlayer(wearer);
+        if (p != null) {
+            Forms.applyStats(p);
+            Forms.sync(p);
+            return;
+        }
+        for (var level : server.getAllLevels()) if (level.getEntity(wearer) instanceof CreatureEntity c) refresh(c);
+    }
+
+    // ---- what a player asks for -----------------------------------------------------------------------------
+
+    /** Does what the Shape view asks, if the rules let it. Says why not otherwise. */
+    public static boolean act(ServerPlayer p, WeaponActPayload.Act act, UUID weapon, UUID wearer, String code) {
+        String why = switch (act) {
+            case MAKE -> Design.parse(code).map(d -> make(p, d)).orElse("gone");
+            case SALVAGE -> salvage(p, weapon);
+            case WEAR -> wear(p, weapon, wearer);
+            case TAKE_OFF -> takeOff(p, weapon);
+        };
+        if (why.isEmpty()) return true;
+        Notify.bar(p, Notify.Tone.NOTE, "weapon.no." + why);
+        send(p, "no", null); // what they see may be out of date
+        return false;
+    }
+
+    /** Why nothing can be carved here and now; "" when it can. */
+    private static String closed(ServerPlayer p) {
+        if (openTier(p) == 0 || Forms.genome(p).isEmpty()) return "stage";
+        return !p.isAlive() || Forms.isDowned(p) || !NestBlock.nestNear(p.level(), p.blockPosition()) ? "nest" : "";
+    }
+
+    private static String bar(WeaponBook.Bar bar) { return bar == WeaponBook.Bar.NONE ? "" : bar.name().toLowerCase(java.util.Locale.ROOT); }
+
+    private static String make(ServerPlayer p, Design d) {
+        String closed = closed(p);
+        if (!closed.isEmpty()) return closed;
+        String bar = bar(book(p.server, p.getUUID()).canMake(d, openTier(p)));
+        if (!bar.isEmpty()) return bar;
+        Map<Material, Integer> cost = CarvingRules.cost(d);
+        if (!p.hasInfiniteMaterials()) {
+            for (var c : cost.entrySet()) if (p.getInventory().countItem(item(c.getKey())) < c.getValue()) return "materials";
+            if (p.getInventory().countItem(Items.CHARCOAL) < CarvingRules.CHARCOAL) return "materials";
+            cost.forEach((m, n) -> take(p, item(m), n));
+            take(p, Items.CHARCOAL, CarvingRules.CHARCOAL);
+        }
+        UUID id = UUID.randomUUID();
+        change(p.server, p.getUUID(), b -> b.make(id, d, p.getGameProfile().getName(), openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")).book().keep(d), "made", id);
+        return "";
+    }
+
+    private static String salvage(ServerPlayer p, UUID weapon) {
+        String closed = closed(p);
+        if (!closed.isEmpty()) return closed;
+        String bar = bar(book(p.server, p.getUUID()).canSalvage(weapon));
+        if (!bar.isEmpty()) return bar;
+        Weapon w = book(p.server, p.getUUID()).weapon(weapon).orElseThrow();
+        change(p.server, p.getUUID(), b -> b.salvage(weapon, openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")).book(), "salvaged", weapon);
+        CarvingRules.remains(w.design()).forEach((m, n) -> p.getInventory().placeItemBackInInventory(new ItemStack(item(m), n)));
+        return "";
+    }
+
+    private static String wear(ServerPlayer p, UUID weapon, UUID wearer) {
+        String closed = closed(p);
+        if (!closed.isEmpty()) return closed;
+        Weapon w = book(p.server, p.getUUID()).weapon(weapon).orElse(null);
+        if (w == null) return "gone";
+        if (!wearer.equals(p.getUUID())) {
+            if (!(p.serverLevel().getEntity(wearer) instanceof CreatureEntity c) || !c.isAlive() || !c.ownCompanion() || !p.getUUID().equals(c.getOwnerUUID())
+                    || c.distanceTo(p) > HAND_OVER) return "companion";
+            if (!hasArms(c.genome())) return "arms";
+        } else if (!hasArms(Forms.genome(p))) return "arms";
+        change(p.server, p.getUUID(), b -> b.wear(weapon, wearer), "worn", weapon);
+        w.wearer().filter(was -> !was.equals(wearer)).ifPresent(was -> shown(p.server, was));
+        shown(p.server, wearer);
+        return "";
+    }
+
+    /** Anywhere and always, so that nothing can hold on to a weapon. */
+    private static String takeOff(ServerPlayer p, UUID weapon) {
+        UUID wearer = book(p.server, p.getUUID()).weapon(weapon).flatMap(Weapon::wearer).orElse(null);
+        if (wearer == null) return "gone";
+        change(p.server, p.getUUID(), b -> b.takeOff(wearer), "off", weapon);
+        shown(p.server, wearer);
+        return "";
+    }
+
+    public static Item item(Material m) {
+        return switch (m) {
+            case BONE -> Items.BONE;
+            case IRON -> Items.IRON_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case SCRAP -> Items.NETHERITE_SCRAP;
+        };
+    }
+
+    private static void take(ServerPlayer p, Item item, int n) {
+        p.getInventory().clearOrCountMatchingItems(s -> s.is(item), n, p.inventoryMenu.getCraftSlots());
+    }
+
+    // ---- prizes ---------------------------------------------------------------------------------------------
+
+    /** A weapon taken from a foe goes to {@code player}, here or not. */
+    public static Weapon win(MinecraftServer server, UUID player, int tier, String from) {
+        var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
+        Design d = CarvingRules.prize(tier, book(server, player).known(), random);
+        Weapon w = new Weapon(UUID.randomUUID(), d, CarvingRules.prizeQuality(d, random), from, true, Optional.empty());
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        change(server, player, b -> b.won(w, p == null ? tier : openTier(p), random), "won", w.id());
+        if (p != null) Notify.event(p, "tribe", book(server, player).weapon(w.id()).isPresent() ? "weapon.won" : "weapon.won_full", w.title(), from);
+        return w;
+    }
+
+    /** The first time a rival tribe's chief falls, their weapon goes to whoever leads the tribe that beat them. */
+    public static void chiefBeaten(MinecraftServer server, UUID rival, UUID player, String from) {
+        if (WeaponsData.get(server).get().chiefs().contains(rival)) return;
+        WeaponsData.get(server).update(a -> a.chiefPaid(rival));
+        win(server, player, 2, from);
+    }
+
+    // ---- for tests ------------------------------------------------------------------------------------------
+
+    public static void forTest(MinecraftServer server, UUID player, UnaryOperator<WeaponBook> change) { change(server, player, change, "", null); }
+}

@@ -34,14 +34,14 @@ public final class RideCrew {
         for (VoyagePayloads.Mate m : msg.mates()) {
             Likeness l = new Likeness(level, m, FIRST - shown.size());
             shown.add(l);
-            ClientForms.set(l.getId(), m.body(), false);
+            ClientForms.set(l.getId(), m.body(), false, "");
             level.addEntity(l);
         }
     }
 
     static void clear() {
         for (Likeness l : shown) {
-            ClientForms.set(l.getId(), Optional.empty(), false);
+            ClientForms.set(l.getId(), Optional.empty(), false, "");
             if (l.level() instanceof ClientLevel in) in.removeEntity(l.getId(), Entity.RemovalReason.DISCARDED);
         }
         shown.clear();

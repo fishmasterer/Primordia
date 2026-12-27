@@ -26,7 +26,7 @@ public final class Mights {
     public static double of(ServerPlayer p) {
         var body = Forms.genome(p).map(g -> dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()).orElse(java.util.Set.of());
         // A player's speed attribute is half a creature's for the same pace.
-        return Might.of(p.getMaxHealth(), p.getAttributeValue(Attributes.ATTACK_DAMAGE), p.getAttributeValue(Attributes.ARMOR), p.getAttributeValue(Attributes.ARMOR_TOUGHNESS),
+        return Might.of(p.getMaxHealth(), p.getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.neoforge.weapon.WeaponBlows.might(p), p.getAttributeValue(Attributes.ARMOR), p.getAttributeValue(Attributes.ARMOR_TOUGHNESS),
                 p.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) * 2, Math.min(HITS, p.getAttributeValue(Attributes.ATTACK_SPEED)), body);
     }
 

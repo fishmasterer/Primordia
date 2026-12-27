@@ -46,6 +46,7 @@ public final class CompassHud {
         on = false;
         entries = List.of();
         PartyScreen.forget();
+        RecruitsScreen.forget();
     }
 
     /** One thing on the strip this frame. */

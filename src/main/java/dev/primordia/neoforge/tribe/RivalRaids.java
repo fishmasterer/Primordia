@@ -297,6 +297,9 @@ public final class RivalRaids {
         RivalCamps.rivalOf(c).ifPresent(id -> Rivals.raiderDefeated(server, id));
     }
 
+    /** Test hook: a raid comes to its end. */
+    public static void endForTests(MinecraftServer server, Raid r, Outcome outcome) { end(server, r, outcome); }
+
     static void end(MinecraftServer server, Raid r, Outcome outcome) {
         r.outcome = Optional.of(outcome);
         active.get().remove(r.tribe);
@@ -305,6 +308,7 @@ public final class RivalRaids {
         ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
         switch (outcome) {
             case DEFENDED -> {
+                t.ifPresent(tr -> dev.primordia.neoforge.weapon.Weapons.win(server, tr.chief(), 1, r.name));
                 if (chief != null) {
                     Notify.event(chief, "tribe", "tribe.rival_raids.tribe_beat_off_raiders", r.name);
                     Progression.giveDna(chief, RivalRaidRules.DEFENDED_DNA, "defended the tribe");
