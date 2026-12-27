@@ -103,9 +103,9 @@ public final class ArenaRules {
 
     /**
      * The catch ledge: this many blocks wide and this many below the edge it runs along, wherever the island ends this
-     * near the ring. In Loft's gravity a dive throws a light body 9 to 10 blocks.
+     * near the ring. In Loft's gravity a dive throws a light body 9 to 10 blocks, and one 0.6 wide needs the 11th to land on.
      */
-    public static final int LEDGE_WIDE = 10, LEDGE_BELOW = 3, LEDGE_WITHIN = 9;
+    public static final int LEDGE_WIDE = 11, LEDGE_BELOW = 3, LEDGE_WITHIN = 9;
     /** The ledge's outer rim stands this high, over the top of a throw that starts on the ledge. */
     public static final int LEDGE_RIM = 2;
 

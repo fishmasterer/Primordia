@@ -40,7 +40,7 @@ public final class HuntGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return prey != null && FoodChains.stillPrey(prey) && HerdRhythmGoal.applies(c) && stalked < FoodChain.STALK_TICKS
+        return prey != null && FoodChains.stillPrey(prey) && c.elements().hunts(prey) && HerdRhythmGoal.applies(c) && stalked < FoodChain.STALK_TICKS
                 && c.distanceToSqr(prey) < (FoodChain.SCAN_RANGE + 8.0) * (FoodChain.SCAN_RANGE + 8.0);
     }
 

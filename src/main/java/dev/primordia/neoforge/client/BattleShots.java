@@ -36,8 +36,8 @@ final class BattleShots {
 
     private static final Logger LOG = LogUtils.getLogger();
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
-    /** Ticks after a film's place is looked for that it starts, and how many pictures it has. */
-    private static final int STARTS = 30, PICTURES = 12;
+    /** Ticks after a film's place is looked for that it starts. */
+    private static final int STARTS = 30;
     /** Ticks a second while a film is taken. */
     private static final float SLOW = 5;
     /** Which of the films are of the battle screen instead, at one size of the window after another. */
@@ -139,9 +139,9 @@ final class BattleShots {
             if (since == 0 || since == STARTS - 5) server.execute(() -> film(server.getPlayerList().getPlayer(who), film));
             if (since == STARTS) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
             int into = since - STARTS;
-            if (into >= 0 && into < PICTURES * film.every && into % film.every == 0)
+            if (into >= 0 && into < film.pictures * film.every && into % film.every == 0)
                 shot(mc, String.format(java.util.Locale.ROOT, "battle-%02d-%s-%02d", 10 + n, film.name().toLowerCase(java.util.Locale.ROOT), into / film.every));
-            if (into == PICTURES * film.every) server.execute(() -> server.tickRateManager().setTickRate(20));
+            if (into == film.pictures * film.every) server.execute(() -> server.tickRateManager().setTickRate(20));
         }
         if (there > LAST) server.execute(() -> Fields.leave(server.getPlayerList().getPlayer(who)));
     }
@@ -195,13 +195,14 @@ final class BattleShots {
         DevShots.shot(mc, name);
     }
 
-    /** What a film is of, and the ticks between its pictures. */
+    /** What a film is of, how many pictures it has and the ticks between them. Close to, every tick, to be played back at the speed of the game. */
     private enum Film {
-        CLOSE(3), FACE(3), NEAR(3), FAR(6);
+        CLOSE(60, 1), FACE(12, 3), NEAR(60, 1), FAR(12, 6);
 
-        final int every;
+        final int pictures, every;
 
-        Film(int every) {
+        Film(int pictures, int every) {
+            this.pictures = pictures;
             this.every = every;
         }
     }

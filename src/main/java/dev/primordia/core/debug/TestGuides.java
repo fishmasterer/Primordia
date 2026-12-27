@@ -34,9 +34,12 @@ public final class TestGuides {
         }
     }
 
-    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
+    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War", BODY = "Your body";
     /** The release being worked on. */
     private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
+
+    /** The release after it. */
+    private static final String ELEMENTS = "0.41.0";
 
     private static Step step(String action, String expect) { return new Step(action, expect); }
 
@@ -49,6 +52,16 @@ public final class TestGuides {
             STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
 
     public static final List<Guide> ALL = List.of(
+            new Guide("elements", "Sea, land and deep", BODY, ELEMENTS, "Water, dry land, the dark and the sun are hard on a body that isn't made for them. Parts make it at home.",
+                    "A level 3 Nest with creatures, the parts for sea, land and caves, and 1,000 DNA. Stand near deep water for the first steps.",
+                    List.of(step("Dive in Survival with no fins or gills, and wait.", "Your bubbles last 30 seconds, then you begin to drown."),
+                            step("Use the Nest, add Gill slits and save. Read the line under the body's numbers, then dive again.", "It says At home in: Land, Sea (small window: point at the last number). You stay under for good, and walk on land as before."),
+                            step("Call a companion out of the Nest, swim out over deep water with it and stay there for a minute.", "It turns back, and a message says it waits for you ashore. Whistle it round to follow and it comes in after you."),
+                            step("Press Born to the sea, take off the gills if you have them, and stand on dry land.", "A row of drops over your hunger bar dries up in 30 seconds, then it hurts. Feet in water fill it in 3 seconds."),
+                            step("Press Born to land and shut yourself in without a light.", "The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.")),
+                    List.of(new Shortcut("Born to the sea", "test born water", "Your species has gills and no lungs"), new Shortcut("Born to land", "test born land", "Your species has lungs and no gills"),
+                            new Shortcut("Born to caves", "test born underground", "Your species sees in the dark and is dazzled by day"), new Shortcut("Fill the clocks", "test clocks full", "All your breath and wet, and your pack's"),
+                            new Shortcut("Empty the clocks", "test clocks empty", "No breath or wet left, for your pack too"), NIGHT)),
             new Guide("claws", "Shaping weapons", TRIBE, "0.41.0", "Weapons for your arms, made of four pieces in the editor.",
                     "A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.",
                     List.of(step("Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.", "The weapon changes as you pick, and each number says what it was."),
@@ -91,21 +104,14 @@ public final class TestGuides {
                             step("Use the Hall, then open Plan.", "The map has 32 wards, with a new ring of them outside."),
                             step("Watch the game's speed with everybody out by day.", "No stutter as you walk about.")),
                     List.of(HALL, STOCK, FINISH, DAWN)),
-            new Guide("families", "Families", PEOPLE, NEXT, "Buy families in neighbouring cities. Each keeps a House and its own kind.",
-                    "A town with three empty Houses and money, and you at a friendly city's bell. The city takes a while to build the first time.",
-                    List.of(step("Use the city's chief, by the bell, then pick Families.", "Up to 4 families, each with a trade and a price. Pointing at one shows its wants."),
-                            step("Buy one, then press Families arrive.", "It walks in at your town and takes an empty House. A message names it."),
-                            step("Go to your Hall and open People, then Families.", "The family is there with its trade, its wants and its step: New."),
-                            step("Turn on Buy one each day at the chief, then press Next dawn.", "A message says the next family has set out.")),
-                    List.of(new Shortcut("Families arrive", "test town arrive", "Those on the road reach your town now"), HALL, CITY, DAWN, STOCK)),
-            new Guide("favours", "Family favours", PEOPLE, NEXT, "A settled family asks you for something. One favour done lets it take root.",
-                    "A settled family with a young one, and you at its door with lanterns and cooked meat. The shortcuts make it ask.",
-                    List.of(step("Press Ask: lamps, then place two lanterns within 3 blocks of its door.", "Within 5 seconds the family thanks you."),
-                            step("Press Ask: meal, then Nightfall. Use one of the family with cooked meat.", "It eats it and the family thanks you. Before dusk it says it eats later."),
-                            step("Press Ask: young one, then look 12 blocks outside the streets.", "The young one waits there. Use it with an empty hand and it follows you home."),
-                            step("Press Ask: watch after dusk, and stay near the House for 2 minutes.", "The family thanks you.")),
-                    List.of(new Shortcut("Ask: lamps", "test town favour lamps", "The family asks for light by its door"), new Shortcut("Ask: meal", "test town favour meal", "The family asks for a cooked meal"),
-                            new Shortcut("Ask: young one", "test town favour young", "Its young one wanders off"), new Shortcut("Ask: watch", "test town favour watch", "The family asks you to stand watch"), NIGHT, DAWN)),
+            new Guide("townsfolk", "Newcomers", PEOPLE, NEXT, "People come to live in your empty Houses by themselves, more to a happy town.",
+                    "Your town with empty Houses, food and a Garden, and you at its Hall by day.",
+                    List.of(step("Press Newcomers arrive.", "They walk in by the south avenue, and a message says how many came to live in your town."),
+                            step("Go to your Hall and open People.", "The top right says how many come at the next dawn. A House by the Garden says Comfortable."),
+                            step("Click a House in the list, then press House.", "Its page shows its level, what makes it comfortable, and everybody who lives there."),
+                            step("Press Move and pick another House.", "The people of the two Houses change places."),
+                            step("Press Next dawn a few times.", "More come each day, until the Houses are full. The Hall then says it needs more Houses.")),
+                    List.of(new Shortcut("Newcomers arrive", "test town arrive", "Those the next dawn would bring come now"), HALL, DAWN, STOCK)),
             new Guide("offices", "Town offices", PEOPLE, NEXT, "The leader gives members an office: Marshal, Envoy or Treasurer.",
                     "A town. The offices need three players in it, so ask two friends to join. Alone you can only check the first step.",
                     List.of(step("Type /town citizens while you are alone in the town.", "It lists you, says that everyone acts as a steward, and has no buttons for offices."),

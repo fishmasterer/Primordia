@@ -494,7 +494,7 @@ public final class JournalPages {
             this(id, name, biome, known, body, "");
         }
 
-        /** This entry with when and how often it is met, as {@link #habit(String, java.util.List, int, int)} encodes it. */
+        /** This entry with when and how often it is met, as {@link #habit(String, java.util.List, int, int, String)} encodes it. */
         public CatalogueEntry withHabit(String h) {
             return new CatalogueEntry(id, name, biome, known, body, h);
         }
@@ -502,20 +502,20 @@ public final class JournalPages {
 
     /**
      * A species' habits from its niche, packed for the journal: rarity bucket, the times it appears (empty for any
-     * time) and its herd size, as {@code "uncommon;dusk,night;2;3"}. The client turns it into words.
+     * time), its herd size and where it is at home, as {@code "uncommon;dusk,night;2;3;water"}. The client turns it into words.
      */
-    public static String habit(String bucket, java.util.List<String> times, int herdMin, int herdMax) {
-        return bucket + ";" + String.join(",", times) + ";" + herdMin + ";" + herdMax;
+    public static String habit(String bucket, java.util.List<String> times, int herdMin, int herdMax, String dwelling) {
+        return bucket + ";" + String.join(",", times) + ";" + herdMin + ";" + herdMax + ";" + dwelling;
     }
 
-    /** Unpacks {@link #habit}: bucket, times, herd min, herd max; empty if there is none. */
+    /** Unpacks {@link #habit}: bucket, times, herd min, herd max, dwelling; empty if there is none. */
     public static java.util.Optional<Object[]> parseHabit(String h) {
         if (h == null || h.isEmpty()) return java.util.Optional.empty();
         String[] p = h.split(";", -1);
-        if (p.length != 4) return java.util.Optional.empty();
+        if (p.length != 5) return java.util.Optional.empty();
         try {
             return java.util.Optional.of(new Object[]{p[0], p[1].isEmpty() ? java.util.List.<String>of() : java.util.List.of(p[1].split(",")),
-                    Integer.parseInt(p[2]), Integer.parseInt(p[3])});
+                    Integer.parseInt(p[2]), Integer.parseInt(p[3]), p[4]});
         } catch (NumberFormatException e) {
             return java.util.Optional.empty();
         }

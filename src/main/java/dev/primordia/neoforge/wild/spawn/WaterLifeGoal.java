@@ -18,7 +18,8 @@ import java.util.List;
  */
 public final class WaterLifeGoal extends Goal {
     /** How far a beached swimmer looks for water, and how far a school member strays from its leader. */
-    static final int BEACH_RANGE = 16, SCHOOL_RANGE = 8;
+    public static final int BEACH_RANGE = 16;
+    static final int SCHOOL_RANGE = 8;
 
     private final CreatureEntity c;
     private int wait;
@@ -112,7 +113,7 @@ public final class WaterLifeGoal extends Goal {
         return best;
     }
 
-    static BlockPos nearestWater(ServerLevel level, BlockPos at, int r) {
+    public static BlockPos nearestWater(ServerLevel level, BlockPos at, int r) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         for (int dx = -r; dx <= r; dx++)

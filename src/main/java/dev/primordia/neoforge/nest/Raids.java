@@ -113,7 +113,7 @@ public final class Raids {
         // Remember the body of every wild species a player hurts: only those can turn Wary or Hostile.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && !c.isTame() && !c.isApex() && e.getSource().getEntity() instanceof ServerPlayer p) {
-                c.genome().ifPresent(g -> SpeciesRegistry.get(p.server).ensureWild(g, c.getName().getString()));
+                c.speciesBody().ifPresent(g -> SpeciesRegistry.get(p.server).ensureWild(g, c.speciesName()));
             }
         });
         // Raiders left over from a raid that no longer exists (a restart) don't come back.

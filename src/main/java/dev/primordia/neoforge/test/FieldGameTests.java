@@ -154,10 +154,13 @@ public final class FieldGameTests {
         var bodies = new java.util.ArrayList<CreatureEntity>();
         int side = 16;
         boolean[] wound = {false};
+        java.util.Set<Integer> lie = new java.util.HashSet<>(), gone = new java.util.HashSet<>();
         java.util.Set<String> shown = new java.util.HashSet<>();
         helper.onEachTick(() -> {
             wound[0] |= bodies.stream().anyMatch(CreatureEntity::isWindingUp);
             for (CreatureEntity c : bodies) shown.add(c.combatKind() + " " + c.combatPhase());
+            if (p.level() instanceof FieldLevel field) for (CreatureEntity c : bodies) if (c.isDeadOrDying() && c.isRemoved())
+                (dev.primordia.neoforge.entity.BattleBodies.forTests(field, c.getId()).isPresent() ? lie : gone).add(c.getId());
         });
         helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", side), army("starter", side)) == Fields.Answer.COMING, "They may go");
         helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(30, () -> {
@@ -177,6 +180,18 @@ public final class FieldGameTests {
         }).thenExecute(() -> helper.assertTrue(p.getInventory().isEmpty(), "and drops nothing: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()))
         .thenExecute(() -> helper.assertTrue(wound[0], "A blow can be seen coming"))
         .thenExecute(() -> helper.assertTrue(shown.containsAll(java.util.List.of("SNAP TELL", "SNAP STRIKE", "SNAP GUARD", "SPIT TELL", "SPIT STRIKE")), "and so can a guard and a shot: " + shown))
+        .thenWaitUntil(() -> helper.assertTrue(!lie.isEmpty() || p.level() == helper.getLevel(), "Somebody dies"))
+        .thenExecute(() -> helper.assertTrue(!lie.isEmpty() && gone.isEmpty(), "The dead lie where they fell: " + lie.size() + " do, " + gone.size() + " are gone"))
+        .thenExecute(() -> {
+            for (var kind : dev.primordia.core.battle.Impact.Kind.values()) {
+                var says = new dev.primordia.neoforge.network.BlowPayload(70_000, 4, -3, new dev.primordia.core.battle.Impact(kind, 0.35, 3, true), dev.primordia.core.companion.MoveRules.HitKind.OPEN);
+                var buf = io.netty.buffer.Unpooled.buffer();
+                dev.primordia.neoforge.network.BlowPayload.STREAM_CODEC.encode(buf, says);
+                helper.assertTrue(buf.readableBytes() <= 12, "A blow is small to send: " + buf.readableBytes());
+                var heard = dev.primordia.neoforge.network.BlowPayload.STREAM_CODEC.decode(buf);
+                helper.assertTrue(heard.to() == says.to() && heard.by() == says.by() && Math.abs(heard.way() - says.way()) < 0.03 && heard.impact().equals(says.impact()) && heard.on() == says.on(), "and arrives as it was: " + heard);
+            }
+        })
         .thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "The battle ends and everyone goes home"))
         .thenExecute(() -> helper.assertTrue(bodies.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The armies are gone"))
         .thenSucceed();

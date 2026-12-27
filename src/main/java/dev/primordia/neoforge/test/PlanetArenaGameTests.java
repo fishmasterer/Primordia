@@ -214,8 +214,8 @@ public final class PlanetArenaGameTests {
             else open++;
         }
         helper.assertTrue(legs == 4 * 8 && open == 4 * 8, "Four arches: " + legs + ", " + open);
-        helper.assertTrue(solid(a, 15, -2, 1) && solid(a, 16, -3, 1) && solid(a, 17, -4, 1) && solid(a, 18, -4, 1) && solid(a, 23, -4, 1) && !solid(a, 23, -3, 1)
-                && solid(a, 24, -2, 1) && !solid(a, 26, -4, 1), "A stair down to a wide ledge with a rim");
+        helper.assertTrue(solid(a, 15, -2, 1) && solid(a, 16, -3, 1) && solid(a, 17, -4, 1) && solid(a, 18, -4, 1) && solid(a, 24, -4, 1) && !solid(a, 24, -3, 1)
+                && solid(a, 25, -2, 1) && !solid(a, 27, -4, 1), "A stair down to a wide ledge with a rim");
         int elsewhere = 0;
         for (int x = -24; x <= 14; x++) for (int z = -24; z <= 24; z++) if (Math.hypot(x, z) > R + 1 && !solid(a, x, -1, z)) elsewhere++;
         for (BlockPos p : BlockPos.betweenClosed(a.at(-34, -8, -12), a.at(-25, -1, 12))) if (!a.level().getBlockState(p).isAir()) elsewhere++;

@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.client.ground.Grounding;
@@ -51,6 +52,7 @@ final class GroundShots {
             new Scene("giant", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.SHORT_GRASS.defaultBlockState(), 0, 9800, "clear", 9, 2.6, true),
             new Scene("eyes", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 3, 9500, "clear", 2.4, 1.3, false),
             new Scene("eyes_night", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 3, 13500, "clear", 4.5, 1.2, false),
+            new Scene("effects", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 4, 5000, "clear", 5.5, 3, false),
             new Scene("crowd", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.SHORT_GRASS.defaultBlockState(), 40, 9500, "clear", 13, 6, false))
             .filter(s -> System.getenv("SHOT_ONLY") == null || List.of(System.getenv("SHOT_ONLY").split(",")).contains(s.name())).toList();
 
@@ -88,6 +90,15 @@ final class GroundShots {
             double mx = s.herd > 10 ? walkers.stream().mapToDouble(w -> w.getX()).average().orElse(x) : walkers.get(0).getX(), mz = s.herd > 10 ? walkers.stream().mapToDouble(w -> w.getZ()).average().orElse(0) : walkers.get(0).getZ();
             boolean faces = s.name.startsWith("eyes"); // from ahead of them
             CivShotsWorld.view(p, mx + s.far * (faces ? 1 : 0.55), Y + s.up, mz + s.far * (faces ? 0.35 : 1), mx - 0.2, Y + (s.giant ? 3.5 : 0.5), mz);
+        });
+        if (s.name.equals("effects") && t == 186) server.execute(() -> walkers.get(1).syncCombat(dev.primordia.core.companion.MoveRules.Kind.STOMP, dev.primordia.core.companion.MoveRules.Phase.TELL, 20));
+        if (s.name.equals("effects") && t == 184) server.execute(() -> walkers.get(0).syncCombat(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Phase.TELL, 20));
+        if (s.name.equals("effects") && (t == 192 || t == 197)) server.execute(() -> {
+            Motes[] each = {Motes.HIT, Motes.CLAW, Motes.NOTE, Motes.BOND};
+            for (int i = 0; i < Math.min(4, walkers.size()); i++) {
+                CreatureEntity w = walkers.get(i);
+                server.overworld().sendParticles(each[i].type(), w.getX(), w.getY(i < 2 ? 0.6 : 1.3), w.getZ(), i == 0 ? 14 : i == 1 ? 1 : 3, 0.3, 0.2, 0.3, 0);
+            }
         });
         if (t == 199) server.execute(() -> server.tickRateManager().setFrozen(true));
         if (t == 206) {

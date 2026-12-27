@@ -11,7 +11,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.civ.Crews;
-import dev.primordia.neoforge.civ.Families;
+import dev.primordia.neoforge.civ.Townsfolk;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.data.GenomeCodecs;
@@ -168,7 +168,7 @@ public final class OldSquads {
         if (own.isPresent()) return own;
         Tribe tribe = TribeSavedData.get(server).get(town).orElse(null);
         if (tribe == null) return Optional.empty();
-        return tribe.find(who).filter(TribeMember::family).flatMap(m -> Families.bodyOf(server, town, m.home())).or(() -> Optional.ofNullable(tribe.copy().body()));
+        return tribe.find(who).flatMap(m -> Townsfolk.body(server, tribe, m)).or(() -> Optional.ofNullable(tribe.copy().body()));
     }
 
     /** Tests: this town's squads, and these parties and bodies, are as an old world kept them. */

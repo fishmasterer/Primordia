@@ -38,6 +38,7 @@ public final class Stages {
     /** The stage work done when a player logs in: record their species, catch up on shipped stages, check the goal. */
     public static void loggedIn(ServerPlayer p) {
         recordSpecies(p);
+        dev.primordia.neoforge.data.Journals.plainNames(p);
         catchUp(p);
         checkCreatureGoal(p); // records a completion earned before 0.12.0 (announced once)
     }
