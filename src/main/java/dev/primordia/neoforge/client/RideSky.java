@@ -152,5 +152,10 @@ final class RideSky extends DimensionSpecialEffects {
         float day = r == null ? 0 : Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);
         float dim = Mth.lerp(day, NIGHT, 1);
         colours.mul(Mth.lerp(block / 15f, dim, 1));
+        // Red while a system is out, coming and going slowly: never a flash. What is lit in full is left alone: words and screens are drawn by that.
+        if (!(block == 15 && sky == 15) && RideClient.boards().out().isPresent()) {
+            float red = 0.45f + 0.2f * Mth.sin((level.getGameTime() % 60 + partial) / 60f * Mth.TWO_PI);
+            colours.mul(1, 1 - red, 1 - red);
+        }
     }
 }

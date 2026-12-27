@@ -8,6 +8,7 @@ import dev.primordia.core.voyage.ship.RoomKind;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.neoforge.voyage.BurstPanels;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
@@ -37,7 +38,8 @@ final class LivedShots {
 
     private static List<View> views;
     private static ShipEntity ship;
-    private static BlockPos couch, locker;
+    private static BlockPos couch, locker, panel;
+    private static View burst, far;
 
     static void tick(Minecraft mc, int tick) {
         var server = mc.getSingleplayerServer();
@@ -82,7 +84,42 @@ final class LivedShots {
         }
         if (at == 45) DevShots.shot(mc, "lived-locker");
         if (at == 46) mc.player.closeContainer();
-        if (at == 60) mc.stop();
+        // A hit knocks two systems out: the panel that burst with its line, the room in red, the Engine Board, and the panel as it is fixed.
+        if (at == 50) server.execute(() -> {
+            ship.knock(PowerSystem.ENGINES);
+            ship.knock(PowerSystem.DRIVE);
+            int plot = Voyage.Data.get(server).ship(me).orElseThrow().plot();
+            var s = BurstPanels.forTestsAt(server, plot, PowerSystem.ENGINES).orElseThrow();
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            Vec3 out = Vec3.atLowerCornerOf(p.serverLevel().getBlockState(s).getValue(Interiors.PanelBlock.FACING).getNormal());
+            burst = look("burst", Vec3.atCenterOf(s), out.scale(1.9).add(out.z * 0.8, 0.3, -out.x * 0.8));
+            far = look("burst-room", Vec3.atCenterOf(s), out.scale(3.4).add(out.z * 0.5, 0.5, -out.x * 0.5));
+            panel = s;
+        });
+        if (at == 52 || at == 53) go(server, me, burst);
+        if (at == 90) DevShots.shot(mc, "lived-burst");
+        if (at == 91) go(server, me, far);
+        if (at == 110) DevShots.shot(mc, "lived-burst-room");
+        if (at == 111) go(server, me, views.stream().filter(v -> v.name.equals("engine_board")).findFirst().orElse(far));
+        if (at == 135) DevShots.shot(mc, "lived-burst-board");
+        if (at == 136) go(server, me, burst);
+        if (at > 145 && at < 230 && at % 4 == 0) server.execute(() -> {
+            if (ship.knocked(PowerSystem.ENGINES) > 0) use(server.getPlayerList().getPlayer(me), panel);
+        });
+        if (at == 185) DevShots.shot(mc, "lived-burst-fixing");
+        if (at == 232) DevShots.shot(mc, "lived-burst-fixed");
+        if (at == 245) mc.stop();
+    }
+
+    private static void go(net.minecraft.server.MinecraftServer server, java.util.UUID me, View v) {
+        server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            View to = v == null ? burst : v;
+            BlockPos.MutableBlockPos floor = BlockPos.containing(to.eye).mutable();
+            while (p.serverLevel().getBlockState(floor.below()).isAir()) floor.move(0, -1, 0);
+            double feet = floor.getY() + 0.05, d = Vec3.atCenterOf(panel).y - feet - p.getEyeHeight();
+            p.teleportTo(p.serverLevel(), to.eye.x, feet, to.eye.z, to.yaw, to.name.startsWith("burst") ? (float) -Math.toDegrees(Math.atan2(d, 2)) : to.pitch);
+        });
     }
 
     private static void use(ServerPlayer p, BlockPos at) {

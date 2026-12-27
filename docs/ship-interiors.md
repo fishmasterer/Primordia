@@ -161,6 +161,21 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
   owner's feet (at the pad, where rights are changed) with their name on it, for them alone to pick up. It doesn't despawn.
 - Ship goods (spice, job freight, relics) live in the Hold or in pockets only: a chest or Locker aboard hands them back on closing.
 
+### Damage inside
+
+While a hit keeps power out of a system (`docs/shipyard.md`, "Fighting"), a wall panel stands burst in the room nearest that system
+(`Bursts`, pure, for where; `BurstPanels` on the server). Sparks and smoke come from it, it says so to everyone inside, and the rooms
+turn a slow, dim red until all power is back.
+
+- **Fixing it**: anyone inside holds Use on the panel for 3 seconds. It takes 1 iron ingot, their own first and then the hold's, and
+  gives that system all its power back at once. Letting go starts it again, and nothing is spent until it is done.
+- **It is never needed.** The power comes back in its own time, as it does on a ship with nobody inside, and the panel closes.
+- Panels are only on walls, at eye height, where nothing of a player's stands before them, and never over a screen. One system has one
+  panel, however much power it lost. With no wall free there is none.
+- A panel is only how its wall looks. Nothing of it is saved, and the ship alone knows what is out. A prize being boarded has none.
+
+![A burst panel](ship-room-burst.png)
+
 ## In and out
 
 - **In**: use the bay door, or press I in a seat, also in flight. Sneaking in a seat high up does the same. Whoever may board may go in, also when every seat is taken.
