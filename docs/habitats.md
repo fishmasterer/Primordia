@@ -157,6 +157,43 @@ count apart from those on the surface, and don't wander out under the sky. A flo
 blind swimmers in flooded caves to the Overworld's biomes. Where a creature is at home is its dwelling:
 [dwellings.md](dwellings.md).
 
+### Gardens
+
+Three kinds of garden grow on a cave's own rock (`core/wild/CaveGardens`, laid by `worldgen/CaveGardensFeature` out of the
+game's own blocks): a glowcap grove in lush and wet caves, a pale mat on plain stone and a root tangle within 28 blocks of the
+top of a forest. About one chunk in five has one, and every chunk of a lush cave. None is laid where anything is built.
+They come with land that is new; with the server setting `caveGardensInOldLand` a chunk from before gets its own when it next
+loads, once, unless it is claimed.
+
+`neoforge/wild/CaveMeals` has what is eaten there, all with an empty hand. A plant-eater bites a garden down to **Grazed
+Ground**, which is green again in two days. A mouth that bites or a body that digs opens a **Grub Nest**, which fills
+again in one. A Den's Gatherers do both. Wild herds do too, with `mobGriefing` on and never on claimed land.
+
+### Life in the caves
+
+`more_caves.json` adds five kinds. How they live goes by the niche's id, as in the sea (`core/wild/DeepLife`,
+`neoforge/wild/DeepLives`). In the cave context `min_depth` is how high the room over the floor is.
+
+| Niche | Eats | How it lives |
+| --- | --- | --- |
+| `mat_grazers` | plants | Herds that eat a garden bare, then walk to the next one within 64 blocks |
+| `grub_diggers` | meat | Dig at Grub Nests, hunt nobody, and flee into cracks, where what chases them gives up |
+| `ceiling_droppers` | meat | Hang from the roof (`RoofGoal`). When something walks under, grit falls for half a second and then they do |
+| `blind_hunters` | meat | No eyes. They hear a sprint from 16 blocks, a walk from 8, and neither a crouch nor someone who stands still (`HerdRhythm.notices`), and lose whoever they are after when it has been quiet for 3 seconds |
+| `roof_gliders` | either | In halls 8 high or more. They hang, glide down across the hall, and flap up to another place |
+
+Meat-eaters of the caves are as bold as others are at night, at any hour. Those with eyes notice a player who glows, or
+who stands in light of 8 or more, from twice as far. Monsters go only by a glow, as they do everywhere.
+
+### Burrowing
+
+A body with claws that dig (the Dig ability) tunnels through soft ground while its player holds the Burrow key, B
+(`core/dwell/BurrowRules`, `neoforge/dwell/Burrowing`): earth, sand, gravel, clay, mud and moss (block tag
+`primordia:burrows`), a block each half second. Looking up or down more than 30 degrees slopes the tunnel, and looking at your
+feet digs straight down. It is as wide and as tall as its digger, or as the largest of the pack close behind, up to 2 wide and 3
+high. Nothing drops, and sand or gravel over it is packed so that it holds. As with the boring wagon it stops at stone, at
+water and lava, 3 blocks short of anything built, and at somebody else's land.
+
 ## Gliders
 
 A niche with `"context": "air"` spawns on perches: leaves, or a ledge with an 8-block drop beside it (add

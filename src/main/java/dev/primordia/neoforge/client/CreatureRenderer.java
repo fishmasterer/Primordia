@@ -277,6 +277,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
         // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
         poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        if (entity instanceof CreatureEntity c && c.isHanging()) { // head down, its feet to the roof
+            poseStack.translate(0, entity.getBbHeight(), 0);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180));
+        }
         double[] over = downed && entity instanceof CreatureEntity c ? c.tumble(pt) : null;
         if (over != null) { // a troop that is knocked down goes over in its own way
             poseStack.mulPose(Axis.YP.rotationDegrees((float) -over[1]));

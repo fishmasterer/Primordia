@@ -57,4 +57,25 @@ public final class DebugGameTests {
         helper.assertTrue(DebugTools.overlay(p).stream().anyMatch(l -> l.startsWith("Stage")), "Overlay shows your stage");
         helper.succeed();
     }
+
+    /** Where a picture is taken from: on the ground, not in it, and not behind a wall. */
+    @GameTest(template = "floor", batch = "clear_view")
+    public static void aPictureIsTakenFromOpenGround(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var stone = net.minecraft.world.level.block.Blocks.STONE;
+        // A hill two high where the picture is wanted from, and a wall between that and the spot, open at one side.
+        for (int x = 0; x < 7; x++) helper.setBlock(new net.minecraft.core.BlockPos(x, 1, 6), stone);
+        for (int x = 0; x < 7; x++) helper.setBlock(new net.minecraft.core.BlockPos(x, 2, 6), stone);
+        for (int x = 0; x < 5; x++) for (int y = 1; y < 6; y++) helper.setBlock(new net.minecraft.core.BlockPos(x, y, 3), stone);
+        var to = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new net.minecraft.core.BlockPos(5, 1, 1))).add(0, 1.5, 0);
+        var want = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new net.minecraft.core.BlockPos(3, 1, 6)));
+        var from = dev.primordia.neoforge.util.ClearView.of(level, want, to);
+        helper.assertTrue(from.isPresent(), "A place is found");
+        var feet = net.minecraft.core.BlockPos.containing(from.get());
+        helper.assertTrue(!level.getBlockState(feet).isSolid() && !level.getBlockState(feet.above()).isSolid() && level.getBlockState(feet.below()).isSolid(), "On the ground, not in it: " + from.get());
+        var hit = level.clip(new net.minecraft.world.level.ClipContext(from.get().add(0, 1.62, 0), to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        helper.assertTrue(hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS, "It sees the spot from there");
+        helper.succeed();
+    }
 }

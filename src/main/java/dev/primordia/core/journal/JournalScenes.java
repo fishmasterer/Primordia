@@ -138,6 +138,10 @@ public final class JournalScenes {
                     step("Bite what grows.", "Kelp, seagrass and sea pickles, with an empty hand.", you(Spot.LEFT), item("minecraft:kelp", Spot.MID), item("minecraft:sea_pickle", Spot.RIGHT)),
                     step("Crack a Shell Bed.", "A mouth that bites gets the meat.", you(Spot.LEFT), item("primordia:shell_bed", Spot.MID), item("primordia:shell_meat", Spot.ABOVE_MID)),
                     step("A school balls up.", "Go for one at its edge.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("caves", List.of(
+                    step("Eat what grows in the dark.", "Gardens and fungus, with an empty hand.", you(Spot.LEFT), item("minecraft:mycelium", Spot.MID), item("minecraft:brown_mushroom", Spot.ABOVE_MID)),
+                    step("Open a Grub Nest.", "A mouth that bites or a body that digs gets the grubs.", you(Spot.LEFT), item("primordia:grub_nest", Spot.MID), item("primordia:grubs", Spot.ABOVE_MID)),
+                    step("Sneak past a blind hunter.", "It hears steps. Stand still and it loses you.", you(Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)))),
             new Scene("abilities", List.of(
                     step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),

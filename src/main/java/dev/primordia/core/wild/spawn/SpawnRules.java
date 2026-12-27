@@ -62,7 +62,7 @@ public final class SpawnRules {
         if (!w.on().isEmpty() && w.on().stream().noneMatch(p.ground())) return "wrong ground";
         for (String b : w.nearBlocks()) if (!p.nearBlock().test(b)) return "no " + b + " nearby";
         if (w.nearFluid() != null && !p.nearFluid().test(w.nearFluid())) return "no " + w.nearFluid() + " nearby";
-        if (p.depth() < w.minDepth()) return "water too shallow";
+        if (p.depth() < w.minDepth()) return p.context() == Niche.Context.CAVE ? "roof too low" : "water too shallow";
         if (w.perch() && !p.perch()) return "no perch";
         return null;
     }
