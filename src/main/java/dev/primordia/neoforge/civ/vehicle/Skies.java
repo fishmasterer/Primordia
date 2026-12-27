@@ -30,7 +30,7 @@ final class Skies {
         List<AirRules.Shut> shut = near(level, v.town(), v.getX(), v.getZ());
         v.setShut(shut);
         if (v.aloft() && level.isThundering()) Notify.bar(p, Notify.Tone.DANGER, "civ.vehicles.storm");
-        else if (v.aloft() && shut.stream().anyMatch(s -> AirRules.shut(List.of(new AirRules.Shut(s.x(), s.z(), s.reach() + 3)), v.getX(), v.getZ())))
+        else if (v.aloft() && shut.stream().anyMatch(s -> AirRules.shut(List.of(s.grown(3)), v.getX(), v.getZ())))
             Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.shut_sky");
     }
 
@@ -45,10 +45,10 @@ final class Skies {
         MinecraftServer server = level.getServer();
         for (RivalCity c : Vehicles.citiesNear(level, x, z, AirRules.BY_WALL + AirRules.LOOK, town))
             if (RivalCityLayout.Wall.of(c.size()) != RivalCityLayout.Wall.NONE)
-                out.add(AirRules.over(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()), false));
+                out.addAll(AirRules.over(c.x() + 0.5, c.z() + 0.5, c.ground().covers(c.size()), AirRules.BY_WALL));
         // While a city is under siege its locked ground is shut to everyone, those who hold it and those who besiege it too.
         for (RivalCity c : SiegeGround.near(level, x, z, SiegeLock.MARGIN + AirRules.LOOK))
-            out.add(new AirRules.Shut(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()) + SiegeLock.MARGIN));
+            out.addAll(AirRules.over(c.x() + 0.5, c.z() + 0.5, c.ground().covers(c.size()), SiegeLock.MARGIN));
         String dim = level.dimension().location().toString();
         int far = reach(CitySize.GREAT_CITY) + AirRules.BY_WALL + AirRules.LOOK;
         for (Town t : TownSavedData.get(server).all()) {

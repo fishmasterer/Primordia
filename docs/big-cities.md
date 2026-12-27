@@ -1,8 +1,8 @@
 # Big rival cities
 
 Six plans for rival cities, as large as the towns of large-battle games: 200 by 274 blocks to 428 by 275, against 81 by 81
-for today's. **Only the plans are in the code so far. No city in a world is built on one yet**, and players' own towns
-don't change.
+for today's. **The plans are in the code, and a city can save which one it has, but no city in a world is built
+on one yet.** Players' own towns don't change.
 
 | Plan (`CityShape`) | Width by depth | Gate to keep | What sets it apart |
 | --- | --- | --- | --- |
@@ -28,6 +28,24 @@ side) follow measurements of what many towns have in common. No town of another 
   goes with it: warehouses by the market, cloisters by the temple, barracks by the parade ground.
 - **The edge** is a wall 9 high with towers, a quay, or a parapet over a drop (`CityShape.Edge`).
 
+## The ground a city stands on
+
+Each `RivalCity` has a `CityGround`: its plan, how many quarter turns it has, and what became of its open edge (a quay with
+no water by it becomes a wall). It is chosen when the city is founded and never again. A city without a plan stands on
+`CityGround.SQUARE`, the ground every city had before.
+
+- Ask the city, not `RivalCityLayout`, whose sizes are only the square city's and the planets': `city.beyond(x, z)` for how
+  far off its edge a spot is, `city.reach()` for the farthest it goes, `ground().wayOut` for where the way out of it ends,
+  `ground().gateTowards` for the gate a road should lead to, and `ground().covers(size)` for the ground itself.
+- As a village a planned city covers 81 blocks of its plan, as a town 153, and as a city all of it.
+- It is saved in `primordia_rival_cities` v8 as `Ground` (`Shape`, `Turn`, `Open`). A square city has none.
+
+Still reckoned as a square until their own step: laying, claiming and the crowd (`RivalCityWorld`, `Townsfolk`), choosing a
+site (`RivalCities.fits`), sieges and the wall (`Sieges`, `SiegeLock.side`), and where errands park.
+
+The square city's blocks are frozen by a sum in `BigCityTests`: cities in people's worlds are half built from them. Whoever
+changes them on purpose raises `RivalCityLayout.PLAN_VERSION` and puts in the new sum.
+
 ## Checks
 
 `./gradlew bigCityTests` builds 36 cities and walks each on foot from the great gate. Every door, the square, the keep and
@@ -38,5 +56,5 @@ blocks for `tools/town-preview/render.py`.
 
 ## Still to come
 
-Each city saving its plan, placing, building piece by piece, sieges at this size, and measuring the server.
+Placing, building piece by piece, sieges at this size, and measuring the server.
 Cities that already stand in a world keep their size for good.

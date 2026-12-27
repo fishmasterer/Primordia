@@ -1,8 +1,8 @@
 package dev.primordia.neoforge.civ.road;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalActs;
@@ -60,13 +60,18 @@ public final class RivalRoads {
 
     /** Draws a Merchant's road: gate to gate, a straight line that joins the roads already there. */
     static Roads.Road draw(MinecraftServer server, RivalCity from, RivalCity to) {
-        int half = RivalCityLayout.footprint(from.size()) + 2, halfTo = RivalCityLayout.footprint(to.size()) + 2;
-        RouteLine.Point a = RouteLine.gate(from.x(), from.z(), half, to.x(), to.z());
-        RouteLine.Point b = RouteLine.gate(to.x(), to.z(), halfTo, from.x(), from.z());
+        RouteLine.Point a = end(from, to), b = end(to, from);
         List<RouteLine> existing = new ArrayList<>();
         for (Roads.Road r : Roads.Data.get(server).all()) existing.add(r.line);
         RouteLine line = new RouteLine(RouteLine.merge(RouteLine.straight(a, b), existing));
         return Roads.Data.get(server).put(from.id(), to.id(), line);
+    }
+
+    /** Where a road from a city to another starts: outside its gate on that side. */
+    private static RouteLine.Point end(RivalCity c, RivalCity to) {
+        if (!c.ground().planned()) return RouteLine.gate(c.x(), c.z(), c.reach() + 2, to.x(), to.z());
+        CityGround.Gate g = c.ground().gateTowards(to.x() - c.x(), to.z() - c.z(), c.size());
+        return new RouteLine.Point(c.x() + g.dx() + 3 * g.outX(), c.z() + g.dz() + 3 * g.outZ());
     }
 
     public static Roads.Road forTestsDraw(MinecraftServer server, RivalCity from, RivalCity to) {
