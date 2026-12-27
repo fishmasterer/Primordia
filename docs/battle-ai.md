@@ -84,7 +84,7 @@ kinds its troop has. Every troop can shove with its body.
 - **Breaking off.** A blow worth 13% of its foe's health elsewhere (2% more for each tier), or any by a troop of the shock kind, breaks off what the foe was
   winding up and leaves it open for 8 ticks. So does any quick blow that lands on one who winds up a sweep or a heavy one, unless that one is three tiers above. Shots never do.
 - **Opening.** One whose blow was turned aside, or met nobody, is off balance for 16 ticks, and whoever turned it hits back at once. In
-  a held line a soldier waits up to 24 ticks for a foe to be off balance, busy or looking elsewhere; in an advance 14; in a charge not at all.
+  a held line a soldier waits up to 14 ticks for a foe to be off balance, busy or looking elsewhere; in an advance 7; in a charge not at all.
 - **Stepping back.** The badly hurt back away with their face to the foe, and so do those with three on them, from tier II, if they are not charging.
 - **Ranks.** When someone in front falls, the one behind steps up and nobody else in the front rank moves. Twice a second whoever in
   front is under 40% health changes places with someone fresh behind.
@@ -92,15 +92,15 @@ kinds its troop has. Every troop can shove with its body.
 A player's own blows and guard are theirs (`Fighter.played`). Troops never guard against a player's blows. A troop's blow they stop or step away from leaves the troop off balance. The game shows
 a wind-up with an animation of its kind, and the glint before it lands on a player: white for one to guard, red for a heavy one or a shove.
 
-`Army.timed` makes a side fight as it did before any of this, for comparing. Troops have twice their health on a battlefield (`field_health` in `civ_tuning.json`), so that
-lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_shots`) to go with it. 64 battles of each size on four grounds, the median in seconds from the lines' meeting:
+`Army.timed` makes a side fight as it did before any of this, for comparing. Troops have 2.5 times their health on a battlefield (`field_health` in `civ_tuning.json`), so that
+lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_shots`) that hurt 1.4 times as much, to go with it. 64 battles of each size on four grounds, the median in seconds from the lines' meeting:
 
 | | A first group breaks | An army breaks |
 |---|---|---|
 | 24 a side, before kinds of blow | 21 | 34 |
-| 24 a side, now | 55 | 83 |
+| 24 a side, now | 48 | 86 |
 | 48 a side, before | 18 | 37 |
-| 48 a side, now | 40 | 84 |
+| 48 a side, now | 43 | 89 |
 
 A little under half of a line group have fallen when it breaks, as before. A group that breaks takes less heart from those near it than it did (5, was 10), so an
 army gives way a piece at a time.
@@ -110,7 +110,7 @@ Better troops against Levies, 48 battles for each number on four grounds. This i
 | Tier | II | III | IV | V | VI |
 |---|---|---|---|---|---|
 | Before kinds of blow | 1.6 | 2.7 | 3.2 | 3.7 | 4.4 |
-| Now | 1.5 | 2.4 | 3.2 | 3.8 | 4.4 |
+| Now | 1.5 | 2.3 | 3.1 | 3.6 | 4.4 |
 | Wage in Levies' wages | 1.5 | 2.25 | 3 | 3.75 | 4.75 |
 
 Longer battles leave less to luck, so an army somewhat better than its foe wins more surely than before.

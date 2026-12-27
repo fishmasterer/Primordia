@@ -19,7 +19,7 @@ final class Melee {
     /** The least ticks any blow is wound up for, hitting back after a guard, and those of the plain one at the end of a run. */
     static final int BACK = 7, CHARGE = 8;
     /** Ticks before one who struck can wind up again, and how long one is open whose blow was turned aside. */
-    private static final int REST = 42, OPEN = 16;
+    private static final int REST = 34, OPEN = 16;
     /** How long a guard is held after the blow it was raised for was due. */
     private static final int LINGER = 3;
     /** The chance to see a blow coming, what each tier and a steady stance add, and how much harder a quick one is to see. */
@@ -112,8 +112,8 @@ final class Melee {
         if (f.group == null) return 4;
         return switch (f.group.stance) {
             case CHARGE, RUN -> 0;
-            case WALK -> 14;
-            case HOLD -> 24;
+            case WALK -> 7;
+            case HOLD -> 14;
         };
     }
 
