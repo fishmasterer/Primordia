@@ -42,6 +42,15 @@ final class LateGuides {
                             step("Use the Bone Whistle on it.", "One of your town's guards climbs aboard.")),
                     List.of(HALL, STOCK)),
 
+            new Guide("vehicle_wrecks", "Wrecks and mending", TestGuides.WAR, "0.42.0", "A wrecked vehicle keeps its cargo where it lies, and a mallet mends one on the road.",
+                    "A town with a wagon wrecked 40 blocks east of the Hall and a damaged one beside it, a Builder's Mallet, a compass and an Atlas.",
+                    List.of(step("Hold the compass and turn round.", "A strip at the top of the screen has a mark for the wreck. Look at it to read its name and how far it is."),
+                            step("Open the Atlas and point at the broken wheel.", "It says whose wreck it is and how many days it stays."),
+                            step("Walk to the wreck and use it. Take the wheat, and try to put something in.", "It lies on its side with parts gone. Things come out, but nothing goes in."),
+                            step("Take everything out and close it.", "The wreck is gone within a second."),
+                            step("Use the Builder's Mallet on the damaged wagon until it is whole, then once more.", "Each use takes some of what it is made of and mends a tenth. On a whole one it reads its plate.")),
+                    List.of(HALL)),
+
             new Guide("first_flights", "First flights", SPACE, NEXT, "Take off, and learn to fly over your own town.",
                     "A town with a Launch Pad, and a Dart on it with a full tank. You stand beside it.",
                     List.of(step("Step into the ship and hold jump.", "It lifts off, and the line at the top shows the first step of flight school."),
