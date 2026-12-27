@@ -182,6 +182,8 @@ public final class DriftFood {
         {
             Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
             findPart(p, m);
+            // Killed by what it wears or knocked, not by a bite: that feeds it too, so a plant eater lives by its defences.
+            if (WaterPowers.partHit()) growBy(p, TidePoolRules.PART_KILL_GROWTH, false);
             // A Leechling eaten gives back what it took.
             if (m.kind() == MicroSwimmers.Kind.LEECHLING) growBy(p, dev.primordia.core.tidepool.TidePoolLife.LEECH_GROWTH_BACK, false);
             // Hunting together pays: teammates' Spawnlings close by get an assist share.
@@ -203,6 +205,8 @@ public final class DriftFood {
         var part = SwimParts.dropFrom(body, d.unlockedParts(), p.getRandom().nextDouble(), p.getRandom().nextDouble());
         if (part.isEmpty()) return;
         Evolution.set(p, d.unlock(part.get()));
+        PartOffers.settle(p); // one of an open choice may have just been found
+        TidePool.syncProgress(p);
         dev.primordia.neoforge.data.Journals.foundPart(p, part.get(), dev.primordia.core.journal.PartFind.SWIMMER);
         dev.primordia.neoforge.util.Notify.event(p, "creature", Component.translatable("primordia.tidepool.found_part",
                 Component.literal(Progression.prettyPart(part.get())).withStyle(ChatFormatting.YELLOW), m.kind().name).withStyle(ChatFormatting.AQUA));
@@ -290,6 +294,7 @@ public final class DriftFood {
                         .append(Keys.stance()).append(" to call a mate and try them on.")
                         .withStyle(ChatFormatting.GRAY));
         }
+        PartOffers.offer(p, step);
         MicroSwimmer.outgrown(p, step);
         // What is new in the water at this size is met, not announced: see client/PoolMeetings.
     }

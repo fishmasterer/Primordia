@@ -1,12 +1,17 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.tidepool.FoodLog;
+import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.TidePoolLife;
 import dev.primordia.core.tidepool.TidePoolRules;
+import dev.primordia.neoforge.client.editor.PartThumbs;
 import dev.primordia.neoforge.client.ui.FaceStills;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.tidepool.PartOffers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -14,7 +19,7 @@ import net.minecraft.network.chat.Component;
 /**
  * The Spawnling's screen, in the thin style ({@link Fine}): its own face and one bar of growth at the bottom left, with
  * the name of the size it is and its DNA over it. At the top left stands what only matters now and then: what it ate,
- * its moisture while that drains, its water keys, and what to do next.
+ * its moisture while that drains, its water keys, and what to do next. At the right edge a small card holds the choice a growth step brings.
  */
 public final class TidePoolHud {
     private TidePoolHud() {}
@@ -26,6 +31,7 @@ public final class TidePoolHud {
         var s = ClientState.spawnling;
         int step = TidePoolRules.step(s.growth());
         boolean full = step >= TidePoolRules.STEPS;
+        offer(g, s.offer());
         try (Fine f = Fine.open(g)) {
             growth(f, mc, step, full);
             FoodLog log = new FoodLog(s.plant(), s.meat());
@@ -48,6 +54,42 @@ public final class TidePoolHud {
             if (full) y = hint(f, Tidepool.tr("hud.crawl"), y);
             // Enough DNA to evolve: point at the mate call.
             if (ClientState.dna() >= TidePoolRules.MATE_CALL_DNA) hint(f, Tidepool.tr("hud.call_mate", PlayerFormClient.STANCE.getTranslatedKeyMessage().getString()), y);
+        }
+    }
+
+    /** Pictures of the two parts on the card; made when a card opens and let go when it closes. */
+    private static PartThumbs pictures;
+    private static final int CARD = 126, ROW = 27;
+
+    /**
+     * The choice a growth step brings (PartOffers): both parts at the right edge, each with its picture, its key, its name and
+     * what it does, until one of the two keys is pressed.
+     */
+    private static void offer(GuiGraphics g, int step) {
+        var parts = SwimParts.offerAt(step);
+        var self = ClientForms.self().orElse(null);
+        if (parts.isEmpty() || self == null) {
+            if (pictures != null) pictures.close();
+            pictures = null;
+            return;
+        }
+        if (pictures == null) pictures = new PartThumbs();
+        pictures.frame(g, self.genome);
+        try (Fine f = Fine.open(g)) {
+            double x = f.w - CARD - X, y = f.h / 2 - 40;
+            f.say(Component.literal(Tidepool.tr("hud.offer")), x, y, Fine.NEWS, 0);
+            y += 13;
+            for (int i = 0; i < parts.size(); i++, y += ROW) {
+                String id = parts.get(i), name = id.substring(id.indexOf(':') + 1);
+                f.frame("", x, y);
+                var def = PartDataLoader.INSTANCE.get(id).orElse(null);
+                if (def != null) pictures.draw(g, def, self.genome, (int) Math.round(x + Fine.FRAME / 2.0), (int) Math.round(y + Fine.FRAME / 2.0), Fine.FRAME - 5);
+                double tx = x + Fine.FRAME + 5;
+                int key = f.key(PadKeys.cap(PlayerFormClient.ABILITY[PartOffers.FIRST_KEY + i]), tx, y - 1, false);
+                int room = (int) (f.w - X - tx);
+                f.say(Component.literal(Tidepool.fit(Tidepool.font(), Progression.prettyPart(id), room - key - 4)), tx + key + 4, y + 1, 0xFFFFFFFF, 0);
+                f.say(Component.literal(Tidepool.fit(Tidepool.font(), Tidepool.tr("hud.offer." + name), room)), tx, y + 12, 0xFFA8D8D0, 0);
+            }
         }
     }
 
