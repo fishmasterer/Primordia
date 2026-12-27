@@ -75,6 +75,7 @@ public final class Progression {
         Samples.register();
         Giants.register();
         dev.primordia.neoforge.entity.BossRecovery.register();
+        dev.primordia.neoforge.entity.ApexKit.register();
         Onboarding.register();
     }
 

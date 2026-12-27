@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_roof_top_moss",
+ "textures": {
+  "particle": "minecraft:block/smooth_basalt",
+  "moss": "minecraft:block/smooth_basalt"
+ }
+}

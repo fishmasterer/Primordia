@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_peak_hide",
+ "textures": {
+  "bark": "minecraft:block/acacia_log",
+  "log_end": "minecraft:block/acacia_log_top"
+ }
+}

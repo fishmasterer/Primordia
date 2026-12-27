@@ -175,6 +175,8 @@ public final class Grounding {
     /** A glow swells and sinks slowly, each body in its own time, and flares while it is hurt or strikes. */
     private static double breath(Entity e, float partial) {
         double t = (e.tickCount + partial) / 20 + (e.getId() * 0.618 % 1) * 7;
+        if (e instanceof CreatureEntity c && c.talk() == dev.primordia.core.anim.BodyTalk.GLOWING) return 0.12 + 0.88 * dev.primordia.core.anim.BodyTalk.light(c.talkTicks() + partial);
+        if (e instanceof Player p && ClientForms.talk(p) == dev.primordia.core.anim.BodyTalk.GLOW) return 1;
         boolean stirred = e instanceof LivingEntity l && (l.hurtTime > 0 || l.swinging);
         return stirred ? 1 : 0.78 + 0.22 * Math.sin(t * 1.5);
     }

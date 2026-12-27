@@ -111,20 +111,21 @@ final class Sight {
         return seen.computeIfAbsent(enemy, Seen::new);
     }
 
-    /** The enemy's strength as far as this side can tell. That a group has broken is heard by all. */
-    double strength() {
-        return strength(g -> true);
-    }
-
-    double share(java.util.function.Predicate<Group> sort) {
-        double all = strength();
-        return all == 0 ? 0 : strength(sort) / all;
-    }
-
-    private double strength(java.util.function.Predicate<Group> sort) {
+    /** Their power still standing as far as this side can tell: each by its wage. That a group has broken is heard by all. */
+    double power(java.util.function.Predicate<Group> sort) {
         double n = 0;
-        for (Group e : army.enemy.groups) if (e.fights() && sort.test(e)) n += of(e).strength;
+        for (Group e : army.enemy.groups) if (e.fights() && sort.test(e)) n += of(e).count() * e.worth();
         return n;
+    }
+
+    /** How much of their number is of this sort, as far as this side can tell. */
+    double part(java.util.function.Predicate<Group> sort) {
+        double n = 0, all = 0;
+        for (Group e : army.enemy.groups) if (e.fights()) {
+            all += of(e).count();
+            if (sort.test(e)) n += of(e).count();
+        }
+        return all == 0 ? 0 : n / all;
     }
 
     /** Whether this side can do anything about a group: it is standing, and it is known where. */

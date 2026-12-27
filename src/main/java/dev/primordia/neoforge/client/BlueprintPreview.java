@@ -58,7 +58,7 @@ public final class BlueprintPreview {
             if (state.isEmpty()) continue;
             pose.pushPose();
             pose.translate(p.x(), p.y(), p.z());
-            blocks.renderSingleBlock(state.get(), pose, buffers, 0xF000F0, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            blocks.renderSingleBlock(dev.primordia.neoforge.tribe.Land.of(mc.level, mc.player.blockPosition(), state.get()), pose, buffers, 0xF000F0, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
             pose.popPose();
         }
         g.flush();

@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_peak_moss",
+ "textures": {
+  "particle": "minecraft:block/sandstone_top",
+  "moss": "minecraft:block/sandstone_top",
+  "bark": "minecraft:block/cut_sandstone",
+  "log_end": "minecraft:block/sandstone_top"
+ }
+}

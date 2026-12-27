@@ -1,45 +1,44 @@
 {
   "name": "Armoury",
   "palette": {
-    "L": "minecraft:stripped_spruce_log[axis=y]",
-    "W": "minecraft:spruce_log[axis=x]",
-    "S": "minecraft:cobblestone",
-    "F": "minecraft:spruce_fence",
-    "D": "primordia:painted_planks",
-    "H": "minecraft:hay_block[axis=y]",
-    "N": "primordia:tribe_pennant",
-    "T": "minecraft:smithing_table",
-    ".": "minecraft:air"
+    ".": "minecraft:air",
+    "1": "primordia:hut_roof_corner[facing=north,look=bark]",
+    "2": "primordia:hut_roof_corner[facing=east,look=bark]",
+    "3": "primordia:hut_roof_corner[facing=south,look=bark]",
+    "4": "primordia:hut_roof_corner[facing=west,look=bark]",
+    "A": "primordia:weapon_wall[kind=axe,facing=north]",
+    "C": "primordia:weapon_wall[kind=club,facing=north]",
+    "G": "primordia:hut_emblem[facing=north,kind=armoury]",
+    "L": "primordia:hut_post",
+    "S": "primordia:weapon_wall[kind=spear,facing=north]",
+    "T": "primordia:hut_roof_top[look=bark]",
+    "a": "primordia:weapon_wall[kind=axe,facing=north]",
+    "c": "primordia:weapon_wall[kind=club,facing=north]",
+    "e": "primordia:hut_roof[facing=east,look=bark]",
+    "n": "primordia:hut_roof[facing=north,look=bark]",
+    "s": "primordia:hut_roof[facing=south,look=bark]",
+    "w": "primordia:hut_roof[facing=west,look=bark]",
+    "z": "primordia:weapon_wall[kind=spear,facing=north]"
   },
   "layers": [
     [
-      "SLSLS",
-      "S...S",
-      "D..TD",
-      "L...L"
+      "L...L",
+      ".....",
+      "LCASL"
     ],
     [
-      "FLFLF",
+      "L...L",
       ".....",
-      ".....",
-      "L...L"
+      "LcazL"
     ],
     [
-      "WWWWW",
-      ".....",
-      ".....",
-      "WWWWW"
+      "4nGn1",
+      "w...e",
+      "3sss2"
     ],
     [
-      "HHHHH",
-      "HHHHH",
-      "HHHHH",
-      "HHHHH"
-    ],
-    [
-      "N   N",
       "     ",
-      "     ",
+      " TTT ",
       "     "
     ]
   ]
