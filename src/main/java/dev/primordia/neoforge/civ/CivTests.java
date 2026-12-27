@@ -7,9 +7,6 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDraft;
 import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.HouseNames;
-import dev.primordia.core.civ.family.Family;
-import dev.primordia.core.civ.family.Favour;
-import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
@@ -70,7 +67,7 @@ import java.util.UUID;
 /**
  * The Civilization stage's half of the Test menu ({@code debug.TestTools}), as {@link SpaceTests} is the Space stage's:
  * a town of any size, a rival city standing at once, and what each system needs to be tried. Ops only. Everything goes
- * through the game's own rules (buildings are ordered and finished, families bought or housed), so a setup can't be in a
+ * through the game's own rules (buildings are ordered and finished, people housed), so a setup can't be in a
  * state play can't reach. Every method answers in plain English; one starting with {@link SpaceTests#NO} is a refusal.
  */
 public final class CivTests {
@@ -100,8 +97,7 @@ public final class CivTests {
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
-                case "families" -> families(p);
-                case "favours" -> favours(p);
+                case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
@@ -112,6 +108,7 @@ public final class CivTests {
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "raid" -> raid(p);
+                case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
         } catch (Refused r) {
@@ -311,7 +308,7 @@ public final class CivTests {
         while (population(server, t) < want) {
             Optional<Homes.House> h = Homes.of(server, t.id()).stream().filter(x -> x.free() > 0).findFirst();
             BlockPos hall = Towns.hallOf(t).offset(0, 0, 2);
-            if (h.isPresent() && (Tribes.moveIn(server, t.id(), h.get().plot(), Families.door(server, t, h.get().building())) || Tribes.moveIn(server, t.id(), h.get().plot(), hall))) continue;
+            if (h.isPresent() && (Tribes.moveIn(server, t.id(), h.get().plot(), Arrivals.door(server, t, h.get().building())).isPresent() || Tribes.moveIn(server, t.id(), h.get().plot(), hall).isPresent())) continue;
             if (!Tribes.migrant(server, t.id())) return;
         }
     }
@@ -433,44 +430,16 @@ public final class CivTests {
         return ready(p, t) + ". It grows into a Great City within 5 seconds";
     }
 
-    private static String families(ServerPlayer p) {
+    private static String townsfolk(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
         for (int i = (int) Homes.of(server, t.id()).stream().filter(h -> h.living().isEmpty()).count(); i < 3; i++)
             if (raise(server, t, TownBuilding.HOUSE).isEmpty()) break;
+        raise(server, t, TownBuilding.GARDEN);
+        stock(server, t);
         byDay(server);
-        RivalCity c = city(server, t, true, CitySize.CITY);
-        relation(server, t, c, 50);
-        toCity(p, t, c);
-        long empty = Homes.of(server, t.id()).stream().filter(h -> h.living().isEmpty()).count();
-        return "You are in " + c.name() + ", which likes you. " + t.name() + " has " + empty + " empty Houses";
-    }
-
-    private static String favours(ServerPlayer p) {
-        MinecraftServer server = p.server;
-        Town t = town(p, CitySize.TOWN);
-        byDay(server);
-        Homes.House h = settled(server, t);
-        BlockPos door = Families.door(server, t, h.building());
-        to(p, Towns.levelOf(server, t), door);
-        give(p, Items.LANTERN, 8);
-        give(p, Items.COOKED_BEEF, 8);
-        return "You are at the door of the " + Families.name(Households.of(server, t.id()).homes().get(h.plot())).getString() + ". It has settled in";
-    }
-
-    /** A House of two levels with a settled family from the nearest city and its young one. */
-    private static Homes.House settled(MinecraftServer server, Town t) {
-        Families.tick(server, t, 0); // everyone who lives in a House is a family
-        var homes = Households.of(server, t.id()).homes();
-        List<Homes.House> lived = Homes.of(server, t.id()).stream().filter(h -> homes.containsKey(h.plot())).toList();
-        Homes.House h = lived.stream().filter(x -> homes.get(x.plot()).step() == Step.SETTLED && x.building().level() > 1).findFirst().or(() -> lived.stream().findFirst())
-                .orElseThrow(() -> new Refused("no family lives in " + t.name()));
-        TownSavedData data = TownSavedData.get(server);
-        if (h.building().level() < 2) data.putBuilding(t.id(), h.building().atLevel(2));
-        Family f = homes.get(h.plot());
-        Households.update(server, t.id(), o -> o.with(h.plot(), new Family(f.trade(), f.wants(), Step.SETTLED, 0, f.name(), f.city().or(() -> Optional.of(near(server, t, true, 0).id())), f.young(), false, Optional.empty())));
-        Families.tick(server, t, 0); // its young one hatches
-        return Homes.of(server, t.id()).stream().filter(x -> x.plot().equals(h.plot())).findFirst().orElseThrow();
+        to(p, Towns.levelOf(server, t), Towns.hallOf(t).offset(0, 0, 4));
+        return "You are at your Hall. " + Arrivals.stop(server, t).map(s -> "Nobody comes: " + s.id()).orElse(Arrivals.expected(server, t) + " newcomers come at the next dawn") + ", and there are " + Arrivals.places(server, t) + " empty places";
     }
 
     private static String crews(ServerPlayer p) {
@@ -739,10 +708,9 @@ public final class CivTests {
                 ServerLevel level = Towns.levelOf(server, t);
                 if (level == null) return NO + "your town's world isn't open";
                 load(level, Towns.hallOf(t), CityPlan.edge(Towns.size(server, t).rings) + 16);
-                int coming = Households.of(server, t.id()).coming().size(), came = 0;
-                if (coming == 0) return NO + "no family is on the road. Buy one from a city's chief first";
-                for (int i = 0; i < coming; i++) came += Families.tick(server, t, Long.MAX_VALUE);
-                return came == 0 ? NO + "they wait outside: the town needs an empty House, food and a fair mood" : came + " citizens moved in";
+                if (Townsfolk.of(server, t.id()).waiting().isEmpty()) Arrivals.expect(server, t, Optional.empty(), Arrivals.expected(server, t));
+                int came = Arrivals.tick(server, t);
+                return came == 0 ? NO + "nobody comes: the town needs an empty House, food and a fair mood" : came + " citizens moved in";
             }
             case "war_map" -> {
                 Atlas.open(p, true);
@@ -763,24 +731,5 @@ public final class CivTests {
                 return NO + "use one of " + String.join(", ", ACTS);
             }
         }
-    }
-
-    public static String favour(ServerPlayer p, String kind) {
-        Optional<Town> t = Towns.ledBy(p);
-        Optional<Favour> f = Favour.byId(kind);
-        if (t.isEmpty()) return NO_TOWN;
-        if (f.isEmpty()) return NO + "use one of " + String.join(", ", favours());
-        try {
-            anyTown(p);
-            Homes.House h = settled(p.server, t.get());
-            Favours.ask(p.server, t.get(), h.plot(), f.get());
-            return "";
-        } catch (Refused r) {
-            return r.getMessage();
-        }
-    }
-
-    public static List<String> favours() {
-        return java.util.stream.Stream.of(Favour.values()).map(Favour::id).toList();
     }
 }

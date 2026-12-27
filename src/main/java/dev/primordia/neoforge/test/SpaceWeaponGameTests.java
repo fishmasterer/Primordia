@@ -409,8 +409,8 @@ public final class SpaceWeaponGameTests {
         var level = helper.getLevel();
         var area = helper.getBounds().inflate(4);
         helper.runAfterDelay(50, () -> {
-            helper.assertTrue(out.isRemoved() && BattleBodies.count(level, area) == 1, "One body, no creature: " + BattleBodies.count(level, area));
-            var body = BattleBodies.forTestsLast(level, area).orElseThrow();
+            helper.assertTrue(out.isRemoved() && BattleBodies.count(level, area) == 2, "Two bodies, no creature: " + BattleBodies.count(level, area));
+            var body = BattleBodies.forTests(level, out.getId()).orElseThrow();
             helper.assertTrue(body.id() == out.getId() && body.worn().stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.IRON_HELMET)), "It is that one, helmet and all");
             var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
             var codec = dev.primordia.neoforge.network.BattleBodiesPayload.STREAM_CODEC;
@@ -420,6 +420,9 @@ public final class SpaceWeaponGameTests {
             CreatureEntity drawn = Primordia.CREATURE.get().create(level);
             drawn.getEntityData().assignValues(read.lie().getFirst().looks().packedItems());
             helper.assertTrue(drawn.isKnockedOut() && drawn.genomeKey() == out.genomeKey() && read.gone().equals(java.util.List.of(7)), "Clients draw the same creature, lying down");
+            CreatureEntity dead = Primordia.CREATURE.get().create(level);
+            dead.getEntityData().assignValues(BattleBodies.forTests(level, dies.getId()).orElseThrow().looks().packedItems());
+            helper.assertTrue(dead.isDeadOrDying() && !drawn.isDeadOrDying(), "and can tell the dead from the knocked out");
             helper.assertTrue(size < 1000, "A body is small to send: " + size + " bytes");
             helper.assertTrue(dies.isRemoved() && level.getEntities((net.minecraft.world.entity.Entity) null, area,
                     e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb

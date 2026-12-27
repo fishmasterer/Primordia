@@ -94,8 +94,13 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
 
     /** The dawn of a new online day: the mood moves a fifth of the way to where it is heading, and unrest takes its course. */
     public Dawn dawn(Needs needs, long online) {
+        return dawn(needs, online, false);
+    }
+
+    /** The same, where a town whose Houses are {@code comfortable} grows unhappy half as fast. */
+    public Dawn dawn(Needs needs, long online, boolean comfortable) {
         List<Row> rows = TownMood.rows(needs, this, online);
-        double m = mood + (TownMood.target(rows) - mood) * APPROACH.get();
+        double way = TownMood.target(rows) - mood, m = mood + way * APPROACH.get() * (comfortable && way < 0 ? 0.5 : 1);
         News news = News.NONE;
         Optional<Promise> p = promise;
         if (p.isPresent() && online - p.get().day >= PROMISE_DAYS.get()) {

@@ -23,7 +23,7 @@ button on any page by its name or what it does.
 |---|---|
 | Try it | A list of systems. Each has a one-tap setup, what to try, what should happen, and its own shortcuts |
 | Set up | Jump to the Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play. "Start over at a stage" forgets your progress first. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food |
-| Town | Go to your Hall, the nearest city or your War Banner. Town size, full stores, families arriving, favours, how cities see you |
+| Town | Go to your Hall, the nearest city or your War Banner. Town size, full stores, newcomers arriving, how cities see you |
 | Give | DNA, parts, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
 | Fight | God mode, heal, clean up. Every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
 | Travel | Every story planet, generated planets and stars near you, space events |
@@ -42,8 +42,7 @@ All start with `/primordia test`.
 | `go <hall, city, sister, market, banner or valley>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, or the ledge this world began on, before dawn |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
-| `town arrive` | Families on the road reach your town now |
-| `town favour <favour>` | A settled family asks you for that favour |
+| `town arrive` | Those the next dawn would bring come now |
 | `town atlas` | Open your map of cities |
 | `town war_map` | Open the war map |
 | `town camp` | Finish everything at your siege camp |
@@ -53,6 +52,8 @@ All start with `/primordia test`.
 | `level <1-5>` | Raise your evolution level |
 | `rank <1-10>` | Raise your Voyage rank |
 | `badge <badge or all> [tier]` | Earn a badge, tier 1 to 3 |
+| `born <land, water or underground>` | Your species is born to that element ([elements.md](elements.md)) |
+| `clocks <full or empty>` | You and your pack have all your breath and wet, or none left |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `raid <nest, tribe, prowlers or town>` | That raid comes now |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |

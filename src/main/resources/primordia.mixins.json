@@ -6,6 +6,7 @@
   "mixins": [
     "PlanetRainMixin",
     "PlanetSeaMixin",
+    "PlayerMixin",
     "VehicleSpeedMixin",
     "HeldGroundFluidMixin",
     "StartTreesMixin"
