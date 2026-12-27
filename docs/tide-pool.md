@@ -8,7 +8,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 
 | Rule | Value |
 | --- | --- |
-| Growth | 5 steps, 60 / 90 / 135 / 195 / 270 growth (750 in all), about 15 to 20 minutes |
+| Growth | 5 steps, 60 / 90 / 120 / 150 / 180 growth (600 in all), about 12 to 16 minutes. Saves from when it was 750 keep their step and their share of the way to the next |
 | Size | 0.18, 0.24, 0.30, 0.36, 0.43, 0.50 blocks tall; full size is the smallest land body |
 | Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
@@ -27,7 +27,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 - **Drift Food.** Plant bits drift off kelp, seagrass and sea pickles (plankton in open water), at most 10 around
   you. Fish and squid shed meat when hurt or killed nearby. Swim into a bit to eat it, if your mouth allows.
 - **Micro-swimmers.** Glimmerfry grazers race you for plant bits and flee you. Needlemaw hunters chase Spawnlings
-  below growth step 4 and grazers. Killing one pays hunt DNA (3 or 6) and meat. They exist only around Spawnlings.
+  below growth step 2 and grazers. Killing one pays hunt DNA (3 or 6) and meat. They exist only around Spawnlings.
 - **Giants.** Cod and salmon brushing past a Spawnling below step 4 sometimes snap at it (1 heart). Pufferfish,
   drowned and guardians hit twice as hard.
 - **The Swim Editor.** Meeting a called mate (V, then swim to it) opens it; after that B reopens it until you save, as in Spore, where the editor follows a mate call. It offers swim parts reached by growth, at
@@ -46,22 +46,27 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 | From step | Kind | What it does |
 | --- | --- | --- |
 | 0 | Glimmerfry (prey) | Schools of 1 to 4, races you for plant bits, flees you. 2 meat |
-| 0 | Needlemaw (hunter) | Chases Spawnlings below step 4, then flees them. 2 meat |
+| 0 | Needlemaw (hunter) | Chases Spawnlings below step 2, then flees them. 2 meat |
 | 1 | Stingbell (drifter) | Pulses slowly, never chases, stings anything touching it (half a heart). 1 meat |
 | 2 | Shellmite (prey) | Armoured (10 health), creeps on the seabed. 4 meat |
 | 3 | Lurkjaw (ambush) | Lies still on the bottom, lunges at Spawnlings below full size within 3.5 blocks. 3 meat |
 | 4 | Gulper (apex) | 0.95 blocks, always bigger than you, hunts everything; everything small flees it. At most one nearby. 8 meat, 25 DNA |
-| 1 | Ringfin (orbiter) | Circles the nearest Spawnling or Glimmerfry school at 2 blocks, closing 0.4 a lap; after 3 laps it darts through for half a heart and swims off for 2 seconds. Easy to bite as it passes. Leaves you alone from step 4. 2 meat. Wears the spark gland |
+| 1 | Ringfin (orbiter) | Circles the nearest Spawnling or Glimmerfry school at 2 blocks, closing 0.4 a lap; after 3 laps it darts through for half a heart and swims off for 2 seconds. Easy to bite as it passes. Flees you from step 3. 2 meat. Wears the spark gland |
 | 2 | Leechling (parasite) | Small and fast. Latches onto your back and drains 1 growth every 2 seconds, never health and never below the step you have reached. A sprint-swim dash, brushing a block or weeds at speed, a zap or a friend's bite knocks it off, stunned for 3 seconds. At most one on you; back spikes keep it off. 1 meat, and 3 growth back when eaten. Wears the sucker mouth |
 | 2 | Spitfry (shooter) | Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds (half a heart). Spines fly straight, can be dodged and break on kelp, seagrass and blocks. Backs off inside 5 blocks and flees inside 3.5. 2 meat |
 | 3 | Bloatfin (puffer) | Grazes and is harmless until bitten or crowded (3 others within 1.2 blocks), then swells to twice its size for 4 seconds: it can't be hurt and shoves everything about 2 blocks back. Bite it when it shrinks. 5 seconds before it can swell again. 4 meat. Wears the ink sac |
-| 0 | Driftjaw (slow seeker) | Slow and never gives up (it follows from 32 blocks), but anything outswims it; it teaches fleeing. Chases Spawnlings below step 3. 2 meat |
+| 0 | Driftjaw (slow seeker) | Slow and never gives up (it follows from 32 blocks), but anything outswims it; it teaches fleeing. Chases Spawnlings at step 0, flees them after. 2 meat |
 | 0 | Pebbleshell (pool ball) | Can't be eaten or hurt. Swim into it or bite it and it flies 1 second the way it was pushed, hitting each swimmer in its path for half a heart (credited to you, so a kill pays). Rests on the bottom. A toy and a weapon |
 | 1 | Popbladder (water balloon) | A drifting sac. Bite it and it bursts: a shove about 2 blocks out, 3 plant bits, and a noise that wakes sleepers. Harmless food with a kick |
 | 1 | Seepling (leak) | Grazes and flees you. A Spawnling's bite never kills it: it leaks a meat bit every half second for 4 seconds as it flees, so you can follow it and feed without killing |
 | 2 | Nipper (mosquito) | Darts in, bites once for half a heart, flees for 6 seconds, comes back. One bite kills it. Wears cilia |
 | 3 | Linkworm (caterpillar) | A head and a chain of 4 to 6 segments. Only the last piece can be bitten: each segment bitten off is 2 meat and makes it 15% faster; the head is last. Its head bites (1 heart) |
 | 4 | Kelpcoil (apex) | 0.8 blocks, ribbon-thin. Lives in kelp and seagrass and sees you there (hiding no longer saves you at step 4), but lets go the moment you swim out of the weeds and drifts back to its bed. Only spawns in a weed bed. At most one nearby. 6 meat, 20 DNA |
+
+**The size ladder.** Every step turns hunters into prey: they stop chasing you and flee you. Driftjaws from step 1, Needlemaws from 2,
+Ringfins from 3, Nippers, Spitfry and Leechlings from 4. Lurkjaws and Linkworms hunt you until full size, the apexes always. As you
+reach the step, every swimmer of a kind you just outgrew within 16 blocks turns and flees for 5 seconds, with one
+sound, and a line above the hotbar names the kinds (`MicroSwimmers.outgrownAt`, `MicroSwimmer.outgrown`).
 
 Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
 seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 seconds.
@@ -128,7 +133,7 @@ Spore's defensive cell parts. A snout barb adds 0.75 to your bite (at most 1.5),
 (at most 24%): the attack and speed parts, so builds differ. Quills poison a hunter chasing you within 0.8 blocks (1 a second per set, at most 3)
 and make it back off, like Spore's poison part. In kelp, seagrass or sea pickles, hunters lose sight of you unless
 they are within 1.5 blocks, as small cells shelter by viruses in agar.io. Each plankton bloom from step 1 on comes
-with a guard that keeps within 4 blocks of it: a Needlemaw at steps 1 to 3, a Lurkjaw on the bottom at step 4.
+with a guard that keeps within 4 blocks of it: a Needlemaw at step 1, a Ringfin at step 2, a Lurkjaw on the bottom at steps 3 and 4.
 
 **Every part does something in the water.** Before this, side fins, the dorsal fin and the filter mouth only
 changed the look. Each now has one job, as each of Spore's cell parts does (cell-stage research, point 5), and the
@@ -138,7 +143,7 @@ Code: `core/tidepool/SwimParts`, `SwimDefence`; `neoforge/tidepool/SeaDefence`, 
 | Part | In the water |
 | --- | --- |
 | Side fins | Each pair gives a 15% chance that a bite misses (30% at most). Stingbell stings are contact and always land. In water only |
-| Dorsal fin | Hunters and big fish judge you one growth step bigger: Needlemaws and snapping fish give up at step 3, Lurkjaws at step 4. The Gulper isn't fooled, and nothing starts chasing a hatchling because of it |
+| Dorsal fin | Hunters and big fish judge you one growth step bigger: Needlemaws give up at step 1, snapping fish at step 3, Lurkjaws at step 4. The Gulper isn't fooled, and nothing starts chasing a hatchling because of it |
 | Filter mouth | **Filter feeding**, a third way to eat besides bits and hunting (Thrive's filter feeders): held still in open deep water, it strains 1 growth every 2 seconds (about 30 a minute, against about 45 chasing plant bits), logging a plant for every 6. Not in cover, not at full size, so it is safe from the chase but not from being found |
 
 **The Gulper's weak point.** Like Spore's epic cells, the apex has a weak point tied to a part: a Gulper that

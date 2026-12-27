@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/stake_fence_1",
+ "textures": {
+  "particle": "minecraft:block/bone_block_side",
+  "palisade": "primordia:block/camp/palisade_soul_sand_valley",
+  "log_end": "minecraft:block/bone_block_top"
+ }
+}

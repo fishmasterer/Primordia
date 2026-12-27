@@ -192,6 +192,27 @@ public final class Group {
         return all.isEmpty() ? 1 : all.getFirst().tier;
     }
 
+    /** The four classes a commander counts by. */
+    boolean foot() {
+        return type == Troop.Group.LINE || type == Troop.Group.SHOCK;
+    }
+
+    boolean shotsOnFoot() {
+        return type == Troop.Group.SHOTS || type == Troop.Group.SKIRMISHERS;
+    }
+
+    boolean riders() {
+        return type == Troop.Group.RIDERS || type == Troop.Group.HEAVY_RIDERS;
+    }
+
+    /** What a soldier of each tier is worth on the field, in Levies: what our battles measure ({@code BattleTests}). Not its wage, which rises faster. */
+    static final double[] WORTH = {1, 1.5, 2.25, 3, 3.75, 4.75};
+
+    /** What one of them counts for. */
+    double worth() {
+        return WORTH[Squad.Rank.at(tier()).ordinal()];
+    }
+
     boolean fast() {
         return type == Troop.Group.RIDERS || type == Troop.Group.HEAVY_RIDERS || type == Troop.Group.RUNNING_SHOTS;
     }

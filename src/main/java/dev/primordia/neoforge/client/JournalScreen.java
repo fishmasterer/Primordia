@@ -89,7 +89,7 @@ public class JournalScreen extends Screen {
     private int selected;
     /** What was shown before searching, to go back to. */
     private Tab before = Tab.YOU;
-    /** The first tile on the shelf, and the first lesson in the Guide's list. */
+    /** The first tile on the shelf, and the first row in the Guide's list. */
     private int shelfAt, listAt;
     private int listFit = 1;
     /** How far the creature has been turned by dragging. */
@@ -562,9 +562,7 @@ public class JournalScreen extends Screen {
         shelfAt = Math.max(0, Math.min(shelfAt, tiles.size() - 1));
         if (tab == Tab.GUIDE) {
             listFit = Math.max(1, (wordsY() - 6 - LIST_Y) / 11);
-            int k = lessonAt();
-            if (k < listAt) listAt = k;
-            if (k >= listAt + listFit) listAt = k - listFit + 1;
+            showRows(rowOf(selected), rowOf(selected));
         }
     }
 
@@ -614,7 +612,10 @@ public class JournalScreen extends Screen {
         clampSelection();
         if (tab != Tab.SEARCH) lastRow[tab.ordinal()] = selected;
         // A lesson counts as read once chosen.
-        if (tab == Tab.GUIDE && selected < guideItems().size()) seenLessons.add(guideItems().get(selected).page());
+        if (tab == Tab.GUIDE && selected < guideItems().size()) {
+            seenLessons.add(guideItems().get(selected).page());
+            unfolded = JournalGuide.groupOf(guideItems().get(selected).page());
+        }
         showSelected();
     }
 
@@ -707,7 +708,7 @@ public class JournalScreen extends Screen {
         } else if (tab != Tab.GUIDE && (rollBox[0] != null && rollBox[0].contains(mx, my) && roll(0, by * 24) || rollBox[1] != null && rollBox[1].contains(mx, my) && roll(1, by * 24))) {
             return true;
         } else if (tab == Tab.GUIDE && mx < LIST_W + 12 && my < wordsY() - 6) {
-            int n = lessons().size();
+            int n = guideRows().size();
             listAt = Math.max(0, Math.min(listAt + by, n - listFit));
         } else if (my > wordsY() + 10) {
             var tiles = tiles();
@@ -2296,6 +2297,55 @@ public class JournalScreen extends Screen {
         return Math.max(0, lessons().indexOf(guideItems().get(Math.min(selected, guideItems().size() - 1))));
     }
 
+    /** The group of the open chapter whose lessons are listed, by its id; null when all are folded. The open lesson's own at first. */
+    private String unfolded;
+
+    /** A row of the Guide's list: a lesson, by its place in the whole Guide, or a group's heading (-1). */
+    private record GuideRow(JournalGuide.Group group, int lesson) {}
+
+    /** The list as it stands: every group's heading, with the lessons of the unfolded one under it. A short chapter is only its lessons. */
+    private List<GuideRow> guideRows() {
+        var item = guideItems().get(Math.min(selected, guideItems().size() - 1));
+        var chapter = JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(item.chapter())).findFirst().orElseThrow();
+        List<GuideRow> out = new ArrayList<>();
+        int at = guideItems().indexOf(lessons().get(0));
+        for (var group : chapter.groups()) {
+            if (chapter.grouped()) out.add(new GuideRow(group, -1));
+            if (!chapter.grouped() || group.id().equals(unfolded)) for (int i = 0; i < group.pages().size(); i++) out.add(new GuideRow(group, at + i));
+            at += group.pages().size();
+        }
+        return out;
+    }
+
+    /** The row a lesson is on: its group's heading while that is folded. */
+    private int rowOf(int lesson) {
+        var rows = guideRows();
+        String group = JournalGuide.groupOf(guideItems().get(lesson).page());
+        int heading = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).lesson() == lesson) return i;
+            if (rows.get(i).lesson() < 0 && rows.get(i).group().id().equals(group)) heading = i;
+        }
+        return heading;
+    }
+
+    /** Moves the list as little as it takes to show these rows, the first above all. */
+    private void showRows(int first, int last) {
+        if (last >= listAt + listFit) listAt = last - listFit + 1;
+        if (first < listAt) listAt = first;
+    }
+
+    /** Lists a group's lessons in place of the last one's, or folds it again. The lesson that is open stays open. */
+    private void unfold(JournalGuide.Group group) {
+        boolean fold = group.id().equals(unfolded);
+        unfolded = fold ? null : group.id();
+        var rows = guideRows();
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).lesson() < 0 && rows.get(i).group().equals(group)) {
+            showRows(i, fold ? i : i + group.pages().size());
+            return;
+        }
+    }
+
     private static String chapterTitle(String id) {
         return Tidepool.tr("journal.guide.chapter." + id);
     }
@@ -2318,7 +2368,7 @@ public class JournalScreen extends Screen {
         for (int i = 0; i < 5; i++) g.fill(x + 3 + i, y + 5 - i, x + 5 + i, y + 7 - i, colour);
     }
 
-    private static final int LIST_Y = 38, LIST_W = 106;
+    private static final int LIST_Y = 38, LIST_W = 118;
 
     /** Whether a lesson's words are up in place of what its scene says, and which paragraph; kept while the game runs. */
     private static boolean reading;
@@ -2361,7 +2411,7 @@ public class JournalScreen extends Screen {
         var item = guideItems().get(Math.min(selected, guideItems().size() - 1));
         String id = item.page();
         var lessons = lessons();
-        int n = lessons.size(), room = small() ? 96 : LIST_W, at = lessonAt(), base = selected - at;
+        int n = lessons.size(), room = small() ? 96 : LIST_W, at = lessonAt();
         var scene = acted(id);
         boolean reads = reads(item);
         // What can be done here: read it all, or go back to the scene, and what belongs to this lesson alone.
@@ -2382,7 +2432,7 @@ public class JournalScreen extends Screen {
         int done = (int) lessons.stream().filter(i -> snap.lessonsDone().contains(i.page())).count();
         say(g, Tidepool.fit(font, JournalGuide.LOOK_UP.contains(item.chapter()) ? Tidepool.tr("journal.guide.pages", n) : chapterLater(item.chapter())
                 ? Tidepool.tr("journal.guide.lessons_later", n) : Tidepool.tr("journal.guide.lessons", n, done), right - EDGE - 6), EDGE, 22, DIM);
-        drawLessons(g, lessons, room, at, base);
+        drawLessons(g, room);
         String title = Tidepool.tr("journal.guide." + id + ".title");
         if (reads) {
             // Dark behind the words, not a sheet: the picture goes on under them.
@@ -2415,34 +2465,63 @@ public class JournalScreen extends Screen {
         links.add(new Link(new Tidepool.Rect(x - 1, y - 3, 8, 12), go, true));
     }
 
-    private void drawLessons(GuiGraphics g, List<GuideItem> lessons, int room, int at, int base) {
-        int n = lessons.size();
+    /** The chapter's list down the left: its groups, one of them unfolded, or in a short chapter only its lessons. */
+    private void drawLessons(GuiGraphics g, int room) {
+        var rows = guideRows();
+        int n = rows.size();
         listFit = Math.max(1, (wordsY() - 6 - LIST_Y) / 11);
         listAt = Math.max(0, Math.min(listAt, n - listFit));
         for (int k = listAt; k < n && k < listAt + listFit; k++) {
-            String p = lessons.get(k).page();
-            int y = LIST_Y + (k - listAt) * 11, row = base + k;
+            var row = rows.get(k);
+            int y = LIST_Y + (k - listAt) * 11;
             var r = new Tidepool.Rect(EDGE - 3, y - 2, room + 6, 11);
-            boolean on = k == at, was = snap.lessonsDone().contains(p), goal = p.equals(snap.goal().lesson()), hot = r.contains(mouseX, mouseY);
-            int x = on ? EDGE + 5 : EDGE, right = EDGE + room;
-            if (on) g.fill(EDGE, y + 1, EDGE + 2, y + 6, GOLD);
-            say(g, Tidepool.fit(font, Tidepool.tr("journal.guide." + p + ".title"), right - x - (was || goal || isNewLesson(p) ? 10 : 0)), x, y,
-                    on ? GOLD : hot ? BRIGHT : lessonLater(p) ? 0xFFA8977A : DIM);
-            if (goal) Tidepool.gem(g, "dna", right - 7, y);
-            else if (was) tick(g, right - 8, y - 1, GOOD);
-            else if (isNewLesson(p)) newDot(g, right - 6, y + 1);
-            if (hot) {
-                tip = new ArrayList<>(List.of(Tidepool.tr("journal.guide." + p + ".title")));
-                if (goal) tip.add(Tidepool.tr("journal.guide.your_goal"));
-                if (lessonLater(p)) tip.add(Tidepool.tr("journal.guide.later"));
-            }
-            if (!on) links.add(new Link(r, () -> moveTo(row), true));
+            if (row.lesson() < 0) drawGroup(g, row.group(), r, y, room);
+            else drawLesson(g, row, r, y, room);
         }
         if (n > listFit) {
             int track = wordsY() - 8 - LIST_Y, thumb = Math.max(8, track * listFit / n), top = LIST_Y + (track - thumb) * listAt / (n - listFit);
             g.fill(3, LIST_Y, 5, LIST_Y + track, 0x66140D0B);
             g.fill(3, top, 5, top + thumb, 0xFFC8B18A);
         }
+    }
+
+    /** A group's heading: gold when the open lesson is in it, with how many lessons it has. */
+    private void drawGroup(GuiGraphics g, JournalGuide.Group group, Tidepool.Rect r, int y, int room) {
+        String chapter = guideItems().get(selected).chapter();
+        boolean open = group.id().equals(unfolded), here = group.pages().contains(guideItems().get(selected).page()), hot = r.contains(mouseX, mouseY);
+        int ink = here ? GOLD : hot ? BRIGHT : CREAM, right = EDGE + room;
+        // An arrow: down when unfolded, to the right when folded.
+        for (int i = 0; i < 3; i++) {
+            if (open) g.fill(EDGE + i, y + 2 + i, EDGE + 5 - i, y + 3 + i, ink);
+            else g.fill(EDGE + 1 + i, y + 1 + i, EDGE + 2 + i, y + 6 - i, ink);
+        }
+        String count = String.valueOf(group.pages().size());
+        boolean goal = group.pages().contains(snap.goal().lesson()), done = snap.lessonsDone().containsAll(group.pages()), fresh = group.pages().stream().anyMatch(this::isNewLesson);
+        say(g, Tidepool.fit(font, Tidepool.tr("journal.guide.group." + chapter + "." + group.id()), room - 9 - 22), EDGE + 9, y, ink);
+        say(g, Component.literal(count), right - 11, y, FAINT, 1);
+        // What its folded lessons would show.
+        if (!open && goal) Tidepool.gem(g, "dna", right - 7, y);
+        else if (done) tick(g, right - 8, y - 1, GOOD);
+        else if (!open && fresh) newDot(g, right - 6, y + 1);
+        links.add(new Link(r, () -> unfold(group), true));
+    }
+
+    private void drawLesson(GuiGraphics g, GuideRow row, Tidepool.Rect r, int y, int room) {
+        String p = guideItems().get(row.lesson()).page();
+        boolean on = row.lesson() == selected, was = snap.lessonsDone().contains(p), goal = p.equals(snap.goal().lesson()), hot = r.contains(mouseX, mouseY);
+        int left = row.group().id().isEmpty() ? EDGE : EDGE + 9, x = on ? left + 5 : left, right = EDGE + room;
+        if (on) g.fill(left, y + 1, left + 2, y + 6, GOLD);
+        say(g, Tidepool.fit(font, Tidepool.tr("journal.guide." + p + ".title"), right - x - (was || goal || isNewLesson(p) ? 10 : 0)), x, y,
+                on ? GOLD : hot ? BRIGHT : lessonLater(p) ? 0xFFA8977A : DIM);
+        if (goal) Tidepool.gem(g, "dna", right - 7, y);
+        else if (was) tick(g, right - 8, y - 1, GOOD);
+        else if (isNewLesson(p)) newDot(g, right - 6, y + 1);
+        if (hot) {
+            tip = new ArrayList<>(List.of(Tidepool.tr("journal.guide." + p + ".title")));
+            if (goal) tip.add(Tidepool.tr("journal.guide.your_goal"));
+            if (lessonLater(p)) tip.add(Tidepool.tr("journal.guide.later"));
+        }
+        if (!on) links.add(new Link(r, () -> moveTo(row.lesson()), true));
     }
 
     /** Whether the First ship guide was set to play again from here. */
@@ -3081,6 +3160,12 @@ public class JournalScreen extends Screen {
 
     /** For {@link DevShots}: this row of the badges. */
     void devShow(int row) { devOpen(Tab.DEEDS, row, null); }
+
+    /** For {@link JournalShots}: the Guide's row of the lesson with this id. */
+    static int devLesson(String id) {
+        for (int i = 0; i < LESSONS.size(); i++) if (LESSONS.get(i).page().equals(id)) return i;
+        return 0;
+    }
 
     /** For {@link JournalShots}: anything there is, with this group of it open, or none; "read" reads a lesson. */
     void devOpen(Tab t, int row, String group) {

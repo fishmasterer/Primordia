@@ -115,6 +115,9 @@ public final class WorkTests {
         check("a flip keeps north", Blueprint.orient(new Blueprint.Placement(0, 0, 0, "minecraft:ladder[facing=north]"), Blueprint.MIRROR).block().equals("minecraft:ladder[facing=north]"));
         check("door hinges flip", Blueprint.orient(new Blueprint.Placement(0, 0, 0, "minecraft:oak_door[hinge=left]"), Blueprint.MIRROR).block().equals("minecraft:oak_door[hinge=right]"));
         check("fence sides flip", Blueprint.orient(new Blueprint.Placement(0, 0, 0, "minecraft:oak_fence[east=true]"), Blueprint.MIRROR).block().equals("minecraft:oak_fence[west=true]"));
+        for (String[] c : new String[][]{{"north", "west"}, {"west", "north"}, {"east", "south"}, {"south", "east"}})
+            check("a roof's " + c[0] + " corner flips to " + c[1], Blueprint.orient(new Blueprint.Placement(0, 0, 0, "primordia:hut_roof_corner[facing=" + c[0] + "]"), Blueprint.MIRROR)
+                    .block().equals("primordia:hut_roof_corner[facing=" + c[1] + "]"));
         check("two flips return", Blueprint.orient(Blueprint.orient(p, Blueprint.MIRROR), Blueprint.MIRROR).equals(p));
         check("orientation 1 is one turn", Blueprint.orient(p, 1).equals(Blueprint.turn(p, 1)));
         check("flipped and turned: flip first", Blueprint.orient(p, 1 | Blueprint.MIRROR).equals(Blueprint.turn(Blueprint.orient(p, Blueprint.MIRROR), 1)));

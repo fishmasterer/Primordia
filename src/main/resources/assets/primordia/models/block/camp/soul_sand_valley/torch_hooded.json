@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/torch_hooded",
+ "textures": {
+  "particle": "minecraft:block/bone_block_side",
+  "bark": "minecraft:block/bone_block_side",
+  "wood": "minecraft:block/polished_blackstone_bricks"
+ }
+}

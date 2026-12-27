@@ -1,0 +1,148 @@
+{
+ "variants": {
+  "look=thatch,land=plains": {
+   "model": "primordia:block/camp/hut_peak_thatch"
+  },
+  "look=thatch,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_peak_thatch"
+  },
+  "look=thatch,land=desert": {
+   "model": "primordia:block/camp/desert/hut_peak_thatch"
+  },
+  "look=thatch,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_peak_thatch"
+  },
+  "look=thatch,land=snow": {
+   "model": "primordia:block/camp/snow/hut_peak_thatch"
+  },
+  "look=thatch,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_peak_thatch"
+  },
+  "look=thatch,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_peak_thatch"
+  },
+  "look=thatch,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_peak_thatch"
+  },
+  "look=thatch,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_peak_thatch"
+  },
+  "look=thatch,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_peak_thatch"
+  },
+  "look=thatch,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_peak_thatch"
+  },
+  "look=thatch,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_peak_thatch"
+  },
+  "look=moss,land=plains": {
+   "model": "primordia:block/camp/hut_peak_moss"
+  },
+  "look=moss,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_peak_moss"
+  },
+  "look=moss,land=desert": {
+   "model": "primordia:block/camp/desert/hut_peak_moss"
+  },
+  "look=moss,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_peak_moss"
+  },
+  "look=moss,land=snow": {
+   "model": "primordia:block/camp/snow/hut_peak_moss"
+  },
+  "look=moss,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_peak_moss"
+  },
+  "look=moss,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_peak_moss"
+  },
+  "look=moss,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_peak_moss"
+  },
+  "look=moss,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_peak_moss"
+  },
+  "look=moss,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_peak_moss"
+  },
+  "look=moss,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_peak_moss"
+  },
+  "look=moss,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_peak_moss"
+  },
+  "look=hide,land=plains": {
+   "model": "primordia:block/camp/hut_peak_hide"
+  },
+  "look=hide,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_peak_hide"
+  },
+  "look=hide,land=desert": {
+   "model": "primordia:block/camp/desert/hut_peak_hide"
+  },
+  "look=hide,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_peak_hide"
+  },
+  "look=hide,land=snow": {
+   "model": "primordia:block/camp/snow/hut_peak_hide"
+  },
+  "look=hide,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_peak_hide"
+  },
+  "look=hide,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_peak_hide"
+  },
+  "look=hide,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_peak_hide"
+  },
+  "look=hide,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_peak_hide"
+  },
+  "look=hide,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_peak_hide"
+  },
+  "look=hide,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_peak_hide"
+  },
+  "look=hide,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_peak_hide"
+  },
+  "look=bark,land=plains": {
+   "model": "primordia:block/camp/hut_peak_bark"
+  },
+  "look=bark,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_peak_bark"
+  },
+  "look=bark,land=desert": {
+   "model": "primordia:block/camp/desert/hut_peak_bark"
+  },
+  "look=bark,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_peak_bark"
+  },
+  "look=bark,land=snow": {
+   "model": "primordia:block/camp/snow/hut_peak_bark"
+  },
+  "look=bark,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_peak_bark"
+  },
+  "look=bark,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_peak_bark"
+  },
+  "look=bark,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_peak_bark"
+  },
+  "look=bark,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_peak_bark"
+  },
+  "look=bark,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_peak_bark"
+  },
+  "look=bark,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_peak_bark"
+  },
+  "look=bark,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_peak_bark"
+  }
+ }
+}

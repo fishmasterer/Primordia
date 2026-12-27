@@ -99,17 +99,38 @@ public final class Goals {
         if (dev.primordia.neoforge.nether.NetherApex.is(apex)) { dev.primordia.neoforge.nether.NetherApex.dealt(player, apex, how); return; }
         if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) { dev.primordia.neoforge.voyage.PlanetLife.apexDealt(player, apex, how); return; }
         EvolutionData d = Evolution.get(player);
+        ApexDesigns.Lair land = apex.genome().map(ApexDesigns.Lair::home).orElse(null);
+        boolean known = land == null || d.goals().hunts().dealt().contains(land.name());
+        if (d.goals().apexDealt() && !known) {
+            huntDone(player, apex, land, how);
+            return;
+        }
         if (d.goals().apexDealt()) {
             player.displayClientMessage(Notify.text("progress.goals.have_already_dealt_with"), true);
             return;
         }
-        Evolution.set(player, d.withGoals(d.goals().withApexDealt()));
-        Progression.giveDna(player, StageGoals.APEX_DNA, how + " " + apex.getName().getString());
-        List<String> parts = apex.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
-        for (String id : missingParts(player, parts, StageGoals.APEX_SAMPLES, apex.getRandom())) Samples.give(player, id, apex);
+        dev.primordia.neoforge.stage.CreatureProgress.Goals done = d.goals().withApexDealt();
+        Evolution.set(player, d.withGoals(land == null ? done : done.withHunts(done.hunts().withDealt(land.name()))));
+        pays(player, apex, how, StageGoals.APEX_DNA, StageGoals.APEX_SAMPLES);
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         Notify.event(player, "creature", "progress.goals.apex", how);
         checkComplete(player);
+    }
+
+    private static void pays(ServerPlayer player, CreatureEntity apex, String how, int dna, int samples) {
+        Progression.giveDna(player, dna, how + " " + apex.getName().getString());
+        List<String> parts = apex.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
+        for (String id : missingParts(player, parts, samples, apex.getRandom())) Samples.give(player, id, apex);
+    }
+
+    /** The apex of another land than the stage's own, for the first time: optional, and it pays less. */
+    private static void huntDone(ServerPlayer player, CreatureEntity apex, ApexDesigns.Lair land, String how) {
+        EvolutionData d = Evolution.get(player);
+        var hunts = d.goals().hunts().withDealt(land.name());
+        Evolution.set(player, d.withGoals(d.goals().withHunts(hunts)));
+        pays(player, apex, how, StageGoals.HUNT_DNA, StageGoals.HUNT_SAMPLES);
+        player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        Notify.event(player, "creature", "progress.goals.hunt_done", how, land.where, hunts.dealt().size(), ApexDesigns.Lair.values().length);
     }
 
     /**
@@ -150,24 +171,41 @@ public final class Goals {
         return false;
     }
 
-    /** The first fossil dug at level 3 or above holds the lair map, until you have one (no luck roll since 0.17.2). */
+    /** Whether a fossil or a rumour may hold a lair map for them: the stage's own, or, with that dealt with, the next land's. */
+    public static boolean mapDue(EvolutionData d) {
+        var g = d.goals();
+        if (d.level() < StageGoals.LAIR_MAP_LEVEL) return false;
+        return g.apexDealt() ? !g.hunts().on() && g.hunts().dealt().size() < ApexDesigns.Lair.values().length : !g.hasLair();
+    }
+
+    /**
+     * The first fossil dug at level 3 or above holds the lair map, until you have one (no luck roll since 0.17.2). Once
+     * that apex is dealt with, one fossil in {@link StageGoals#HUNT_MAP_EVERY} holds a map to another land's.
+     */
     public static void maybeLairMap(ServerPlayer player, ServerLevel level, BlockPos fossil) {
         if (level.dimension() == net.minecraft.world.level.Level.NETHER) { // the other lairs are Overworld lands
             dev.primordia.neoforge.nether.NetherApex.maybeLairMap(player, level);
             return;
         }
         EvolutionData d = Evolution.get(player);
-        if (d.goals().hasLair() || d.goals().apexDealt() || d.level() < StageGoals.LAIR_MAP_LEVEL) return;
+        if (!mapDue(d) || d.goals().apexDealt() && player.getRandom().nextInt(StageGoals.HUNT_MAP_EVERY) != 0) return;
         giveLairMap(player);
     }
 
     /**
-     * Finds the nearest apex biome ({@link ApexDesigns.Lair}), remembers it as this player's lair and hands
+     * Finds the nearest apex biome ({@link ApexDesigns.Lair}) whose apex they haven't dealt with, remembers it as this player's lair and hands
      * over a map marked with it.
      */
     public static boolean giveLairMap(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        var found = level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null, player.blockPosition(), 6400, 32, 64);
+        var hunts = Evolution.get(player).goals().hunts();
+        var before = Evolution.get(player).goals();
+        if (before.apexDealt() && before.hasLair() && hunts.dealt().isEmpty()) { // from before the lands were kept: the one their old map led to
+            ApexDesigns.Lair old = ApexDesigns.Lair.of(level.getBiome(new BlockPos(before.lairX(), level.getSeaLevel(), before.lairZ())));
+            if (old != null) hunts = hunts.withDealt(old.name());
+        }
+        var past = hunts;
+        var found = level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null && !past.dealt().contains(ApexDesigns.Lair.of(b).name()), player.blockPosition(), 6400, 32, 64);
         if (found == null) {
             player.displayClientMessage(Notify.text("progress.goals.fossil_shows_lair_map"), true);
             return false;
@@ -175,7 +213,7 @@ public final class Goals {
         ApexDesigns.Lair kind = ApexDesigns.Lair.of(found.getSecond());
         BlockPos lair = found.getFirst();
         EvolutionData d = Evolution.get(player);
-        Evolution.set(player, d.withGoals(d.goals().withLair(lair.getX(), lair.getZ())));
+        Evolution.set(player, d.withGoals(d.goals().withLair(lair.getX(), lair.getZ()).withHunts(past.to(kind.name()))));
         ItemStack map = net.minecraft.world.item.MapItem.create(level, lair.getX(), lair.getZ(), (byte) 2, true, true);
         net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, lair, "+",
                 dev.primordia.neoforge.MapMarkers.TUSKED_SKULL);
@@ -189,23 +227,25 @@ public final class Goals {
     static void lairTick(ServerPlayer player) {
         dev.primordia.neoforge.nether.NetherApex.lairTick(player);
         var g = Evolution.get(player).goals();
-        if (!g.hasLair() || g.apexDealt()) return;
+        if (!g.lairWaits()) return;
         double dx = g.lairX() + 0.5 - player.getX(), dz = g.lairZ() + 0.5 - player.getZ();
         if (dx * dx + dz * dz > StageGoals.LAIR_WAKE_RANGE * StageGoals.LAIR_WAKE_RANGE) return;
         ServerLevel level = player.serverLevel();
         if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        ApexDesigns.Lair land = ApexDesigns.Lair.byName(g.hunts().land());
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, g.lairX(), g.lairZ());
         var here = level.getEntitiesOfClass(CreatureEntity.class, new AABB(new BlockPos(g.lairX(), y, g.lairZ()))
-                .inflate(StageGoals.LAIR_WAKE_RANGE, level.getHeight(), StageGoals.LAIR_WAKE_RANGE), CreatureEntity::isApex);
+                .inflate(StageGoals.LAIR_WAKE_RANGE, level.getHeight(), StageGoals.LAIR_WAKE_RANGE),
+                a -> a.isApex() && (land == null || a.genome().map(ApexDesigns.Lair::home).orElse(null) == land)); // not a calmed one that came along
         // An apex from an older save doesn't know its lair, and its ring may still shut it in.
         if (here.stream().allMatch(a -> a.bossUnstick().lair() != null) && !here.isEmpty()) return;
-        Lair lair = lair(level, g.lairX(), g.lairZ());
+        Lair lair = lair(level, g.lairX(), g.lairZ(), land);
         BlockPos centre = lair.centre();
         for (CreatureEntity a : here) if (a.bossUnstick().lair() == null) a.bossUnstick().setLair(centre);
         if (!here.isEmpty()) return;
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
-        apex.setGenome(ApexDesigns.forLair(level, centre));
+        apex.setGenome(land == null ? ApexDesigns.forLair(level, centre) : ApexDesigns.load(level, land.design));
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
         LairSites.settle(level, apex, centre, centre, centre, lair.ring());
@@ -223,7 +263,10 @@ public final class Goals {
      * The lair at a map's mark: the one standing there (its gaps opened if it is an old ring that had none), or a new
      * arena on the best ground. A ring found before lairs were arenas stays as it is.
      */
-    public static Lair lair(ServerLevel level, int x, int z) {
+    public static Lair lair(ServerLevel level, int x, int z) { return lair(level, x, z, null); }
+
+    /** As above, for the lair of this land, whatever the biome is at the very spot; null to go by that. */
+    private static Lair lair(ServerLevel level, int x, int z, @javax.annotation.Nullable ApexDesigns.Lair land) {
         BlockPos arena = LairSites.ringNear(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS);
         if (arena != null) return new Lair(arena, ArenaRules.RADIUS);
         BlockPos old = LairSites.ringNear(level, x, z, LAIR_SEARCH, StageGoals.OLD_LAIR_RADIUS);
@@ -231,7 +274,8 @@ public final class Goals {
             LairSites.openRing(level, old, StageGoals.OLD_LAIR_RADIUS, Arenas.ringStone(level, old));
             return new Lair(old, StageGoals.OLD_LAIR_RADIUS);
         }
-        return new Lair(Arenas.build(level, LairSites.near(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS, true)), ArenaRules.RADIUS);
+        BlockPos site = LairSites.near(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS, true);
+        return new Lair(land == null ? Arenas.build(level, site) : Arenas.build(level, site, land), ArenaRules.RADIUS);
     }
 
     // ---- play style ----------------------------------------------------------------------------------------

@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/firepit_low",
+ "textures": {
+  "cobblestone": "minecraft:block/mossy_cobblestone",
+  "log_end": "minecraft:block/spruce_log_top",
+  "bark": "minecraft:block/spruce_log"
+ }
+}

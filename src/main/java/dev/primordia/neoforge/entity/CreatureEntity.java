@@ -260,6 +260,9 @@ public class CreatureEntity extends TamableAnimal {
     /** The wish bubble's icon and the rapport bar (-1 = no encounter), synced for the renderer. */
     private static final EntityDataAccessor<ItemStack> WISH_ICON =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.ITEM_STACK);
+    /** What it says with its body ({@link dev.primordia.core.anim.BodyTalk}), and a bit that changes each time it says something, even the same again. */
+    private static final EntityDataAccessor<Byte> TALK =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> RAPPORT =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** Alpha or apex (a StageGoals.Rank ordinal), synced for the name and size. */
@@ -352,6 +355,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(GROWTH, 1.0f);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
+        builder.define(TALK, (byte) 0);
         builder.define(RANK, 0);
         builder.define(CHAMPION, false);
         builder.define(COMBAT, 0);
@@ -376,6 +380,24 @@ public class CreatureEntity extends TamableAnimal {
     public void setImpressDisplay(ItemStack icon, int rapport) {
         entityData.set(WISH_ICON, icon);
         entityData.set(RAPPORT, rapport);
+    }
+
+    private static final int TALK_AGAIN = 0x40;
+    private int talkSince;
+    /** Server: the tick at which it stops by itself, or 0 to go on until told. */
+    private int talkEnds;
+
+    public dev.primordia.core.anim.BodyTalk talk() { return dev.primordia.core.anim.BodyTalk.of(entityData.get(TALK) & TALK_AGAIN - 1); }
+
+    /** How long it has been saying that. */
+    public int talkTicks() { return Math.max(0, tickCount - talkSince); }
+
+    /** Server: it says something with its body from now on, or for so many ticks if that isn't 0. */
+    public void talk(dev.primordia.core.anim.BodyTalk what, int ticks) {
+        if (what != dev.primordia.core.anim.BodyTalk.NONE || talk() != what)
+            entityData.set(TALK, (byte) (what.ordinal() | ~entityData.get(TALK) & TALK_AGAIN));
+        talkSince = tickCount;
+        talkEnds = ticks > 0 ? tickCount + ticks : 0;
     }
 
     public ItemStack wishIcon() { return entityData.get(WISH_ICON); }
@@ -740,7 +762,21 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     /** At home in the water, wild or owned: it swims freely, never drowns and doesn't stroll ashore by itself. */
-    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER; }
+    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER || reefHome; }
+
+    /** Lives at a Reef Nest and breathes there, wherever it was born: it swims like one born to the water. Never saved: its Nest says so. */
+    private boolean reefHome;
+
+    /** Its Nest says whether it stands on the seabed ({@link NestKeeping#check}). */
+    void setReefHome(boolean reef) {
+        boolean now = reef && elements.breathesInWater();
+        if (now == reefHome) return;
+        reefHome = now;
+        applyMoveMode();
+    }
+
+    /** A wild wader, or one that was. */
+    boolean wades() { return wildMark != null && wildMark.amphibious; }
 
     /** Wild waders and everything at home in the water move on land and in water in one, the way an axolotl or frog does. */
     public boolean isAmphibious() { return livesInWater() || wildMark != null && wildMark.amphibious; }
@@ -1236,6 +1272,7 @@ public class CreatureEntity extends TamableAnimal {
         if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
             refreshDimensions(); // tamed, joined a settlement or a squad, or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
+        if (TALK.equals(key)) talkSince = tickCount;
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
     }
 
@@ -1759,6 +1796,8 @@ public class CreatureEntity extends TamableAnimal {
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
+            if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
+            impress.touch(this);
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
@@ -1957,6 +1996,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Also on chunk unload, which skips {@link #remove}: an old apex's bar used to stay on screen for good. */
     @Override
     public void onRemovedFromLevel() {
+        brain.kit().gone();
         clearApexBar();
         clearStaggerBar();
         super.onRemovedFromLevel();
@@ -2603,6 +2643,7 @@ public class CreatureEntity extends TamableAnimal {
             NestKeeping.leave(this, keptAt);
             if (!level().isClientSide) dev.primordia.neoforge.tribe.Pens.forget(this); // out of a Pen too, if it was in one
             keptAt = null;
+            setReefHome(false);
             clearRestriction();
             if (groupOwner == null) { // its Nest's work stays at the Nest; its role goes with it
                 work.dropCarried(this);
@@ -2901,6 +2942,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
+        brain.kit().gone();
         if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.hero.Heroes.of(this).isPresent() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
@@ -3302,6 +3344,11 @@ public class CreatureEntity extends TamableAnimal {
         }
         animator.apex(isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null);
         animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
+        animator.talks(isDowned() ? dev.primordia.core.anim.BodyTalk.NONE : talk(), talkTicks());
+        if (talk() == dev.primordia.core.anim.BodyTalk.GLOWING && tickCount % 4 == 0 && talk().inTime(talkTicks())) // for a body with nothing that glows, too
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW, getRandomX(0.7), getRandomY(), getRandomZ(0.7), 0, 0.02, 0);
+        else if (talk() == dev.primordia.core.anim.BodyTalk.SINGING && tickCount % 9 == 0 && !talk().inTime(talkTicks()))
+            level().addParticle(Motes.NOTE.type(), getX(), getY() + getBbHeight() + 0.2, getZ(), random.nextGaussian() * 0.02, 0.03, random.nextGaussian() * 0.02);
         if (isDowned() && !wasDowned && tickCount > 2) fellAt = level().getGameTime();
         wasDowned = isDowned();
         wasSwinging = swinging;

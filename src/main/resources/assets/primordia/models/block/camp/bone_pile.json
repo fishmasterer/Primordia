@@ -1,0 +1,314 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/bone",
+  "bone": "primordia:block/camp/bone",
+  "skull": "primordia:block/camp/skull"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    9
+   ],
+   "to": [
+    16,
+    4,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      12,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      12,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      9,
+      12,
+      13,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      3,
+      12,
+      7,
+      16
+     ],
+     "cullface": "east"
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      9,
+      16,
+      13
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      3,
+      16,
+      7
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    6,
+    4,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      10,
+      12,
+      14,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      2,
+      12,
+      6,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      2,
+      12,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      12,
+      14,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      2,
+      2,
+      6,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      2,
+      0,
+      6,
+      14
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    9,
+    4,
+    5
+   ],
+   "to": [
+    13,
+    8,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      3,
+      8,
+      7,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      9,
+      8,
+      13,
+      12
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      8,
+      16,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      8,
+      11,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      9,
+      5,
+      13,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      9,
+      0,
+      13,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    0,
+    1
+   ],
+   "to": [
+    13,
+    8,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      3,
+      8,
+      11,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      8,
+      13,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      1,
+      8,
+      9,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      7,
+      8,
+      15,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      1,
+      13,
+      9
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      7,
+      13,
+      15
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    0,
+    1
+   ],
+   "to": [
+    13,
+    8,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#skull",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  }
+ ]
+}

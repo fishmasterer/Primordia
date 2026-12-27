@@ -65,13 +65,18 @@ public final class FieldGuard {
     public static void register(IEventBus bus) {
         FieldTrip.register(bus);
         IEventBus game = NeoForge.EVENT_BUS;
-        game.addListener((ServerTickEvent.Post e) -> Fields.tick(e.getServer()));
+        game.addListener((ServerTickEvent.Post e) -> {
+            Fields.tick(e.getServer());
+            AfterBattle.tick(e.getServer());
+        });
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> AfterBattle.stopping(e.getServer()));
         game.addListener(FieldGuard::commands);
         Meetings.register();
         // Logging out leaves the battle. Where to go back to stays with the player, for when they log in.
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             if (p.level() instanceof FieldLevel field) Fields.bringBelongings(p, field); // before their file is saved
+            AfterBattle.left(p);
             Fields.gone(p);
         });
         game.addListener((PlayerEvent.LoadFromFile e) -> {
@@ -225,7 +230,7 @@ public final class FieldGuard {
         ServerLevel level = p.serverLevel();
         Genome own = Forms.genome(p).orElseGet(() -> WildSpawns.designForSlot(level, p.blockPosition(), 0, 0, false));
         Genome enemy = WildSpawns.designForSlot(level, p.blockPosition(), 0, 1, false);
-        return told(p, Fields.fight(p, land, FieldForce.sample(own, OWN, Plan.Nature.city(3, 0.6), troops, tier), FieldForce.sample(enemy, ENEMY, Plan.Nature.city(3, 0.5), troops, tier)));
+        return told(p, Fields.fight(p, land, FieldForce.sample(own, OWN, Plan.Nature.city(3), troops, tier), FieldForce.sample(enemy, ENEMY, Plan.Nature.city(3), troops, tier)));
     }
 
     /** The army that marches with a player against as many of another species. Who falls has fallen. */
@@ -237,7 +242,7 @@ public final class FieldGuard {
             Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.no_army");
             return 0;
         }
-        return told(p, Fields.fight(p, null, own, FieldForce.sample(enemy, ENEMY, Plan.Nature.city(3, 0.5), Math.max(4, own.count()), tier)));
+        return told(p, Fields.fight(p, null, own, FieldForce.sample(enemy, ENEMY, Plan.Nature.city(3), Math.max(4, own.count()), tier)));
     }
 
     private static final int OWN = 0x3F6FD8, ENEMY = 0xC83A32;

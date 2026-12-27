@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_emblem_mender",
+ "textures": {
+  "particle": "minecraft:block/acacia_planks",
+  "wood": "minecraft:block/acacia_planks"
+ }
+}

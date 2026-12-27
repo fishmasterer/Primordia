@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/spear_stand",
+ "textures": {
+  "particle": "minecraft:block/crimson_planks",
+  "bark": "minecraft:block/crimson_stem",
+  "wood": "minecraft:block/crimson_planks"
+ }
+}

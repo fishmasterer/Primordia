@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_roof_corner_bark",
+ "textures": {
+  "particle": "minecraft:block/stripped_acacia_log",
+  "bark_roof": "minecraft:block/stripped_acacia_log"
+ }
+}

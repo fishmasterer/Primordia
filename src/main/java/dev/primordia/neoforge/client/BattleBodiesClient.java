@@ -123,6 +123,7 @@ public final class BattleBodiesClient {
         Vec3 cam = e.getCamera().getPosition();
         PoseStack pose = e.getPoseStack();
         for (CreatureEntity c : nearest) {
+            if (WonField.hides(c)) continue;
             if (c.genome().isEmpty()) c.resolveClientGenome(); // its design may come later than it does
             if (!entities.shouldRender(c, e.getFrustum(), cam.x, cam.y, cam.z)) continue;
             entities.render(c, c.getX() - cam.x, c.getY() - cam.y, c.getZ() - cam.z, c.getYRot(), 1, pose, buffers, entities.getPackedLightCoords(c, 1));

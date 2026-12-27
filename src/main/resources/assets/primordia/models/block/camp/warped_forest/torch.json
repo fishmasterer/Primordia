@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/torch",
+ "textures": {
+  "particle": "minecraft:block/warped_stem",
+  "bark": "minecraft:block/warped_stem"
+ }
+}
