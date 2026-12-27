@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Pen",
-  "description": "Carries 4 animals or villagers. Stop by them and tap the jump key: they board. Tap it again and they walk out.",
+  "description": "Carries 4 animals or village folk. Stop by them and tap the jump key: they board. Tap it again and they walk out.",
   "mass": 10,
   "cost": {"#minecraft:planks": 10, "minecraft:stick": 8},
   "join": ["down", "back", "front"],

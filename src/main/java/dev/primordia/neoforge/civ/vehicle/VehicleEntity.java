@@ -599,12 +599,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         player.startRiding(this);
         if (getFirstPassenger() == player) dev.primordia.neoforge.civ.Anthems.horn(this);
+        var jump = net.minecraft.network.chat.Component.keybind("key.jump");
         if (getFirstPassenger() == player && !VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(player)))
             Notify.bar(sp, Notify.Tone.NEWS, "civ.vehicle_entity.too_heavy_for_pull");
         else if (getFirstPassenger() == player && sails())
-            Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.sails_how", net.minecraft.network.chat.Component.keybind("key.jump"));
+            Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.sails_how", jump);
         else if (getFirstPassenger() == player && Works.how(this) != null)
-            Notify.bar(sp, Notify.Tone.NOTE, Works.how(this), net.minecraft.network.chat.Component.keybind("key.jump"));
+            Notify.bar(sp, Notify.Tone.NOTE, Works.how(this), jump);
         return InteractionResult.CONSUME;
     }
 

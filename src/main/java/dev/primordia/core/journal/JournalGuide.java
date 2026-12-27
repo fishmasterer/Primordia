@@ -570,7 +570,7 @@ public final class JournalGuide {
             new Page("farm_vehicles", "Farm vehicles", List.of(
                     "A farm wagon works a field as you drive. Its Reaper cuts ripe crops in a strip 3 wide, plants them again and puts the rest in the hold. Its Seed Drill tills the ground behind it and sows seeds from the hold.",
                     "A Saw fells the tree you drive into and takes the logs aboard. It plants a sapling from the hold in its place. It leaves anything built alone.",
-                    "A Pen carries 4 animals or villagers. Stop by them and tap [key:jump]: they board. Tap it again where you want them, and they walk out.",
+                    "A Pen carries 4 animals or village folk. Stop by them and tap [key:jump]: they board. Tap it again where you want them, and they walk out.",
                     "A Trawl Net fills by itself as a boat goes over water 2 deep or more.",
                     "Tap [key:jump] at the helm to start a Reaper, Seed Drill or Saw, and again to stop it. They work only with a driver or crew, on your own land or land that is nobody's, and stop when the hold is full.",
                     "A vehicle has one such part, but a Reaper and a Seed Drill go together. The Yard has a design ready for each, under Starters.")),

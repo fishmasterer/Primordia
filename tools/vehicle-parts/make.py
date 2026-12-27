@@ -267,7 +267,7 @@ part('trawl_net', 'Trawl net', 'harvest', 5, 'It fills with fish by itself as th
     b(x, 1.2, -8.2, x + 1.6, 2.6, -6.6, 'trim', haul) for x in (2, 7.2, 12.4)] + mesh,
     {PLANKS: 4, 'stick': 4, 'string': 12}, join=['front', 'down'], limit=1, kin='trawl_net', work='trawl', power=3, ways='ahead', soft=True, on=['sea'], skin={'hull': 'E6D9B0', 'trim': 'D6D6D6', 'engine': '4A3524', 'glow': 'FFB040'})
 rails = [q for y in (5, 11) for q in (b(0.5, y, 1, 2, y + 2, 31, 'wood'), b(46, y, 1, 47.5, y + 2, 31, 'wood'), b(1, y, 29.5, 47, y + 2, 31, 'wood'), b(2, y, 1, 46, y + 2, 2.5, 'hull'))]
-part('pen', 'Pen', 'trade', 10, 'Carries 4 animals or villagers. Stop by them and tap the jump key: they board. Tap it again and they walk out.', [
+part('pen', 'Pen', 'trade', 10, 'Carries 4 animals or village folk. Stop by them and tap the jump key: they board. Tap it again and they walk out.', [
     b(0, 0, 0, 48, 2, 32, 'wood')] + [b(x, 2, z, x + 3, 16, z + 3, 'wood') for x in (0, 15, 30, 45) for z in (0, 29)] + [b(x, 2, 14.5, x + 3, 16, 17.5, 'wood') for x in (0, 45)] + rails + [
     b(20, 4, 0.6, 22, 14, 1.4, 'engine'), b(26, 4, 0.6, 28, 14, 1.4, 'engine'), b(3, 2, 3, 45, 2.6, 29, 'cloth')],
     {PLANKS: 10, 'stick': 8}, join=['down', 'back', 'front'], size=[3, 1, 2], limit=1, kin='pen', work='pen', power=3, hull=4, on=['land', 'sea'], skin={'hull': 'B98A54', 'trim': 'D6D6D6', 'engine': '5A606A', 'glow': 'FFB040'})

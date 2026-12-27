@@ -55,7 +55,7 @@ public enum VehicleStarter {
             "flat_bed 1-3 0 1; low_timber 1-3 0 2-3; iron_wheel 4 0 1; iron_wheel 0 0 1 0f; iron_wheel 4 0 3; iron_wheel 0 0 3 0f; " +
             "reaper 1 0 4; seed_drill 1 0 0; boiler 2 1 2; twin_stack 2 2 2; bench 2 1 3; small_crate 1 1 1; small_crate 3 1 1; sacks 2 1 1; " +
             "railing 1 1 2 3; railing 3 1 2 1; post_lamp_copper 1 1 3; post_lamp_copper 3 1 3"),
-    STOCK_WAGON("Stock wagon", "Carries 4 animals or villagers",
+    STOCK_WAGON("Stock wagon", "Carries 4 animals or village folk",
             "low_timber 1-3 0 1-4; iron_wheel 4 0 1; iron_wheel 0 0 1 0f; iron_wheel 4 0 4; iron_wheel 0 0 4 0f; boiler 2 0 0; twin_stack 2 1 0; " +
             "pen 1 1 1; bench 2 1 4; post_lamp_gilded 1 1 4; post_lamp_gilded 3 1 4; step_ladder 2 0 5"),
     LOGGING_WAGON("Logging wagon", "Fells trees and plants more",
