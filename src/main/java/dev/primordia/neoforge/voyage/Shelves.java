@@ -5,7 +5,12 @@ import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Side;
+import dev.primordia.core.voyage.ship.Trophies;
+import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -31,7 +36,7 @@ import java.util.UUID;
 public final class Shelves {
     private Shelves() {}
 
-    private record Told(int plot, FindShelf shelf) {}
+    private record Told(int plot, FindShelf shelf, Trophies trophies) {}
 
     private static final ServerScoped<Map<UUID, Told>> told = ServerScoped.perPlayer(HashMap::new); // memory-only: told again
 
@@ -40,11 +45,16 @@ public final class Shelves {
             int plot = Interiors.is(p.level()) ? Interiors.plotOf(p) : 0;
             Optional<ShipRecord> ship = plot <= 0 ? Optional.empty() : Interiors.record(p.server, plot);
             if (ship.isEmpty()) {
-                if (told.get().remove(p.getUUID()) != null) Net.send(p, new VoyagePayloads.Shelf(0, FindShelf.EMPTY));
+                if (told.get().remove(p.getUUID()) != null) {
+                    Net.send(p, new VoyagePayloads.Shelf(0, FindShelf.EMPTY));
+                    Net.send(p, new VoyagePayloads.Trophies(0, Trophies.NONE));
+                }
                 return;
             }
-            Told now = new Told(plot, of(p.server, ship.get().owner(), plot));
-            if (!now.equals(told.get().put(p.getUUID(), now))) Net.send(p, new VoyagePayloads.Shelf(plot, now.shelf));
+            Told now = new Told(plot, of(p.server, ship.get().owner(), plot), trophies(p.server, ship.get().owner(), plot)), was = told.get().put(p.getUUID(), now);
+            boolean fresh = was == null || was.plot != plot;
+            if (fresh || !was.shelf.equals(now.shelf)) Net.send(p, new VoyagePayloads.Shelf(plot, now.shelf));
+            if (fresh || !was.trophies.equals(now.trophies)) Net.send(p, new VoyagePayloads.Trophies(plot, now.trophies));
         });
     }
 
@@ -59,6 +69,26 @@ public final class Shelves {
         }
         return new FindShelf(FindShelf.niches(new RoomView(Interiors.level(server), Rooms.corner(plot)), Interiors.shellOf(server, plot).all(Rooms.Piece.WALL), worlds.size()), worlds);
     }
+
+    /** The pennants of the empires the owner's town is allied with, and the plates of the ships the owner beat. */
+    public static Trophies trophies(MinecraftServer server, UUID owner, int plot) {
+        List<Trophies.Thing> pennants = new ArrayList<>();
+        RivalCities.townOf(server, owner).ifPresent(town -> new java.util.TreeMap<>(EmpireRealms.everyone(server)).forEach((id, e) -> {
+            if (Relations.ledger(server).stance(dev.primordia.core.faction.Side.town(town.id()), Empire.side(id)) == Stance.ALLIED) pennants.add(new Trophies.Thing(true, e.name(), e.colour() & 0xFFFFFF, 0));
+        }));
+        List<Trophies.Thing> plates = Voyage.Data.get(server).beaten(owner);
+        if (pennants.isEmpty() && plates.isEmpty()) return Trophies.NONE;
+        return Trophies.of(new RoomView(Interiors.level(server), Rooms.corner(plot)), Interiors.shellOf(server, plot).all(Rooms.Piece.WALL), pennants, plates);
+    }
+
+    /** A player brought a ship down: its plate goes up in theirs. */
+    static void beat(ServerPlayer by, ShipEntity ship, String empire) {
+        Empire of = EmpireRealms.everyone(by.server).get(empire);
+        Voyage.Data.get(by.server).addBeaten(by.getUUID(), new Trophies.Thing(false, ship.design().name(), of == null ? PIRATES : of.colour() & 0xFFFFFF, (int) WorldClock.day(by.server)));
+    }
+
+    /** The stud on a Corsair's plate. */
+    private static final int PIRATES = 0x9A2A24;
 
     /** Which globe of a niche that opens to a side is looked at, or -1 for none. */
     public static int slot(Side side, BlockHitResult hit) {
@@ -94,5 +124,15 @@ public final class Shelves {
         Voyage.Data d = Voyage.Data.get(server);
         List<String> all = d.planetsOf(player).stream().filter(id -> d.firsts(player, id).contains(SurveyRules.LANDED)).toList();
         return all.subList(Math.max(0, all.size() - (FindShelf.MOST - 1)), all.size());
+    }
+
+    /** For tests: the plates a player has, as they come back from a save. */
+    public static List<Trophies.Thing> forTestsSavedPlates(MinecraftServer server, UUID player) {
+        return Voyage.Data.load(Voyage.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess()).beaten(player);
+    }
+
+    /** For tests: as if a player had brought that ship down for that empire's fleet, or a Corsair with none. */
+    public static void forTestsBeat(ServerPlayer by, ShipEntity ship, String empire) {
+        beat(by, ship, empire);
     }
 }

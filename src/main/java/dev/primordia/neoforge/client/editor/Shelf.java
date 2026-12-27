@@ -4,6 +4,8 @@ import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartTiers;
+import dev.primordia.core.weapon.Weapon;
+import dev.primordia.neoforge.client.ui.Pictures;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -20,7 +22,7 @@ import java.util.function.Supplier;
 /**
  * The editor's shelf: one row of pictures along the bottom of the screen, each a part to put on or a whole body to wear, with
  * its DNA cost or a lock. The tiers of a part share its tile, with a number to press for each; the best one is picked at first.
- * Click a part to add it where it fits, or drag it out onto the creature to put it exactly there.
+ * Click a part to add it where it fits, or drag it out onto the creature to put it exactly there. Made weapons lie on it the same way, one tile each.
  */
 final class Shelf extends AbstractWidget {
     /**
@@ -32,11 +34,22 @@ final class Shelf extends AbstractWidget {
      */
     record Body(String id, String name, String tip, boolean locked) {}
 
-    /** A part with all its tiers, or a body (then {@code line} is null). */
-    record Tile(List<PartDefinition> line, Body body) {
-        static Tile of(List<PartDefinition> line) { return new Tile(line, null); }
+    /**
+     * A made weapon of the player's.
+     *
+     * @param where what it goes on, or where it is now
+     * @param on    on this body
+     * @param fits  whether the body has a limb for it
+     */
+    record Made(Weapon weapon, String name, String where, boolean on, boolean fits) {}
 
-        static Tile of(Body body) { return new Tile(null, body); }
+    /** A part with all its tiers, a body or a made weapon: the other two are null. */
+    record Tile(List<PartDefinition> line, Body body, Made made) {
+        static Tile of(List<PartDefinition> line) { return new Tile(line, null, null); }
+
+        static Tile of(Body body) { return new Tile(null, body, null); }
+
+        static Tile of(Made made) { return new Tile(null, null, made); }
     }
 
     /** What the editor hears from the shelf. */
@@ -46,6 +59,8 @@ final class Shelf extends AbstractWidget {
         void wear(Body body);
         /** The mouse is carrying {@code def} at (mx, my); the editor takes it once it's over the creature. */
         void carry(PartDefinition def, double mx, double my);
+        void putOn(Made made);
+        void carry(Made made, double mx, double my);
         /** The press ended without a placement: drop whatever was carried. */
         void dropCarry();
     }
@@ -65,6 +80,7 @@ final class Shelf extends AbstractWidget {
     private final String worn;
     private final Supplier<Genome> creature;
     private final PartThumbs thumbs;
+    private final WeaponDrawing weapons;
     private final Place place;
     private final Host host;
     private final int tileW;
@@ -72,21 +88,24 @@ final class Shelf extends AbstractWidget {
     private final boolean pad;
 
     private PartDefinition pressed;
+    private Made pressedMade;
     private double pressX, pressY;
     private boolean carrying;
 
     Shelf(int x, int y, int w, int h, List<Tile> tiles, Predicate<PartDefinition> usable, String worn, Supplier<Genome> creature,
-          PartThumbs thumbs, Place place, boolean pad, Host host) {
+          PartThumbs thumbs, WeaponDrawing weapons, Place place, boolean pad, Host host) {
         super(x, y, w, h, Component.literal(Tidepool.tr("editor.parts")));
         this.tiles = tiles;
         this.usable = usable;
         this.worn = worn;
         this.creature = creature;
         this.thumbs = thumbs;
+        this.weapons = weapons;
         this.place = place;
         this.pad = pad;
         this.host = host;
-        tileW = h >= NAMED ? 58 : 46;
+        boolean made = !tiles.isEmpty() && tiles.stream().allMatch(t -> t.made() != null); // their names are longer
+        tileW = made ? h >= NAMED ? 94 : 72 : h >= NAMED ? 58 : 46;
         clamp();
     }
 
@@ -148,6 +167,12 @@ final class Shelf extends AbstractWidget {
         return i < 0 ? null : tiles.get(i).body();
     }
 
+    /** The made weapon pointed at, or null. */
+    Made made(double mx, double my) {
+        int i = hot(mx, my);
+        return i < 0 ? null : tiles.get(i).made();
+    }
+
     // ---- the controller ---------------------------------------------------------------------------------------
 
     /** Moves the controller's mark along the row, and the row with it. */
@@ -164,13 +189,14 @@ final class Shelf extends AbstractWidget {
         if (tiles.isEmpty()) return false;
         Tile t = tiles.get(place.cursor);
         press(t);
-        return t.body() == null;
+        return t.line() != null;
     }
 
     private void press(Tile t) {
         if (t.body() != null) {
             if (!t.body().locked()) host.wear(t.body());
-        } else if (usable.test(chosen(t))) host.add(chosen(t));
+        } else if (t.made() != null) host.putOn(t.made());
+        else if (usable.test(chosen(t))) host.add(chosen(t));
     }
 
     // ---- drawing ------------------------------------------------------------------------------------------------
@@ -185,6 +211,10 @@ final class Shelf extends AbstractWidget {
             int x = getX() + i * stride() - (int) place.scroll, y = getY();
             if (x >= getX() + width) break;
             Tile t = tiles.get(i);
+            if (t.made() != null) {
+                drawMade(g, body, t.made(), x, y, i == hot || t.made() == pressedMade);
+                continue;
+            }
             PartDefinition d = t.line() == null ? null : chosen(t);
             boolean ok = d == null ? !t.body().locked() : usable.test(d), on = d == null && java.util.Objects.equals(t.body().id(), worn);
             boolean up = i == hot || d != null && d == pressed;
@@ -231,6 +261,21 @@ final class Shelf extends AbstractWidget {
         }
     }
 
+    private void drawMade(GuiGraphics g, Genome body, Made m, int x, int y, boolean up) {
+        var font = Tidepool.font();
+        Hide.hollow(g, x, y, tileW, height, false, up || m.on());
+        int foot = height >= NAMED ? 21 : 11, room = height - foot, cx = x + tileW / 2, ty = y + height - 12;
+        weapons.whole(g, body, m.weapon().design(), cx, y + 1 + room / 2, Math.min(tileW, room) - 2);
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        if (!m.fits()) g.fill(x + 2, y + 2, x + tileW - 2, y + height - 2, 0x90241510);
+        String name = Tidepool.fit(font, m.name(), tileW - 4), where = Tidepool.fit(font, m.where(), tileW - 4);
+        g.drawString(font, name, cx - font.width(name) / 2, foot > 11 ? ty - 9 : ty + 1, m.on() && foot == 11 ? Hide.GOLD : m.fits() ? Hide.CREAM : Hide.DIM, true);
+        if (foot > 11) g.drawString(font, where, cx - font.width(where) / 2, ty + 1, m.on() ? Hide.GOLD : Hide.DIM, true);
+        g.pose().popPose();
+    }
+
     // ---- the mouse ------------------------------------------------------------------------------------------------
 
     @Override
@@ -241,6 +286,13 @@ final class Shelf extends AbstractWidget {
         place.cursor = i;
         if (t.body() != null) {
             press(t);
+            return true;
+        }
+        if (t.made() != null) {
+            pressedMade = t.made();
+            pressX = mx;
+            pressY = my;
+            carrying = false;
             return true;
         }
         PartDefinition tier = tierAt(mx, my);
@@ -263,22 +315,27 @@ final class Shelf extends AbstractWidget {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (pressed == null) return false;
+        if (pressed == null && pressedMade == null) return false;
         if (!carrying && Math.hypot(mx - pressX, my - pressY) > 4) carrying = true;
-        if (carrying) host.carry(pressed, mx, my);
+        if (carrying && pressedMade != null) host.carry(pressedMade, mx, my);
+        else if (carrying) host.carry(pressed, mx, my);
         return true;
     }
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
-        if (pressed == null) return false;
+        if (pressed == null && pressedMade == null) return false;
         PartDefinition d = pressed;
+        Made m = pressedMade;
         boolean was = carrying;
         pressed = null;
+        pressedMade = null;
         carrying = false;
         int i = at(mx, my);
         if (was) host.dropCarry();
-        else if (i >= 0 && tiles.get(i).line() != null && chosen(tiles.get(i)) == d) host.add(d);
+        else if (m != null) {
+            if (i >= 0 && tiles.get(i).made() == m) host.putOn(m);
+        } else if (i >= 0 && tiles.get(i).line() != null && chosen(tiles.get(i)) == d) host.add(d);
         return true;
     }
 
@@ -297,21 +354,17 @@ final class Shelf extends AbstractWidget {
 
     /** A group's tab over the shelf: its name, or a picture of something in it when there is no room for all the names. */
     static final class Tab extends AbstractWidget {
-        private final PartDefinition sample;
+        private final Pictures.Painter picture;
         private final boolean named, on;
-        private final Supplier<Genome> creature;
-        private final PartThumbs thumbs;
         private final Runnable open;
         private final Hide.Press face;
 
-        Tab(int x, int y, int w, String name, PartDefinition sample, boolean named, boolean on, Supplier<Genome> creature, PartThumbs thumbs, Runnable open) {
+        Tab(int x, int y, int w, String name, Pictures.Painter picture, boolean named, boolean on, Runnable open) {
             super(x, on ? y - 2 : y, w, on ? 17 : 15, Component.literal(name)); // the open one is pinned a little higher
             face = Hide.tab(named ? name : "", () -> {}).on(() -> on);
-            this.sample = sample;
+            this.picture = picture;
             this.named = named;
             this.on = on;
-            this.creature = creature;
-            this.thumbs = thumbs;
             this.open = open;
             if (!named) setTooltip(net.minecraft.client.gui.components.Tooltip.create(getMessage()));
         }
@@ -327,9 +380,7 @@ final class Shelf extends AbstractWidget {
             face.setFocused(isFocused());
             face.at(getX(), getY()).wide(width).tall(height).render(g, mouseX, mouseY, partialTick);
             if (named) return;
-            int cx = getX() + width / 2, cy = getY() + height / 2;
-            if (sample == null) thumbs.drawBody(g, null, creature.get(), cx, cy, 20);
-            else thumbs.draw(g, sample, creature.get(), cx, cy, 15);
+            picture.paint(g, getX() + width / 2, getY() + height / 2, 15);
         }
 
         @Override

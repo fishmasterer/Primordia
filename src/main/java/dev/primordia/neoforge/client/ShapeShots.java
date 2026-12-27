@@ -42,7 +42,8 @@ final class ShapeShots {
             new Shot("10-try", "TRY", 0, ""), new Shot("11-blunt", "SHAPE", 0, "ram_fist.100/wrapped_cuff.100/forearm.100/disc_spur.100"),
             new Shot("12-tail-tip", "SHAPE", 0, TAIL), new Shot("13-tail-collar", "SHAPE", 1, ""), new Shot("14-tail-try", "TRY", 0, ""), new Shot("15-tail-blunt", "SHAPE", 2, "maul_tail.100/cage_collar.100/great_tail.100/anvil_root.100"),
             new Shot("16-jaw-teeth", "SHAPE", 0, JAWS), new Shot("17-jaw-bone", "SHAPE", 2, "sabres.100/plate_brow.100/long_jaw.100/weight_hinge.100"), new Shot("18-jaw-try", "TRY", 0, JAWS), new Shot("19-jaw-tusks", "SHAPE", 0, "war_tusks.100/crown_brow.100/great_jaw.100/anvil_hinge.100"),
-            new Shot("20-shooter-dart", "SHAPE", 0, SHOOTER), new Shot("21-shooter-barrel", "SHAPE", 2, "harpoon.100/crown_muzzle.100/great_barrel.100/great_sac.100"), new Shot("22-shooter-try", "TRY", 0, SHOOTER));
+            new Shot("20-shooter-dart", "SHAPE", 0, SHOOTER), new Shot("21-shooter-barrel", "SHAPE", 2, "harpoon.100/crown_muzzle.100/great_barrel.100/great_sac.100"), new Shot("22-shooter-try", "TRY", 0, SHOOTER),
+            new Shot("23-editor", "EDITOR", 0, ""), new Shot("24-editor-off", "EDITOR", 1, ""));
     private static final int[][] SIZES = {{1708, 960, 4}, {1920, 1080, 3}, {960, 720, 3}};
 
     static boolean run(Minecraft mc, int t) {
@@ -86,7 +87,13 @@ final class ShapeShots {
                 mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
                 mc.setScreen(new EditorScreen(mc.player, ClientForms.self().orElseThrow().genome));
             }
-            if (at == 1 && mc.screen instanceof EditorScreen e) e.forTestsShape();
+            if (at == 1 && mc.screen instanceof EditorScreen e && !shot.to.equals("EDITOR")) e.forTestsShape();
+            if (at == 1 && shot.to.equals("EDITOR")) {
+                mc.setScreen(null);
+                var e = new EditorScreen(mc.player, ClientForms.self().orElseThrow().genome);
+                mc.setScreen(e);
+                e.forTestsMade(shot.tab == 0 ? new UUID[]{new UUID(7, 1), new UUID(7, 4)} : new UUID[0]);
+            }
             if (at == 3 && mc.screen instanceof ShapeScreen s) s.forTests(shot.to, shot.tab, shot.design);
             if (at == STEP - 2) DevShots.shot(mc, "shape-" + SIZES[size][0] + "-" + shot.name);
             return false;

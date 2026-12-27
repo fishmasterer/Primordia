@@ -683,7 +683,7 @@ public final class DeepGameTests {
                     // The Galley's tea: half as fast out here, and over once back aboard.
                     Galleys.forTestsEat(p, Meal.TEA);
                     Galleys.forTestsSecond(p);
-                    check(helper, Galleys.eaten(p).equals(java.util.Optional.of(Meal.TEA)) && Galleys.pace(p, Deep.around(p)) == Meal.PACE, "Honey Tea helps against no air: " + Galleys.pace(p, Deep.around(p)));
+                    check(helper, Galleys.eaten(p).equals(java.util.List.of(Meal.TEA)) && Galleys.pace(p, Deep.around(p)) == Meal.PACE, "Honey Tea helps against no air: " + Galleys.pace(p, Deep.around(p)));
                     Deep.forTestsSeconds(p, 70);
                     check(helper, p.getVehicle() == null && p.distanceTo(c.ship()) > 30, "With the ship in reach nobody fetches them");
                     p.teleportTo(at[0], 430, at[2]);

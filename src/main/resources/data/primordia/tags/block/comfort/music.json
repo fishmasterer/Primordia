@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:jukebox",
+    "minecraft:note_block",
+    "minecraft:bell",
+    "primordia:camp_drum",
+    "primordia:anthem_stand"
+  ]
+}

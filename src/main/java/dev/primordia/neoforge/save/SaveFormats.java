@@ -788,6 +788,9 @@ public final class SaveFormats {
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
             .step(6, SaveFormats::squadsAreWhoTheyAre)
+            // v8 (big cities): a city laid on a plan has a {@code Ground}. One without is the square city every city was, so the
+            // step changes nothing: it warns an older release, which would build a square city into the middle of a big one.
+            .step(7, tag -> tag)
             .build();
 
     /**
@@ -1025,6 +1028,11 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_lord_armies} (LordArmies): the armies rival lords have gathered (docs/lord-armies.md). */
+    public static final Migrations<CompoundTag> LORD_ARMIES = Versioned.nbt("lord_armies")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Trade agreements between lands (docs/trade-agreements.md). */
     public static final Migrations<CompoundTag> TRADE_AGREEMENTS = Versioned.nbt("trade_agreements")
             .step(0, Versioned.introduced())
@@ -1432,6 +1440,7 @@ public final class SaveFormats {
             .step(1, SaveFormats::rivalTradePoints)
             .step(2, tag -> tag)
             .step(3, SaveFormats::rivalMeetings)
+            .step(4, tag -> tag) // v5: the first tribes of the sea and the caves (Dwelling), which an older game would put on land
             .build();
 
     /**

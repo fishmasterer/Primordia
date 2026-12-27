@@ -56,6 +56,10 @@ public final class Memories {
      * @return true if it let itself be petted
      */
     public static boolean pet(ServerPlayer p, CreatureEntity c) {
+        if (Belongs.toSomebody(c)) {
+            Belongs.refuse(p, c, false);
+            return false;
+        }
         if (!Memory.letsYouPet(Social.band(p, c), c.memoryOf(p))) {
             p.displayClientMessage(Notify.text("social.memory.not_trusted", c.getName().getString()), true);
             if (c.getTarget() == null) FoodChains.spook(c, p);
