@@ -183,11 +183,11 @@ public final class GarrisonGameTests {
         CreatureEntity one = Primordia.CREATURE.get().create(helper.getLevel());
         var strange = Presets.ALL.get("starter").apply(UUID.randomUUID());
         one.setGenome(strange);
-        for (int i = 0; i < 5; i++) { // the sixth of them stayed in town
+        for (int i = 0; i < 6; i++) { // the sixth of them is home again, and waits for its chunk
             CompoundTag body = new CompoundTag();
             body.putUUID("Id", out.get(i));
             body.putUUID("Town", far.town.id());
-            body.putBoolean("Out", true);
+            body.putBoolean("Out", i < 5);
             CompoundTag creature = new CompoundTag();
             one.saveWithoutId(creature);
             body.put("Creature", creature);
@@ -196,6 +196,7 @@ public final class GarrisonGameTests {
         people = far.people();
         load(server, town, parties, bodies);
         Party p = Armies.of(far.p).orElseThrow();
+        helper.assertTrue(far.garrison().gone().contains(out.get(5)) && far.garrison().gone().containsAll(home) && !far.garrison().gone().contains(out.get(0)), "Whoever's creature is still in town, or waits for its chunk, goes when it is next seen");
         helper.assertTrue(p.roster().size() == 5 && p.roster().fit(far.day()) == 3 && p.state() == Party.State.CAMP && p.x() == 5000 && p.food() > 0, "Five are out, two of them hurt, where they were: " + p);
         helper.assertTrue(p.roster().stacks().getFirst().species().equals(strange.id()) && p.roster().stacks().getFirst().xp() == 500 && Garrisons.look(server, p.roster().stacks().getFirst()).orElseThrow().equals(strange), "in their own body, with their share of what they learnt");
         helper.assertTrue(far.garrison().roster().size() == 9 && far.garrison().roster().fit(far.day()) == 8 && far.people() == people - 14, "Nine are at home, and nobody is lost: " + far.garrison());
@@ -210,6 +211,50 @@ public final class GarrisonGameTests {
         first.remove("Id");
         helper.assertTrue(Garrisons.read(torn).roster().size() == 9 && Garrisons.read(torn).equals(Garrisons.read(torn)), "A stack that lost its name and home keeps everyone");
         for (Place x : List.of(at, far)) {
+            Garrisons.forget(server, x.town.id());
+            TownGameTests.cleanUp(helper, x.tribe);
+        }
+        helper.succeed();
+    }
+
+    /** A town whose old squads can't be read keeps them for the next start: the others are done once, and the world opens. */
+    @GameTest(template = "floor", batch = "garrison_old_broken", timeoutTicks = 100)
+    public static void oneTownThatCantBeReadStopsNoOther(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<Place> places = List.of(place(helper, "Oldone", 0, 2), place(helper, "Oldtwo", 0, 2));
+        ListTag towns = new ListTag();
+        List<List<UUID>> served = new ArrayList<>();
+        boolean[] broken = {true};
+        for (Place x : places) {
+            List<UUID> ids = java.util.stream.Stream.generate(UUID::randomUUID).limit(8).toList();
+            served.add(ids);
+            enlist(x, ids, 8);
+            ListTag squads = new ListTag();
+            squads.add(squad(x, UUID.randomUUID(), "GUARD", 80, ids, 0));
+            CompoundTag town = x == places.get(0) ? new CompoundTag() : new CompoundTag() {
+                @Override
+                public ListTag getList(String key, int type) {
+                    if (broken[0] && key.equals("Squads")) throw new IllegalStateException("A test: this town can't be read");
+                    return super.getList(key, type);
+                }
+            };
+            town.putUUID("Town", x.town.id());
+            town.put("Squads", squads);
+            towns.add(town);
+        }
+        Place first = places.get(0), second = places.get(1);
+        int people = second.people();
+        for (Tag x : towns) OldSquads.forTestsOld(server, (CompoundTag) x, new ListTag(), new ListTag());
+        OldSquads.convert(server);
+        helper.assertTrue(first.garrison().roster().size() == 8, "The first is done");
+        helper.assertTrue(second.garrison().roster().isEmpty() && second.people() == people && served.get(1).stream().allMatch(id -> second.role(id).equals(Roles.GUARD)), "The second is as it was");
+        broken[0] = false;
+        OldSquads.convert(server);
+        helper.assertTrue(first.garrison().roster().size() == 8, "The first isn't done twice");
+        helper.assertTrue(second.garrison().roster().size() == 8 && second.people() == people - 8, "and the second is done once it can be read");
+        OldSquads.convert(server);
+        helper.assertTrue(second.garrison().roster().size() == 8, "Once");
+        for (Place x : places) {
             Garrisons.forget(server, x.town.id());
             TownGameTests.cleanUp(helper, x.tribe);
         }

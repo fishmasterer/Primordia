@@ -184,7 +184,7 @@ public final class Garrisons {
 
     static Set<UUID> ids(CompoundTag t, String key) {
         Set<UUID> out = new HashSet<>();
-        for (Tag x : t.getList(key, Tag.TAG_INT_ARRAY)) out.add(UUIDUtil.uuidFromIntArray(((net.minecraft.nbt.IntArrayTag) x).getAsIntArray()));
+        for (Tag x : t.getList(key, Tag.TAG_INT_ARRAY)) if (((net.minecraft.nbt.IntArrayTag) x).size() == 4) out.add(UUIDUtil.uuidFromIntArray(((net.minecraft.nbt.IntArrayTag) x).getAsIntArray()));
         return out;
     }
 

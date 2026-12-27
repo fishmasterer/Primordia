@@ -46,7 +46,15 @@ import java.util.UUID;
 public final class OldSquads {
     private OldSquads() {}
 
-    /** Reads what an old world kept, once: what is read is no longer kept. */
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
+    /** What a town's old squads come to. Nothing of the world changes until all of it is known. */
+    private record Read(Town town, Garrisons.Garrison garrison, List<Party> parties, Set<UUID> served, Set<String> groups, Optional<UUID> leader) {}
+
+    /**
+     * Reads what an old world kept, once: what is read is no longer kept. Each town goes by itself, so one that can't be read
+     * keeps what it had for the next start, and stops neither the others nor the world from opening.
+     */
     public static void convert(MinecraftServer server) {
         Garrisons.Data g = Garrisons.Data.get(server);
         Armies.Data a = Armies.Data.get(server);
@@ -55,19 +63,44 @@ public final class OldSquads {
         for (Tag x : a.oldBodies) if (((CompoundTag) x).hasUUID("Id")) bodies.put(((CompoundTag) x).getUUID("Id"), (CompoundTag) x);
         List<CompoundTag> parties = new ArrayList<>();
         for (Tag x : a.oldParties) parties.add((CompoundTag) x);
-        for (Tag x : g.old) town(server, (CompoundTag) x, parties, bodies);
-        g.old = new ListTag();
-        a.oldParties = new ListTag();
-        a.oldBodies = new ListTag();
+        ListTag left = new ListTag();
+        for (Tag x : g.old) {
+            CompoundTag old = (CompoundTag) x;
+            Optional<Read> read;
+            try {
+                read = town(server, old, parties, bodies);
+            } catch (RuntimeException e) {
+                LOG.error("The squads of town {} can't be read. They are kept as they were.", old.hasUUID("Town") ? old.getUUID("Town") : "?", e);
+                left.add(old);
+                continue;
+            }
+            read.ifPresent(r -> settle(server, r));
+        }
+        g.old = left;
+        if (left.isEmpty()) { // whoever couldn't be read needs these again
+            a.oldParties = new ListTag();
+            a.oldBodies = new ListTag();
+        }
         g.setDirty();
         a.setDirty();
     }
 
-    private static void town(MinecraftServer server, CompoundTag old, List<CompoundTag> parties, Map<UUID, CompoundTag> bodies) {
-        if (!old.hasUUID("Town")) return;
+    /** They are troops from here on, and citizens no longer. */
+    private static void settle(MinecraftServer server, Read r) {
+        UUID id = r.town().id();
+        Garrisons.Data.get(server).put(id, r.garrison());
+        r.parties().forEach(Armies.Data.get(server)::put);
+        r.groups().forEach(g -> Crews.leader(server, id, g, null));
+        r.leader().ifPresent(l -> Crews.leader(server, id, Garrisons.group(id), l));
+        r.served().forEach(who -> Tribes.lost(server, who));
+        if (!r.served().isEmpty()) Notices.later(server, RivalCities.members(server, r.town()), Notify.text("civ.garrison.converted", r.served().size(), r.town().name()));
+    }
+
+    private static Optional<Read> town(MinecraftServer server, CompoundTag old, List<CompoundTag> parties, Map<UUID, CompoundTag> bodies) {
+        if (!old.hasUUID("Town")) return Optional.empty();
         UUID id = old.getUUID("Town");
         Town t = TownSavedData.get(server).get(id).orElse(null);
-        if (t == null) return; // a town that is no more has no troops
+        if (t == null) return Optional.empty(); // a town that is no more has no troops
         long day = Garrisons.day(server, id);
         Garrisons.Garrison was = Garrisons.of(server, id);
         Roster home = was.roster();
@@ -76,7 +109,8 @@ public final class OldSquads {
         gone.addAll(Garrisons.ids(old, "Gone"));
         Map<String, UUID> leaders = Crews.of(server, id).leaders();
         UUID leader = null;
-        int troops = 0;
+        Set<UUID> served = new HashSet<>();
+        Set<String> groups = new HashSet<>();
         ListTag squads = old.getList("Squads", Tag.TAG_COMPOUND);
         for (int i = 0; i < squads.size(); i++) {
             CompoundTag c = squads.getCompound(i);
@@ -85,7 +119,7 @@ public final class OldSquads {
             UUID led = leaders.get(CrewShares.squad(s.id()));
             if (led != null) {
                 if (leader == null) leader = led;
-                Crews.leader(server, id, CrewShares.squad(s.id()), null);
+                groups.add(CrewShares.squad(s.id()));
             }
             CompoundTag out = parties.stream().filter(p -> p.hasUUID("Town") && p.getUUID("Town").equals(id) && p.hasUUID("Id") && p.hasUUID("Leader")
                     && !p.getString("State").equals(Party.State.HOME.name()) && squads(p).contains(s.id())).findFirst().orElse(null);
@@ -100,21 +134,19 @@ public final class OldSquads {
                 if (body != null) Garrisons.look(server, body);
                 boolean marches = out != null && bodies.containsKey(who) && bodies.get(who).getBoolean("Out");
                 (marches ? away : here).computeIfAbsent(body == null ? s.species() : body.id(), k -> new ArrayList<>()).add(m.getLong("Back"));
-                if (!marches && !bodies.containsKey(who)) gone.add(who);
-                Tribes.lost(server, who);
-                troops++;
+                if (!marches) gone.add(who); // its creature stands in town, or waits for its chunk there
+                served.add(who);
             }
             for (var e : here.entrySet()) home = home.with(stack(id, s, e.getKey(), e.getValue(), members.size()));
             if (out != null) for (var e : away.entrySet())
                 marching.put(out, marching.getOrDefault(out, Roster.NONE).with(RosterRules.marching(stack(id, s, e.getKey(), e.getValue(), members.size()), day)));
         }
-        if (leader != null) Crews.leader(server, id, Garrisons.group(id), leader);
-        Garrisons.Data.get(server).put(id, new Garrisons.Garrison(home, gone, was.hungry()));
-        marching.forEach((p, r) -> Armies.Data.get(server).put(new Party(p.getUUID("Id"), id,
+        List<Party> out = new ArrayList<>();
+        marching.forEach((p, r) -> out.add(new Party(p.getUUID("Id"), id,
                 new Party.Leader(p.getString("LedBy").equals(Party.Leader.Kind.COMPANION.name()) ? Party.Leader.Kind.COMPANION : Party.Leader.Kind.PLAYER, p.getUUID("Leader")),
                 r, Party.State.byId(p.getString("State")), p.getString("Dim"), p.getDouble("X"), p.getDouble("Z"),
                 RosterRules.eats(r.size()) * RosterRules.PACK_DAYS, 0, 0)));
-        if (troops > 0) Notices.later(server, RivalCities.members(server, t), Notify.text("civ.garrison.converted", troops, t.name()));
+        return Optional.of(new Read(t, new Garrisons.Garrison(home, gone, was.hungry()), out, served, groups, Optional.ofNullable(leader)));
     }
 
     /** Those of a squad who are of one species, all of them this town's own people: of its rank, with their share of what it had learnt. */
