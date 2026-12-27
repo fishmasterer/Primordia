@@ -38,10 +38,10 @@ champions are never knocked out.
 
 ## Bodies on the field
 
-A troop made for one battle, from an army's record, is entered with `made`. Knocked out, it comes to the ground and stops being a
+A troop made for one battle, from an army's record, is entered with `made`. Dead or knocked out, it comes to the ground and stops being a
 creature: `neoforge/entity/BattleBodies` keeps where it lay and how it looked, in memory only, and removes it. A body has no mind, hitbox
-or tick, and doesn't count among the fighters. Each client near enough is sent it once and `BattleBodiesClient` draws the 60 nearest, with
-a slow blue swirl over those within 24 blocks. Dead or alive, such a troop leaves no drops, experience, DNA or Remains.
+or tick, and doesn't count among the fighters. Each client near enough is sent it once and `BattleBodiesClient` draws the 100 nearest, with
+a slow blue swirl over the knocked out within 24 blocks. The dead have none, and lie in the pose they fell in. Dead or alive, such a troop leaves no drops, experience, DNA or Remains.
 
 One that isn't made for the battle, like a city's guard, stays a creature, lies there, and comes round after `leaveBattle()`.
 

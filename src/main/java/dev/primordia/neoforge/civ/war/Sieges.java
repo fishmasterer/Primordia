@@ -959,7 +959,7 @@ public final class Sieges {
                 boolean held = SiegeRules.innerHolds(c.trait(), g.walled(), anyOpen(n.innerOpen));
                 for (LivingEntity a : attackers) if (g.inSquare(a) && !held && !PlayerSieges.benched(server, a.getUUID())) {
                     attacker = true;
-                    if (a.getBbHeight() >= SiegeRules.LARGE_HEIGHT) large = true;
+                    if (dev.primordia.neoforge.form.Movement.drawnHeight(a) >= SiegeRules.LARGE_HEIGHT) large = true;
                 }
                 if (!dark) for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
                 if (holderIn(level, s, g)) defender = true;

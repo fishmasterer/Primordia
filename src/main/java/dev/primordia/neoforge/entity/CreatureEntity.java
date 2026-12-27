@@ -114,6 +114,26 @@ public class CreatureEntity extends TamableAnimal {
     /** True if it has the slim, door-width hitbox of a creature that lives among buildings. */
     public boolean isDoorWidth() { return isTame() || entityData.get(SETTLED); }
 
+    /** A player's own companion: owned, but no tribe's kin and no soldier. It follows its player past open doors, so it is as slim as one. */
+    public boolean isCompanion() {
+        return isTame() && belonging() == dev.primordia.core.tribe.Belonging.NONE && squadMarks() == 0;
+    }
+
+    /** How far a companion's hitbox was slimmed on each side for doors. Aiming at it and blows, its own and others', still go by the wider body. */
+    private float slimmed() {
+        if (genome == null || !isCompanion()) return 0;
+        double body = Math.min(bodyWidth(), dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH);
+        return (float) Math.max(0, body - dev.primordia.core.anim.BodyFit.MAX_WIDTH) / 2 * getScale() * getAgeScale();
+    }
+
+    private double bodyWidth() { return Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3)); }
+
+    @Override
+    public float getPickRadius() { return super.getPickRadius() + slimmed(); }
+
+    @Override
+    public net.minecraft.world.phys.AABB getHitbox() { return super.getHitbox().inflate(slimmed(), 0, slimmed()); }
+
     @Nullable private Genome genome;
     /** Server: the encoded genome, saved and sent to clients. */
     private CompoundTag genomeTag = new CompoundTag();
@@ -424,7 +444,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
-        double further = weapon.map(w -> w.stats().reach()).orElse(0.0);
+        double further = weapon.map(w -> w.stats().reach()).orElse(0.0) + slimmed();
         return further == 0 ? super.getAttackBoundingBox() : super.getAttackBoundingBox().inflate(further, 0, further);
     }
 
@@ -705,6 +725,12 @@ public class CreatureEntity extends TamableAnimal {
             moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this);
             setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         }
+        shunLand();
+    }
+
+    /** A wild school that can't live ashore doesn't run, wander or give way up the beach; one washed up still finds its way back. */
+    private void shunLand() {
+        setPathfindingMalus(PathType.WALKABLE, isAquatic() && !elements.canStay(dev.primordia.core.dwell.Dwelling.LAND) ? 8.0f : 0.0f);
     }
 
     /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
@@ -839,7 +865,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** What the hunting goal asks: a threat in range that it either never warns or has already warned. */
     private boolean attacksNow(LivingEntity e) {
-        return attacksOnSight(e) && e instanceof ServerPlayer p && (!warnsBeforeAttacking(p) || provokedBy(p));
+        return attacksOnSight(e) && elements.hunts(e) && e instanceof ServerPlayer p && (!warnsBeforeAttacking(p) || provokedBy(p));
     }
 
     /** A part only a planet's apex gives up ({@code SurveyRules.apexOnly}): joining your pack doesn't unlock it. */
@@ -927,6 +953,7 @@ public class CreatureEntity extends TamableAnimal {
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
+        goalSelector.addGoal(5, new CreatureElements.WaitGoal(this)); // out of its element too long, it waits at the edge
         goalSelector.addGoal(5, new GiveRoomGoal(this)); // out of its owner's way while they work
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, (float) CompanionRules.CATCH_UP_FROM, 2.0f) {
             /** Left behind, it runs until it is with its owner again. */
@@ -938,10 +965,10 @@ public class CreatureEntity extends TamableAnimal {
 
             // A creature living at its Nest stays there (the Nest order), and so does a tribe's or town's member.
             @Override
-            public boolean canUse() { return followsOwner() && holdAt == null && super.canUse(); }
+            public boolean canUse() { return followsOwner() && holdAt == null && !elements.waits() && super.canUse(); }
 
             @Override
-            public boolean canContinueToUse() { return followsOwner() && holdAt == null && super.canContinueToUse(); }
+            public boolean canContinueToUse() { return followsOwner() && holdAt == null && !elements.waits() && super.canContinueToUse(); }
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
@@ -1051,6 +1078,7 @@ public class CreatureEntity extends TamableAnimal {
         abilities = Set.copyOf(p.abilities());
         if (genome != null) fight = dev.primordia.core.companion.MoveRules.Body.of(genome, PartDataLoader.INSTANCE);
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) || isAmphibious() ? 0.0f : 8.0f);
+        shunLand();
         // A native walks through fire as if it weren't there; anything else keeps the vanilla dread of it.
         setPathfindingMalus(PathType.DANGER_FIRE, heatproof ? 0.0f : 8.0f);
         setPathfindingMalus(PathType.DAMAGE_FIRE, heatproof ? 0.0f : 16.0f);
@@ -1150,7 +1178,8 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
-        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key)) refreshDimensions(); // tamed, joined a settlement or turned wild: the hitbox changes
+        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
+            refreshDimensions(); // tamed, joined a settlement or a squad, or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
     }
@@ -1280,7 +1309,7 @@ public class CreatureEntity extends TamableAnimal {
                         // A group's creature (a rival camp's) keeps what it remembers: it may be saved untamed and is tamed on load.
                         isTame() && groupOwner == null ? java.util.Map.of() : java.util.Map.copyOf(memory)),
                 bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()),
-                dwelling == dev.primordia.core.dwell.Dwelling.LAND ? "" : dwelling.id());
+                new CreatureRecord.Place(dwelling == dev.primordia.core.dwell.Dwelling.LAND ? "" : dwelling.id(), new CreatureRecord.Elements(elements.clock())));
     }
 
     /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
@@ -1342,7 +1371,8 @@ public class CreatureEntity extends TamableAnimal {
         else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
             setColourVariant(dev.primordia.core.genome.ColourMorph.roll(wild.mark().isPresent() ? wild.mark().get().getLong("Herd")
                     : wild.herdNest().orElse(getUUID().getMostSignificantBits()), getUUID().getLeastSignificantBits()));
-        setDwelling(dev.primordia.core.dwell.Dwelling.byId(r.dwelling()));
+        setDwelling(dev.primordia.core.dwell.Dwelling.byId(r.place().dwelling()));
+        elements.clock(r.place().elements().clock());
         if (wild.mark().isPresent()) {
             setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(wild.mark().get()));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
@@ -1450,6 +1480,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Climbs out of pits an owned creature can't walk out of. */
     private final Unstick unstick = new Unstick();
+    private final CreatureElements elements = new CreatureElements(this);
+
+    /** Water and dry land for this creature (server). */
+    public CreatureElements elements() { return elements; }
+
 
     /** Who is fighting this alpha, giant or apex, and its recovery once they are gone. */
     private final BossRecovery recovery = new BossRecovery(this);
@@ -1639,6 +1674,7 @@ public class CreatureEntity extends TamableAnimal {
             bossUnstick.tick();
             threat.tick();
             leash.tick();
+            elements.tick();
             closedHide.tick();
             weakness.tick();
             phase.tick();
@@ -2477,7 +2513,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
-        return !has(Abilities.SWIM) && !livesInWater() && super.canDrownInFluidType(type);
+        return elements.drowns() && super.canDrownInFluidType(type);
     }
 
     @Override
@@ -2511,6 +2547,7 @@ public class CreatureEntity extends TamableAnimal {
             o = Order.STAY;
         }
         order = o;
+        if (o == Order.FOLLOW) elements.toldToFollow();
         boolean stay = o == Order.STAY;
         setOrderedToSit(stay);
         setInSittingPose(stay);
@@ -2564,7 +2601,7 @@ public class CreatureEntity extends TamableAnimal {
     /** A creature living at its Nest or in a tribe doesn't teleport to its owner (see also the follow goal in registerGoals). */
     @Override
     public boolean shouldTryTeleportToOwner() {
-        return followsOwner() && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
+        return followsOwner() && !elements.waits() && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
     }
 
     /** Whether the owner is inside a boarded prize this creature isn't in: it only crosses by the door, with them. */
@@ -2617,6 +2654,43 @@ public class CreatureEntity extends TamableAnimal {
     /** A troop of a battle that is still on (server). */
     public boolean isBattling() { return getPersistentData().contains(TAG_BATTLE); }
 
+    /** Fights in a battle on a battlefield, which shows and sounds its blows itself. */
+    private boolean onField() { return dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()) && isBattling(); }
+
+    /** How the last hit landed (server): on a guarded side, a soft one, or neither. */
+    public dev.primordia.core.companion.MoveRules.HitKind lastHit() {
+        return lastHitKind == null ? dev.primordia.core.companion.MoveRules.HitKind.PLAIN : lastHitKind;
+    }
+
+    /** Which way the blow that felled it throws it, blocks a tick, until it has been thrown. */
+    @Nullable
+    private net.minecraft.world.phys.Vec3 flung;
+
+    /** It falls to a blow that throws it (server). */
+    public void fling(net.minecraft.world.phys.Vec3 way) { flung = way; }
+
+    private void flies() {
+        if (flung == null) return;
+        setDeltaMovement(flung);
+        setOnGround(false);
+        hasImpulse = true;
+        flung = null;
+    }
+
+    /** The dead of a battle lie where they fell until it is over. */
+    @Override
+    protected void tickDeath() {
+        if (level().isClientSide || !madeForBattle()) {
+            super.tickDeath();
+            return;
+        }
+        flies();
+        if (++deathTime >= FALLEN && (onGround() || isInWater() || deathTime >= FALLEN + DROP_TICKS)) BattleBodies.lay(this);
+    }
+
+    /** Ticks in which the dead of a battle fall. */
+    private static final int FALLEN = 18;
+
     /** Made for this battle alone: it leaves nothing behind, no drops, experience, DNA or Remains (server). */
     public boolean madeForBattle() { return isBattling() && getPersistentData().getBoolean(TAG_MADE); }
 
@@ -2662,6 +2736,7 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void outTick() {
+        flies();
         if (madeForBattle() && (onGround() || isInWater() || ++dropped >= DROP_TICKS)) {
             BattleBodies.lay(this);
             return;
@@ -2743,7 +2818,8 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected void playHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.HURT);
+        // On a battlefield the blow itself is heard (BlowsClient), and not a cry for each of hundreds.
+        if (!level().isClientSide && !onField()) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.HURT);
     }
 
     @Override
@@ -2802,6 +2878,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!level().isClientSide && elements.spared(source, amount)) return false;
         // Out cold, only a player's own hit that means to kill does anything to it.
         boolean finished = isKnockedOut() && !isBattling() && source.getEntity() instanceof Player && !Stuns.stuns(source);
         if (isDowned() && !finished && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
@@ -2854,7 +2931,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         boolean hurt = super.hurt(source, amount);
         if (side != null) bossSides.after(side);
-        if (hurt) HitSides.feedback(this, hit, source);
+        if (hurt && !onField()) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) {
             addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
@@ -3088,6 +3165,26 @@ public class CreatureEntity extends TamableAnimal {
     /** Client only: the game time at which it was seen to go down, or 0. */
     private long fellAt;
 
+    /** Client: how far a blow has thrown it from its place. Only drawn. */
+    private final dev.primordia.core.anim.Shove shove = new dev.primordia.core.anim.Shove();
+
+    /** Client: a blow that landed, on it or its own, holds it still and throws it so many blocks along a way of length 1. */
+    public void struck(double wayX, double wayZ, double blocks, int hold) {
+        if (hold > 0) animator.hold(hold);
+        if (blocks > 0) shove.kick(wayX, wayZ, blocks, hold);
+    }
+
+    /** Client: its blow was turned aside. */
+    public void reels(double wayX, double wayZ, double blocks, int hold) {
+        struck(wayX, wayZ, blocks, hold);
+        animator.reel();
+    }
+
+    public net.minecraft.world.phys.Vec3 shoved(float pt) { return new net.minecraft.world.phys.Vec3(shove.x(pt), 0, shove.z(pt)); }
+
+    /** Client: what the blow it made last sounds like. */
+    public dev.primordia.core.anim.Thud thud() { return animator.thud(); }
+
     /** Client: this is the body of a creature that is in the level still, and goes over as it does. */
     public void fallsAs(CreatureEntity was) {
         fellAt = was.fellAt != 0 ? was.fellAt : level().getGameTime();
@@ -3101,6 +3198,7 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void clientAnimationTick() {
+        shove.tick(isDowned() || combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED);
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
         // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
         if (isWindingUp() && tickCount % 3 == 0 && !dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension())) {
@@ -3167,7 +3265,13 @@ public class CreatureEntity extends TamableAnimal {
     private boolean liesStill;
 
     /** Client: only there to draw a body with ({@code BattleBodiesClient}). It never moves, so its mesh is built once. */
-    public void lieStill() { liesStill = true; }
+    public void lieStill() {
+        liesStill = true;
+        shove.stop();
+    }
+
+    /** Client: it is dead, and nobody saw it fall: it lies as the knocked out do. */
+    public void liesDead() { entityData.set(KNOCKED_OUT, true); }
 
     public boolean liesStill() { return liesStill; }
 
@@ -3208,11 +3312,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         if (genome == null) return super.getDefaultDimensions(pose);
-        float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
+        float width = (float) bodyWidth();
         // Creatures that live among buildings (companions, kin, citizens, and rival tribes' and cities' members) get
-        // the slim hitbox the player has, so they fit through a one-block door or tunnel and can use the houses built
+        // a slim hitbox, so they fit through a one-block door or tunnel and can use the houses built
         // for them. They still draw full size. Wildlife keeps its real width: a narrow gap stops a big beast.
-        if (isDoorWidth()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
+        if (isDoorWidth()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH);
+        if (isCompanion()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
         return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());

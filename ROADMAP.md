@@ -393,9 +393,8 @@ stage is called Voyage, and it has a hand-tuned set of 6 to 10 planets.
 
 Each has a recommendation, and the plan above assumes it.
 
-1. **Body height cap.** A 2.5-block body cannot stand in a 2-high doorway, so vanilla makes it crawl.
-   Recommended: test it at Checkpoint A. If it feels bad, cap standing height at 2.0 by default and leave 2.5
-   as a server option.
+1. **Body height cap.** Settled: players got stuck at doors and ladders, so a player's hitbox is never bigger than
+   a human's (0.6 by 1.8). Bodies are still drawn, and still fight, up to 2.5 blocks tall.
 2. **Should levels change your body?** Today stats come only from parts under a fixed complexity cap of 100, so
    a level-5 body is no stronger than a level-2 body with the same parts. Recommended: keep the cap at 100 for
    now and revisit at Checkpoint F. Raising the cap with level is the alternative, and it would weaken bodies in

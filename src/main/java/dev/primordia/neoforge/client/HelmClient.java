@@ -374,13 +374,14 @@ public final class HelmClient {
         pose.mulPose(Axis.ZP.rotationDegrees(s.bank(partial)));
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         pose.translate(seat.x, seat.y - middle, seat.z);
-        float k = (float) SteerRules.seated(e.getBbWidth(), e.getBbHeight(), length);
+        float k = (float) SteerRules.seated(e.getBbWidth(), dev.primordia.neoforge.form.Movement.drawnHeight(e), length);
         pose.scale(k, k, k);
     }
 
     /** Draws a player as the creature they are, small enough for a cockpit and looking out of it, at the pose: for the Shipyard. */
     static void sitFor(net.minecraft.world.entity.player.Player p, PoseStack pose, float partial) {
-        float k = (float) SteerRules.seated(p.getBbWidth(), p.getBbHeight(), Math.max(p.getBbWidth(), 1.5 * p.getBbHeight()));
+        double high = dev.primordia.neoforge.form.Movement.drawnHeight(p);
+        float k = (float) SteerRules.seated(p.getBbWidth(), high, Math.max(p.getBbWidth(), 1.5 * high));
         pose.scale(k, k, k);
         float[] was = {p.getYRot(), p.yRotO, p.yBodyRot, p.yBodyRotO, p.yHeadRot, p.yHeadRotO, p.getXRot(), p.xRotO};
         p.setYRot(0);

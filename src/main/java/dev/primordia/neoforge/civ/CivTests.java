@@ -108,6 +108,7 @@ public final class CivTests {
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "raid" -> raid(p);
+                case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
         } catch (Refused r) {

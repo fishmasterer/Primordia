@@ -34,9 +34,12 @@ public final class TestGuides {
         }
     }
 
-    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
+    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War", BODY = "Your body";
     /** The release being worked on. */
     private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
+
+    /** The release after it. */
+    private static final String ELEMENTS = "0.41.0";
 
     private static Step step(String action, String expect) { return new Step(action, expect); }
 
@@ -49,6 +52,16 @@ public final class TestGuides {
             STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
 
     public static final List<Guide> ALL = List.of(
+            new Guide("elements", "Sea, land and deep", BODY, ELEMENTS, "Water, dry land, the dark and the sun are hard on a body that isn't made for them. Parts make it at home.",
+                    "A level 3 Nest with creatures, the parts for sea, land and caves, and 1,000 DNA. Stand near deep water for the first steps.",
+                    List.of(step("Dive in Survival with no fins or gills, and wait.", "Your bubbles last 30 seconds, then you begin to drown."),
+                            step("Use the Nest, add Gill slits and save. Read the line under the body's numbers, then dive again.", "It says At home in: Land, Sea (small window: point at the last number). You stay under for good, and walk on land as before."),
+                            step("Call a companion out of the Nest, swim out over deep water with it and stay there for a minute.", "It turns back, and a message says it waits for you ashore. Whistle it round to follow and it comes in after you."),
+                            step("Press Born to the sea, take off the gills if you have them, and stand on dry land.", "A row of drops over your hunger bar dries up in 30 seconds, then it hurts. Feet in water fill it in 3 seconds."),
+                            step("Press Born to land and shut yourself in without a light.", "The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.")),
+                    List.of(new Shortcut("Born to the sea", "test born water", "Your species has gills and no lungs"), new Shortcut("Born to land", "test born land", "Your species has lungs and no gills"),
+                            new Shortcut("Born to caves", "test born underground", "Your species sees in the dark and is dazzled by day"), new Shortcut("Fill the clocks", "test clocks full", "All your breath and wet, and your pack's"),
+                            new Shortcut("Empty the clocks", "test clocks empty", "No breath or wet left, for your pack too"), NIGHT)),
             new Guide("claws", "Shaping weapons", TRIBE, "0.41.0", "Weapons for your arms, made of four pieces in the editor.",
                     "A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.",
                     List.of(step("Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.", "The weapon changes as you pick, and each number says what it was."),

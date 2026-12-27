@@ -86,6 +86,9 @@ final class TestMenu {
         for (int i = 1; i <= 5; i++) nests.add(go("Level " + i, "test nest " + i, "Your nearest Nest, or a new one, at this level: food, beds and creatures"));
         return new Tab("Set up", List.of(new Section("Jump ahead to a stage", jump), new Section("Start over at a stage", fresh), new Section("Evolution level", level),
                 new Section("Ready Nest here", nests),
+                new Section("Your species is born to", List.of(stay("Land", "test born land", "Lungs. Water is hard on it"), stay("Sea", "test born water", "Gills. Dry land is hard on it"),
+                        stay("Caves", "test born underground", "Lungs, and eyes for the dark. Daylight is hard on it"))),
+                new Section("Breath and wet", List.of(stay("Fill", "test clocks full", "You and your pack have all your time"), stay("Empty", "test clocks empty", "You and your pack have none left. It only shows where a clock runs"))),
                 new Section("Its food", List.of(stay("Full", "test food 200", "200 food"), stay("Low", "test food 5", "5 food, so the next dawn is short"), stay("Empty", "test food 0", "No food")))));
     }
 
