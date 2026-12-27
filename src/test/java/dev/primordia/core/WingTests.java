@@ -65,6 +65,53 @@ public final class WingTests {
             check("near the ground the feet come out", leg.foot().y() < leg.hip().y() - 0.6 * leg.leg().reach());
     }
 
+    /** The joints of each kind of wing: a beat runs out from the shoulder, the wing folds up small, and both sides do the same. */
+    private static void joints() {
+        var move = new dev.primordia.core.anim.RigAnimator.Move(0, 0.5, -0.1, false, 0, 1, false, false, true);
+        var rest = new dev.primordia.core.anim.RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false);
+        for (String id : java.util.List.of("wing_membrane", "wing_feather", "wing_stub")) {
+            var f = FlightPreview.flier();
+            java.util.List<dev.primordia.core.genome.PartPlacement> parts = new java.util.ArrayList<>();
+            for (var p : f.parts()) parts.add(p.partId().contains("wing_") ? LookPreview.p(id, p.seg(), p.angleDeg(), true) : p);
+            var g = f.withParts(parts);
+            var rig = new dev.primordia.core.anim.CreatureRig(g, LookPreview.PARTS);
+            var look = dev.primordia.core.look.CreatureLook.build(g, LookPreview.PARTS, rig, LookPreview.classpathArt());
+            var a = new dev.primordia.core.anim.RigAnimator();
+            double[] wide = new double[2];
+            for (int air = 1; air >= 0; air--) {
+                for (int t = 0; t < 60; t++) a.tick(rig.plan(), g.spineLength(), air == 1 ? move : rest);
+                var m = new dev.primordia.core.anim.CreatureRig.Motion(0, 0, 0, 0, 1, air, 0, 0, 0, air);
+                var boxes = dev.primordia.core.anim.BodyMesher.build(g, LookPreview.PARTS, rig, rig.pose(m, dev.primordia.core.anim.CreatureRig.FLAT), m, 0, look,
+                        dev.primordia.core.look.FaceInput.NONE);
+                var right = dev.primordia.core.anim.Soar.tip(boxes, 1);
+                var left = dev.primordia.core.anim.Soar.tip(boxes, -1);
+                wide[air] = right.x();
+                if (air == 1) check(id + ": both sides reach as far", Math.abs(right.x() + left.x()) < 0.1 * right.x());
+            }
+            check(id + ": folds up small (" + wide[1] + " to " + wide[0] + ")", wide[0] < 0.7 * wide[1]);
+        }
+        var g = FlightPreview.flier();
+        var rig = new dev.primordia.core.anim.CreatureRig(g, LookPreview.PARTS);
+        var a = new dev.primordia.core.anim.RigAnimator();
+        for (int t = 0; t < 40; t++) a.tick(rig.plan(), g.spineLength(), move);
+        a.flap();
+        // The middle of the time each joint hangs down behind the wing coming up: the elbow first, the tip last.
+        double[] when = new double[3], hung = new double[3], least = new double[3];
+        for (int t = 0; t < 60; t++) {
+            if (t % 10 == 0) a.tick(rig.plan(), g.spineLength(), move);
+            var s = a.motion((t % 10) / 10f).soar();
+            double[] now = {s.fore(), s.hand(), s.tip()};
+            for (int i = 0; i < 3; i++) {
+                least[i] = Math.min(least[i], now[i]);
+                when[i] += t / 10.0 * Math.max(0, -now[i]);
+                hung[i] += Math.max(0, -now[i]);
+            }
+        }
+        for (int i = 0; i < 3; i++) when[i] /= hung[i];
+        check("a beat runs out along the wing (" + java.util.Arrays.toString(when) + ")", when[0] < when[1] && when[1] < when[2]);
+        check("every joint bends in a beat (" + java.util.Arrays.toString(least) + ")", least[0] < -5 && least[1] < -5 && least[2] < -5);
+    }
+
     public static void main(String[] args) {
         Flight still = new Flight(0, 0.1, 0, 0);
         double lastRatio = 0;
@@ -120,6 +167,7 @@ public final class WingTests {
         check("two companions fly either side and behind", right[0] * left[0] < 0 && right[2] < 0 && left[2] < 0);
 
         body();
+        joints();
 
         if (failures > 0) throw new AssertionError(failures + " failed");
         System.out.println("Wing tests passed.");

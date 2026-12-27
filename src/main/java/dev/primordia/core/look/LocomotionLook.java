@@ -23,8 +23,9 @@ import java.util.Set;
  * <ul>
  *   <li>Legs follow the IK chain. Each ik_* bone's first cube stretches to the solved bone; the bone's other
  *       cubes (plates, knobs, tufts, toes, webbing) ride along at their place on it, at their own pixel size.</li>
- *   <li>Wings fold flat along the side on the ground, beat in the air (the outer half lagging the inner half),
- *       and hold out level in a glide. Small wings (under 10 px) tuck in and flutter fast instead.</li>
+ *   <li>Wings have a shoulder, an elbow, a wrist, and fingers with skin between them or fans of long feathers. They fold in three along the
+ *       side on the ground, beat in the air from the shoulder out to the tip, half closed on the way up, and hold out level in a glide. Small
+ *       wings (under 12 px) tuck in and flutter fast instead.</li>
  *   <li>Surface fins sway (a sail with a fin_tip bone) or paddle (a fin without one), harder while swimming.</li>
  *   <li>Parts with a tail_end bone sit on the tail tip facing backwards and lag the tail's wag; a club winds up
  *       and slams on an attack, a tail fin sways a beat behind the tail.</li>
@@ -44,7 +45,7 @@ final class LocomotionLook {
     }
 
     /** Wings narrower than this many pixels count as stubs: they tuck in and flutter rather than fold and beat. */
-    static final double STUB_SPAN = 10;
+    static final double STUB_SPAN = 12;
 
     // ------------------------------------------------------------------------------------- wings, fins, tails
 
@@ -147,51 +148,66 @@ final class LocomotionLook {
         return new CreatureLook.Frame(surface.o().add(out.scale(0.5 * PX)), out, up, fwd);
     }
 
-    /**
-     * A wing's bone angles. Folded on the ground (membrane hanging flat against the side, the arm along the
-     * back), beating in the air with the hand a beat behind the arm, and held level with a slow rock in a glide.
-     */
+    /** As below, neither landing nor soaring. */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side) {
         return wingPose(span, t, moving, air, glide, cycle, side, 0, 0, Soar.NONE);
     }
 
     /**
-     * As above, with landing: coming down the strokes deepen and slow into a backpedal, and on touchdown the
-     * wings flare up and out, then fold. In a glide the wings do as {@code soar} says.
+     * A joint past the shoulder.
+     *
+     * @param fold  how far it turns to fold a spread wing, degrees in the wing's own plane (+ toward its front)
+     * @param group 0 the elbow, 1 the wrist, 2 what is on the hand: they open and beat one after another
+     * @param lifts how much of the group's bend up and down it takes: the outer feathers bend the most
+     * @param apart how far it leans out of the fold, degrees, so that folded fingers lie beside each other like a fan and not in each other
+     */
+    private record Joint(String bone, double fold, int group, double lifts, double apart) {}
+
+    /** The elbow closes forward, the wrist back over it, and the fingers and feathers come together along the hand. The shoulder swings the whole wing back. */
+    private static final Joint[] JOINTS = {new Joint("wing_fore", 130, 0, 1, 0), new Joint("wing_hand", -121, 1, 1, 0),
+            new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 42, 2, 0, 4), new Joint("wing_finger_3", 66, 2, 0, 8),
+            new Joint("wing_tuft", 78, 2, 0, 0), new Joint("wing_fan_1", -47, 2, 0, 0), new Joint("wing_fan_2", -51, 2, 0, 0),
+            new Joint("wing_quill_1", 58, 2, 0.2, 0), new Joint("wing_quill_2", 47, 2, 0.4, 0), new Joint("wing_quill_3", 35, 2, 0.6, 0),
+            new Joint("wing_quill_4", 22, 2, 0.8, 0), new Joint("wing_quill_5", 8, 2, 1, 0)};
+
+    /**
+     * A wing's bone angles. Folded on the ground (in three along the side, the skin or feathers closed), beating in the air with every joint a
+     * little behind the one before it, and held level with a slow rock in a glide, where it does as {@code soar} says. Coming down the strokes
+     * deepen and slow into a backpedal, and on touchdown the wings flare up and out, then fold. A bone the art hasn't got is left out.
      */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side,
                                       double touchdown, double descend, Soar soar) {
         boolean stub = span < STUB_SPAN;
-        double spread = smooth(Math.min(1, air * 1.5));
-        double beat = spread * (1 - glide), hold = spread * glide;
-        Vec3 armFold = stub ? new Vec3(0, -30, -25) : new Vec3(82, -80, -6);
-        Vec3 handFold = stub ? new Vec3(0, -10, -10) : new Vec3(0, -6, 0);
-        // A slow breath and a rustle with each step while folded.
+        double open = Math.min(1, air * 1.5), spread = smooth(open);
+        double beat = spread * (1 - glide), hold = spread * glide, tuck = soar.tuck();
+        // Folded: a slow breath, and a rustle with each step.
         double rustle = 2 * Math.sin(2 * Math.PI * 0.25 * t + side) + 3 * moving * Math.sin(2 * Math.PI * 2 * cycle);
-        armFold = armFold.add(new Vec3(0, 0, rustle));
-        double ph = stub ? 2 * Math.PI * 7 * t : CreatureRig.flapAngle(t);
-        // Coming down, the strokes sweep forward (a backpedal that brakes).
-        Vec3 armBeat = new Vec3(0, -6 + 8 * Math.cos(ph) + 18 * descend, (stub ? 5 : 10) + (stub ? 35 : 42) * Math.sin(ph));
-        Vec3 handBeat = new Vec3(0, 0, (stub ? 10 : 28) * Math.sin(ph - 0.9));
-        // Spread: a shallow V, the tips a little up and back, bent further up by what they bear. A wingbeat goes down with its front
-        // edge first and comes up open; in a dive the wings sweep back and only the tips tremble.
-        double tuck = soar.tuck(), sway = 2 * Math.PI * 0.45 * t;
-        double shiver = 1.6 * tuck * Math.sin(2 * Math.PI * 6 * t + side);
-        Vec3 armGlide = new Vec3(5 + 0.35 * soar.hand() * -1, -6 - 40 * tuck + 0.12 * soar.arm(), 9 + 1.5 * Math.sin(sway) + 7 * soar.load() - 9 * tuck + soar.arm());
-        Vec3 handGlide = new Vec3(0, -8 - 30 * tuck, 5 + 2 * Math.sin(sway - 0.9) + 14 * soar.load() - 4 * tuck + shiver + soar.hand());
-        // Coming in to land they stand up against the air.
-        armGlide = armGlide.add(new Vec3(16, 8, 12).scale(descend));
-        Vec3 arm = armFold.scale(1 - spread).add(armBeat.scale(beat)).add(armGlide.scale(hold));
-        Vec3 hand = handFold.scale(1 - spread).add(handBeat.scale(beat)).add(handGlide.scale(hold));
+        Vec3 folded = stub ? new Vec3(50, -62, -14 + rustle) : new Vec3(80, -72, -4 + rustle);
+
+        // Beating: each joint follows the one before it, and the wing half closes on its way up and opens to press down.
+        double ph = stub ? 2 * Math.PI * 7 * t : CreatureRig.flapAngle(t), rise = Math.max(0, Math.cos(ph - 0.3));
+        Vec3 beating = new Vec3(6 * Math.cos(ph), -4 + 6 * Math.cos(ph) + 18 * descend, (stub ? 5 : 8) + (stub ? 32 : 36) * Math.sin(ph));
+        double[] bend = {(stub ? 8 : 16) * Math.sin(ph - 0.8), (stub ? 8 : 20) * Math.sin(ph - 1.3), 13 * Math.sin(ph - 1.8)};
+
+        // Spread: a shallow V, the tips a little up and back, bent further up by what they bear. In a dive the wings half fold and only the tips tremble.
+        double sway = 2 * Math.PI * 0.45 * t, shiver = 1.6 * tuck * Math.sin(2 * Math.PI * 6 * t + side);
+        Vec3 held = new Vec3(5 - 0.35 * soar.hand() + 16 * descend, 0.12 * soar.arm() + 8 * descend, 7 + 1.5 * Math.sin(sway) + 5 * soar.load() - 7 * tuck + soar.arm() + 12 * descend);
+        double[] rest = {2 + 1.2 * Math.sin(sway - 0.5) + 6 * soar.load() + soar.fore(), 3 + 1.5 * Math.sin(sway - 0.9) + 8 * soar.load() - 3 * tuck + soar.hand(),
+                2 + 1.5 * Math.sin(sway - 1.3) + 8 * soar.load() + shiver + soar.tip()};
+
         double flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
-        if (flare > 0) {
-            // Touchdown: the wings open up and back over the body, then settle into the fold.
-            arm = arm.add(new Vec3(-60, 60, 55).scale(flare));
-            hand = hand.add(new Vec3(0, 0, 20).scale(flare));
-        }
+        // How far each joint is closed. On its way out of the fold the shoulder goes first, then the elbow, then the hand.
+        double flying = beat * (stub ? 0.15 : 0.3) * rise + hold * (0.42 * tuck + 0.34 * soar.flex());
+        double[] closed = new double[3];
+        for (int j = 0; j < 3; j++) closed[j] = Math.min(1, (1 - smooth(open * 1.4 - 0.2 * j)) * (1 - 0.8 * flare) + flying);
+
         Map<String, Vec3> pose = new HashMap<>();
-        pose.put("wing_arm", arm);
-        pose.put("wing_hand", hand);
+        // Touchdown: the wings open up and back over the body, then settle into the fold.
+        pose.put("wing_arm", folded.scale(1 - spread).add(beating.scale(beat)).add(held.scale(hold)).add(new Vec3(-60, 55, 50).scale(flare)).add(new Vec3(0, -72 * flying, 0)));
+        for (Joint n : JOINTS) {
+            int j = n.group;
+            pose.put(n.bone, new Vec3(0, n.fold * closed[j], n.lifts * (bend[j] * beat + rest[j] * hold) + n.apart * closed[j]));
+        }
         return pose;
     }
 
@@ -239,6 +255,10 @@ final class LocomotionLook {
         boolean lit = art.glow() != null;
         Map<String, Xf> bones = new HashMap<>();
         for (GeoModel.Bone b : art.geo().bones()) {
+            if (!b.held().isEmpty()) {
+                skin(out, at, b, bones, socket, k, st, lit);
+                continue;
+            }
             Xf parent = b.parent() == null ? Xf.ID : bones.getOrDefault(b.parent(), Xf.ID);
             Vec3 deg = b.rotation().add(anim.getOrDefault(b.name(), Vec3.ZERO));
             Xf xf = deg.length() < 1e-9 ? parent : parent.then(Xf.turn(deg, b.pivot()));
@@ -254,6 +274,29 @@ final class LocomotionLook {
                         half(c.size().x(), k * CreatureLook.axisScale(ex, st)) + inf, half(c.size().y(), k * CreatureLook.axisScale(ey, st)) + inf,
                         half(c.size().z(), k * CreatureLook.axisScale(en, st)) + inf, skin));
             }
+        }
+    }
+
+    /** A piece of skin, pulled along by the three bones that hold its corners, which come before it in the model. */
+    private static void skin(List<OrientedBox> out, int[] at, GeoModel.Bone b, Map<String, Xf> bones, CreatureLook.Frame socket, double k, Vec3 st, boolean lit) {
+        Vec3 r0 = b.held().get(0).at(), ru = b.held().get(1).at().sub(r0), rv = b.held().get(2).at().sub(r0);
+        Vec3[] to = new Vec3[3];
+        for (int i = 0; i < 3; i++) {
+            GeoModel.Corner h = b.held().get(i);
+            Vec3 p = bones.getOrDefault(h.bone(), Xf.ID).apply(h.at()).scale(k);
+            to[i] = new Vec3(p.x() * st.x(), p.y() * st.y(), p.z() * st.z());
+        }
+        Vec3 u = to[1].sub(to[0]), v = to[2].sub(to[0]);
+        double all = ru.x() * rv.z() - ru.z() * rv.x();
+        // Where a step along the resting model's x, and along its z, goes now.
+        Vec3 ax = u.scale(rv.z() / all).sub(v.scale(ru.z() / all)), az = v.scale(ru.x() / all).sub(u.scale(rv.x() / all));
+        Vec3 up = az.cross(ax);
+        if (up.length() < 0.02 * k * k) return; // folded to a line
+        up = up.normalize();
+        for (GeoModel.Cube c : b.cubes()) {
+            Vec3 d = c.centre().sub(r0), mc = to[0].add(ax.scale(d.x())).add(az.scale(d.z()));
+            out.add(OrientedBox.skinned(socket.at(mc.x(), mc.y(), mc.z()), dir(socket, ax), dir(socket, up), dir(socket, az.scale(-1)),
+                    c.size().x() * PX / 2, PLANE_HALF, c.size().z() * PX / 2, Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), lit)));
         }
     }
 

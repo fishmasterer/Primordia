@@ -438,6 +438,7 @@ public final class LookPreview {
 
     void box(Cam c, OrientedBox b, Img atlas, int flat, boolean additive) {
         for (int f = 0; f < 6; f++) {
+            if (b.skin() != null && b.skin().bare(f)) continue;
             int[] idx = OrientedBox.FACES.get(f);
             Vec3 n = b.faceNormal(f);
             Vec3[] pts = new Vec3[4];

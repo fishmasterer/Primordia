@@ -5,18 +5,23 @@ package dev.primordia.core.anim;
  * bent up under a load, and the lean into a turn.
  *
  * @param arm   how high a wingbeat holds the inner wing, degrees
- * @param hand  how far the outer wing trails it, degrees: it bends down on the way up, and up on the way down
+ * @param fore  how far the elbow, the wrist and the tip trail it, each behind the one before, degrees: they bend down on the way up, and up on
+ *              the way down
+ * @param hand  the wrist
+ * @param tip   the tip
+ * @param flex  how far the wings half close on the way up, 0 to 1
  * @param heave how hard the wings push down now, 0 to 1: the body rises and its nose lifts
  * @param tuck  how far the wings are swept back in a dive, 0 to 1
  * @param load  how hard the wings bear it, 0 to 1: in a tight turn and pulling out of a dive the tips bend up
  * @param bank  the lean into a turn, radians, positive dips the right side
  */
-public record Soar(double arm, double hand, double heave, double tuck, double load, double bank) {
-    public static final Soar NONE = new Soar(0, 0, 0, 0, 0, 0);
+public record Soar(double arm, double fore, double hand, double tip, double flex, double heave, double tuck, double load, double bank) {
+    public static final Soar NONE = new Soar(0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     /** Part of the way ({@code k}, 0 to 1) from this to another. */
     public Soar to(Soar o, double k) {
-        return this == o ? this : new Soar(mix(arm, o.arm, k), mix(hand, o.hand, k), mix(heave, o.heave, k), mix(tuck, o.tuck, k), mix(load, o.load, k), mix(bank, o.bank, k));
+        return this == o ? this : new Soar(mix(arm, o.arm, k), mix(fore, o.fore, k), mix(hand, o.hand, k), mix(tip, o.tip, k), mix(flex, o.flex, k),
+                mix(heave, o.heave, k), mix(tuck, o.tuck, k), mix(load, o.load, k), mix(bank, o.bank, k));
     }
 
     /** The end of a spread wing among a body's boxes: the corner furthest out to that side (1 for +x). Webs count for nothing, being planes. */
@@ -45,7 +50,7 @@ public record Soar(double arm, double hand, double heave, double tuck, double lo
 
         private Soar now = NONE, was = NONE;
         private int beat = -1;
-        private double from, tip, bankSpeed, climbed;
+        private double from, elbow, wrist, end, bankSpeed, climbed;
 
         void flap() {
             beat = 0;
@@ -69,8 +74,11 @@ public record Soar(double arm, double hand, double heave, double tuck, double lo
                     : beat <= UP ? from + (TOP - from) * smooth(beat / (double) UP)
                     : beat <= UP + DOWN ? TOP + (BOTTOM - TOP) * smooth((beat - UP) / (double) DOWN)
                     : BOTTOM * Math.pow(Math.max(0, 1 - (beat - UP - DOWN) / (double) LEVEL), 1.6);
-            tip += (arm - tip) * 0.5;
-            double hand = clamp((tip - arm) * 0.9, -34, 34);
+            // The stroke runs out along the wing: each joint goes after the one before it.
+            elbow += (arm - elbow) * 0.6;
+            wrist += (elbow - wrist) * 0.55;
+            end += (wrist - end) * 0.5;
+            double up = beat >= 0 && (beat <= UP || beat > UP + DOWN + 1) ? Math.max(0, arm - now.arm) / 12 : 0;
             double push = beat > UP && beat <= UP + DOWN + 1 ? 1 : 0;
             double pull = beat >= 0 ? 0 : Math.max(0, climb - climbed) * 14;
             climbed = climb;
@@ -78,7 +86,8 @@ public record Soar(double arm, double hand, double heave, double tuck, double lo
             // A spring that just doesn't swing past: the body rolls into a turn and out of it with some weight.
             double lean = clamp(turn * LEAN, -MOST, MOST) * glide;
             bankSpeed += (lean - now.bank) * 0.09 - bankSpeed * 0.55;
-            now = new Soar(arm, hand, now.heave + (push - now.heave) * 0.45, now.tuck + (glide * smooth((-path - 0.3) / 0.5) - now.tuck) * 0.22,
+            now = new Soar(arm, clamp((elbow - arm) * 0.7, -26, 26), clamp((wrist - elbow) * 0.9, -28, 28), clamp((end - wrist) * 1.1, -28, 28),
+                    now.flex + (Math.min(1, up) - now.flex) * 0.5, now.heave + (push - now.heave) * 0.45, now.tuck + (glide * smooth((-path - 0.3) / 0.5) - now.tuck) * 0.22,
                     now.load + (load - now.load) * 0.25, now.bank + bankSpeed);
         }
 
