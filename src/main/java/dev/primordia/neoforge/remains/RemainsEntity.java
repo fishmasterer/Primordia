@@ -56,8 +56,25 @@ public class RemainsEntity extends Entity {
     private static final EntityDataAccessor<Integer> BITES = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> BURNED = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Boolean> APEX = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.BOOLEAN);
+
     /** What the kill handler knows at death, kept on the dying creature until its death animation ends. */
-    public record Pending(UUID maker, Rank rank, boolean clean, boolean burned) {}
+    public record Pending(UUID maker, Rank rank, boolean clean, boolean burned) {
+        public CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            if (maker != null) tag.putUUID("Maker", maker);
+            tag.putString("Rank", rank.name());
+            tag.putBoolean("Clean", clean);
+            tag.putBoolean("Burned", burned);
+            return tag;
+        }
+
+        public static Pending load(CompoundTag tag) {
+            Rank rank = Rank.ORDINARY;
+            for (Rank r : Rank.values()) if (r.name().equals(tag.getString("Rank"))) rank = r;
+            return new Pending(tag.hasUUID("Maker") ? tag.getUUID("Maker") : null, rank, tag.getBoolean("Clean"), tag.getBoolean("Burned"));
+        }
+    }
 
     /** Server: the encoded genome, for saving and for sending the design to clients that lack it. */
     private CompoundTag genomeTag = new CompoundTag();
@@ -92,6 +109,7 @@ public class RemainsEntity extends Entity {
         r.entityData.set(TAKES, RemainsRules.takes(p.rank(), p.clean()));
         r.entityData.set(BITES, RemainsRules.BITES);
         r.entityData.set(BURNED, p.burned());
+        r.entityData.set(APEX, dead.isApex());
         r.refreshDimensions();
         r.moveTo(dead.getX(), dead.getY(), dead.getZ(), dead.yBodyRot, 0);
         trimNear(level, r.position());
@@ -117,6 +135,7 @@ public class RemainsEntity extends Entity {
         b.define(TAKES, 1);
         b.define(BITES, RemainsRules.BITES);
         b.define(BURNED, false);
+        b.define(APEX, false);
     }
 
     @Override
@@ -143,6 +162,9 @@ public class RemainsEntity extends Entity {
     private final dev.primordia.core.anim.MeshLod.TickCache meshCache = new dev.primordia.core.anim.MeshLod.TickCache();
 
     public dev.primordia.core.anim.MeshLod.TickCache meshCache() { return meshCache; }
+
+    /** Whether an apex lies here, as its own death left it. */
+    public boolean apex() { return entityData.get(APEX); }
 
     public boolean burned() { return entityData.get(BURNED); }
 
@@ -282,6 +304,7 @@ public class RemainsEntity extends Entity {
         entityData.set(TAKES, tag.getInt("Takes"));
         entityData.set(BITES, tag.getInt("Bites"));
         entityData.set(BURNED, tag.getBoolean("Burned"));
+        entityData.set(APEX, rank == Rank.APEX);
         var list = tag.getList("Finders", net.minecraft.nbt.Tag.TAG_INT_ARRAY);
         for (var t : list) finders.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         refreshDimensions();
