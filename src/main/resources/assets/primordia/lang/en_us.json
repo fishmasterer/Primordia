@@ -3560,7 +3560,7 @@
  "primordia.ui.journal.scene.orders.2.caption": "They go.",
  "primordia.ui.journal.scene.orders.2.sub": "Move and Charge go where you look.",
  "primordia.ui.journal.guide.tidepool_grow.title": "Eat and grow",
- "primordia.ui.journal.guide.tidepool_grow.0": "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
+ "primordia.ui.journal.guide.tidepool_grow.0": "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat. To catch one, sprint and swim into it mouth first: you bite by yourself, and harder than with a click.",
  "primordia.ui.journal.guide.tidepool_grow.1": "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
  "primordia.ui.journal.guide.tidepool_grow.2": "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
  "primordia.ui.journal.guide.tidepool_ashore.title": "Crawl ashore",
