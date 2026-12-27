@@ -101,6 +101,11 @@ public final class Recruits {
         }
     }
 
+    /** Whether a tribe is a castle's: its recruits are of the rare lines, as a castle's villages give Bannerlord's noble ones. */
+    private static boolean castles(MinecraftServer server, UUID tribe) {
+        return dev.primordia.neoforge.tribe.Villages.city(server, tribe).filter(dev.primordia.core.civ.rival.RivalCity::castle).isPresent();
+    }
+
     private static Optional<Genome> people(MinecraftServer server, UUID species) {
         return SpeciesRegistry.get(server).find(species).map(s -> s.body());
     }
@@ -179,7 +184,7 @@ public final class Recruits {
     private static Offers offers(MinecraftServer server, UUID id, Genome people, String land, List<Speaker> speakers, int top) {
         TroopTypes.Fit fit = Garrisons.fit(people, land);
         Data d = Data.get(server);
-        Offers was = d.of(id), now = was.on(WorldClock.day(server), id.getLeastSignificantBits(), speakers.stream().map(Speaker::id).toList(), fit.lines(), fit::next, top);
+        Offers was = d.of(id), now = was.on(WorldClock.day(server), id.getLeastSignificantBits(), speakers.stream().map(Speaker::id).toList(), castles(server, id) ? Offers.rare(fit.lines()) : fit.lines(), fit::next, top);
         if (now != was) {
             d.put(id, now);
             if (now.day() != was.day()) d.tidy(server);

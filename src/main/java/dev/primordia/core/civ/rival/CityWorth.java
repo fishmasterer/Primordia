@@ -14,8 +14,8 @@ public final class CityWorth {
     /** The trade rank it takes to put cities on the table: the last one, for the last step of Bannerlord's Trade skill. */
     public static final int RANK = TradeRank.BEST;
     private static final double CITY = 750_000, CASTLE = 250_000, PROSPERITY = 1_000, TRIBE = 100_000, HEARTH = 250, RAIDED = 0.8;
-    /** The part of its value that counts, and what a city already of that realm, and one of its ruler's own species, count on top. */
-    private static final double COUNTS = 0.33, OWN = 1.1, KIND = 1.1;
+    /** The part of its value that counts, and what a city already of that realm, and one of its ruler's own species, count on top; a castle counts for more than its bare sum. */
+    private static final double COUNTS = 0.33, OWN = 1.1, KIND = 1.1, STRONG = 1.25;
     /** The most that a good place makes of it. */
     private static final double PLACE = 4;
     /** Hearths to a member: a full tribe of 12 is one of Bannerlord's large villages. */
@@ -50,7 +50,7 @@ public final class CityWorth {
     }
 
     /** What a ruler counts it as, in credits. */
-    public static int worth(double base, boolean own, boolean kind, double place) {
-        return (int) Math.min(Integer.MAX_VALUE / 8, Math.round(base * COUNTS * (own ? OWN : 1) * (kind ? KIND : 1) * place / MONEY * CivTuning.now().moneyScale()));
+    public static int worth(double base, boolean castle, boolean own, boolean kind, double place) {
+        return (int) Math.min(Integer.MAX_VALUE / 8, Math.round(base * COUNTS * (castle ? STRONG : 1) * (own ? OWN : 1) * (kind ? KIND : 1) * place / MONEY * CivTuning.now().moneyScale()));
     }
 }

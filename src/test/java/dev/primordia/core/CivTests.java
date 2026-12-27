@@ -2001,8 +2001,8 @@ public final class CivTests {
         int scale = dev.primordia.core.civ.CivTuning.money(1);
         var three = java.util.Collections.nCopies(3, new CityWorth.Tribe(8, false));
         check("a town of 3,000 with three villages of 400 hearths is 4,350,000", CityWorth.base(3, three) == 4_350_000);
-        check("and counts for a fifth of 1,435,500", CityWorth.worth(CityWorth.base(3, three), false, false, 1) == 287_100 * scale);
-        check("a tenth more each for its own and for its own kind", CityWorth.worth(1_000_000, true, true, 1) == 79_860 * scale);
+        check("and counts for a fifth of 1,435,500", CityWorth.worth(CityWorth.base(3, three), false, false, false, 1) == 287_100 * scale);
+        check("a tenth more each for its own and for its own kind", CityWorth.worth(1_000_000, false, true, true, 1) == 79_860 * scale);
         check("a raided tribe counts for a fifth less", CityWorth.base(1, List.of(new CityWorth.Tribe(4, true))) == 1_750_000 + 120_000);
         check("deep in its own land it counts more, up to four times", CityWorth.place(true, 0, 500, 500) == 1 && CityWorth.place(true, 400, 500, 500) == 4 && CityWorth.place(true, 250, 500, 500) == 2 && CityWorth.place(true, 0, 5000, 500) == 1);
         check("far from it, less", CityWorth.place(false, 500, 500, 500) == 1 && CityWorth.place(false, 1000, 500, 500) == 0.5 && CityWorth.place(true, 1500, 500, 500) == 1 / 3.0);
@@ -2012,7 +2012,7 @@ public final class CivTests {
         StringBuilder table = new StringBuilder("What cities cost, with two tribes of 7, at place 1 and 4:");
         for (int l = 1; l <= 5; l++) {
             double b = CityWorth.base(l, List.of(new CityWorth.Tribe(7, false), new CityWorth.Tribe(7, false)));
-            table.append(" level ").append(l).append(' ').append(CityWorth.worth(b, true, true, 1)).append(" to ").append(CityWorth.worth(b, true, true, 4)).append(';');
+            table.append(" level ").append(l).append(' ').append(CityWorth.worth(b, false, true, true, 1)).append(" to ").append(CityWorth.worth(b, false, true, true, 4)).append(';');
         }
         System.out.println(table);
     }
@@ -3530,6 +3530,7 @@ public final class CivTests {
     private static void fiefs() {
         double gap = 400, worth = dev.primordia.core.civ.rival.CityWorth.base(true, 2, java.util.List.of()), city = dev.primordia.core.civ.rival.CityWorth.base(2, java.util.List.of());
         check("a castle is worth less than a city", worth < city);
+        check("and a quarter more on the table than its bare sum", dev.primordia.core.civ.rival.CityWorth.worth(1_000_000, true, false, false, 1) == Math.round(1.25 * dev.primordia.core.civ.rival.CityWorth.worth(1_000_000, false, false, false, 1)));
         var plain = new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, false, false, city, 400);
         double m = dev.primordia.core.civ.rival.FiefRules.merit(plain, worth, gap);
         check("who has a castle already stands behind who has none", dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 1, false, false, city + worth, 400), worth, gap) < m);

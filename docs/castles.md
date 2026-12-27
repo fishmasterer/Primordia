@@ -67,6 +67,17 @@ In a war lords besiege castles as they besiege cities (`docs/sieges.md`, "Lords 
 troops in one that has few. A castle is never a side's last place, and taking it makes no side bigger, so neither of those rules holds a lord back.
 One that a player's town holds is left alone, as its cities are.
 
+## Buying and selling one
+
+At the last trade rank a ruler's castles lie on the bargaining table beside their cities, and so do the town's own (`docs/city-dealings.md`, "Buying a city
+from its ruler"). It is worth 250,000 + 1,000 for each point of prosperity + its tribes, times 1.25, and then as a city is reckoned. One that is sold goes to the lord of that
+ruler's with the best claim.
+
+## Its tribes
+
+They feed it as a city's tribes do. Their chief offers recruits of the rare lines only, as the villages of Bannerlord's castles give the
+noble line.
+
 ## Besieging one
 
 As a city is besieged (`docs/sieges.md`), but:
@@ -90,6 +101,4 @@ the bell before the keep.
 - Lords' patrols round their castle.
 - A say for the member who holds a place in how it is run.
 - Resting, feeding and leaving captives there.
-- Better troops first from a castle's tribes.
-- A castle on the bargaining table.
 - Its gate on another side than south.
