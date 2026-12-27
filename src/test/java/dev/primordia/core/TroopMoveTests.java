@@ -1,0 +1,328 @@
+package dev.primordia.core;
+
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.FightStyle;
+import dev.primordia.core.anim.MeshLod;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.RigAnimator;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.TroopParts;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartSlot;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/** The moves of the troops (docs/troop-moves.md): when they land, and that no body is torn, sunk or blinded by them. */
+public final class TroopMoveTests {
+    private static final PartLookup PARTS = TroopParts.with(RealParts.PARTS);
+    /** Moments of {@link TroopMovesPreview.Actor}'s script that are looked at, and what each is. */
+    private static final Map<Integer, String> MOMENTS = new LinkedHashMap<>();
+
+    static {
+        MOMENTS.put(20, "ready");
+        MOMENTS.put(TroopMovesPreview.BLOW + 7, "coil");
+        MOMENTS.put(TroopMovesPreview.BLOW + 12, "hit");
+        MOMENTS.put(TroopMovesPreview.BLOW + 15, "follow");
+        MOMENTS.put(TroopMovesPreview.GUARD + 10, "guard");
+        MOMENTS.put(TroopMovesPreview.SECOND + 7, "coil");
+        MOMENTS.put(TroopMovesPreview.SECOND + 12, "hit");
+        MOMENTS.put(TroopMovesPreview.SHOT + 6, "coil");
+        MOMENTS.put(TroopMovesPreview.SHOT + 10, "hit");
+        MOMENTS.put(TroopMovesPreview.SHOT + 25, "charge");
+    }
+
+    private static int failed;
+
+    private static void check(String what, boolean ok) {
+        System.out.println((ok ? "ok   " : "FAIL ") + what);
+        if (!ok) failed++;
+    }
+
+    public static void main(String[] a) {
+        kits();
+        timing();
+        jolts();
+        tails();
+        farOff();
+        bodies(a.length > 0);
+        cost();
+        if (failed > 0) throw new AssertionError(failed + " troop move checks failed");
+    }
+
+    private static void kits() {
+        Set<FightStyle> used = new HashSet<>();
+        boolean all = true;
+        for (Troop t : Troop.all()) {
+            FightStyle.Kit k = FightStyle.of(t);
+            all &= k.stance() != null && !k.strikes().isEmpty() && k.shots().isEmpty() == (t.role().range() == 0);
+            used.addAll(k.strikes());
+            used.addAll(k.shots());
+        }
+        check("every troop has a way to stand and to strike, and those that shoot a way to shoot", all);
+        check("every way of fighting is somebody's: " + used.size(), used.size() == FightStyle.values().length);
+    }
+
+    private static RigAnimator.Combat now(Phase p, Kind k, int since, int length) {
+        return new RigAnimator.Combat(k, p, length <= 0 || p == Phase.STRIKE ? 1 : Math.min(1, since / (double) length), length);
+    }
+
+    private static CreatureRig.Motion step(RigAnimator anim, CreatureRig rig, Genome g, FightStyle.Kit kit, RigAnimator.Combat c, boolean swung) {
+        anim.fights(kit, true, swung).tick(rig.plan(), g.spineLength(), new RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false),
+                new RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, c));
+        return anim.motion(1);
+    }
+
+    /** A blow is furthest forward in the tick it lands, however long it was told of, and a whirl goes round one way only. */
+    private static void timing() {
+        Genome g = RealParts.species(1, 0, 0);
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        FightStyle.Kit horn = FightStyle.of(Troop.byId("ironhold").orElseThrow()), club = FightStyle.of(Troop.byId("great_maul").orElseThrow());
+        boolean lands = true, before = true;
+        for (int wind = 6; wind <= 30; wind += 4) {
+            RigAnimator anim = new RigAnimator();
+            anim.seed(0);
+            for (int i = 0; i < 20; i++) step(anim, rig, g, horn, now(Phase.NONE, Kind.SNAP, 0, 0), false);
+            List<Double> z = new ArrayList<>();
+            for (int i = 0; i < wind; i++) z.add(front(rig, step(anim, rig, g, horn, now(Phase.TELL, Kind.SNAP, i, wind), false)));
+            int hit = z.size();
+            for (int i = 0; i < 14; i++) z.add(front(rig, step(anim, rig, g, horn, now(i < 4 ? Phase.STRIKE : Phase.NONE, Kind.SNAP, i, i < 4 ? 4 : 0), false)));
+            int best = 0;
+            for (int i = 0; i < z.size(); i++) if (z.get(i) > z.get(best) + 1e-9) best = i;
+            lands &= best == hit;
+            before &= z.get(hit / 2) < z.get(hit) - 0.1 * g.spineLength();
+        }
+        check("a blow is furthest out in the very tick it lands", lands);
+        check("and is drawn back half way through its warning", before);
+        RigAnimator anim = new RigAnimator();
+        anim.seed(0);
+        double most = 0, turned = 0, last = 0;
+        boolean told = true;
+        for (int i = 0; i < 60; i++) {
+            Phase p = i < 20 ? Phase.NONE : i < 32 ? Phase.TELL : i < 36 ? Phase.STRIKE : Phase.NONE;
+            anim.fights(club, true, false);
+            CreatureRig.Motion m = step(anim, rig, g, club, now(p, Kind.SNAP, i - 20, p == Phase.TELL ? 12 : p == Phase.STRIKE ? 4 : 0), false);
+            double at0 = CreatureRig.spin(anim.motion(0)), at1 = CreatureRig.spin(m);
+            // What is seen between two ticks goes on from where the tick before left off, give or take whole turns.
+            double jump = at0 - last;
+            told &= Math.abs(jump - 360 * Math.rint(jump / 360)) < 1e-6;
+            most = Math.max(most, Math.abs(at1 - at0));
+            turned += at1 - at0;
+            last = at1;
+        }
+        check("a whirl goes round once and doesn't unwind: " + Math.round(turned), Math.abs(Math.abs(turned) - 360) < 30);
+        check("and is never seen to jump: " + Math.round(most) + " degrees in a tick", told && most < 90);
+    }
+
+    private static double front(CreatureRig rig, CreatureRig.Motion m) {
+        CreatureRig.Pose p = rig.pose(m, CreatureRig.FLAT);
+        return p.spine().stream().mapToDouble(Vec3::z).max().orElse(0);
+    }
+
+    private static void jolts() {
+        Genome g = RealParts.species(1, 0, 0);
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        FightStyle.Kit kit = FightStyle.of(Troop.byId("wallwarden").orElseThrow());
+        RigAnimator anim = new RigAnimator();
+        for (int i = 0; i < 20; i++) step(anim, rig, g, kit, now(Phase.GUARD, Kind.SNAP, i, 14), false);
+        double held = front(rig, anim.motion(1));
+        double[] z = new double[24];
+        for (int i = 0; i < z.length; i++) z[i] = front(rig, step(anim, rig, g, kit, now(Phase.GUARD, Kind.SNAP, i, i < 12 ? 1 : 2), false));
+        check("a blow on the guard knocks it back", z[0] < held - 0.02);
+        check("once, and it comes back up", Math.abs(z[10] - held) < 0.02 && z[5] > z[0]);
+        check("and the next blow knocks it back again", z[12] < held - 0.02 && Math.abs(z[23] - held) < 0.02);
+    }
+
+    /** A club's tail curls forward over the back however high it is held: past upright it used to turn round in one tick. */
+    private static void tails() {
+        double most = 0;
+        String who = "";
+        for (int row = 0; row < WildSheet.BIOMES.length; row++) for (String id : new String[]{"great_maul", "thorn_harrier"}) {
+            TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(RealParts.species(row == 0 ? 3 : 82, row == 0 ? 2 : row, 1), Troop.byId(id).orElseThrow());
+            List<OrientedBox> last = null;
+            while (one.tick < TroopMovesPreview.LENGTH) {
+                one.step();
+                CreatureRig.Motion m = one.anim.motion(1);
+                CreatureLook.Mesh mesh = one.look.mesh(PARTS, one.rig, one.rig.pose(m, CreatureRig.FLAT), m, 0, FaceInput.NONE);
+                List<OrientedBox> club = new ArrayList<>();
+                for (int k = 0; k < mesh.boxes().size(); k++) {
+                    int o = mesh.owners().get(k);
+                    if (o >= 0 && one.of.genome().parts().get(o).partId().startsWith("primordia:troop_club")) club.add(mesh.boxes().get(k));
+                }
+                // Turning back to front is 180 degrees; the whip of the blow itself comes to about 110 at the very end.
+                if (last != null) for (int k = 0; k < club.size(); k++) {
+                    double turn = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, club.get(k).ay().dot(last.get(k).ay())))));
+                    if (turn > most) {
+                        most = turn;
+                        who = id + " " + row + " at " + one.tick;
+                    }
+                }
+                last = club;
+            }
+        }
+        check("a club's tail never turns back to front: " + Math.round(most) + " degrees in a tick, " + who, most < 140);
+    }
+
+    /** Far off, a few shared poses stand for all there are, and they differ. */
+    private static void farOff() {
+        Genome g = RealParts.species(3, 2, 1);
+        int most = 0;
+        for (Troop t : Troop.all()) {
+            TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(g, t);
+            Set<Integer> seen = new TreeSet<>();
+            while (one.tick < TroopMovesPreview.LENGTH) {
+                one.step();
+                seen.add(MeshLod.fightframe(one.anim.motion(1)));
+            }
+            most = Math.max(most, seen.size());
+        }
+        check("far off no troop needs more than a few poses: " + most, most > 4 && most <= 20);
+    }
+
+    /** Every tier-4-and-up line of each land on every kind of body. */
+    private static void bodies(boolean print) {
+        Map<String, int[]> bad = new TreeMap<>();
+        List<String> worst = new ArrayList<>();
+        Set<Integer> legs = new TreeSet<>();
+        Set<String> mouths = new TreeSet<>();
+        int looked = 0;
+        for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
+            Genome g = RealParts.species(82, row, i);
+            int n = 0;
+            for (Troop t : Troop.all()) {
+                // Each troop on every fourth body, a different one for each, and all bodies by many troops.
+                if (t.tier() < 2 || (n++ + row * 4 + i) % 4 != 0) continue;
+                TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(g, t);
+                legs.add(one.rig.plan().legs().size());
+                for (var p : g.parts()) if (PARTS.get(p.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isPresent()) mouths.add(p.partId());
+                Seen rest = see(one, one.anim.motion(1));
+                double deep = Math.min(rest.low, any(one));
+                for (var e : MOMENTS.entrySet()) {
+                    while (one.tick < e.getKey()) one.step();
+                    Seen s = see(one, one.anim.motion(1));
+                    looked++;
+                    int[] b = bad.computeIfAbsent(e.getValue(), k -> new int[4]);
+                    b[0]++;
+                    double high = one.rig.bodyHeight();
+                    boolean blind = s.hidden > rest.hidden + 0.12, sunk = s.low < deep - 1.5 / 16, torn = s.loose > rest.loose;
+                    if (blind) b[1]++;
+                    if (sunk) b[2]++;
+                    if (torn) b[3]++;
+                    if (print && (blind || sunk || torn)) worst.add(String.format("%s %s 82:%d:%d legs %d hidden %.2f (%.2f) low %.2f (%.2f, by %s) loose %d (%d) high %.2f", e.getValue(), t.id(), row, i, one.rig.plan().legs().size(), s.hidden, rest.hidden, s.low, deep, s.lowest, s.loose, rest.loose, high));
+                }
+            }
+        }
+        if (print) worst.forEach(System.out::println);
+        System.out.println("legs " + legs + ", " + mouths.size() + " mouths, " + looked + " poses");
+        for (var e : bad.entrySet()) {
+            int[] b = e.getValue();
+            check(e.getKey() + ": no part comes before an eye that was clear: " + b[1] + " of " + b[0], b[1] * 50 <= b[0]);
+            check(e.getKey() + ": nothing goes into the ground: " + b[2] + " of " + b[0], b[2] * 50 <= b[0]);
+            check(e.getKey() + ": every part stays on the body: " + b[3] + " of " + b[0], b[3] * 50 <= b[0]);
+        }
+    }
+
+    /** How much of its eyes is behind a troop's parts from ahead, how low it reaches and what does, and pieces that touch nothing. */
+    private record Seen(double hidden, double low, String lowest, int loose) {}
+
+    /** How low the same body goes as any creature: running, and crouched to pounce. Thick legs fold a little into the ground. */
+    private static double any(TroopMovesPreview.Actor one) {
+        double low = 0;
+        for (boolean runs : new boolean[]{true, false}) {
+            RigAnimator anim = new RigAnimator();
+            for (int i = 0; i < 24; i++) {
+                anim.tick(one.rig.plan(), one.of.genome().spineLength(), new RigAnimator.Move(0, runs ? 0.32 : 0, 0, true, 0, 1, false, false, false),
+                        new RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, runs ? RigAnimator.Combat.NONE : now(Phase.TELL, Kind.POUNCE, i, 12)));
+                if (i % 3 == 2) low = Math.min(low, see(one, anim.motion(1)).low);
+            }
+        }
+        return low;
+    }
+
+    private static Seen see(TroopMovesPreview.Actor one, CreatureRig.Motion m) {
+        CreatureRig.Pose pose = one.rig.pose(m, CreatureRig.FLAT);
+        Genome g = one.of.genome();
+        CreatureLook.Mesh mesh = one.look.mesh(PARTS, one.rig, pose, m, 0, new FaceInput(0, 0, 1234, false, false));
+        List<OrientedBox> eyes = new ArrayList<>(), worn = new ArrayList<>(), rest = new ArrayList<>();
+        Map<String, List<OrientedBox>> by = new HashMap<>();
+        double low = 0;
+        String lowest = "";
+        for (int k = 0; k < mesh.boxes().size(); k++) {
+            OrientedBox b = mesh.boxes().get(k);
+            int o = mesh.owners().get(k);
+            String id = o < 0 ? "body" : g.parts().get(o).partId();
+            for (int c = 0; c < 8; c++) if (b.corner(c).y() < low) {
+                low = b.corner(c).y();
+                lowest = id;
+            }
+            if (TroopParts.is(id)) {
+                worn.add(b);
+                by.computeIfAbsent(id, x -> new ArrayList<>()).add(b);
+            } else rest.add(b);
+            if (o >= 0 && PARTS.get(id).filter(d -> d.slot().is(PartSlot.EYES)).isPresent()) eyes.add(b);
+        }
+        Vec3 f = mesh.head().z(), r = mesh.head().x(), mid = Vec3.ZERO;
+        for (OrientedBox b : rest) mid = mid.add(b.center().scale(1.0 / rest.size()));
+        if (mesh.head().o().sub(mid).dot(f) < 0) f = f.scale(-1);
+        int all = 0, hid = 0;
+        for (double yaw : new double[]{0, 45, -45}) {
+            Vec3 v = f.scale(Math.cos(Math.toRadians(yaw))).add(r.scale(Math.sin(Math.toRadians(yaw))));
+            for (OrientedBox e : eyes) {
+                if (yaw != 0 && e.center().sub(mesh.head().o()).dot(r) * yaw < 0) continue;
+                all++;
+                for (OrientedBox b : worn) if (TroopSeats.hits(e.center(), v, b)) {
+                    hid++;
+                    break;
+                }
+            }
+        }
+        int loose = 0;
+        for (List<OrientedBox> part : by.values()) {
+            boolean on = false;
+            for (OrientedBox x : part) {
+                for (OrientedBox y : rest) if (TroopSeats.near(x, y)) {
+                    on = true;
+                    break;
+                }
+                if (on) break;
+            }
+            if (!on) loose++;
+        }
+        return new Seen(all == 0 ? 0 : hid / (double) all, low, lowest, loose);
+    }
+
+    /** What a troop costs to pose and mesh in a fight against the same body at peace. */
+    private static void cost() {
+        List<TroopMovesPreview.Actor> all = new ArrayList<>();
+        for (String id : new String[]{"wallwarden", "great_maul", "ironhold", "venom_rain", "storm_circler", "avalanche", "linebreaker", "longspit"}) all.add(new TroopMovesPreview.Actor(RealParts.species(3, 2, 1), Troop.byId(id).orElseThrow()));
+        for (var one : all) while (one.tick < TroopMovesPreview.BLOW + 9) one.step();
+        double peace = Double.MAX_VALUE, war = Double.MAX_VALUE;
+        for (int round = 0; round < 12; round++) for (int way = 0; way < 2; way++) {
+            long from = System.nanoTime();
+            for (int i = 0; i < 20; i++) for (var one : all) {
+                CreatureRig.Motion m = way == 1 ? one.anim.motion(0.5f) : new CreatureRig.Motion(0, 1, 0, 0);
+                one.look.mesh(PARTS, one.rig, one.rig.pose(m, CreatureRig.FLAT), m, 0, FaceInput.NONE);
+            }
+            double each = (System.nanoTime() - from) / 1e3 / 20 / all.size();
+            if (way == 0) peace = Math.min(peace, each);
+            else war = Math.min(war, each);
+        }
+        System.out.printf("a troop at peace %.0f us, in a fight %.0f us%n", peace, war);
+        check("a troop in a fight costs little more to draw than one at peace", war < peace * 1.6 + 20);
+    }
+
+    private TroopMoveTests() {}
+}

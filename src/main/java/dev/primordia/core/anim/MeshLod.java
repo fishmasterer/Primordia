@@ -38,6 +38,13 @@ public final class MeshLod {
         return Tier.KEYFRAME;
     }
 
+    /** Which cached fighting pose stands in for a troop that isn't walking, or 0 for none ({@link FightPose#key}). */
+    public static int fightframe(CreatureRig.Motion m) {
+        if (m == null || m.life().kit() == null) return 0;
+        int k = m.life().fight().key();
+        return k == 1 && m.moving() >= 0.5 ? 0 : k;
+    }
+
     /** Which cached walk pose stands in for a step phase: 0..WALK_FRAMES-1, or WALK_FRAMES for the idle pose. */
     public static int keyframe(CreatureRig.Motion m) {
         if (m == null || m.moving() < 0.5) return WALK_FRAMES;
@@ -85,22 +92,28 @@ public final class MeshLod {
     public static final class Keyframes {
         private final Function<CreatureRig.Motion, Posed> build;
         private final Posed[] frames = new Posed[WALK_FRAMES + 1];
+        /** Of a troop: how it stands ready, guards and strikes, by {@link #fightframe}. */
+        private final java.util.Map<Integer, Posed> fights = new java.util.HashMap<>();
 
         public Keyframes(Function<CreatureRig.Motion, Posed> build) { this.build = build; }
 
         public Posed get(CreatureRig.Motion m) {
+            int fight = fightframe(m);
+            if (fight != 0) return fights.computeIfAbsent(fight, f -> small(new CreatureRig.Motion(0, 0, 0, 0).withLife(Life.NONE.fighting(FightMoves.shared(m.life().kit(), f), m.life().kit()))));
             int k = keyframe(m);
             Posed f = frames[k];
-            if (f == null) {
-                Posed b = build.apply(keyframeMotion(k));
-                frames[k] = f = new Posed(b.pose(), List.copyOf(withoutSmall(b.boxes())));
-            }
+            if (f == null) frames[k] = f = small(keyframeMotion(k));
             return f;
+        }
+
+        private Posed small(CreatureRig.Motion m) {
+            Posed b = build.apply(m);
+            return new Posed(b.pose(), List.copyOf(withoutSmall(b.boxes())));
         }
 
         /** How many poses have been built so far (for tests and the debug overlay). */
         public int built() {
-            int n = 0;
+            int n = fights.size();
             for (Posed f : frames) if (f != null) n++;
             return n;
         }
