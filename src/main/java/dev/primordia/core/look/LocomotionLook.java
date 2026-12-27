@@ -62,6 +62,10 @@ final class LocomotionLook {
         double glide = motion == null ? 0 : motion.glide();
         double cycle = motion == null ? 0 : motion.cyclePhase();
         double bend = motion == null ? 0 : motion.bend();
+        dev.primordia.core.anim.Life life = motion == null ? dev.primordia.core.anim.Life.NONE : motion.life();
+        // What sits on a tail moves only while the tail does (CreatureLook.mesh): never on a body that sits or lies down.
+        double calm = (1 - life.rest()) * (1 - life.actHold(dev.primordia.core.anim.Personality.Act.SIT));
+        double wags = Math.max(Quirks.wag(look.seed() ^ life.seed(), t, life.happy()), swim) * calm;
         List<PartPlacement> placements = look.genome().parts();
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
@@ -71,13 +75,13 @@ final class LocomotionLook {
             if (tailEnd(art)) {
                 Map<String, Vec3> pose = new HashMap<>();
                 // Follow-through: the tip trails the tail's wag by a beat, and swings wider while swimming.
-                double lagWag = 14 * Math.sin(2 * Math.PI * 0.5 * t - 1.3) * (1 - moving)
+                double lagWag = 14 * wags * Math.sin(2 * Math.PI * 0.5 * t - 1.3) * (1 - moving)
                         + 12 * Math.sin(2 * Math.PI * cycle - 1.3) * moving;
                 lagWag *= 1 + swim;
                 double slam = 0;
                 if (attack > 0) slam = attack < 0.35 ? 40 * attack / 0.35 : attack < 0.55 ? 40 - 75 * (attack - 0.35) / 0.2 : -35 * (1 - (attack - 0.55) / 0.45);
                 pose.put("tail_end", new Vec3(slam, lagWag - 25 * bend, 0));
-                double fanSway = (8 + 14 * swim) * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
+                double fanSway = (8 * Math.max(moving, wags) + 14 * swim) * calm * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
                 if (motion != null) TroopMotion.whip(pose, art, motion.life().fight());
                 pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * look.size(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), true));
@@ -104,13 +108,13 @@ final class LocomotionLook {
                     Map<String, Vec3> pose = new HashMap<>();
                     if (sail) {
                         double w = 2 * Math.PI * (0.4 + 0.5 * moving + 0.8 * swim);
-                        double amp = 4 + 2 * moving + 7 * swim;
+                        double amp = 4 * calm + 2 * moving + 7 * swim;
                         double lean = -30 * bend;
                         pose.put("fin", new Vec3(0, 0, amp * Math.sin(w * t) + lean));
                         pose.put("fin_tip", new Vec3(0, 0, 1.6 * amp * Math.sin(w * t - 0.9) + 0.6 * lean));
                     } else {
                         double w = 2 * Math.PI * (0.6 + 0.9 * moving + 1.6 * swim);
-                        double amp = 8 + 8 * moving + 22 * swim;
+                        double amp = 8 * calm + 8 * moving + 22 * swim;
                         pose.put("fin", new Vec3(amp * Math.sin(w * t + k * Math.PI * swim), 0, 6 * Math.sin(w * t - 0.8)));
                     }
                     pose(out, look, art, CreatureLook.turned(look.surface(spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),

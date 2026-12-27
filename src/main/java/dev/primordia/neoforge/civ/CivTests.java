@@ -96,6 +96,7 @@ public final class CivTests {
                 case "claws" -> claws(p);
                 case "contest" -> contest(p);
                 case "diamond" -> diamond(p);
+                case "tails" -> tails(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -113,6 +114,10 @@ public final class CivTests {
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
+                case "captains" -> {
+                    String had = heroes(p);
+                    yield had.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) ? had : party(p) + ", and a hero is beside you";
+                }
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
@@ -494,7 +499,7 @@ public final class CivTests {
         Town t = anyTown(p);
         claws(p);
         give(p, net.minecraft.world.item.Items.DIAMOND, 8);
-        dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), dev.primordia.core.weapon.CarvingRules.TOWN_TIER, "Redcrag");
+        won(p, dev.primordia.core.weapon.Piece.Family.CLAW, dev.primordia.core.weapon.CarvingRules.TOWN_TIER);
         return ready(p, t) + ". One of your three won weapons is of diamond";
     }
 
@@ -502,14 +507,30 @@ public final class CivTests {
         if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
         if (dev.primordia.neoforge.weapon.Weapons.openTier(p) == 0) throw new Refused("finish the Creature stage first");
         var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(() -> new Refused("you need a body first"));
-        if (!dev.primordia.neoforge.weapon.Weapons.hasArms(Optional.of(body)))
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(Optional.of(body), dev.primordia.core.weapon.Piece.Family.CLAW))
             dev.primordia.neoforge.form.Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
         if (!dev.primordia.neoforge.entity.NestBlock.nestNear(p.level(), p.blockPosition())) give(p, Primordia.NEST_ITEM.get(), 1);
         give(p, net.minecraft.world.item.Items.BONE, 16);
         give(p, net.minecraft.world.item.Items.IRON_INGOT, 8);
         give(p, net.minecraft.world.item.Items.CHARCOAL, 4);
-        for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), tier, "Redcrag");
+        for (int tier = 1; tier <= 2; tier++) won(p, dev.primordia.core.weapon.Piece.Family.CLAW, tier);
         return "You have two won weapons and what two more take";
+    }
+
+    /** A won weapon of the family the entry is about; a real prize is now and then of another. */
+    private static void won(ServerPlayer p, dev.primordia.core.weapon.Piece.Family family, int tier) {
+        var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
+        var design = dev.primordia.core.weapon.CarvingRules.prize(family, tier, dev.primordia.neoforge.weapon.Weapons.book(p.server, p.getUUID()).known(), random);
+        dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), design, dev.primordia.core.weapon.CarvingRules.prizeQuality(design, random), "Redcrag");
+    }
+
+    private static String tails(ServerPlayer p) {
+        claws(p);
+        var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(Optional.of(body), dev.primordia.core.weapon.Piece.Family.TAIL))
+            dev.primordia.neoforge.form.Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:detail_tail_club").orElseThrow())));
+        won(p, dev.primordia.core.weapon.Piece.Family.TAIL, 2);
+        return "You have a won tail and two won pairs of claws";
     }
 
     private static String battle(ServerPlayer p) {

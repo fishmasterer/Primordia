@@ -39,6 +39,12 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
 
     public record Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes) {}
 
+    /** The whole model {@code k} times as big about its origin and then moved. Its texture stays as it was. */
+    GeoModel placed(double k, Vec3 by) {
+        return new GeoModel(textureWidth, textureHeight, bones.stream().map(b -> new Bone(b.name, b.parent, b.pivot.scale(k).add(by), b.rotation,
+                b.cubes.stream().map(c -> new Cube(c.origin.scale(k).add(by), c.size.scale(k), c.u, c.v, c.inflate * k, c.pivot.scale(k).add(by), c.rotation, c.px)).toList())).toList(), frameU, frameV);
+    }
+
     /** True if this bone is {@code name} or sits under it. */
     public boolean under(Bone b, String name) {
         for (Bone c = b; c != null; c = c.parent == null ? null : bone(c.parent).orElse(null)) if (c.name.equals(name)) return true;

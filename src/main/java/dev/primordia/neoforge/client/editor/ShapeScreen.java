@@ -15,11 +15,13 @@ import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
-import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Kind;
 import dev.primordia.core.weapon.Piece.Slot;
+import dev.primordia.core.weapon.Piece.Way;
 import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.TailStats;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.core.weapon.WeaponStats;
@@ -79,6 +81,9 @@ public final class ShapeScreen extends Screen {
     private Slot slot = Slot.BLADE;
     private Kind kind;
     private Design design;
+    /** The families this body can wear, and the design last on the picture of each that isn't now. */
+    private final List<Family> families;
+    private final Map<Family, Design> others = new java.util.EnumMap<>(Family.class);
     /** The weapon looked at among those owned, or just made. */
     private UUID chosen;
     private int page;
@@ -107,10 +112,18 @@ public final class ShapeScreen extends Screen {
         this.target = target;
         this.body = body;
         WeaponBook b = ClientWeapons.book();
-        Weapon worn = b.wornBy(target.getUUID()).orElse(null);
-        design = b.designs().isEmpty() ? worn == null ? Design.FIRST : worn.design() : b.designs().getLast();
-        if (!b.known().containsAll(design.pieces())) design = Design.FIRST;
+        var fits = Weapons.fits(java.util.Optional.of(body));
+        families = fits.isEmpty() ? List.of(Family.CLAW) : List.copyOf(fits);
+        for (Family f : families) others.put(f, start(b, f));
+        List<Design> kept = b.designs().stream().filter(d -> families.contains(d.family())).toList();
+        design = others.get(kept.isEmpty() ? families.getFirst() : kept.getLast().family());
         kind = design.blade().kind;
+    }
+
+    /** The design a family begins with: the last one kept, or what is worn, if every piece of it is known. */
+    private Design start(WeaponBook b, Family f) {
+        Design last = b.designs().stream().filter(d -> d.family() == f).reduce((x, y) -> y).or(() -> b.wornBy(target.getUUID(), f.way).map(Weapon::design)).orElse(Design.first(f));
+        return last.family() == f && b.known().containsAll(last.pieces()) ? last : Design.first(f);
     }
 
     private static String tr(String key, Object... args) { return Tidepool.tr("shape." + key, args); }
@@ -128,26 +141,37 @@ public final class ShapeScreen extends Screen {
     /** The weapon on the picture: one that exists, or the design as it would most likely come out. */
     private Design shown() { return (step == Step.YOURS || step == Step.MADE || step == Step.APART) && weapon() != null ? weapon().design() : design; }
 
-    private WeaponStats shownStats() {
-        boolean real = (step == Step.YOURS || step == Step.MADE || step == Step.APART) && weapon() != null;
-        return real ? weapon().stats() : WeaponStats.of(design, Quality.PLAIN);
-    }
+    private Quality shownQuality() { return (step == Step.YOURS || step == Step.MADE || step == Step.APART) && weapon() != null ? weapon().quality() : Quality.PLAIN; }
+
+    private double[] shownNumbers() { return numbers(shown(), shownQuality()); }
 
     private double raw() { return StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1; }
 
-    /** Damage a blow, blows a second, reach, and seconds before a dodge; the last two of the four a companion has no use for. */
+    /** Four numbers to show. A claw's are damage a blow, blows a second, reach and seconds before a dodge; a tail's damage a slam, seconds between slams, reach and arc. */
+    private double[] numbers(Design d, Quality q) { return d.family() == Family.TAIL ? TailStats.of(d, q).numbers(attack()) : numbers(WeaponStats.of(d, q)); }
+
+    /** What a move of the target's body goes by. */
+    private double attack() { return forPlayer() ? Math.max(2, 1 + CombatRules.playerBodyAttack(raw())) : raw() + 1; }
+
+    /** A claw's, or bare hands'. */
     private double[] numbers(WeaponStats w) {
         double raw = raw();
         if (!(target instanceof Player p)) return new double[]{(raw + 1) * (w == null ? 1 : w.companionDamage()), 0, w == null ? 0 : w.reach(), 0};
-        double worn = book().wornBy(p.getUUID()).map(x -> x.stats().reach()).orElse(0.0);
+        double worn = book().wornBy(p.getUUID(), Way.BLOW).map(x -> x.stats().reach()).orElse(0.0);
         double arm = p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - (p.getMainHandItem().isEmpty() ? worn : 0);
         return w == null ? new double[]{1 + CombatRules.playerBodyAttack(raw), 2, arm, 0} : new double[]{w.blow(raw), w.rate(), arm + w.reach(), w.dodgeAfter()};
     }
 
-    /** What the target fights with now: the weapon it wears, or its bare hands. */
-    private double[] numbersNow() { return numbers(book().wornBy(target.getUUID()).map(Weapon::stats).orElse(null)); }
+    /** What the target fights with now: the weapon of this family it wears, or its own body. */
+    private double[] numbersNow(Family f) {
+        Weapon worn = book().wornBy(target.getUUID(), f.way).orElse(null);
+        return worn != null ? numbers(worn.design(), worn.quality()) : f == Family.TAIL ? TailStats.plain(attack()) : numbers(null);
+    }
 
-    private static String num(double v) { return v == 0 ? "0" : String.format(Locale.ROOT, v < 1 && v > 0 ? "%.2f" : "%.1f", v); }
+    /** Whether all four numbers mean something: a companion bites at its own pace. */
+    private boolean four() { return forPlayer() || shown().family() == Family.TAIL; }
+
+    private static String num(double v) { return v == 0 ? "0" : v >= 100 ? Integer.toString((int) Math.round(v)) : String.format(Locale.ROOT, v < 1 && v > 0 ? "%.2f" : "%.1f", v); }
 
     // ---- layout ---------------------------------------------------------------------------------------------
 
@@ -201,7 +225,7 @@ public final class ShapeScreen extends Screen {
     private void tabs() {
         int x = EDGE + 2;
         List<Hide.Press> all = new ArrayList<>();
-        for (Slot s : Slot.values()) all.add(Hide.tab(tr("slot." + s.name().toLowerCase(Locale.ROOT)), () -> { slot = s; go(Step.SHAPE); }).on(() -> step == Step.SHAPE && slot == s));
+        for (Slot s : Slot.values()) all.add(Hide.tab(slotName(s), () -> { slot = s; go(Step.SHAPE); }).on(() -> step == Step.SHAPE && slot == s));
         if (!book().weapons().isEmpty()) all.add(Hide.tab(tr("yours"), this::yours).on(() -> step == Step.YOURS));
         for (int i = 0; i < all.size(); i++) {
             boolean on = i < 4 ? step == Step.SHAPE && slot.ordinal() == i : step == Step.YOURS;
@@ -210,8 +234,30 @@ public final class ShapeScreen extends Screen {
         }
     }
 
+    private String slotName(Slot s) { return tr("slot." + (design.family() == Family.CLAW ? "" : design.family().id() + ".") + s.name().toLowerCase(Locale.ROOT)); }
+
+    /** Which family to shape, at the right end of the tabs, when the body can wear more than one. */
+    private void familyTabs() {
+        if (families.size() < 2) return;
+        int x = width - EDGE;
+        for (Family f : families.reversed()) {
+            var tab = Hide.tab(tr("family." + f.id()), () -> shape(f)).on(() -> design.family() == f);
+            boolean on = design.family() == f;
+            x -= tab.getWidth();
+            addRenderableWidget(tab.at(x, bandY - Hide.TAB - (on ? 6 : 4)).tall(on ? 18 : 15));
+            x -= 3;
+        }
+    }
+
+    private void shape(Family f) {
+        others.put(design.family(), design);
+        design = others.getOrDefault(f, Design.first(f));
+        kind = design.blade().kind;
+        go(Step.SHAPE);
+    }
+
     private void yours() {
-        if (weapon() == null) chosen = book().wornBy(target.getUUID()).orElse(book().weapons().getLast()).id();
+        if (weapon() == null) chosen = book().wornBy(target.getUUID()).stream().findFirst().orElse(book().weapons().getLast()).id();
         go(Step.YOURS);
     }
 
@@ -222,6 +268,7 @@ public final class ShapeScreen extends Screen {
     private void shapeWidgets() {
         corner();
         tabs();
+        familyTabs();
         int left = EDGE;
         if (slot == Slot.BLADE) {
             int y = bandY + 5, row = small ? 18 : (feet() - bandY - 5) / 3;
@@ -231,7 +278,7 @@ public final class ShapeScreen extends Screen {
             }
             left += small ? 48 : 74;
         }
-        List<Piece> all = slot == Slot.BLADE ? Piece.blades(kind) : Piece.of(slot);
+        List<Piece> all = slot == Slot.BLADE ? Piece.blades(design.family(), kind) : Piece.of(design.family(), slot);
         int rows = all.size() > 4 ? 2 : 1, right = plaqueX() - 8, rod = 18, gap = 3;
         int w = (right - left + gap) / 4 - gap, h = (feet() - bandY - rod - 4 - (rows - 1) * gap) / rows;
         for (int i = 0; i < all.size(); i++) addRenderableWidget(new Pocket(all.get(i), left + i % 4 * (w + gap), bandY + 1 + i / 4 * (h + gap), w, h));
@@ -256,7 +303,10 @@ public final class ShapeScreen extends Screen {
         Weapon it = weapon();
         if (it == null) return;
         boolean on = it.wearer().filter(target.getUUID()::equals).isPresent(), other = it.wearer().isPresent() && !on;
-        addRenderableWidget(Hide.plaque(tr(on ? "take_off" : "wear"), () -> { if (on) takeOff(); else wear(); }).at(plaqueX(), bandY + 16).wide(small ? 58 : 74).tall(20));
+        var wear = Hide.plaque(tr(on ? "take_off" : "wear"), () -> { if (on) takeOff(); else wear(); }).at(plaqueX(), bandY + 16).wide(small ? 58 : 74).tall(20);
+        wear.active = on || Weapons.fits(java.util.Optional.of(body), it.family());
+        if (!wear.active) wear.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tr("unfit." + it.family().id()))));
+        addRenderableWidget(wear);
         if (other) addRenderableWidget(Hide.button(tr("take_off"), this::takeOff).at(plaqueX(), bandY + 42).wide(small ? 58 : 74));
         else if (!on) addRenderableWidget(Hide.button(tr("apart"), () -> go(Step.APART)).at(plaqueX(), bandY + 42).wide(small ? 58 : 74));
     }
@@ -342,7 +392,7 @@ public final class ShapeScreen extends Screen {
         } else if (event.equals("salvaged") && mine) {
             chosen = null;
             step = Step.SHAPE;
-            if (lesson != null && book().knows(lesson)) design = design.with(lesson);
+            if (lesson != null && lesson.family == design.family() && book().knows(lesson)) design = design.with(lesson);
             lesson = null;
         } else if (step == Step.MADE && mine && event.equals("worn")) step = Step.YOURS;
         if (step == Step.YOURS && weapon() == null) {
@@ -441,7 +491,7 @@ public final class ShapeScreen extends Screen {
         int top = row ? 22 : 40, low = full ? foot - (row ? 30 : 34) : foot - 4;
         // Sized by the longest weapon there is, so that a longer one looks longer.
         float most = (float) Math.min(width * (row ? .72 : .52) / 1.25, Math.max(40, low - top) / .62);
-        Matrix4f view = WeaponDrawing.view(arm.boxes(), width / 2f, (top + low) / 2f, width * (row ? .8f : .56f), Math.max(40, low - top), most);
+        Matrix4f view = WeaponDrawing.view(arm, arm.boxes(), width / 2f, (top + low) / 2f, width * (row ? .8f : .56f), Math.max(40, low - top), most);
         stage.held(view, arm.boxes(), arm.look(), arm.genome(), HOUR);
         if (step == Step.SHAPE) drawing.light(g, arm, slot, view);
         com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
@@ -449,12 +499,12 @@ public final class ShapeScreen extends Screen {
         if (step == Step.LEARN || step == Step.APART) return;
         Weapon w = full && step == Step.SHAPE ? null : step == Step.MAKE ? null : weapon();
         big(g, w == null ? WeaponDrawing.title(d) : WeaponDrawing.title(w), EDGE + 1, 7, Hide.CREAM, row ? 1 : 2, width - 110);
-        String under = tr("claw", tr("material." + Material.of(d.topTier()).name().toLowerCase(Locale.ROOT)), tier(d.topTier()));
+        String under = WeaponDrawing.kind(d);
         if (w != null && !w.from().isEmpty()) under += ", " + tr(w.won() ? "won_from" : "made_by", w.from());
         if (w != null && w.wearer().isPresent()) under += ", " + wearer(w);
         g.drawString(font, Tidepool.fit(font, under, width - 120), EDGE + 1, row ? 18 : 26, Hide.DIM, true);
         if (!full) return;
-        double[] now = numbersNow(), is = numbers(shownStats());
+        double[] now = numbersNow(d.family()), is = shownNumbers();
         if (row) numbersRow(g, is, now, bandY - Hide.TAB - 34);
         else numbersRound(g, is, now, view, low);
     }
@@ -499,14 +549,16 @@ public final class ShapeScreen extends Screen {
         int right = width - 92, y = Math.max(34, low - 74);
         if (tip != null) string(g, WeaponDrawing.at(view, tip), right - 3, y + 12);
         number(g, right, y, is[0], was[0], true, "damage");
-        if (forPlayer()) {
+        boolean tail = shown().family() == Family.TAIL;
+        if (four()) {
             int at = Math.max(EDGE + bigWidth(WeaponDrawing.title(shown()), 2) + 14, width / 2 - 70);
             boolean above = at + 110 < width - 90;
             int dx = above ? at : EDGE + 1, dy = above ? 8 : 40;
             if (above && knuckle != null) string(g, WeaponDrawing.at(view, knuckle), dx + 40, dy + 22);
-            number(g, dx, dy, is[3], was[3], false, "dodge");
-            if (heel != null) string(g, WeaponDrawing.at(view, heel), EDGE + 78, low - 40);
-            number(g, EDGE + 1, low - 46, is[1], was[1], true, "rate");
+            number(g, dx, dy, is[3], was[3], tail, tail ? "arc" : "dodge");
+            String pace = tail ? "recharge" : "rate";
+            if (heel != null) string(g, WeaponDrawing.at(view, heel), EDGE + 9 + bigWidth(num(is[1]), 2) + font.width(tr(pace)), low - 36);
+            number(g, EDGE + 1, low - 46, is[1], was[1], !tail, pace);
         }
         // Reach, as a cord with a knot where it ended before.
         double most = Math.max(is[2], was[2]);
@@ -525,12 +577,13 @@ public final class ShapeScreen extends Screen {
     }
 
     private void numbersRow(GuiGraphics g, double[] is, double[] was, int y) {
-        String[] keys = {"damage", "rate_short", "reach_short", "dodge_short"};
-        int n = forPlayer() ? 4 : 2, w = (width - 2 * EDGE) / n;
+        boolean tail = shown().family() == Family.TAIL;
+        String[] keys = {"damage", tail ? "recharge_short" : "rate_short", "reach_short", tail ? "arc_short" : "dodge_short"};
+        int n = four() ? 4 : 2, w = (width - 2 * EDGE) / n;
         for (int i = 0, k = 0; i < 4; i++) {
-            if (!forPlayer() && (i & 1) == 1) continue;
+            if (!four() && (i & 1) == 1) continue;
             int x = EDGE + 1 + k++ * w;
-            big(g, num(is[i]), x, y, colour(is[i], was[i], i != 3), 2, w);
+            big(g, num(is[i]), x, y, colour(is[i], was[i], i != (tail ? 1 : 3)), 2, w);
             g.drawString(font, tr(keys[i]), x, y + 19, Hide.CREAM, true);
         }
     }
@@ -598,7 +651,7 @@ public final class ShapeScreen extends Screen {
         if (w == null) return;
         boolean good = w.quality().compareTo(Quality.PLAIN) > 0, poor = w.quality().compareTo(Quality.PLAIN) < 0;
         big(g, tr("work", tr("quality." + w.quality().id())), EDGE + 2, bandY + 3, good ? Hide.GOOD : poor ? Hide.BAD : Hide.CREAM, 2, width - 110);
-        g.drawString(font, tr("hits_for", num(numbers(w.stats())[0])), EDGE + 2, bandY + 26, Hide.CREAM, false);
+        g.drawString(font, tr("hits_for", num(shownNumbers()[0])), EDGE + 2, bandY + 26, Hide.CREAM, false);
         int before = (int) skillBefore, now = (int) book().skill();
         g.drawString(font, now > before ? tr("skill_up", before, now) : tr("skill", now), EDGE + 2, bandY + 38, Hide.DIM, false);
     }
@@ -615,7 +668,7 @@ public final class ShapeScreen extends Screen {
             boolean own = lesson != null;
             String what = own ? p.kind == null ? tier(p.tier) : tr("kind_tier", tr("kind." + p.kind.name().toLowerCase(Locale.ROOT)), tier(p.tier)) : tr("teaches", pieceName(p).toLowerCase(Locale.ROOT));
             g.drawString(font, Tidepool.fit(font, what, room), tx, y + 13, Hide.DIM, true);
-            g.drawString(font, tr("learned", (int) Math.floor(book().learned(p) * CarvingRules.needed(p)), CarvingRules.needed(p)), tx, y + 28, Hide.TEAL, true);
+            g.drawString(font, tr("learned", (int) Math.floor(book().learned(p) * book().needed(p)), (int) Math.ceil(book().needed(p))), tx, y + 28, Hide.TEAL, true);
         }
         List<String> lines = new ArrayList<>();
         if (p != null && p.tier > ClientWeapons.openTier()) lines.add(tr(p.tier >= CarvingRules.CITY_WON_TIER ? "bar.tier_closed_4" : "bar.tier_closed"));
@@ -645,17 +698,24 @@ public final class ShapeScreen extends Screen {
 
     // ---- trying it ------------------------------------------------------------------------------------------
 
-    private double rate() { return forPlayer() ? shownStats().rate() : 1; }
+    private boolean tailed() { return shown().family() == Family.TAIL; }
+
+    private double rate() { return tailed() ? 1 / shownNumbers()[1] : forPlayer() ? shownNumbers()[1] : 1; }
+
+    /** How far into its first wait it begins: a tail's is long, so its first slam comes after a second. */
+    private double early() { return tailed() ? 1 - rate() : .5; }
+
+    /** Seconds a swing takes to land, and as many after. */
+    private double swings() { return tailed() ? .4 : .15; }
 
     /** Blows landed since it began, and seconds into this one. */
     private double[] blows() {
         double t = (Util.getMillis() - tryFrom) / 1000.0 * rate();
-        return new double[]{Math.floor(t + .5), (t + .5) % 1 / rate()};
+        return new double[]{Math.floor(t + early()), (t + early()) % 1 / rate()};
     }
 
     private double hit() {
-        WeaponStats w = shownStats();
-        return w.through(numbers(w)[0], ARMOUR[armour]);
+        return shown().blade().kind.through(shownNumbers()[0], ARMOUR[armour]);
     }
 
     private void post(GuiGraphics g) {
@@ -667,18 +727,19 @@ public final class ShapeScreen extends Screen {
         if (tryRig == null) tryRig = new CreatureRig(arm.genome(), WeaponDrawing.PARTS);
         double[] blow = blows();
         // The swing lands half way through, on the beat.
-        double toNext = 1 / rate() - blow[1], swing = blow[1] < .15 ? .5 + blow[1] / .3 : toNext < .15 ? .5 - toNext / .3 : 0;
+        double toNext = 1 / rate() - blow[1], in = swings(), swing = blow[1] < in ? .5 + blow[1] / in / 2 : toNext < in ? .5 - toNext / in / 2 : 0;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, Util.getMillis() / 1000.0, 0, 0);
         List<OrientedBox> all = new ArrayList<>(BodyMesher.build(arm.genome(), WeaponDrawing.PARTS, tryRig, tryRig.pose(motion, CreatureRig.FLAT), motion, swing, arm.look().look(), FaceInput.NONE));
+        boolean tail = tailed();
         double front = 0, tall = 0;
         for (OrientedBox b : all) {
-            front = Math.max(front, b.center().z());
+            front = Math.max(front, tail ? -b.center().z() : b.center().z());
             tall = Math.max(tall, b.center().y());
         }
         double size = Math.max(2, Math.max(tall * 1.5, body.spineLength() + 1.6)), shake = blow[1] < .12 ? .03 * Math.sin(blow[1] * 90) : 0, h = Math.max(1.3, tall * 1.25);
         List<OrientedBox> post = new ArrayList<>();
         Vec3 ax = new Vec3(1, 0, 0), ay = Vec3.UP, az = new Vec3(0, 0, 1);
-        double pz = front + .4 + shake;
+        double pz = (front + .4) * (tail ? -1 : 1) + shake;
         post.add(new OrientedBox(new Vec3(0, h / 2, pz), ax, ay, az, .2, h / 2, .2, OrientedBox.Paint.BASE));
         post.add(new OrientedBox(new Vec3(0, h * .5, pz), ax, ay, az, .27, h * .22, .27, OrientedBox.Paint.ACCENT));
         for (double y : new double[]{.36, .64}) post.add(new OrientedBox(new Vec3(0, h * y, pz), ax, ay, az, .28, .03, .28, OrientedBox.Paint.DETAIL));
@@ -927,7 +988,7 @@ public final class ShapeScreen extends Screen {
         if (!code.isEmpty()) design = Design.parse(code).orElse(design);
         kind = design.blade().kind;
         if (to.equals("YOURS")) { yours(); return; }
-        if (to.equals("LEARN")) lesson = Piece.BARBED_SPIKE;
+        if (to.equals("LEARN")) lesson = design.family() == Family.TAIL ? Piece.BARBED_STING : Piece.BARBED_SPIKE;
         if (to.equals("MADE") || to.equals("APART")) chosen = book().weapons().getLast().id();
         go(Step.valueOf(to));
     }

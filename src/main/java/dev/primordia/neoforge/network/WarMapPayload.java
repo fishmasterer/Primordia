@@ -13,11 +13,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Client → server, from the war map: look at it ({@link #LOOK}), pin a plan at (x, z) ({@link #PIN}), or take down the plan {@code x}
- * ({@link #UNPIN}). The server checks who may, and sends the map back after a change.
+ * Client → server, from the war map: look at it ({@link #LOOK}), pin a plan at (x, z) ({@link #PIN}), take down the plan {@code x}
+ * ({@link #UNPIN}), or see it as it is now ({@link #AGAIN}). The server checks who may, and sends the map back after a change.
  */
 public record WarMapPayload(int action, int x, int z, String text) implements CustomPacketPayload {
-    public static final int LOOK = 0, PIN = 1, UNPIN = 2;
+    public static final int LOOK = 0, PIN = 1, UNPIN = 2, AGAIN = 3;
     public static final Type<WarMapPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "war_map"));
     public static final StreamCodec<ByteBuf, WarMapPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, WarMapPayload::action,
@@ -36,6 +36,7 @@ public record WarMapPayload(int action, int x, int z, String text) implements Cu
                 case LOOK -> WarMaps.looked(p);
                 case PIN -> { if (WarMaps.write(p, msg.x(), msg.z(), msg.text())) Atlas.open(p, true); }
                 case UNPIN -> { if (WarMaps.unpin(p, msg.x())) Atlas.open(p, true); }
+                case AGAIN -> Atlas.open(p, true);
                 default -> {}
             }
         });
