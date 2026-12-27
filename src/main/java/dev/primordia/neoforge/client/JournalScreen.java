@@ -1106,13 +1106,13 @@ public class JournalScreen extends Screen {
         h.dark = met.isEmpty();
         if (met.isEmpty()) {
             h.name = Tidepool.tr(e.known() == JournalPages.Known.UNKNOWN ? "journal.species.unknown" : "journal.species.seen_title");
-            h.sub = e.biome().isEmpty() ? "" : Tidepool.tr("journal.species.home", e.biome());
+            h.sub = e.biome().isEmpty() ? "" : livesIn(e);
             h.fact("senses", Tidepool.tr("journal.species.go_closer"));
             return;
         }
         var s = met.get();
         h.name = s.name();
-        h.sub = e.biome().isEmpty() ? "" : Tidepool.tr("journal.species.home", e.biome());
+        h.sub = e.biome().isEmpty() ? "" : livesIn(e);
         h.fact("heart_social", (s.bond().isEmpty() ? bandName(s.band()) : bondName(s.bond())) + ", " + (s.reputation() > 0 ? "+" : "") + s.reputation(),
                 s.band() == Reputation.Band.HOSTILE || s.bond().equals("DOMINATED") ? BAD : s.band() == Reputation.Band.NEUTRAL ? CREAM : s.band() == Reputation.Band.WARY ? GOLD : GOOD);
         if (h.body != null) {
@@ -3106,6 +3106,12 @@ public class JournalScreen extends Screen {
         select(Tab.CATALOGUE, row);
     }
 
+    /** For {@link DevShots}: this row of the species, with its paper out. */
+    void devSpecies(int row) {
+        notes = true;
+        select(Tab.SPECIES, row);
+    }
+
     /** For {@link DevShots}: this row of the badges, with its paper out. */
     void devShow(int row) {
         notes = true;
@@ -3693,6 +3699,12 @@ public class JournalScreen extends Screen {
         String key = "part." + id.replace(':', '.');
         if (net.minecraft.client.resources.language.I18n.exists(key)) return net.minecraft.client.resources.language.I18n.get(key);
         return dev.primordia.neoforge.progress.Progression.prettyPart(id);
+    }
+
+    /** "Lives in: Sea (warm ocean)", or by its biome alone for one whose place isn't known. */
+    private static String livesIn(JournalPages.CatalogueEntry e) {
+        return JournalPages.parseHabit(e.habit()).map(h -> Tidepool.tr("journal.species.home_at", Tidepool.tr("dwelling." + h[4]), e.biome()))
+                .orElseGet(() -> Tidepool.tr("journal.species.home", e.biome()));
     }
 
     /** "Uncommon · dusk and night · herds of 2 to 3", from a catalogue entry's packed habit; empty if none. */

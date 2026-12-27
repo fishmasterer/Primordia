@@ -91,6 +91,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
+| Newcomer | Someone who comes to live in a town by themselves, in an empty House | family, settler, immigrant |
+| Comfortable (of a House) | With something pleasant near: a Garden, Fountain, Market, Playhouse or Temple | happy, luxury |
+| Skilled | Gifted at a job after five days of it | trained, veteran |
 | Wind-up | The warning a creature gives before a strike: a pose and a sound | tell, telegraph, cast |
 | Glint | The flash on a creature's head just before it strikes: white can be stopped, red can't | flash, alert |
 | Evade | The player's own defence, on one key: tap it to sidestep, hold it to brace, hold it just in time to parry | dodge, guard, block |

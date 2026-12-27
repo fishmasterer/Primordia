@@ -9,14 +9,14 @@ import java.util.Locale;
 /**
  * What the people of a rival city say when somebody uses them: always something true about their city, each the same thing all
  * day and the next person something else. Ask {@link #PEOPLE} of them in a day and the town knows the city's sheet for a
- * while ({@link CitySheet#known}). In a city that is hungry or unhappy, a family may ask to come home with you.
+ * while ({@link CitySheet#known}). In a city that is hungry or unhappy, somebody may ask to come home with you, and bring others.
  */
 public final class CrowdTalk {
     private CrowdTalk() {}
 
     /** People to ask in a day to know the city, and online days its numbers are then remembered. */
     public static final int PEOPLE = 3, KNOWN_DAYS = 10;
-    /** What a city thinks less of a town that takes a family of its home, and online days until another asks. */
+    /** What a city thinks less of a town that takes some of its people home, and online days until another asks. */
     public static final int LEFT = 5, ASKS_EVERY = 3;
     /** Where a town's standing keeps this ({@link CityStanding#progress}). */
     public static final String ROUTE = "crowd", UNTIL = "until", NEXT = "next";
@@ -43,7 +43,7 @@ public final class CrowdTalk {
         return lines.get((int) Math.floorMod(who + day * 3, (long) lines.size()));
     }
 
-    /** Whether life there is bad enough that a family would leave. */
+    /** Whether life there is bad enough that people would leave. */
     public static boolean needy(CitySheet sheet) {
         return sheet.food().equals("starving") || sheet.food().equals("hungry")
                 || sheet.order() >= 0 && !TownMood.band(sheet.order()).atLeast(TownMood.Band.RESTLESS);

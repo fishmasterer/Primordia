@@ -75,10 +75,11 @@ public final class Breeding {
         BreedingRules.Courtship courted = BreedingRules.Courtship.pair(a.courtedWith, b.courtedWith);
         int clutch = BreedingRules.clutch(a.getRandom().nextDouble(), courted);
         String parents = a.getName().getString() + " and " + b.getName().getString();
+        String born = a.dwelling() == dev.primordia.core.dwell.Dwelling.LAND ? "" : a.dwelling().id(); // the mother's, who lays them
         for (int i = 0; i < clutch; i++) {
             var child = Inheritance.breed(ga, gb, PartDataLoader.INSTANCE,
                     new java.util.SplittableRandom(a.getRandom().nextLong()), courted.mutationChance());
-            ItemStack egg = EggBlockEntity.stackFor(new EggData(child.genome(), parents, child.mutations()));
+            ItemStack egg = EggBlockEntity.stackFor(new EggData(child.genome(), parents, child.mutations(), born));
             eggs.add(egg);
             a.spawnAtLocation(egg.copy());
         }

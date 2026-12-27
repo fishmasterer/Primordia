@@ -56,6 +56,15 @@ public final class FightMoves {
     private double cheer;
     private boolean mirrored;
 
+    // What a blow does to both: ticks left to hold still, ticks waited for the moment to, and since when it reels.
+    private int held, waited, reels = -1;
+    private double reel, prevReel;
+
+    /** Ticks a hold waits at most for the pose of the blow, and a troop reels whose blow was turned aside. */
+    private static final int WAITS = 3, REELS = 15;
+    /** Thrown off its balance: up and back on its heels, with its head flung aside. */
+    private static final FightPose REEL = FightPose.of(LEAN, 0.2, REACH, -0.2, STEP, -0.06, SINK, 0.08, HEAD, -0.3, YAW, 0.4, ROLL, 0.4, TAIL, -0.3);
+
     /** Whether a troop makes this move in its own way. The others look as they do on any creature. */
     static boolean owns(FightStyle.Kit kit, Kind k, Phase p) {
         if (kit == null) return false;
@@ -116,6 +125,7 @@ public final class FightMoves {
         prev = now;
         if (kit == null) {
             now = FightPose.NONE;
+            reel = prevReel = 0;
             this.kit = null;
             return;
         }
@@ -125,6 +135,18 @@ public final class FightMoves {
             return;
         }
         fallen = 0;
+        prevReel = reel;
+        if (reels >= 0) {
+            reel = reels < 3 ? smooth((reels + 1) / 3.0) : smooth(1 - (reels - 2) / (double) (REELS - 2));
+            if (c.phase() == Phase.TELL || ++reels > REELS) {
+                reels = -1;
+                reel = 0;
+            }
+        }
+        if (holds(c.phase())) {
+            wasHurt = t.hurtTime;
+            return;
+        }
         Phase phase = owns(kit, c.kind(), c.phase()) ? c.phase() : Phase.NONE;
         boolean busy = c.phase() != Phase.NONE && phase == Phase.NONE; // a move of its species' own
         run += ((t.ready ? t.gallop : 0) - run) * 0.2;
@@ -169,6 +191,39 @@ public final class FightMoves {
         flinch(t.hurtTime, phase, t.ready);
         if (phase != Phase.GUARD) guarded = 0;
         was = phase;
+    }
+
+    /**
+     * A blow landed, its own or another's: it holds still for so many ticks in the pose of it. Never while it winds up, so that nobody
+     * strikes later than it is seen to.
+     */
+    void hold(int ticks) {
+        held = Math.max(held, ticks);
+        waited = 0;
+    }
+
+    /** Its blow was turned aside: it is off its balance for a moment. */
+    void reel() {
+        reels = 0;
+    }
+
+    /** Whether this is a tick to stand still in. The pose of the last one is kept. */
+    private boolean holds(Phase phase) {
+        if (held == 0) return false;
+        if (phase == Phase.TELL) held = 0;
+        else if (after == 1 || felt > 0 || jolt > 0) {
+            held--;
+            waited = 0;
+            return true;
+        } else if (++waited > WAITS) held = 0;
+        return false;
+    }
+
+    /** What the blow it is making, or made last, sounds like. */
+    Thud thud() {
+        if (blow == null) return Thud.BLUNT;
+        for (FightStyle s : kit == null ? List.<FightStyle>of() : kit.strikes()) if (s.blows.contains(blow)) return Thud.of(s, blow.id());
+        return Thud.of(null, blow.id());
     }
 
     /** Has it make this blow next, to this side, for a preview or a test. */
@@ -307,6 +362,7 @@ public final class FightMoves {
     }
 
     private void fall() {
+        reel = prevReel = 0;
         if (fallen == 0) {
             unwind();
             from = now;
@@ -347,7 +403,8 @@ public final class FightMoves {
     }
 
     FightPose pose(float pt) {
-        return prev == now ? now : prev.to(now, pt);
+        FightPose p = prev == now ? now : prev.to(now, pt);
+        return reel == 0 && prevReel == 0 ? p : p.plus(mirrored ? REEL.mirrored() : REEL, prevReel + (reel - prevReel) * pt);
     }
 
     FightStyle.Kit kit() {
