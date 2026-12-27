@@ -111,6 +111,12 @@ public final class ShipClient {
         else Minecraft.getInstance().setScreen(new HailScreen(msg.screen(), Minecraft.getInstance().screen instanceof GalaxyMapScreen map ? map : null));
     }
 
+    /** Who crews the ship they are in: an open screen shows the change. */
+    public static void shipmates(dev.primordia.neoforge.voyage.VoyagePayloads.Shipmates msg) {
+        if (Minecraft.getInstance().screen instanceof ShipmatesScreen open) open.refresh(msg.tag());
+        else Minecraft.getInstance().setScreen(new ShipmatesScreen(msg.tag()));
+    }
+
     /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
         var open = Minecraft.getInstance().screen;

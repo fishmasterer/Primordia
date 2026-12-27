@@ -279,6 +279,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Ship door | The bay door, hatch or helm you go through between a ship and its rooms. An open bay door is a doorway you see and walk through; elsewhere the screen goes dark for a moment | loading, teleport, portal |
 | Docking collar; Hatch; Dock | The module that joins two ships, the way through it, and joining them. Not the dry dock, which builds ships | airlock, port |
+| Shipmate; Off duty | A creature of yours that crews a ship: engineer, gunner, loader, cook, lookout or medic, or without a job | NPC crew, sailor, worker |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |

@@ -1,38 +1,60 @@
 package dev.primordia.core.moment;
 
-/** The stone the ship drops, as plain corners. The pictures it wears are made by {@code tools/art/make_opening.py}. */
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** The stone the ship drops, as it looks from outside: a clump of whole blocks. The view from inside it is a picture, made by {@code tools/art/make_opening.py}. */
 public final class FallenStone {
     private FallenStone() {}
 
-    private static final int ALONG = 14, ACROSS = 20;
-    public static final int FACES = ALONG * ACROSS;
+    public enum Stuff { DEEPSLATE, BLACKSTONE, PRISMARINE, LANTERN }
 
-    /** Four corners to a face: x, y and z of each; u and v of each, 0 to 1; and a normal to a face, outward. */
-    public static final float[] AT = new float[FACES * 12], UV = new float[FACES * 8], NORMAL = new float[FACES * 3];
+    /** The six ways out of a block, in the order of {@link Block#next}: right, left, up, down, back, front. */
+    public static final int[][] WAYS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
-    static {
-        for (int i = 0, k = 0; i < ALONG; i++) for (int j = 0; j < ACROSS; j++, k++) {
-            int[][] c = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
-            double[] a = point(i, j), b = point(i + 1, j), e = point(i + 1, j + 1), f = point(i, j + 1);
-            // Across both diagonals, so a face that closes to a point at the ends still has one.
-            double x1 = e[0] - a[0], y1 = e[1] - a[1], z1 = e[2] - a[2], x2 = f[0] - b[0], y2 = f[1] - b[1], z2 = f[2] - b[2];
-            double[] n = {y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2};
-            double l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
-            if (n[0] * (a[0] + e[0]) + n[1] * (a[1] + e[1]) + n[2] * (a[2] + e[2]) < 0) l = -l;
-            for (int x = 0; x < 3; x++) NORMAL[k * 3 + x] = (float) (n[x] / l);
-            for (int q = 0; q < 4; q++) {
-                int[] at = c[l < 0 ? 3 - q : q];
-                double[] p = point(at[0], at[1]);
-                for (int x = 0; x < 3; x++) AT[k * 12 + q * 3 + x] = (float) p[x];
-                UV[k * 8 + q * 2] = (float) at[1] / ACROSS;
-                UV[k * 8 + q * 2 + 1] = (float) at[0] / ALONG;
-            }
+    /**
+     * One block, by the corner it begins at.
+     *
+     * @param next which of its six sides another block covers
+     */
+    public record Block(double x, double y, double z, Stuff stuff, boolean[] next) {}
+
+    /** Round its middle: three blocks across and four high, with corners missing and lanterns showing between. */
+    public static final List<Block> CLUMP = clump();
+
+    private static List<Block> clump() {
+        Map<List<Integer>, Stuff> at = new HashMap<>();
+        List<List<Integer>> missing = List.of(List.of(1, 3, 0), List.of(0, 0, 1), List.of(2, 3, 1)),
+                lit = List.of(List.of(1, 1, 1), List.of(1, 2, 1), List.of(1, 1, 2), List.of(0, 2, 1), List.of(2, 2, 0), List.of(1, 0, 0));
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) for (int k = 0; k < 3; k++) {
+            List<Integer> c = List.of(i, j, k);
+            if (i != 1 && k != 1 && (j == 0 || j == 3) || missing.contains(c)) continue;
+            at.put(c, lit.contains(c) ? Stuff.LANTERN : rock(i, j, k));
         }
+        return blocks(at, -1.5, -2, -1.5);
     }
 
-    private static double[] point(int i, int j) {
-        double h = Math.PI * i / ALONG, a = 2 * Math.PI * j / ACROSS;
-        double r = 1 + 0.10 * Math.sin(a * 3 + 1) * Math.sin(h * 2) + 0.07 * Math.sin(a * 5) * Math.sin(h * 3);
-        return new double[]{0.62 * r * Math.sin(h) * Math.cos(a), -0.86 * r * Math.cos(h), 0.62 * r * Math.sin(h) * Math.sin(a)};
+    private static Stuff rock(int i, int j, int k) {
+        double h = hash(i, j, k);
+        return h < 0.5 ? Stuff.DEEPSLATE : h < 0.75 ? Stuff.BLACKSTONE : Stuff.PRISMARINE;
+    }
+
+    /** In a set order, so it looks the same on every start. */
+    private static List<Block> blocks(Map<List<Integer>, Stuff> at, double x, double y, double z) {
+        List<Block> out = new ArrayList<>();
+        at.keySet().stream().sorted(java.util.Comparator.<List<Integer>>comparingInt(c -> c.get(0)).thenComparingInt(c -> c.get(1)).thenComparingInt(c -> c.get(2))).forEach(c -> {
+            boolean[] next = new boolean[6];
+            for (int w = 0; w < 6; w++) next[w] = at.containsKey(List.of(c.get(0) + WAYS[w][0], c.get(1) + WAYS[w][1], c.get(2) + WAYS[w][2]));
+            out.add(new Block(c.get(0) + x, c.get(1) + y, c.get(2) + z, at.get(c), next));
+        });
+        return List.copyOf(out);
+    }
+
+    private static double hash(int a, int b, int c) {
+        int n = a * 374761393 + b * 668265263 + c * 982451653;
+        n = (n ^ n >>> 13) * 1274126177;
+        return ((n ^ n >>> 16) & 0xFFFF) / 65535.0;
     }
 }
