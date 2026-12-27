@@ -854,7 +854,7 @@ public class CampScreen extends SceneScreen {
         if (r == null) return;
         String title = TotemScreen.jobName(r.role()) + (r.mastery() > 0 ? " " + "\u2605".repeat(r.mastery()) : "") + (r.unlocked() ? "  " + tr("of", r.count(), r.target()) : "");
         String today = r.today() > 0 ? TotemScreen.today(r) : "";
-        facts(f, title + (today.isEmpty() ? "" : "  " + today), GOLD, !r.unlocked() ? r.hint() : Character.toUpperCase(TotemScreen.does(r.role()).charAt(0)) + TotemScreen.does(r.role()).substring(1) + (tabs().command() ? " " + tr("click_kin") : ""), SOFT);
+        facts(f, title + (today.isEmpty() ? "" : "  " + today), GOLD, !r.unlocked() ? r.hint() : (tabs().command() ? tr("click_kin") + " " : "") + Character.toUpperCase(TotemScreen.does(r.role()).charAt(0)) + TotemScreen.does(r.role()).substring(1), SOFT);
     }
 
     private void drawHuts(Fine f) {
