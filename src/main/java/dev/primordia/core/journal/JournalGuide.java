@@ -982,6 +982,12 @@ public final class JournalGuide {
                     "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon for your Totem.",
                     "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes the Armoury cheaper. A town's leader can take one to the Hall for a Bone Arch.",
                     "Finds stay useful. An empty nest you held is a place to travel to from your Nest. A Waystation raised in an old camp starts as a rest stop. Once you fly, a crashed ship's console charts a star.")),
+            new Page("low_finds", "Finds below", List.of(
+                    "Two layers of the world hide finds of their own: the sea floor and the caves. Neither shows from afar. Come within 56 blocks at about its height and a message says which way it lies.",
+                    "On the sea floor lie sunken ribs, shell fields and rings of warm chimneys. A column of bubbles may give the chimneys away, and the warm water heals you.",
+                    "In the rock lie crystal chambers, bone pits and painted walls. Each hollow has three ways in that run out toward the caves near it.",
+                    "Nothing guards them. Dig four ribs, then the skull, for a part. Right-click the three shells, crusts or crystals that have something in, and the middle of a painted wall to hear its tale.",
+                    "Fossils lie in gravel and sand on the seabed, and in the walls of the deepest caves. If you were born in the sea or the caves, a daily instinct sends you 250 blocks from your Nest in place of a new biome.")),
             new Page("free_peoples", "Tribes and villages already here", List.of(
                     "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",
                     "A free tribe hunts nobody. Strike it and it defends itself, but it won't chase you far from its camp. When you found your own tribe close by, it may become one of your rivals.",
@@ -1075,7 +1081,7 @@ public final class JournalGuide {
                     new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
-                    new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "camp_rooms"),

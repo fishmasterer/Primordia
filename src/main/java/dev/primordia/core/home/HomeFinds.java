@@ -22,6 +22,9 @@ import java.util.UUID;
 public final class HomeFinds {
     private HomeFinds() {}
 
+    /** Which of the world's layers a find lies in. */
+    public enum Layer { LAND, SEA, CAVE }
+
     public enum Kind {
         /** Half-buried bones of something huge, guarded by a herd's alpha: four ribs and the skull to dig. */
         BONE_FIELD(18),
@@ -32,18 +35,41 @@ public final class HomeFinds {
         /** A mound of bones with a giant asleep beside it. */
         BONE_HEAP(10),
         /** Fallen huts, a cold firepit and a cache: placed near each tribe, not by the grid. */
-        OLD_CAMP(12);
+        OLD_CAMP(12),
+        /** Great bones on the sea floor, with no guard: four ribs and the skull to dig. */
+        SUNKEN_RIBS(18, Layer.SEA),
+        /** Giant shells on the sea floor, three of them with something in. */
+        SHELL_FIELD(9, Layer.SEA),
+        /** A ring of warm chimneys: crusts to break off, and water that heals. */
+        CHIMNEY_RING(8, Layer.SEA),
+        /** A hollow grown over with crystal, three of them ripe. */
+        CRYSTAL_CHAMBER(11, Layer.CAVE),
+        /** A pit something fell into long ago: four ribs and the skull. */
+        BONE_PIT(17, Layer.CAVE),
+        /** A wall someone painted, and the old tale it tells. */
+        PAINTED_WALL(10, Layer.CAVE);
 
-        /** How far its blocks reach from its middle. */
+        /** How far its blocks reach from its middle; a cave find's ways in go on past this. */
         public final int radius;
+        public final Layer layer;
 
         Kind(int radius) {
-            this.radius = radius;
+            this(radius, Layer.LAND);
         }
 
-        /** How far its working blocks reach from its middle: a wreck's plates lie out past its hull. */
+        Kind(int radius, Layer layer) {
+            this.radius = radius;
+            this.layer = layer;
+        }
+
+        /** How far its working blocks reach from its middle: a wreck's plates lie out past its hull, a hollow has ways in. */
         public int reach() {
-            return this == CRASHED_SHIP ? radius + PLATE_MAX - 8 : radius;
+            return this == CRASHED_SHIP ? radius + PLATE_MAX - 8 : layer == Layer.CAVE ? radius + WAY_IN : radius;
+        }
+
+        /** Has ribs and a skull to dig. */
+        public boolean bones() {
+            return this == BONE_FIELD || this == SUNKEN_RIBS || this == BONE_PIT;
         }
 
         public String id() {
@@ -55,7 +81,7 @@ public final class HomeFinds {
             return Optional.empty();
         }
 
-        /** The four the grid deals. */
+        /** Dealt by a grid, for a creature: every kind but a tribe's old camp. */
         public boolean creature() {
             return this != OLD_CAMP;
         }
@@ -96,7 +122,7 @@ public final class HomeFinds {
         }
 
         public boolean reaches(int x, int z, int more) {
-            int r = kind.reach() + more;
+            int r = Math.max(kind.reach(), kind.layer == Layer.LAND ? Kind.SUNKEN_RIBS.reach() : 0) + more; // the cell may turn out to be sea
             return Math.abs(x - x()) <= r && Math.abs(z - z()) <= r;
         }
     }
@@ -117,9 +143,13 @@ public final class HomeFinds {
 
     /** The kind a cell was dealt: its card in its block's deck, shuffled from the seed and the block. */
     public static Kind dealt(long seed, int cellX, int cellZ) {
+        return dealt(seed, cellX, cellZ, DECK);
+    }
+
+    private static Kind dealt(long seed, int cellX, int cellZ, List<Kind> cards) {
         int bx = Math.floorDiv(cellX, DECK_W), bz = Math.floorDiv(cellZ, DECK_H);
         int card = (cellX - bx * DECK_W) + DECK_W * (cellZ - bz * DECK_H);
-        Kind[] deck = DECK.toArray(new Kind[0]);
+        Kind[] deck = cards.toArray(new Kind[0]);
         SplittableRandom r = new SplittableRandom(seed ^ bx * 0xC2B2AE3D27D4EB4FL ^ bz * 0x165667B19E3779F9L ^ SALT * 31);
         for (int i = deck.length - 1; i > 0; i--) {
             int j = r.nextInt(i + 1);
@@ -140,6 +170,74 @@ public final class HomeFinds {
         int turn = (int) Math.floorMod(new SplittableRandom(seed ^ cellX * 0x632BE59BD9B4E019L ^ cellZ * 0x8CB92BA72F3D8DD7L).nextLong(), 4L);
         return new Spot(cellX, cellZ, c[0], c[1], kind, turn);
     }
+
+    // ---- the sea and the caves ------------------------------------------------------------------------------------
+
+    /** What a cell holds instead when its ground turns out to be sea floor, and what the caves' own grid deals. */
+    public static final List<Kind> SEA_DECK = List.of(Kind.SUNKEN_RIBS, Kind.SUNKEN_RIBS, Kind.SUNKEN_RIBS, Kind.SUNKEN_RIBS,
+            Kind.SHELL_FIELD, Kind.SHELL_FIELD, Kind.SHELL_FIELD, Kind.CHIMNEY_RING, Kind.CHIMNEY_RING, Kind.CHIMNEY_RING);
+    public static final List<Kind> CAVE_DECK = List.of(Kind.BONE_PIT, Kind.BONE_PIT, Kind.BONE_PIT, Kind.BONE_PIT,
+            Kind.CRYSTAL_CHAMBER, Kind.CRYSTAL_CHAMBER, Kind.CRYSTAL_CHAMBER, Kind.PAINTED_WALL, Kind.PAINTED_WALL, Kind.PAINTED_WALL);
+    /** A sea find needs at least this much water over all of its floor. */
+    public static final int SEA_DEEP = 8;
+    /** How far each way into a hollow runs past its wall, looking for a cave to meet. */
+    public static final int WAY_IN = 14, WAYS_IN = 3;
+    /**
+     * The caves' grid: one find to every cell of this many chunks a side (160 blocks). Twice as close as on the land,
+     * as rock hides them and only some lie at the height you are at.
+     */
+    public static final int CAVE_SPACING = 10, CAVE_SEPARATION = 5, CAVE_CELL = CAVE_SPACING * 16;
+    /** A cave find's floor lies from this height up to this far under the ground above it. */
+    public static final int CAVE_LOW = -44, CAVE_COVER = 28;
+    /** Sea and cave finds are come upon only within this many blocks up or down: not from a boat, nor from the grass above. */
+    public static final int LEVEL_WITH = 14;
+    /** Nothing is founded this near a hollow, up, down or across: rock is a wall already. */
+    public static final int CAVE_NO_FOUNDING = 8;
+    /** A sea or cave find not yet found gives itself away within this many blocks, as neither can be seen from afar. */
+    public static final int NOTICE = 56;
+    private static final long SEA_SALT = 0x536561466C6F6FL, CAVE_SALT = 0x43617665466E64L; // "SeaFloo", "CaveFnd"
+    /** What a cave find's key begins with, before its cell. */
+    public static final String CAVE_KEY = "c";
+
+    /** The same cell when its ground is sea floor: the same place under the same key, with a sea find on it. */
+    public static Spot sea(long seed, Spot s) {
+        return new Spot(s.cellX(), s.cellZ(), s.chunkX(), s.chunkZ(), dealt(seed ^ SEA_SALT, s.cellX(), s.cellZ(), SEA_DECK), s.turn());
+    }
+
+    /** The find a cell of the caves' grid holds. Its height is {@link #caveY}. */
+    public static Spot caveSpot(long seed, int cellX, int cellZ) {
+        SplittableRandom r = new SplittableRandom(seed * 0x9E3779B97F4A7C15L ^ cellX * 341873128712L ^ cellZ * 132897987541L ^ CAVE_SALT);
+        int room = CAVE_SPACING - CAVE_SEPARATION;
+        return new Spot(cellX, cellZ, cellX * CAVE_SPACING + r.nextInt(room), cellZ * CAVE_SPACING + r.nextInt(room),
+                dealt(seed ^ CAVE_SALT, cellX, cellZ, CAVE_DECK), r.nextInt(4));
+    }
+
+    /** The height of a cave find's floor under ground this high, or nothing where the rock is too thin to hold one. */
+    public static Optional<Integer> caveY(long seed, Spot s, int ground) {
+        int top = ground - CAVE_COVER;
+        if (top < CAVE_LOW + 8) return Optional.empty();
+        SplittableRandom r = new SplittableRandom(seed ^ s.cellX() * 0xC2B2AE3D27D4EB4FL ^ s.cellZ() * 0x165667B19E3779F9L ^ CAVE_SALT * 31);
+        return Optional.of(CAVE_LOW + r.nextInt(top - CAVE_LOW + 1));
+    }
+
+    /** Every cave find whose cell could reach within {@code reach} blocks of a place. */
+    public static List<Spot> nearCaves(long seed, int x, int z, int reach) {
+        List<Spot> out = new ArrayList<>();
+        int far = reach + Kind.BONE_PIT.reach();
+        for (int cx = Math.floorDiv(x - far, CAVE_CELL); cx <= Math.floorDiv(x + far, CAVE_CELL); cx++)
+            for (int cz = Math.floorDiv(z - far, CAVE_CELL); cz <= Math.floorDiv(z + far, CAVE_CELL); cz++) {
+                Spot s = caveSpot(seed, cx, cz);
+                if (s.reaches(x, z, reach)) out.add(s);
+            }
+        return out;
+    }
+
+    /** Whether someone this far up or down from a find's floor is at it: anywhere over a land find, near level with the rest. */
+    public static boolean level(Kind kind, double up) {
+        return kind.layer == Layer.LAND || Math.abs(up) <= LEVEL_WITH;
+    }
+
+    // ---- which finds are near ---------------------------------------------------------------------------------------
 
     /** Every find whose cell could reach within {@code reach} blocks of a place. Whether the land took it is the world's to say. */
     public static List<Spot> near(long seed, int x, int z, int reach, int spawnX, int spawnZ) {
@@ -177,6 +275,12 @@ public final class HomeFinds {
     public static final int FOUND = 10;
     /** The bone field: settling its alpha, and each of its four ribs. */
     public static final int ALPHA = 15, RIB = 5, RIBS = 4;
+    /** Each of the three shells, crusts or crystals at a find that has them, and reading a painted wall. */
+    public static final int GATHER = 10, GATHERS = 3, TALE = 20;
+    /** What a shell feeds you, and how long a crust's or the ring's warm water goes on healing, in ticks. */
+    public static final int SHELL_FOOD = 4, WARM_TICKS = 100;
+    /** Tales a painted wall may tell. */
+    public static final int TALES = 4;
     /** When a part is owed and there is none to find or refine. */
     public static final int NOTHING_LEFT = 25;
     /** The empty nest: holding it. */
@@ -196,6 +300,9 @@ public final class HomeFinds {
             case CRASHED_SHIP -> FOUND + SHIP_TASK;
             case BONE_HEAP -> FOUND + HEAP_SNEAK;
             case OLD_CAMP -> CAMP_DNA;
+            case SUNKEN_RIBS, BONE_PIT -> FOUND + RIBS * RIB;
+            case SHELL_FIELD, CHIMNEY_RING, CRYSTAL_CHAMBER -> FOUND + GATHERS * GATHER;
+            case PAINTED_WALL -> FOUND + TALE;
         };
     }
 
@@ -206,7 +313,7 @@ public final class HomeFinds {
     /** Parts a player takes from one: the skull, the hatch, or three heap bones. */
     public static int parts(Kind kind) {
         return switch (kind) {
-            case BONE_FIELD, CRASHED_SHIP -> 1;
+            case BONE_FIELD, CRASHED_SHIP, SUNKEN_RIBS, BONE_PIT -> 1;
             case BONE_HEAP -> 3;
             default -> 0;
         };
@@ -369,6 +476,11 @@ public final class HomeFinds {
             out.add(new int[]{(int) Math.round(StrictMath.cos(a) * far), (int) Math.round(StrictMath.sin(a) * far)});
         }
         return out;
+    }
+
+    /** Which tale a painted wall tells: the same for everyone who reads it. */
+    public static int tale(long seed) {
+        return 1 + (int) Math.floorMod(seed, (long) TALES);
     }
 
     public static int consoleLine(long share) {
