@@ -133,9 +133,6 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public net.minecraft.world.phys.AABB getHitbox() { return super.getHitbox().inflate(slimmed(), 0, slimmed()); }
 
-    @Override
-    protected net.minecraft.world.phys.AABB getAttackBoundingBox() { return super.getAttackBoundingBox().inflate(slimmed(), 0, slimmed()); }
-
     @Nullable private Genome genome;
     /** Server: the encoded genome, saved and sent to clients. */
     private CompoundTag genomeTag = new CompoundTag();
@@ -446,7 +443,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
-        double further = weapon.map(w -> w.stats().reach()).orElse(0.0);
+        double further = weapon.map(w -> w.stats().reach()).orElse(0.0) + slimmed();
         return further == 0 ? super.getAttackBoundingBox() : super.getAttackBoundingBox().inflate(further, 0, further);
     }
 
