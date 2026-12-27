@@ -297,7 +297,7 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
-    /** City prices: a city saved before them has its usual share of every good, and what is sold there since comes back. */
+    /** City prices: a city saved before them has its usual share of every good, and what versions before city stock sold there comes back. */
     @GameTest(template = "floor", batch = "save")
     public static void oldCitiesStartWithEvenPrices(GameTestHelper helper) throws Exception {
         var registries = helper.getLevel().registryAccess();
@@ -307,7 +307,7 @@ public final class SaveGameTests {
         var data = loader.apply(old, registries);
         var c = data.all().get(0);
         helper.assertTrue(data.over(c, "minecraft:coal", 40) == 0, "Coal starts even");
-        data.move(c, "minecraft:coal", 3, 40);
+        data.forTestsLegacyShelf(c.id(), "minecraft:coal", 3, 40);
         CompoundTag saved = data.save(new CompoundTag(), registries);
         helper.assertFalse(saved.contains("WantFilled"), "The old mark is gone");
         helper.assertTrue(loader.apply(saved, registries).over(c, "minecraft:coal", 40) == 3, "What was sold there comes back");

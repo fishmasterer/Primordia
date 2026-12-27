@@ -72,7 +72,7 @@ Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: bi
 
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 
-The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. What a city pays and asks for a good follows how much of it it has: `docs/city-prices.md`.
+The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. Cities make, use and trade real stock, and prices follow it: `docs/city-prices.md` (world data `primordia_city_markets`; ask `CityMarket`, move stock with `Markets.move`).
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
@@ -91,6 +91,9 @@ crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and town
 In-world ways beside the Tribe and Civilization screens (an egg on the Totem, tools on kin, a crafted Hut Stake, items on the Hall, a cake for a party) and hand-built buildings that count as town buildings: `docs/in-world-actions.md`. A screen button and its in-world way go through the same code and price.
 
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
+
+Weapons for the arms (`docs/weapon-parts.md`, `core/weapon`, `neoforge/weapon`) are made of four pieces in the editor's Shape view (`client/editor/ShapeScreen`),
+won from raiders and rival chiefs, and taken apart to learn from. Saved per player in `primordia_weapons`. Pictures: `-Pshots=shape`, or all pieces without the game: `./gradlew weaponSheet`.
 
 Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests
 run with `./gradlew runGameTestServer`. Both run in CI on every pull request.

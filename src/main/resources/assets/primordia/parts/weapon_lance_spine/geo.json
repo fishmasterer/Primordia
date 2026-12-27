@@ -1,0 +1,166 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_lance_spine",
+    "texture_width": 16,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "hand",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "grip_0_0",
+     "parent": "hand",
+     "pivot": [
+      0,
+      -3,
+      0
+     ],
+     "rotation": [
+      -6,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -7,
+        -1.5
+       ],
+       "size": [
+        2,
+        4,
+        3
+       ],
+       "uv": [
+        0,
+        9
+       ]
+      }
+     ]
+    },
+    {
+     "name": "grip_0_1",
+     "parent": "grip_0_0",
+     "pivot": [
+      0,
+      -6.5,
+      0
+     ],
+     "rotation": [
+      4,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        -12.5,
+        -1.5
+       ],
+       "size": [
+        1,
+        6,
+        3
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "grip_0_2",
+     "parent": "grip_0_1",
+     "pivot": [
+      0,
+      -12.0,
+      0
+     ],
+     "rotation": [
+      4,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        -16.0,
+        -1.0
+       ],
+       "size": [
+        1,
+        4,
+        2
+       ],
+       "uv": [
+        10,
+        9
+       ]
+      }
+     ]
+    },
+    {
+     "name": "grip_0_3",
+     "parent": "grip_0_2",
+     "pivot": [
+      0,
+      -15.5,
+      0
+     ],
+     "rotation": [
+      4,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        -18.5,
+        -0.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        0,
+        16
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

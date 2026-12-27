@@ -282,6 +282,13 @@ public class EditorScreen extends Screen {
         var leave = button("editor.leave", this::onClose).at(x, y);
         addRenderableWidget(leave);
         x += leave.getWidth() + 2;
+        if (!pen && paintSlot < 0 && mayShape()) {
+            var shape = button("editor.weapon", this::shape).at(x, y);
+            shape.active = dev.primordia.core.look.WeaponLook.arms(draft, PartDataLoader.INSTANCE) >= 0;
+            shape.tip(Tidepool.tr(shape.active ? "editor.weapon.tip" : "editor.weapon.arms"));
+            addRenderableWidget(shape);
+            x += shape.getWidth() + 2;
+        }
         if (!pen && paintSlot < 0) addRenderableWidget(Hide.button("?", () -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
                 .on(() -> hintsShown() || !hintsSeen).at(x, y).wide(14).tip(Tidepool.tr("editor.hints.tip")));
 
@@ -388,7 +395,31 @@ public class EditorScreen extends Screen {
         stage = null;
         if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
-        if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
+        if (minecraft != null && target == minecraft.player && !shaping) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
+    }
+
+    /** Off to shape a weapon and back: the editor is still open as far as anyone else can tell. */
+    private boolean shaping;
+
+    private void shape() {
+        shaping = true;
+        minecraft.setScreen(new ShapeScreen(this, target, draft));
+    }
+
+    /** Development screenshots. */
+    public void forTestsShape() { shape(); }
+
+    /** Back from there, with the draft as it was. */
+    EditorScreen again() {
+        shaping = false;
+        stash = null;
+        return this;
+    }
+
+    /** Whether this body may wear a weapon: the player's own or a companion's, once they have a tribe. */
+    private boolean mayShape() {
+        return dev.primordia.neoforge.client.ClientWeapons.openTier() > 0 && !making() && !swimEditor()
+                && (target == minecraft.player || target instanceof CreatureEntity c && c.isOwnedBy(minecraft.player));
     }
 
     /** True when the draft differs from the saved body, so closing would lose work. */
@@ -786,11 +817,16 @@ public class EditorScreen extends Screen {
     /** Development screenshots: the country and the light to stand in; null for where the player is. */
     public void forTestsStage(dev.primordia.core.diorama.Setting setting, dev.primordia.core.diorama.Daylight light) {
         showHints = false;
-        EditorStage.forTests = setting;
+        forTestsSetting = setting;
         daylight = light;
         if (stage != null) stage.close();
         stage = null;
     }
+
+    private static dev.primordia.core.diorama.Setting forTestsSetting;
+
+    /** Development screenshots: the creature as a kind that isn't known yet. */
+    public void forTestsDark(boolean on) { if (stage != null) stage.dark(on); }
 
     /** Development screenshots: a controller in use, its mark so many tiles along the shelf. */
     public void forTestsPad(int along) {
@@ -2092,7 +2128,7 @@ public class EditorScreen extends Screen {
         PoseStack.Pose last = ps.last();
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
         else {
-            if (stage == null) stage = new EditorStage(target, swimEditor());
+            if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
             double unzoomed = pen ? size / 2.2 : size;
             stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime, pen ? dummy : null);
             // On the pen's floor the creature's own space has moved with it, and what falls or flies is in that.

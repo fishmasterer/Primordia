@@ -34,7 +34,7 @@ public final class TestGuides {
         }
     }
 
-    private static final String TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
+    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
     /** The release being worked on. */
     private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
 
@@ -49,6 +49,14 @@ public final class TestGuides {
             STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
 
     public static final List<Guide> ALL = List.of(
+            new Guide("claws", "Shaping weapons", TRIBE, "0.41.0", "Weapons for your arms, made of four pieces in the editor.",
+                    "A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.",
+                    List.of(step("Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.", "The weapon changes as you pick, and each number says what it was."),
+                            step("Press Try it, and put diamond on the post.", "Your creature hits the post. Pierce loses less to armour than Cut."),
+                            step("Press Make, then Make it, then Wear it.", "It says how well it came out. Your arms have the weapon in the world too, and your plain blows hit harder with an empty hand."),
+                            step("Press a dark piece of tier II. Then open Yours and take a weapon apart.", "The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in."),
+                            step("Beat a raid on your tribe, or a rival chief for the first time.", "A message says you won a weapon. It is under Yours.")),
+                    List.of(new Shortcut("Raid my tribe", "test raid tribe", "Rivals attack your village"), GOD, NIGHT)),
             new Guide("founding", "Founding a town", TOWN, NEXT, "The ground is checked before a Town Hall goes down.",
                     "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.",
                     List.of(step("Place the Town Hall right beside your Totem, on flat ground, and use it.", "You can name your town and found it. No warning."),
@@ -126,13 +134,14 @@ public final class TestGuides {
                             step("Watch the game's speed on the square.", "No stutter with everybody out."),
                             step("Look for anyone on a roof, a scaffold or stuck in a wall.", "Nobody is.")),
                     List.of(NIGHT, DAWN, CITY, HALL)),
-            new Guide("city_prices", "City prices", CITIES, NEXT, "A city pays more for what it is short of, and less for what it has plenty of.",
+            new Guide("city_prices", "City prices", CITIES, NEXT, "A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.",
                     "You in a friendly city with a trade route to it, 4 crates of something it wants and money to spend.",
-                    List.of(step("Use the market keeper, by the stall, with an empty hand.", "It shows what each thing it wants pays now, and what it sells."),
-                            step("Hold the goods you were given and use the keeper four times.", "It takes 16 each time. After the third crate it pays less."),
-                            step("Buy a crate from the keeper, then hold it and look at what it pays.", "Less than you paid: selling straight back never makes money."),
+                    List.of(step("Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.", "The price drops with each crate, and under the lists it shows the price now and after."),
+                            step("Press Trade, then look at what the city asks for one of its own goods and what it pays.", "Your purse went up by what it said and the keeper has less to spend. It always asks more than it pays."),
+                            step("Press Next dawn, then open the market again.", "The keeper's purse is full again, and the price of what you sold has begun to climb back."),
+                            step("Press Another market and use its keeper. Go back to the first and look at Where to sell it.", "It names the other city and what it paid. Before you went there it said that you had seen no other price."),
                             step("Use the chief, by the bell, then pick News.", "After the news comes one line about prices in the cities you have met.")),
-                    List.of(CITY, new Shortcut("Open the Atlas", "test town atlas", "The Trade page has prices too"), DAWN, HALL)),
+                    List.of(CITY, new Shortcut("Another market", "test go market", "Another city whose market you can see"), new Shortcut("Open the Atlas", "test town atlas", "The Trade page has prices too"), DAWN, HALL)),
             new Guide("civilizations", "Rival civilizations", CITIES, NEXT, "Rival cities stand in groups of two or three under one ruler.",
                     "A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.",
                     List.of(step("Use the chief, by the bell.", "It is called Ruler of the civilization, and Stand together can be asked here."),

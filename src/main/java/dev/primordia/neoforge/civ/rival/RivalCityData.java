@@ -39,7 +39,7 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
     private final Map<String, CityStanding> standings = new LinkedHashMap<>();
     private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
-    /** Crates more or fewer of a good than a city usually has, and the server day that was so ({@link CityPrices}). */
+    /** Before cities had stock ({@link Markets}): crates more or fewer of a good than a city usually has, and the server day that was so ({@link CityPrices}). */
     private record Shelf(int over, long day) {}
 
     /** By city, then by item. A good a city has its usual share of isn't here. */
@@ -161,12 +161,16 @@ public final class RivalCityData extends SavedData {
         return s == null ? 0 : CityPrices.after(s.over(), today - s.day(), item.equals(c.speciality()));
     }
 
-    /** Moves what a city has of a good by some crates. */
-    public void move(RivalCity c, String item, int crates, long today) {
-        int over = CityPrices.hold(over(c, item, today) + crates, c.level());
-        Map<String, Shelf> of = shelves.computeIfAbsent(c.id(), k -> new HashMap<>());
-        if (over == 0) of.remove(item);
-        else of.put(item, new Shelf(over, today));
+    /** Every good away from its usual share, from before cities had stock ({@link Markets}). Nothing adds to them any more, and they run out by themselves. */
+    Map<String, Integer> legacyShelves(RivalCity c, long today) {
+        Map<String, Integer> out = new HashMap<>();
+        for (String item : shelves.getOrDefault(c.id(), Map.of()).keySet()) out.put(item, over(c, item, today));
+        return out;
+    }
+
+    /** Sets a good as an older version left it (tests). */
+    public void forTestsLegacyShelf(UUID city, String item, int over, long day) {
+        shelves.computeIfAbsent(city, k -> new HashMap<>()).put(item, new Shelf(over, day));
         setDirty();
     }
 

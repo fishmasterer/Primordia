@@ -152,11 +152,11 @@ public final class TestToolsGameTests {
         p.moveTo(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5);
         var run = helper.startSequence().thenIdle(1);
         for (TestGuides.Guide g : TestGuides.ALL) run.thenExecute(() -> {
-            String said = TestTools.tryOut(p, g.id(), g.id().equals("founding"));
+            String said = TestTools.tryOut(p, g.id(), g == TestGuides.ALL.getFirst()); // from scratch, and each goes on from the one before
             ok(helper, g.id() + ": " + said, said);
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
-            // The founding step is the player's: the next setup finds a tribe and goes on from there.
-            helper.assertTrue(Towns.ledBy(p).isPresent() != g.id().equals("founding"), g.id() + " leaves the player with a town, but for founding");
+            // The founding step is the player's: the next setup finds a tribe and goes on from there. Weapons need only a tribe.
+            helper.assertTrue(Towns.ledBy(p).isPresent() != Set.of("claws", "founding").contains(g.id()), g.id() + " leaves the player with a town, but for these two");
             if (g.id().equals("planner")) helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layFor(p.server, Towns.ledBy(p).orElseThrow(), 1) == 0, "The town's wall is finished");
         }).thenIdle(20);
         run.thenExecute(() -> {
