@@ -87,12 +87,15 @@ public final class RivalCampBuilder {
         for (var e : later) put(level, fire, e.getKey(), e.getValue());
     }
 
+    /** The things of a tribe's camp that go with the ground under them ({@link CampBlocks.Thing}). */
+    private static final List<String> THINGS = List.of("primordia:log_seat", "primordia:food_basket", "primordia:spear_stand", "primordia:training_dummy");
+
     /** Blocks that need something under or behind them. */
     static boolean hangs(String block) {
         return block.contains("banner") || block.contains("carpet") || block.contains("ladder") || block.contains("dead_bush")
                 || block.contains("poppy") || block.contains("dandelion") || block.contains("cornflower") || block.contains("daisy")
-                || block.contains("sweet_berry") || block.contains("rival_totem[half=upper]") || block.endsWith("_roots")
-                || block.contains("torch");
+                || block.contains("sweet_berry") || block.contains("rival_totem[half=upper") || block.endsWith("_roots")
+                || block.contains("torch") || block.contains("lily_pad") || THINGS.stream().anyMatch(block::startsWith);
     }
 
     private static void put(ServerLevel level, BlockPos fire, CampPlan.Pos p, String block) {

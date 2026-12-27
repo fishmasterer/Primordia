@@ -10,10 +10,12 @@ import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.weapon.CarvingRules;
+import dev.primordia.core.weapon.Piece;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.AfterBattlePayload;
 import dev.primordia.neoforge.network.AfterBattleTakePayload;
@@ -38,6 +40,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 
@@ -103,7 +106,7 @@ public final class AfterBattle {
         Party p = Armies.get(server, had.id()).orElse(had);
         UUID leader = p.leader().id();
         boolean player = p.leader().kind() == Party.Leader.Kind.PLAYER;
-        FieldSpoils spoils = new FieldSpoils(player ? CarvingRules.spoils(each, Weapons.book(server, leader).known(), RandomGenerator.of("L64X128MixRandom")) : List.of(),
+        FieldSpoils spoils = new FieldSpoils(player ? CarvingRules.spoils(each, fits(server, leader), Weapons.book(server, leader).known(), RandomGenerator.of("L64X128MixRandom")) : List.of(),
                 player ? good : "", LootRules.goods(each.size()), LootRules.food(each.size()));
         if (spoils.isEmpty() && caught.isEmpty()) return;
         Won before = WON.get().remove(leader);
@@ -114,6 +117,12 @@ public final class AfterBattle {
         Won w = new Won(leader, p.id(), here == null ? Level.OVERWORLD : here.level().dimension(), from, spoils, carried, report(server, own.party(), had, p, caught, spoils, fell, money, carried), caught);
         if (here == null) settle(server, w);
         else WON.get().put(leader, w);
+    }
+
+    /** The families of weapon a player's body can wear. Nobody can say of someone who has left. */
+    private static Set<Piece.Family> fits(MinecraftServer server, UUID player) {
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        return p == null ? Set.of() : Weapons.fits(Forms.genome(p));
     }
 
     private static AfterBattlePayload report(MinecraftServer server, Party before, Party had, Party now, Captured.Caught caught, FieldSpoils spoils, int fell, int money, int carried) {
@@ -194,7 +203,7 @@ public final class AfterBattle {
     /** Nobody chooses: the best that can be carried. */
     private static void settle(MinecraftServer server, Won w) {
         give(server, w, w.spoils.best(w.carried));
-        ServerPlayer p = server.getPlayerList().getPlayer(w.leader);
+        ServerPlayer p = Armies.get(server, w.party).map(x -> Armies.player(server, x)).orElse(null); // a captain's player hears of it
         if (p != null && w.shown.numbers().money() > 0) Notify.event(p, "town", "civ.loot.found", Money.text(w.shown.numbers().money()), w.spoils.food(w.spoils.best(w.carried).food()));
         int held = w.caught.held().stream().mapToInt(i -> i).sum();
         if (p != null && held > 0) Notify.event(p, "town", "civ.captives.taken", held);

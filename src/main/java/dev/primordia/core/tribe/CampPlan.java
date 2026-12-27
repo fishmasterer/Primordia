@@ -21,6 +21,8 @@ public final class CampPlan {
     private CampPlan() {}
 
     public static final String TOTEM_LOWER = "primordia:rival_totem[half=lower]", TOTEM_UPPER = "primordia:rival_totem[half=upper]";
+    /** One half of a rival's Totem with its kind's carved head. */
+    public static String totem(boolean upper, RivalKind kind) { return "primordia:rival_totem[half=" + (upper ? "upper" : "lower") + ",carving=" + (kind.ordinal() + 1) + ",axis=z]"; }
     /** Where the Totem's lower half stands, relative to the fire. */
     public static final int[] TOTEM = {0, 2, -4};
     /** The clearing's radius, and how far the plan reaches at most (the fence ring and the gate's banners). */
@@ -33,6 +35,15 @@ public final class CampPlan {
     public static String colour(int index) {
         return COLOURS.get(Math.floorMod(index, COLOURS.size()));
     }
+
+    /** The colours of {@link #COLOURS} as paint, 0xRRGGBB, and the second colour that goes with each: bone or char, whichever stands out on it. */
+    private static final int[] PAINT = {0xF2C230, 0x1BA5A5, 0xB5342B, 0x8A38BA, 0xF08022, 0x80C71F, 0xC74EBD, 0x3AB3DA};
+    private static final int[] ACCENT = {0x4A2A1A, 0xF0E4C4, 0xF0E4C4, 0xF2C95C, 0x3A2440, 0x23401C, 0xF0E4C4, 0x1F2F5A};
+
+    /** The paint of a tribe's {@code index}th rival, on its huts, its Totem and its head on the winner's pole. */
+    public static int paint(int index) { return PAINT[Math.floorMod(index, PAINT.length)]; }
+
+    public static int accent(int index) { return ACCENT[Math.floorMod(index, ACCENT.length)]; }
 
     /** A camp's props, from its fixed trait (spec, "Personality shows in the props"). */
     public enum Mood { PROUD, CAUTIOUS, CURIOUS, PLAIN }
@@ -73,10 +84,7 @@ public final class CampPlan {
      * open ground outside the clearing.
      */
     public record Biome(String name, String mat, String store, String extra, Mix wall, String roof, String style, int stilts,
-                        String fence, Mix ground, String[] thorn, String wood, String path, String ring) {
-        /** The same land's huts, standing this high under another roof. */
-        Biome built(int high, String roof, String style) { return new Biome(name, mat, store, extra, wall, roof, style, high, fence, ground, thorn, wood, path, ring); }
-    }
+                        String fence, Mix ground, String[] thorn, String wood, String path, String ring) {}
 
     public static final Biome PLAINS = new Biome("plains", "brown", "hay_block", "composter", mix("oak_log", 3, "stripped_oak_log", 2),
             "hay_block", "cone", 0, "oak_fence", mix("grass_block", 5, "coarse_dirt", 3, "dirt_path", 1),
@@ -487,7 +495,7 @@ public final class CampPlan {
                 if (k.soil() != null) changes.put(new Pos(at.x(), at.y() - 1, at.z()), k.soil());
             } else if (s.startsWith("cobblestone_slab")) changes.put(at, "blackstone_slab[type=bottom]");
             else if (s.startsWith("mossy_cobblestone_slab")) changes.put(at, "polished_blackstone_brick_slab[type=bottom]");
-            else if (s.startsWith("campfire")) changes.put(at, k.fire());
+            else if (s.startsWith("campfire") || s.startsWith("primordia:firepit") && k.fire().startsWith("soul")) changes.put(at, k.fire());
         }
         // Roots need their soil under them: any root the kit's thorn fence planted gets it too.
         for (var e : p.b.entrySet())

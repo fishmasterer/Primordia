@@ -651,7 +651,7 @@ public class MicroSwimmer extends CreatureEntity {
         if (hurt && isLatched()) Leeches.letGo(this, true);
         if (hurt && !level().isClientSide && source.getEntity() instanceof ServerPlayer bp && TidePool.isSpawnling(bp)) {
             // Parts-based: back spikes prick a Spawnling that bites from above (from below or the front is clean), an ink sac puffs a cloud that blinds it a moment.
-            if (source.getDirectEntity() == bp) prick(bp);
+            if (source.getDirectEntity() == bp && !WaterPowers.powerHit()) prick(bp);
             if (TidePool.meleeBite(bp, source) && !SwimHunting.apex(kind())) flinchUntil = tickCount + SwimHunting.FLINCH_TICKS;
             if (inks && tickCount >= inkReady) wildInk();
         }

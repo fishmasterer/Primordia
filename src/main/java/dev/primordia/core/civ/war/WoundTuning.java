@@ -31,12 +31,24 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
      * @param healer whether its party has a healer
      */
     public double dies(int rank, boolean healer) {
-        return 1 / (1 + perLevel * level(rank) + (healer ? perSkill * healerSkill : 0));
+        return dies(rank, healer ? healerSkill : 0);
+    }
+
+    private double dies(int rank, double skill) {
+        return 1 / (1 + perLevel * level(rank) + perSkill * skill);
+    }
+
+    /** What a healer's skill counts for where their player isn't. */
+    public static final double HEALER_UNSEEN = 0.25;
+
+    /** The same in a fight nobody sees. */
+    public double diesUnseen(int rank, boolean healer) {
+        return dies(rank, healer ? healerSkill * HEALER_UNSEEN : 0) * (1 - unseenBlunt);
     }
 
     /** The same for one of a garrison or a city's own, who have no healer with them, win or lose. {@code seen} is whether anybody was there to see the fight. */
     public double diesAtHome(int rank, boolean seen) {
-        return dies(rank, false) * (seen ? 1 : 1 - unseenBlunt);
+        return seen ? dies(rank, false) : diesUnseen(rank, false);
     }
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */

@@ -3064,6 +3064,7 @@ public final class CivTests {
     /** Bannerlord's chances for the fallen: about 11, 18, 24, 30, 34 and 38 in a hundred live, and 53 to 62 with a healer. */
     static void wounds() {
         var u = dev.primordia.core.civ.war.WoundTuning.USUAL;
+        check("a healer counts a quarter in a fight nobody sees, and a tenth fewer die there", Math.abs(u.diesUnseen(1, true) - 0.9 / 1.37) < 1e-9 && u.diesUnseen(3, false) == u.diesAtHome(3, false));
         int[] alone = {11, 18, 24, 30, 34, 38}, healed = {53, 55, 57, 59, 60, 62};
         for (int rank = 1; rank <= 6; rank++) {
             check("rank " + rank + " lives", Math.round(100 * (1 - u.dies(rank, false))) == alone[rank - 1]);

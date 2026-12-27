@@ -47,17 +47,19 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         return units.stream().mapToDouble(u -> u.count() * Squad.Rank.at(u.troop().tier()).strength()).sum();
     }
 
-    /** The army a player has with them, those of it who can fight. Empty without one. */
+    /** The army a player has with them, those of it who can fight, and of the captains who go along ({@code Captains}). Empty without one. */
     public static Optional<FieldForce> of(ServerPlayer p, Genome body, int colour) {
         MinecraftServer server = p.server;
         Party army = Armies.with(p).orElse(null);
         if (army == null) return Optional.empty();
         List<Unit> units = new ArrayList<>();
-        for (Armies.Unit u : Armies.units(server, army)) {
+        List<Party> all = new ArrayList<>(List.of(army));
+        all.addAll(dev.primordia.neoforge.civ.hero.Captains.joins(p, Armies.number(server, army)));
+        for (Party a : all) for (Armies.Unit u : Armies.units(server, a)) {
             Troop troop = u.squad().troop().or(() -> best(Troop.Group.LINE, u.squad().rank().tier())).orElse(null);
             if (troop != null && u.fit() > 0) units.add(new Unit(troop, u.fit(), u.fit() >= CAPTAINED, u.squad().id()));
         }
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.player(), units, new FieldLedger.Own(army)));
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.player(), units, new FieldLedger.Own(army, List.copyOf(all.subList(1, all.size())))));
     }
 
     /** A group smaller than this has no captain. */

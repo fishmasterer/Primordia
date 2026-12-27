@@ -19,6 +19,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.hero.Captains;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -185,6 +186,23 @@ public final class Armies {
         return HeroRules.troops(most(server, p.town()), Heroes.with(server, p));
     }
 
+    /** The player a party belongs to, if they are on: the one who leads it, or whose hero does. */
+    @Nullable
+    public static ServerPlayer player(MinecraftServer server, Party p) {
+        return p.leader().kind() == Party.Leader.Kind.PLAYER ? server.getPlayerList().getPlayer(p.leader().id()) : Captains.player(server, p);
+    }
+
+    /** A party that sets out by itself, with a hero at its head. */
+    public static void start(MinecraftServer server, Party p) {
+        Data.get(server).put(p);
+    }
+
+    /** A party that is out has these troops and this much to eat from now on. With nobody left in it it is none. */
+    static void set(MinecraftServer server, Party p, Roster roster, int food) {
+        Data.get(server).put(p.with(roster).withFood(food, p.hungry()));
+        if (roster.isEmpty()) putAway(p.id());
+    }
+
     static boolean marshal(MinecraftServer server, UUID town) {
         return dev.primordia.neoforge.civ.Roles.Data.get(server).offices(town).containsKey(dev.primordia.core.civ.TownRoles.Office.MARSHAL);
     }
@@ -226,7 +244,7 @@ public final class Armies {
     }
 
     /** Sends an army home. It walks there, and its troops join the garrison when it arrives. */
-    static void sendHome(MinecraftServer server, Party army) {
+    public static void sendHome(MinecraftServer server, Party army) {
         Party home = army.with(State.HOME);
         Data.get(server).put(home);
         arriveIfNear(server, home, PartyRules.GATE);
@@ -243,6 +261,7 @@ public final class Armies {
         Garrisons.change(server, p.town(), r -> RosterRules.beds(r.with(p.roster().stacks().stream().map(s -> RosterRules.resting(s, day)).toList()), day, new java.util.Random(server.overworld().getRandom().nextLong())));
         Garrisons.jail(server, p.town(), j -> j.with(p.captives()));
         Tribes.storeFood(server, p.town(), p.food());
+        Captains.home(server, p);
         Notify.eventAll(server, RivalCities.members(server, t.get()), "town", "civ.army.home", t.get().name(), p.roster().size());
         return true;
     }
@@ -263,9 +282,9 @@ public final class Armies {
             int morale = RosterRules.sum(morale(server, p.with(paid).withFood(p.food(), hungry).withSpirit(spirit)));
             Roster stay = RosterRules.disheartened(paid, morale, luck), now = RosterRules.gone(stay, RosterRules.crowded(stay.size(), most));
             int left = before - now.size();
-            Captives captives = Captured.dawn(server, p.captives(), CaptiveRules.party(now.size()), List.of(p.leader().id()));
+            ServerPlayer leader = player(server, p);
+            Captives captives = Captured.dawn(server, p.captives(), CaptiveRules.party(now.size()), leader == null ? List.of() : List.of(leader.getUUID()));
             Data.get(server).put(p.with(now).with(captives).withFood(p.food() - eats, hungry).withSpirit(spirit));
-            ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
             if (leader == null) continue;
             if (left > 0) Notify.event(leader, "town", stay.size() < before ? "civ.army.disheartened" : "civ.army.crowded", left);
             else if (hungry > 0) Notify.event(leader, "town", "civ.army.hungry");
@@ -319,8 +338,11 @@ public final class Armies {
         // Anyone of a player's own column opens the Party screen, as talking to one's troops does.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getTarget() instanceof CreatureEntity c)
-                    || of(p).isEmpty() || !walksFor(c).equals(of(p).map(Party::id))) return;
-            PartyOrders.open(p);
+                    || !madeHere(c)) return;
+            Party party = walksFor(c).flatMap(id -> get(p.server, id)).orElse(null);
+            if (party == null || player(p.server, party) != p) return;
+            if (party.leader().kind() == Party.Leader.Kind.COMPANION) Heroes.talk(p, party.leader().id());
+            else PartyOrders.open(p);
             e.setCanceled(true);
             e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
         });
@@ -339,7 +361,7 @@ public final class Armies {
         Optional<Town> t = TownSavedData.get(server).get(p.town());
         if (t.isEmpty()) return; // whoever ends a town says so (forgetTown)
         Party now = p;
-        ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
+        ServerPlayer leader = player(server, p);
         if (now.state() != State.HOME && now.leader().kind() == Party.Leader.Kind.PLAYER) {
             long time = server.overworld().getGameTime();
             if (leader != null) {
@@ -350,15 +372,20 @@ public final class Armies {
                 ALONE.get().remove(p.id());
             }
         }
+        boolean captain = now.leader().kind() == Party.Leader.Kind.COMPANION;
+        if (captain && now.state() != State.HOME) now = Captains.step(server, now, t.get());
         Bearer b = BEARERS.get().get(p.id());
         if (b != null && !b.creature.isRemoved()) now = now.at(b.creature.getX(), b.creature.getZ());
         else {
-            Vec3 to = heads(now, t.get(), leader);
+            Vec3 to = heads(server, now, t.get(), leader);
             if (to != null) now = PartyRules.step(now, pace(server, now), to.x, to.z, now.state() == State.HOME ? 0 : PartyRules.CLOSE);
         }
         d.put(now);
         if (now.state() == State.HOME && arriveIfNear(server, now, PartyRules.ARRIVED)) return;
         show(server, now, leader);
+        if (!captain || now.state() == State.HOME) return;
+        Captains.walked(server, now, now.from(p.x(), p.z()));
+        Captains.meets(server, now, t.get());
     }
 
     private static double pace(MinecraftServer server, Party p) {
@@ -367,7 +394,8 @@ public final class Armies {
 
     /** Where a party is going, or null while it stays: one in another dimension than its leader waits, and so does one whose leader is in a battle. */
     @Nullable
-    private static Vec3 heads(Party p, Town t, @Nullable ServerPlayer leader) {
+    private static Vec3 heads(MinecraftServer server, Party p, Town t, @Nullable ServerPlayer leader) {
+        if (p.state() == State.MARCH && p.leader().kind() == Party.Leader.Kind.COMPANION) return Captains.heads(server, p, t);
         return switch (p.state()) {
             case CAMP -> null;
             case HOME -> new Vec3(t.hall().x(), 0, t.hall().z());
@@ -407,7 +435,7 @@ public final class Armies {
             Party p = server == null ? null : get(server, party).orElse(null);
             Town t = p == null ? null : TownSavedData.get(server).get(p.town()).orElse(null);
             if (t == null || creature.isRemoved()) return;
-            Vec3 to = heads(p, t, server.getPlayerList().getPlayer(p.leader().id()));
+            Vec3 to = heads(server, p, t, player(server, p));
             double hurry = 1 + Heroes.gift(server, p, HeroGift.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
             this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8));
@@ -473,7 +501,7 @@ public final class Armies {
         // Under a roof or in a cave it comes to where its leader stands, not on top of it.
         if (leader != null && leader.level() == level && p.from(leader.getX(), leader.getZ()) <= PartyRules.BEHIND) at = leader.blockPosition();
         Unit first = units(server, p).stream().filter(u -> u.fit() > 0).findFirst().orElse(null);
-        CreatureEntity c = first == null ? null : fighter(level, p, first.squad().id()).orElse(null);
+        CreatureEntity c = first == null ? null : Captains.bearer(level, p).or(() -> fighter(level, p, first.squad().id())).orElse(null);
         if (c == null) return;
         c.setInvulnerable(true);
         c.setArmyFlag(number(server, p));
@@ -556,7 +584,21 @@ public final class Armies {
         if (!c.isTame()) c.getAttribute(Attributes.MAX_HEALTH).setBaseValue(c.getAttributeBaseValue(Attributes.MAX_HEALTH) / CombatRules.WILD_HEALTH_MULTIPLIER);
     }
 
-    private static CreatureEntity ready(CreatureEntity c, UUID side, Squad squad, int colour) {
+    /** Somebody who is saved elsewhere, made again to stand in the world for them: whole, nobody's own, and never saved. Not in the world yet. */
+    public static Optional<CreatureEntity> standIn(ServerLevel level, UUID side, CompoundTag saved) {
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        if (c == null) return Optional.empty();
+        CompoundTag tag = saved.copy();
+        tag.remove("UUID");
+        c.load(tag);
+        c.setTame(false, false);
+        c.setOwnerUUID(null);
+        made(c, side);
+        c.setHealth(c.getMaxHealth());
+        return Optional.of(c);
+    }
+
+    private static void made(CreatureEntity c, UUID side) {
         c.setUUID(UUID.randomUUID());
         c.getPersistentData().putBoolean(MADE_TAG, true);
         MADE.get().add(c.getUUID());
@@ -565,6 +607,10 @@ public final class Armies {
         c.clearRestriction();
         for (EquipmentSlot slot : EquipmentSlot.values()) c.setDropChance(slot, 0);
         if (c.work.job() != Job.NONE) c.work.set(c, Job.NONE, c.blockPosition());
+    }
+
+    private static CreatureEntity ready(CreatureEntity c, UUID side, Squad squad, int colour) {
+        made(c, side);
         squad.troop().ifPresent(troop -> {
             GuardPosts.kit(c, troop, 1);
             c.setSquadMarks(dev.primordia.core.anim.SquadMarks.of(colour, false, troop));
@@ -577,9 +623,9 @@ public final class Armies {
         get(server, army.id()).ifPresent(p -> Data.get(server).put(f.apply(p)));
     }
 
-    /** One of a stack has fallen in a battle: gone for good, or hurt until its wound is healed. Written down at once, so a battle that never ends loses nothing but its ending. */
+    /** One of a stack has fallen in a battle: a hero there may save them, or they are gone for good, or hurt until its wound is healed. Written down at once, so a battle that never ends loses nothing but its ending. */
     public static void fell(MinecraftServer server, Party army, UUID stack, boolean killed) {
-        change(server, army, p -> p.with(p.roster().fell(stack, killed, Garrisons.day(server, p.town()), RosterRules.ROAD)));
+        change(server, army, p -> p.with(p.roster().fell(stack, killed && !(server.overworld().getRandom().nextDouble() < Heroes.gift(server, p, HeroGift.SPARE)), Garrisons.day(server, p.town()), RosterRules.ROAD)));
     }
 
     /** Those of a beaten party's knocked out whom the others took. */
@@ -627,9 +673,10 @@ public final class Armies {
     public static void fought(MinecraftServer server, Party army, Outcome how, double pride) {
         Party p = get(server, army.id()).orElse(null);
         if (p == null) return;
-        ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
+        boolean captain = p.leader().kind() == Party.Leader.Kind.COMPANION;
+        ServerPlayer leader = player(server, p);
         int left = number(server, p);
-        if (leader != null) Notify.event(leader, "town", switch (how) {
+        if (leader != null && !captain) Notify.event(leader, "town", switch (how) {
             case WON -> "civ.army.won";
             case DRAWN -> "civ.army.drawn";
             case LOST -> "civ.army.beaten";
@@ -641,6 +688,7 @@ public final class Armies {
         }
         Data.get(server).put(p);
         if (how == Outcome.WON) Heroes.won(server, p);
+        if (how == Outcome.LOST && captain) Captains.beaten(server, p);
         if (how == Outcome.LOST) sendHome(server, p);
     }
 

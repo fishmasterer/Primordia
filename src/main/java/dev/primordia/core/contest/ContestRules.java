@@ -79,11 +79,11 @@ public final class ContestRules {
     /** One contest in this many has a weapon of tier I for its prize, a fine one. */
     private static final int LESSER = 4;
 
-    /** A tribe's championship: a weapon of tier II, now and then of tier I, that teaches its winner something if any can. */
-    public static Contest tribe(List<Guest> guests, Set<Piece> known, long seed) {
+    /** A tribe's championship: a weapon of tier II, now and then of tier I, that teaches its winner something if any can, and that they can mostly wear. */
+    public static Contest tribe(List<Guest> guests, Set<Piece.Family> fits, Set<Piece> known, long seed) {
         SplittableRandom random = new SplittableRandom(seed);
         boolean lesser = random.nextInt(LESSER) == 0;
-        Design d = CarvingRules.prize(lesser ? 1 : CarvingRules.TRIBE_TIER, known, random);
+        Design d = CarvingRules.prize(fits, lesser ? 1 : CarvingRules.TRIBE_TIER, known, random);
         Quality q = CarvingRules.prizeQuality(d, random), least = lesser ? Quality.FINE : Quality.PLAIN;
         return new Contest(d, q.compareTo(least) < 0 ? least : q, draw(guests, seed), seed);
     }

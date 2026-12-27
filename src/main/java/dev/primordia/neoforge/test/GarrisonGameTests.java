@@ -587,7 +587,7 @@ public final class GarrisonGameTests {
             helper.getLevel().setBlockAndUpdate(here, dev.primordia.neoforge.Primordia.NEST.get().defaultBlockState());
             boolean on = dev.primordia.neoforge.weapon.Weapons.act(at.p, dev.primordia.neoforge.network.WeaponActPayload.Act.WEAR, weapons.weapons().getFirst().id(), at.p.getUUID(), "");
             helper.getLevel().setBlockAndUpdate(here, was);
-            helper.assertTrue(on && dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID()).wornBy(at.p.getUUID()).isPresent(), "It is at a Nest");
+            helper.assertTrue(on && dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID()).wornBy(at.p.getUUID()).size() == 1, "It is at a Nest");
         }
         helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "It is settled once");
 

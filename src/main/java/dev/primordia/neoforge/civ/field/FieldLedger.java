@@ -9,6 +9,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -55,11 +56,16 @@ public interface FieldLedger {
     /** It is over; {@code pride} is what a win is worth to those who won it. */
     void fought(MinecraftServer server, Armies.Outcome how, double pride);
 
-    /** An army that marches with a player. */
-    record Own(Party party) implements FieldLedger {
+    /** An army that marches with a player, and those of the heroes who go along with it. */
+    record Own(Party party, List<Party> more) implements FieldLedger {
+        /** The one of them a stack marches with. */
+        private Party of(UUID stack) {
+            return more.stream().filter(p -> p.roster().stack(stack).isPresent()).findFirst().orElse(party);
+        }
+
         @Override
         public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
-            return unit.squad() == null ? Optional.empty() : Armies.fighter(level, party, unit.squad());
+            return unit.squad() == null ? Optional.empty() : Armies.fighter(level, of(unit.squad()), unit.squad());
         }
 
         @Override
@@ -79,7 +85,7 @@ public interface FieldLedger {
 
         @Override
         public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
-            if (unit.squad() != null) Armies.fell(server, party, unit.squad(), killed);
+            if (unit.squad() != null) Armies.fell(server, of(unit.squad()), unit.squad(), killed);
         }
 
         @Override
@@ -94,12 +100,13 @@ public interface FieldLedger {
 
         @Override
         public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {
-            Armies.learnt(server, party, squad, xp * worth);
+            Armies.learnt(server, of(squad), squad, xp * worth);
         }
 
         @Override
         public void fought(MinecraftServer server, Armies.Outcome how, double pride) {
             Armies.fought(server, party, how, pride);
+            more.forEach(p -> Armies.fought(server, p, how, pride));
         }
     }
 }

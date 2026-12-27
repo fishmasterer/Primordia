@@ -1,13 +1,19 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.hero.CaptainRules;
+import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroBook;
 import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.civ.war.Captives;
+import dev.primordia.core.civ.war.PartyDraft;
+import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.claim.Claimant;
 
 import java.util.ArrayList;
@@ -32,6 +38,8 @@ final class HeroTests {
         book();
         mending();
         forHire();
+        duties();
+        captains();
     }
 
     private static Hero hero(int n) {
@@ -127,5 +135,43 @@ final class HeroTests {
     private static void mending() {
         int plain = RosterRules.mends(false, 0), helped = RosterRules.mends(false, 0.5);
         check("a hero who heals mends more of the hurt: " + plain + " and " + helped, plain == 5 && helped == 8);
+    }
+
+    private static void duties() {
+        List<Duty> all = List.of(Duty.FOLLOW, Duty.guard(-30_000, 12), Duty.of(Duty.Kind.PATROL, new UUID(3, 4)), Duty.of(Duty.Kind.ESCORT, new UUID(-5, 6)), Duty.of(Duty.Kind.GOVERN, new UUID(1, 2)));
+        check("a duty is asked for as it is, in 64 letters", all.stream().allMatch(d -> Duty.asked(d.asked()).equals(java.util.Optional.of(d)) && d.asked().length() <= 64));
+        check("nonsense asks for nothing", java.util.stream.Stream.of("", "guard", "guard:1", "guard:a,b", "patrol:x", "lead", "guard:99999999999,1").allMatch(x -> Duty.asked(x).isEmpty()));
+        check("who governs leads no party", !Duty.Kind.GOVERN.leads() && !Duty.Kind.NONE.leads() && Duty.Kind.GUARD.leads());
+        HeroBook b = HeroBook.EMPTY.with(hero(1)).change(new UUID(8, 1), h -> h.on(Duty.FOLLOW));
+        check("a hero keeps a duty through all else that changes", b.of(PLAYER).getFirst().learnt(HeroSkill.LEADING, 10, 1).called("Asha").duty().equals(Duty.FOLLOW));
+    }
+
+    private static void captains() {
+        check("they start no fight between equals", !UnseenFight.dares(100, 100) && UnseenFight.dares(111, 100));
+        var even = UnseenFight.of(100, 100, 20, 20, 0.5);
+        check("equals: luck decides, and it costs both", even.won() && even.own() == 10 && even.foes() == 12 && !UnseenFight.of(100, 100, 20, 20, 0.4).won());
+        var easy = UnseenFight.of(300, 60, 30, 6, 0);
+        check("a far stronger one loses few: " + easy.own(), easy.won() && easy.own() <= 4 && easy.foes() == 4);
+        boolean sane = true;
+        for (int own = 0; own <= 64; own += 4) for (int foes = 0; foes <= 64; foes += 4) for (double luck = 0; luck <= 1; luck += 0.25) {
+            var f = UnseenFight.of(own * 7, foes * 9, own, foes, luck);
+            sane &= f.own() >= 0 && f.own() <= own && f.foes() >= 0 && f.foes() <= foes;
+        }
+        check("nobody falls who isn't there", sane);
+        check("whoever dares wins but for bad luck, and never against twice as many", UnseenFight.of(110, 100, 9, 9, 0.5).won() && !UnseenFight.of(100, 200, 9, 18, 1).won());
+        check("morale is a tenth either way", Math.abs(UnseenFight.strength(100, RosterRules.MORALE) - 100) < 1e-9 && UnseenFight.strength(100, 0) >= 90 - 1e-9 && UnseenFight.strength(100, 100) <= 110 + 1e-9);
+        boolean on = true;
+        double before = CaptainRules.along(500, 4, 0);
+        for (long t = 20; t < 20_000; t += 20) {
+            double at = CaptainRules.along(500, 4, t);
+            on &= at >= 0 && at <= 500 && Math.abs(at - before) <= 4;
+            before = at;
+        }
+        check("a patrol walks to and fro and never jumps", on && CaptainRules.along(0, 4, 77) == 0);
+
+        Squad s = Squad.levies(new UUID(9, 1), 12, new UUID(9, 2), new Claimant(Claimant.SETTLEMENT, new UUID(9, 3))).withHurt(java.util.Collections.nCopies(6, RosterRules.ROAD));
+        PartyDraft d = PartyDraft.road(Roster.NONE.with(s), Roster.NONE, Captives.NONE).with(new PartyDraft.Step(PartyDraft.What.MOVE, true, s.species(), PartyDraft.kind(s), "", 12), 1);
+        Squad there = d.other().stacks().getFirst();
+        check("handed to a captain on the road, wounds heal no sooner", d.party().isEmpty() && there.size() == 12 && there.fit(1) == s.fit(1) && there.fit(3) == s.fit(3));
     }
 }

@@ -1,0 +1,156 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_pike",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "tip_0",
+     "parent": "collar",
+     "pivot": [
+      0,
+      0,
+      -2
+     ]
+    },
+    {
+     "name": "tip_a0",
+     "parent": "tip_0",
+     "pivot": [
+      0,
+      0,
+      -1.5
+     ],
+     "rotation": [
+      -4,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -1.5,
+        -5.5
+       ],
+       "size": [
+        3,
+        3,
+        4
+       ],
+       "uv": [
+        18,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tip_a1",
+     "parent": "tip_a0",
+     "pivot": [
+      0,
+      0,
+      -5.2
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -1.0,
+        -12.2
+       ],
+       "size": [
+        2,
+        2,
+        7
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -2.5,
+        -0.5,
+        -8
+       ],
+       "size": [
+        5,
+        1,
+        2
+       ],
+       "uv": [
+        18,
+        9
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        -2.5,
+        -8
+       ],
+       "size": [
+        1,
+        5,
+        2
+       ],
+       "uv": [
+        0,
+        9
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tip_a2",
+     "parent": "tip_a1",
+     "pivot": [
+      0,
+      0,
+      -11.9
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        -0.5,
+        -16.9
+       ],
+       "size": [
+        1,
+        1,
+        5
+       ],
+       "uv": [
+        6,
+        9
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

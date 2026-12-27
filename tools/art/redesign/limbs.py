@@ -10,129 +10,6 @@ from make_head_parts import arm_bones
 # Thigh and shin stretch to the solved leg; everything else keeps its pixels and rides along. Feet: ground is y = 0,
 # the first foot box sets how high the ankle stands (a tall first box is a raised heel: the animal walks on its toes).
 
-def leg_stout():
-    """A pillar leg: a broad shoulder cap, a knee pad and a round foot with three blunt nails."""
-    p = Part("leg_stout")
-    k = leg_bones(p, (4, 6, 5), (3, 6, 4))
-    p.box("ik_upper", [-2.5, -3, -3], [5, 3, 6], sh(BASE))                      # shoulder cap
-    p.box("ik_lower", [-2, k - 2, -3], [4, 2, 1], sh(ACCENT))                   # knee pad
-    p.box("ik_foot", [-2.5, 0, -2.5], [5, 2, 5], under(BASE, ACCENT))
-    for x in (-2.5, -0.5, 1.5):
-        p.box("ik_foot", [x, 0, -3.5], [1, 2, 1], horn())
-    finish(p, "LEG", 0.85, "legs", view="side")
-
-
-def leg_jumper():
-    """A spring: a huge haunch, a thin shin and a long two-toed foot that lies along the ground."""
-    p = Part("leg_jumper")
-    k = leg_bones(p, (4, 6, 5), (2, 8, 2))
-    p.box("ik_upper", [-2.5, -5, -2], [5, 5, 6], rings(BASE, ACCENT, 4, 2))     # haunch
-    p.box("ik_lower", [-1.5, k - 2, -1.5], [3, 2, 3], sh(DETAIL))               # knee knob
-    p.box("ik_foot", [-1, 0, -3], [2, 2, 5], dark(BASE))                        # long foot
-    toes(p, (-1, 1), length=3, z0=-2.5, splay=8)
-    p.box("ik_foot", [-0.5, 1.5, 1.5], [1, 1, 2], horn(), rotation=[-25, 0, 0], pivot=[0, 2, 1.5])  # heel spur
-    finish(p, "LEG", 1.0, "legs", view="side")
-
-
-def leg_armored():
-    """An armoured leg: two overlapping plates down the thigh, a knee spike, a shin guard and a broad nailed foot."""
-    p = Part("leg_armored")
-    k = leg_bones(p, (5, 6, 5), (4, 6, 4))
-    p.box("ik_upper", [1.5, -3, -3], [2, 3, 6], sh(ACCENT))                     # upper plate
-    p.box("ik_upper", [1.5, -6, -2.5], [2, 3, 5], dark(ACCENT))                 # lower plate tucked under it
-    p.box("ik_lower", [-1, k - 1.5, -4], [2, 2, 2], horn(), rotation=[-30, 0, 0], pivot=[0, k, -2])  # knee spike
-    p.box("ik_lower", [-1.5, k - 4, -3], [3, 2, 1], sh(ACCENT))                 # shin guard, clear of the ground
-    p.box("ik_foot", [-3, 0, -3], [6, 2, 6], under(BASE, ACCENT))
-    for x in (-3, -1, 1):
-        p.box("ik_foot", [x, 0, -4], [2, 2, 1], horn())
-    finish(p, "LEG", 0.88, "legs", view="side")
-
-
-def leg_strider():
-    """A stilt: a short feathered thigh, a very long thin shin with a knobbly knee, and a wide bird foot with a back toe."""
-    p = Part("leg_strider")
-    k = leg_bones(p, (3, 6, 3), (2, 10, 2), lo_paint=rings(ACCENT, DETAIL, 3))
-
-    def tuft(a, b, na, nb):
-        if b < (a + 1) // 2 or (a == na - 1 and b % 2 == 0):
-            return None
-        return (LIGHT if b == nb - 1 else MID if (a + b) % 3 else SHADOW, BASE)
-    p.box("ik_upper", [0, -6, 1.5], [0, 5, 3], pl(tuft))                        # feather tuft behind the thigh
-    p.box("ik_lower", [-1.5, k - 2, -1.5], [3, 2, 3], sh(DETAIL))               # knee
-    p.box("ik_foot", [-1, 0, -1], [2, 2, 2], sh(ACCENT))
-    toes(p, (-1.5, 0, 1.5), length=4, z0=-0.5, splay=28, ch=ACCENT)
-    p.box("ik_foot", [-0.5, 0, 0.5], [1, 1, 3], front_tip(ACCENT, 1), rotation=[0, 180, 0], pivot=[0, 0, 1])  # back toe
-    finish(p, "LEG", 1.4, "legs", view="side")
-
-
-def leg_paddle():
-    """A swimmer's leg: short and thick, a fringe fin behind the thigh, and a wide webbed foot with three toe rays."""
-    p = Part("leg_paddle")
-    k = leg_bones(p, (4, 5, 4), (3, 5, 3))
-
-    def fringe(a, b, na, nb):
-        if a > 1 + (b * 2) // nb + (b % 2):
-            return None
-        return (LIGHT if a == 0 else MID, ACCENT)
-    p.box("ik_upper", [0, -4, 2], [0, 4, 3], pl(fringe))                       # on the thigh: a bent shin never digs it into the ground
-
-    def web(a, b, na, nb):
-        # a: x from the inner edge, b: z from the front. Toe rays fan from the back middle to the front edge.
-        cx = (na - 1) / 2
-        depth = nb - 1 - b
-        half = 1.5 + depth * 0.5
-        if abs(a - cx) > half:
-            return None
-        ray = any(abs((a - cx) - s * depth * 0.45) < 0.55 for s in (-1, 0, 1))
-        if b == 0 and not ray:
-            return None                                                        # scallops between the toes
-        if ray:
-            return ("fixed", TOOTH) if b == 0 else (LIGHT, BASE)
-        return (MID if b > 1 else SHADOW, ACCENT)
-    p.box("ik_foot", [-2, 0, -2], [4, 2, 3], sh(BASE))
-    p.box("ik_foot", [-4.5, 0.5, -8], [9, 0, 7], pl(web))
-    for x in (-3, 0, 3):
-        p.box("ik_foot", [x - 0.5, 0, -5 - (1 if x == 0 else 0)], [1, 1, 4], sh(BASE),
-              rotation=[0, -x * 7, 0], pivot=[x * 0.3, 0, -2])
-    finish(p, "LEG", 0.75, "legs", view="side")
-
-
-def leg_talon():
-    """New. A raptor's leg: a feathered thigh, a scaled shin, two gripping toes and one raised sickle claw."""
-    p = Part("leg_talon")
-    k = leg_bones(p, (3, 6, 5), (2, 8, 2), lo_paint=rings(ACCENT, DETAIL, 2))
-
-    def feathers(a, b, na, nb):
-        if b < a // 2 or (b == a // 2 and a % 2 == 0):
-            return None
-        return (LIGHT if (a + b) % 4 == 0 else MID, BASE)
-    p.box("ik_upper", [0, -7, 2], [0, 6, 4], pl(feathers))
-    p.box("ik_upper", [-2, -3, -3], [4, 3, 6], sh(BASE))
-    p.box("ik_foot", [-1, 0, -1], [2, 3, 2], sh(ACCENT))                       # raised heel
-    for x in (0.5, 2):
-        p.box("ik_foot", [x - 0.5, 0, -4.5], [1, 1, 4], sh(ACCENT), rotation=[0, -x * 9, 0], pivot=[x, 0, -0.5])
-        p.box("ik_foot", [x - 0.5, -0.2, -6.3], [1, 1, 2], horn(), rotation=[20, -x * 9, 0], pivot=[x, 0, -0.5])
-    # The sickle: a short raised toe and a big hooked claw held clear of the ground.
-    p.box("ik_foot", [-2, 1.5, -3], [1, 1, 3], sh(ACCENT), rotation=[25, 14, 0], pivot=[-1.5, 2, -0.5])
-    p.box("ik_foot", [-2, 1.2, -4.5], [1, 3, 1], horn(), rotation=[-25, 14, 0], pivot=[-1.5, 2.8, -3.5])
-    p.box("ik_foot", [-2, 0.4, -5.5], [1, 2, 1], horn(), rotation=[-60, 14, 0], pivot=[-1.5, 1.6, -4.5])
-    p.box("ik_foot", [-0.5, 0, 0.5], [1, 1, 3], front_tip(ACCENT, 1), rotation=[0, 180, 0], pivot=[0, 0, 1])
-    finish(p, "LEG", 1.15, "legs", view="side")
-
-
-def leg_insect():
-    """New. A jointed crawler leg: a hard thigh, a spined shin and a two-hooked point for a foot."""
-    p = Part("leg_insect")
-    k = leg_bones(p, (3, 7, 3), (2, 8, 2), up_paint=rings(BASE, ACCENT, 3, 1), lo_paint=sh(DETAIL, top=False))
-    p.box("ik_lower", [-1.5, k - 2, -1.5], [3, 2, 3], sh(ACCENT))              # joint
-    for i, y in enumerate((k - 3.5, k - 5.5, k - 7.5)):
-        p.box("ik_lower", [-0.5, y, 0.5], [1, 1, 2], horn(), rotation=[-35, 0, 0], pivot=[0, y + 0.5, 1])  # spines
-    p.box("ik_foot", [-0.5, 0, -0.5], [1, 2, 1], horn())
-    p.box("ik_foot", [-1.5, 0, -2], [1, 1, 2], horn(), rotation=[0, 25, 0], pivot=[-1, 0, -0.5])
-    p.box("ik_foot", [0.5, 0, -2], [1, 1, 2], horn(), rotation=[0, -25, 0], pivot=[1, 0, -0.5])
-    finish(p, "LEG", 1.05, "legs", view="side")
-
-
 # ------------------------------------------------------------------------------------------------ arms
 # Upper arm and forearm stretch between the joints (one box each). The hand bone hangs from the wrist: -Y runs on
 # from the forearm, -Z is the palm side. Bones named grip_* close with the grip clip.
@@ -167,22 +44,6 @@ def arm_pincer():
           lambda j, n: sh(ACCENT) if j == 0 else horn(), sign=-1)
     p.clip("grip", 1.0, {"grip_0_0": [(0, [-8, 0, 0]), (1.0, [18, 0, 0])], "grip_1_0": [(0, [0, 0, 0]), (1.0, [-20, 0, 0])]})
     finish(p, "ARM", 0.6, "arms", 0.8, 105, True)
-
-
-def arm_grasper():
-    """A holding hand: a slim wrist, three long fingers that curl, and a thumb set across the palm."""
-    p = Part("arm_grasper")
-    w = arm_bones(p, (3, 6, 3), (2, 6, 2), BASE, BASE)
-    p.box("hand", [-1.5, w - 0.5, -1.5], [3, 1, 3], sh(DETAIL))
-    p.box("hand", [-2, w - 2.5, -1], [4, 2, 2], under(BASE, ACCENT))
-    for i, x in enumerate((-1.5, 0, 1.5)):
-        chain(p, f"grip_{i}_", "hand", (x, w - 2.5, 0),
-              [(3, 1, 1, [10, 0, -x * 8]), (2, 1, 1, [30, 0, 0]), (2, 1, 1, [30, 0, 0])],
-              lambda j, n: sh(ACCENT) if j < n - 1 else sh(DETAIL), sign=-1)
-    chain(p, "grip_3_", "hand", (0, w - 1.5, -1), [(2, 1, 1, [75, 0, 0]), (2, 1, 1, [-40, 0, 0])],
-          lambda j, n: sh(ACCENT) if j == 0 else sh(DETAIL), sign=-1)
-    p.clip("grip", 1.0, {f"grip_{i}_0": [(0, [0, 0, 0]), (1.0, [50, 0, 0])] for i in range(3)})
-    finish(p, "ARM", 0.75, "arms", 0.8, 105, True)
 
 
 def arm_scythe():
@@ -365,5 +226,4 @@ def fin_side():
     finish(p, "FIN", 0.4, "tail", 0.6, 95, True)
 
 
-ALL = [leg_stout, leg_jumper, leg_armored, leg_strider, leg_paddle, leg_talon, leg_insect,
-       arm_claw, arm_pincer, arm_grasper, arm_scythe, wing_membrane, wing_feather, wing_stub, fin_dorsal, fin_side]
+ALL = [arm_claw, arm_pincer, arm_scythe, wing_membrane, wing_feather, wing_stub, fin_dorsal, fin_side]
