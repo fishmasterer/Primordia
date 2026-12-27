@@ -323,16 +323,16 @@ public final class Garrisons {
         return look(server, s).map(b -> fit(b, land));
     }
 
-    /** A citizen's body: as it stands, or its people's own when it isn't there to see. Empty for a family's member who is away. */
+    /** A citizen's body: as it stands, or its people's own when it isn't there to see. */
     static Optional<Genome> body(MinecraftServer server, Tribe tribe, TribeMember m) {
         Optional<Genome> here = Tribes.level(server, tribe.id()).map(l -> l.getEntity(m.id())).flatMap(e -> e instanceof CreatureEntity c ? c.genome() : Optional.empty());
-        return here.isPresent() || m.family() ? here : Optional.ofNullable(tribe.copy().body());
+        return here.isPresent() ? here : dev.primordia.neoforge.civ.Townsfolk.body(server, tribe, m);
     }
 
     /** One who could be called up: a grown citizen, pinned to no job. */
     record Willing(TribeMember who, Genome body, TroopTypes.Fit fit) {}
 
-    /** Everyone who could be called up: families before those hatched at the Totem, and whoever guards or has nothing to do first. */
+    /** Everyone who could be called up: those who came by themselves before those hatched at the Totem, and whoever guards or has nothing to do first. */
     static List<Willing> willing(MinecraftServer server, Tribe tribe) {
         Set<UUID> pinned = TribeWorkData.get(server).of(tribe).pins().keySet();
         Optional<ServerLevel> level = Tribes.level(server, tribe.id());
@@ -342,7 +342,7 @@ public final class Garrisons {
             if (!m.kin() || pinned.contains(m.id()) || level.isPresent() && level.get().getEntity(m.id()) instanceof CreatureEntity c && c.isBaby()) continue;
             body(server, tribe, m).map(b -> new Willing(m, b, fit(b, land))).filter(w -> w.fit().first().isPresent()).ifPresent(out::add);
         }
-        out.sort(Comparator.comparing((Willing w) -> !w.who().family()).thenComparingInt(w -> w.who().role().equals(Roles.GUARD) ? 0 : w.who().role().equals(Roles.IDLE) ? 1 : 2));
+        out.sort(Comparator.comparing((Willing w) -> !w.who().newcomer()).thenComparingInt(w -> w.who().role().equals(Roles.GUARD) ? 0 : w.who().role().equals(Roles.IDLE) ? 1 : 2));
         return out;
     }
 

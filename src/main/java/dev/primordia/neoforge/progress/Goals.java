@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -309,7 +310,7 @@ public final class Goals {
             case KINDRED -> {
                 for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area, c -> !c.isTame())) c.calm(StageGoals.CALM_TICKS);
                 level.playSound(null, p.blockPosition(), PrimordiaSounds.PATH_KINDRED.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, p.getX(), p.getY() + 1.5, p.getZ(), 12, 2, 0.5, 2, 1);
+                level.sendParticles(Motes.NOTE.type(), p.getX(), p.getY() + 1.5, p.getZ(), 12, 2, 0.5, 2, 1);
             }
             case ADAPTIVE -> {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, StageGoals.RALLY_TICKS, 1));

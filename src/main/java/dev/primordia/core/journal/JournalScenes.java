@@ -280,15 +280,11 @@ public final class JournalScenes {
                     step("Food, beds, work and fun.", "These keep citizens happy.", item("minecraft:bread", Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:jukebox", Spot.RIGHT)),
                     step("Listen to protesters.", "Use one to hear what they want.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Throw a street party.", "Set a cake down by the Hall.", you(Spot.LEFT), item("minecraft:cake", Spot.MID), kin(Spot.RIGHT)))),
-            new Scene("families", List.of(
-                    step("Finish a House.", "It stands empty until a family comes.", item("minecraft:white_bed", Spot.LEFT), you(Spot.RIGHT)),
-                    step("Ask a city's chief.", "Open Families and buy one.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("They move in.", "They come by the south avenue.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
-                    step("Give them what they want.", "Two wants settle them. All three help them take root.", wild(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), item("minecraft:jukebox", Spot.RIGHT)))),
-            new Scene("family_favours", List.of(
-                    step("A family asks for something.", "See the Citizens page.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
-                    step("Do it yourself.", "Two lanterns by the door, for one.", you(Spot.LEFT), item("minecraft:lantern", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Or send a crew.", "It needs a leader.", kin(Spot.LEFT), kin(Spot.MID), item("minecraft:chest", Spot.RIGHT)))),
+            new Scene("townsfolk", List.of(
+                    step("Finish a House.", "It has room for citizens.", item("minecraft:white_bed", Spot.LEFT), you(Spot.RIGHT)),
+                    step("Fill the food store.", "Nobody comes to a hungry town.", kin(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_MID), item("minecraft:barrel", Spot.RIGHT)),
+                    step("They come at dawn.", "By the south avenue, for nothing.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
+                    step("Make their Houses comfortable.", "A Garden in the ward will do.", wild(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), item("minecraft:white_bed", Spot.RIGHT)))),
             new Scene("building", List.of(
                     step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
                     step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),

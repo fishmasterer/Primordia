@@ -104,7 +104,6 @@ public final class TestTools {
             new String[]{"test town size <village|town|city|great_city>", "bring your town, or a new one, to a size: level, buildings and citizens"},
             new String[]{"test town stock", "fill your town's stores and its fund"},
             new String[]{"test town arrive", "families on the road reach your town now"},
-            new String[]{"test town favour <favour>", "a settled family asks you for that favour"},
             new String[]{"test town atlas", "open your map of cities"},
             new String[]{"test town war_map", "open the war map"},
             new String[]{"test town camp", "finish everything at your siege camp"},
@@ -212,7 +211,7 @@ public final class TestTools {
         var tryIt = Commands.argument("system", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(TestGuides.ALL.stream().map(TestGuides.Guide::id), b))
                 .executes(act((p, c) -> tryOut(p, StringArgumentType.getString(c, "system"), false)))
                 .then(Commands.literal("fresh").executes(act((p, c) -> tryOut(p, StringArgumentType.getString(c, "system"), true))));
-        var town = Commands.literal("town").then(word("size", s -> CivTests.SIZES, CivTests::size)).then(word("favour", s -> CivTests.favours(), CivTests::favour));
+        var town = Commands.literal("town").then(word("size", s -> CivTests.SIZES, CivTests::size));
         for (String a : CivTests.ACTS) town.then(Commands.literal(a).executes(act((p, c) -> CivTests.act(p, a))));
         var badge = Commands.argument("badge", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("all"), Badges.ALL.stream().map(Badges.Badge::id)), b))

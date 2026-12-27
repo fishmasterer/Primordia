@@ -2,10 +2,10 @@ package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.RecoveryRules;
 import dev.primordia.core.progress.StageGoals;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.Ticks;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -209,7 +209,7 @@ public final class BossRecovery {
         if (!recovering) return;
         boss.heal((float) RecoveryRules.heal(boss.getMaxHealth(), STEP_TICKS));
         if (boss.level() instanceof ServerLevel level)
-            level.sendParticles(ParticleTypes.HEART, boss.getX(), boss.getY(0.8), boss.getZ(), 2, boss.getBbWidth() * 0.4, 0.3, boss.getBbWidth() * 0.4, 0);
+            level.sendParticles(Motes.BOND.type(), boss.getX(), boss.getY(0.8), boss.getZ(), 2, boss.getBbWidth() * 0.4, 0.3, boss.getBbWidth() * 0.4, 0);
     }
 
     private void end() {

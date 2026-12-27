@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -465,7 +466,7 @@ public class CreatureEntity extends TamableAnimal {
         setTarget(null);
         getNavigation().stop();
         if (level() instanceof net.minecraft.server.level.ServerLevel sl)
-            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0);
+            sl.sendParticles(Motes.BOND.type(), getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0);
     }
 
     public boolean isCalm() { return level().getGameTime() < calmUntil; }
@@ -1371,7 +1372,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean isOpen() { return combat.open(); }
 
     /** The length goes along, so the animation keeps time with the server whatever its rank and the world's settings. */
-    void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+    public void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
         entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | ticks << 12);
     }
 
@@ -1739,7 +1740,7 @@ public class CreatureEntity extends TamableAnimal {
         sl.sendParticles(dust, getX() + fx * getBbWidth() * 0.4, getY() + 0.1, getZ() + fz * getBbWidth() * 0.4, 6, 0.3, 0.05, 0.3, 0.05);
         double length = dev.primordia.core.companion.MoveRules.CHARGE_RUN_SPEED * chargeRun;
         for (double s = getBbWidth() / 2 + 1; s <= length; s += 1.5) {
-            sl.sendParticles(ParticleTypes.CLOUD, getX() + fx * s, getY() + 0.1, getZ() + fz * s, 1, 0.15, 0, 0.15, 0.005);
+            sl.sendParticles(Motes.CHARGE.type(), getX() + fx * s, getY() + 0.1, getZ() + fz * s, 1, 0.15, 0, 0.15, 0.005);
         }
     }
 
@@ -3103,7 +3104,7 @@ public class CreatureEntity extends TamableAnimal {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
         // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
         if (isWindingUp() && tickCount % 3 == 0 && !dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension())) {
-            level().addParticle(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER,
+            level().addParticle(Motes.ANGRY.type(),
                     getX() + (random.nextDouble() - 0.5) * getBbWidth(), getY() + getBbHeight() + 0.3,
                     getZ() + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0.02, 0);
         }
@@ -3132,7 +3133,8 @@ public class CreatureEntity extends TamableAnimal {
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
     }
 
-    private dev.primordia.core.anim.RigAnimator.Combat combatCue() {
+    /** Client: the move it makes now, and how far along its warning is. */
+    public dev.primordia.core.anim.RigAnimator.Combat combatCue() {
         var phase = combatPhase();
         if (phase == dev.primordia.core.companion.MoveRules.Phase.NONE && snortTicks > 0) // a snort borrows the head-low pose, half way down
             return new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Phase.TELL, 0.5);

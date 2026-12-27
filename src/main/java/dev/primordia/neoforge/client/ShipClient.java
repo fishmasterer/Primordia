@@ -385,6 +385,30 @@ public final class ShipClient {
             if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsSheet(), light, overlay, coats, 0, 0, 0xFF, tall(l));
         }
 
+        private static final ResourceLocation PLAIN = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+
+        /**
+         * A ship in a staged moment ({@code client.moment}): in flight, its gear and ramp up and no weapons on its mounts. All
+         * its lights are one colour, and come on from amidships to its ends.
+         *
+         * @param reveal how far along the ship the lights are on, 0 to 1; a little over 1 for all of them
+         */
+        public static void staged(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, float[] glow, float reveal) {
+            ShipMesh.Model m = ShipMesh.model(l);
+            java.util.List<ShipMesh.Face> plain = new java.util.ArrayList<>(), lamps = new java.util.ArrayList<>();
+            for (ShipMesh.Face f : m.faces()) (f.box().mat().lit() ? lamps : plain).add(f);
+            quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, plain, ModuleSkin.current().sheet(), light, OverlayTexture.NO_OVERLAY, Coats.of(l, 0xFFFFFF), 1, 1, 0xFF, tall(l));
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN));
+            var last = pose.last();
+            for (ShipMesh.Face f : lamps) {
+                if (f.box().mat() == ShipMesh.Mat.FLAME) continue;
+                float[] n = normal(f.side());
+                float along = Math.abs((f.corners()[0][2] + f.corners()[2][2]) / 32f) / (float) m.frame().hl(), on = 0.10f + 0.90f * Math.max(0, Math.min(1, (reveal - along) * 8));
+                for (float[] c : f.corners()) vc.addVertex(last, c[0] / 16f, c[1] / 16f, c[2] / 16f).setColor(glow[0] * on, glow[1] * on, glow[2] * on, 1).setUv(0.5f, 0.5f)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(last, n[0], n[1], n[2]);
+            }
+        }
+
         /** How much higher it is drawn than its cells are. */
         private static float tall(ShipLayout l) {
             return l.vehicle() ? ShipLayout.VEHICLE_TALL : 1;

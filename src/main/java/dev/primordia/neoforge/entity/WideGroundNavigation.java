@@ -27,6 +27,23 @@ import org.jetbrains.annotations.Nullable;
  * (written fresh here).
  */
 public class WideGroundNavigation extends GroundPathNavigation {
+    /** Times as far as usual that a stuck boss looks for a way ({@link BossUnstick}). */
+    private static final float FURTHER = 2.5f;
+
+    private float range = 1;
+
+    void lookFurther(boolean on) {
+        float to = on ? FURTHER : 1;
+        if (range == to) return;
+        range = to;
+        setMaxVisitedNodesMultiplier(to);
+    }
+
+    @Override
+    protected net.minecraft.world.level.pathfinder.Path createPath(java.util.Set<net.minecraft.core.BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
+        return super.createPath(targets, regionOffset, offsetUpward, accuracy, followRange * range);
+    }
+
     /** Bodies wider than this get the wide-body rules. */
     static final float WIDE = 1.0f;
     /** How many nodes ahead a straight line is tried. */

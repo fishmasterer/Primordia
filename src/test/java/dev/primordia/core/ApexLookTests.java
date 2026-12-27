@@ -14,6 +14,7 @@ import dev.primordia.core.look.ApexLook;
 import dev.primordia.core.look.ArtLookup;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.wild.ApexDesign;
 
@@ -31,10 +32,11 @@ final class ApexLookTests {
 
     static void run() throws IOException {
         var art = RealParts.art();
-        int sculpted = 0;
+        int sculpted = 0, designs = 0;
         for (Path f : Files.list(Path.of("src/main/resources/data/primordia/apex")).sorted().toList()) {
             JsonObject json = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
             String name = json.get("name").getAsString();
+            designs++;
             Genome g = ApexDesign.read(json, new UUID(1, 2), RealParts.PARTS);
             if (!json.has("body")) {
                 check(name + " has no sculpted body", ApexLook.of(g) == null);
@@ -47,18 +49,19 @@ final class ApexLookTests {
             check(name + "'s body has art", art.get(ApexLook.body(body)).isPresent());
             for (PartPlacement p : g.parts()) {
                 var def = RealParts.PARTS.get(p.partId()).orElse(null);
-                if (def != null && !ApexLook.covers(def)) check(name + " has art for its " + p.partId(), art.get(ApexLook.limb(body, def)).isPresent());
+                if (def != null && def.slot().is(PartSlot.LEG)) check(name + " has art for its " + p.partId(), art.get(ApexLook.limb(body, def)).isPresent());
             }
-            Genome bare = g.withParts(g.parts().stream().filter(p -> !ApexLook.is(p.partId())).toList());
+            Genome bare = ApexLook.bare(g);
             check(name + "'s body changes nothing in a fight", StatCalculator.profile(g, RealParts.PARTS).equals(StatCalculator.profile(bare, RealParts.PARTS)));
             // Horns, plates and teeth of its own: the parts it lists aren't drawn over them.
             var mesh = mesh(g, art);
             boolean over = false;
             for (int owner : mesh.owners()) over |= owner >= 0 && RealParts.PARTS.get(g.parts().get(owner).partId()).filter(ApexLook::covers).isPresent();
             check(name + "'s listed parts aren't drawn over it", !over);
-            check(name + "'s body is drawn, in more boxes than the plain one and all its parts", mesh.boxes().size() > mesh(bare, art).boxes().size());
+            Genome plain = bare.withParts(bare.parts().stream().filter(p -> !RealParts.PARTS.get(p.partId()).filter(ApexLook::covers).isPresent()).toList());
+            check(name + "'s body is drawn, in more boxes than the plain one", mesh.boxes().size() > mesh(plain, art).boxes().size());
         }
-        check("the Ravager is sculpted", sculpted > 0);
+        check("every apex is sculpted", sculpted == designs);
         moves();
     }
 

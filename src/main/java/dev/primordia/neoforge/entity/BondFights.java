@@ -1,10 +1,10 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.companion.BondPerks;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -77,7 +77,7 @@ public final class BondFights {
                 if (c.getTarget() == null) c.setTarget(m);
             }
             if (p.level() instanceof net.minecraft.server.level.ServerLevel sl)
-                sl.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.2, 0.1, 0.2, 0);
+                sl.sendParticles(Motes.BOND.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.2, 0.1, 0.2, 0);
         }
         return true;
     }

@@ -155,12 +155,12 @@ public final class GoalScent {
         };
     }
 
-    /** A short, faint trail of spores drifting off along {@code angle} (radians, in the x-z plane), seen only by you. */
+    /** A short, faint trail of scent drifting off along {@code angle} (radians, in the x-z plane), seen only by you. */
     static void drift(ServerPlayer p, double angle) {
         double cx = Math.cos(angle), cz = Math.sin(angle);
         for (int i = 1; i <= 6; i++) {
             double d = 1.2 + i * 0.7;
-            p.serverLevel().sendParticles(p, net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR, false,
+            p.serverLevel().sendParticles(p, dev.primordia.neoforge.Motes.SCENT.type(), false,
                     p.getX() + cx * d, p.getEyeY() - 0.3 + i * 0.05, p.getZ() + cz * d, 2, 0.08, 0.05, 0.08, 0);
         }
     }

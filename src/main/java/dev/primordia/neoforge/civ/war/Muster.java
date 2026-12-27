@@ -6,7 +6,7 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.genome.Genome;
-import dev.primordia.neoforge.civ.Families;
+import dev.primordia.neoforge.civ.Arrivals;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -142,7 +142,7 @@ final class Muster {
     /** Where the {@code nth} who holds no post stands: in rows before the doors of the Barracks, or of the Hall while there is none. */
     static BlockPos rest(MinecraftServer server, Town t, int nth) {
         List<TownBuilding.Placed> barracks = new ArrayList<>(TownSavedData.get(server).buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.done()).toList());
-        BlockPos at = barracks.isEmpty() ? TownRaids.hall(t).offset(0, 0, 4) : Families.door(server, t, barracks.get(nth % barracks.size()));
+        BlockPos at = barracks.isEmpty() ? TownRaids.hall(t).offset(0, 0, 4) : Arrivals.door(server, t, barracks.get(nth % barracks.size()));
         int row = nth / Math.max(1, barracks.size());
         return at.offset(row % 4 * 2 - 3, 0, row / 4 * 2);
     }

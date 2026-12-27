@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CreatureTactics;
@@ -283,7 +284,7 @@ final class CreatureMoves {
         if (c.staggers() && t instanceof net.minecraft.server.level.ServerPlayer sp) dev.primordia.neoforge.progress.Prompts.hitByBigMove(sp, "lunge");
         c.playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.0f, 0.9f);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.BITE);
-        ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(0.6), t.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
+        ((ServerLevel) c.level()).sendParticles(Motes.HIT.type(), t.getX(), t.getY(0.6), t.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
     }
 
     /** The lunge is over, hit or miss: a wild lunger lands spent. */
@@ -309,7 +310,7 @@ final class CreatureMoves {
         c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false));
         dodgeUntil = now + CombatRules.DASH_DODGE_TICKS;
         c.playSound(PrimordiaSounds.SWING.get(), 0.7f, 1.3f);
-        ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
+        ((ServerLevel) c.level()).sendParticles(Motes.CHARGE.type(), c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
     }
 
     /** A pack creature's answer to a wind-up: the player's own sidestep ({@code dir} is level and one long). */
@@ -320,7 +321,7 @@ final class CreatureMoves {
         c.hurtMarked = true;
         dodgeUntil = c.level().getGameTime() + untouchable;
         c.playSound(PrimordiaSounds.SWING.get(), 0.7f, 1.3f);
-        ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
+        ((ServerLevel) c.level()).sendParticles(Motes.CHARGE.type(), c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
     }
 
     /** True for a moment after a dash: hits from mobs and players miss. */

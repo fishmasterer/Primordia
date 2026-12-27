@@ -22,7 +22,7 @@ import java.util.UUID;
 /**
  * Reads an apex's design file: a name, body length, paint and part list. A design may also name a sculpted
  * {@code "body"} ({@link ApexLook}) and give the {@code "spine"} it was drawn on (rows of place, girth, bend), its
- * {@code "build"} (depth, head width, head height), where its pairs of {@code "legs"} go, and a {@code "size"} for all of that
+ * {@code "build"} (depth, head width, head height), where its pairs of {@code "legs"} and {@code "arms"} go, and a {@code "size"} for all of that
  * at once, since every apex stands at twice its design.
  */
 public final class ApexDesign {
@@ -55,7 +55,8 @@ public final class ApexDesign {
             g = GenomeEdits.addPart(g, lookup.get(e.getAsString())
                     .orElseThrow(() -> new IllegalStateException("Apex " + name + " names an unknown part " + e.getAsString())));
         }
-        if (json.has("legs")) g = stand(g, json.getAsJsonObject("legs"), size, lookup);
+        if (json.has("legs")) g = limbs(g, PartSlot.LEG, json.getAsJsonObject("legs"), size, lookup);
+        if (json.has("arms")) g = limbs(g, PartSlot.ARM, json.getAsJsonObject("arms"), size, lookup);
         if (json.has("body")) {
             List<PartPlacement> parts = new ArrayList<>(g.parts());
             parts.add(new PartPlacement(ApexLook.body(json.get("body").getAsString()), 0.5, 0, Vec3.ZERO, size, false));
@@ -64,16 +65,17 @@ public final class ApexDesign {
         return g;
     }
 
-    /** Puts its pairs of legs, in the order they are listed, at the places in {@code "at"}, all of one size. */
-    private static Genome stand(Genome g, JsonObject legs, double size, PartLookup lookup) {
-        double[] at = numbers(legs.getAsJsonArray("at"));
+    /** Puts its pairs of legs or arms, in the order they are listed, at the places in {@code "at"}, all of one size. */
+    private static Genome limbs(Genome g, PartSlot slot, JsonObject limbs, double size, PartLookup lookup) {
+        double[] at = numbers(limbs.getAsJsonArray("at"));
+        double angle = limbs.has("angle") ? limbs.get("angle").getAsDouble() : 90, bend = limbs.has("bend") ? limbs.get("bend").getAsDouble() : 0;
+        PartShape shape = PartShape.DEFAULT.withLength(limbs.get("length").getAsDouble()).withBend(bend);
         List<PartPlacement> parts = new ArrayList<>(g.parts());
         int pair = 0;
         for (int i = 0; i < parts.size() && pair < at.length; i++) {
             PartPlacement p = parts.get(i);
-            if (lookup.get(p.partId()).filter(d -> d.slot().is(PartSlot.LEG)).isEmpty()) continue;
-            parts.set(i, new PartPlacement(p.partId(), at[pair++], 90, Vec3.ZERO, legs.get("scale").getAsDouble() * size, true,
-                    PartShape.DEFAULT.withLength(legs.get("length").getAsDouble())));
+            if (lookup.get(p.partId()).filter(d -> d.slot().is(slot)).isEmpty()) continue;
+            parts.set(i, new PartPlacement(p.partId(), at[pair++], angle, Vec3.ZERO, limbs.get("scale").getAsDouble() * size, true, shape));
         }
         return g.withParts(parts);
     }

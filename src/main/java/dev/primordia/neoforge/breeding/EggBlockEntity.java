@@ -114,7 +114,7 @@ public class EggBlockEntity extends BlockEntity {
         data = null; // the block's drops are empty from here on
         level.removeBlock(pos, false);
         level.playSound(null, pos, PrimordiaSounds.EGG_HATCH_BIG.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5, 8, 0.3, 0.3, 0.3, 0);
+        level.sendParticles(dev.primordia.neoforge.Motes.SHELL.type(), pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5, 14, 0.2, 0.2, 0.2, 0.08);
 
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
