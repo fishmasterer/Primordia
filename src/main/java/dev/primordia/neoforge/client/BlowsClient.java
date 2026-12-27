@@ -43,11 +43,12 @@ final class BlowsClient {
             else c.struck(0, 0, 0, i.hold());
         }
         double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(to.position());
-        if (away < SEEN) flies(level, to, by, i, wx, wz);
+        if (away < SEEN) flies(level, to, by, i, wx, wz, away > SEEN / 2);
         sounds(level, to, by, msg, away);
     }
 
-    private static void flies(ClientLevel level, LivingEntity to, LivingEntity by, Impact i, double wx, double wz) {
+    /** @param far whether to make half as many: only so many of our particles are alive at once */
+    private static void flies(ClientLevel level, LivingEntity to, LivingEntity by, Impact i, double wx, double wz, boolean far) {
         RandomSource r = level.random;
         double half = to.getBbWidth() * 0.5, y = to.getY(0.6);
         if (i.kind() == Impact.Kind.GUARDED) {
@@ -55,10 +56,10 @@ final class BlowsClient {
             for (int n = 0; n < 4; n++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, y, z, r.nextGaussian() * 0.12, 0.05 + r.nextDouble() * 0.12, r.nextGaussian() * 0.12);
             return;
         }
-        MoteParticle.chips(to, to.getX() - wx * half, y, to.getZ() - wz * half, wx, wz, i.kind() == Impact.Kind.SHOT ? 2 : i.heavy() ? 7 : 4);
+        MoteParticle.chips(to, to.getX() - wx * half, y, to.getZ() - wz * half, wx, wz, (i.kind() == Impact.Kind.SHOT ? 2 : i.heavy() ? 6 : 4) / (far ? 2 : 1));
         if (!i.heavy()) return;
         boolean charge = i.kind() != Impact.Kind.HIT;
-        for (int n = charge ? 14 : 4; n > 0; n--) {
+        for (int n = (charge ? 14 : 4) / (far ? 2 : 1); n > 0; n--) {
             double a = r.nextDouble() * Math.PI * 2, out = half + 0.2;
             level.addParticle(Motes.CHARGE.type(), to.getX() + Math.cos(a) * out, to.getY() + 0.1, to.getZ() + Math.sin(a) * out,
                     Math.cos(a) * 0.08 + wx * 0.05, 0.03 + r.nextDouble() * (charge ? 0.06 : 0.02), Math.sin(a) * 0.08 + wz * 0.05);
