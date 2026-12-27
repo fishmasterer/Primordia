@@ -22,7 +22,6 @@ import dev.primordia.neoforge.civ.field.Meetings;
 import dev.primordia.neoforge.civ.rival.CityAsks;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
-import dev.primordia.neoforge.civ.rival.RivalMinds;
 import dev.primordia.neoforge.civ.travel.Waystations;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
@@ -178,11 +177,11 @@ public final class Captains {
         return p.withFood(p.food() + Tribes.takeFood(server, t.id(), pack - p.food()), p.hungry());
     }
 
-    /** Where a captain's party is going, or null while it stays. Nobody goes anywhere while nobody of the town is on. */
+    /** Where a captain's party is going, or null while it stays. Nobody goes anywhere, or fights, while their player is off. */
     @Nullable
     public static Vec3 heads(MinecraftServer server, Party p, Town t) {
         Hero h = of(server, p).orElse(null);
-        if (h == null || !RivalMinds.on(server, t)) return null;
+        if (h == null || player(server, p) == null) return null;
         RivalArmies.Army foe = foe(server, p, h).orElse(null);
         if (foe != null) return new Vec3(foe.x(), 0, foe.z());
         Duty d = h.duty();
@@ -264,7 +263,7 @@ public final class Captains {
     /** After a step: a captain who has come up to a foe fights it, with nobody there to see. */
     public static void meets(MinecraftServer server, Party p, Town t) {
         Hero h = of(server, p).orElse(null);
-        if (h == null || !RivalMinds.on(server, t)) return;
+        if (h == null || player(server, p) == null) return;
         foe(server, p, h).filter(a -> p.from(a.x(), a.z()) <= CaptainRules.MEETS).ifPresent(a -> fight(server, p, h, a, server.overworld().getRandom().nextDouble()));
     }
 
@@ -312,7 +311,7 @@ public final class Captains {
         int all = own;
         for (Party x : Armies.all(p.server)) {
             Hero h = of(p.server, x).orElse(null);
-            int n = h == null || x.state() == Party.State.HOME || goesWith(p.server, h) != p || !with(p.server, x, p) ? 0 : Armies.number(p.server, x);
+            int n = h == null || player(p.server, x) == null || x.state() == Party.State.HOME || goesWith(p.server, h) != p || !with(p.server, x, p) ? 0 : Armies.number(p.server, x);
             if (n == 0 || all + n > CaptainRules.TOGETHER) continue;
             all += n;
             out.add(x);
@@ -340,7 +339,7 @@ public final class Captains {
         int many = RobberyRules.raiders(server.overworld().getRandom().nextDouble());
         for (Party p : Armies.all(server)) {
             Hero h = p.town().equals(t.id()) && p.state() != Party.State.HOME ? of(server, p).filter(x -> which.test(x.duty())).orElse(null) : null;
-            if (h == null || at != null && p.from(at.getX(), at.getZ()) > PartyRules.WITH) continue;
+            if (h == null || player(server, p) == null || at != null && p.from(at.getX(), at.getZ()) > PartyRules.WITH) continue;
             if (!SquadRules.holdsUnseen(SquadRules.strength(p.roster().stacks(), Garrisons.day(server, t.id())), many)) continue;
             lesson(server, p, many, 1);
             Heroes.learn(server, h.id(), HeroSkill.FIGHTING, HeroRules.DAY / 4);

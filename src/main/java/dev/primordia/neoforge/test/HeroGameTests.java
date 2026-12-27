@@ -277,6 +277,13 @@ public final class HeroGameTests {
         for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today", "Duty")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
         var book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
         helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
+        // A duty that can't be read is none: the hero is never lost for it.
+        tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
+        var list = tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        list.getCompound(0).getCompound("Duty").putString("Kind", "JUGGLE");
+        list.getCompound(1).putString("Duty", "torn");
+        book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
+        helper.assertTrue(book.heroes().size() == 2 && book.heroes().values().stream().allMatch(h -> h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "Both are still heroes, with no duty: " + book);
 
         ServerPlayer p = TestPlayers.mock(helper);
         TownGameTests.chief(helper, p);

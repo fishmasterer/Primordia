@@ -558,7 +558,7 @@ public final class JournalGuide {
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
-                    "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while nobody of your town is on.",
+                    "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
                     "They fight armies that come near, unless those are too strong. On a road they patrol they drive off the robbers who come for your caravans. When they are with you they join your battles.",
                     "A captain who loses is hurt for a day and their troops go home. To end the duty, choose Go home, or take the hero out of Storage.",
                     "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Governing, the more loyal the city or the happier your town. Some talents raise its income.",

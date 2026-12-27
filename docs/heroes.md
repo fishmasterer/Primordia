@@ -83,7 +83,8 @@ party then walks home by itself and joins the garrison, more than it has room fo
   many eat. A captain with no troops left is with their player again.
 - **On the war map** each party of the town is a banner, and a row in the list. Clicking one of your own gives it a duty: follow, guard a
   place, the town or a pinned plan, patrol the road to a city or town the town trades with, or go with a member or a city's trader.
-- **They walk by themselves**, with nobody near, but only while a member of the town is on. One who guards or patrols goes home for more
+- **They walk by themselves**, with nobody near, but only while their own player is on: nobody loses troops in a fight they are away for. While that player
+  is off a captain stays put, starts no fight, joins none and drives off no robbers. The troops still eat and are paid at the town's dawns. One who guards or patrols goes home for more
   food with a day's left.
 - **What they fight.** Armies of cities that are hostile to the town, within 128 blocks of what they keep, or 40 when they go with somebody, and only when they are a
   tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to half its troops fall, the fewer the
@@ -101,7 +102,7 @@ party then walks home by itself and joins the garrison, more than it has room fo
 `neoforge/civ/hero/Governance`. One for a town and one for each city it holds; a leader or steward decides. The town's has to live in it and stays
 there. A city's is away as a captain is. The place, and no other, gains by them: a city their loyalty each day, the town the same as mood
 (`TownMood.Source.GOVERNOR`), and either their share more income.
-A governor whose player leaves the team, or whose city is lost, gives up the place. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
+A governor whose player leaves the team, or whose city is lost, gives up the place. What a governor gives counts at each dawn of the town, whether or not their player is on. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
 
 ## Still to come
 
