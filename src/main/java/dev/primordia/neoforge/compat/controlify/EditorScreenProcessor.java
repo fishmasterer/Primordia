@@ -40,9 +40,10 @@ final class EditorScreenProcessor extends ScreenProcessor<EditorScreen> {
 
     @Override
     public void onControllerUpdate(ControllerEntity controller) {
-        super.onControllerUpdate(controller);
         boolean pointing = Controlify.instance().virtualMouseHandler().isVirtualMouseEnabled();
+        // Before the buttons: the shelf must know that the controller points before one puts something on.
         screen.padInUse(!pointing && ControlifyApi.get().currentInputMode().isController(), keys());
+        super.onControllerUpdate(controller);
         if (pointing) {
             screen.padWalk(0, 0, false);
             return;

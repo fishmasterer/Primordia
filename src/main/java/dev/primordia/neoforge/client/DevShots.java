@@ -94,7 +94,9 @@ public final class DevShots {
     static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = MARKET || EDITOR || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
+    static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = MARKET || EDITOR || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -178,6 +180,10 @@ public final class DevShots {
         var c = mc.player.connection;
         if (MARKET) {
             MarketShots.tick(mc, tick);
+            return;
+        }
+        if (GROUND) {
+            GroundShots.tick(mc, tick);
             return;
         }
         if (TRY) {
