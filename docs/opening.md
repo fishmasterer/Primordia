@@ -1,7 +1,7 @@
 # The ship's opening
 
 What a player sees between picking **Begin in the Sea** at their Nest and their first swim: a ship comes out of the night,
-takes them up, is shaken three times as it makes them over, and drops them into the pool in a glowing stone.
+takes them up, is shaken three times as it makes them over, and drops them into the pool in a glowing stone. **Begin on Land** has a scene of its own: `docs/land-opening.md`.
 
 The ship is the Gloam's raider, three times as large and unarmed. In the story the Gloam didn't build these ships: they
 took them with the Kiln, and this one is the Kiln's, older than that. The scene names nobody.

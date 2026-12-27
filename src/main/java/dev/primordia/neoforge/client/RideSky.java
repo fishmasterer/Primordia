@@ -2,12 +2,14 @@ package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.primordia.core.voyage.ship.RideRules;
+import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.DimensionSpecialEffectsManager;
@@ -51,7 +53,8 @@ final class RideSky extends DimensionSpecialEffects {
         if (r != null) level.setDayTime(r.time());
         level.setRainLevel(r == null ? 0 : r.rain());
         level.setThunderLevel(r == null ? 0 : r.thunder());
-        var look = level.getBiome(BlockPos.ZERO).value().getSpecialEffects();
+        // By name: the biome at a fixed place is only known to those whose ship's rooms are near it.
+        var look = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, Interiors.KEY.location())).getSpecialEffects();
         if (worn != look) {
             undress();
             worn = look;

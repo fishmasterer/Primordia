@@ -51,7 +51,7 @@ public final class MomentPlayer {
 
     private static Moment now;
     private static int ticks, held, turning;
-    private static boolean pressed, own, looked, jumpWasDown;
+    private static boolean pressed, own, looked, jumpWasDown, jump;
     private static float fromYaw, fromPitch;
     private static CameraType before;
     private static LocalPlayer who;
@@ -70,7 +70,7 @@ public final class MomentPlayer {
         ticks = (int) Math.round(from * 20);
         held = turning = 0;
         pressed = own = looked = false;
-        jumpWasDown = mc.options.keyJump.isDown();
+        jumpWasDown = jump = mc.options.keyJump.isDown();
         if (m.holds()) {
             before = mc.options.getCameraType();
             mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -150,6 +150,9 @@ public final class MomentPlayer {
         for (KeyMapping key : new KeyMapping[]{mc.options.keyInventory, mc.options.keySwapOffhand, mc.options.keyDrop, mc.options.keyTogglePerspective, mc.options.keyAttack, mc.options.keyUse})
             while (key.consumeClick()) pressed = true;
         boolean down = mc.options.keyJump.isDown();
+        if (down && !jump) m.pressed(s);
+        jump = down;
+        if (now != m) return;
         if (!down) jumpWasDown = false;
         held = down && !jumpWasDown && m.canSkip(s) ? held + 1 : 0;
         if (held >= HOLD) {
