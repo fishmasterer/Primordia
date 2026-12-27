@@ -28,6 +28,31 @@ public final class RivalCityRules {
         return 7 + 2 * Math.max(0, players - 1);
     }
 
+    /** Castles near a town with so many cities round it: 3 with 7. Bannerlord has 67 with 53 towns (docs/castles.md). */
+    public static int castles(int cities) {
+        return Math.round(cities * 3 / 7f);
+    }
+
+    /** How many of them stand in each band: none in the nearest, one in the middle one and the rest further out. */
+    public static int[] castleQuota(int castles) {
+        int[] q = new int[BANDS.size()];
+        q[1] = Math.min(1, castles);
+        q[q.length - 1] += castles - q[1];
+        return q;
+    }
+
+    /** How far round a castle no robbers lie in wait, while anybody guards it. */
+    public static final int CASTLE_WATCH = 300;
+
+    /** A castle stands no further than this from the city whose lord holds it. */
+    public static final int CASTLE_REACH = 560;
+
+    /** Where a castle of a lord's is looked for first, the {@code k}-th try: near their city, past the open land between two places. */
+    public static int[] castleSite(long seed, int k, int cx, int cz, int apart) {
+        double a = Math.floorMod(seed, 360) * Math.PI / 180 + k * GOLDEN, d = apart + 20 + 20 * (k % 5);
+        return new int[]{(int) Math.round(cx + Math.cos(a) * d), (int) Math.round(cz + Math.sin(a) * d)};
+    }
+
     /** A distance band of the ring, its share of the cities, and the level they start at. */
     public record Band(int from, int to, int level, int share) {}
 
@@ -74,12 +99,30 @@ public final class RivalCityRules {
         return new int[]{(int) Math.round(first[0] + Math.cos(a) * d), (int) Math.round(first[1] + Math.sin(a) * d)};
     }
 
-    /** Whether a site keeps its distance from the given cities and Halls (same dimension assumed). */
+    /** Open land kept between the edges of two places, however wide they are: room for both their banks and a road between. */
+    public static final int BETWEEN = 110;
+
+    /** How far apart the middles of two cities or castles stand, by half their widths. */
+    public static int apart(int half, int other) {
+        return Math.max(CITY_SPACING, half + other + BETWEEN);
+    }
+
+    /** Whether a city's site keeps its distance from the given cities, Halls and camps (same dimension assumed). */
     public static boolean spaced(int x, int z, List<int[]> cities, List<int[]> halls, List<int[]> camps) {
-        for (int[] c : cities) if (sq(c, x, z) < (long) CITY_SPACING * CITY_SPACING) return false;
-        for (int[] h : halls) if (sq(h, x, z) < (long) HALL_SPACING * HALL_SPACING) return false;
-        for (int[] c : camps) if (sq(c, x, z) < (long) CAMP_SPACING * CAMP_SPACING) return false;
+        return spaced(x, z, RivalCityLayout.USUAL_HALF, cities, halls, camps);
+    }
+
+    /** As above for a place {@code half} its width. A city is {x, z}, or {x, z, half} if it isn't as wide as cities were. */
+    public static boolean spaced(int x, int z, int half, List<int[]> cities, List<int[]> halls, List<int[]> camps) {
+        long wider = Math.max(0, half - RivalCityLayout.USUAL_HALF);
+        for (int[] c : cities) if (near(c, x, z, apart(half, c.length > 2 ? c[2] : RivalCityLayout.USUAL_HALF))) return false;
+        for (int[] h : halls) if (near(h, x, z, HALL_SPACING + wider)) return false;
+        for (int[] c : camps) if (near(c, x, z, CAMP_SPACING + wider)) return false;
         return true;
+    }
+
+    private static boolean near(int[] p, int x, int z, long reach) {
+        return sq(p, x, z) < reach * reach;
     }
 
     private static long sq(int[] p, int x, int z) {
@@ -152,7 +195,7 @@ public final class RivalCityRules {
     /** Days after a defeat a city counts as having lost recently (9.5). */
     public static final int RECENT_DEFEAT = 3;
     /** Places it adds to its garrison after a defeat. */
-    public static final int RECOVERY_GUARDS = 2;
+    public static final int RECOVERY_GUARDS = 10;
 
     /** Half of what an active player's Town Chest takes in: materials max(16, citizens), wealth citizens / 4, food upkeep + 10%. */
     public static Map<Resource, Long> income(RivalCity c) {
@@ -206,6 +249,7 @@ public final class RivalCityRules {
 
     /** @param tribes how much of what its tribes should bring reaches it, 0 to 1 */
     public static Step day(RivalCity c, long today, boolean shutIn, double tribes) {
+        if (c.castle()) return castleDay(c, today, shutIn, tribes);
         Stockpile s = c.stock();
         if (!shutIn) for (var e : income(c, tribes).entrySet()) s = s.add(e.getKey(), e.getValue());
         long food = s.amount(Resource.FOOD) - upkeep(c);
@@ -230,6 +274,30 @@ public final class RivalCityRules {
         if (c.citizens() < fed.housing() && food >= 3 * upkeep(c))
             return new Step(fed.grown(c.level(), c.citizens() + 1, c.buildings(), fed.stock()), Action.GROW);
         return new Step(fed, Action.IDLE);
+    }
+
+    /** A castle's day: its tribes feed it, it eats, and it takes on more troops after a defeat. It never grows. */
+    private static Step castleDay(RivalCity c, long today, boolean shutIn, double tribes) {
+        Stockpile s = c.stock();
+        if (!shutIn) s = s.add(Resource.FOOD, Math.round(income(c, tribes).get(Resource.FOOD) * CASTLE_FOOD));
+        long food = s.amount(Resource.FOOD), eats = upkeep(c);
+        RivalCity fed = c.withStock(s.add(Resource.FOOD, -Math.min(food, eats))).withLastDay(today);
+        if (food < eats) return new Step(fed, Action.HUNGRY);
+        if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RECENT_DEFEAT && c.guardBonus() < RECOVERY_GUARDS * 2)
+            return new Step(fed.withGuardBonus(c.guardBonus() + RECOVERY_GUARDS), Action.RECOVER);
+        return new Step(fed, Action.IDLE);
+    }
+
+    /** What a castle pays the town that holds it a day: far less than a city, for it is held for its walls and its tribes. */
+    public static final int CASTLE_PAYS = 300;
+
+    /** A castle lays in more than it eats, and what it begins with is half as much again as a city's. */
+    private static final double CASTLE_FOOD = 1.25, CASTLE_STORE = 1.5;
+
+    /** A castle's start at a level: a city's, with a fuller store. */
+    public static Start castleStart(int level) {
+        Start s = start(level);
+        return new Start(s.citizens(), s.buildings(), s.stock().add(Resource.FOOD, Math.round(s.stock().amount(Resource.FOOD) * (CASTLE_STORE - 1))));
     }
 
     /** Days a city is caught up at most after the server was off (as {@code core.sim}). */

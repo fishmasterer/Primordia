@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.war;
 
+import dev.primordia.core.civ.CastlePlan;
+import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 
 import java.util.Optional;
@@ -31,9 +33,21 @@ public final class AssaultRules {
         return SiegeTuning.now().assaultMinutes() * SiegeRules.MINUTE;
     }
 
+    /** From here on every so many blocks between the gate and the last stand give an assault another minute: a castle's way is this long. */
+    private static final int WAY = 72, A_MINUTE = 60;
+
+    /** How long an assault may last on a place whose last stand is so far from its gate. */
+    public static int length(int way) {
+        return length() + (int) (Math.max(0L, way - WAY) * SiegeRules.MINUTE / A_MINUTE);
+    }
+
     /** Ticks an assault that has gone on for {@code ticks} has left. */
     public static int left(int ticks) {
-        return Math.max(0, length() - ticks);
+        return left(ticks, 0);
+    }
+
+    public static int left(int ticks, int way) {
+        return Math.max(0, length(way) - ticks);
     }
 
     // ---- the camp's work ------------------------------------------------------------------------------------------
@@ -66,6 +80,13 @@ public final class AssaultRules {
     public static int[] breach(SiegeRules.Gate gate, int ring, int side) {
         int[] o = gate.face(ring, 0);
         return new int[]{o[0] + (gate.dx == 0 ? side * BREACH : 0), o[1] + (gate.dz == 0 ? side * BREACH : 0)};
+    }
+
+    /** The same at a castle: in the long plain stretch between the tower beside its gatehouse and the one at the corner. */
+    public static final int CASTLE_BREACH = (CastlePlan.GATE_TOWERS + CastlePlan.FRONT) / 2;
+
+    public static int[] breach(CitySize size, SiegeRules.Gate gate, int ring, int side) {
+        return size == CitySize.CASTLE ? new int[]{side * CASTLE_BREACH, CastlePlan.RING} : breach(gate, ring, side);
     }
 
     /** The ground before the wall that a Martial city digs a ditch in: so far out the heap in a breach is level. */
@@ -107,7 +128,7 @@ public final class AssaultRules {
     // ---- ladders --------------------------------------------------------------------------------------------------
 
     /** Why a ladder can't stand somewhere. */
-    public enum NoLadder { NOT_THE_WALL, GATE, TOWER }
+    public enum NoLadder { NOT_THE_WALL, GATE, TOWER, OTHER_SIDE }
 
     /** How far out from the wall ring a ladder's foot may be, and what its wall may measure from foot to top. */
     public static final int LADDER_OUT = 4, LADDER_LEAST = 3, LADDER_MOST = 16;
@@ -119,7 +140,21 @@ public final class AssaultRules {
         int out = Math.max(Math.abs(dx), Math.abs(dz)) - ring, along = Math.min(Math.abs(dx), Math.abs(dz));
         if (out < 1 || out > LADDER_OUT) return Optional.of(NoLadder.NOT_THE_WALL);
         if (along <= GATEHOUSE) return Optional.of(NoLadder.GATE);
-        if (along >= ring - TOWER || stone && Math.abs(along - SiegeHooks.MID_TOWER) <= TOWER) return Optional.of(NoLadder.TOWER);
+        if (along >= ring - TOWER || stone && java.util.Arrays.stream(dev.primordia.core.civ.CityBuilder.midTowers(ring)).anyMatch(m -> Math.abs(along - m) <= TOWER)) return Optional.of(NoLadder.TOWER);
+        return Optional.empty();
+    }
+
+    /** The same for a place of any size: a castle's wall is no square, and its towers stand where its plan has them. */
+    public static Optional<NoLadder> ladderAt(CitySize size, int dx, int dz, int ring, boolean stone) {
+        if (size != CitySize.CASTLE) return ladderAt(dx, dz, ring, stone);
+        int out = CastlePlan.out(dx, dz);
+        if (out < 1 || out > LADDER_OUT) return Optional.of(NoLadder.NOT_THE_WALL);
+        if (dz > CastlePlan.RING && Math.abs(dx) <= GATEHOUSE) return Optional.of(NoLadder.GATE);
+        SiegeRules.Gate side = CastlePlan.facing(dx, dz);
+        for (int[] t : CastlePlan.towers()) {
+            int x = Math.abs(dx - t[0]), z = Math.abs(dz - t[1]);
+            if ((side.dx == 0 ? x : z) <= TOWER && (side.dx == 0 ? z : x) <= TOWER + LADDER_OUT) return Optional.of(NoLadder.TOWER);
+        }
         return Optional.empty();
     }
 

@@ -18,7 +18,6 @@ import dev.primordia.core.anim.Life;
 import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
-import dev.primordia.core.genome.EditHistory;
 import dev.primordia.core.editor.PartDrag;
 import dev.primordia.core.genome.EditorGeometry;
 import dev.primordia.core.genome.Genome;
@@ -33,11 +32,20 @@ import dev.primordia.core.part.GenomeValidator;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.part.Stats;
+import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Dressing;
+import dev.primordia.core.weapon.Piece.Family;
+import dev.primordia.core.weapon.Piece.Way;
+import dev.primordia.core.weapon.Weapon;
+import dev.primordia.core.weapon.WeaponBook;
+import dev.primordia.neoforge.client.ClientWeapons;
 import dev.primordia.neoforge.client.ClientState;
 import dev.primordia.neoforge.client.CreatureRenderer;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.SaveGenomePayload;
+import dev.primordia.neoforge.network.WeaponActPayload;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -82,6 +90,9 @@ public class EditorScreen extends Screen {
     private final net.minecraft.world.entity.Entity target;
     private final Genome original;
     private Genome draft;
+    /** The made weapons on the draft, and those that were on when the editor opened. */
+    private Dressing dressing;
+    private final Dressing dressedAs;
     private int selected = -1;
 
     // Preview state. Zoom eases toward its target; the view centres on focus, an offset in rig space from the
@@ -98,7 +109,7 @@ public class EditorScreen extends Screen {
     private boolean pressedBody;
 
     // Direct manipulation (0.12 editor overhaul): what the left mouse is dragging.
-    private enum Drag { NONE, ORBIT, PART, HANDLE, SPINE_HEAD, SPINE_TAIL, VERTEBRA, KNEE }
+    private enum Drag { NONE, ORBIT, PART, HANDLE, SPINE_HEAD, SPINE_TAIL, VERTEBRA, KNEE, WEAPON }
     /** The selected vertebra (spine control point), or -1 when a part is selected instead. */
     private int vertebra = -1;
     /** Which of the selected thing's tools is open ("move", "size"...), or "" for none. */
@@ -114,7 +125,7 @@ public class EditorScreen extends Screen {
     /** Where on screen the dragged handle measures from, and how far the mouse took hold from the dragged part's own place. */
     private double[] handleFrom;
     private double grabX, grabY;
-    private final EditHistory history = new EditHistory();
+    private final Steps history = new Steps();
     private Genome pressSnapshot;
     /** The guide the dragged part last clicked onto, drawn while the drag lasts. */
     private dev.primordia.core.genome.EditorSnap.Result snap;
@@ -178,9 +189,11 @@ public class EditorScreen extends Screen {
         this.original = genome;
         // The editor was knocked shut (a hit, another screen) with work in it: bring that draft back, if the body
         // hasn't changed since and no Species Card draft was asked for.
+        this.dressedAs = this.dressing = Dressing.of(ClientWeapons.book(), target.getUUID());
         Stash kept = stash;
         if (kept != null && kept.target().equals(target.getUUID()) && kept.original().equals(genome) && startDraft.equals(genome)) {
             startDraft = kept.draft();
+            this.dressing = kept.dressing();
             restoredAt = Util.getMillis();
         }
         stash = null;
@@ -283,7 +296,7 @@ public class EditorScreen extends Screen {
         addRenderableWidget(leave);
         x += leave.getWidth() + 2;
         if (!pen && paintSlot < 0 && mayShape()) {
-            var shape = button("editor.weapon", this::shape).at(x, y);
+            var shape = button("editor.weapon", () -> shape(null)).at(x, y);
             shape.active = !dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(draft)).isEmpty();
             shape.tip(Tidepool.tr(shape.active ? "editor.weapon.tip" : "editor.weapon.arms"));
             addRenderableWidget(shape);
@@ -380,7 +393,7 @@ public class EditorScreen extends Screen {
     // ---- leaving with unsaved changes ----------------------------------------------------------------------
 
     /** An unsaved draft from an editor that closed without Save or Discard, kept until the editor opens again. */
-    private record Stash(java.util.UUID target, Genome original, Genome draft) {}
+    private record Stash(java.util.UUID target, Genome original, Genome draft, Dressing dressing) {}
 
     private static Stash stash;
     /** When a stashed draft was brought back (a line says so for a few seconds), or 0. */
@@ -396,24 +409,34 @@ public class EditorScreen extends Screen {
     public void removed() {
         super.removed();
         thumbs.close();
+        weaponArt.close();
         glowMask.close();
         if (stage != null) stage.close();
         stage = null;
         if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
-        if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
+        if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft, dressing);
         if (minecraft != null && target == minecraft.player && !shaping) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
     }
 
     /** Off to shape a weapon and back: the editor is still open as far as anyone else can tell. */
     private boolean shaping;
 
-    private void shape() {
+    /** Beginning with a family, or with the last one shaped. */
+    private void shape(Family family) {
         shaping = true;
-        minecraft.setScreen(new ShapeScreen(this, target, draft));
+        minecraft.setScreen(new ShapeScreen(this, target, draft, family));
     }
 
     /** Development screenshots. */
-    public void forTestsShape() { shape(); }
+    public void forTestsShape() { shape(null); }
+
+    /** Development screenshots: the made parts, with these on. */
+    public void forTestsMade(java.util.UUID... on) {
+        showHints = false;
+        madeOpen = true;
+        for (var id : on) ClientWeapons.book().weapon(id).ifPresent(this::putOn);
+        rebuildWidgets();
+    }
 
     /** Back from there, with the draft as it was. */
     EditorScreen again() {
@@ -430,7 +453,7 @@ public class EditorScreen extends Screen {
 
     /** True when the draft differs from the saved body, so closing would lose work. */
     private boolean unsaved() {
-        return !draft.equals(original);
+        return !draft.equals(original) || !changedWeapons().none();
     }
 
     @Override
@@ -743,14 +766,24 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    private void undo() {
-        Genome g = history.undo(draft);
-        if (g != draft) { draft = g; ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 0.8f); rebuildWidgets(); }
+    /** The body and what is on it, as one step to go back to. */
+    private record Step(Genome draft, Dressing dressing) {}
+
+    private final class Steps extends dev.primordia.core.editor.History<Step> {
+        /** Before anything on it changes, or with the body as it was when that has changed already. */
+        void record(Genome before) { record(new Step(before, dressing)); }
     }
 
-    private void redo() {
-        Genome g = history.redo(draft);
-        if (g != draft) { draft = g; ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f); rebuildWidgets(); }
+    private void undo() { step(history.undo(new Step(draft, dressing)), 0.8f); }
+
+    private void redo() { step(history.redo(new Step(draft, dressing)), 1.1f); }
+
+    private void step(Step to, float pitch) {
+        if (to.draft() == draft && to.dressing() == dressing) return;
+        draft = to.draft();
+        dressing = to.dressing();
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), pitch);
+        rebuildWidgets();
     }
 
     /** True aboard a ship, where a new species is made: it costs no DNA, and keeps the parts of the one it is made from. */
@@ -935,6 +968,7 @@ public class EditorScreen extends Screen {
 
     private void openGroup(dev.primordia.core.part.PartCategories.Group g) {
         group = g;
+        madeOpen = false;
         search = "";
         rebuildWidgets();
     }
@@ -953,25 +987,37 @@ public class EditorScreen extends Screen {
         if (groups && !in.containsKey(group)) group = in.keySet().iterator().next();
         if (groups) buildTabs(in, base.size(), query.isEmpty());
 
-        List<PartDefinition> parts = new ArrayList<>(!groups ? base
+        boolean made = groups && query.isEmpty() && madeShown();
+        List<PartDefinition> parts = new ArrayList<>(made ? List.of() : !groups ? base
                 : query.isEmpty() ? in.get(group) : dev.primordia.core.part.PartCategories.search(base, query, EditorScreen::prettyName));
         // Parts you can place first; locked ones wait at the end.
         parts.sort(Comparator.comparing((PartDefinition d) -> !usable(d)));
         List<Shelf.Tile> tiles = new ArrayList<>();
         // A swimmer's body is its own kind, with none to swap it for.
         if (!swimEditor()) for (Shelf.Body b : bodies())
-            if (query.isEmpty() ? group == dev.primordia.core.part.PartCategories.Group.BODY : b.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) tiles.add(Shelf.Tile.of(b));
+            if (query.isEmpty() ? !made && group == dev.primordia.core.part.PartCategories.Group.BODY : b.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) tiles.add(Shelf.Tile.of(b));
         for (var line : dev.primordia.core.part.PartTiers.lines(parts)) tiles.add(Shelf.Tile.of(line));
-        var place = PLACES.computeIfAbsent(query.isEmpty() ? groups ? group.name() : "swim" : "", k -> new Shelf.Place());
+        weaponsShown = ClientWeapons.changes();
+        if (made || !query.isEmpty() && mayShape()) for (Weapon w : ClientWeapons.book().weapons().reversed()) {
+            Shelf.Made m = tile(w);
+            if (made || m.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) tiles.add(Shelf.Tile.of(m));
+        }
+        noMade = made && tiles.isEmpty();
+        var place = PLACES.computeIfAbsent(query.isEmpty() ? groups ? made ? "made" : group.name() : "swim" : "", k -> new Shelf.Place());
         int y = shelfY + 7;
-        noMatch = tiles.isEmpty();
-        shelf = new Shelf(EDGE, y, width - 2 * EDGE, height - (padHints ? 13 : 0) - 5 - y, tiles, this::usable, dev.primordia.core.part.HomeBodies.body(draft), () -> draft, thumbs, place,
+        noMatch = tiles.isEmpty() && !made;
+        shelf = new Shelf(EDGE, y, width - 2 * EDGE, height - (padHints ? 13 : 0) - 5 - y, tiles, this::usable, dev.primordia.core.part.HomeBodies.body(draft), () -> draft, thumbs, weaponArt, place,
                 padHints && !padTools, new Shelf.Host() {
                     @Override public void add(PartDefinition def) { addFromList(def); }
                     @Override public String name(PartDefinition def) { return shortName(def.id()); }
                     @Override public void wear(Shelf.Body body) { wearBody(body.id()); }
                     @Override public void carry(PartDefinition def, double mx, double my) { carryFromList(def, mx, my); }
-                    @Override public void dropCarry() { carried = null; }
+                    @Override public void putOn(Shelf.Made made) { putOnFromShelf(made); }
+                    @Override public void carry(Shelf.Made made, double mx, double my) { carryWeapon(made.weapon(), mx, my); }
+                    @Override public void dropCarry() {
+                        carried = null;
+                        dropWeapon();
+                    }
                 });
         addRenderableWidget(shelf);
     }
@@ -991,18 +1037,27 @@ public class EditorScreen extends Screen {
     private boolean noMatch;
 
     private void buildTabs(java.util.Map<dev.primordia.core.part.PartCategories.Group, List<PartDefinition>> in, int parts, boolean open) {
-        int names = 0, box = wide ? 104 : 84, x = EDGE, room = width - 2 * EDGE - box - 6;
-        for (var g : in.keySet()) names += font.width(Tidepool.tr(g.key())) + 18;
-        boolean named = names <= room;
+        int box = wide ? 104 : 84, x = EDGE, room = width - 2 * EDGE - box - 6, n = in.size() + (mayShape() ? 1 : 0);
+        String made = Tidepool.tr("editor.made");
+        int words = mayShape() ? font.width(made) : 0;
+        for (var g : in.keySet()) words += font.width(Tidepool.tr(g.key()));
+        // The names stand closer together before they give way to pictures.
+        int pad = Math.min(16, (room - words) / n - 2);
+        boolean named = pad >= 7;
         for (var e : in.entrySet()) {
             var g = e.getKey();
             String name = Tidepool.tr(g.key());
-            int w = named ? font.width(name) + 16 : Math.min(30, room / in.size() - 2);
+            int w = named ? font.width(name) + pad : Math.min(30, room / n - 2);
             PartDefinition sample = e.getValue().stream().filter(this::usable).findFirst().orElse(e.getValue().isEmpty() ? null : e.getValue().get(0));
-            if (g == dev.primordia.core.part.PartCategories.Group.BODY) sample = null; // the classic body itself
-            addRenderableWidget(new Shelf.Tab(x, shelfY - Hide.TAB, w, name, sample, named, open && g == group, () -> draft, thumbs, () -> openGroup(g)));
+            boolean body = g == dev.primordia.core.part.PartCategories.Group.BODY || sample == null; // the classic body itself
+            addRenderableWidget(new Shelf.Tab(x, shelfY - Hide.TAB, w, name, (gg, cx, cy, size) -> {
+                if (body) thumbs.drawBody(gg, null, draft, cx, cy, size + 5);
+                else thumbs.draw(gg, sample, draft, cx, cy, size);
+            }, named, open && !madeShown() && g == group, () -> openGroup(g)));
             x += w + 2;
         }
+        if (mayShape()) addRenderableWidget(new Shelf.Tab(x, shelfY - Hide.TAB, named ? font.width(made) + pad : Math.min(30, room / n - 2), made,
+                (gg, cx, cy, size) -> weaponArt.whole(gg, draft, Design.FIRST, cx, cy, size), named, open && madeShown(), this::openMade));
         searchBox = new Hide.Field(width - EDGE - box, shelfY - Hide.TAB, box, Tidepool.tr("editor.search")).hint(Tidepool.tr("editor.search_all", parts));
         searchBox.setMaxLength(32);
         searchBox.setValue(search);
@@ -1066,6 +1121,211 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
+    // ---- made weapons --------------------------------------------------------------------------------------------
+
+    /** Whether the shelf shows the made parts, kept while the game runs. */
+    private static boolean madeOpen;
+    private final WeaponDrawing weaponArt = new WeaponDrawing();
+    /** The made parts are open and there are none. */
+    private boolean noMade;
+    /** The {@link ClientWeapons#changes} the shelf was filled at. */
+    private int weaponsShown;
+    /** The part whose own tools are open though a weapon covers it, or -1. */
+    private int under = -1;
+    private Weapon carriedWeapon;
+
+    private boolean madeShown() { return madeOpen && mayShape(); }
+
+    private void openMade() {
+        madeOpen = true;
+        search = "";
+        rebuildWidgets();
+    }
+
+    /** A companion has room for one weapon in all. */
+    private boolean oneOnly() { return !(target instanceof net.minecraft.world.entity.player.Player); }
+
+    private Dressing with(Weapon w) { return dressing.with(w, ClientWeapons.book(), oneOnly()); }
+
+    /** Those of {@code on} that are still the player's and have a limb on {@code g}. */
+    private static List<Weapon> weapons(Genome g, Dressing on) {
+        return on.weapons(ClientWeapons.book(), f -> WeaponLook.place(g, f, PartDataLoader.INSTANCE) >= 0);
+    }
+
+    /** What saving would put on and take off. */
+    private Dressing.Change changedWeapons() { return Dressing.change(weapons(original, dressedAs), weapons(draft, dressing)); }
+
+    /** The weapon on the draft for a way of attacking: what a new one would be put in place of. */
+    java.util.Optional<Weapon> madeOn(Way way) { return weapons(draft, dressing).stream().filter(w -> w.family().way == way).findFirst(); }
+
+    private List<Integer> places(Family f) { return WeaponLook.places(draft, f, PartDataLoader.INSTANCE); }
+
+    // The draft as it is drawn, worked out once per change.
+    private Genome dressed, dressedFor;
+    private Dressing dressedWith;
+    private WeaponBook dressedBook;
+    private final java.util.Map<Integer, Weapon> weaponAt = new java.util.HashMap<>();
+
+    private Genome dressed() {
+        if (dressed != null && dressedFor == draft && dressedWith == dressing && dressedBook == ClientWeapons.book()) return dressed;
+        dressedFor = draft;
+        dressedWith = dressing;
+        dressedBook = ClientWeapons.book();
+        weaponAt.clear();
+        for (Weapon w : weapons(draft, dressing)) weaponAt.put(WeaponLook.place(draft, w.family(), PartDataLoader.INSTANCE), w);
+        return dressed = dressed(draft);
+    }
+
+    private Genome dressed(Genome g) { return WeaponLook.on(g, weapons(g, dressing).stream().map(Weapon::design).toList(), PartDataLoader.INSTANCE); }
+
+    /** The weapon that covers a part of the draft, or null. */
+    private Weapon weaponAt(int part) {
+        dressed();
+        return weaponAt.get(part);
+    }
+
+    /** Whether the card is about the weapon on the selected part, not the part. */
+    private boolean weaponCard() { return vertebra < 0 && selected >= 0 && under != selected && weaponAt(selected) != null; }
+
+    private Shelf.Made tile(Weapon w) {
+        boolean fits = !places(w.family()).isEmpty(), on = fits && dressing.on().contains(w.id());
+        boolean other = !on && w.wearer().filter(id -> !id.equals(target.getUUID())).isPresent();
+        String where = Tidepool.tr(other ? "editor.made.other" : (on ? "editor.made.on." : "editor.made.for.") + w.family().id());
+        return new Shelf.Made(w, WeaponDrawing.title(w), where, on, fits);
+    }
+
+    private void madeLines(Shelf.Made made, List<String> lines) {
+        lines.add(WeaponDrawing.kind(made.weapon().design()));
+        if (!made.fits()) lines.add(Tidepool.tr("shape.unfit." + made.weapon().family().id()));
+        else if (!made.on() && made.weapon().wearer().filter(id -> !id.equals(target.getUUID())).isPresent()) lines.add(Tidepool.tr("editor.made.other.tip"));
+    }
+
+    private void putOnFromShelf(Shelf.Made made) {
+        if (!made.fits()) {
+            note("shape.unfit." + made.weapon().family().id());
+            return;
+        }
+        putOn(made.weapon());
+        rebuildWidgets();
+    }
+
+    /** A weapon goes on the limb it fits, which is then selected. */
+    void putOn(Weapon w) {
+        madeOpen = true;
+        var at = places(w.family());
+        if (!at.isEmpty()) putOn(w, at.getFirst());
+    }
+
+    /** The same on limb {@code part}: the first one that fits carries it, so that limb becomes the first. */
+    private void putOn(Weapon w, int part) {
+        boolean first = places(w.family()).getFirst() == part, on = dressing.on().contains(w.id());
+        if (!first || !on) {
+            history.record(draft);
+            pressSnapshot = null; // recorded here, so letting go of the mouse doesn't record it again
+            if (!first) draft = GenomeEdits.toFront(draft, part);
+            if (!on) dressing = with(w);
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
+            mood.react(EditorMood.Cue.ADDED);
+        }
+        selected = places(w.family()).getFirst();
+        vertebra = under = -1;
+        tool = "";
+        turnToSee(selected);
+    }
+
+    private void takeOff(Weapon w) {
+        history.record(draft);
+        pressSnapshot = null;
+        dressing = dressing.without(w.id());
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
+        mood.react(EditorMood.Cue.REMOVED);
+        rebuildWidgets();
+    }
+
+    /** A weapon under the mouse, off the shelf or off the limb it was on. */
+    private void carryWeapon(Weapon w, double mx, double my) {
+        carriedWeapon = w;
+        carriedX = mx;
+        carriedY = my;
+    }
+
+    /** Let go over a limb it fits it goes on that one, and anywhere else on the body on the first. */
+    private void dropWeapon() {
+        Weapon w = carriedWeapon;
+        carriedWeapon = null;
+        if (w == null || !inPreview(carriedX, carriedY)) return;
+        int over = ownerAt(carriedX, carriedY);
+        var fit = places(w.family());
+        if (fit.contains(over)) putOn(w, over);
+        else if (over >= -1 && fit.isEmpty()) note("shape.unfit." + w.family().id());
+        else if (over >= -1 && !dressing.on().contains(w.id())) putOn(w, fit.getFirst());
+        rebuildWidgets();
+    }
+
+    /** One line of words on the card. */
+    private record CardLine(String text, int y) {}
+
+    private final List<CardLine> cardLines = new ArrayList<>();
+
+    private void cardLine(String text) {
+        nextRow();
+        cardLines.add(new CardLine(Tidepool.fit(font, text, cardW - 2 * EDGE), rowY + 1));
+        rowY += 13;
+    }
+
+    private void weaponTools(Weapon w) {
+        String family = w.family().id();
+        var fit = places(w.family());
+        titleArrows(() -> stepPart(-1), () -> stepPart(1));
+        cardLine(Tidepool.tr("editor.made.on." + family));
+        if (fit.size() > 1) doWord("editor.tool.move", Tidepool.tr("editor.made.move.tip"), () -> {
+            // The last of the others: each goes to the front in turn, so they all get theirs.
+            putOn(w, places(w.family()).getLast());
+            rebuildWidgets();
+        });
+        doWord("editor.made.off", Tidepool.tr("editor.made.off.tip"), () -> takeOff(w));
+        doWord("editor.made.another", Tidepool.tr("editor.made.another.tip"), () -> shape(w.family()));
+        doWord("editor.made.under", Tidepool.tr("editor.made.under.tip", prettyName(current().partId())), () -> { under = selected; tool = ""; rebuildWidgets(); });
+        if (fit.size() > 1) {
+            cardLine(Tidepool.tr("editor.made.drag." + family));
+            rowX = cardX + 7;
+            rowY -= 2;
+        }
+    }
+
+    /** The made weapon whose numbers are shown: the one pointed at, the selected one, or any that is on. */
+    private Weapon lookedAt(int mouseX, int mouseY) {
+        var made = shelf == null || drag != Drag.NONE || carriedWeapon != null ? null : shelf.made(mouseX, mouseY);
+        if (made != null && made.fits()) return made.weapon();
+        if (weaponCard()) return weaponAt(selected);
+        return weapons(draft, dressing).stream().findFirst().orElse(null);
+    }
+
+    /** What a weapon does on this body, then how many hits it takes to kill and be killed. */
+    private List<Plays.Row> weaponRows(Weapon w, Playing was, Playing is, List<Plays.Row> body) {
+        Family f = w.family();
+        if (numbers == null || numbersFor != draft) numbers = new WeaponNumbers(target, numbersFor = draft);
+        Weapon before = weapons(was.of(), was.on()).stream().filter(x -> x.family().way == f.way).findFirst().orElse(null);
+        double[] had = before != null ? numbers.of(before) : numbers.bare(f), has = numbers.of(w);
+        List<Plays.Row> out = new ArrayList<>();
+        String[] icons = {"attack", "speed", "senses"};
+        for (int i = 0; i < 3; i++) {
+            if (i == 1 && !numbers.four(f)) continue;
+            String a = WeaponNumbers.text(had[i]), b = WeaponNumbers.text(has[i]), label = Tidepool.tr("shape." + WeaponNumbers.key(f, i));
+            out.add(new Plays.Row(icons[i], "", b, " " + label, a.equals(b) ? 0 : has[i] > had[i] == WeaponNumbers.up(f, i) ? 1 : -1, a.equals(b) ? "" : a, label));
+        }
+        out.add(body.get(1));
+        out.add(body.get(0));
+        return out;
+    }
+
+    private WeaponNumbers numbers;
+    private Genome numbersFor;
+
+    private void readNow() {
+        if (now == null || now.of() != draft || now.on() != dressing) now = playing(draft, dressing);
+    }
+
     // ---- the tools for whatever is selected ----------------------------------------------------------------
 
     /** Where the next row, or the next button on this one, goes on the card. */
@@ -1084,6 +1344,7 @@ public class EditorScreen extends Screen {
         rowX = cardX + 7;
         rowY = cardY + 18;
         int first = children().size();
+        cardLines.clear();
         if (vertebra >= 0) vertebraTools();
         else if (selected >= 0) partTools();
         else bodyTools();
@@ -1093,6 +1354,7 @@ public class EditorScreen extends Screen {
         // Nothing but words: the card is only as wide as they are.
         int right = cardX + font.width(Tidepool.title(cardTitle())) + (selected >= 0 || vertebra >= 0 ? 54 : 16);
         for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 18) right = Math.max(right, b.getX() + b.getWidth() + 7);
+        for (CardLine l : cardLines) right = Math.max(right, cardX + 14 + font.width(l.text()));
         int spare = Math.max(0, cardX + cardW - right);
         for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 18) b.setX(b.getX() + spare);
         cardX += spare;
@@ -1155,6 +1417,7 @@ public class EditorScreen extends Screen {
             return Tidepool.tr("editor.vert.title", vertebra + 1, n)
                     + (vertebra == 0 ? " " + Tidepool.tr("editor.vert.tail") : vertebra == n - 1 ? " " + Tidepool.tr("editor.vert.head") : "");
         }
+        if (weaponCard()) return WeaponDrawing.title(weaponAt(selected));
         return selected >= 0 && selected < draft.parts().size() ? prettyName(current().partId()) : Tidepool.tr("editor.body");
     }
 
@@ -1164,6 +1427,10 @@ public class EditorScreen extends Screen {
     }
 
     private void partTools() {
+        if (weaponCard()) {
+            weaponTools(weaponAt(selected));
+            return;
+        }
         PartPlacement p = draft.parts().get(selected);
         PartDefinition def = defOf(p);
         boolean limb = def != null && (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM));
@@ -1171,6 +1438,7 @@ public class EditorScreen extends Screen {
         for (String t : new String[]{"move", "size", "turn", "shape", "pair"}) toolWord(t);
         doWord("editor.tool.copy", Tidepool.tr("editor.duplicate.tip"), this::duplicateSelected);
         doWord("editor.tool.remove", Tidepool.tr("editor.remove.tip"), this::removeSelected);
+        if (weaponAt(selected) != null) doWord("editor.made.back", Tidepool.tr("editor.made.back.tip"), () -> { under = -1; tool = ""; rebuildWidgets(); });
         nextRow();
         switch (tool) {
             case "move" -> placeSliders(p);
@@ -1263,9 +1531,14 @@ public class EditorScreen extends Screen {
 
     private void removeSelected() {
         if (selected < 0 || selected >= draft.parts().size()) return;
+        if (weaponCard()) {
+            takeOff(weaponAt(selected));
+            return;
+        }
         history.record(draft);
         pressSnapshot = null;
         draft = GenomeEdits.removePart(draft, selected);
+        under = -1;
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
         mood.react(EditorMood.Cue.REMOVED);
         selected = Math.min(selected, draft.parts().size() - 1);
@@ -1566,7 +1839,7 @@ public class EditorScreen extends Screen {
     }
 
     private boolean canSave() {
-        return !draft.equals(original) && problems().isEmpty();
+        return unsaved() && problems().isEmpty();
     }
 
     private void save() {
@@ -1576,7 +1849,11 @@ public class EditorScreen extends Screen {
         paintSlot = -1;
         held.clear();
         padWalk(0, 0, false);
-        PacketDistributor.sendToServer(new SaveGenomePayload(target.getId(), draft));
+        if (!draft.equals(original)) PacketDistributor.sendToServer(new SaveGenomePayload(target.getId(), draft));
+        // After the body, since they may go on a limb it only has now.
+        Dressing.Change change = changedWeapons();
+        if (change.off() != null) PacketDistributor.sendToServer(WeaponActPayload.weapon(WeaponActPayload.Act.TAKE_OFF, change.off(), Util.NIL_UUID));
+        for (var id : change.wear()) PacketDistributor.sendToServer(WeaponActPayload.weapon(WeaponActPayload.Act.WEAR, id, target.getUUID()));
         leaving = true; // it is saved: whatever closes the screen from here on, there is nothing to keep
         savedAt = Util.getMillis();
         silhouette = false;
@@ -1627,7 +1904,7 @@ public class EditorScreen extends Screen {
             saveButton.setMessage(Component.literal(saveLabel()));
         }
         // The problems chip follows the draft; rebuilt between presses, never in the middle of a drag or typing.
-        if (!pen && paintSlot < 0 && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (problems().size() != problemsShown || !ClientState.unlocked().equals(unlockedShown))) rebuildWidgets();
+        if (!pen && paintSlot < 0 && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (problems().size() != problemsShown || !ClientState.unlocked().equals(unlockedShown) || weaponsShown != ClientWeapons.changes())) rebuildWidgets();
         // Wheel and arrow-key nudges don't rebuild the screen, so keep Undo and Redo current here.
         if (revert != null) revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
         if (undoButton != null) undoButton.active = history.canUndo();
@@ -1670,11 +1947,13 @@ public class EditorScreen extends Screen {
         }
         refresh();
         thumbs.frame(g, draft);
-        if (problemsButton != null) problemsButton.visible = showProblems || padHints || shelf == null || shelf.part(mouseX, mouseY) == null && shelf.body(mouseX, mouseY) == null;
+        weaponArt.frame(g, draft);
+        if (problemsButton != null) problemsButton.visible = showProblems || padHints || shelf == null || shelf.part(mouseX, mouseY) == null && shelf.body(mouseX, mouseY) == null && shelf.made(mouseX, mouseY) == null;
         super.render(g, mouseX, mouseY, partialTick);
         pendingTip = null;
         renderDna(g, mouseX, mouseY);
         if (cardH > 0) g.drawString(font, Tidepool.title(fitTitle(cardTitle(), cardW - (vertebra >= 0 || selected >= 0 ? 54 : 14))), cardX + EDGE, cardY + 8, Hide.CREAM, true);
+        if (cardH > 0) for (CardLine l : cardLines) g.drawString(font, l.text(), cardX + EDGE, l.y(), Hide.DIM, true);
         if (paintSlot >= 0) {
             int[] now = {draft.paint().base(), draft.paint().accent(), draft.paint().detail()};
             for (int i = 0; i < 3; i++) {
@@ -1685,6 +1964,10 @@ public class EditorScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.pen.hint") + "   " + Tidepool.tr("editor.pen.hint_moves"), width - 2 * EDGE), EDGE, shelfY + 26, Hide.DIM, false);
         } else {
             if (noMatch) g.drawString(font, Tidepool.tr("editor.no_match"), EDGE, shelfY + 24, Hide.DIM, false);
+            if (noMade) {
+                int y = shelfY + 14;
+                for (var l : font.split(Component.literal(Tidepool.tr("editor.made.none")), Math.min(360, width - 2 * EDGE))) g.drawString(font, l, EDGE, y += 10, Hide.CREAM, false);
+            }
             renderPlays(g, mouseX, mouseY);
         }
         String line = restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS ? Tidepool.tr("editor.restored")
@@ -1696,10 +1979,11 @@ public class EditorScreen extends Screen {
         g.pose().translate(0, 0, 400);
         if (paintSlot < 0 && !pen) {
             if (hintsShown()) renderHints(g);
-            else if (carried == null) renderHoverCard(g, mouseX, mouseY);
+            else if (carried == null && carriedWeapon == null) renderHoverCard(g, mouseX, mouseY);
         }
         // The part being dragged off the shelf floats under the mouse until it reaches the creature.
         if (carried != null) thumbs.draw(g, carried, draft, (int) carriedX, (int) carriedY, 30);
+        if (carriedWeapon != null) weaponArt.whole(g, draft, carriedWeapon.design(), (int) carriedX, (int) carriedY, 44);
         if (padHints) renderPadHints(g);
         if (pendingTip != null) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
         g.pose().popPose();
@@ -1736,14 +2020,17 @@ public class EditorScreen extends Screen {
     private static final String[] STAT_FORMAT = {"%.0f", "%.2f", "%.0f", "%.0f", "%.0f", "%.2f"};
 
     /** A body, the sentences about it, and what it can do. */
-    private record Playing(Genome of, CreatureProfile profile, dev.primordia.core.editor.BodyReading reading, dev.primordia.core.progress.Diet diet) {}
+    private record Playing(Genome of, Dressing on, CreatureProfile profile, dev.primordia.core.editor.BodyReading reading, dev.primordia.core.progress.Diet diet) {}
 
     private Playing saved, now, tried;
 
-    private Playing playing(Genome g) {
+    private Playing playing(Genome g, Dressing on) {
         CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
-        return new Playing(g, p, ownBody() ? dev.primordia.core.editor.BodyReading.player(p.stats(), dev.primordia.core.anim.BodyFit.of(g, PartDataLoader.INSTANCE), growth())
-                : dev.primordia.core.editor.BodyReading.companion(p.stats()), dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE));
+        var bare = ownBody() ? dev.primordia.core.editor.BodyReading.player(p.stats(), dev.primordia.core.anim.BodyFit.of(g, PartDataLoader.INSTANCE), growth())
+                : dev.primordia.core.editor.BodyReading.companion(p.stats());
+        // Its plain blows are those of what is on its arms or in its mouth.
+        var blow = weapons(g, on).stream().filter(w -> w.family().way == Way.BLOW).findFirst();
+        return new Playing(g, on, p, blow.map(w -> bare.withBlow(new WeaponNumbers(target, g).of(w)[0])).orElse(bare), dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE));
     }
 
     private boolean ownBody() { return minecraft != null && target == minecraft.player; }
@@ -1755,12 +2042,15 @@ public class EditorScreen extends Screen {
         if (shelf == null || drag != Drag.NONE || carried != null) return null;
         var part = shelf.part(mouseX, mouseY);
         var body = shelf.body(mouseX, mouseY);
-        if (part == null && body == null) return null;
-        String id = part != null ? part.id() : "body " + body.id();
-        if (tried == null || tryFor != draft || !id.equals(tryId)) {
+        var made = shelf.made(mouseX, mouseY);
+        if (made != null && (made.on() || !made.fits()) || part == null && body == null && made == null) return null;
+        String id = part != null ? part.id() : made != null ? "made " + made.weapon().id() : "body " + body.id();
+        if (tried == null || tryFor != draft || tryOn != dressing || !id.equals(tryId)) {
             tryFor = draft;
+            tryOn = dressing;
             tryId = id;
-            tried = playing(part != null ? GenomeEdits.addPart(draft, part) : dev.primordia.core.part.HomeBodies.wear(draft, body.id(), PartDataLoader.INSTANCE));
+            tried = made != null ? playing(draft, with(made.weapon()))
+                    : playing(part != null ? GenomeEdits.addPart(draft, part) : dev.primordia.core.part.HomeBodies.wear(draft, body.id(), PartDataLoader.INSTANCE), dressing);
         }
         return tried;
     }
@@ -1770,15 +2060,21 @@ public class EditorScreen extends Screen {
      * on would change. A narrow screen has only the numbers; pointing at one says the rest.
      */
     private void renderPlays(GuiGraphics g, int mouseX, int mouseY) {
-        if (saved == null) saved = playing(original);
-        if (now == null || now.of() != draft) now = playing(draft);
+        if (saved == null) saved = playing(original, dressedAs);
+        readNow();
         Playing next = trying(mouseX, mouseY), was = next == null ? saved : now, is = next == null ? now : next;
         changes = next == null ? List.of() : Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody()).stream().filter(r -> r.change() != 0).toList();
         List<Plays.Row> rows = Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody());
-        List<Chip> chips = wide ? chips(was, is) : List.of();
+        Weapon lookedAt = madeShown() ? lookedAt(mouseX, mouseY) : null;
+        if (lookedAt != null) {
+            // With the made parts open it is about them: what the one looked at does, and what comes of it.
+            rows = weaponRows(lookedAt, was, is, rows);
+            changes = next == null ? List.of() : rows.stream().filter(r -> r.change() != 0).toList();
+        }
+        List<Chip> chips = wide && lookedAt == null ? chips(was, is) : List.of();
         int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 13 : 11;
         int lines = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).row() + 1;
-        boolean homes = wide && feelsElements();
+        boolean homes = wide && lookedAt == null && feelsElements();
         int full = (wide ? 11 : 8) + rows.size() * rh + (homes ? rh : 0) + lines * 13;
         while (lines > 0 && y + full > shelfY - 18) { lines--; full -= 13; }
         Hide.patch(g, x, y, w, full);
@@ -1793,7 +2089,7 @@ public class EditorScreen extends Screen {
                 if (i < 5) g.drawString(font, r.number().isEmpty() ? "-" : r.number(), x + 18, ry, r.colour(), false);
             }
             if (over(mouseX, mouseY, x, ry - 2, w, rh))
-                pendingTip = r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
+                pendingTip = lookedAt != null ? r.text() : r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
                         + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "")
                         : "\n" + work(is.of()) + (feelsElements() && !wide ? "\n" + home(is) : ""));
         }
@@ -1946,12 +2242,14 @@ public class EditorScreen extends Screen {
         if (shelf == null) return;
         var part = shelf.part(mouseX, mouseY);
         var body = shelf.body(mouseX, mouseY);
-        if (part == null && body == null) return;
-        boolean locked = part != null ? !usable(part) : body.locked();
-        String title = part != null ? prettyName(part.id()) : body.name(), cost = part == null || locked ? "" : Tidepool.tr("editor.dna", part.cost());
+        var made = shelf.made(mouseX, mouseY);
+        if (part == null && body == null && made == null) return;
+        boolean locked = part != null ? !usable(part) : made != null ? !made.fits() : body.locked();
+        String title = part != null ? prettyName(part.id()) : made != null ? made.name() : body.name(), cost = part == null || locked ? "" : Tidepool.tr("editor.dna", part.cost());
         List<Plays.Row> rows = wide || locked ? List.of() : changes;
         List<String> lines = new ArrayList<>();
-        if (part == null) lines.add(body.tip());
+        if (made != null) madeLines(made, lines);
+        else if (part == null) lines.add(body.tip());
         else if (locked) lines.add(Tidepool.tr("editor.locked", part.unlock().hint()));
         else {
             if (swimEditor()) {
@@ -1995,6 +2293,7 @@ public class EditorScreen extends Screen {
 
     /** The stats the body would have with the part under the mouse in the list added, and what they were worked out for. */
     private Genome tryFor;
+    private Dressing tryOn;
     private String tryId;
 
     /** Where stat {@code i} comes from, one line each: the starting body, every part that changes it, every body trait. */
@@ -2082,14 +2381,15 @@ public class EditorScreen extends Screen {
     }
 
     private void renderPreview(GuiGraphics g) {
-        if (rig == null || rigFor != draft) {
-            rig = new CreatureRig(draft, PartDataLoader.INSTANCE);
-            rigFor = draft;
+        Genome dressed = dressed();
+        if (rig == null || rigFor != dressed) {
+            rig = new CreatureRig(dressed, WeaponDrawing.PARTS);
+            rigFor = dressed;
         }
         long now = Util.getNanos();
         double dt = Math.min(0.1, (now - lastNanos) / 1e9);
         lastNanos = now;
-        pops.see(draft, lastDrawn);
+        pops.see(dressed, lastDrawn);
         pops.update(dt);
         // Hold the body still while something is being dragged, so it doesn't walk out from under the mouse.
         boolean holding = drag != Drag.NONE && drag != Drag.ORBIT;
@@ -2130,15 +2430,15 @@ public class EditorScreen extends Screen {
         Life life = posing ? EditorMood.posed(pose, seed) : mood.life(seed);
         motion = motion.withLife(life);
         // Spore's paint preview: a colour scheme under the mouse shows on the creature before it is clicked.
-        Genome shown = draft;
-        if (paintSlot >= 0) for (HideChip chip : hideChips) if (chip.isMouseOver(renderMouseX, renderMouseY)) shown = GenomeEdits.withPaint(draft, chip.paint());
+        Genome shown = dressed;
+        if (paintSlot >= 0) for (HideChip chip : hideChips) if (chip.isMouseOver(renderMouseX, renderMouseY)) shown = GenomeEdits.withPaint(dressed, chip.paint());
         // So does a body under the mouse in the gallery.
         CreatureRig shownRig = rig;
         var body = shelf == null || pen || confirmLeave || drag != Drag.NONE ? null : shelf.body(renderMouseX, renderMouseY);
         trying = body != null && !java.util.Objects.equals(body.id(), dev.primordia.core.part.HomeBodies.body(draft));
         if (trying) {
-            shown = dev.primordia.core.part.HomeBodies.wear(draft, body.id(), PartDataLoader.INSTANCE);
-            if (tryRig == null || !shown.equals(tryRigFor)) tryRig = new CreatureRig(tryRigFor = shown, PartDataLoader.INSTANCE);
+            shown = dressed(dev.primordia.core.part.HomeBodies.wear(draft, body.id(), PartDataLoader.INSTANCE));
+            if (tryRig == null || !shown.equals(tryRigFor)) tryRig = new CreatureRig(tryRigFor = shown, WeaponDrawing.PARTS);
             shownRig = tryRig;
         }
         if (stage == null) stage = forTestsSetting != null ? new EditorStage(forTestsSetting) : new EditorStage(target, swimEditor());
@@ -2146,7 +2446,7 @@ public class EditorScreen extends Screen {
         raised = look.lift();
         double up = raised + (stage.underWater() && shownRig.plan().legs().isEmpty() ? dev.primordia.core.diorama.Stage.afloat(animTime) : 0);
         CreatureRig.Pose pose = shownRig.pose(motion, CreatureRig.FLAT, up);
-        BodyMesher.Built drawn = BodyMesher.built(shown, PartDataLoader.INSTANCE, shownRig, pose, motion, mood.attack(), look.look(),
+        BodyMesher.Built drawn = BodyMesher.built(shown, WeaponDrawing.PARTS, shownRig, pose, motion, mood.attack(), look.look(),
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
         // What the mouse takes hold of is where everything belongs; what is seen may still be on its way there.
         BodyMesher.Built seen = trying ? drawn : pops.drawn(drawn);
@@ -2220,7 +2520,7 @@ public class EditorScreen extends Screen {
 
     /** The bones of the creature something fell off. */
     private CreatureRig droppedRig(Genome of) {
-        if (dropRigFor != of) dropRig = new CreatureRig(dropRigFor = of, PartDataLoader.INSTANCE);
+        if (dropRigFor != of) dropRig = new CreatureRig(dropRigFor = of, WeaponDrawing.PARTS);
         return dropRig;
     }
 
@@ -2278,7 +2578,7 @@ public class EditorScreen extends Screen {
             for (int i = bodyBoxes; i < seen.boxes().size() && i < seen.owners().size(); i++)
                 if (seen.owners().get(i) == selected && seen.boxes().get(i).center().x() * at.x() >= 0) twin.add(seen.boxes().get(i));
         }
-        if (!twin.isEmpty()) stage.twin(here, twin, look, draft);
+        if (!twin.isEmpty()) stage.twin(here, twin, look, dressed());
     }
 
     // ---- the test pen's dummy ------------------------------------------------------------------------------------------
@@ -2291,7 +2591,7 @@ public class EditorScreen extends Screen {
     private void practise(double dt) {
         double dx = dev.primordia.core.diorama.Diorama.DUMMY_X + 0.5, dz = dev.primordia.core.diorama.Diorama.DUMMY_Z + 0.5;
         boolean near = PracticeDummy.reached(penState.x, penState.z, penState.heading, draft.spineLength() / 2, dx, dz) && penState.y < 1.5;
-        if (now == null || now.of() != draft) now = playing(draft);
+        readNow();
         if (dummy.update(dt, mood.attack(), near, Math.atan2(dx - penState.x, dz - penState.z), now.reading().kills())) {
             lastBite = Util.getMillis();
             ui(net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, 0.9f + 0.05f * dummy.taken());
@@ -2472,6 +2772,7 @@ public class EditorScreen extends Screen {
     private void cancelPress() {
         drag = Drag.NONE;
         carried = null;
+        carriedWeapon = null;
         if (pressSnapshot != null && !pressSnapshot.equals(draft)) {
             draft = pressSnapshot;
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 0.7f);
@@ -2579,7 +2880,7 @@ public class EditorScreen extends Screen {
 
     /** Screen positions the selected part's resize handle measures from and sits at, or null. */
     private double[][] partHandle() {
-        if (selected < 0 || selected >= draft.parts().size() || lastPose == null || view == null) return null;
+        if (selected < 0 || selected >= draft.parts().size() || lastPose == null || view == null || weaponCard()) return null;
         int leg = selectedLeg();
         if (leg >= 0) return new double[][]{toScreen(lastPose.legs().get(leg).hip()), toScreen(lastPose.legs().get(leg).foot())};
         List<OrientedBox> own = copyInFront(selected);
@@ -2749,7 +3050,8 @@ public class EditorScreen extends Screen {
             hovered = ownerOf(box);
             hoveredCopy = hovered < 0 ? 0 : PartDrag.copyOf(lastDrawn, box, draft.parts().get(hovered).instances());
             // Only parts are named: the body is what they sit on, not one of them.
-            String label = hovered >= 0 ? prettyName(draft.parts().get(hovered).partId()) : null;
+            Weapon on = weaponAt(hovered);
+            String label = on != null ? WeaponDrawing.title(on) : hovered >= 0 ? prettyName(draft.parts().get(hovered).partId()) : null;
             if (sh != null && (onSpine(sh[0], mx, my) || onSpine(sh[1], mx, my))) label = Tidepool.tr("editor.hover.stretch");
             int vi = vertebraAt(mx, my);
             if (vi >= 0) label = Tidepool.tr(vi == 0 || vi == vh.length - 1 ? "editor.hover.vertebra_end" : "editor.hover.vertebra");
@@ -2908,7 +3210,9 @@ public class EditorScreen extends Screen {
                 drag = Drag.ORBIT;
             } else if (owner >= 0) {
                 if (owner != selected || vertebra >= 0) { selected = owner; vertebra = -1; rebuildWidgets(); }
-                drag = Drag.PART;
+                // With another limb that could carry it, it is the weapon that is taken hold of; else the limb under it.
+                Weapon on = weaponCard() ? weaponAt(selected) : null;
+                drag = on != null && places(on.family()).size() > 1 ? Drag.WEAPON : Drag.PART;
                 takeHold(mx, my);
             } else {
                 // Double-click empty water: the view goes back to how it started.
@@ -2946,6 +3250,9 @@ public class EditorScreen extends Screen {
         switch (drag) {
             case ORBIT -> {
                 camera.turn(dx * 1.5, dy);
+            }
+            case WEAPON -> {
+                if (moved && weaponAt(selected) != null) carryWeapon(weaponAt(selected), mx, my);
             }
             case PART -> {
                 if (!moved || selected < 0) break;
@@ -3044,6 +3351,7 @@ public class EditorScreen extends Screen {
         }
         Drag was = drag;
         drag = Drag.NONE;
+        if (was == Drag.WEAPON) dropWeapon();
         boolean r = super.mouseReleased(mx, my, button);
         if (pressSnapshot != null && !pressSnapshot.equals(draft)) {
             history.record(pressSnapshot);
@@ -3169,12 +3477,7 @@ public class EditorScreen extends Screen {
             return true;
         }
         if (key == GLFW.GLFW_KEY_DELETE && selected >= 0 && !(getFocused() instanceof EditBox)) {
-            history.record(draft);
-            draft = GenomeEdits.removePart(draft, selected);
-            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
-            mood.react(EditorMood.Cue.REMOVED);
-            selected = Math.min(selected, draft.parts().size() - 1);
-            rebuildWidgets();
+            removeSelected();
             return true;
         }
         // Arrow keys on a focused slider nudge it: one undo step per burst, like the wheel.
@@ -3263,7 +3566,9 @@ public class EditorScreen extends Screen {
     public void padGroup(int dir) {
         if (!padOnShelf()) return;
         var all = dev.primordia.core.part.PartCategories.Group.values();
-        openGroup(all[Math.floorMod(group.ordinal() + dir, all.length)]);
+        int at = Math.floorMod((madeShown() ? all.length : group.ordinal()) + dir, all.length + (mayShape() ? 1 : 0));
+        if (at == all.length) openMade();
+        else openGroup(all[at]);
     }
 
     /** Build, Paint and Test in turn. */

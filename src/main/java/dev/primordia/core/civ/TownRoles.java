@@ -56,7 +56,7 @@ public final class TownRoles {
     public enum Act {
         /** Place blueprints and claim posts, ring the Hall's bell: anything that spends the ledger. */
         BUILD(Rank.STEWARD),
-        /** Hold festivals and the Games, invite guests of honour. */
+        /** Hold festivals, invite guests of honour. */
         FESTIVAL(Rank.STEWARD),
         /** Spend the town's fund ({@code core.money.TownFund}) on something that belongs to the town. */
         FUND(Rank.STEWARD, Office.TREASURER),
@@ -70,6 +70,8 @@ public final class TownRoles {
         BREAK_WORD(Rank.LEADER, Office.ENVOY),
         /** Besiege a city under treaty with the town. Marks the town's name, so it is asked twice. */
         BESIEGE_FRIEND(Rank.LEADER, Office.MARSHAL),
+        /** Besiege or raid a city of a side the town is at peace with, which is a war for the town and its allies. Asked twice. */
+        START_WAR(Rank.LEADER, Office.MARSHAL),
         /** Rename the town, name stewards, pay a member from the town's fund, and (later) declare alliance, rivalry, war or peace. */
         LEAD(Rank.LEADER);
 

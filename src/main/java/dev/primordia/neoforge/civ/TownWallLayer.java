@@ -9,6 +9,7 @@ import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownForms;
+import dev.primordia.core.civ.TownGround;
 import dev.primordia.core.civ.TownRampart;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.TownWall;
@@ -174,7 +175,7 @@ public final class TownWallLayer {
 
     private static Map<CitySize, TownWall.Ground> lands(Survey survey) {
         Map<CitySize, TownWall.Ground> out = new EnumMap<>(CitySize.class);
-        for (CitySize s : CitySize.values()) survey.of(s).ifPresent(h -> out.put(s, new TownWall.Ground(TownWall.ring(s), h)));
+        for (CitySize s : CitySize.TOWNS) survey.of(s).ifPresent(h -> out.put(s, new TownWall.Ground(TownWall.ring(s), h)));
         return out;
     }
 
@@ -190,6 +191,7 @@ public final class TownWallLayer {
         CitySize size = Towns.size(server, town);
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         if (Data.get(server).of(town.id(), hall).of(size).isEmpty()) {
+            if (!TownGroundLayer.ready(server, town, TownGround.reach(size))) return 0; // it stands on the ground as it will stay
             if (!loaded(level, hall, TownWall.farthest(size))) return 0;
             // A wall already standing comes down whole, so its new one goes up whole too: no gap to walk in by.
             if (measure(server, level, town, hall, size, land)) budget = Integer.MAX_VALUE;
@@ -211,6 +213,11 @@ public final class TownWallLayer {
         }
         if (size == CitySize.GREAT_CITY && done == 0 && budget > 0 && loaded(level, hall, TownWall.farthest(size))) done = openUp(server, level, town, hall, land);
         return done;
+    }
+
+    /** Whether the land under a size's wall has been measured, so the wall stands or is going up. */
+    static boolean measured(MinecraftServer server, Town town, CitySize size) {
+        return Data.get(server).of(town.id(), Towns.hallOf(town)).of(size).isPresent();
     }
 
     /** Whether something stands in one of a town's gates. */
@@ -283,7 +290,7 @@ public final class TownWallLayer {
         // What walls of the town's may stand here now, by spot: the old level ones, and those on land measured before.
         List<CityBuilder.Plan> level0 = new ArrayList<>(), standing = new ArrayList<>();
         Map<CitySize, TownWall.Ground> lands = lands(survey);
-        for (String look : TownDressLayer.looks(level, town, hall)) for (CitySize s : CitySize.values()) {
+        for (String look : TownDressLayer.looks(level, town, hall)) for (CitySize s : CitySize.TOWNS) {
             if (s.ordinal() > size.ordinal()) continue;
             CityKit kit = TownWall.kit(look);
             if (lands.isEmpty()) level0.add(TownWall.level(kit, s));

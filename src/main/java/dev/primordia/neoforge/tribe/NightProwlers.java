@@ -90,6 +90,7 @@ public final class NightProwlers {
             if (chief == null || level == null || !level.isLoaded(Tribes.totemPos(t)) || !Tribes.totemStands(level, t)) continue;
             // A tribe that has become a town is past the camp's nights: Civilization has its own dangers.
             if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) continue;
+            if (SeaCamp.at(level, t)) continue; // they walk
             Random rng = new Random(t.id().getLeastSignificantBits() ^ level.getGameTime());
             int roll = rng.nextInt(100), fires = fires(level, Tribes.totemPos(t));
             if (NightRules.firesHeld(t.population(), fires, roll, chance)) {

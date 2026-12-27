@@ -5,7 +5,6 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.Roster;
@@ -54,9 +53,8 @@ public final class HeldCities {
         for (UUID id : data.citiesOf(t.id())) {
             RivalCity c = data.get(id).orElse(null);
             if (c == null || !c.placed() || !c.dim().equals(dim) || RivalCities.holder(p.server, id).filter(t.id()::equals).isEmpty() || Sieges.on(p.server, id).isPresent()) continue;
-            int reach = RivalCityLayout.footprint(c.size()) + NEAR;
-            if (Math.abs(p.getX() - c.x()) > reach || Math.abs(p.getZ() - c.z()) > reach) continue;
-            if (Armies.of(p).filter(a -> !a.town().equals(t.id()) || !Armies.within(a, dim, c.x(), c.z(), reach + NEAR)).isEmpty()) return Optional.of(c);
+            if (c.beyond(p.getX(), p.getZ()) > NEAR) continue;
+            if (Armies.of(p).filter(a -> !a.town().equals(t.id()) || !Armies.within(a, dim, c.x(), c.z(), c.reach() + 2 * NEAR)).isEmpty()) return Optional.of(c);
         }
         return Optional.empty();
     }
@@ -146,9 +144,9 @@ public final class HeldCities {
         }
     }
 
-    /** Whether a city can't rebel now: its garrison is large enough, it is under siege, or somebody of the town that holds it is there. */
+    /** Whether a city can't rebel now: it is a castle, which has no people of its own to rise, its garrison is large enough, it is under siege, or somebody of the town that holds it is there. */
     public static boolean kept(MinecraftServer server, RivalCity c, Town t) {
-        return c.guards(WorldClock.day(server)) >= HeldRules.needs(c.citizens()) || Sieges.on(server, c.id()).isPresent()
+        return c.castle() || c.guards(WorldClock.day(server)) >= HeldRules.needs(c.citizens()) || Sieges.on(server, c.id()).isPresent()
                 || server.getPlayerList().getPlayers().stream().anyMatch(p -> RivalCities.members(server, t).contains(p.getUUID()) && here(p, t).filter(x -> x.id().equals(c.id())).isPresent());
     }
 

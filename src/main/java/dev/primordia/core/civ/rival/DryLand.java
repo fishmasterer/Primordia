@@ -41,6 +41,31 @@ public final class DryLand {
         return Optional.empty();
     }
 
+    public interface Relief {
+        int at(int x, int z);
+    }
+
+    /**
+     * A spot round {@code x, z} for a wide place, which can't stand just anywhere: the nearest whose ground rises and falls no more than
+     * {@code flat}, or else the flattest of the {@code looks} nearest that fit. Empty if all of those are over {@code most}.
+     */
+    public static Optional<int[]> flattest(int x, int z, List<int[]> failed, Spot fits, Relief relief, int flat, int most, int looks) {
+        int[] best = null;
+        int least = most + 1;
+        for (int n = 1; n <= SPOTS && looks > 0; n++) {
+            int[] at = spot(x, z, n);
+            if (failed(failed, at[0], at[1]) || !fits.at(at[0], at[1])) continue;
+            looks--;
+            int r = relief.at(at[0], at[1]);
+            if (r <= flat) return Optional.of(at);
+            if (r < least) {
+                least = r;
+                best = at;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
     public static boolean failed(List<int[]> failed, int x, int z) {
         for (int[] f : failed) if (Math.hypot(f[0] - x, f[1] - z) < SAME) return true;
         return false;
@@ -65,8 +90,20 @@ public final class DryLand {
         return true;
     }
 
+    /** How much the ground {@code half} out from {@code x, z} rises and falls: 25 columns, and no more once it is over {@code most}. */
+    public static int relief(CoastRules.Land land, int x, int z, int half, int most) {
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        for (int i : new int[] {0, -2, 2, -1, 1}) for (int k : new int[] {0, -2, 2, -1, 1}) {
+            int y = Math.max(land.seaLevel(), land.ground(x + half * i / 2, z + half * k / 2));
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+            if (high - low > most) return high - low;
+        }
+        return high - low;
+    }
+
     /** Whether water stands over a place's ground; in a marsh the lowest ground is under water too, which the noise doesn't show. */
-    private static boolean wet(CoastRules.Land land, int x, int z) {
+    static boolean wet(CoastRules.Land land, int x, int z) {
         return !land.dry(x, z) || land.marsh(x, z) && land.ground(x, z) == land.seaLevel();
     }
 }

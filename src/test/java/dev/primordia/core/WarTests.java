@@ -1,8 +1,14 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.TownWarRules;
 import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.core.civ.war.ArmyRules;
 import dev.primordia.core.civ.rival.WarRules.Side;
+import dev.primordia.core.civ.rival.WarPayRules;
+import dev.primordia.core.civ.war.HeldTown;
+import dev.primordia.core.civ.war.HeldTownRules;
+import dev.primordia.core.civ.war.LordRaidRules;
+import dev.primordia.core.civ.rival.WarPayment;
 import dev.primordia.core.civ.rival.Wars;
 
 import java.util.List;
@@ -63,12 +69,89 @@ final class WarTests {
         check("two sides of a size let each other go", WarRules.granted(weak, strong, 0.5, -0.5, 10));
         walls();
         armies();
+        towns();
+        payments();
+        heldTowns();
+        lordRaids();
         dawns();
     }
 
     private static final UUID A = new UUID(0, 1), B = new UUID(0, 2), C = new UUID(0, 3);
 
     /** Dawn after dawn for civilizations of 3, 2 and 2 cities, each touching both others: how many wars there are, and that they end. */
+    /** Players as a side: weighed like any other, but only while they may be, with a day's warning, and peace is theirs to answer. */
+    private static void lordRaids() {
+        check("no lord comes to a town in its first days", !LordRaidRules.may(TownWarRules.YOUNG - 1, -1, -1, -1) && LordRaidRules.may(TownWarRules.YOUNG, -1, -1, -1));
+        check("nor in its safe days, nor the same side too soon, nor twice on one day", !LordRaidRules.may(10, 11, -1, -1) && !LordRaidRules.may(10, -1, 12, -1) && !LordRaidRules.may(10, -1, -1, 10) && LordRaidRules.may(10, 10, 10, 9));
+        check("a lord dares it at twice the guards", LordRaidRules.dares(40, 20) && !LordRaidRules.dares(39, 20));
+    }
+
+    private static void heldTowns() {
+        check("a town is held 20 days played at most", HeldTownRules.left(10, 10) == HeldTownRules.DAYS && !HeldTownRules.over(29, 10) && HeldTownRules.over(30, 10));
+        check("both are told 5 days before", HeldTownRules.warns(25, 10) && !HeldTownRules.warns(24, 10) && !HeldTownRules.warns(26, 10));
+        check("bought back for 10 days of its income", HeldTownRules.price(120) == 1200 && HeldTownRules.price(-5) == 0);
+        check("who is left stays, up to what the town could post, and at least one", HeldTownRules.garrison(40, 25) == 25 && HeldTownRules.garrison(7, 25) == 7 && HeldTownRules.garrison(0, 0) == 1);
+        check("those who hold it fall for good", new HeldTown(A, B, B, 3, 24).fewer(18).troops() == 6);
+    }
+
+    private static void payments() {
+        check("level or ahead pays nothing, a little behind pays the least", WarPayRules.share(100, 100) == 0 && WarPayRules.share(300, 100) == 0 && WarPayRules.share(100, 100 + WarRules.EVEN) == 0.05);
+        check("5, 10 and 15 percent by how far behind", WarPayRules.share(0, 200) == 0.05 && WarPayRules.share(0, 400) == 0.10 && WarPayRules.share(0, WarRules.MOST) == 0.15);
+        check("a day's sum is that share of the income, times the rate", WarPayRules.daily(1000, 0.15) == Math.round(1000 * 0.15 * WarPayRules.RATE) && WarPayRules.daily(1000, 0) == 0 && WarPayRules.daily(0, 0.15) == 0);
+        check("something owed is never nothing", WarPayRules.daily(10, 0.05) == 1);
+        WarPayment p = new WarPayment(A, B, 40, WarPayRules.DAYS, 0);
+        check("the rest is the sum for the dawns left", p.rest() == 40 * WarPayRules.DAYS && p.paid().left() == WarPayRules.DAYS - 1 && p.paid().rest() == 40 * (WarPayRules.DAYS - 1));
+        check("a missed dawn is still owed", p.miss().left() == p.left() && !WarPayRules.broken(p.miss()) && WarPayRules.broken(p.miss().miss()));
+        check("it runs between its two, either way", p.between(B, A) && !p.between(A, C));
+    }
+
+    private static void towns() {
+        // The large side of 3 cities next to a town with one city, as strong as a small side. (4 sides, so that 3 cities are not more than half.)
+        List<Wars.Realm> realms = List.of(new Wars.Realm(A, 3, 3, 60, 3, 0, 0), new Wars.Realm(B, 3, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
+        boolean[] open = {false}, still = {false};
+        Wars.Towns towns = new Wars.Towns() {
+            @Override public boolean is(UUID side) { return side.equals(B); }
+            @Override public boolean open(UUID by, UUID town) { return open[0]; }
+            @Override public boolean still(Wars.War w) { return still[0]; }
+        };
+        java.util.function.ToDoubleBiFunction<UUID, UUID> border = (x, y) -> x.equals(C) || y.equals(C) ? 0 : 1;
+        Wars.Dawn d = Wars.dawn(Wars.State.NONE, realms, border, (x, y) -> 0, (x, y) -> 1, towns, 10, () -> 0);
+        check("nobody declares war on players who are spared or away", d.state().wars().isEmpty());
+        open[0] = true;
+        d = Wars.dawn(Wars.State.NONE, realms, border, (x, y) -> 0, (x, y) -> 1, towns, 10, () -> 0);
+        Wars.War w = d.state().war(A, B).orElse(null);
+        check("on players who may be, it is declared by the same sum, and begins a dawn later", w != null && w.a().equals(A) && w.began() == 10 + TownWarRules.WARNING
+                && d.events().equals(List.of(new Wars.Event(Wars.Event.Kind.WAR, A, B))));
+        check("players weigh nothing at dawn themselves", Wars.dawn(Wars.State.NONE, List.of(realms.get(1), new Wars.Realm(C, 1, 0.2, 4, 1, 0, 0)), (x, y) -> 1, (x, y) -> 0, (x, y) -> 1, towns, 10, () -> 0).state().wars().isEmpty());
+        // A war the large side is losing badly: it wants peace, and the players are asked.
+        Wars.State lost = Wars.State.NONE.with(new Wars.War(A, B, 0, 100, 60, 0, 0, 2, 0, 0));
+        List<Wars.Realm> weak = List.of(new Wars.Realm(A, 1, 0.3, 6, 1, 0, 0), new Wars.Realm(B, 5, 5, 100, 4, 0, 0));
+        d = Wars.dawn(lost, weak, (x, y) -> 1, (x, y) -> 0, (x, y) -> 1, towns, 60, () -> 0);
+        check("a side that wants peace with players offers it, and the war goes on until they answer", d.state().war(A, B).isPresent() && d.events().equals(List.of(new Wars.Event(Wars.Event.Kind.OFFER, A, B))));
+        check("asked by the players, it grants that peace", Wars.grants(lost, weak, lost.wars().get(0), weak.get(1), weak.get(0), (x, y) -> 1, (x, y) -> 0, 60));
+        List<Wars.Realm> strong = List.of(new Wars.Realm(A, 5, 5, 100, 4, 0, 0), new Wars.Realm(B, 2, 0.3, 6, 1, 0, 0));
+        Wars.State winning = Wars.State.NONE.with(new Wars.War(A, B, 0, 100, 0, 5, 0, 0, 0, 0));
+        check("one that is winning early refuses players as it would anyone", !Wars.grants(winning, strong, winning.wars().get(0), strong.get(1), strong.get(0), (x, y) -> 1, (x, y) -> 0, 5));
+        still[0] = true;
+        check("a war that stands still is not weighed", Wars.dawn(lost, weak, (x, y) -> 1, (x, y) -> 0, (x, y) -> 1, towns, 60, () -> 0).events().isEmpty());
+        check("a day it stood still is no day of it", lost.wars().get(0).later().began() == 1);
+        // What spares players.
+        check("a war stands still once all have been away 10 minutes", TownWarRules.still(TownWarRules.AWAY, -1) && !TownWarRules.still(TownWarRules.AWAY - 1, -1) && !TownWarRules.still(0, -1));
+        check("but not in the day after they declared it themselves", !TownWarRules.still(TownWarRules.AWAY, TownWarRules.OWN - 1) && TownWarRules.still(TownWarRules.AWAY, TownWarRules.OWN));
+        check("no war on a town in its first 3 days, with nobody on, or spared", !TownWarRules.open(true, 2, false) && TownWarRules.open(true, 3, false) && !TownWarRules.open(false, 30, false) && !TownWarRules.open(true, 30, true));
+        check("the reason told is strength, then border, then land", TownWarRules.reason(3, 2, 0.9) == TownWarRules.Reason.STRENGTH && TownWarRules.reason(2, 2, 0.5) == TownWarRules.Reason.BORDER
+                && TownWarRules.reason(2, 2, 0.2) == TownWarRules.Reason.LAND);
+        // Their troops in a rival city's hands.
+        check("a city lets captives go after 20 days, and their town is reminded 5 days before", !dev.primordia.core.civ.war.CityCaptiveRules.letGo(29, 10) && dev.primordia.core.civ.war.CityCaptiveRules.letGo(30, 10)
+                && dev.primordia.core.civ.war.CityCaptiveRules.warns(25, 10) && !dev.primordia.core.civ.war.CityCaptiveRules.warns(24, 10) && dev.primordia.core.civ.war.CityCaptiveRules.left(12, 10) == 18);
+        dev.primordia.core.civ.war.Squad six = dev.primordia.core.civ.war.Squad.levies(UUID.randomUUID(), 6, UUID.randomUUID(), new dev.primordia.core.claim.Claimant("city", UUID.randomUUID()));
+        check("their ransom is what as many recruits cost to hire, not the half a city pays for captives", dev.primordia.core.civ.war.CityCaptiveRules.ransom(new dev.primordia.core.civ.war.Roster(List.of(six)))
+                == 6 * dev.primordia.core.civ.war.SquadTuning.now().price(1) && dev.primordia.core.civ.war.CityCaptiveRules.ransom(six) > dev.primordia.core.civ.war.CaptiveRules.ransom(six));
+        check("only the leader or the Marshal starts a war by a siege", dev.primordia.core.civ.TownRoles.Act.START_WAR.needs == dev.primordia.core.civ.TownRoles.Rank.LEADER
+                && dev.primordia.core.civ.TownRoles.Act.START_WAR.office == dev.primordia.core.civ.TownRoles.Office.MARSHAL);
+        check("refused, a town asks again after 2 dawns", TownWarRules.mayAsk(5, -1) && !TownWarRules.mayAsk(5, 4) && TownWarRules.mayAsk(6, 4));
+    }
+
     private static void walls() {
         Wars.War w = new Wars.War(A, B, 0, 100, 0, 0, 0, 0, 0, 0);
         Wars.State at = Wars.State.NONE.with(w);

@@ -11,7 +11,7 @@ code, price and checks as its button.
 | --- | --- | --- |
 | Hatch kin | Totem, Hatch | The chief uses a vanilla egg (item tag `primordia:hatch_offerings`) on the Totem. Same food and DNA as the button; the egg stays in hand. `TotemBlock.useItemOn` |
 | Give a member a job | Totem, Work page, a click on the kin | Use a tool on the member: the job boards' tools (hoe gatherer, axe builder, sword hunter, pickaxe miner, shovel earthworks, chest hauler, emerald trader, spyglass scout, note block crier, and the tribe's own tools), plus fishing rod fisher, shield guard, glistering melon healer. Pins it as the tab does; the same tool again unpins it. The tool stays in hand. `tribe/KinTools` |
-| Plan a hut | Totem, Huts tab, Plan | Craft a Hut Stake (2 sticks, 1 string; unlocked by holding a Totem). Use it at the sky to choose the first hut the tribe may plan now; sneak + use at the sky for the next. It pays the hut's food when staked, as a stake from the tab does. A screen stake can be changed the same way; a packed-up hut's stake can't. `HutStakeItem.pick` |
+| Plan a hut | Totem, Huts page, click the ground | Craft a Hut Stake (2 sticks, 1 string; unlocked by holding a Totem). Use it at the sky to choose the first hut the tribe may plan now; sneak + use at the sky for the next. It pays the hut's food when staked, as one placed on the page does. A packed-up hut's stake can't. `HutStakeItem.pick` |
 
 Already in the world before this: food into the Totem (use food on it), a meal out (sneak + empty hand), the Totem's
 stores (a container), racks, the alarm drum and the chief's staff.

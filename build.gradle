@@ -81,6 +81,8 @@ neoForge {
                 systemProperty 'primordia.fieldBench', project.property('fieldBench')
                 systemProperty 'primordia.fieldBench.to', file('build').absolutePath
             }
+            // ./gradlew runGameTestServer -PrealmBench=30 runs the full conquest map for 30 days and says what it costs (RealmBench, docs/realm-bench.md).
+            if (project.hasProperty('realmBench')) systemProperty 'primordia.realmBench', project.property('realmBench')
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', project.property('planetProbe') ?: 'true'
             if (project.hasProperty('writeSaveCorpus')) {
                 var to = project.property('writeSaveCorpus').toString()
@@ -130,6 +132,12 @@ tasks.register('coreTests', JavaExec) {
     mainClass = 'dev.primordia.core.CoreTests'
 }
 tasks.named('check') { dependsOn 'coreTests' }
+tasks.register('apexFlush', JavaExec) {
+    group = 'art'
+    description = 'Prints which cubes of the apexes to draw a hair bigger so that no two faces flicker. Run by tools/art/redesign/unflush.py.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ApexFlush'
+}
 tasks.register('groundTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of shadows, footprints, bending plants and what bodies carry on them.'
@@ -283,6 +291,12 @@ tasks.register('scaleBench', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.ScaleBench'
     args = [project.findProperty('creatures') ?: '24']
+}
+tasks.register('townBench', JavaExec) {
+    group = 'verification'
+    description = 'Times posing and building one sculpted body, as a town does for its nearest citizens every frame.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TownBench'
 }
 tasks.register('lookPreview', JavaExec) {
     group = 'verification'
@@ -648,6 +662,13 @@ tasks.register('bigCityTests', JavaExec) {
     mainClass = 'dev.primordia.core.BigCityTests'
 }
 tasks.named('check') { dependsOn 'bigCityTests' }
+tasks.register('colosseumTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the colosseum.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ColosseumTests'
+}
+tasks.named('check') { dependsOn 'colosseumTests' }
 tasks.register('moodTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free town mood rule tests.'
@@ -795,6 +816,13 @@ tasks.register('penTests', JavaExec) {
     mainClass = 'dev.primordia.core.PenTests'
 }
 tasks.named('check') { dependsOn 'penTests' }
+tasks.register('yardTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of where troops stand on the Party screen.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.YardTests'
+}
+tasks.named('check') { dependsOn 'yardTests' }
 tasks.register('seaLifeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free sea life tests: micro-swimmers by growth step, feeding spots and seabed flora.'

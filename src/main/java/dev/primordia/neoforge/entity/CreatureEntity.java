@@ -805,8 +805,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Lives at a Reef Nest and breathes there, wherever it was born: it swims like one born to the water. Never saved: its Nest says so. */
     private boolean reefHome;
 
-    /** Its Nest says whether it stands on the seabed ({@link NestKeeping#check}). */
-    void setReefHome(boolean reef) {
+    /** Its Nest says whether it stands on the seabed ({@link NestKeeping#check}), or its tribe whether its camp does. */
+    public void setReefHome(boolean reef) {
         boolean now = reef && elements.breathesInWater();
         if (now == reefHome) return;
         reefHome = now;
@@ -842,7 +842,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean amph = isAmphibious();
         if (amph && !(navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation)) {
             navigation = new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level());
-            moveControl = new net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl(this, 85, 10, 0.1f, 0.5f, false);
+            moveControl = new SwimControl(this);
             setPathfindingMalus(PathType.WATER, 0.0f);
             // A swimmer's move control never jumps, so ashore it steps up a block, as a frog does.
             if (getAttributeBaseValue(Attributes.STEP_HEIGHT) < SWIMMER_STEP) setBase(Attributes.STEP_HEIGHT, SWIMMER_STEP);
@@ -1909,6 +1909,7 @@ public class CreatureEntity extends TamableAnimal {
             if (!isTame() && dev.primordia.neoforge.util.Ticks.every(this, 10)) dev.primordia.neoforge.wild.FoodChains.tick(this);
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
+            else if (entityData.get(SETTLED) && !champion.on() && !isApex()) unstick.tick(this, true); // and so do visitors and other cities' folk
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
             if (canBeImpressed()) {
@@ -3228,7 +3229,7 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.wild.FoodChains.alarm(this, beast);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
                 && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this) // tiny fish aren't a species you meet
-                && !dev.primordia.neoforge.contest.Championships.isFighter(this) && !dev.primordia.neoforge.civ.influence.Games.isGuest(this)) { // and a friendly bout is no attack
+                && !dev.primordia.neoforge.contest.Championships.isFighter(this) && !dev.primordia.neoforge.civ.influence.FestivalGuests.isGuest(this)) { // and a friendly bout is no attack
             impress.end(this);
             dev.primordia.neoforge.social.Memories.note(this, p, dev.primordia.core.social.Memory.HIT);
             dev.primordia.neoforge.social.Memories.witnessed(this, p, isAlive() ? dev.primordia.core.social.Memory.SAW_HIT : dev.primordia.core.social.Memory.SAW_KILL);

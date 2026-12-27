@@ -17,6 +17,7 @@ import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.EngineRules;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.civ.war.Walls;
 import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.sim.Resource;
@@ -617,38 +618,91 @@ public final class Sieges {
 
     // ---- the city's shape ----------------------------------------------------------------------------------------------
 
-    /** Where things are in a city: its centre, its wall ring (if it has a wall), and its bell. */
-    record Geo(int x, int y, int z, CitySize size, RivalCityLayout.Wall wall, int ring) {
+    /** Where things are in a place: its centre, how its wall runs (if it has one), and its bell. */
+    record Geo(int x, int y, int z, CitySize size, RivalCityLayout.Wall wall, Walls line, AABB area) {
         static Geo of(MinecraftServer server, RivalCity c) {
             RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(server, c);
-            return new Geo(c.x(), c.y(), c.z(), c.size(), wall, RivalCityLayout.wallRing(c.size()));
+            var b = c.ground().bounds(c.size());
+            return new Geo(c.x(), c.y(), c.z(), c.size(), wall, Walls.of(c.ground(), c.size()),
+                    new AABB(c.x() + b.x0() - AREA, c.y() - 24, c.z() + b.z0() - AREA, c.x() + b.x1() + AREA + 1, c.y() + 40, c.z() + b.z1() + AREA + 1));
+        }
+
+        /** How far out a gate stands. */
+        int ring() {
+            return line.ring;
         }
 
         boolean walled() {
             return wall != RivalCityLayout.Wall.NONE;
         }
 
-        Vec3 face(SiegeRules.Gate g, int out) {
-            int[] o = g.face(ring, out);
-            return new Vec3(x + o[0] + 0.5, y + 1, z + o[1] + 0.5);
+        boolean castle() {
+            return size == CitySize.CASTLE;
         }
 
-        /** The same on a Builder city's inner wall. */
+        /** Whether it is stormed on one side only: a castle, or a big city on its plan. */
+        boolean oneGate() {
+            return line.oneGate();
+        }
+
+        /** The gates it is stormed at. */
+        List<SiegeRules.Gate> gates() {
+            return line.gates();
+        }
+
+        /** The gate there is on a side, or the only one. */
+        SiegeRules.Gate door(SiegeRules.Gate side) {
+            return line.door(side);
+        }
+
+        /** How far outside the wall's inner face an offset from the centre is: less than 0 inside. */
+        double out(double dx, double dz) {
+            return line.out(dx, dz);
+        }
+
+        /** Which side of the wall an offset is nearest to. */
+        SiegeRules.Gate toward(double dx, double dz) {
+            return line.toward(dx, dz);
+        }
+
+        /** Where the inner gates stand: in a Builder city's inner wall, or behind the only gate. */
+        int innerRing() {
+            return line.innerRing();
+        }
+
+        /** Whether the square can't be fought for yet, though someone stands in it. A second gate behind the first only bars the way: a breach or a ladder goes round it. */
+        boolean innerHolds(RivalCity c, Night n) {
+            return !oneGate() && SiegeRules.innerHolds(c.trait(), walled(), anyOpen(n.innerOpen));
+        }
+
+        private Vec3 at(int[] o, int up) {
+            return new Vec3(x + o[0] + 0.5, y + up, z + o[1] + 0.5);
+        }
+
+        Vec3 face(SiegeRules.Gate g, int out) {
+            return at(line.face(g, out), 1);
+        }
+
+        /** The same at an inner gate. */
         Vec3 innerFace(SiegeRules.Gate g, int out) {
-            int[] o = g.face(dev.primordia.core.civ.CityBuilder.INNER_RING, out);
-            return new Vec3(x + o[0] + 0.5, y + 1, z + o[1] + 0.5);
+            return at(line.innerFace(g, out), 1);
         }
 
         /** Where a gate's winch stands, on the wall ring {@code r}. */
         Vec3 winch(SiegeRules.Gate g, int r) {
-            int[] o = g.winch(r);
-            return new Vec3(x + o[0] + 0.5, y + 1, z + o[1] + 0.5);
+            return at(line.winch(g, r), 1);
         }
 
         /** Where a gate's portcullis lever is, in the room over the passage, on the wall ring {@code r}. */
         Vec3 lever(SiegeRules.Gate g, int r) {
-            int[] o = g.lever(r);
-            return new Vec3(x + o[0] + 0.5, y + o[2], z + o[1] + 0.5);
+            int[] o = line.lever(g, r);
+            return at(o, o[2]);
+        }
+
+        /** The middle of the wall ring that a gate belongs to, for what is reckoned from one. */
+        BlockPos middle() {
+            int[] s = line.shift();
+            return new BlockPos(x + s[0], y, z + s[1]);
         }
 
         /** Whether someone works a gate's winch or its lever: on foot, not from a vehicle whose front reaches through the bars. */
@@ -659,9 +713,9 @@ public final class Sieges {
                     || (Math.abs(a.getY() - l.y) <= 2 && flat(a.position(), l) <= SiegeRules.AT_WINCH);
         }
 
-        /** Whether this city has the Builder's inner wall and its gates. */
+        /** Whether there are inner gates: in the Builder's inner wall, or a castle's second one. */
         boolean innerWall(RivalCity c) {
-            return walled() && c.trait() == RivalTrait.BUILDER;
+            return walled() && (oneGate() || c.trait() == RivalTrait.BUILDER);
         }
 
         BlockPos bell() {
@@ -677,11 +731,35 @@ public final class Sieges {
             return Math.abs(e.getX() - (x + 0.5)) <= p + 0.5 && Math.abs(e.getZ() - (z + 0.5)) <= p + 0.5 && Math.abs(e.getY() - (y + 1)) <= 6;
         }
 
-        AABB area() {
-            int half = RivalCityLayout.footprint(size) + AREA;
-            return new AABB(x - half, y - 24, z - half, x + half + 1, y + 40, z + half + 1);
+        /** Where whoever steps in comes from: up a street, a little way off the square. */
+        Vec3 street(SiegeRules.Gate g) {
+            SiegeRules.Gate from = castle() ? door(g) : g;
+            int far = keep() ? STREET : ring() - (ring() - RivalCityLayout.SQUARE) / 2;
+            return new Vec3(x + from.dx * far + 0.5, y + 1, z + from.dz * far + 0.5);
+        }
+
+        /** Whether the last stand is made in a keep far from the square. */
+        boolean keep() {
+            return line.keep();
+        }
+
+        /** Where the last stand is made, and the bell rope held after it: the square's bell, or the one before a keep's hall. */
+        BlockPos stand() {
+            int[] s = line.stand();
+            return keep() ? new BlockPos(x + s[0], y + s[2] + 1, z + s[1]) : bell();
+        }
+
+        /** How long an assault may last. */
+        int way() {
+            return keep() ? line.way() : 0;
         }
     }
+
+    private static final int STREET = 24;
+    /** Besiegers in their camp may shoot from this much further off than the locked ground reaches. */
+    static final int BY_GATE = 24;
+    /** The keep's own defenders come out to whoever is this near. */
+    private static final double AT_KEEP = 48;
 
     static double flat(Vec3 a, Vec3 b) {
         double dx = a.x - b.x, dz = a.z - b.z;
@@ -694,7 +772,7 @@ public final class Sieges {
     static Optional<RivalCity> cityNear(MinecraftServer server, String dim, BlockPos pos) {
         RivalCity best = null;
         double bestD = Double.MAX_VALUE;
-        for (RivalCity c : RivalCityData.get(server).all()) {
+        for (RivalCity c : RivalCityData.get(server).places()) {
             if (!c.placed() || !c.dim().equals(dim) || RivalCityData.get(server).isCharter(c.id())) continue; // a town's own Charter city is never besieged
             double d = gateDistance(server, c, pos);
             if (d < bestD) { bestD = d; best = c; }
@@ -708,18 +786,32 @@ public final class Sieges {
         Geo g = Geo.of(server, c);
         Vec3 at = Vec3.atBottomCenterOf(pos);
         double best = Double.MAX_VALUE;
-        for (SiegeRules.Gate gate : SiegeRules.Gate.values())
-            best = Math.min(best, flat(at, g.walled() ? g.face(gate, 0) : g.face(gate, -(g.ring - RivalCityLayout.SQUARE))));
+        for (SiegeRules.Gate gate : g.gates())
+            best = Math.min(best, flat(at, g.walled() ? g.face(gate, 0) : g.face(gate, -(g.ring() - RivalCityLayout.SQUARE))));
         return best;
     }
 
     /** A town member planted a War Banner. Returns whether it declared a siege (otherwise the banner comes back). */
     public static boolean declare(ServerPlayer p, BlockPos pos) {
-        return declare(p, pos, !WorldClock.isNight(p.server));
+        // Planted in a town a ruler holds, by its own people or an ally: the call to retake it. The banner comes back either way.
+        Optional<Town> held = HeldTowns.all(p.server).stream().map(h -> TownSavedData.get(p.server).get(h.town()).orElse(null))
+                .filter(t -> t != null && t.hall().dim().equals(p.level().dimension().location().toString()) && pos.distSqr(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z())) <= 48 * 48).findFirst();
+        if (held.isPresent()) {
+            Optional<Component> no = HeldTowns.retakeRefusal(p, held.get());
+            if (no.isPresent()) Notify.bar(p, no.get().copy().withStyle(ChatFormatting.RED));
+            else HeldTowns.retake(p, held.get());
+            return false;
+        }
+        return declare(p, pos, !WorldClock.isNight(p.server), true);
     }
 
     /** {@link #declare(ServerPlayer, BlockPos)} as if it were day or night (tests don't move the world's clock). */
     public static boolean declare(ServerPlayer p, BlockPos pos, boolean byDay) {
+        return declare(p, pos, byDay, false);
+    }
+
+    /** The same; {@code ask} if a siege that starts a war is asked about first ({@link TownSides#attack}). */
+    private static boolean declare(ServerPlayer p, BlockPos pos, boolean byDay, boolean ask) {
         MinecraftServer server = p.server;
         String dim = p.level().dimension().location().toString();
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
@@ -736,16 +828,25 @@ public final class Sieges {
             Notify.bar(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
             return false;
         }
+        if (dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, c)) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.sieges.being_built", c.name());
+            return false;
+        }
         boolean holds = town.isPresent() && RivalCityData.get(server).existing(c.id(), town.get().id()).map(CityStanding::holds).orElse(false);
         Optional<TownWars.War> war = town.flatMap(t -> TownWars.cityWar(server, c.id(), t.id()));
         boolean other = town.isPresent() && RivalCities.heldByAnother(server, c.id(), town.get().id()) && war.isEmpty();
         Optional<String> no = SiegeRules.declareRefusal(town.isPresent(), byDay, gateDistance(server, c, pos),
-                holds, other, Data.get(server).on(c.id()).isPresent());
+                holds, other, Data.get(server).on(c.id()).isPresent(), c.castle());
         if (no.isPresent()) {
             dev.primordia.neoforge.util.Notify.bar(p, Component.literal(no.get()).withStyle(ChatFormatting.RED));
             return false;
         }
         Town t = town.get();
+        Optional<Component> kept = dev.primordia.neoforge.civ.rival.ConquestTowns.refusal(server, t.id(), c.id());
+        if (kept.isPresent()) {
+            Notify.bar(p, kept.get());
+            return false;
+        }
         if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.WAR_BANNER)) return false;
         if (war.isPresent() && !dev.primordia.core.civ.war.PlayerSiegeRules.warned(war.get().since(), WorldClock.day(server))) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.sieges_tomorrow");
@@ -764,6 +865,7 @@ public final class Sieges {
             if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.BESIEGE_FRIEND)) return false;
             if (!dev.primordia.neoforge.civ.Roles.sure(p, "siege:" + c.id(), Notify.text("civ.offices.sure_siege", c.name(), t.name()))) return false;
         }
+        if (war.isEmpty() && !TownSides.attack(p, c, t, ask)) return false; // besieging a side at peace with the town is a war
         Siege siege = new Siege(c.id(), t.id(), dim, pos);
         siege.declaredDay = WorldClock.day(server);
         siege.war = war.isPresent();
@@ -780,9 +882,14 @@ public final class Sieges {
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "declared a siege");
         for (UUID other2 : RivalCityData.get(server).atlas(t.id()))
             if (dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).trades(c.id(), other2)) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_PARTNERS, "besieged a city it trades with");
+        // A castle is its lord's: the city they rule takes it as done to itself.
+        RivalCityData.get(server).lord(c.id()).ifPresent(l -> {
+            int with = Relations.get(server, Side.town(t.id()), Side.city(l)).meter();
+            if (with > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, l, t.id(), SiegeRules.DECLARE_CITY - with, "besieged its lord's castle");
+        });
         RivalCities.attacked(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
-        tell(server, t, Notify.text("civ.sieges.has_declared_siege_on", t.name(), c.name(), Relief.warning(Relief.senders(server, c, t.id())))
+        tell(server, t, Notify.text(own(c, "civ.sieges.has_declared_siege_on"), t.name(), c.name(), Relief.warning(Relief.senders(server, c, t.id())))
                 .withStyle(ChatFormatting.GOLD));
         return true;
     }
@@ -796,6 +903,8 @@ public final class Sieges {
 
     /** Whether tonight's siege may open: at once on an unheld city, else by {@link PlayerSieges}' rule on absent defenders. */
     static boolean opens(MinecraftServer server, Siege s) {
+        // Declared while they were there, and then they left: their conquest waits for them like the rest of what they hold.
+        if (s.seenDay != WorldClock.day(server) && dev.primordia.neoforge.civ.rival.ConquestTowns.refusal(server, s.town, s.city).isPresent()) return false;
         return war(server, s).isEmpty() || dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(s.seenDay == WorldClock.day(server), s.declaredDay, WorldClock.day(server))
                 != dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.WAIT;
     }
@@ -909,7 +1018,7 @@ public final class Sieges {
         }
         if (storm) {
             s.assault += SECOND;
-            night = AssaultRules.left(s.assault) > 0;
+            night = AssaultRules.left(s.assault, Geo.of(server, c).way()) > 0;
         }
         if (s.phase == SiegeRules.Phase.DECLARED) {
             if (!night) watch(server, s);
@@ -951,7 +1060,7 @@ public final class Sieges {
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.8f);
         // The besiegers answer the bell with war drums.
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
-        tell(server, t, Notify.text(Storm.on(server, s) ? "civ.storm.sounded" : "civ.sieges.dusk_siege_opens_bell", c.name(), dev.primordia.core.civ.war.SiegeTuning.now().assaultMinutes()).withStyle(ChatFormatting.GOLD));
+        tell(server, t, Notify.text(Storm.on(server, s) ? "civ.storm.sounded" : "civ.sieges.dusk_siege_opens_bell", c.name(), AssaultRules.length(g.way()) / SiegeRules.MINUTE).withStyle(ChatFormatting.GOLD));
         long engines = CityEngines.places(s, c, g).stream().filter(p -> !s.engine(p.key()).out()).count();
         if (s.harbour != null) tell(server, t, Notify.text("civ.sieges.harbour_chain", c.name(), s.harbour.gate().name().toLowerCase()).withStyle(ChatFormatting.GOLD));
         if (engines > 0) tell(server, t, Notify.text("civ.sieges.engines_stand", c.name(), engines).withStyle(ChatFormatting.RED));
@@ -997,12 +1106,13 @@ public final class Sieges {
         List<LivingEntity> attackers = attackers(server, level, g, t);
         n.attackers.clear();
         for (LivingEntity a : attackers) n.attackers.add(a.getUUID());
-        boolean loaded = level.isLoaded(g.hall());
+        // A big city's gate may be there while its square isn't: the wall is manned then, and the square as it comes in sight.
+        boolean loaded = level.isLoaded(g.keep() ? BlockPos.containing(g.face(g.gates().getFirst(), 0)) : g.hall());
         if (g.walled() && !n.gatesShut && loaded) {
-            for (SiegeRules.Gate gate : SiegeRules.Gate.values()) if (!s.open[gate.ordinal()]) setGate(level, c, g, gate, true);
+            for (SiegeRules.Gate gate : g.gates()) if (!s.open[gate.ordinal()]) setGate(level, c, g, gate, true);
             if (g.innerWall(c))
-                for (SiegeRules.Gate gate : SiegeRules.Gate.values())
-                    if (!n.innerOpen[gate.ordinal()]) setGate(level, c, gate, true, dev.primordia.core.civ.CityBuilder.INNER_RING);
+                for (SiegeRules.Gate gate : g.gates())
+                    if (!n.innerOpen[gate.ordinal()]) setGate(level, g.middle(), gate, true, g.innerRing());
             n.gatesShut = true;
         }
         if (!n.spawned && loaded && !attackers.isEmpty()) {
@@ -1036,7 +1146,7 @@ public final class Sieges {
         bar(server, level, s, c, g, n);
 
         // The gates: on foot, by ram, or at the winch.
-        if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+        if (g.walled()) for (SiegeRules.Gate gate : g.gates()) {
             int i = gate.ordinal();
             if (s.open[i]) continue;
             Vec3 out = g.face(gate, 2);
@@ -1051,8 +1161,8 @@ public final class Sieges {
             if (!s.open[i] && (s.gates[i] >= 1 || n.winch[i] >= SiegeRules.WINCH)) openGate(level, s, c, t, g, gate);
         }
         // A Builder city's inner gates: the same work again, on foot, at the old wall round the square.
-        if (g.innerWall(c)) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
-            int i = gate.ordinal(), r = dev.primordia.core.civ.CityBuilder.INNER_RING;
+        if (g.innerWall(c)) for (SiegeRules.Gate gate : g.gates()) {
+            int i = gate.ordinal(), r = g.innerRing();
             if (n.innerOpen[i]) continue;
             Vec3 out = g.innerFace(gate, 2);
             boolean atGate = false, atWinch = false;
@@ -1075,7 +1185,7 @@ public final class Sieges {
                     return;
                 }
                 boolean attacker = false, large = false, defender = false;
-                boolean held = SiegeRules.innerHolds(c.trait(), g.walled(), anyOpen(n.innerOpen));
+                boolean held = g.innerHolds(c, n);
                 for (LivingEntity a : attackers) if (g.inSquare(a) && !held && !PlayerSieges.benched(server, a.getUUID())) {
                     attacker = true;
                     if (dev.primordia.neoforge.form.Movement.drawnHeight(a) >= SiegeRules.LARGE_HEIGHT) large = true;
@@ -1106,13 +1216,15 @@ public final class Sieges {
                 }
             }
             case CAPTAIN -> {
+                if (n.chief == null && g.keep() && level.isLoaded(g.stand()) && attackers.stream().anyMatch(a -> flat(a.position(), Vec3.atBottomCenterOf(g.stand())) <= AT_KEEP))
+                    CityGuards.captain(server, level, s, c, g, n);
                 if (n.yielded) {
                     s.phase = SiegeRules.Phase.BELL;
-                    tell(server, t, Notify.text("civ.sieges.chief_yields_hold_bell", c.name(), SiegeRules.BELL_HOLD / SECOND).withStyle(ChatFormatting.GOLD));
+                    tell(server, t, Notify.text(own(c, "civ.sieges.chief_yields_hold_bell"), c.name(), SiegeRules.BELL_HOLD / SECOND).withStyle(ChatFormatting.GOLD));
                 }
             }
             case BELL -> {
-                Vec3 bell = Vec3.atCenterOf(g.bell());
+                Vec3 bell = Vec3.atCenterOf(g.stand());
                 boolean holding = false;
                 for (LivingEntity a : attackers)
                     if (a instanceof ServerPlayer && a.position().distanceTo(bell) <= SiegeRules.AT_BELL + 1) holding = true;
@@ -1146,7 +1258,7 @@ public final class Sieges {
     /** The same for a gate in a Builder city's inner wall. */
     static void openInner(ServerLevel level, Siege s, RivalCity c, Town t, Geo g, Night n, SiegeRules.Gate gate) {
         n.innerOpen[gate.ordinal()] = true;
-        setGate(level, c, gate, false, dev.primordia.core.civ.CityBuilder.INNER_RING);
+        setGate(level, g.middle(), gate, false, g.innerRing());
         level.playSound(null, BlockPos.containing(g.innerFace(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.8f);
         tell(level.getServer(), t, Notify.text("civ.sieges.inner_gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
     }
@@ -1170,8 +1282,8 @@ public final class Sieges {
     /** The square is the town's: the chief steps out with its honour guards. */
     static void lastStand(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t, Geo g, Night n) {
         s.phase = SiegeRules.Phase.CAPTAIN;
-        CityGuards.captain(server, level, s, c, g, n);
-        tell(server, t, Notify.text("civ.sieges.square_yours_chief_steps", c.name()).withStyle(ChatFormatting.GOLD));
+        if (!g.keep()) CityGuards.captain(server, level, s, c, g, n); // a keep's stand there until somebody comes up to them
+        tell(server, t, Notify.text(g.keep() ? "civ.sieges.square_yours_keep" : own(c, "civ.sieges.square_yours_chief_steps"), c.name()).withStyle(ChatFormatting.GOLD));
     }
 
     /** Whether a crewed war vehicle of the town's stands in the square: while it does, the guards can't win the meter back. */
@@ -1227,7 +1339,7 @@ public final class Sieges {
 
     /** Drops or lifts the bars across one gateway: every air block under its lintel. */
     static void setGate(ServerLevel level, RivalCity c, Geo g, SiegeRules.Gate gate, boolean shut) {
-        setGate(level, c, gate, shut, g.ring());
+        setGate(level, g.middle(), gate, shut, g.ring());
     }
 
     /**
@@ -1276,9 +1388,19 @@ public final class Sieges {
         return false;
     }
 
+    /** Who runs a place, and makes its last stand by the bell. */
+    static String head(boolean castle) {
+        return castle ? "castellan" : "governor";
+    }
+
+    /** A line that a castle has its own words for. */
+    private static String own(RivalCity c, String key) {
+        return c.castle() ? key + "_castle" : key;
+    }
+
     static void bar(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Geo g, Night n) {
         String what = switch (s.phase) {
-            case CAPTAIN -> "beat the governor";
+            case CAPTAIN -> "beat the " + head(c.castle()) + (g.keep() ? " in the keep" : "");
             case BELL -> "hold the bell rope";
             default -> {
                 StringBuilder b = new StringBuilder("square " + Math.round(s.meter * 100) + "%");
@@ -1323,6 +1445,7 @@ public final class Sieges {
 
     /** The bell rope held: the city joins as Occupied, and the town says what becomes of it and of its beaten troops ({@link HeldCities}). */
     static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity was, Town t, Geo g) {
+        RealmWars.count(server, was.id(), t.id(), 0, 1, 0); // a city taken counts for the war, if they are at war
         CityGuards.settle(level, s.city, night(s, was), WorldClock.day(server) + 1); // whoever fell here is on their feet tomorrow
         RivalCity c = RivalCityData.get(server).get(s.city).orElse(was);
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 1.2f);
@@ -1429,9 +1552,9 @@ public final class Sieges {
         }
         if (c.isPresent() && level != null) {
             Geo g = Geo.of(server, c.get());
-            if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+            if (g.walled()) for (SiegeRules.Gate gate : g.gates()) {
                 setGate(level, c.get(), g, gate, false);
-                if (g.innerWall(c.get())) setGate(level, c.get(), gate, false, dev.primordia.core.civ.CityBuilder.INNER_RING);
+                if (g.innerWall(c.get())) setGate(level, g.middle(), gate, false, g.innerRing());
             }
             for (Entity e : RivalCityWorld.folk(server, s.city)) if (e instanceof CreatureEntity ce && ce.isDowned()) ce.getUp(1);
         }
@@ -1555,7 +1678,7 @@ public final class Sieges {
         if (s.isEmpty() || !s.get().fighting() || c.isEmpty()) return;
         Geo g = Geo.of(server, c.get());
         Night n = night(s.get(), c.get());
-        for (SiegeRules.Gate gate : SiegeRules.Gate.values())
+        for (SiegeRules.Gate gate : g.gates())
             if (flat(Vec3.atBottomCenterOf(at), g.face(gate, 1)) <= SiegeRules.AT_GATE + 2) n.ramUntil[gate.ordinal()] = WorldClock.now(server) + 2 * SECOND;
     }
 
@@ -1695,7 +1818,7 @@ public final class Sieges {
             if (!s.town.equals(v.town()) || !s.fighting() || !ground(p.server, s, v)) continue;
             RivalCity c = RivalCityData.get(p.server).get(s.city).orElseThrow();
             Geo g = Geo.of(p.server, c);
-            var gate = g.walled() ? dev.primordia.core.civ.vehicle.SiegeHooks.towerDocks(g.size(), v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5) : Optional.<SiegeRules.Gate>empty();
+            var gate = g.walled() ? g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5) : Optional.<SiegeRules.Gate>empty();
             if (gate.isEmpty() || s.open(gate.get()) || !inParty(level, v)) return false;
             Vec3 at = overTheWall(level, p, g, gate.get());
             List<TamableAnimal> with = level.getEntitiesOfClass(TamableAnimal.class, v.getBoundingBox().inflate(8),
@@ -1737,7 +1860,7 @@ public final class Sieges {
             case DECLARED -> "Siege of " + name + (Storm.on(server, s) ? ": in camp" : ": opens at dusk") + (s.meter > 0 ? ", " + Math.round(s.meter * 100) + "% kept" : "") + ".";
             case OPEN -> "Siege of " + name + ": square " + Math.round(s.meter * 100) + "%"
                     + (Storm.on(server, s) && s.wave > 0 ? ", wave " + s.wave + " of " + AssaultRules.WAVES : "") + ".";
-            case CAPTAIN -> "Siege of " + name + ": the governor stands by the bell.";
+            case CAPTAIN -> "Siege of " + name + ": the " + head(RivalCityData.get(server).get(s.city).map(RivalCity::castle).orElse(false)) + " stands by the bell.";
             case BELL -> "Siege of " + name + ": hold the bell rope.";
         };
     }
@@ -1809,6 +1932,12 @@ public final class Sieges {
     /** A siege begun in a war between towns. */
     public static void forTestsInWar(MinecraftServer server, UUID city) {
         Data.get(server).on(city).ifPresent(s -> s.war = true);
+    }
+
+    /** Whether the square is won: only the last stand is left, or the bell. */
+    public static boolean forTestsDone(UUID city) {
+        Night n = nights.get().get(city);
+        return n != null && n.wave == null && n.rallied;
     }
 
     /** Runs one second of a siege, as if it were night or day. */

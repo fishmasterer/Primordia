@@ -54,7 +54,7 @@ public final class Union {
     private static Map<UUID, UnionRules.Stand> atlas(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         Map<UUID, UnionRules.Stand> out = new java.util.LinkedHashMap<>();
-        for (UUID id : data.atlas(t.id())) {
+        for (UUID id : data.stageAtlas(t.id())) {
             if (FreeCities.is(server, id)) continue;
             UUID flies = RivalActs.Data.get(server).absorbedBy(id).orElse(id);
             Optional<CityStanding> mine = data.existing(flies, t.id());

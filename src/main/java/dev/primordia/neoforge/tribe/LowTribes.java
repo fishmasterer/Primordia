@@ -8,6 +8,7 @@ import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.LowTribeRules;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.wild.spawn.Habitats;
 import dev.primordia.core.wild.spawn.Niche;
 import dev.primordia.neoforge.dwell.DwellSearch;
@@ -100,6 +101,48 @@ public final class LowTribes {
         return Optional.empty();
     }
 
+    /** The layer a player's tribe lives in, by where its Totem stands. */
+    static Dwelling home(ServerLevel level, Tribe t) {
+        return SeaCamp.at(level, t) ? Dwelling.WATER : dev.primordia.neoforge.nest.NestPlaces.at(level, Tribes.totemPos(t)) == Dwelling.UNDERGROUND ? Dwelling.UNDERGROUND : Dwelling.LAND;
+    }
+
+    /** Whether this rival's people can come to that tribe's camp. */
+    static boolean comes(ServerLevel level, Tribe t, RivalTribe r) { return LowTribeRules.meet(r.dwelling(), home(level, t)); }
+
+    /** A new rival for a tribe of this home, of its own layer. Empty where no such camp has room. */
+    static Optional<RivalTribe> rival(ServerLevel level, Tribe t, Dwelling home, int index, long seed) {
+        int tries = LowTribeRules.rivalTries(home);
+        for (int n = 0; n < tries; n++) {
+            RivalRules.Spot s = LowTribeRules.rivalSpot(Rivals.config(), seed, n, tries, t.totem().x(), t.totem().z());
+            OptionalInt floor = floor(level, home, s.x(), s.z());
+            if (floor.isEmpty()) continue;
+            Optional<RivalTribe> r = create(level, home, seed, s, floor.getAsInt());
+            if (r.isEmpty()) return r;
+            if (!NetherCamps.taken(level.getServer(), r.get(), s.x(), s.z())) return r.map(x -> x.adoptedBy(t.id(), index, RivalRules.size(Rivals.config(), index)));
+        }
+        return Optional.empty();
+    }
+
+    /** Where one of this tribe's people is put down at {@code x, z}, near the height {@code y}: on the land, on the seabed or on a cave's floor. It is at home there from now on. */
+    static BlockPos put(ServerLevel level, RivalTribe r, CreatureEntity c, int x, int z, int y) {
+        c.setDwelling(r.dwelling());
+        if (r.dwelling() == Dwelling.WATER) return new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z), z);
+        if (r.dwelling() == Dwelling.UNDERGROUND) for (BlockPos p : BlockPos.withinManhattan(new BlockPos(x, y, z), 8, 0, 8)) {
+            Vec3 at = floorAt(level, p.getX(), p.getZ(), y, false);
+            if (at != null) return BlockPos.containing(at);
+        }
+        return new BlockPos(x, Rivals.standY(level, x, z, y), z);
+    }
+
+    /** A strong beast of the camp's own layer that isn't its people's species. */
+    static Optional<Genome> beast(ServerLevel level, RivalTribe r, long seed) {
+        for (int i = 0; i < 8; i++) {
+            Optional<Genome> g = species(level, r.dwelling(), seed + i, new RivalRules.Spot(r.camp().x(), r.camp().z()), r.camp().y());
+            if (g.filter(b -> !b.id().equals(r.species())).isPresent()) return g;
+        }
+        return Optional.empty();
+    }
+
     // ---- building -----------------------------------------------------------------------------------------------
 
     /** Builds this tribe's camp once its ground has loaded, if it fits there; if it doesn't, it looks for another place, a few a time. */
@@ -117,12 +160,16 @@ public final class LowTribes {
             }
         }
         BlockPos spawn = level.getSharedSpawnPos();
+        Optional<Tribe> of = TribeSavedData.get(server).get(r.tribe()); // a rival keeps to its ring round that tribe's Totem
         int last = 2 * LowTribeRules.tries(r.dwelling()), n = search.tried(), stop = n + LowTribeRules.movesAtOnce(r.dwelling());
         for (; n < stop && n < last; n++) {
-            RivalRules.Spot s = LowTribeRules.spot(r.seed(), r.dwelling(), n, spawn.getX(), spawn.getZ());
+            RivalRules.Spot s = of.isPresent() ? LowTribeRules.rivalSpot(Rivals.config(), r.seed(), n, last, of.get().totem().x(), of.get().totem().z())
+                    : LowTribeRules.spot(r.seed(), r.dwelling(), n, spawn.getX(), spawn.getZ());
             if (NetherCamps.taken(server, r, s.x(), s.z()) || floor(level, r.dwelling(), s.x(), s.z()).isEmpty()) continue;
             searches.get().put(r.id(), new Search(n + 1, 0));
-            return r.movedTo(s.x(), s.z());
+            RivalTribe there = r.movedTo(s.x(), s.z());
+            if (r.isFree()) MeetingStones.moved(server, there);
+            return there;
         }
         searches.get().put(r.id(), n < last ? new Search(n, 0) : new Search(0, now + EarlyPeoplesRules.CHIEF_BACK_TICKS));
         return r;
@@ -219,6 +266,16 @@ public final class LowTribes {
             return built;
         });
     }
+
+    /** For tests: a tribe of this home whose camp is said to lie at {@code at}, with nothing built. */
+    public static RivalTribe forTestsTribe(ServerLevel level, Dwelling home, BlockPos at, long seed) {
+        RivalTribe r = create(level, home, seed, new RivalRules.Spot(at.getX(), at.getZ()), at.getY()).orElseThrow();
+        RivalSavedData.get(level.getServer()).put(r);
+        return r;
+    }
+
+    /** For tests: whether this rival's people can come to that tribe's camp. */
+    public static boolean forTestsComes(ServerLevel level, Tribe t, RivalTribe r) { return comes(level, t, r); }
 
     /** For tests: the blocks this tribe's camp is made of, by where they stand. */
     public static Map<BlockPos, String> forTestsPlan(RivalTribe r) {

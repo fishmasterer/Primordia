@@ -1147,8 +1147,7 @@ public final class TownGameTests {
         // cities that were built or met. Start from no cities in reach, so this ring is all new ones.
         for (var c : java.util.List.copyOf(data.all()))
             if (c.dim().equals(town.hall().dim()) && c.distanceTo(town.hall().x(), town.hall().z())
-                    < dev.primordia.core.civ.rival.RivalCityRules.BANDS.get(dev.primordia.core.civ.rival.RivalCityRules.BANDS.size() - 1).to()
-                    + dev.primordia.core.civ.rival.RivalCityRules.CITY_SPACING)
+                    < data.rings().edge() + dev.primordia.core.civ.rival.RivalCityRules.CITY_SPACING)
                 dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, c.id());
 
         java.util.List<UUID> ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
@@ -1158,8 +1157,8 @@ public final class TownGameTests {
         for (UUID id : ring) {
             var c = data.get(id).orElseThrow();
             cities.add(c);
-            var band = dev.primordia.core.civ.rival.RivalCityRules.bandAt(c.distanceTo(town.hall().x(), town.hall().z())).orElseThrow();
-            perBand[dev.primordia.core.civ.rival.RivalCityRules.BANDS.indexOf(band)]++;
+            var band = data.rings().at(c.distanceTo(town.hall().x(), town.hall().z())).orElseThrow();
+            perBand[data.rings().bands().indexOf(band)]++;
             // A city another town's ring made keeps its own level; a new one starts at its band's.
             helper.assertTrue(c.level() >= c.ringLevel(), "A city never starts below its ring level");
             helper.assertTrue(!c.placed() && !c.met() && c.wants().size() == 3, "Not built yet, not met, with a board");
@@ -3314,7 +3313,7 @@ public final class TownGameTests {
         UUID merchant = besiege.apply(0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
         int base = dev.primordia.core.civ.war.SiegeRules.defending(data.get(merchant).orElseThrow().guards(dev.primordia.neoforge.clock.WorldClock.day(server)), 0);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) == base + 2
-                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth");
+                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth: " + (dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) - base) + " for what leaves " + data.get(merchant).orElseThrow().amount(W));
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "No offer before half meter");
         for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
         SiegeGameTests.fight(server, merchant);
@@ -3472,6 +3471,8 @@ public final class TownGameTests {
         try {
             // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
             dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, martial.id(), town.id()); // players are raided only in a war
+            dev.primordia.neoforge.civ.war.TownSides.forTestsAway(server, town.id(), 0);
             boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
             dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
             helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
@@ -3502,6 +3503,7 @@ public final class TownGameTests {
             helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
         } finally {
             dev.primordia.neoforge.PrimordiaConfig.RIVAL_AIMS.set(true);
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, java.util.Set.of(town.id(), martial.id()));
         }
         cleanUp(helper, tribe);
         helper.succeed();

@@ -372,9 +372,11 @@ public final class TownLookGameTests {
         at.level.setBlock(at.hall.offset(4, -1, 4), Blocks.DIAMOND_BLOCK.defaultBlockState(), 2);
         int first = TownDressLayer.layFor(at.server(), t, TownDress.HALL_PER_PASS);
         helper.assertTrue(first > 0 && first <= TownDress.HALL_PER_PASS + TownDress.PAVING_PER_PASS + 60, "A little at a time: " + first);
+        helper.assertTrue(needs(at).contains("town.needs.hall_rising|"), "The Town page says it is going up: " + needs(at));
         work(at, 400);
         double up = share(at, kit, CitySize.VILLAGE);
         helper.assertTrue(up > 0.98, "The village's Hall stands: " + up);
+        helper.assertFalse(needs(at).contains("town.needs.hall_rising"), "and the page no longer says it is going up");
         for (int y = -1; y >= -4; y--) helper.assertFalse(at.level.getBlockState(at.hall.offset(-10, y, -18)).isAir(), "on a stone base over the dip");
         helper.assertTrue(at.state(0, 1, -14).isAir() && at.state(0, 2, -14).isAir(), "Its passage is open");
         // The Hall Desk (Town Hall design, step 4): set once the ground floor stands; inside the building counts as at the Hall.
@@ -492,7 +494,7 @@ public final class TownLookGameTests {
         for (var land : dev.primordia.core.civ.Land.ALL) if (dev.primordia.core.civ.Land.SHIPPED.contains(land.name())) for (CityKit.Look look : CityKit.Look.values()) {
             String palette = TownForms.paletteOn(land.name(), look, null);
             CityKit kit = TownForms.kit(palette);
-            for (CitySize size : CitySize.values()) {
+            for (CitySize size : CitySize.TOWNS) {
                 TownDress.hall(kit, size).forEach((x, y, z, b) -> blocks.add(b));
                 for (var o : TownDress.ornaments(kit, size)) o.spots().forEach(sp -> blocks.add(sp.block()));
                 dev.primordia.core.civ.TownWall.plan(kit, size, (x, z) -> 0).forEach((x, y, z, b) -> blocks.add(b));
@@ -570,7 +572,7 @@ public final class TownLookGameTests {
     }
 
     /** Gives the ground round a place a biome. */
-    private static void biome(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+    static void biome(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
         net.minecraft.server.commands.FillBiomeCommand.fill(level, at.offset(-8, -8, -8), at.offset(8, 8, 8),
                 level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(biome));
     }
@@ -1242,6 +1244,90 @@ public final class TownLookGameTests {
         RivalCityWorld.forget(server, id);
         helper.assertTrue(CityLooks.pieces(level, laid).equals(own), "A city that is gone leaves nothing behind");
         done(helper, at);
+    }
+
+    /** A big city that changes hands: its old town goes by the piece as any city's, and all round it follows its wall's piece, a strip at a time, also over a restart. */
+    @GameTest(template = "floor", batch = "town_look_big_city", timeoutTicks = 12_000)
+    public static void aBigCityTakesItsHoldersColourAndLook(GameTestHelper helper) {
+        Place at = place(helper, 90_000);
+        MinecraftServer server = at.server();
+        ServerLevel level = at.level;
+        TownSavedData towns = TownSavedData.get(server);
+        UUID town = at.town.id(), id = UUID.randomUUID();
+        RivalCityData cities = RivalCityData.get(server);
+        BlockPos c = at.hall.offset(600, 0, 0);
+        level.getChunk(c);
+        var s = RivalCityRules.start(4);
+        cities.put(new RivalCity(id, "Testholm", UUID.randomUUID(), 0, RivalTrait.MARTIAL, level.dimension().location().toString(), c.getX(), RivalCity.UNPLACED, c.getZ(), 4, 4,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false)
+                .on(dev.primordia.core.civ.rival.CityGround.on(dev.primordia.core.civ.CityShape.HARBOUR_FORT, 1)));
+        TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.HEARTH, "cyan"));
+        dev.primordia.neoforge.money.Money.earnFund(server, town, 5000, "debug");
+        helper.assertTrue(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.DEVOUT, "cyan")), "The town's palette");
+        int[] stage = {0};
+        long[] strips = {0, 0};
+        BlockPos[] none = new BlockPos[2];
+        helper.onEachTick(() -> {
+            RivalCity now = cities.get(id).orElse(null);
+            if (now == null || stage[0] > 3) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+            if (!now.placed()) {
+                RivalCityWorld.lay(level, now);
+                return;
+            }
+            if (RivalCityWorld.builtSize(cities.shown(id)).isEmpty() || cities.work(id).from().isPresent()) {
+                for (int i = 0; i < 40; i++) {
+                    long from = System.nanoTime();
+                    dev.primordia.neoforge.civ.rival.BigCityWorld.forTestsStrip(level, now);
+                    if (stage[0] > 0) {
+                        strips[0]++;
+                        strips[1] = Math.max(strips[1], System.nanoTime() - from);
+                    }
+                }
+                if (stage[0] == 1 && cities.shown(id)[0] > 40 && none[1] == null) {
+                    helper.assertTrue(RivalCityData.forTestsAgain(cities, level.registryAccess()).work(id).equals(cities.work(id)), "How far it is is saved");
+                    dev.primordia.neoforge.civ.rival.BigCityWorld.forTestsRestart(server, id);
+                    none[1] = c;
+                }
+                return;
+            }
+            for (int x = now.x() - CityBuilder.WALLED_HALF >> 4; x <= now.x() + CityBuilder.WALLED_HALF >> 4; x++) for (int z = now.z() - CityBuilder.WALLED_HALF >> 4; z <= now.z() + CityBuilder.WALLED_HALF >> 4; z++) level.getChunk(x, z);
+            switch (stage[0]) {
+                case 0 -> {
+                    BigCityGameTests.check(helper, level, now, dev.primordia.core.civ.CitySize.CITY, new BlockPos[2]);
+                    helper.assertFalse(CityLooks.dress(level, now), "Nobody holds it: nothing changes");
+                    cities.put(CityStanding.fresh(id, town, 0).withLoyalty(100).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true))));
+                    helper.assertTrue(CityLooks.dress(level, now) && cities.work(id).from().isPresent(), "It changes at once, its wall and the rest strip by strip");
+                    helper.assertFalse(CityLooks.dress(level, now) || dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, now), "It isn't asked again until that is done, and may be besieged meanwhile");
+                }
+                case 1 -> {
+                    helper.assertTrue(CityLooks.pieces(level, now).stream().allMatch(p -> TownForms.look(p) == CityKit.Look.MARTIAL && "cyan".equals(TownForms.colourOf(p))), "In your colour, in its own look");
+                    BigCityGameTests.check(helper, level, now, dev.primordia.core.civ.CitySize.CITY, new BlockPos[2]);
+                    CityLooks.wreck(server, id);
+                    int down = CityLooks.ruins(server, id).size();
+                    helper.assertTrue(down > 15 && CityLooks.dress(level, now) && CityLooks.rubble(server, now).size() == down, "Force brings its old town down: " + down);
+                    for (int i = 0; i < down; i++) towns.tickOnlineDay(town);
+                    helper.assertTrue(CityLooks.dress(level, now) && CityLooks.standing(server, now) == 1, "and it is put up again, a building a day");
+                }
+                case 2 -> {
+                    for (int i = 0; i < 60 && cities.work(id).from().isEmpty(); i++) { towns.tickOnlineDay(town); CityLooks.dress(level, now); }
+                    helper.assertTrue(cities.work(id).from().isPresent(), "Last of all, its wall and what is round the old town");
+                }
+                default -> {
+                    helper.assertTrue(CityLooks.pieces(level, now).stream().allMatch(p -> TownForms.look(p) == CityKit.Look.DEVOUT), "In the end it is all in your look");
+                    BigCityGameTests.check(helper, level, now, dev.primordia.core.civ.CitySize.CITY, new BlockPos[2]);
+                    helper.assertFalse(CityLooks.dress(level, now), "and stays so");
+                    com.mojang.logging.LogUtils.getLogger().info("A big city was restyled in {} strips, the longest {} us", strips[0], strips[1] / 1000);
+                }
+            }
+            stage[0]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(stage[0] == 4, "All of it done: " + stage[0] + ", " + java.util.Arrays.toString(cities.shown(id)));
+            RivalCityWorld.forTestsHide(server, id);
+            RivalCityWorld.forget(server, id);
+            towns.remove(town);
+        });
     }
 
     @GameTest(template = "floor", batch = "town_plan", timeoutTicks = 200)

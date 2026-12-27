@@ -117,6 +117,7 @@ public final class EarlyPeoples {
         Made made = new Made(server);
         if (!Data.get(server).get().placed()) placeLand(server, made);
         if (!Data.get(server).get().low()) placeLow(server, made);
+        MeetingStones.place(server);
     }
 
     private static void placeLow(MinecraftServer server, Made made) {
@@ -130,14 +131,20 @@ public final class EarlyPeoples {
 
     private static void placeLand(MinecraftServer server, Made made) {
         ServerLevel level = server.overworld();
+        dev.primordia.neoforge.civ.rival.BigCities.begin(server);
         List<int[]> settled = settled(level);
         List<RivalTribe> tribes = placeTribes(level, made, settled);
         // A village's ground is every block it could ever grow over.
-        List<RivalCity> cities = EarlyCities.place(level, (x, z) -> EarlyPeoplesRules.clearOf(x, z, settled, EarlyPeoplesRules.KEEP_AWAY)
+        List<RivalCity> cities = EarlyCities.place(level, (x, z, reach) -> EarlyPeoplesRules.clearOf(x, z, settled, keepAway(level))
                 && EarlyPeoplesRules.clearOf(x, z, peoples(level), EarlyPeoplesRules.CAMPS_APART)
-                && !made.near(x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 16));
+                && !made.near(x, z, reach + 16));
         Data.get(server).update(e -> new Early(true, cities.stream().map(RivalCity::id).toList(), e.low()));
         LOG.info("Early peoples: {} of {} tribes and {} of {} villages placed", tribes.size(), EarlyPeoplesRules.TRIBES.count(), cities.size(), EarlyPeoplesRules.CITIES);
+    }
+
+    /** Past the ring a town would look for its cities in, where the rings are wide. */
+    private static int keepAway(ServerLevel level) {
+        return Math.max(EarlyPeoplesRules.KEEP_AWAY, dev.primordia.neoforge.civ.rival.RivalCityData.get(level.getServer()).rings().edge());
     }
 
     private static List<RivalTribe> placeTribes(ServerLevel level, Made made, List<int[]> settled) {
@@ -148,7 +155,7 @@ public final class EarlyPeoples {
         for (int i = 0; i < EarlyPeoplesRules.TRIBES.count(); i++)
             for (int n = 0; n < 2 * EarlyPeoplesRules.TRIES; n++) {
                 RivalRules.Spot s = EarlyPeoplesRules.tribeSpot(level.getSeed(), i, n, spawn.getX(), spawn.getZ());
-                if (!EarlyPeoplesRules.clearOf(s.x(), s.z(), settled, EarlyPeoplesRules.KEEP_AWAY)
+                if (!EarlyPeoplesRules.clearOf(s.x(), s.z(), settled, keepAway(level))
                         || !EarlyPeoplesRules.clearOf(s.x(), s.z(), peoples(level), EarlyPeoplesRules.CAMPS_APART)
                         || made.near(s.x(), s.z(), EarlyPeoplesRules.CLEAR)
                         || !Rivals.dry(level, s.x(), s.z())) continue;
@@ -203,7 +210,7 @@ public final class EarlyPeoples {
         String dim = level.dimension().location().toString();
         List<int[]> out = new ArrayList<>();
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) out.add(new int[]{r.camp().x(), r.camp().z()});
-        for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim)) out.add(new int[]{c.x(), c.z()});
+        for (RivalCity c : RivalCityData.get(server).places()) if (c.dim().equals(dim)) out.add(new int[]{c.x(), c.z()});
         return out;
     }
 
@@ -248,11 +255,16 @@ public final class EarlyPeoples {
         }
     }
 
+    /** Whether anybody has ever been within {@code reach} blocks of {@code x, z}. */
+    public static boolean visited(MinecraftServer server, int x, int z, int reach) {
+        return new Made(server).near(x, z, reach);
+    }
+
     // ---- taken on as a rival ------------------------------------------------------------------------------------
 
-    /** The nearest free tribe that is a neighbour of this tribe's Totem, to be its next rival. */
-    static Optional<RivalTribe> neighbour(MinecraftServer server, Tribe t) {
-        return Villages.onTheirOwn(server).stream()
+    /** The nearest free tribe of that layer that is a neighbour of this tribe's Totem, to be its next rival. */
+    static Optional<RivalTribe> neighbour(MinecraftServer server, Tribe t, dev.primordia.core.dwell.Dwelling home) {
+        return (home.buildable() ? Villages.onTheirOwn(server) : RivalSavedData.get(server).free().stream().filter(r -> r.dwelling() == home && r.placed()).toList()).stream()
                 .filter(r -> r.camp().dim().equals(t.totem().dim()) && EarlyPeoplesRules.neighbour(Rivals.config(), distance(r, t)))
                 .min(Comparator.comparingDouble(r -> distance(r, t)));
     }

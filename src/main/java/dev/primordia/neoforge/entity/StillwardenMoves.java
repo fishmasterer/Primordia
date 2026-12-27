@@ -52,6 +52,7 @@ final class StillwardenMoves {
             }
             case LANTERN -> {
                 beam = 0;
+                boss.playSound(PrimordiaSounds.APEX_WARDEN_LANTERN.get(), 2, 1);
                 touched.clear();
             }
             case DUST_STEP -> {
@@ -62,7 +63,7 @@ final class StillwardenMoves {
                 Vec3 way = at.subtract(from);
                 if (way.horizontalDistance() > ApexMoves.STEP_MAX) at = StalkerMoves.ground(boss.level(), from.add(way.scale(ApexMoves.STEP_MAX / way.horizontalDistance())));
                 to = boss.bossUnstick().ring().inside(at, boss.getBbWidth() / 2);
-                boss.playSound(PrimordiaSounds.LEAP.get(), 1, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_WARDEN_LANTERN.get(), 1.5f, 1);
             }
             case BLACKOUT -> {
                 dark = ApexMoves.DARK_TICKS;
@@ -124,7 +125,7 @@ final class StillwardenMoves {
             // The leg itself, from its shoulder down to the spot, further than its body shows.
             Vec3 up = boss.position().add(0, boss.getBbHeight() * 0.7, 0).subtract(spot);
             ApexShow.once(boss, ApexFx.DASH, Dye.STEEL, spot, up.x, up.y, up.z);
-            level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 1.2f);
+            level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.APEX_WARDEN_STILT.get(), boss.getSoundSource(), 1.5f, 1);
         }
         if (--stabs > 0 && !boss.combat().parried()) {
             untilStab = ApexMoves.STILT_GAP_TICKS;
@@ -182,7 +183,7 @@ final class StillwardenMoves {
         if (step <= ApexMoves.STEP_TICKS / 2 || !boss.onGround() && !boss.isInWater()) return;
         step = -1;
         boss.partMoves().area(Kind.DUST_STEP);
-        boss.playSound(PrimordiaSounds.STOMP.get(), 1.2f, 0.8f);
+        boss.playSound(PrimordiaSounds.APEX_WARDEN_STEP.get(), 2.5f, 1);
         ApexShow.once(boss, ApexFx.SPLASH, Dye.DUST, boss.position(), r * 0.6, r + 0.5);
         ApexShow.once(boss, ApexFx.WAVE, Dye.DUST, boss.position(), boss.getBbWidth() / 2, r, 7, 0, 0, 0.8);
         boss.combat().strikeDone();

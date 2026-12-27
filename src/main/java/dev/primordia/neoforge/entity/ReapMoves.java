@@ -37,7 +37,7 @@ final class ReapMoves {
             case SCYTHE -> {
                 boss.partMoves().area(Kind.SCYTHE);
                 ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, MoveRules.shape(Kind.SCYTHE).reach(), 120, -30, 90, 0.4, 1);
-                boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 1.5f);
+                boss.playSound(PrimordiaSounds.APEX_MANTIS_SCYTHE.get(), 2, 1);
                 boss.combat().strikeDone();
             }
             case MOW -> {
@@ -49,7 +49,7 @@ final class ReapMoves {
                 hop = 0;
                 from = boss.position();
                 to = landing();
-                boss.playSound(PrimordiaSounds.LEAP.get(), 1.2f, 1.2f);
+                boss.playSound(PrimordiaSounds.APEX_MANTIS_LEAP.get(), 2, 1);
                 straw(from, 2);
             }
             case STILLNESS -> {
@@ -100,7 +100,7 @@ final class ReapMoves {
         });
         ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, MoveRules.shape(Kind.MOW).reach(), -105 * side, 20 * side, 6 * side, 0.3, 1.1);
         straw(boss.position().add(way.scale(boss.getBbWidth() / 2 + 1)), 1.2);
-        boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 0.9f);
+        boss.playSound(PrimordiaSounds.APEX_MANTIS_MOW.get(), 2, 1);
         side = -side;
     }
 
@@ -158,7 +158,7 @@ final class ReapMoves {
         hop = -1;
         ApexHits.land(boss, Kind.HUSK, boss.getBoundingBox().inflate(r, 0.5, r), boss.position(), e -> ApexHits.near(e, boss.position(), r));
         ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, r - boss.getBbWidth() / 2, 170, -170, 0, 0.35, 1.2);
-        boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.4f, 0.7f);
+        boss.playSound(PrimordiaSounds.APEX_MANTIS_MOW.get(), 2, 0.9f);
         boss.combat().strikeDone();
     }
 
@@ -205,7 +205,7 @@ final class ReapMoves {
         ApexShow.slash(boss, ApexFx.SLASH, Dye.GOLD, MoveRules.shape(Kind.SCYTHE).reach(), -90, 90, 25, 0.45, 1.3);
         straw(was, 1.4);
         ApexHits.land(boss, Kind.STILLNESS, e.getBoundingBox().inflate(0.5), boss.position(), x -> x == e);
-        boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.5f, 0.6f);
+        boss.playSound(PrimordiaSounds.APEX_MANTIS_SCYTHE.get(), 2.5f, 0.85f);
         boss.combat().strikeDone();
     }
 }

@@ -917,6 +917,24 @@ public final class TribeGameTests {
         var spots = dev.primordia.neoforge.tribe.TribeHuts.suggestions(helper.getLevel(), new dev.primordia.neoforge.tribe.TribeHuts.Stake("armoury", tribe.id(), 0, 0));
         if (!spots.isEmpty()) {
             BlockPos at = spots.get(0);
+            // Pointing at the ground there puts its middle there; at something built, it stays on the ground below and says so.
+            var level = helper.getLevel();
+            var bp = new dev.primordia.neoforge.tribe.TribeHuts.Stake("armoury", tribe.id(), 0, 0).blueprint().orElseThrow();
+            java.util.function.Predicate<BlockPos> land = c -> true;
+            for (int turns = 0; turns < 8; turns++) {
+                BlockPos put = dev.primordia.neoforge.tribe.TribeHuts.under(level, bp, at.below(), turns);
+                var box = net.minecraft.world.level.levelgen.structure.BoundingBox.encapsulatingPositions(dev.primordia.neoforge.tribe.TribeHuts.footprint(bp, put, turns)).orElseThrow();
+                helper.assertTrue(Math.abs(box.minX() + box.maxX() - 2 * at.getX()) <= 1 && Math.abs(box.minZ() + box.maxZ() - 2 * at.getZ()) <= 1, "The hut's middle is over the block, turned " + turns + ": " + box + " at " + at);
+            }
+            BlockPos cell = dev.primordia.neoforge.tribe.TribeHuts.footprint(bp, at, 0).get(0);
+            var was = level.getBlockState(cell);
+            level.setBlock(cell, net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState(), 2);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.trouble(level, bp, at, 0, land).equals(java.util.Optional.of(dev.primordia.neoforge.tribe.TribeHuts.Trouble.BUILT)), "Bricks are in the way");
+            helper.assertTrue(!Tribes.buildHut(p, tribe.id(), "armoury#0#0#" + at.getX() + "#" + at.getY() + "#" + at.getZ()), "The server says no to it too");
+            level.setBlock(cell, was, 2);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.trouble(level, bp, at, 0, c -> false).equals(java.util.Optional.of(dev.primordia.neoforge.tribe.TribeHuts.Trouble.OUTSIDE)), "Off the land");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.trouble(level, bp, at.above(9), 0, land).equals(java.util.Optional.of(dev.primordia.neoforge.tribe.TribeHuts.Trouble.STEEP)), "Nothing under it");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.trouble(level, bp, at, 0, land).isEmpty(), "It fits");
             Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT, "armoury#0#0#" + at.getX() + "#" + at.getY() + "#" + at.getZ());
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.progress(p.server, tribe.id()).isPresent(), "The builders have it to build");
         }

@@ -93,8 +93,13 @@ public final class HeroDesk {
                 Duties.governors(p, m.id());
                 yield false;
             }
+            case FIEFS -> {
+                dev.primordia.neoforge.civ.rival.Fiefs.show(p, m.id());
+                yield false;
+            }
             case DUTY -> {
-                Duties.give(p, m.id(), m.perk());
+                if (m.perk().startsWith(dev.primordia.neoforge.civ.rival.Fiefs.PICK)) dev.primordia.neoforge.civ.rival.Fiefs.give(p, m.id(), m.perk());
+                else Duties.give(p, m.id(), m.perk());
                 yield false;
             }
         };

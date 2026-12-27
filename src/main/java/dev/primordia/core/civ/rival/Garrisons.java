@@ -26,6 +26,9 @@ public final class Garrisons {
     /** Recruits each of a city's voices gives its garrison at a dawn, while it has room. */
     public static final int A_VOICE = 1;
 
+    /** Recruits a city that no town holds takes at a dawn, all its voices together: its lords bring it others (docs/sieges.md). */
+    public static final int A_DAWN = 1;
+
     /** Nobody joins on the day it lost a raid or a siege, nor for so many days after. */
     public static final int SHAKEN = 1;
 
@@ -34,21 +37,30 @@ public final class Garrisons {
         return c.lastDefeatDay() < 0 ? days : (int) Math.max(0, Math.min(days, c.lastDay() - c.lastDefeatDay() - SHAKEN));
     }
 
-    /** The rank a city of this level trains its {@code nth} eight to: Levies in a village, Guards from level 2, the first eight Veterans from level 4; a Martial city is one better, but only one of level 5 has Elites. */
+    /** So many of a city's eights are its best: 40 troops. */
+    static final int BEST = 5;
+
+    /** The rank a city of this level trains its {@code nth} eight to: Levies in a village, Guards from level 2, the {@link #BEST} first Veterans from level 4; a Martial city is one better, but only one of level 5 has Elites. */
     public static Squad.Rank rank(int level, RivalTrait trait, int nth) {
-        int r = level < 2 ? 0 : level < 4 || nth > 0 ? 1 : 2;
+        int r = level < 2 ? 0 : level < 4 || nth >= BEST ? 1 : 2;
         return Squad.Rank.values()[Math.min(level >= 5 ? 3 : 2, r + (trait == RivalTrait.MARTIAL ? 1 : 0))];
+    }
+
+    /** As above; a castle trains its garrison one rank better than a city of its level. */
+    public static Squad.Rank rank(int level, RivalTrait trait, int nth, boolean castle) {
+        Squad.Rank r = rank(level, trait, nth);
+        return castle ? Squad.Rank.values()[Math.min(level >= 5 ? 3 : 2, r.ordinal() + 1)] : r;
     }
 
     /**
      * A garrison of {@code size} at once, as a city is founded with: {@code have} with new members in the last squad before
      * another is raised, or without the last to come, and no squad below the rank the city trains it to.
      */
-    static List<Squad> raised(List<Squad> have, UUID city, UUID species, RivalTrait trait, int level, int size) {
+    static List<Squad> raised(List<Squad> have, UUID city, UUID species, RivalTrait trait, int level, boolean castle, int size) {
         List<Squad> out = new ArrayList<>();
         int most = SquadTuning.now().size(), left = Math.max(0, size);
         for (int i = 0; left > 0; i++) {
-            Squad.Rank least = rank(level, trait, i);
+            Squad.Rank least = rank(level, trait, i, castle);
             int n = Math.min(left, i >= have.size() - 1 ? most : have.get(i).size());
             if (i < have.size()) {
                 Squad s = have.get(i);
@@ -87,11 +99,11 @@ public final class Garrisons {
             if (room-- <= 0) break;
             join(c, now, Squad.trained(newId(c, now), Squad.Rank.at(t.tier()), Optional.of(t), 1, c.species(), new Claimant(Claimant.CITY, c.id())));
         }
-        now.sort(java.util.Comparator.comparing(Squad::rank).reversed()); // the best eight are the first; those alike stay in order
+        now.sort(java.util.Comparator.comparing(Squad::rank).reversed()); // the best are the first; those alike stay in order
         int before = 0;
         List<Squad> up = new ArrayList<>();
         for (Squad s : List.copyOf(now)) {
-            Squad.Rank least = rank(c.level(), c.trait(), before / SquadTuning.now().size());
+            Squad.Rank least = rank(c.level(), c.trait(), before / SquadTuning.now().size(), c.castle());
             before += s.size();
             if (c.roster().out(s.id()) || s.rank().compareTo(least) >= 0) continue;
             Squad taught = SquadRules.learnt(s, days * SquadTuning.now().drill() * s.size());

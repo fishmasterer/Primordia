@@ -32,7 +32,7 @@ import java.util.UUID;
  * meet, in short films of pictures, every few seconds until one side is gone: from beside the two nearest each other, face to face
  * with an enemy, and from further off. The game runs slowly while a film is taken, so that each step of a blow is seen. With a world in {@code run/saves/primordia-old}
  * whose player leads a town with squads on the march, an enemy army is met there first ({@link MeetShots}). In between, the battle screen
- * itself: on a whole screen, half of one as in splitscreen, and the smallest there is; then with a hundred a side;
+ * itself: on a whole screen, half of one as in splitscreen, and the smallest there is; then with a full field, 200 at once, and more of each side waiting;
  * and last the player's own part: a brace, a fall and the view after it.
  */
 final class BattleShots {
@@ -50,8 +50,8 @@ final class BattleShots {
     private static final float SLOW = 5;
     /** Which of the films are of the battle screen instead, at one size of the window after another. */
     private static final java.util.Set<Integer> HUDS = java.util.Set.of(6, 11, 14);
-    /** In the second battle: when the horn sounds, and when its pictures begin: on the way, as the lines meet, and later on. */
-    private static final int CROWD = 100, CROWD_HORN = 160;
+    /** In the second battle: how many a side, more than the field holds at once; when the horn sounds, and when its pictures begin: on the way, as the lines meet, and later on. */
+    private static final int CROWD = 130, CROWD_HORN = 160;
     private static final int[] CROWD_AT = {CROWD_HORN + 300, CROWD_HORN + 1260, CROWD_HORN + 1500, CROWD_HORN + 1800};
     private static boolean asked, met, crowd;
     private static int tick = -1, there, over, ended, arriving;
@@ -242,7 +242,7 @@ final class BattleShots {
         var one = BattleOrdersClient.groups().get(0);
         for (var sort : dev.primordia.core.civ.war.Troop.Group.values()) rows.add(new dev.primordia.neoforge.network.FieldGroupsPayload.Row(sort, 3 + sort.ordinal(), 9, 80, one.body(), one.deep(), one.shape(), false, false, one.told(),
                 one.x() + sort.ordinal() * 6 - 18, one.y(), one.z(), sort.ordinal() == 4 ? dev.primordia.core.field.GroupMood.WAVERING : one.mood()));
-        BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 9));
+        BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 0, 9));
     }
 
     /** The window at each size for 25 ticks from {@code since} 0 on, with a picture of it. */
@@ -253,7 +253,7 @@ final class BattleShots {
         if (since % 25 == 20) shot(mc, name + "-" + s.name);
     }
 
-    /** The second battle, for how the screen holds up with a hundred a side. */
+    /** The second battle, for how the screen holds up with a full field, and how many wait beside it. */
     private static void crowd(Minecraft mc, UUID who) {
         var server = mc.getSingleplayerServer();
         if (there == CROWD_HORN) server.execute(() -> Fields.soundHorn(server.getPlayerList().getPlayer(who)));

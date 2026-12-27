@@ -242,6 +242,12 @@ public final class Primordia {
                     .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(4.0f, 1200.0f).sound(SoundType.WOOD)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noOcclusion()));
 
+    /** The carved stone in the middle of a ring of Meeting Stones. Only the tribes of the sea and the caves place it. */
+    public static final DeferredBlock<dev.primordia.neoforge.tribe.MeetingStones.Stone> MEETING_STONE = BLOCKS.register("meeting_stone",
+            () -> new dev.primordia.neoforge.tribe.MeetingStones.Stone(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.STONE).strength(-1.0f, 3600000.0f).sound(SoundType.STONE).noLootTable()
+                    .lightLevel(s -> 7).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
             LOOT_MODIFIERS.register("part_samples", () -> PartSampleLootModifier.CODEC);
@@ -316,6 +322,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.FieldSampler.registerIfAsked(); // development only: -PfieldSamples
         dev.primordia.neoforge.test.ValleySampler.registerIfAsked(); // development only: -PvalleySamples
         dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
+        dev.primordia.neoforge.civ.rival.RealmBench.registerIfAsked(); // development only: -PrealmBench
         dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
@@ -335,6 +342,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.weapon.Weapons.register();
         dev.primordia.neoforge.contest.Championships.register();
+        dev.primordia.neoforge.contest.ColosseumFights.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -418,6 +426,8 @@ public final class Primordia {
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.wild.SeaMeals.register(modBus);
         dev.primordia.neoforge.wild.CaveMeals.register(modBus);
+        dev.primordia.neoforge.dwell.LowGear.register(modBus);
+        dev.primordia.neoforge.tribe.MeetingStones.register();
         dev.primordia.neoforge.dwell.Burrowing.register(modBus);
         dev.primordia.neoforge.worldgen.CaveGardensFeature.register(modBus);
         dev.primordia.neoforge.entity.Nests.register();
@@ -615,6 +625,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.GiveUpPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.WeaponBookPayload.TYPE, dev.primordia.neoforge.network.WeaponBookPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.weaponBook(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ColosseumPayload.TYPE, dev.primordia.neoforge.network.ColosseumPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.colosseum(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.ColosseumActionPayload.TYPE, dev.primordia.neoforge.network.ColosseumActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.ColosseumActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.ContestPayload.TYPE, dev.primordia.neoforge.network.ContestPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.contest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
@@ -803,6 +817,7 @@ public final class Primordia {
             c.getSource().sendFailure(Component.literal("There is no room for them near here. They need deep sea or wide caves"));
             return 0;
         }
+        dev.primordia.neoforge.tribe.MeetingStones.place(c.getSource().getServer());
         c.getSource().sendSuccess(() -> Component.literal("You are at the gate of the " + r.name()), false);
         return 1;
     }
@@ -905,7 +920,25 @@ public final class Primordia {
                     c.getSource().sendSuccess(() -> Component.literal("The " + r.name() + " settle about 40 blocks ahead. Give them a few seconds to build"), false);
                     return 1;
                 })).then(Commands.literal("sea_tribe").executes(c -> lowTribe(c, dev.primordia.core.dwell.Dwelling.WATER)))
+                .then(Commands.literal("own_sea_tribe").executes(c -> {
+                    String no = dev.primordia.neoforge.tribe.SeaCamp.foundFor(c.getSource().getPlayerOrException());
+                    if (!no.isEmpty()) {
+                        c.getSource().sendFailure(Component.literal(no));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.literal("Your tribe stands on the sea floor"), false);
+                    return 1;
+                }))
                 .then(Commands.literal("cave_tribe").executes(c -> lowTribe(c, dev.primordia.core.dwell.Dwelling.UNDERGROUND)))
+                .then(Commands.literal("stones").executes(c -> {
+                    var at = dev.primordia.neoforge.tribe.MeetingStones.visit(c.getSource().getPlayerOrException());
+                    if (at.isEmpty()) {
+                        c.getSource().sendFailure(Component.literal("No tribe of the sea or the caves has Meeting Stones in this world. Make one first with early sea_tribe or early cave_tribe"));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.literal("You are at the Meeting Stones of the " + at.get().name()), false);
+                    return 1;
+                }))
                 .then(Commands.literal("village").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     var ahead = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(90));
@@ -934,6 +967,7 @@ public final class Primordia {
                     var free = dev.primordia.neoforge.tribe.RivalSavedData.get(c.getSource().getServer()).free();
                     for (var r : free) c.getSource().sendSuccess(() -> Component.literal(r.name() + dev.primordia.neoforge.tribe.Villages.city(c.getSource().getServer(), r.id()).map(x -> " of " + x.name()).orElse("") + ", " + r.members() + " members, at "
                             + dev.primordia.core.text.Coords.of(r.camp().x(), r.camp().y(), r.camp().z())), false);
+                    for (String line : dev.primordia.neoforge.tribe.MeetingStones.list(c.getSource().getServer())) c.getSource().sendSuccess(() -> Component.literal(line), false);
                     if (free.isEmpty() && villages.isEmpty()) c.getSource().sendFailure(Component.literal("No early peoples in this world"));
                     return free.size() + villages.size();
                 })))

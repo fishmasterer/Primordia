@@ -121,7 +121,7 @@ public final class HutBlocks {
     }
 
     /** A piece of a hut: a shape and some states, and nothing it does. */
-    public static final class Piece extends Block {
+    public static final class Piece extends Block implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
         /** The states are asked for before a block's own fields are set, so they pass this way. */
         private static final ThreadLocal<Property<?>[]> MAKING = new ThreadLocal<>();
         private final VoxelShape shape;
@@ -129,6 +129,7 @@ public final class HutBlocks {
         private Piece(Properties p, VoxelShape shape) {
             super(p);
             this.shape = shape;
+            registerDefaultState(defaultBlockState().setValue(CampBlocks.WATERLOGGED, false));
             if (defaultBlockState().hasProperty(MADE)) registerDefaultState(defaultBlockState().setValue(MADE, false));
         }
 
@@ -138,7 +139,16 @@ public final class HutBlocks {
         }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(MAKING.get()).add(Land.LAND); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(MAKING.get()).add(Land.LAND, CampBlocks.WATERLOGGED); }
+
+        @Override
+        protected net.minecraft.world.level.material.FluidState getFluidState(BlockState s) { return CampBlocks.fluid(s, super.getFluidState(s)); }
+
+        @Override
+        protected BlockState updateShape(BlockState s, net.minecraft.core.Direction d, BlockState by, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos other) {
+            CampBlocks.flow(s, level, pos);
+            return super.updateShape(s, d, by, level, pos, other);
+        }
 
         @Override
         protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {

@@ -205,6 +205,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
+    public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
     public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
             .step(0, Versioned.introduced())
@@ -358,6 +363,16 @@ public final class SaveFormats {
 
     /** World data {@code primordia_weapons} (WeaponsData): every player's weapons, what they know of carving, and the chiefs whose weapon is won. */
     public static final Migrations<CompoundTag> WEAPONS = Versioned.nbt("weapons")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_colosseums} (Colosseums): where each rival city's colosseum stands outside its wall, and how much of it is built. */
+    public static final Migrations<CompoundTag> COLOSSEUMS = Versioned.nbt("colosseums")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_championships} (ChampionshipsData): the championship each city holds, how many each player has won, and when they were last paid for practice. */
+    public static final Migrations<CompoundTag> CHAMPIONSHIPS = Versioned.nbt("championships")
             .step(0, Versioned.introduced())
             .build();
 
@@ -788,6 +803,15 @@ public final class SaveFormats {
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
             .step(6, SaveFormats::squadsAreWhoTheyAre)
+            // v8 (big cities): a city laid on a plan has a {@code Ground}. One without is the square city every city was, so the
+            // step changes nothing: it warns an older release, which would build a square city into the middle of a big one.
+            .step(7, tag -> tag)
+            // v9 (castles): {@code Castles}, and how wide the ground of each place is ({@code Halves}). An older world has no castles, and its
+            // cities get the width all of them had as it is read, so the step changes nothing: it warns an older release before it drops them.
+            .step(8, tag -> tag)
+            // v10 (conquest): {@code Conquest}, the places that came with the conquest of the world. No older world has any, so the step changes
+            // nothing: it warns an older release, which would run 53 cities by the rules for seven.
+            .step(9, tag -> tag)
             .build();
 
     /**
@@ -1025,6 +1049,26 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_city_captives} (CityCaptives): a town's troops whom a rival city holds (docs/town-wars.md). */
+    public static final Migrations<CompoundTag> CITY_CAPTIVES = Versioned.nbt("city_captives")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_war_payments} (WarPayments): money a peace carries, from the side behind to the side ahead (docs/wars.md). */
+    public static final Migrations<CompoundTag> WAR_PAYMENTS = Versioned.nbt("war_payments")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_held_towns} (HeldTowns): towns of players a rival ruler took and holds (docs/held-towns.md). */
+    public static final Migrations<CompoundTag> HELD_TOWNS = Versioned.nbt("held_towns")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_town_sides} (TownSides): what is remembered of the wars players' towns are in (docs/town-wars.md). */
+    public static final Migrations<CompoundTag> TOWN_SIDES = Versioned.nbt("town_sides")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_lord_armies} (LordArmies): the armies rival lords have gathered (docs/lord-armies.md). */
     public static final Migrations<CompoundTag> LORD_ARMIES = Versioned.nbt("lord_armies")
             .step(0, Versioned.introduced())
@@ -1036,6 +1080,11 @@ public final class SaveFormats {
             .build();
     /** World data {@code primordia_lord_sieges} (LordSieges): the camps of rival lords before enemy cities (docs/sieges.md, "Lords who besiege"). */
     public static final Migrations<CompoundTag> LORD_SIEGES = Versioned.nbt("lord_sieges")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_fiefs} (Fiefs): the places a town's leader gave to its members (docs/castles.md). */
+    public static final Migrations<CompoundTag> FIEFS = Versioned.nbt("fiefs")
             .step(0, Versioned.introduced())
             .build();
 
@@ -1210,6 +1259,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_conquest} (Conquest): how far the conquest of the world is, all its places, and the towns in it. */
+    public static final Migrations<CompoundTag> CONQUEST = Versioned.nbt("conquest")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_war_maps} (WarMaps): the plans a town's members pinned on its war map, and who has seen them. */
     public static final Migrations<CompoundTag> WAR_MAPS = Versioned.nbt("war_maps")
             .step(0, Versioned.introduced())
@@ -1217,6 +1271,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_town_walls} (TownWallLayer): the land each town's wall was fitted to. */
     public static final Migrations<CompoundTag> TOWN_WALLS = Versioned.nbt("town_walls")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_town_ground} (TownGroundLayer): whether each town's citizens may level it, the land at its gates, and how far they are. */
+    public static final Migrations<CompoundTag> TOWN_GROUND = Versioned.nbt("town_ground")
             .step(0, Versioned.introduced())
             .build();
 

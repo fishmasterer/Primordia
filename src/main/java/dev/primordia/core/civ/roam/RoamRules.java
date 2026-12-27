@@ -28,11 +28,11 @@ public final class RoamRules {
     /** Cities further apart than this have no road that a lord would keep. */
     public static final int REACH = 1500;
     /** Troops: a lord's least and most, and a band's. */
-    public static final int LEAST = 12, FULL = 40, BAND_LEAST = 4, BAND_MOST = 8;
+    public static final int LEAST = 30, FULL = 120, BAND_LEAST = 4, BAND_MOST = 8;
 
     /** How many troops ride with the lord of a city of this level, 1 to 5; a ruler brings more. */
     public static int troops(int cityLevel, boolean ruler) {
-        return Math.max(LEAST, Math.min(FULL, 8 + 4 * cityLevel + (ruler ? 8 : 0)));
+        return Math.max(LEAST, Math.min(FULL, 15 + 15 * cityLevel + (ruler ? 30 : 0)));
     }
 
     /** What tiers so many troops are, the first for tier 1: higher ones the higher the city's level, and most always of the lowest. */
@@ -55,16 +55,36 @@ public final class RoamRules {
 
     /** Whether another lord of a civilization, another band or another caravan may set out while these are on the roads. */
     public static boolean room(Collection<Roamer> out, Roamer.Kind kind, Collection<UUID> civilization) {
-        if (kind == Roamer.Kind.CARAVAN) return out.stream().filter(Roamer::caravan).count() < CaravanRules.MOST;
-        if (out.stream().filter(r -> !r.caravan()).count() >= MOST) return false;
-        if (kind == Roamer.Kind.BAND) return out.stream().filter(Roamer::band).count() < BANDS;
-        return out.stream().filter(r -> r.lord() && civilization.contains(r.city())).count() < EACH;
+        return room(out, kind, civilization, STAGE);
+    }
+
+    /**
+     * The most parties on the roads of a world.
+     *
+     * @param all  lords and bands together, and {@code each} the lords of one civilization
+     */
+    public record Limits(int all, int each, int bands, int caravans) {}
+
+    /** The Civilization stage, and the full map of a conquest: about a lord for each city and half as many again for the castles. */
+    public static final Limits STAGE = new Limits(MOST, EACH, BANDS, CaravanRules.MOST), CONQUEST = new Limits(90, 12, 15, 60);
+
+    /** The same within other limits. */
+    public static boolean room(Collection<Roamer> out, Roamer.Kind kind, Collection<UUID> civilization, Limits most) {
+        if (kind == Roamer.Kind.CARAVAN) return out.stream().filter(Roamer::caravan).count() < most.caravans();
+        if (out.stream().filter(r -> !r.caravan()).count() >= most.all()) return false;
+        if (kind == Roamer.Kind.BAND) return out.stream().filter(Roamer::band).count() < most.bands();
+        return out.stream().filter(r -> r.lord() && civilization.contains(r.city())).count() < most.each();
     }
 
     // ---- what a lord does -------------------------------------------------------------------------------------------
 
-    /** Dawns of food a party carries from a city, and troops it finds there on one visit. */
-    public static final int FOOD = 3, RECRUITS = 8;
+    /**
+     * Dawns of food a party carries from a city, and troops it finds there on one visit. Bannerlord's lords carry 30 days and besiege for
+     * about eight. A siege here takes two, so they carry a quarter as much: with less they went home hungry from nearly every siege.
+     */
+    public static final int FOOD = 7, RECRUITS = 24;
+    /** With this many dawns of food left a lord besieges with a full heart, and under it with less and less. */
+    public static final int FED = 3;
     /** How long a visit to a city takes. */
     public static final int STAY = 60 * 20;
     /** A way this long halves what something at its end is worth. */

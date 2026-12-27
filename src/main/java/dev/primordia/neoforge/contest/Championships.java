@@ -12,7 +12,7 @@ import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.civ.influence.Games;
+import dev.primordia.neoforge.civ.influence.FestivalGuests;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
@@ -43,6 +43,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -60,8 +61,8 @@ import java.util.Random;
 import java.util.UUID;
 
 /**
- * A tribe's championships (docs/championships.md): every few days seven fighters come to a chief's Totem, and whoever wins three bouts in a
- * row takes the prize that was on show from the start. A beaten fighter yields, and so does the chief. Nobody else can touch either of them.
+ * The old championship at a chief's Totem: seven fighters, and whoever wins three bouts in a row takes the prize that was on show from the
+ * start. Cities hold them now ({@link ColosseumFights}); one that was open when that changed can still be fought. A beaten fighter yields, and so does the chief. Nobody else can touch either of them.
  */
 public final class Championships {
     private Championships() {}
@@ -91,28 +92,21 @@ public final class Championships {
     private static final ServerScoped<Map<UUID, Session>> SESSIONS = ServerScoped.of(() -> new HashMap<>()); // memory-only: whoever goes away in the middle has lost
 
     public static void register() {
-        WorldClock.every(100, Championships::announce);
         WorldClock.every(LOOK, Championships::tick);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) send(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && SESSIONS.get().containsKey(p.getUUID())) lose(p, "left"); });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Championships::struck);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Championships::hurt);
-        NeoForge.EVENT_BUS.addListener((LivingChangeTargetEvent e) -> { if (e.getNewAboutToBeSetTarget() != null && isFighter(e.getNewAboutToBeSetTarget())) e.setCanceled(true); });
-        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> { if (e.loadedFromDisk() && isFighter(e.getEntity())) e.setCanceled(true); });
+        NeoForge.EVENT_BUS.addListener((LivingChangeTargetEvent e) -> { if (e.getNewAboutToBeSetTarget() != null && ours(e.getNewAboutToBeSetTarget())) e.setCanceled(true); });
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> { if (e.loadedFromDisk() && ours(e.getEntity())) e.setCanceled(true); });
     }
 
     /** Whether {@code e} has come to a championship: it is nobody's to tame, and the land's rules don't shield it. */
-    public static boolean isFighter(Entity e) { return e.getTags().contains(TAG); }
+    public static boolean isFighter(Entity e) { return ours(e) || ColosseumFights.isFighter(e); }
 
-    // ---- when one is held -----------------------------------------------------------------------------------
+    private static boolean ours(Entity e) { return e.getTags().contains(TAG); }
 
-    private static void announce(MinecraftServer server) {
-        long day = WorldClock.day(server);
-        for (Tribe t : TribeSavedData.get(server).all()) {
-            ServerPlayer p = server.getPlayerList().getPlayer(t.chief());
-            if (p != null && Weapons.openTier(p) > 0 && ContestsData.get(server).get().due(p.getUUID(), t.foundedDay(), day)) announce(p, t);
-        }
-    }
+    // ---- what was announced -----------------------------------------------------------------------------------
 
     private static void announce(ServerPlayer p, Tribe t) {
         List<ContestRules.Guest> guests = guests(p, t);
@@ -133,9 +127,11 @@ public final class Championships {
         return out;
     }
 
+    static String title(dev.primordia.core.weapon.CarvingRules.Prize p) { return new Weapon(new UUID(0, 0), p.design(), p.quality(), "", true, Optional.empty()).title(); }
+
     private static String prize(Contest c) { return new Weapon(new UUID(0, 0), c.prize(), c.quality(), "", true, Optional.empty()).title(); }
 
-    private static Optional<Genome> body(ServerPlayer p, UUID species) {
+    static Optional<Genome> body(ServerPlayer p, UUID species) {
         return SpeciesRegistry.get(p.server).find(species).map(Species::body).or(() -> Forms.genome(p));
     }
 
@@ -205,7 +201,7 @@ public final class Championships {
         }
         s.apart = SparGoal.reaches(s.rival, p) ? 0 : s.apart + LOOK;
         if (s.apart >= ContestRules.APART) {
-            BlockPos at = Games.ring(s.level, p.blockPosition());
+            BlockPos at = FestivalGuests.ring(s.level, p.blockPosition());
             if (at.getY() != p.getBlockY()) at = p.blockPosition(); // no floor beside them: onto their own
             s.rival.teleportTo(at.getX() + .5, at.getY(), at.getZ() + .5);
             s.apart = 0;
@@ -239,14 +235,19 @@ public final class Championships {
     }
 
     private static CreatureEntity fighter(Session s, Fighter f, Genome body) {
-        CreatureEntity c = Primordia.CREATURE.get().create(s.level);
+        BlockPos at = FestivalGuests.ring(s.level, s.middle);
+        return fighter(s.level, f, body, TAG, new Vec3(at.getX() + .5, at.getY(), at.getZ() + .5), 0, new UUID(s.contest.seed(), f.grade()), s.contest.seed() + s.round);
+    }
+
+    /** Someone who fights in a contest, not yet in the world: {@code f}'s body with their grade's strength and a weapon to look at. */
+    static CreatureEntity fighter(ServerLevel level, Fighter f, Genome body, String tag, Vec3 at, float yaw, UUID side, long seed) {
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
-        BlockPos at = Games.ring(s.level, s.middle);
-        c.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
-        c.finalizeSpawn(s.level, s.level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
-        c.addTag(TAG);
+        c.moveTo(at.x, at.y, at.z, yaw, 0);
+        c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
+        c.addTag(tag);
         c.setGenome(body);
-        c.setGroupOwner(Owner.settlement(new UUID(s.contest.seed(), f.grade()))); // no settlement there is: nobody commands it
+        c.setGroupOwner(Owner.settlement(side)); // no settlement there is: nobody commands it
         ContestRules.Strength is = ContestRules.strength(f.grade());
         set(c, Attributes.MAX_HEALTH, is.health());
         set(c, Attributes.ATTACK_DAMAGE, is.attack());
@@ -256,7 +257,7 @@ public final class Championships {
         c.setCustomNameVisible(true);
         // Those who are any good carry a weapon of their own. How strong they are is their grade's all the same.
         if (f.grade() > 1 && !Weapons.fits(Optional.of(body)).isEmpty()) {
-            Random random = new Random(s.contest.seed() + s.round);
+            Random random = new Random(seed);
             List<dev.primordia.core.weapon.Piece.Family> fits = List.copyOf(Weapons.fits(Optional.of(body)));
             c.showWeaponOnly(CarvingRules.prize(fits.get(random.nextInt(fits.size())), f.grade() > 2 ? 2 : 1, java.util.Set.of(), random));
         }
@@ -278,10 +279,10 @@ public final class Championships {
     private static void struck(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide) return;
         Entity by = e.getSource().getEntity();
-        if (isFighter(e.getEntity())) {
+        if (ours(e.getEntity())) {
             Session s = of(e.getEntity());
             if (s == null || s.bout != Bout.ON || !(by instanceof ServerPlayer p) || SESSIONS.get().get(p.getUUID()) != s) e.setCanceled(true);
-        } else if (by != null && isFighter(by)) {
+        } else if (by != null && ours(by)) {
             Session s = of(by);
             if (s == null || s.bout != Bout.ON || SESSIONS.get().get(e.getEntity().getUUID()) != s) e.setCanceled(true);
         } else if (by instanceof ServerPlayer && by != e.getEntity() && SESSIONS.get().containsKey(e.getEntity().getUUID())) e.setCanceled(true); // no other player spoils it
@@ -292,7 +293,7 @@ public final class Championships {
         LivingEntity v = e.getEntity();
         if (v.level().isClientSide) return;
         Entity by = e.getSource().getEntity();
-        Session s = isFighter(v) ? of(v) : by != null && isFighter(by) ? of(by) : null;
+        Session s = ours(v) ? of(v) : by != null && ours(by) ? of(by) : null;
         if (s == null || !ContestRules.yields(v.getHealth(), e.getNewDamage(), v.getMaxHealth())) return;
         e.setNewDamage(0);
         if (s.bout == Bout.ON) s.bout = v == s.rival ? Bout.WON : Bout.LOST;
@@ -324,7 +325,7 @@ public final class Championships {
     }
 
     private static void cheer(ServerPlayer p, Session s) {
-        for (CreatureEntity c : s.level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.middle).inflate(ContestRules.LEFT), c -> c.isAlive() && !isFighter(c) && c.isAlliedTo(p))) c.celebrate();
+        for (CreatureEntity c : s.level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.middle).inflate(ContestRules.LEFT), c -> c.isAlive() && !ours(c) && c.isAlliedTo(p))) c.celebrate();
     }
 
     private static void lose(ServerPlayer p, String how) {
@@ -334,7 +335,7 @@ public final class Championships {
         over(p);
         if (how.equals("yield") || how.equals("points")) p.setHealth(p.getMaxHealth());
         Fighter winner = s.contest.winnerWithout(s.round);
-        Notify.news(p, Notify.Tone.NOTE, "contest.lost." + how, winner.name(), winner.from(), ContestRules.GAP_DAYS);
+        Notify.news(p, Notify.Tone.NOTE, "contest.lost." + how, winner.name(), winner.from());
     }
 
     private static void over(ServerPlayer p) {

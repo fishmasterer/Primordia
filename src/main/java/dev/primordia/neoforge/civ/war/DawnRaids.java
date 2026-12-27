@@ -60,9 +60,15 @@ public final class DawnRaids {
 
     /** A member orders a raid on a city at dawn. Returns whether it is on. */
     public static boolean order(ServerPlayer p, RivalCity c, Town t) {
+        return order(p, c, t, false);
+    }
+
+    /** The same; {@code ask} if a raid that starts a war is asked about first ({@link TownSides#attack}). */
+    public static boolean order(ServerPlayer p, RivalCity c, Town t, boolean ask) {
         MinecraftServer server = p.server;
         if (ordered(server, t.id()).isPresent() || refusal(server, c, t).isPresent() || !Roles.check(p, t, TownRoles.Act.WAR_BANNER)
                 || Dealings.treaty(server, c.id(), t.id()) && !Roles.check(p, t, TownRoles.Act.BESIEGE_FRIEND)) return false;
+        if (!TownSides.attack(p, c, t, ask)) return false; // raiding a side at peace with the town is a war
         RivalCities.putProgress(server, c.id(), t.id(), ROUTE, ORDERED, 1);
         Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.dawn_raid.ordered", t.name(), c.name());
         return true;

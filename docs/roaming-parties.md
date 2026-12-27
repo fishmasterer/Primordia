@@ -20,7 +20,7 @@ rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can
 
 - At most **10** parties in a world besides caravans: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
   of robbers. At most one sets out every 10 seconds.
-- A lord has 8 + 4 for each level of their city troops, 8 more for a ruler, between 12 and 40, mostly of the lowest tier. They are the
+- A lord has 15 + 15 for each level of their city troops, 30 more for a ruler, so 30 to 120, mostly of the lowest tier. They are the
   lord's own, not taken from the city's garrison (that waits for the garrison work of release 3).
 - Only cities whose people walk on dry land send a lord: water, underground and air cities have none yet.
 - Parties keep to a road where one leads their way, walk straight where none does, and go round every town's land.
@@ -121,6 +121,6 @@ Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|ro
 
 Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
 On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
-there is war; tours of 4 days with 3 days of food, so that ten parties take turns; robbers wait by one road; no town patrols yet.
+there is war; tours of 4 days with 7 days of food (Bannerlord's 30, for sieges a quarter as long), so that ten parties take turns; robbers wait by one road; no town patrols yet.
 Still to follow: lords running from what is stronger, which comes with war between civilizations; and recruits taken from the
 city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.

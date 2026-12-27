@@ -524,6 +524,9 @@ public final class RivalGameTests {
             for (BlockPos p : BlockPos.betweenClosed(fire.offset(-reach - 4, -14, -reach - 4), fire.offset(reach + 4, 20, reach + 4)))
                 if (!level.getBlockState(p).isAir()) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
         }
+        // Its bank of dirt reaches down to the other tests' ground, and would shade what is grown there.
+        for (BlockPos p : BlockPos.betweenClosed(fire.offset(-reach - 4, -70, -reach - 4), fire.offset(reach + 4, -15, reach + 4)))
+            if (level.getBlockState(p) == dirt) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
         level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(fire).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         helper.assertTrue(gone.isEmpty(), gone.size() + " blocks are not as planned: " + gone.stream().limit(6).toList());
         helper.succeed();

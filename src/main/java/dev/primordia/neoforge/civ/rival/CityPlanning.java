@@ -190,7 +190,7 @@ public final class CityPlanning {
     }
 
     private static List<CityPlans.Stands> layout(MinecraftServer server, RivalCity c, Map<Integer, TownBuilding> placed) {
-        return CityPlans.layout(looks(server, c), c.size(), placed);
+        return CityPlans.layout(looks(server, c), CityLooks.old(c, c.size()), placed);
     }
 
     /** What the city makes a day by what stands in it. */
@@ -222,7 +222,7 @@ public final class CityPlanning {
     static Optional<CityPlans.Refusal> refusal(ServerPlayer p, Town t, RivalCity c, int ward, TownBuilding kind) {
         MinecraftServer server = p.server;
         return CityPlans.refusal(CityLooks.decider(server, c.id()).filter(x -> x.id().equals(t.id())).isPresent(),
-                Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD), Sieges.on(server, c.id()).isPresent(), c.size(),
+                Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD), Sieges.on(server, c.id()).isPresent(), CityLooks.old(c, c.size()),
                 CityLooks.ruins(server, c.id()).contains(CityDress.WARDS + ward), pending(server, c.id()).containsKey(ward), placed(server, c.id()), ward, kind,
                 c.level(), TownStores.affords(p, t.id(), kind.materials, kind.money()));
     }
@@ -332,7 +332,7 @@ public final class CityPlanning {
     static void governorBuilds(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
         if (!Governors.builds(s) || !Governors.governed(s, online) || CityLooks.decider(server, c.id()).filter(x -> x.id().equals(t.id())).isEmpty()) return;
         if (!pending(server, c.id()).isEmpty() || !CityLooks.ruins(server, c.id()).isEmpty() || Sieges.on(server, c.id()).isPresent()) return;
-        Optional<CityPlans.Pick> pick = CityPlans.suggest(looks(server, c), c.size(), placed(server, c.id()), Governors.focus(s), c.level(), c.citizens());
+        Optional<CityPlans.Pick> pick = CityPlans.suggest(looks(server, c), CityLooks.old(c, c.size()), placed(server, c.id()), Governors.focus(s), c.level(), c.citizens());
         if (pick.isEmpty()) return;
         TownBuilding kind = pick.get().kind();
         RivalCityData data = RivalCityData.get(server);

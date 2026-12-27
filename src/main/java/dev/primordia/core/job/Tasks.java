@@ -38,4 +38,6 @@ public final class Tasks {
     public static final String CRY = "cry";
     /** The Earthworks crew: it paves the town's roads each dawn, and its members show at the road head by day. */
     public static final String PAVE = "pave";
+    /** Levels the town's ground, or lends a hand where its streets and Hall go up. */
+    public static final String LEVEL = "level";
 }

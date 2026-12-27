@@ -40,7 +40,7 @@ final class UndertowMoves {
         this.boss = boss;
         jaws = new Grip(boss, Kind.DEATH_ROLL, ApexMoves.ROLL_TICKS, e -> {
             ApexShow.once(boss, ApexFx.SPLASH, Dye.WATER, surface(e.position()), 0.9, 2.4);
-            boss.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 0.8f);
+            boss.playSound(PrimordiaSounds.APEX_UNDERTOW_SNAP.get(), 1.5f, 1);
         });
     }
 
@@ -54,7 +54,7 @@ final class UndertowMoves {
                 passed.clear();
                 shown();
                 ApexShow.slash(boss, ApexFx.SLASH, Dye.STEEL, 2.2, 160, -60, 0, 0.3, 1);
-                boss.playSound(PrimordiaSounds.TIDE_SPLASH.get(), 1.6f, 0.6f);
+                boss.rush().waveSound();
             }
             case DEATH_ROLL -> jaws.take();
             default -> { return false; }

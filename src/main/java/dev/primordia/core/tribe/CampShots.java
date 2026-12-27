@@ -60,9 +60,38 @@ public final class CampShots {
             case CAMP -> new Shot(up(spot(totem, dir, 5.4, -1.6), 1.9), up(spot(totem, dir, 0, 0.9), 1.25), 50);
             case KIN -> new Shot(up(spot(fire, dir, 4.4 + 3 * big, 0), 1.4 + big), up(spot(fire, dir, -1, 0), 0.1 + 0.3 * big), 50);
             case WORK -> new Shot(up(spot(totem, dir, far * 0.95, 0), far * 1.1), up(spot(totem, dir, far * 0.12, 0), 0), 55);
-            case HUTS -> new Shot(up(spot(totem, dir, far * 1.35, 0), far * 0.85), up(spot(totem, dir, far * 0.1, 0), 0.5), 55);
+            case HUTS -> new Shot(up(spot(totem, dir, far * 1.15, 0), far * 1.25), up(spot(totem, dir, far * 0.05, 0), 0), 55);
             case RIVALS -> new Shot(up(spot(fire, dir, 5.6 + 1.6 * big, 0), 1.6 + 1.1 * big), up(spot(fire, dir, -2.4, 0), 0.4 + 0.4 * big), 55);
         };
+    }
+
+    /** The way from the viewer to a point of the screen (0 to 1 each way, from the top left), one block long. {@code aspect} is its width over its height. */
+    public static double[] ray(Shot s, double sx, double sy, double aspect) {
+        double x = s.at[0] - s.eye[0], y = s.at[1] - s.eye[1], z = s.at[2] - s.eye[2], flat = Math.hypot(x, z), far = Math.hypot(flat, y);
+        double[] ahead = {x / far, y / far, z / far}, right = {-z / flat, 0, x / flat};
+        double[] up = {-ahead[1] * ahead[0] * far / flat, flat / far, -ahead[1] * ahead[2] * far / flat};
+        double tall = Math.tan(Math.toRadians(s.fov) / 2), across = (2 * sx - 1) * tall * aspect, over = (1 - 2 * sy) * tall;
+        double[] out = new double[3];
+        for (int i = 0; i < 3; i++) out[i] = ahead[i] + right[i] * across + up[i] * over;
+        double len = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+        for (int i = 0; i < 3; i++) out[i] /= len;
+        return out;
+    }
+
+    /** How far the view goes, {x, z}, for the ground under one point of the screen to come under another. No way at all when either looks over the land. */
+    public static double[] dragged(Shot s, double fromX, double fromY, double toX, double toY, double aspect) {
+        double[] a = ray(s, fromX, fromY, aspect), b = ray(s, toX, toY, aspect);
+        double high = s.eye[1] - s.at[1];
+        if (high <= 0 || a[1] > -0.1 || b[1] > -0.1) return new double[]{0, 0};
+        return new double[]{high * (a[0] / -a[1] - b[0] / -b[1]), high * (a[2] / -a[1] - b[2] / -b[1])};
+    }
+
+    /** How much a fire's smoke is in the way of somebody who is looked at, 0 to 1: most for a fire right between them and the viewer. */
+    public static double smoke(double[] eye, double[] feet, double[] fire) {
+        double x = feet[0] - eye[0], z = feet[2] - eye[2], far = Math.hypot(x, z);
+        if (far < 0.1) return 0;
+        double along = ((fire[0] - eye[0]) * x + (fire[2] - eye[2]) * z) / far, aside = Math.abs((fire[0] - eye[0]) * z - (fire[2] - eye[2]) * x) / far;
+        return along < -0.5 || along > far + 0.6 ? 0 : Math.clamp((2.6 - aside) / 1.4, 0, 1);
     }
 
     /** One kin close to, standing to the right of the middle so that there is room for words at the left. {@code size} is how large it is, in blocks. */

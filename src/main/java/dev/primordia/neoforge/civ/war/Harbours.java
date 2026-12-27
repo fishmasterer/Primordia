@@ -51,7 +51,7 @@ public final class Harbours {
 
     /** Looks once at the water round the city, when all of it is loaded. What it finds holds for the whole siege. */
     static void look(ServerLevel level, Sieges.Siege s, Sieges.Geo g) {
-        if (s.surveyed || !g.walled()) return;
+        if (s.surveyed || !g.walled() || g.oneGate()) return; // a castle has no harbour, and a big city bars its quay
         int half = g.ring() + HarbourRules.REACH + HarbourRules.DEEP;
         if (!dev.primordia.neoforge.civ.rival.RivalCityWorld.loaded(level, g.x(), g.z(), half)) return;
         s.surveyed = true;

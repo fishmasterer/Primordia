@@ -33,11 +33,11 @@ public final class RivalCityGameTests {
     private RivalCityGameTests() {}
 
     /** A level 1 city record off the test grid (other tests leave blocks behind), its ground loaded and nobody's claims near. */
-    private static RivalCity city(GameTestHelper helper, int offsetX) {
+    static RivalCity city(GameTestHelper helper, int offsetX) {
         return city(helper, offsetX, UUID.randomUUID());
     }
 
-    private static RivalCity city(GameTestHelper helper, int offsetX, UUID species) {
+    static RivalCity city(GameTestHelper helper, int offsetX, UUID species) {
         ServerLevel level = helper.getLevel();
         BlockPos c = helper.absolutePos(new BlockPos(3, 0, 3)).offset(offsetX, 0, 0);
         int max = RivalCityLayout.maxFootprint();
@@ -109,7 +109,7 @@ public final class RivalCityGameTests {
     public static void everyCityBlockIsARealBlock(GameTestHelper helper) {
         java.util.Set<String> seen = new java.util.HashSet<>(), bad = new java.util.TreeSet<>();
         for (var look : dev.primordia.core.civ.CityKit.Look.values())
-            for (var size : dev.primordia.core.civ.CitySize.values())
+            for (var size : dev.primordia.core.civ.CitySize.TOWNS)
                 for (String wood : new String[] {null, "spruce", "mangrove", "acacia"})
                     dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, wood, null), size, 3).forEach((x, y, z, b) -> {
                         if (!seen.add(b)) return;
@@ -121,6 +121,39 @@ public final class RivalCityGameTests {
                         }
                     });
         helper.assertTrue(bad.isEmpty(), "Unknown blocks or states: " + bad);
+        helper.succeed();
+    }
+
+    /** Its colosseum is made of real blocks, stands outside the wall on the city's own land, and is saved. */
+    @GameTest(template = "floor", batch = "rival_city_colosseum")
+    public static void aCityBuildsAColosseumOutsideItsGate(GameTestHelper helper) {
+        java.util.Set<String> bad = new java.util.TreeSet<>();
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            new dev.primordia.core.civ.Colosseum(72, 60, 0).build(dev.primordia.core.civ.CityKit.of(look, "spruce", null), (x, y, z, b) -> {
+                if (dev.primordia.neoforge.work.Building.stateOf(b).isEmpty()) bad.add(b);
+            });
+        helper.assertTrue(bad.isEmpty(), "Unknown blocks: " + bad);
+
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCity c = city(helper, 25000);
+        RivalCityWorld.lay(level, c);
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        var arena = dev.primordia.neoforge.civ.rival.Colosseums.buildNow(level, laid).orElse(null);
+        helper.assertTrue(arena != null && arena.stands(), "It stands");
+        var spot = arena.spot();
+        double[] mid = spot.building().middle();
+        BlockPos sand = arena.at((int) mid[0], 0, (int) mid[1]);
+        helper.assertTrue(spot.outside(laid.x(), laid.z()) > RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER, "Outside the city");
+        helper.assertTrue(!level.getBlockState(sand).isAir() && level.getBlockState(sand.above()).isAir(), "Open sand in the middle");
+        var seat = spot.building().seats().get(0);
+        helper.assertTrue(level.getBlockState(arena.at(seat.x(), seat.y(), seat.z())).getBlock() instanceof net.minecraft.world.level.block.StairBlock, "Seats round it");
+        helper.assertTrue(Claims.ownerAt(server, level.dimension(), sand).filter(RivalCityWorld.claimant(c.id())::equals).isPresent(), "On the city's own land");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Colosseums.forTestsReadsBack(server), "Saved whole");
+        RivalCityWorld.forget(server, c.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Colosseums.of(server, c.id()).isEmpty() && Claims.ownerAt(server, level.dimension(), sand).isEmpty(), "Forgotten with its city");
+        for (int x = -1; x <= spot.width(); x++) for (int z = -1; z <= spot.depth(); z++) for (int y = 1; y <= dev.primordia.core.civ.Colosseum.TOP; y++)
+            level.setBlock(arena.at(x, y, z), Blocks.AIR.defaultBlockState(), 2);
         helper.succeed();
     }
 
@@ -231,7 +264,7 @@ public final class RivalCityGameTests {
             helper.assertTrue(!data.get(c.id()).orElseThrow().met(), "Nobody is met where no city stands");
             RivalCity stands = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
             helper.assertTrue(stands.placed() && stands.distanceTo(c.x(), c.z()) >= dev.primordia.core.civ.rival.DryLand.SAME, "It stands on other ground: " + stands.x() + ", " + stands.z());
-            helper.assertTrue(RivalCityRules.bandAt(stands.distanceTo(hall.x(), hall.z())).filter(RivalCityRules.BANDS.get(0)::equals).isPresent(), "as far from the town as it should be");
+            helper.assertTrue(data.rings().at(stands.distanceTo(hall.x(), hall.z())).filter(data.rings().bands().get(0)::equals).isPresent(), "as far from the town as it should be");
             helper.assertTrue(data.atlas(town.id()).contains(c.id()) && data.get(c.id()).orElseThrow().x() == stands.x(), "and the Atlas has it there");
             RivalCity again = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
             helper.assertTrue(again.x() == stands.x() && again.z() == stands.z(), "One that stands is never moved");
@@ -288,6 +321,74 @@ public final class RivalCityGameTests {
         for (int dy = 0; dy < RivalCityLayout.PLAZA_RANGE + 4; dy++) level.setBlockAndUpdate(rock.above(dy), Blocks.AIR.defaultBlockState());
         RivalCityWorld.forget(server, hill.id());
         helper.succeed();
+    }
+
+    /**
+     * A castle is 153 blocks across, more than one player loads: its ground is asked for as it is read and built on, a part at a time. The hill it
+     * stands half on is cut away and the hollow on its other side filled, with a slope to the land round it.
+     */
+    @GameTest(template = "floor", batch = "castle_ground", timeoutTicks = 2400)
+    public static void aCastleIsLaidOnGroundNobodyLoads(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 0, 3)).offset(0, 0, 14000);
+        var s = RivalCityRules.start(2);
+        RivalCity c = new RivalCity(UUID.randomUUID(), "Testkeep", UUID.randomUUID(), 0, RivalTrait.BUILDER, level.dimension().location().toString(),
+                at.getX(), RivalCity.UNPLACED, at.getZ(), 1, 2, s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).asCastle();
+        data.put(c);
+        int half = data.half(c), high = 14;
+        level.getChunk(c.x() >> 4, c.z() >> 4);
+        int floor = top(level, c.x(), c.z());
+        helper.assertTrue(half == dev.primordia.core.civ.CastlePlan.HALF + 1 && !data.all().contains(c) && data.castles().contains(c), "It is a castle, apart from the cities");
+        for (var ch : RivalCityWorld.chunks(c.dim(), c.x(), c.z(), half)) Claims.map(server).ownerAt(ch).ifPresent(o -> Claims.unclaim(server, ch, o));
+        // A hill over its north-east, and out past its wall.
+        for (int x = c.x() + 20; x <= c.x() + half + 6; x++) for (int z = c.z() - half - 6; z <= c.z() - 20; z++) for (int y = 1; y <= high; y++)
+            level.setBlock(new BlockPos(x, floor + y, z), Blocks.STONE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        helper.assertTrue(!RivalCityWorld.loaded(level, c.x(), c.z(), half), "Not all of its ground is loaded");
+        BlockPos corner = new BlockPos(c.x() - half + 1, floor + 1, c.z() - half + 1); // outside its wall, which stands further in here
+        level.setBlockAndUpdate(corner, Blocks.STONE.defaultBlockState());
+        long[] took = new long[4]; // the longest and all of the time reading, then building
+        int[] passes = new int[2];
+        helper.onEachTick(() -> {
+            RivalCity now = data.get(c.id()).orElse(null);
+            if (now == null || helper.getTick() % 4 != 0) return;
+            boolean laying = !now.placed();
+            if (!laying && RivalCityWorld.builtSize(data.shown(c.id())).isPresent()) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(20_000_000); // a test server ticks faster than ground is made
+            long from = System.nanoTime();
+            if (laying) RivalCityWorld.lay(level, now); else RivalCityWorld.forTestsWide(level, now);
+            long ns = System.nanoTime() - from;
+            int k = laying ? 0 : 1;
+            took[2 * k] = Math.max(took[2 * k], ns);
+            took[2 * k + 1] += ns;
+            passes[k]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(RivalCityWorld.builtSize(data.shown(c.id())).filter(dev.primordia.core.civ.CitySize.CASTLE::equals).isPresent(), "It stands: " + java.util.Arrays.toString(data.shown(c.id())));
+            RivalCity laid = data.get(c.id()).orElseThrow();
+            LOG.info("A castle: read in {} passes, {} ms, the longest {}; built in {} passes, {} ms, the longest {}", passes[0], took[1] / 1_000_000, took[0] / 1_000_000,
+                    passes[1], took[3] / 1_000_000, took[2] / 1_000_000);
+            helper.assertTrue(laid.y() == floor, "At the level of most of its ground: " + laid.y() + ", " + floor);
+            int ring = dev.primordia.core.civ.CastlePlan.RING, bank = RivalCityLayout.bank(half);
+            for (int[] o : new int[][] {{ring, 40}, {30, -54}, {-66, 25}, {-27, ring}}) {
+                level.getChunk(c.x() + o[0] >> 4, c.z() + o[1] >> 4);
+                helper.assertTrue(!level.getBlockState(new BlockPos(c.x() + o[0], laid.y() + 3, c.z() + o[1])).isAir(), "Its wall stands at " + o[0] + ", " + o[1]);
+            }
+            level.getChunk(c.x() + 50 >> 4, c.z() - 50 >> 4);
+            helper.assertTrue(top(level, c.x() + 60, c.z() - 26) < laid.y() + high, "The hill in its yard is gone");
+            level.getChunk(c.x() + half + 6 >> 4, c.z() - 50 >> 4);
+            int slope = top(level, c.x() + half + 6, c.z() - 50);
+            helper.assertTrue(slope > laid.y() - 1 && slope < laid.y() + high, "and outside it slopes down to the wall: " + slope);
+            helper.assertTrue(level.getBlockState(corner).is(Blocks.STONE), "The land the wall goes round is left as it was");
+            level.setBlockAndUpdate(corner, Blocks.AIR.defaultBlockState());
+            for (var ch : RivalCityWorld.chunks(c.dim(), c.x(), c.z(), half))
+                helper.assertTrue(Claims.map(server).ownerAt(ch).equals(java.util.Optional.of(RivalCityWorld.claimant(c.id()))), "All of its ground is its own");
+            var saved = data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+            helper.assertTrue(saved.getList("Castles", 10).size() >= 1 && saved.getCompound("Halves").getIntArray(c.id().toString())[0] == half, "and it is saved with its width");
+            RivalCityWorld.forget(server, c.id());
+            helper.assertTrue(data.get(c.id()).isEmpty(), "gone again");
+        });
     }
 
     /** 0.39.0 playtest: on somebody's land a blow was turned away, but an arrow or spit was not. */

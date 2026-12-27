@@ -188,6 +188,10 @@ public final class TestToolsGameTests {
                 helper.assertTrue(said.equals(SpaceTests.NO + EarlyTests.THIN), g.id() + " says why it can't: " + said);
                 return;
             }
+            if (g.id().equals("sea_home")) { // SeaTribeGameTests has it
+                helper.assertTrue(said.equals(SpaceTests.NO + dev.primordia.neoforge.tribe.SeaCamp.NO_SEA), g.id() + " says why it can't: " + said);
+                return;
+            }
             if (g.id().equals("low_tribes")) { // nor has it a sea: LowTribeGameTests has the camps
                 helper.assertTrue(said.equals(SpaceTests.NO + EarlyTests.NO_ROOM), g.id() + " says why it can't: " + said);
                 return;
@@ -198,6 +202,8 @@ public final class TestToolsGameTests {
             helper.assertTrue(Towns.ledBy(p).isPresent() == town.get(), g.id() + (town.get() ? " leaves the player with a town" : " needs no town"));
             if (g.id().equals("founding")) town.set(true);
             if (g.id().equals("planner")) helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layFor(p.server, Towns.ledBy(p).orElseThrow(), 1) == 0, "The town's wall is finished");
+            if (g.id().equals("planner")) helper.assertTrue(dev.primordia.neoforge.civ.TownDressLayer.layFor(p.server, Towns.ledBy(p).orElseThrow(), 1) == 0
+                    && dev.primordia.neoforge.civ.TownDressLayer.hallStands(p.server, Towns.ledBy(p).orElseThrow()), "Its Hall stands, and its square and lamps");
         }).thenIdle(20);
         run.thenExecute(() -> {
             helper.assertTrue(Towns.ledBy(p).orElseThrow().great(), "It grew into a Great City: " + dev.primordia.core.civ.CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, Towns.ledBy(p).orElseThrow())));

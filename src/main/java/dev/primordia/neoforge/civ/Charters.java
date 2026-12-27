@@ -111,7 +111,7 @@ public final class Charters {
         String dim = level.dimension().location().toString();
         double fromHall = town.map(t -> Math.hypot(post.getX() - t.hall().x(), post.getZ() - t.hall().z())).orElse(0.0);
         double nearest = Double.MAX_VALUE;
-        for (RivalCity c : data.all()) if (c.dim().equals(dim)) nearest = Math.min(nearest, c.distanceTo(post.getX(), post.getZ()));
+        for (RivalCity c : data.all()) if (c.dim().equals(dim)) nearest = Math.min(nearest, c.distanceTo(post.getX(), post.getZ()) - c.wider());
         String why = CharterRules.refusal(own, fromHall, nearest, town.map(t -> data.charters(t.id()).size()).orElse(0));
         if (why == null && !RivalCityWorld.loaded(level, post.getX(), post.getZ(), RivalCityLayout.maxFootprint()))
             why = "Stand nearer: the ground for the city isn't all loaded.";

@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -38,7 +37,7 @@ public final class CityShoo {
         if (p.isCreative() || p.isSpectator() || !p.isAlive() || !RivalCities.enabled()) return;
         if (!Forms.isEvolved(p) || !Stage.CREATURE.equals(Stages.current(p)) || RivalCities.townOf(p.server, p.getUUID()).isPresent()) return;
         String dim = p.level().dimension().location().toString();
-        for (RivalCity c : RivalCityData.get(p.server).all())
+        for (RivalCity c : RivalCityData.get(p.server).places())
             if (c.placed() && c.dim().equals(dim) && onLand(c, p.getX(), p.getZ()) && RivalActs.holder(p.server, c.id()).isEmpty()) {
                 shoo(p, c);
                 return;
@@ -46,8 +45,7 @@ public final class CityShoo {
     }
 
     static boolean onLand(RivalCity c, double x, double z) {
-        int half = RivalCityLayout.footprint(c.size());
-        return Math.abs(x - c.x()) <= half && Math.abs(z - c.z()) <= half;
+        return c.beyond(x, z) <= 0;
     }
 
     /** Sends the nearest of its people, and shoves once they are there. Returns whether it shoved. */

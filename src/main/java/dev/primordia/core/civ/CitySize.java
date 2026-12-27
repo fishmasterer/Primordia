@@ -18,7 +18,12 @@ public enum CitySize {
     VILLAGE("Village", 0, 0, 0, 0, 2),
     TOWN("Town", 2, 24, 3, 0, 4),
     CITY("City", 4, 40, 4, 1, 4),
-    GREAT_CITY("Great City", 5, 80, 4, 2, 6);
+    GREAT_CITY("Great City", 5, 80, 4, 2, 6),
+    /** No size of town at all: a fort of a rival civilization ({@link CastlePlan}). It never grows into anything else, and no town is one. */
+    CASTLE("Castle", 0, 0, 0, 0, 2);
+
+    /** The sizes a town or a city can be, smallest first: every one but {@link #CASTLE}. */
+    public static final List<CitySize> TOWNS = List.of(VILLAGE, TOWN, CITY, GREAT_CITY);
 
     public final String displayName;
     public final int level, citizens, districts, landmarks, rings;
@@ -48,7 +53,7 @@ public enum CitySize {
     /** The size any city can have by its state: up to {@link #CITY}. */
     public static CitySize of(State s) {
         CitySize best = VILLAGE;
-        for (CitySize c : values()) if (c != GREAT_CITY && c.blockers(s).isEmpty()) best = c;
+        for (CitySize c : TOWNS) if (c != GREAT_CITY && c.blockers(s).isEmpty()) best = c;
         return best;
     }
 
@@ -57,13 +62,13 @@ public enum CitySize {
         return was.map(s -> Math.max(townsfolk, Math.min(withTroops, s.citizens))).orElse(withTroops);
     }
 
-    /** Whether this is {@code size} or bigger. */
+    /** Whether this is {@code size} or bigger. A castle stands in stone as a city does, so it passes for one. */
     public boolean atLeast(CitySize size) {
         return ordinal() >= size.ordinal();
     }
 
     /** The next size up for a player's town, or this one at the top. */
     public CitySize next() {
-        return this == GREAT_CITY ? GREAT_CITY : values()[ordinal() + 1];
+        return ordinal() >= GREAT_CITY.ordinal() ? this : TOWNS.get(ordinal() + 1);
     }
 }

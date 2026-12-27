@@ -153,11 +153,10 @@ public final class InfluenceRules {
 
     // ---- festivals (3.3) --------------------------------------------------------------------------------------
 
-    /** The kinds a first release holds (Fable: Feast and Song first; Games and Fair later). */
+    /** The kinds there are. */
     public enum Kind {
         FEAST("Feast", "Food variety is worth double. No performance."),
         SONG("Song", "The crowd asks for displays and you answer them."),
-        GAMES("Games", "Spar three of their champions in the ring. Nobody is hurt: the loser yields."),
         FAIR("Fair", "Stock the stalls by the stage. Buyers come one by one for goods, and pay the town.");
 
         public final String displayName, description;
@@ -252,77 +251,6 @@ public final class InfluenceRules {
         return out;
     }
 
-    // ---- the Games (sparring, after Mount & Blade's arena and Crusader Kings' tournaments) ---------------------
-
-    /** Three bouts, each up to a minute, a short pause between, after a lead-in. */
-    public static final int BOUTS = 3, BOUT_TICKS = 60 * 20, BOUT_PAUSE = 60;
-    /** A fighter yields at this share of their health, before any real harm. */
-    public static final double YIELD = 0.3;
-
-    /** A champion's body, scaled by the bout: the first is a warm-up, the last the city's best. */
-    public record Champion(String title, double health, double damage) {}
-
-    public static Champion champion(int bout) {
-        return switch (Math.max(0, Math.min(BOUTS - 1, bout))) {
-            case 0 -> new Champion("sparring partner", 0.8, 0.6);
-            case 1 -> new Champion("veteran", 1.1, 0.8);
-            default -> new Champion("champion", 1.5, 1.0);
-        };
-    }
-
-    /** Whether a blow of {@code amount} brings a fighter at {@code health} of {@code max} to the yield line. */
-    public static boolean yields(double health, double amount, double max) {
-        return health - amount <= max * YIELD;
-    }
-
-    /** A bout that runs out of time goes on points: the fighter with more of their health left wins, the champion on a tie. */
-    public static boolean hostWinsOnPoints(double hostHealth, double hostMax, double champHealth, double champMax) {
-        return hostHealth / Math.max(1e-9, hostMax) > champHealth / Math.max(1e-9, champMax);
-    }
-
-    /** The Games' stars are the bouts won. */
-    public static int gamesStars(int wins) {
-        return Math.max(0, Math.min(BOUTS, wins));
-    }
-
-    // Teammates in the ring (rival-multiplayer step 4): any member at the stage can enter, two of them fight two
-    // champions, and the crowd scores what it saw, so a lost bout fought well still counts for something.
-
-    /** Blows landed on the champions in a lost bout that make it a good loss. */
-    public static final int STYLE_HITS = 4;
-
-    /** A lost bout is a good loss when the crowd saw enough of a fight. */
-    public static boolean goodLoss(int hitsLanded) {
-        return hitsLanded >= STYLE_HITS;
-    }
-
-    /** Stars from wins (two points each) and good losses (one each), halved, up to three. */
-    public static int gamesStars(int wins, int goodLosses) {
-        return Math.max(0, Math.min(BOUTS, (2 * Math.max(0, wins) + Math.max(0, goodLosses)) / 2));
-    }
-
-    /** Two against two once two members stand at the stage, otherwise one against one. */
-    public static int sideSize(int entrants) {
-        return entrants >= 2 ? 2 : 1;
-    }
-
-    /** Which entrants (by index) fight bout {@code bout}: the entrants take turns. */
-    public static List<Integer> boutFighters(int entrants, int bout) {
-        List<Integer> out = new ArrayList<>();
-        if (entrants <= 0) return out;
-        int size = sideSize(entrants);
-        for (int i = 0; i < size; i++) out.add(Math.floorMod(bout * size + i, entrants));
-        return out;
-    }
-
-    /** A timed-out bout between sides goes to the side with more health left in total (shares), the champions on a tie. */
-    public static boolean sideWinsOnPoints(double[] ours, double[] theirs) {
-        double a = 0, b = 0;
-        for (double x : ours) a += x;
-        for (double x : theirs) b += x;
-        return a > b;
-    }
-
     // ---- the Fair (after Stardew Valley's fair and Moonlighter's shop: stocked stalls, buyers with wants) ----------
 
     /** Six buyers, one at a time, each waiting this long at the stalls. */
@@ -392,113 +320,19 @@ public final class InfluenceRules {
         return kindred ? KINDRED_PUSHBACK : PUSHBACK;
     }
 
-    // ---- rival towns at the Games (rival multiplayer design, step 7) ---------------------------------------------
+    // ---- a friendly bout between two players (chiefs at a Totem) --------------------------------------------------
 
-    /** Money each leader may put in the pot, at most. */
-    public static final int MAX_STAKE = 1000;
-    /** Players a guest town may send. */
-    public static final int GUEST_PLAYERS = 4;
+    /** A bout runs a minute at most. */
+    public static final int BOUT_TICKS = 60 * 20;
+    /** A fighter yields at this share of their health, before any real harm. */
+    public static final double YIELD = 0.3;
 
-    /** A stake asked for, held to 0..{@link #MAX_STAKE}. */
-    public static int stake(int asked) {
-        return Math.max(0, Math.min(dev.primordia.core.civ.CivTuning.money(MAX_STAKE), asked));
-    }
-
-    /** The stake both towns actually put in: the asked stake if both can pay it, else nothing. */
-    public static int stakePaid(int stake, long hostMoney, long guestMoney) {
-        return hostMoney >= stake && guestMoney >= stake ? stake : 0;
-    }
-
-    /**
-     * Between players nobody is hurt: each blow wears a fighter down by its damage over their health, and at
-     * {@code 1 - YIELD} worn they yield, as a champion does at the yield line.
-     */
+    /** Nobody is hurt: each blow wears a fighter down by its damage over their health, and at {@code 1 - YIELD} worn they yield. */
     public static double wear(double worn, double amount, double maxHealth) {
         return worn + amount / Math.max(1e-9, maxHealth);
     }
 
     public static boolean wornOut(double worn) {
         return worn >= 1 - YIELD - 1e-9;
-    }
-
-    /**
-     * The three events of rival Games (design: "a spar, a race around the square's posts on foot or by vehicle, and a
-     * display round using the Song's Call, Dance, Flare and Glow"), one per bout in that order.
-     */
-    public enum Event {
-        SPAR("spar"), RACE("race"), DISPLAY("display round");
-
-        public final String displayName;
-
-        Event(String displayName) {
-            this.displayName = displayName;
-        }
-    }
-
-    public static Event event(int bout) {
-        return Event.values()[Math.max(0, Math.min(Event.values().length - 1, bout))];
-    }
-
-    /** The race: posts north, east, south and west of the stage, this far out, touched in order and back to the first. */
-    public static final int RACE_RADIUS = 8, RACE_POSTS = 4;
-    /** How near a racer must come to a post to touch it. */
-    public static final double RACE_TOUCH = 2.5;
-
-    /** Touches that finish the race: every post once and the first again. */
-    public static int raceFinish() {
-        return RACE_POSTS + 1;
-    }
-
-    /** The post a racer with {@code touched} touches makes for, as an offset from the stage: north first, then clockwise. */
-    public static int[] racePost(int touched) {
-        return switch (Math.floorMod(touched, RACE_POSTS)) {
-            case 0 -> new int[] {0, -RACE_RADIUS};
-            case 1 -> new int[] {RACE_RADIUS, 0};
-            case 2 -> new int[] {0, RACE_RADIUS};
-            default -> new int[] {-RACE_RADIUS, 0};
-        };
-    }
-
-    /** Whether a racer at offset ({@code dx}, {@code dz}) from the stage touches the post it makes for. */
-    public static boolean touches(int touched, double dx, double dz) {
-        int[] p = racePost(touched);
-        double x = dx - p[0], z = dz - p[1];
-        return x * x + z * z <= RACE_TOUCH * RACE_TOUCH;
-    }
-
-    /**
-     * A race or display round that runs out of time goes to the side whose best did best, then the side with more
-     * in all; on a full tie the home crowd gives it to the host.
-     */
-    public static boolean hostWinsEvent(int[] ours, int[] theirs) {
-        int a = 0, b = 0, sa = 0, sb = 0;
-        for (int x : ours) { a = Math.max(a, x); sa += x; }
-        for (int x : theirs) { b = Math.max(b, x); sb += x; }
-        if (a != b) return a > b;
-        return sa >= sb;
-    }
-
-    /** The display round: six asks, one every 5 seconds; each fighter answers each ask once. */
-    public static final int DISPLAY_ASKS = 6, DISPLAY_ASK_TICKS = 100;
-
-    /** The display round's asks: any of the four displays, deterministic per seed. */
-    public static List<Display> displayAsks(long seed) {
-        return asks(seed, List.of(), DISPLAY_ASKS);
-    }
-
-    /** The ask under way {@code t} ticks into a display round, or -1 once they are done. */
-    public static int displayAsk(int t) {
-        int i = Math.max(0, t) / DISPLAY_ASK_TICKS;
-        return i < DISPLAY_ASKS ? i : -1;
-    }
-
-    /** Whether an answer {@code t} ticks into the round is still in the ask's window, by the answerer's power for it. */
-    public static boolean inWindow(int t, int power) {
-        return displayAsk(t) >= 0 && Math.floorMod(t, DISPLAY_ASK_TICKS) < Math.min(DISPLAY_ASK_TICKS, window(power));
-    }
-
-    /** Best of the bouts: +1 the host town wins, -1 the guests, 0 a draw (the stake goes back). */
-    public static int rivalWinner(int hostWins, int guestWins) {
-        return Integer.compare(hostWins, guestWins);
     }
 }

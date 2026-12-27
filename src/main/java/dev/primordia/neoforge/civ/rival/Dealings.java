@@ -217,7 +217,7 @@ public final class Dealings {
 
     /** Whether a rival city may be raided for a pact or for pay: never one that any town holds, nor a free city. */
     public static boolean fairGame(MinecraftServer server, RivalCity o) {
-        return o.placed() && RivalActs.holder(server, o.id()).isEmpty() && !FreeCities.is(server, o.id()) && !RivalCityData.get(server).isCharter(o.id());
+        return RivalCityData.get(server).onMap(o) && RivalActs.holder(server, o.id()).isEmpty() && !FreeCities.is(server, o.id()) && !RivalCityData.get(server).isCharter(o.id());
     }
 
     /**
@@ -231,7 +231,7 @@ public final class Dealings {
             Optional<RivalCity> o = data.get(id);
             if (id.equals(c.id()) || o.isEmpty() || !o.get().dim().equals(c.dim()) || !data.existing(id, t.id()).map(CityStanding::met).orElse(false)) continue;
             if (!fairGame(server, o.get()) || linked(server, c.id(), id) || Demands.leftBe(server, id, t.id())) continue;
-            if (!CityDealings.canRaid(raid ? c.strength() : Integer.MAX_VALUE, o.get().strength(), RivalActs.distance(c, o.get()))) continue;
+            if (!CityDealings.canRaid(raid ? c.strength() : Integer.MAX_VALUE, o.get().strength(), RivalCityData.get(server).rings().usual(RivalActs.distance(c, o.get())))) continue;
             out.add(o.get());
         }
         out.sort(Comparator.comparingDouble(o -> RivalActs.distance(c, o)));
@@ -458,7 +458,7 @@ public final class Dealings {
 
     /** Whether a city can raid another today: neither is besieged or taken. */
     private static boolean canGo(MinecraftServer server, RivalCity c, RivalCity on) {
-        return c.placed() && RivalActs.free(server, c.id()) && fairGame(server, on) && Sieges.on(server, c.id()).isEmpty() && Sieges.on(server, on.id()).isEmpty();
+        return RivalCityData.get(server).onMap(c) && RivalActs.free(server, c.id()) && fairGame(server, on) && Sieges.on(server, c.id()).isEmpty() && Sieges.on(server, on.id()).isEmpty();
     }
 
     /** A city at war through a pact raids the city it is at war with, if that one is the weaker. Returns whether it did. */
@@ -467,7 +467,7 @@ public final class Dealings {
         RivalCityData data = RivalCityData.get(server);
         for (RivalCity o : data.all()) {
             if (o.id().equals(c.id()) || !(sworn(server, c, o) || sworn(server, o, c))) continue;
-            if (!canGo(server, c, o) || !CityDealings.canRaid(c.strength(), o.strength(), RivalActs.distance(c, o))) continue;
+            if (!canGo(server, c, o) || !CityDealings.canRaid(c.strength(), o.strength(), RivalCityData.get(server).rings().usual(RivalActs.distance(c, o)))) continue;
             RivalActs.raidCity(server, c, o, byRoad);
             return true;
         }
@@ -488,10 +488,9 @@ public final class Dealings {
 
     /** Whether a town's pact sets {@code a} against {@code b}. */
     private static boolean sworn(MinecraftServer server, RivalCity a, RivalCity b) {
-        UUID other = Civilizations.seat(server, b.id());
         for (CityStanding s : RivalCityData.get(server).standingsOf(Civilizations.seat(server, a.id())))
             for (Map.Entry<String, Integer> e : s.progress().getOrDefault(CityDealings.PACT, Map.of()).entrySet())
-                if (e.getValue() > 0 && Civilizations.standIn(server, UUID.fromString(e.getKey())).filter(other::equals).isPresent()) return true;
+                if (e.getValue() > 0 && Civilizations.standIn(server, UUID.fromString(e.getKey())).filter(Civilizations.seat(server, b.id())::equals).isPresent()) return true;
         return false;
     }
 

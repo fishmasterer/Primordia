@@ -528,6 +528,8 @@ def render():
     S.update(palette.render())
     import pool  # what a Spawnling hears, and the pool's music in six layers
     S.update(pool.render())
+    import apexes  # each apex's own voice and blows
+    S.update(apexes.render())
     return S
 
 

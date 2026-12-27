@@ -58,7 +58,7 @@ final class Blockade {
 
     /** The gate nearest the camp: the one it shoots at. */
     static SiegeRules.Gate gate(Sieges.Siege s, Sieges.Geo g) {
-        return java.util.Arrays.stream(SiegeRules.Gate.values()).min(Comparator.comparingDouble(x -> Sieges.flat(g.face(x, 0), Vec3.atBottomCenterOf(s.banner)))).orElseThrow();
+        return g.gates().stream().min(Comparator.comparingDouble(x -> Sieges.flat(g.face(x, 0), Vec3.atBottomCenterOf(s.banner)))).orElseThrow();
     }
 
     private static void bombard(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t) {

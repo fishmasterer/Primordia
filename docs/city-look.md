@@ -11,10 +11,32 @@ Every 5 seconds, on loaded ground, for nothing. Towns founded before this get it
 
 | Piece | When | Notes |
 | --- | --- | --- |
-| Hall | From the start, on the ground kept north of the square (21 by 9) | One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
+| Hall | From the start, on the ground kept north of the square (21 by 9) | It takes 2 to 6 minutes. The leader hears when it starts and when it stands, and the Town page says how far it is. One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
 | Square | From the start | Paved, a stall, a lamp at each corner |
 | Avenues | Lamps and trees from a town, kerbs in a city | They follow the hills as the streets do. Doorsteps stay clear |
 | Houses | When placed | Four sorts by plot, some with a shopfront. A blueprint id ends in `/v1` to `/v3` for the sorts after the first |
+
+## The ground
+
+Before anything else goes up, the citizens level the town (`core/civ/TownGround`, `neoforge/civ/TownGroundLayer`,
+`neoforge/tribe/TownCrewGoal`). The order is square, Hall, streets, wards, then wall and houses, and the same again further
+out when the town grows. Each layer waits until the ground it stands on is ready.
+
+- **What it becomes.** The square is level with the Town Hall block. Each of the four avenues ends at the height of the land
+  at its gate, at most 4 blocks up or down, and climbs there in steps of one block. A ward is flat. A stone wall holds a
+  ward that is higher than what is beside it. Beyond the last ward the ground eases back to the land as it was.
+- **Watchable.** Citizens with nothing else to do walk there, dig, fill and pave, three blocks every half second each, the middle
+  first. When nobody has dug for a minute by day, the ground goes on by itself, more slowly than a crew would.
+- **A player's blocks stay**, with the ground under them. Dirt, stone and the like a player places on a settlement's land is
+  written down (`PlacedGround`), since it looks like ground. What was placed before this was kept is looked for once, before the
+  first shovel: walls and pillars up to two thick, stone foreign to the land, stone bricks. A thick heap of plain dirt or stone
+  from then counts as ground, and the Hall says so when it asks. A column more than 12 blocks off is left alone.
+- **A wall that already stands** keeps the ground under it: the work ends at the street inside.
+- **Buildings at the wrong height** and the old camp's huts are raised again one at a time, for free. The huts go together to one
+  ward, the south-west one first, and those it has no room for to the nearest free plot. One with something in a chest or barrel
+  stays. The Totem stays where it is and gets a stone step.
+- **Older towns are asked first**, at the Hall. "Not now" is kept, and the Hall's "Level the town" asks again.
+- **A town under a roof or under water** keeps its ground.
 
 ## The wall
 
@@ -29,7 +51,7 @@ look's stone, wood, roof and colour (`core/civ/TownRampart`).
   `primordia_town_walls` by the wall's ring. A town's and a city's wall share a ring, so a city's goes up on the same line.
 - **How far out it stands** is `TownWall.ring(size)` and nothing else. A bigger size needs only its ring there.
 - **It goes up** every 5 seconds: each gatehouse whole, one a pass, and then the wall between them six columns at a time. A gate
-  waits until all of it is loaded. The Test menu's towns start with their wall finished.
+  waits until all of it is loaded. The Test menu's towns start with their wall, Hall, square and streets finished.
 - **Trees** that grew on its line are felled. A player's blocks stay, and the wall goes round them.
 - **Older worlds.** A wall from before this was level with the Hall, on banks of dirt. The first time its town is loaded it comes
   down, dirt and all, and the new one goes up in the same pass.
@@ -134,6 +156,8 @@ something in them stay where they are.
 
 - `primordia_towns`: `Dress` (a town's colour, whether its buildings are being changed, and the `Land` whose style it builds in), and `From` on a building
   while it changes. Both are left out when there is nothing to say.
+- `primordia_town_ground`: each town's answer, the heights of its four gates, how far out the ground is done and how far it goes; and
+  the dirt and stone players placed, by settlement.
 - `primordia_town_walls`: the land each town's wall was fitted to, so the wall doesn't move when the ground does.
 - `primordia_city_looks`: each city's pieces, the day of the last change, and whether it keeps its look. A city in
   its founders' look and wood alone has no entry; one in its land's style always has.

@@ -56,7 +56,7 @@ final class DunestingMoves {
             case CLAMP -> {
                 boss.partMoves().area(Kind.CLAMP);
                 jaws(0.7);
-                boss.playSound(PrimordiaSounds.CRUNCH.get(), 0.7f, 1.5f);
+                boss.playSound(PrimordiaSounds.APEX_DUNE_CLAMP.get(), 1.5f, 1);
                 if (boss.combat().parried()) boss.combat().strikeDone();
                 else untilClamp = ApexMoves.CLAMP_GAP_TICKS + 1; // counted down from this tick on
             }
@@ -65,11 +65,13 @@ final class DunestingMoves {
                 denied = false;
                 swim = 0;
                 stopped = -1;
-                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.6f);
+                // A giant that heaves itself up from under the ground is no Dunesting.
+                if (k == Kind.UPHEAVAL) boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.6f);
+                else boss.playSound(PrimordiaSounds.APEX_DUNE_SAND.get(), 2, 1);
             }
             case SINKHOLE -> {
                 sink = 0;
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_DUNE_SAND.get(), 2.5f, 1);
             }
             default -> { return false; }
         }
@@ -154,7 +156,7 @@ final class DunestingMoves {
         sting = -1;
         boolean hit = !ApexHits.spot(boss, Kind.STING, spot, ApexMoves.STING_RADIUS).isEmpty();
         ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(level, spot), spot, ApexMoves.STING_RADIUS, ApexMoves.STING_RADIUS + 1.4);
-        level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.TAIL_SLAM.get(), boss.getSoundSource(), 1.2f, 1.3f);
+        level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.APEX_DUNE_STING.get(), boss.getSoundSource(), 2, 1);
         if (hit) boss.combat().strikeDone();
         else boss.combat().stun(ApexMoves.STUCK_TICKS); // stuck in the ground
     }
@@ -173,7 +175,7 @@ final class DunestingMoves {
         if (--untilClamp > 0) return;
         boss.partMoves().area(Kind.CLAMP, e -> false, ApexMoves.CLAMP_HARDER);
         jaws(1.2);
-        boss.playSound(PrimordiaSounds.CRUNCH.get(), 1.3f, 0.7f);
+        boss.playSound(PrimordiaSounds.APEX_DUNE_CLAMP.get(), 2, 0.8f);
         if (boss.combat().parried()) boss.combat().stun(ApexMoves.JAMMED_TICKS); // its jaws are jammed open
         else boss.combat().strikeDone();
     }
@@ -209,7 +211,10 @@ final class DunestingMoves {
                 boss.hurtMarked = true;
                 if (swim % 2 == 0) ApexShow.lasts(boss, 2, ApexFx.MOUND, ApexShow.ground(boss), boss.position(), boss.getBbWidth() * 0.45);
                 if (swim % 4 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 0.8);
-                if (swim % 5 == 0) boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 0.7f, 0.5f);
+                if (swim % 5 == 0) {
+                    if (giant) boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 0.7f, 0.5f);
+                    else boss.playSound(PrimordiaSounds.APEX_DUNE_SWIM.get(), 1.5f, 1);
+                }
                 return;
             }
         }
@@ -222,7 +227,8 @@ final class DunestingMoves {
         boss.partMoves().area(under);
         if (denied) boss.partMoves().shakesOff(e -> !dug(level, e.position()));
         denials = denied ? denials + 1 : 0;
-        boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
+        if (giant) boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
+        else boss.playSound(PrimordiaSounds.APEX_DUNE_SAND.get(), 2.5f, 1);
         boss.combat().strikeDone();
     }
 
@@ -249,7 +255,7 @@ final class DunestingMoves {
                 e.setDeltaMovement(to.x, e.getDeltaMovement().y, to.z);
                 e.hurtMarked = true;
             }
-            if (sink % (2 * ApexMoves.SINK_EVERY_TICKS) == 1) boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1, 0.4f);
+            if (sink % (2 * ApexMoves.SINK_EVERY_TICKS) == 1) boss.playSound(PrimordiaSounds.APEX_DUNE_SWIM.get(), 2, 0.8f);
         }
         if (sink < ApexMoves.SINK_TICKS) return;
         sink = -1;

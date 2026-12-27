@@ -2,7 +2,6 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.rival.RoadParties.Kind;
 import dev.primordia.core.civ.roam.Roamer;
@@ -129,7 +128,7 @@ public final class RivalRoads {
 
     /** A city sends preachers or raiders to another. Returns false if none can go by road, and then what they were to do is done at once. */
     static boolean send(MinecraftServer server, Kind kind, RivalCity c, RivalCity o) {
-        if (!enabled() || !c.dim().equals(o.dim()) || !c.placed() || !o.placed()) return false;
+        if (!enabled() || !c.dim().equals(o.dim()) || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o)) return false;
         Optional<Town> holder = RivalActs.holder(server, o.id());
         long leaves = RoadParties.leaves(c.id(), WorldClock.day(server), WorldClock.now(server));
         String key = kind + "/" + c.id();
@@ -141,7 +140,7 @@ public final class RivalRoads {
     }
 
     private static RoadParties.Way way(RivalCity c, RivalCity o) {
-        return RoadParties.Way.of(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()) + OUT, o.x() + 0.5, o.z() + 0.5, RivalCityLayout.footprint(o.size()) + OUT);
+        return RoadParties.Way.of(c.x() + 0.5, c.z() + 0.5, c.ground().wayOut(o.x() - c.x(), o.z() - c.z(), c.size()) + OUT, o.x() + 0.5, o.z() + 0.5, o.ground().wayOut(c.x() - o.x(), c.z() - o.z(), o.size()) + OUT);
     }
 
     private static void tick(MinecraftServer server) {
@@ -155,7 +154,7 @@ public final class RivalRoads {
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
-            if (c == null || o == null || !c.placed() || !o.placed() || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.on(server, c.id()).isPresent() || Sieges.on(server, o.id()).isPresent())) {
+            if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.on(server, c.id()).isPresent() || Sieges.on(server, o.id()).isPresent())) {
                 end(key);
                 continue;
             }
@@ -270,7 +269,7 @@ public final class RivalRoads {
         long now = WorldClock.now(server);
         for (Party p : parties.get().values()) {
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
-            if (c == null || o == null || !c.placed() || !o.placed()) continue;
+            if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o)) continue;
             if (p.caravan != null) continue; // Roamers knows where they are
             RoadParties.Way way = way(c, o);
             all.add(new Out(p.kind, p.from, p.to, p.kind == Kind.TRADE ? way.shuttle(now - p.leaves) : now < p.leaves ? null : way.at((now - p.leaves) / 20.0 * RoadParties.SPEED),

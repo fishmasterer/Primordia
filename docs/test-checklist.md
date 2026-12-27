@@ -18,6 +18,40 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Shaping weapons
+
+Weapons for your arms, made of four pieces and put on in the creature editor.
+
+**Set it up:** A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.
+
+- [ ] Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur, then press Try it.
+  - **Should happen:** The weapon changes as you pick, and each number says what it was. Your creature hits a post with it.
+- [ ] Press Make, then Make it, then Put it on. Press Save.
+  - **Should happen:** The editor has the weapon on your arms, with Made parts open. After Save your arms have it in the world too, and hit harder.
+- [ ] Open the editor and Made parts. Click another weapon, press Undo, then Take off on its card, then Leave and Discard.
+  - **Should happen:** Each click shows on your body and in the numbers at once. After Discard you still wear the first weapon.
+- [ ] Press Shape weapon and a dark piece of tier II. Then open Yours and take a weapon apart.
+  - **Should happen:** The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in.
+- [ ] Beat a raid on your tribe, or a rival chief for the first time.
+  - **Should happen:** A message says you won a weapon. It is under Yours.
+
+### A championship in the colosseum
+
+Cities have a colosseum outside a gate. Fight four rounds there for a weapon that is on show, or practise for money.
+
+**Set it up:** You by the keeper of a friendly city's colosseum, with a championship open, a hero beside you, claws and money. The ground is made first, which takes a moment.
+
+- [ ] Use the keeper, bet on yourself with + and press Enter.
+  - **Should happen:** The prize, the sides and your hero in gold are shown first. Then you stand on the sand, before a crowd.
+- [ ] Win the round, with God mode if you like.
+  - **Should happen:** Beaten fighters yield and are gone. The sides of the next round are shown.
+- [ ] Win the other three.
+  - **Should happen:** The prize is under Yours in the Shape view, and your bet is paid.
+- [ ] Use the keeper again and press Practise.
+  - **Should happen:** Six come at a time and fight one another too.
+- [ ] Walk out of the gate.
+  - **Should happen:** The practice ends. A message says how many you beat.
+
 ### Rival lords besiege a city
 
 A strong lord besieges an enemy city, takes it, and it belongs to their side.
@@ -48,22 +82,37 @@ A lord at war calls the other lords of their side, waits for them, and they marc
 - [ ] Follow them for a while.
   - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
 
+### Your town at war with a rival
+
+Your town is a side in the rivals' wars: its leader declares war and makes peace at a chief's, and rivals may declare war on it.
+
+**Set it up:** You lead a town and stand in a city it has met, by day. Nothing is agreed between you. The city takes a while to build the first time.
+
+- [ ] Right-click the chief, press Be hard on it, then Declare war, twice.
+  - **Should happen:** A red line in chat says your town has declared war. The chief says it is war.
+- [ ] Right-click the chief again and press Ask for peace.
+  - **Should happen:** It is the first button. The chief says yes or no. After a no the button tells you when to ask again.
+- [ ] If the war goes on, press They offer peace. Then right-click the chief.
+  - **Should happen:** A green line says they offer peace. The chief now has Accept the peace and Refuse the peace.
+- [ ] Press Accept the peace.
+  - **Should happen:** Chat says the two have made peace. Declare war is greyed out, and says the truce still holds.
+
 ### Weapons for your troops
 
 Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.
 
 **Set it up:** A town with a Barracks and a dozen troops. You stand at its Hall with five won weapons.
 
-- [ ] Press the Party key (O), click a row of the garrison, then its +.
+- [ ] Press the Party key (O), click some of the garrison, then Give weapons.
   - **Should happen:** A small panel lists your weapons with the experience each gives.
 - [ ] Click two weapons, then Give.
-  - **Should happen:** The panel said how many could be upgraded, and that many now have a gold arrow.
+  - **Should happen:** The panel said how many could be upgraded, and the name over them says so too.
 - [ ] Press Cancel and look at Yours in the Shape view.
   - **Should happen:** You still have all your weapons.
 - [ ] Do it again and press Done.
   - **Should happen:** The weapons are gone, and the troops keep what they learned.
 - [ ] Take some troops with you, walk 100 blocks away and open the Party screen. Try it, then press Camp and try again.
-  - **Should happen:** There is a + on your own row only while you camp.
+  - **Should happen:** Give weapons is there for your own troops only while you camp.
 
 ### Vehicles of your own
 
@@ -293,6 +342,21 @@ A free tribe that lives on the sea floor, and one that lives in the caves.
   - **Should happen:** A hall of rock with a carved face, rooms in the wall and mushroom huts round a crack of lava.
 - [ ] Walk out by the gate again.
   - **Should happen:** A dug way leads on to a cave.
+- [ ] Press Meeting Stones. By day, right-click who stands in the pool.
+  - **Should happen:** One of the tribe trades with you, and a message says where its camp lies.
+
+### Your tribe in the sea
+
+A tribe of your own on the sea floor.
+
+**Set it up:** A creature body with no tribe yet. Press Your own tribe first.
+
+- [ ] Press Your own tribe. Look round.
+  - **Should happen:** You stand by a Totem on a Reef Nest. Your body has Gill slits and your first kin hatch and swim.
+- [ ] Look beside the Totem.
+  - **Should happen:** A warm vent stands where a camp on land has its fire.
+- [ ] Use the Totem, open Huts and plan a Den.
+  - **Should happen:** Builders raise it of coral and shell, full of water. There is no Smoke Rack in the list.
 
 ### Wild events
 
@@ -418,7 +482,7 @@ A crafted weapon for your tail, used with the Heavy move.
   - **Should happen:** The tail changes as you pick, and so do its damage, reach, arc and recharge.
 - [ ] Press Try it.
   - **Should happen:** Your creature slams the post behind it.
-- [ ] Open Yours and wear the won tail, then wear a pair of claws as well.
+- [ ] Press Done and open Made parts. Click the won tail, then a pair of claws, and press Save.
   - **Should happen:** Both stay on. Your creature has the new tail in the world too.
 - [ ] Stand with your back to an animal and press the Heavy move key.
   - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
@@ -433,7 +497,7 @@ Crafted jaws for your plain blow, which hold on to what they bite.
   - **Should happen:** The jaws change as you pick. They bite harder than claws, and less often.
 - [ ] Press Try it.
   - **Should happen:** Your creature bites the post.
-- [ ] Open Yours and wear a pair of claws, then wear the won jaws.
+- [ ] Press Done and open Made parts. Click a pair of claws, then the won jaws, and press Save.
   - **Should happen:** The claws come off, because both are for your plain blow. Your creature has the new jaws in the world too.
 - [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
   - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
@@ -448,7 +512,7 @@ A crafted weapon for a part that shoots, in three kinds.
   - **Should happen:** The shooter changes as you pick, and so do its damage, reach, shots and how far off it goes.
 - [ ] Press Try it.
   - **Should happen:** Your creature shoots the post, stops while it is too hot, and goes on.
-- [ ] Make a cut, a pierce and a blunt shooter. Wear each in turn and shoot.
+- [ ] Make a cut, a pierce and a blunt shooter. Put each on in turn, save and shoot.
   - **Should happen:** Cut scatters splinters. Pierce is one dart that flies far. Blunt lobs a lump that also hurts whatever stands near.
 - [ ] Keep shooting.
   - **Should happen:** It overheats after as many shots as the Shape view said.
@@ -463,7 +527,7 @@ A town lets you learn and make tier III weapons.
   - **Should happen:** A dark piece of tier III fills in part of the way, and a diamond comes back.
 - [ ] Press a dark piece of tier III, then one of tier IV.
   - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
-- [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
+- [ ] Use From scratch, put the diamond weapon on under Made parts, save, and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
 ### Weapons a city orders
@@ -651,12 +715,12 @@ Say what becomes of a city and its beaten garrison, then hold it.
   - **Should happen:** A line says what your town took. Pillage and Devastate cost loyalty.
 - [ ] Press the Party key (O).
   - **Should happen:** The city's garrison is on the left, and above it what it costs a day and how many keep it quiet.
-- [ ] Click the arrow on one of its rows, move some of your own in, then press Done.
+- [ ] Click some of its troops and press Take as captives, leave some of your own there, then press Done.
   - **Should happen:** Its troops are your captives now, and yours stay there.
 - [ ] Press + by the wages.
   - **Should happen:** The limit goes up by one step.
 - [ ] Press Next dawn, then the Party key.
-  - **Should happen:** The arrows move troops both ways now. The fund has paid them.
+  - **Should happen:** Troops can go both ways now. The fund has paid them.
 
 ### Captives
 
@@ -666,8 +730,8 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
 
 - [ ] Press the Party key (O) and choose Captives.
   - **Should happen:** The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them.
-- [ ] Move some across with the arrows, then press Done.
-  - **Should happen:** They change places. No more fit with you than one for every 2 troops.
+- [ ] Click some and press Take with you or Put in the Jail, then Done.
+  - **Should happen:** They walk across. No more fit with you than one for every 2 troops.
 - [ ] Press Next dawn a few times and look again.
   - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
 - [ ] Press To the city, use its governor and choose Recruits and captives, then Sell captives.
@@ -891,38 +955,6 @@ Water, dry land, the dark and the sun are hard on a body that isn't made for the
 - [ ] Press Born to land and shut yourself in without a light.
   - **Should happen:** The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.
 
-### Shaping weapons
-
-Weapons for your arms, made of four pieces in the editor.
-
-**Set it up:** A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.
-
-- [ ] Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.
-  - **Should happen:** The weapon changes as you pick, and each number says what it was.
-- [ ] Press Try it, and put diamond on the post.
-  - **Should happen:** Your creature hits the post. Pierce loses less to armour than Cut.
-- [ ] Press Make, then Make it, then Wear it.
-  - **Should happen:** It says how well it came out. Your arms have the weapon in the world too, and your plain blows hit harder with an empty hand.
-- [ ] Press a dark piece of tier II. Then open Yours and take a weapon apart.
-  - **Should happen:** The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in.
-- [ ] Beat a raid on your tribe, or a rival chief for the first time.
-  - **Should happen:** A message says you won a weapon. It is under Yours.
-
-### A championship
-
-Fight three bouts at your Totem for a weapon that is on show.
-
-**Set it up:** A tribe with a championship open, a body with arms, and a weapon to wear. You stand at your Totem.
-
-- [ ] Use the Totem and press Championship.
-  - **Should happen:** You see the prize, what it teaches, all eight fighters, and whom you meet first.
-- [ ] Press Enter and win the first bout.
-  - **Should happen:** The rival yields and isn't killed. Your health is full again for the next bout.
-- [ ] Win the last bout.
-  - **Should happen:** The prize you saw is under Yours in the Shape view.
-- [ ] Press Start this test again, press Enter and walk out of the ring of fire.
-  - **Should happen:** You have lost, and a message says who won and when the next is.
-
 ### Town sheet
 
 Five numbers for your town, why each moves, and work for idle builders.
@@ -930,12 +962,12 @@ Five numbers for your town, why each moves, and work for idle builders.
 **Set it up:** A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.
 
 - [ ] Use the Hall and click each of the five numbers.
-  - **Should happen:** The right side says why it moves, and adds up to the change beside the number.
-- [ ] Click Food, then press Coin and Fields in the builders' card.
-  - **Should happen:** The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite.
+  - **Should happen:** Each hangs over its place in town. The lines at the bottom say why it moves, and add up to the change under the number.
+- [ ] Press Nothing to build at the top right, then Coin and Fields.
+  - **Should happen:** The change under Food goes down with Coin and up again with Fields. The money a day at the top right does the opposite.
 - [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
   - **Should happen:** Security moved a fifth of the way to where it was heading.
-- [ ] Press the arrow by the town's name.
+- [ ] Press > by the town's name.
   - **Should happen:** The city you hold, with the same five numbers, its governor and what it works for.
 - [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
   - **Should happen:** Words such as Looks well fed, and no numbers.
@@ -959,18 +991,18 @@ Sit down with a governor: credits and goods one way, credits, goods, a war or an
 
 ### Your troops and party
 
-Troops at home and on the road are stacks on one screen, as in Bannerlord.
+The garrison and your party stand in your town's yard.
 
 **Set it up:** A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.
 
 - [ ] Press the Party key (O).
-  - **Should happen:** The garrison is on the left and your party on the right. You and your companions are navy cards, troops are cream rows.
-- [ ] Click the arrow on a row, then try it with Shift and Ctrl held.
-  - **Should happen:** One, five or all of them move across, and the numbers at the bottom change.
-- [ ] Click a gold arrow, then press Done.
+  - **Should happen:** The garrison stands in the town's yard on the left and your party on the right, with a number over each kind of troop.
+- [ ] Click some of the garrison and press Take with you, then try it with 5 and All, or with Shift and Ctrl held.
+  - **Should happen:** They walk across, and the numbers over both sides change.
+- [ ] Click some whose name says they can be upgraded, press the button with the better troop's name, then Done.
   - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you.
 - [ ] Walk 100 blocks away and use one of those troops.
-  - **Should happen:** The Party screen opens with orders on the left: follow, camp or go home.
+  - **Should happen:** Your party stands round where you are, with the orders at the top left: follow, camp or go home.
 - [ ] Press Next dawn.
   - **Should happen:** The party has eaten, and wages have left the town's fund.
 
@@ -980,7 +1012,7 @@ Kin and companions with a name learn six skills and are never troops.
 
 **Set it up:** A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.
 
-- [ ] Press the Party key (O) and click the hero's navy card.
+- [ ] Press the Party key (O), click the hero and press Meet.
   - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
 - [ ] Click Leading, which is gold, and choose one of the two talents.
   - **Should happen:** The pop-up closes and Leading shows a gold mark. The other talent is gone for good.
@@ -1053,10 +1085,10 @@ The ground is checked before a Town Hall goes down.
 
 Your town from above, for placing, moving and changing buildings.
 
-**Set it up:** A town with full stores. You stand at its Hall.
+**Set it up:** A town with full stores and a finished Town Hall. You stand on its square.
 
-- [ ] Use the Hall, then open Plan.
-  - **Should happen:** The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
+- [ ] Use the little bell house, then open Plan.
+  - **Should happen:** The Town Hall is whole, north of it. The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
 - [ ] Pick a House, then point at free plots.
   - **Should happen:** Plots turn green where it is worth more and red where less. A see-through House shows on the plot.
 - [ ] Click a green plot.
@@ -1093,6 +1125,21 @@ Say what each block of four plots is for, and let citizens fill it.
   - **Should happen:** They stop starting buildings, and the ward says they are saving up.
 - [ ] Take down something they built there.
   - **Should happen:** The ward is left to you: they don't put it back.
+
+### Level town
+
+Citizens fill the holes and cut the bumps of a town, from its square out.
+
+**Set it up:** A small town from before this, with bumps and holes round its square. Best as a new player, on hills.
+
+- [ ] Use the Hall. Pick May the citizens level the town, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the town as it is, and you can still ask later.
+- [ ] Put a few blocks of your own on a bump, then watch the square.
+  - **Should happen:** Citizens walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait, or walk round.
+  - **Should happen:** The square comes first. A step in the ground gets a low stone wall, and streets climb it.
+- [ ] Look at the camp's huts and the Totem.
+  - **Should happen:** The huts are raised again in one ward, one at a time, for free. The Totem gets a stone step.
 
 ### Great City
 
@@ -1266,6 +1313,23 @@ Take a city by force: camp, assault, square, governor.
   - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
 - [ ] Beat the governor, then hold the bell rope for 5 seconds.
   - **Should happen:** The city joins your town as Occupied.
+
+### A lord's castle
+
+A walled place with a garrison, a lord and tribes, and no townspeople.
+
+**Set it up:** You stand before the gate of a castle by day, with a War Banner and three companions. It takes a while to build the first time.
+
+- [ ] Look at it, then open the Atlas.
+  - **Should happen:** Guards watch from its walls. The Atlas marks it and says whose it is.
+- [ ] Plant the War Banner where you stand, then press Camp ready and sound the assault.
+  - **Should happen:** The guards man the wall before you first. Two gates are shut, one behind the other.
+- [ ] Raise a ladder on a plain stretch of wall, or break the gate.
+  - **Should happen:** From the wall you can walk down into the yard, past the second gate.
+- [ ] Fight to the court before the keep and beat the three waves.
+  - **Should happen:** The castellan steps out by the bell with five guards.
+- [ ] Beat the castellan, then hold the bell rope for 5 seconds.
+  - **Should happen:** The castle is your town's. It doesn't count as one of your cities.
 
 ### Town raids
 

@@ -101,6 +101,11 @@ public final class Recruits {
         }
     }
 
+    /** Whether a tribe is a castle's: its recruits are of the rare lines, as a castle's villages give Bannerlord's noble ones. */
+    private static boolean castles(MinecraftServer server, UUID tribe) {
+        return dev.primordia.neoforge.tribe.Villages.city(server, tribe).filter(dev.primordia.core.civ.rival.RivalCity::castle).isPresent();
+    }
+
     private static Optional<Genome> people(MinecraftServer server, UUID species) {
         return SpeciesRegistry.get(server).find(species).map(s -> s.body());
     }
@@ -179,7 +184,7 @@ public final class Recruits {
     private static Offers offers(MinecraftServer server, UUID id, Genome people, String land, List<Speaker> speakers, int top) {
         TroopTypes.Fit fit = Garrisons.fit(people, land);
         Data d = Data.get(server);
-        Offers was = d.of(id), now = was.on(WorldClock.day(server), id.getLeastSignificantBits(), speakers.stream().map(Speaker::id).toList(), fit.lines(), fit::next, top);
+        Offers was = d.of(id), now = was.on(WorldClock.day(server), id.getLeastSignificantBits(), speakers.stream().map(Speaker::id).toList(), castles(server, id) ? Offers.rare(fit.lines()) : fit.lines(), fit::next, top);
         if (now != was) {
             d.put(id, now);
             if (now.day() != was.day()) d.tidy(server);
@@ -242,7 +247,7 @@ public final class Recruits {
     }
 
     private static int price(ServerPlayer p, Troop t, Place at) {
-        return (int) Math.ceil(CivTuning.money(Offers.price(t, at.friend())) * (1 - HeroRules.best(Heroes.with(p), HeroGift.HIRE)) - 1e-9);
+        return (int) Math.ceil(CivTuning.money(Offers.BAND * Offers.price(t, at.friend())) * (1 - HeroRules.best(Heroes.with(p), HeroGift.HIRE)) - 1e-9);
     }
 
     // ---- the screen ---------------------------------------------------------------------------------------------------
@@ -363,7 +368,7 @@ public final class Recruits {
             now = now.without(x.voice(), x.slot());
         }
         if (hired.isEmpty()) return false;
-        if (room(p, t) < hired.size()) return no(p, t, "full");
+        if (room(p, t) < hired.size() * Offers.BAND) return no(p, t, "full");
         if (!Money.charge(p.server, t.id(), cost, MoneyRules.RECRUITS)) return no(p, t, "poor");
         Data.get(p.server).put(at.id(), now);
         join(p, t, at, hired);
@@ -375,9 +380,9 @@ public final class Recruits {
         Offers now = offers(p.server, at);
         if (!mayForce(p, t, at, now)) return no(p, t, "gone");
         int room = room(p, t);
-        if (room <= 0) return no(p, t, "full");
+        if (room < Offers.BAND) return no(p, t, "full");
         List<Troop> taken = new ArrayList<>();
-        for (Speaker s : at.speakers()) for (int i = 0; i < Offers.SLOTS && taken.size() < room; i++) {
+        for (Speaker s : at.speakers()) for (int i = 0; i < Offers.SLOTS && (taken.size() + 1) * Offers.BAND <= room; i++) {
             Optional<Troop> who = now.of(s.id()).get(i).who();
             if (who.isEmpty()) continue;
             taken.add(who.get());
@@ -402,9 +407,9 @@ public final class Recruits {
     private static void join(ServerPlayer p, Town t, Place at, List<Troop> who) {
         Garrisons.look(p.server, at.people());
         Roster more = Armies.of(p).map(Party::roster).orElse(Roster.NONE);
-        for (Troop x : who) more = more.with(new Squad(UUID.randomUUID(), Squad.Rank.at(x.tier()), Optional.of(x), 1, List.of(), at.people().id(), at.home(), 0, 0));
-        Armies.join(p, t, more, who.size());
-        Notify.bar(p, Notify.Tone.NEWS, "civ.recruits.joined", who.size());
+        for (Troop x : who) more = more.with(new Squad(UUID.randomUUID(), Squad.Rank.at(x.tier()), Optional.of(x), Offers.BAND, List.of(), at.people().id(), at.home(), 0, 0));
+        Armies.join(p, t, more, who.size() * Offers.BAND);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.recruits.joined", who.size() * Offers.BAND);
     }
 
     private static boolean no(ServerPlayer p, Town t, String why) {
@@ -417,6 +422,7 @@ public final class Recruits {
     /** How many of its citizens a town may still make troops today. */
     static int callsLeft(MinecraftServer server, UUID town, int citizens) {
         Called c = Data.get(server).called.get(town);
+        if (HeldTowns.is(server, town)) return 0; // nobody is recruited in a town a ruler holds
         return Math.max(0, RosterRules.calls(citizens) - (c == null || c.day() != Garrisons.day(server, town) ? 0 : c.n()));
     }
 

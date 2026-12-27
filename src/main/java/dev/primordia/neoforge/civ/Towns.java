@@ -145,6 +145,7 @@ public final class Towns {
         if (r.isPresent()) return r;
         // Nests and creature storage design, step 5: a new town grows from the camp, so its Hall goes beside the Totem.
         Optional<Tribe> tribe = Tribes.ledBy(p);
+        if (tribe.isPresent() && dev.primordia.neoforge.tribe.SeaCamp.at(level, tribe.get())) return Optional.of(TownFounding.Refusal.IN_THE_SEA);
         return tribe.isPresent() && besideTotem(level, tribe.get(), pos) ? Optional.empty() : Optional.of(TownFounding.Refusal.NOT_BY_TOTEM);
     }
 
@@ -195,6 +196,7 @@ public final class Towns {
             case HAS_TOWN -> "Your tribe is a town already.";
             case OTHER_WORLD -> "A Town Hall can only stand on your home planet, in the Overworld.";
             case OUTSIDE_LAND -> "The Town Hall must stand on your tribe's own land.";
+            case IN_THE_SEA -> "A town can't stand on the sea floor yet. Take your Totem down and raise it on a Nest of yours on land: the tribe and its land come with you.";
             case NOT_BY_TOTEM -> "Place the Town Hall right beside your tribe's Totem: the town grows from your camp.";
         };
         return Component.literal(text).withStyle(ChatFormatting.RED);
@@ -412,6 +414,7 @@ public final class Towns {
                 carry.style(), carry.citizens(), WorldClock.day(p.server));
         TownSavedData.get(p.server).put(town);
         TownLooks.start(p.server, town, look);
+        TownGroundLayer.begin(p.server, town);
         dev.primordia.neoforge.money.Money.earnFund(p.server, town.id(), dev.primordia.core.civ.TownIncome.start(), dev.primordia.core.money.MoneyRules.FOUNDING);
 
         // The land grows around the Totem. Chunks a neighbour holds, or that cover a stranger's home, are skipped.
@@ -542,6 +545,10 @@ public final class Towns {
             }
             case TownHallActionPayload.WORK -> own(p, hall).ifPresent(t -> {
                 TownSheets.pick(p, t, dev.primordia.core.civ.sheet.StandingWork.byId(text));
+                openScreen(p, hall);
+            });
+            case TownHallActionPayload.RESHAPE -> own(p, hall).ifPresent(t -> {
+                TownGroundLayer.answer(p, t, text.equals("yes"));
                 openScreen(p, hall);
             });
             case TownHallActionPayload.DOOR -> HallDoors.open(p, hall, text);

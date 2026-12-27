@@ -40,6 +40,8 @@ public record Offers(Map<String, List<Slot>> by, long day, long forced) {
     }
 
     public static final int SLOTS = 3;
+    /** How many of a troop wait in each place and are hired together. */
+    public static final int BAND = 3;
     /** The standing that opens each place. The first is open to anyone but an enemy. */
     public static final List<Integer> NEEDS = List.of(0, 10, 30);
     /** Whoever waits this many days is a tier better, up to {@link #TOP}, or {@link #TOP_CAPITAL} where a ruler sits. */
@@ -95,6 +97,12 @@ public record Offers(Map<String, List<Slot>> by, long day, long forced) {
             now.put(w, slots);
         }
         return new Offers(now, Math.max(day, today), forced);
+    }
+
+    /** Only the rare lines of these, where there are any. */
+    public static List<Troop> rare(List<Troop> first) {
+        List<Troop> rare = first.stream().filter(Troop::elite).toList();
+        return rare.isEmpty() ? first : rare;
     }
 
     private static void dawn(List<Slot> slots, Random r, List<Troop> first, Function<Troop, List<Troop>> next, int top) {

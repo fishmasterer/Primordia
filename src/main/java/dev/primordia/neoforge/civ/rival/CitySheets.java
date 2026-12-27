@@ -55,6 +55,9 @@ public final class CitySheets {
         if (s.holds()) {
             tag.put("Places", TownSheets.places(server, t));
             tag.putString("Held", s.held().orElseThrow().kind().displayName);
+            tag.putBoolean("Castle", c.castle());
+            tag.putString("Given", Fiefs.holder(server, t, id));
+            tag.putBoolean("Gives", dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD) && RivalCities.members(server, t).size() > 1);
             tag.put("Governor", TownSheets.governor(p, t, id, Governors.governed(s, online)));
             tag.putInt("Pays", RivalCities.pays(server, c, t, s, online));
             if (Governors.governed(s, online)) {

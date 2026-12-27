@@ -1,0 +1,53 @@
+{
+    DataVersion: 1,
+    Stage: "READY",
+    Seed: 4242L,
+    By: [I; -448315748, 31018116, -1619907352, -519874095],
+    X: 120,
+    Z: -64,
+    Began: 31L,
+    Won: -1L,
+    Cities: 46,
+    Castles: 64,
+    Cursor: 12000,
+    Places: [
+        {
+            Seed: 6923209034470174190L,
+            X: 1300,
+            Z: -900,
+            Level: 4,
+            Lord: 0L,
+            Empire: 0,
+            Status: "PLANNED"
+        },
+        {
+            Seed: -77120034L,
+            X: -2100,
+            Z: 1700,
+            Level: 3,
+            Lord: 0L,
+            Empire: 4,
+            Status: "PLANNED"
+        },
+        {
+            Seed: 88123L,
+            X: 900,
+            Z: 3000,
+            Level: 2,
+            Lord: 0L,
+            Empire: 5,
+            Status: "DROPPED",
+            Why: "somebody was there first"
+        },
+        {
+            Castle: 1b,
+            Seed: 551234L,
+            X: 1700,
+            Z: -1200,
+            Level: 3,
+            Lord: 6923209034470174190L,
+            Empire: 0,
+            Status: "PLANNED"
+        }
+    ]
+}

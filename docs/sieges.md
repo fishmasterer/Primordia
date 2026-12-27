@@ -171,6 +171,8 @@ Then the Party screen, opened in the city, shows its garrison on the left. That 
 go. The assault itself takes no captives: those of the beaten who live are still in the roster, so all of them can be chosen here. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
 city's garrison is paid and grows: `docs/city-sheet.md`, "The garrison of a city you hold".
 
+Castles are besieged the same way, with a few differences: `docs/castles.md`.
+
 ## The locked ground
 
 From the banner going up until the siege ends, the city's ground and 24 blocks round it, at every height, stay as they were,
@@ -205,7 +207,7 @@ the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege ther
 - **Camp.** It stands after 8 minutes. Then come a ram, a tower and a catapult, or a ram and two catapults, 12 to 16 minutes each. A catapult throws a stone a minute, and broken walls count for little.
 - **The city meanwhile.** Nobody joins its garrison, no caravan goes in or out, and its lord doesn't set out. All of the garrison comes out once it is twice as strong as the camp. A lord of its side can come and fight the besiegers, and to them that is worth nearly twice what defending a threatened city is.
 - **The assault.** Every 10 seconds they weigh it: their strength against the garrison's, the walls, their engines and how long it has taken. It is fought out in rounds. Beaten, they may try again.
-- **Hunger.** The besiegers carry 3 days of food, less than any city has, so hunger ends the siege for them first and never for the city.
+- **Hunger.** The besiegers carry 7 days of food and a siege of theirs takes about two, so hunger seldom ends one, and never for the city.
 - **Taken.** The city joins the lord's civilization; one that stood alone founds one with it. Its garrison is gone, and its own lord with it. Their own kind they spare. Otherwise it is mercy one time in five, pillage three, and devastation one. The lords leave a fair share of their troops and go home.
 - The towns that have met either city hear of the siege as it begins, of an assault that failed, and of the end.
 - **What you keep there.** Your standing with the city is with the city and stays, and so do its voices and what they offer you. Agreements were with its ruler: a treaty or pact with the city that ends with its old side is over, and what the new ruler has agreed with you holds there. A war with the new ruler's side is a war with it too.
@@ -213,7 +215,7 @@ the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege ther
 
 Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice what stands there 82% fall, after 1.7 days, and the besiegers lose three quarters. With three times, nearly all fall, and they lose half.
 
-**What they never take:** a city a player's town holds or besieges, a free city, the last city of a side, or any city once their own side has half of all there are (at least 2). Those keep a world from ending with one ruler while nobody plays.
+**What they never take:** a city a player's town besieges, or holds unless they are at war with that town and the war goes on (`docs/town-wars.md`), a free city, the last city of a side, or any city once their own side has half of all there are (at least 2). Those keep a world from ending with one ruler while nobody plays.
 
 Ours, where Bannerlord does otherwise: it adds a share of the enemy realm's whole strength to what stands against a lord, which matters little with 7 cities. Its lords besiege only
 places that border their own, and here any within 1,500 blocks, which a much larger world would have to change. The limits above are ours too.

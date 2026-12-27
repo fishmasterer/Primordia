@@ -94,7 +94,7 @@ public final class Caravans {
 
     /** Whether a city may own a caravan. */
     public static boolean owns(MinecraftServer server, RivalCity c) {
-        return serves(server, c) && c.placed() && !EarlyCities.asleep(server, c.id()) && RivalCities.level(server, c.dim()).isPresent();
+        return serves(server, c) && RivalCityData.get(server).onMap(c) && !EarlyCities.asleep(server, c.id()) && RivalCities.level(server, c.dim()).isPresent();
     }
 
     public static Trade trade(MinecraftServer server, UUID caravan) {

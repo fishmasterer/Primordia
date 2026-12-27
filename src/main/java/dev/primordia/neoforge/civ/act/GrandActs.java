@@ -17,7 +17,7 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.vehicle.PreachRules;
@@ -581,7 +581,7 @@ public final class GrandActs {
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(c.dim())));
         if (level == null) return;
         BlockPos at = new BlockPos(c.x(), c.y(), c.z());
-        int half = RivalCityLayout.footprint(c.size());
+        int half = c.reach();
         if (strikes) GrandActShow.strike(level, at, half, act);
         else GrandActShow.work(level, at, half, act);
     }
@@ -599,9 +599,9 @@ public final class GrandActs {
     private record Area(ServerLevel level, AABB box) {}
 
     private static Optional<Area> area(MinecraftServer server, RivalCity c) {
-        int half = RivalCityLayout.footprint(c.size());
+        CityShape.Rect r = c.ground().bounds(c.size());
         return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(c.dim()))))
-                .map(l -> new Area(l, new AABB(c.x() - half, l.getMinBuildHeight(), c.z() - half, c.x() + half + 1, l.getMaxBuildHeight(), c.z() + half + 1)));
+                .map(l -> new Area(l, new AABB(c.x() + r.x0(), l.getMinBuildHeight(), c.z() + r.z0(), c.x() + r.x1() + 1, l.getMaxBuildHeight(), c.z() + r.z1() + 1)));
     }
 
     // ---- the ones that go on for a while ------------------------------------------------------------------------

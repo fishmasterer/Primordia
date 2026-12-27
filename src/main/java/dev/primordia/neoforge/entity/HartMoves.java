@@ -67,7 +67,7 @@ final class HartMoves {
                 Vec3 horns = boss.position().add(ahead().scale(boss.getBbWidth() / 2 + 1));
                 ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), horns, 1.3);
                 ApexShow.once(boss, ApexFx.LEAF_BURST, Dye.RED_LEAF, horns.add(0, 1.2, 0), 1.6);
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.4f, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_HART_TOSS.get(), 2, 1);
                 boss.combat().strikeDone();
             }
             case ROOT_ROWS -> {
@@ -75,15 +75,15 @@ final class HartMoves {
                 from = boss.position();
                 way = ahead();
                 for (int i = 0; i < gaps.length; i++) gaps[i] = (2 * boss.getRandom().nextDouble() - 1) * ApexMoves.ROW_GAP_OUT;
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
+                boss.playSound(PrimordiaSounds.APEX_HART_ROOTS.get(), 2, 1);
             }
             case LEAF_FALL -> {
                 leaves = 0;
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.4f, 1.4f);
+                boss.playSound(PrimordiaSounds.APEX_HART_LEAVES.get(), 2, 1);
             }
             case OLD_GROWTH -> {
                 plant();
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.4f);
+                boss.playSound(PrimordiaSounds.APEX_HART_ROOTS.get(), 2.5f, 0.75f);
                 boss.combat().strikeDone();
             }
             default -> { return false; }
@@ -155,7 +155,7 @@ final class HartMoves {
                 return Math.abs(along - out) <= ApexMoves.ROW_HALF_WIDE + half && Math.abs(side) <= ApexMoves.ROW_HALF_LONG + half
                         && Math.abs(side - gap) > ApexMoves.ROW_GAP / 2 - half && !behindTrunk(level, e);
             });
-            level.playSound(null, middle.x, middle.y, middle.z, PrimordiaSounds.STOMP.get(), boss.getSoundSource(), 0.8f, 1.3f);
+            level.playSound(null, middle.x, middle.y, middle.z, PrimordiaSounds.APEX_HART_ROOTS.get(), boss.getSoundSource(), 1.5f, 1.1f);
         }
         if (rows < ApexMoves.ROW_WARNS + (ApexMoves.ROWS - 1) * ApexMoves.ROW_EVERY_TICKS) return;
         rows = -1;
@@ -187,7 +187,7 @@ final class HartMoves {
             double far = Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ());
             return far >= in && far - e.getBbWidth() / 2 <= out;
         });
-        boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 0.7f, 1.5f);
+        boss.playSound(PrimordiaSounds.APEX_HART_LEAVES.get(), 1.5f, 1);
         if (leaves < ApexMoves.LEAF_CUTS * ApexMoves.LEAF_EVERY_TICKS) return;
         leaves = -1;
         boss.combat().strikeDone();
