@@ -46,6 +46,20 @@ drawing back, the rest is the blow, and the pose of the hit is reached in the ti
 A shot is drawn back for 10 ticks before it flies, taken from the wait since the last one. `Phase.GUARD` is shown while a troop is on
 its guard, and is sent again as `FightMoves.JOLT` or `JOLT_AGAIN` when it takes a blow.
 
+## A blow that lands
+
+What a blow does to the bodies is drawn by each client from one small message (`BlowPayload`, sent to players within 64 blocks). It moves
+nobody on the server, so it can't change who wins. `core/battle/Impact` says how hard it is, `client/BlowsClient` shows it.
+
+| Moment | What is seen and heard |
+| --- | --- |
+| A blow lands | The struck body is thrown back 0.06 to 0.5 blocks, further by a bigger striker or a harder blow, and walks back into its place (`Shove`). Both hold still for two ticks, three when it takes 15% of the health or more. One that is winding up is never held, so its own blow still lands when it is seen to |
+| What flies off | Chips of the struck body in its own colours, and dust under a hard blow. It is red only for the first three ticks |
+| What is heard | The part that struck (`Thud`), or a glance off a shell; bone when it was open. Deeper for bigger bodies. No cry of pain. Beyond 8 blocks at most three blows a tick are heard |
+| A guard | The parry sound and a few sparks. The guard is pushed half as far, the striker reels |
+| A charge | The target is thrown half a block and lies there, up to four beside it are pushed, a ring of dust, and a thud heard 48 blocks off. A charge that runs onto spikes or shields throws the charger instead |
+| A fall | Thrown the way the blow went, this one for real. The dead lie as they fell until the battle ends ([knock-outs.md](knock-outs.md)) |
+
 ## Where it is
 
 - `FightPose`: a pose, as numbers that are shares of the body's size, so that every species does the same thing.

@@ -261,6 +261,11 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.tidepool.SpawnlingData.NONE)
                     .serialize(dev.primordia.neoforge.tidepool.SpawnlingData.CODEC).copyOnDeath().build());
 
+    /** What waits in the Nest for a player the ship took ({@code neoforge.moment.LeftThings}). */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.moment.LeftThings>> LEFT_THINGS = ATTACHMENTS.register("left_things",
+            () -> AttachmentType.builder(() -> dev.primordia.neoforge.moment.LeftThings.NONE)
+                    .serialize(dev.primordia.neoforge.moment.LeftThings.CODEC).copyOnDeath().build());
+
     /** The player's home Nest (empty if none), as a list so the attachment always has a value. */
     public static final Supplier<AttachmentType<java.util.List<net.minecraft.core.GlobalPos>>> HOME = ATTACHMENTS.register("home",
             () -> AttachmentType.<java.util.List<net.minecraft.core.GlobalPos>>builder(() -> java.util.List.of())
@@ -304,6 +309,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
         dev.primordia.neoforge.test.PlanetSampler.registerIfAsked(); // development only: -PplanetSamples
         dev.primordia.neoforge.test.FieldSampler.registerIfAsked(); // development only: -PfieldSamples
+        dev.primordia.neoforge.test.ValleySampler.registerIfAsked(); // development only: -PvalleySamples
         dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
         dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
         dev.primordia.neoforge.claim.Claims.register();
@@ -320,6 +326,7 @@ public final class Primordia {
         dev.primordia.neoforge.entity.Handling.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
+        dev.primordia.neoforge.moment.Openings.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.weapon.Weapons.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
@@ -401,6 +408,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.entity.Nests.register();
         dev.primordia.neoforge.home.HomeFindsSetup.register(modBus);
+        dev.primordia.neoforge.start.StartSetup.register(modBus);
         MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
         dev.primordia.neoforge.tribe.Pens.register(modBus);
@@ -489,7 +497,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("14");
+        var r = e.registrar("15");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
@@ -498,6 +506,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.FieldOrderPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.FieldMapPayload.TYPE, dev.primordia.neoforge.network.FieldMapPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldMap(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FieldSidesPayload.TYPE, dev.primordia.neoforge.network.FieldSidesPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldSides(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FieldBlowPayload.TYPE, dev.primordia.neoforge.network.FieldBlowPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldBlow(msg)));
         r.playToClient(dev.primordia.neoforge.network.FieldGroupsPayload.TYPE, dev.primordia.neoforge.network.FieldGroupsPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldGroups(msg)));
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
@@ -582,6 +594,8 @@ public final class Primordia {
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
         r.playToClient(dev.primordia.neoforge.network.BattleBodiesPayload.TYPE, dev.primordia.neoforge.network.BattleBodiesPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.battleBodies(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.BlowPayload.TYPE, dev.primordia.neoforge.network.BlowPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.blow(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CivTuningPayload.TYPE, dev.primordia.neoforge.network.CivTuningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.civ.CivTuningFile.use(msg.json())));
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,
@@ -684,6 +698,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.OpenSwimEditorPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.HatchChoicePayload.TYPE, dev.primordia.neoforge.network.HatchChoicePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.HatchChoicePayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.SkipOpeningPayload.TYPE, dev.primordia.neoforge.network.SkipOpeningPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.SkipOpeningPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.OpeningPayload.TYPE, dev.primordia.neoforge.network.OpeningPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.OpeningClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openHatchChoice(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.EvadePayload.TYPE, dev.primordia.neoforge.network.EvadePayload.STREAM_CODEC,

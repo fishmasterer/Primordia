@@ -6,8 +6,10 @@
   "mixins": [
     "PlanetRainMixin",
     "PlanetSeaMixin",
+    "PlayerMixin",
     "VehicleSpeedMixin",
-    "HeldGroundFluidMixin"
+    "HeldGroundFluidMixin",
+    "StartTreesMixin"
   ],
   "client": [
     "AbstractButtonMixin",
@@ -15,6 +17,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "HorizonMixin",
     "InventoryPreviewMixin",
     "LivingShadowMixin",
     "LocalPlayerMixin",

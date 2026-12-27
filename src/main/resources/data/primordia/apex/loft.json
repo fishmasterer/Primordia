@@ -1,19 +1,14 @@
 {
- "name": "Highwing",
- "length": 2.6,
- "paint": {
-  "base": "7C94B4",
-  "accent": "F0E4D0",
-  "detail": "FF9AC0",
-  "pattern": "stripes"
- },
- "parts": [
-  "primordia:aerial_talons",
-  "primordia:aerial_talons",
-  "primordia:aerial_beak",
-  "primordia:eyes_glow",
-  "primordia:aerial_sails",
-  "primordia:aerial_plumes",
-  "primordia:aerial_plumes"
- ]
+  "name": "Highwing",
+  "body": "highwing",
+  "size": 0.72,
+  "length": 2.9,
+  "spine": [[0, 0.05, 10], [0.12, 0.2, 0], [0.35, 0.28, 6], [0.6, 0.4, 6], [0.8, 0.26, 0], [0.9, 0.24, -6], [1, 0.22, -6]],
+  "build": [1.1, 0.95, 0.9],
+  "legs": {"at": [0.3], "scale": 1.3, "length": 1.2},
+  "paint": {"base": "3C4A74", "accent": "B8C0D8", "detail": "FF5C96", "pattern": "plain"},
+  "parts": [
+    "primordia:aerial_talons", "primordia:aerial_beak", "primordia:eyes_glow",
+    "primordia:aerial_sails", "primordia:aerial_plumes", "primordia:aerial_plumes"
+  ]
 }

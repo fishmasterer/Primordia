@@ -1,14 +1,16 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.civ.crew.HouseNames;
+import dev.primordia.core.civ.folk.Newcomers;
 import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.CrowdTalk;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.voice.Voice;
-import dev.primordia.neoforge.civ.FamilyMarket;
+import dev.primordia.neoforge.civ.Arrivals;
+import dev.primordia.neoforge.civ.Townsfolk;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownScenes;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -36,8 +38,8 @@ import java.util.UUID;
 public final class CityCrowd {
     private CityCrowd() {}
 
-    /** A family that asked to leave, by its name, and the citizen who asked. */
-    private record Asker(UUID citizen, HouseNames.Name family) {}
+    /** Some who want to leave, and the citizen who asks for them. */
+    private record Asker(UUID citizen, int count) {}
 
     /** Whom a town has asked in a city today. */
     private static final class Asked {
@@ -90,31 +92,36 @@ public final class CityCrowd {
         int online = (int) TownSavedData.get(p.server).onlineDays(t.id());
         RivalCities.putProgress(p.server, c.id(), t.id(), CrowdTalk.ROUTE, CrowdTalk.UNTIL, online + CrowdTalk.KNOWN_DAYS);
         Notify.news(p, Notify.Tone.NEWS, "civ.crowd.known", c.name(), CrowdTalk.KNOWN_DAYS);
-        if (!CrowdTalk.needy(sheet) || online < RivalCities.progress(p.server, c.id(), t.id(), CrowdTalk.ROUTE, CrowdTalk.NEXT) || FamilyMarket.refusal(p.server, c, t).isPresent()) return;
+        if (!CrowdTalk.needy(sheet) || online < RivalCities.progress(p.server, c.id(), t.id(), CrowdTalk.ROUTE, CrowdTalk.NEXT) || refusal(p.server, c, t).isPresent()) return;
         RivalCities.putProgress(p.server, c.id(), t.id(), CrowdTalk.ROUTE, CrowdTalk.NEXT, online + CrowdTalk.ASKS_EVERY);
-        today.asker = Optional.of(new Asker(last.getUUID(), FamilyMarket.offers(p.server, c, t).get(0).name()));
+        today.asker = Optional.of(new Asker(last.getUUID(), Newcomers.ASKER_LEAST + p.getRandom().nextInt(Newcomers.ASKER_MOST - Newcomers.ASKER_LEAST + 1)));
         asker(p, c, t, today);
     }
 
     /** The one who wants to leave asks again, or, when the player sneaks, comes along. */
     private static void asker(ServerPlayer p, RivalCity c, Town t, Asked today) {
-        HouseNames.Name name = today.asker.orElseThrow().family();
-        var family = FamilyMarket.offers(p.server, c, t).stream().filter(f -> f.name().equals(name)).findFirst();
-        Optional<Component> no = family.isEmpty() ? Optional.of(Notify.text("civ.families.none", c.name())) : FamilyMarket.refusal(p.server, c, t);
+        int count = today.asker.orElseThrow().count();
+        Optional<Component> no = refusal(p.server, c, t);
         if (no.isPresent()) {
             Notify.bar(p, no.get().copy());
-            if (family.isEmpty()) today.asker = Optional.empty();
             return;
         }
         boolean kindred = kindred(p.server, c, t);
         if (!p.isShiftKeyDown()) {
-            Notify.news(p, Notify.Tone.NEWS, kindred ? "civ.crowd.asks_kindred" : "civ.crowd.asks", FamilyMarket.name(family.get()), c.name(), CrowdTalk.LEFT);
+            Notify.news(p, Notify.Tone.NEWS, kindred ? "civ.crowd.asks_kindred" : "civ.crowd.asks", count, c.name(), CrowdTalk.LEFT);
             return;
         }
-        FamilyMarket.follow(p.server, c, t, family.get());
+        Arrivals.expect(p.server, t, Optional.of(c.id()), Math.min(count, Arrivals.places(p.server, t)));
         today.asker = Optional.empty();
-        if (!kindred) RivalCities.addRelation(p.server, c.id(), t.id(), -CrowdTalk.LEFT, "A family left with you");
-        Notify.newsAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "civ.crowd.left", FamilyMarket.name(family.get()), c.name(), t.name());
+        if (!kindred) RivalCities.addRelation(p.server, c.id(), t.id(), -CrowdTalk.LEFT, "Some of its people left with you");
+        Notify.newsAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "civ.crowd.left", count, c.name(), t.name());
+    }
+
+    /** Why nobody of this city would move to the town now. */
+    private static Optional<Component> refusal(MinecraftServer server, RivalCity c, Town t) {
+        boolean holds = RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent();
+        if (Townsfolk.body(server, c.id()).isEmpty() || !holds && RivalCities.relation(server, c, t) <= RivalCityRules.HOSTILE) return Optional.of(Notify.text("civ.folk.hostile", c.name()));
+        return Arrivals.stop(server, t).map(s -> Notify.text("civ.folk.nobody." + s.id(), t.name()));
     }
 
     private static boolean kindred(MinecraftServer server, RivalCity c, Town t) {

@@ -20,6 +20,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 ## How it plays
 
 - **Hatching.** The first use of a Nest offers Begin in the Sea or Begin on Land. The sea needs a pool by the Nest.
+  A ship takes them there (`docs/opening.md`).
 - **The Spawnling body.** 3 hearts at hatching, 8 at full size. Fast in water and slow on land, it dries out after
   10 seconds out of water (rain keeps it damp). Armour does nothing, and its bite is its own size whatever it holds.
   It respawns in its pool, or hatches on land if the pool is gone.

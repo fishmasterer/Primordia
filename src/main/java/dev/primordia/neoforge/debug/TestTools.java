@@ -103,11 +103,12 @@ public final class TestTools {
             new String[]{"test mark <system> <step> <works|broken>", "note a step for the bug report, as the menu's marks do"},
             new String[]{"test herd", "three wild creatures of one kind in front of you"},
             new String[]{"test event <" + String.join("|", EarlyTests.EVENTS) + ">", "one of the wild's events, if the land suits it"},
-            new String[]{"test go <hall|city|sister|market|banner|ship|empire>", "go to your Town Hall, the nearest rival city, another city under its ruler, one that trades, your War Banner or your ship, or hail an empire"},
+            new String[]{"test go <hall|city|sister|market|banner|valley|ship|empire>", "go to your Town Hall, the nearest rival city, another city under its ruler, one that trades, your War Banner, the ledge this world began on or your ship, or hail an empire"},
+            new String[]{"test born <land|water|underground>", "your species is born to that element"},
+            new String[]{"test clocks <full|empty>", "you and your pack have all your breath and wet, or none left"},
             new String[]{"test town size <village|town|city|great_city>", "bring your town, or a new one, to a size: level, buildings and citizens"},
             new String[]{"test town stock", "fill your town's stores and its fund"},
             new String[]{"test town arrive", "families on the road reach your town now"},
-            new String[]{"test town favour <favour>", "a settled family asks you for that favour"},
             new String[]{"test town atlas", "open your map of cities"},
             new String[]{"test town war_map", "open the war map"},
             new String[]{"test town camp", "finish everything at your siege camp"},
@@ -237,7 +238,7 @@ public final class TestTools {
         var tryIt = Commands.argument("system", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(TestGuides.ALL.stream().map(TestGuides.Guide::id), b))
                 .executes(act((p, c) -> tryOut(p, StringArgumentType.getString(c, "system"), false)))
                 .then(Commands.literal("fresh").executes(act((p, c) -> tryOut(p, StringArgumentType.getString(c, "system"), true))));
-        var town = Commands.literal("town").then(word("size", s -> CivTests.SIZES, CivTests::size)).then(word("favour", s -> CivTests.favours(), CivTests::favour));
+        var town = Commands.literal("town").then(word("size", s -> CivTests.SIZES, CivTests::size));
         for (String a : CivTests.ACTS) town.then(Commands.literal(a).executes(act((p, c) -> CivTests.act(p, a))));
         var badge = Commands.argument("badge", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("all"), Badges.ALL.stream().map(Badges.Badge::id)), b))
@@ -272,6 +273,8 @@ public final class TestTools {
                 .then(number("level", 1, DnaRewards.MAX_LEVEL, TestTools::level))
                 .then(number("rank", 1, dev.primordia.core.voyage.Ranks.MAX, SpaceTests::rank))
                 .then(Commands.literal("badge").then(badge))
+                .then(word("born", s -> List.of("land", "water", "underground"), TestTools::born))
+                .then(word("clocks", s -> List.of("full", "empty"), TestTools::clocks))
                 .then(word("boss", s -> bosses().keySet(), TestTools::boss))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
                 .then(word("dealing", s -> dev.primordia.neoforge.civ.rival.Demands.SITUATIONS, TestTools::dealing))
@@ -481,6 +484,37 @@ public final class TestTools {
                 c -> c.isAlive() && c.isTame() && c.isOwnedBy(p));
         out.sort(Comparator.comparingInt((CreatureEntity c) -> c.order().inPack() ? 0 : 1).thenComparingDouble(c -> c.distanceToSqr(p)));
         return out;
+    }
+
+    /** What the Sea, land and deep guide needs: a Nest to change a body at, the parts and the DNA for them. */
+    public static String elements(ServerPlayer p) {
+        String nest = nest(p, 3);
+        if (nest.startsWith(SpaceTests.NO)) return nest;
+        for (String part : List.of("gill_slits", "lung_sac", "slime_skin", "eyes_lidded", "lure_light", "fin_side", "antennae"))
+            dev.primordia.neoforge.progress.Progression.unlockPart(p, "primordia:" + part);
+        Evolution.set(p, Evolution.get(p).addDna(1000));
+        return "A Nest beside you, the parts for sea, land and caves, and 1,000 DNA";
+    }
+
+    static String born(ServerPlayer p, String to) {
+        if (!Forms.isEvolved(p) || Stages.isSpawnling(p)) return SpaceTests.NO + "you have no creature body yet";
+        var at = dev.primordia.core.dwell.Dwelling.byId(to);
+        if (!at.id().equals(to)) return SpaceTests.NO + "use land, water or underground";
+        dev.primordia.neoforge.dwell.PlayerElements.bear(p, at);
+        return "Your species is born to: " + to;
+    }
+
+    static String clocks(ServerPlayer p, String how) {
+        if (!how.equals("full") && !how.equals("empty")) return SpaceTests.NO + "use full or empty";
+        boolean full = how.equals("full");
+        p.setAirSupply(full ? p.getMaxAirSupply() : 0);
+        dev.primordia.neoforge.dwell.PlayerElements.dry(p, full ? 0 : 1);
+        List<CreatureEntity> pack = pack(p);
+        for (CreatureEntity c : pack) {
+            c.setAirSupply(full ? c.getMaxAirSupply() : 0);
+            c.elements().clock(full ? 0 : 1);
+        }
+        return (full ? "All the time there is" : "No time left") + " for you and " + pack.size() + " creatures";
     }
 
     static String heal(ServerPlayer p) {

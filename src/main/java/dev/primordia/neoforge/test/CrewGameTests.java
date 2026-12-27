@@ -214,7 +214,7 @@ public final class CrewGameTests {
         ((dev.primordia.neoforge.tribe.TotemBlockEntity) helper.getLevel().getBlockEntity(new BlockPos(totem.x(), totem.y(), totem.z()))).setTribe(id);
         act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.HOME, cook.getUUID() + "|" + plot.key());
         var home = Crews.view(p.server, now(p, id)).homes().get(0);
-        helper.assertTrue(home.living().equals(List.of(cook.getUUID())) && home.free() == home.places() - 1 && !home.word().isEmpty(), "A friend moves in: " + home);
+        helper.assertTrue(home.living().size() == 1 && home.living().getFirst().id().equals(cook.getUUID()) && home.free() == home.places() - 1 && !home.word().isEmpty(), "A friend moves in: " + home);
         act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.CALL, "home:" + plot.key());
         helper.assertTrue(CrewOrders.called(cook) && !CrewOrders.called(guard), "Calling a House calls those who live there");
         act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.FIND, cook.getUUID().toString());

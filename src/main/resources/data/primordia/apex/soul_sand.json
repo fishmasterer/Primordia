@@ -1,10 +1,16 @@
 {
   "name": "Ashen Ribwalker",
-  "length": 2.4,
-  "paint": { "base": "D8D0BC", "accent": "8E8676", "detail": "4FD6E0", "pattern": "stripes" },
+  "body": "ribwalker",
+  "size": 0.72,
+  "length": 2.17,
+  "spine": [[0, 0.01, 120], [0.1, 0.28, 120], [0.35, 0.24, 115], [0.62, 0.34, 100], [0.8, 0.14, 70], [0.9, 0.26, 0], [1, 0.26, -10]],
+  "build": [0.72, 0.9, 1.1],
+  "legs": {"at": [0.12], "scale": 1.3, "length": 1.29},
+  "arms": {"at": [0.66], "angle": 95.0, "scale": 1.3, "length": 1.8, "bend": -1.0},
+  "paint": {"base": "CFC4AA", "accent": "73695A", "detail": "4FD6E0", "pattern": "plain"},
   "parts": [
-    "primordia:leg_strider", "primordia:leg_strider",
-    "primordia:mouth_fangs", "primordia:eyes_glow", "primordia:spikes_back",
-    "primordia:hollow_bones", "primordia:cinder_hide", "primordia:wing_membrane", "primordia:soul_howl"
+    "primordia:leg_strider", "primordia:mouth_fangs", "primordia:eyes_glow",
+    "primordia:spikes_back", "primordia:hollow_bones", "primordia:cinder_hide",
+    "primordia:wing_membrane", "primordia:soul_howl", "primordia:arm_claw"
   ]
 }

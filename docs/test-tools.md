@@ -34,10 +34,10 @@ Under the tests. Press a button and it happens to you. If it needs a Nest, a tri
 
 | Tool | What it does |
 |---|---|
-| Jump to a stage | The Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play, from where you are or as a new player. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food. Starting over |
+| Jump to a stage | The Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play, from where you are or as a new player. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food. What element your species is born to, breath and wet. Starting over |
 | Bosses and raids | Every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
-| Go somewhere | Your town, your ship, the nearest cities, your War Banner, every story planet, generated planets and stars near you, space events |
-| Change your town | Its size, full stores, families arriving, favours, how cities see you and how they feel |
+| Go somewhere | Your town, your ship, the nearest cities, your War Banner, the valley the world began in, every story planet, generated planets and stars near you, space events |
+| Change your town | Its size, full stores, newcomers arriving, how cities see you and how they feel |
 | Give me things | DNA, parts, money, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
 | Time and weather | 5 or 20 days, weather, the climate of the planet you are on |
 | Numbers on screen | Bosses, companions, Nest needs and the world, top right while you play. Inspect, and the bug report file |
@@ -53,11 +53,10 @@ All start with `/primordia test`.
 | `mark <system> <step> <works or broken>` | What the menu's marks send, for the bug report |
 | `herd` | Three wild creatures of one kind in front of you |
 | `event <night_lurker, starfall, visitors or creature_attack>` | One of the wild's events, if the land suits it |
-| `go <hall, city, sister, market, banner, ship or empire>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner or your ship on its pad, or hail an empire |
+| `go <hall, city, sister, market, banner, valley, ship or empire>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, the ledge this world began on (before dawn) or your ship on its pad, or hail an empire |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
-| `town arrive` | Families on the road reach your town now |
-| `town favour <favour>` | A settled family asks you for that favour |
+| `town arrive` | Those the next dawn would bring come now |
 | `town atlas` | Open your map of cities |
 | `town war_map` | Open the war map |
 | `town camp` | Finish everything at your siege camp |
@@ -67,6 +66,8 @@ All start with `/primordia test`.
 | `level <1-5>` | Raise your evolution level |
 | `rank <1-10>` | Raise your Voyage rank |
 | `badge <badge or all> [tier]` | Earn a badge, tier 1 to 3 |
+| `born <land, water or underground>` | Your species is born to that element ([elements.md](elements.md)) |
+| `clocks <full or empty>` | You and your pack have all your breath and wet, or none left |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `raid <nest, tribe, prowlers or town>` | That raid comes now. You get the Nest, tribe or town it needs |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |

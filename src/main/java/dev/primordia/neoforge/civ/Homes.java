@@ -36,14 +36,49 @@ public final class Homes {
                 .map(b -> new House(b, TownEffects.citizens(b.level()), members.stream().filter(m -> m.home().equals(b.plot().key())).toList())).toList();
     }
 
-    /** Moves a member into the House on {@code plot}, or out of its home with "". False with no such member or House, or no room there. */
+    /**
+     * Moves a member into the House on {@code plot}, or out of its home with "". In a full House the newest of the townsfolk who
+     * live there makes place, and goes where the member lived. False with no such member or House, or nobody to make place.
+     */
     public static boolean move(MinecraftServer server, UUID town, UUID member, String plot) {
         TribeSavedData data = TribeSavedData.get(server);
         Optional<Tribe> t = data.get(town).filter(x -> x.has(member));
         if (t.isEmpty()) return false;
-        if (t.get().find(member).orElseThrow().home().equals(plot)) return true;
-        if (!plot.isEmpty() && of(server, town).stream().noneMatch(h -> h.plot().equals(plot) && h.free() > 0)) return false;
-        data.put(t.get().withHome(member, plot));
+        String was = t.get().find(member).orElseThrow().home();
+        if (was.equals(plot)) return true;
+        Tribe now = t.get();
+        if (!plot.isEmpty()) {
+            Optional<House> h = of(server, town).stream().filter(x -> x.plot().equals(plot)).findFirst();
+            if (h.isEmpty()) return false;
+            if (h.get().free() == 0) {
+                Optional<TribeMember> out = h.get().living().stream().filter(TribeMember::newcomer).max(java.util.Comparator.comparingLong(TribeMember::joined));
+                if (out.isEmpty()) return false;
+                now = now.withHome(out.get().id(), was);
+            }
+        }
+        data.put(now.withHome(member, plot));
         return true;
+    }
+
+    /** Moves everyone of one House into another, whose people, if any, take theirs. False when either is too small for that. */
+    public static boolean swap(MinecraftServer server, UUID town, String from, String to) {
+        List<House> houses = of(server, town);
+        Optional<House> a = houses.stream().filter(h -> h.plot().equals(from)).findFirst(), b = houses.stream().filter(h -> h.plot().equals(to)).findFirst();
+        if (a.isEmpty() || b.isEmpty() || a.get().living().size() > b.get().places() || b.get().living().size() > a.get().places()) return false;
+        trade(server, town, from, to);
+        return true;
+    }
+
+    /** Everyone who lives on one plot now lives on the other. */
+    static void trade(MinecraftServer server, UUID town, String from, String to) {
+        TribeSavedData data = TribeSavedData.get(server);
+        Optional<Tribe> t = data.get(town);
+        if (t.isEmpty()) return;
+        Tribe after = t.get();
+        for (TribeMember m : t.get().members()) {
+            if (m.home().equals(from)) after = after.withHome(m.id(), to);
+            if (m.home().equals(to)) after = after.withHome(m.id(), from);
+        }
+        if (after != t.get()) data.put(after);
     }
 }

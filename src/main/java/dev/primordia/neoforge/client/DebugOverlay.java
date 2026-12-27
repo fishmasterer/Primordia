@@ -52,6 +52,12 @@ public final class DebugOverlay {
     private static final String GUIDE = "@guide ";
     private static final int CARD = 150;
 
+    /** Where the potion effects at the top right end: helpful ones in a row, harmful ones in one below. */
+    private static int icons() {
+        var shown = Minecraft.getInstance().player.getActiveEffects().stream().filter(net.minecraft.world.effect.MobEffectInstance::showIcon).toList();
+        return shown.isEmpty() ? 0 : shown.stream().allMatch(e -> e.getEffect().value().isBeneficial()) ? 28 : 54;
+    }
+
     /** The step to do now of the test that is tried, top right, under any message that slides in there. How far down it reaches. */
     private static int card(GuiGraphics g, TestGuides.Guide q) {
         Font font = Tidepool.font();
@@ -61,7 +67,7 @@ public final class DebugOverlay {
         List<String> action = TestMenuScreen.lines(font, done ? broken == 0 ? "All of it works." : broken + " of " + all + " steps broken." : q.steps().get(now).action(), w);
         List<String> expect = done ? List.of() : TestMenuScreen.lines(font, q.steps().get(now).expect(), w);
         String count = done ? "done" : now + 1 + " of " + all, key = PlayerFormClient.TEST_MENU.getTranslatedKeyMessage().getString();
-        int x = g.guiWidth() - CARD - 8, y = 6 + 32 * Minecraft.getInstance().getToasts().occupiedSlots.length(), h = (action.size() + expect.size()) * 10 + 31;
+        int x = g.guiWidth() - CARD - 8, y = Math.max(6 + 32 * Minecraft.getInstance().getToasts().occupiedSlots.length(), icons()), h = (action.size() + expect.size()) * 10 + 31;
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         g.fill(x, y, x + CARD, y + h, 0x9E100A07);

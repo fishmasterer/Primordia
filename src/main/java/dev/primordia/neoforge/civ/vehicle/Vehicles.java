@@ -363,8 +363,8 @@ public final class Vehicles {
         }
         VehicleSavedData data = VehicleSavedData.get(p.server);
         if (action == WorkshopPayloads.Action.SAVE) {
-            data.saveDesign(town, d.get());
-            p.displayClientMessage(Notify.text("civ.vehicles.saved_town_blueprint_book", d.get().name()), true);
+            Optional<VehicleDesign> as = data.saveDesign(town, d.get());
+            p.displayClientMessage(as.map(b -> Notify.text("civ.vehicles.saved_town_blueprint_book", b.name())).orElseGet(() -> Notify.text("civ.vehicles.book_full", VehicleRules.BOOK_SIZE)), true);
             return;
         }
         if (action == WorkshopPayloads.Action.REFIT) {
@@ -373,7 +373,7 @@ public final class Vehicles {
                 p.displayClientMessage(Component.literal(why.get()).withStyle(ChatFormatting.RED), false);
                 return;
             }
-            data.saveDesign(town, d.get());
+            intoBook(p, data, town, d.get());
             int seconds = Math.max(1, VehicleRules.refitTicks(d.get()) / 20);
             Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.refitting_into_ready_in", d.get().name(), seconds);
             p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
@@ -385,10 +385,17 @@ public final class Vehicles {
             p.displayClientMessage(Component.literal(why.get()).withStyle(ChatFormatting.RED), false);
             return;
         }
-        data.saveDesign(town, d.get());
+        intoBook(p, data, town, d.get());
         int seconds = VehicleRules.stats(d.get()).buildTicks() / 20;
         Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.building_ready_in_seconds", d.get().name(), seconds);
         p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
+    }
+
+    /** Keeps what is being built in the town's book, and says so where that isn't under its own name or there is no room. */
+    private static void intoBook(ServerPlayer p, VehicleSavedData data, UUID town, VehicleDesign d) {
+        Optional<VehicleDesign> as = data.saveDesign(town, d);
+        if (as.isEmpty()) Notify.news(p, Notify.Tone.NOTE, "civ.vehicles.book_full", VehicleRules.BOOK_SIZE);
+        else if (!as.get().name().equalsIgnoreCase(d.name())) Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.saved_as", d.name(), as.get().name());
     }
 
     /** Takes the materials and starts the build, or says why not. */
@@ -622,7 +629,7 @@ public final class Vehicles {
         if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE) v.ejectPassengers();
         v.setCrew(next, next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE ? null : p.getUUID());
         String note = "";
-        if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), v.driver().getBbHeight()))
+        if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), dev.primordia.neoforge.form.Movement.drawnHeight(v.driver())))
             note = " (too heavy for them to pull: it stays put)";
         Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.named_line", v.design().name(), next.describe(), note);
         p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CREW_ORDER.get(), SoundSource.PLAYERS, 0.8f,

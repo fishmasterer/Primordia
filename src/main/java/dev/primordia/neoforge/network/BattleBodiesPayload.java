@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Server → client: knocked-out troops that now lie on a battlefield, and those that no longer do. Each is sent once: it never
+ * Server → client: dead or knocked-out troops that now lie on a battlefield, and those that no longer do. Each is sent once: it never
  * moves or changes. Its design goes ahead of it by key ({@code GenomeSync}).
  */
 public record BattleBodiesPayload(List<Body> lie, List<Integer> gone) implements CustomPacketPayload {

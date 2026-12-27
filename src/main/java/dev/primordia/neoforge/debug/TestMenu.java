@@ -62,7 +62,7 @@ final class TestMenu {
 
     /** Shortcuts with nothing to see behind the menu. */
     private static final Set<String> STAYS = Set.of("test god", "test heal", "test town stock", "finish", "test clear", "dna add 1000", "test food 200", "test food 0",
-            "stock food 500", "space energy 99", "space unlock", "space galaxy reveal 60");
+            "stock food 500", "test clocks full", "test clocks empty", "test born land", "test born water", "test born underground", "space energy 99", "space unlock", "space galaxy reveal 60");
 
     private static List<Guide> guides(ServerPlayer p) {
         List<Guide> out = new ArrayList<>();
@@ -96,14 +96,16 @@ final class TestMenu {
         for (int i = 1; i <= 5; i++) nests.add(go("Level " + i, "test nest " + i, "Your nearest Nest, or a new one, at this level: food, beds and creatures"));
         return new Tab("Jump to a stage", List.of(new Section("From where you are, ahead", jump), new Section("As a new player (forgets your progress)", fresh), new Section("Evolution level", level),
                 new Section("Ready Nest here", nests),
+                new Section("Your species is born to", List.of(stay("Land", "test born land", "Lungs. Water is hard on it"), stay("Sea", "test born water", "Gills. Dry land is hard on it"),
+                        stay("Caves", "test born underground", "Lungs, and eyes for the dark. Daylight is hard on it"))),
+                new Section("Breath and wet", List.of(stay("Fill", "test clocks full", "You and your pack have all your time"), stay("Empty", "test clocks empty", "You and your pack have none left. It only shows where a clock runs"))),
                 new Section("Its food", List.of(stay("Full", "test food 200", "200 food"), stay("Low", "test food 5", "5 food, so the next dawn is short"), stay("Empty", "test food 0", "No food"))),
                 new Section("Back to the very start", List.of(sure("Start over", "test reset", "Forgets all progress and companions. Items and buildings stay")))));
     }
 
     private static Tab town(ServerPlayer p) {
-        List<Button> sizes = new ArrayList<>(), favours = new ArrayList<>(), cities = new ArrayList<>(), bars = new ArrayList<>();
+        List<Button> sizes = new ArrayList<>(), cities = new ArrayList<>(), bars = new ArrayList<>();
         for (String s : CivTests.SIZES) sizes.add(go(title(s), "test town size " + s, "Your town, or a new one, at this size: level, buildings and citizens"));
-        for (String f : CivTests.favours()) favours.add(stay(title(f), "test town favour " + f, "A settled family asks for this. Needs a House somebody lives in"));
         List<RivalCity> known = CivTests.cities(p, 4);
         for (RivalCity c : known) {
             cities.add(stay(c.name() + " +", "relation 50 " + c.name(), "Relation with " + c.name() + " to 50: friendly"));
@@ -117,9 +119,9 @@ final class TestMenu {
         return new Tab("Change your town", List.of(
                 new Section("Town size", sizes),
                 new Section("Help it along", List.of(stay("Fill the stores", "test town stock", "Food, materials and money"),
-                        stay("Families arrive", "test town arrive", "Those on the road reach your town now"), stay("Camp ready", "test town camp", "Everything at your siege camp is finished"),
+                        stay("Newcomers arrive", "test town arrive", "Those the next dawn would bring come now"), stay("Camp ready", "test town camp", "Everything at your siege camp is finished"),
                         go("Visitors", "summon visitor", "Visitors come to your town"))),
-                new Section("A family asks for", favours), new Section("How cities see you", cities),
+                new Section("How cities see you", cities),
                 new Section(known.isEmpty() ? "City bars" : "Bars of " + known.get(0).name(), bars)));
     }
 
@@ -180,7 +182,8 @@ final class TestMenu {
         for (var v : dev.primordia.core.voyage.VoidRules.Event.values()) events.add(go(title(v.id), "space event " + v.id, "Starts where you are"));
         List<Button> own = List.of(go("My town", "test go hall", "Your Town Hall"), go("My ship", "test go ship", "Your Launch Pad, with your ship on it and a full tank"),
                 go("Nearest city", "test go city", "It is built whole if it isn't yet, which takes a while"), go("Another city", "test go sister", "One under the ruler of another city"),
-                go("War Banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"), go("Hail an empire", "test go empire", "The first empire on the line"));
+                go("War Banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"),
+                go("Start valley", "test go valley", "The ledge this world began on, before dawn. Only in a world made since start valleys"), go("Hail an empire", "test go empire", "The first empire on the line"));
         return new Tab("Go somewhere", List.of(new Section("On your own world", own), new Section("Story planets", planets), new Section("Generated planets near you", made), new Section("Stars near you (in your ship)", stars),
                 new Section("Space events", events)));
     }

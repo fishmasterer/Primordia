@@ -40,6 +40,10 @@ public final class PrimordiaClientConfig {
 
     /** How loud towns' anthems and horns are, 0 to 100, and the towns and cities that are not to be heard at all. */
     public static final ModConfigSpec.IntValue ANTHEM_VOLUME;
+    /** How much of the staged moments (the ship that takes you to the sea, and others) plays. */
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.moment.Opening.Length> STAGED_MOMENTS;
+    /** The game has shown the ship's opening on this computer, so its skip hint shows from the start. */
+    public static final ModConfigSpec.BooleanValue OPENING_SEEN;
     /** The Spawnling's narrow, murky view, which widens as it grows. */
     public static final ModConfigSpec.BooleanValue POOL_VIEW;
     public static final ModConfigSpec.ConfigValue<String> ANTHEMS_MUTED;
@@ -84,6 +88,9 @@ public final class PrimordiaClientConfig {
         PLANET_COMPASS = b.comment("Show the compass strip at the top of the screen while you walk a planet.").define("planetCompass", true);
         POOL_VIEW = b.comment("As a Spawnling, see only a short way through murky water in a narrow view, both widening as you grow, and rise into bright light when you crawl out.",
                 "Off: the game's own water and view.").define("spawnlingView", true);
+        STAGED_MOMENTS = b.comment("Scenes the game stages with a moving view, such as the ship that takes you when you begin in the sea: FULL, SHORT (a few seconds) or OFF.",
+                "Screen Shake and Damage Tilt calm their shaking.").defineEnum("stagedMoments", dev.primordia.core.moment.Opening.Length.FULL);
+        OPENING_SEEN = b.comment("Whether you have seen the ship's opening before. The game writes this.").define("openingSeen", false);
         CREATURE_GRAPHICS = b.comment("RICH: creatures have shadows of their own shape, leave footprints, raise dust, push plants aside and get wet, muddy and snowy.",
                 "PLAIN: round shadows and none of that, for a slow computer. It changes at once.")
                 .defineEnum("creatureGraphics", CreatureGraphics.RICH);

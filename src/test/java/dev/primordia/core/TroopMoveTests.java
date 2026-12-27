@@ -5,6 +5,7 @@ import dev.primordia.core.anim.FightStyle;
 import dev.primordia.core.anim.MeshLod;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.RigAnimator;
+import dev.primordia.core.anim.Shove;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -59,6 +60,8 @@ public final class TroopMoveTests {
         kits();
         timing();
         jolts();
+        holds();
+        shoves();
         tails();
         variety();
         repertoire();
@@ -136,6 +139,71 @@ public final class TroopMoveTests {
         }
         check("a whirl goes round once and doesn't unwind: " + round + " of 40 whirled", whole && round > 10);
         check("and is never seen to jump: " + Math.round(most) + " degrees in a tick", told && most < 90);
+    }
+
+    /** A blow that lands stops both for a moment, and never moves the moment a blow is seen to land. */
+    private static void holds() {
+        Genome g = RealParts.species(1, 0, 0);
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        FightStyle.Kit horn = FightStyle.of(Troop.byId("ironhold").orElseThrow());
+        RigAnimator anim = new RigAnimator(), free = new RigAnimator();
+        for (int i = 0; i < 12; i++) for (RigAnimator a : List.of(anim, free)) step(a, rig, g, horn, now(Phase.TELL, Kind.SNAP, i, 12), false);
+        anim.hold(3);
+        int still = 0, stillFree = 0;
+        for (int i = 0; i < 12; i++) {
+            RigAnimator.Combat c = now(i < 4 ? Phase.STRIKE : Phase.NONE, Kind.SNAP, i, i < 4 ? 4 : 0);
+            step(anim, rig, g, horn, c, false);
+            step(free, rig, g, horn, c, false);
+            if (far(anim.motion(0).life().fight().of(), anim.motion(1).life().fight().of()) < 1e-9) still++;
+            if (far(free.motion(0).life().fight().of(), free.motion(1).life().fight().of()) < 1e-9) stillFree++;
+        }
+        check("whoever strikes holds the pose of the blow for as long as it is told: " + still + " ticks and " + stillFree, still == 3 && stillFree == 0);
+        RigAnimator winds = new RigAnimator(), plain = new RigAnimator();
+        boolean same = true;
+        for (int i = 0; i < 13; i++) {
+            if (i == 6) winds.hold(3);
+            RigAnimator.Combat c = now(i < 12 ? Phase.TELL : Phase.STRIKE, Kind.SNAP, i, i < 12 ? 12 : 4);
+            same &= near(step(winds, rig, g, horn, c, false).life().fight().of(), step(plain, rig, g, horn, c, false).life().fight().of());
+        }
+        check("one who is struck while it winds up strikes no later for it", same);
+        for (int i = 0; i < 8; i++) step(plain, rig, g, horn, now(Phase.NONE, Kind.SNAP, 0, 0), false);
+        plain.reel();
+        double most = 0;
+        for (int i = 0; i < 40; i++) {
+            step(plain, rig, g, horn, now(Phase.NONE, Kind.SNAP, 0, 0), false);
+            step(winds, rig, g, horn, now(Phase.NONE, Kind.SNAP, 0, 0), false);
+            if (i < 15) most = Math.max(most, far(plain.motion(1).life().fight().of(), winds.motion(1).life().fight().of()));
+        }
+        check("one whose blow is turned aside reels", most > 0.3);
+    }
+
+    private static double far(double[] a, double[] b) {
+        double most = 0;
+        for (int i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
+        return most;
+    }
+
+    /** Thrown back as far as the blow says, after the pause, and home again; one who lies stays there. */
+    private static void shoves() {
+        Shove s = new Shove();
+        s.kick(1, 0, 0.5, 2);
+        double most = 0;
+        int out = -1;
+        for (int i = 0; i < 40; i++) {
+            s.tick(false);
+            if (out < 0 && s.x(1) > 0) out = i;
+            most = Math.max(most, s.x(1));
+        }
+        check("a shove waits for the pause and goes as far as it should: " + most, out == 2 && most > 0.42 && most <= 0.5);
+        check("and the line pulls it back into place", s.x(1) == 0 && s.z(1) == 0);
+        s.kick(0, 1, 0.5, 0);
+        for (int i = 0; i < 40; i++) s.tick(true);
+        check("one knocked down lies where it was thrown", s.z(1) > 0.42);
+        for (int i = 0; i < 20; i++) {
+            s.kick(0, 1, 0.5, 0);
+            s.tick(true);
+        }
+        check("many blows throw nobody out of its line", s.z(1) <= 0.6 + 1e-9);
     }
 
     /** Of 64 who are all the same troop, few do the same thing at the same time as the one beside them, or as they did last. */

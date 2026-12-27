@@ -34,7 +34,7 @@ public final class Diorama {
             {{0, 0, 0}, {0, 0, 1}, {0, 1, 1}, {0, 1, 0}}, {{1, 0, 0}, {1, 1, 0}, {1, 1, 1}, {1, 0, 1}}};
 
     /** What a setting is made of. {@code liquid} is empty where there is no pool. */
-    private record Makings(String top, String patch, String under, String deep, String liquid, String poolBed, double pool,
+    record Makings(String top, String patch, String under, String deep, String liquid, String poolBed, double pool,
                            String[] plants, int thick, String[] tall) {}
 
     private static final String[] NONE = {};
@@ -64,6 +64,11 @@ public final class Diorama {
                     a("spike:basalt", "pile:nether_wart_block", "spike:basalt"));
             case END -> m("end_stone", "end_stone", "end_stone", "end_stone", "", "", 0, NONE, 0, a("spike:obsidian", "rock:end_stone"));
         };
+    }
+
+    /** What a setting is made of, or a planet or modded land whose ground is all {@code cover} ("" for none). */
+    static Makings makings(Setting s, String cover) {
+        return cover.isEmpty() ? makings(s) : m(cover, cover, cover, "minecraft:stone", "", "", 0, NONE, 0, a("rock:" + cover, "rock:" + cover));
     }
 
     private static Makings m(String top, String patch, String under, String deep, String liquid, String bed, double pool, String[] plants, int thick, String[] tall) {
@@ -128,8 +133,7 @@ public final class Diorama {
 
     /** @param pen whether it is the editor's test pen, which also has a ledge to jump up and a dummy to bite */
     public static Diorama of(Setting s, String cover, int radius, long seed, boolean pen) {
-        Makings m = makings(s);
-        if (!cover.isEmpty()) m = m(cover, cover, cover, "minecraft:stone", "", "", 0, NONE, 0, a("rock:" + cover, "rock:" + cover));
+        Makings m = makings(s, cover);
         Diorama d = new Diorama(radius);
         int sd = (int) (seed ^ (seed >>> 32)) & 0xFFFF;
         double turn = hash(sd, 1, 3) * Math.PI * 2, far = Math.max(radius * 0.66, m.pool + 1.9);
@@ -185,7 +189,7 @@ public final class Diorama {
             double t = poolAt + Math.PI * 2 * (i + 1) / (n + 1) + (hash(sd, i, 21) - 0.5) * 0.5, r = radius * 0.72;
             int x = (int) Math.floor(Math.cos(t) * r), z = (int) Math.floor(Math.sin(t) * r);
             if (!firm(x, z)) continue;
-            List<Block> b = build(m.tall[i], x, z, sd + i * 17);
+            List<Block> b = build(m.tall[i], x, z, sd + i * 17, radius >= 7, 0, this::firm); // on a small slice a big rock would fill the view
             b.removeIf(q -> q.y == 0 && !firm(q.x, q.z));
             int tall = 0;
             for (Block q : b) tall = Math.max(tall, q.y + 1);
@@ -193,14 +197,18 @@ public final class Diorama {
         }
     }
 
-    private List<Block> build(String what, int x, int z, int sd) {
+    /** Whether there is ground under a block column. */
+    public interface Firm { boolean at(int x, int z); }
+
+    /** @param roomy whether there is room for big rocks, @param more how much taller trees and spikes are than on the slice */
+    static List<Block> build(String what, int x, int z, int sd, boolean roomy, int more, Firm firm) {
         List<Block> b = new ArrayList<>();
         int colon = what.indexOf(':');
         String kind = colon < 0 ? what : what.substring(0, colon), of = colon < 0 ? "" : what.substring(colon + 1);
         double h = hash(sd, 5, 31);
         switch (kind) {
             case "tree" -> {
-                int tall = 3 + (int) (h * 2.9);
+                int tall = 3 + more + (int) (h * 2.9);
                 for (int y = 0; y < tall; y++) b.add(new Block(x, y, z, of + "_log"));
                 boolean cone = of.equals("spruce"), flat = of.equals("acacia");
                 int from = cone ? 1 : tall - (flat ? 1 : 2), to = tall + (cone ? 2 : 1);
@@ -213,13 +221,13 @@ public final class Diorama {
                 }
             }
             case "rock", "pile" -> {
-                boolean big = kind.equals("rock") && radius >= 7; // on a small slice it would fill the view
+                boolean big = kind.equals("rock") && roomy;
                 for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) for (int y = 0; y < 2; y++) {
                     if (Math.hypot(i, k) * 0.8 + y * 0.9 + hash(i * 5 + y, k, sd) * 0.8 < (big ? 1.5 : 1.15)) b.add(new Block(x + i, y, z + k, of));
                 }
             }
             case "spike" -> {
-                int tall = 2 + (int) (h * 3);
+                int tall = 2 + more + (int) (h * 3);
                 for (int y = 0; y < tall; y++) b.add(new Block(x, y, z, of));
                 for (int i = 0; i < 4; i++) for (int y = 0; y < (int) (hash(sd, i, 33) * tall); y++) b.add(new Block(x + SIDES[2 + i][0], y, z + SIDES[2 + i][2], of));
             }
@@ -233,7 +241,7 @@ public final class Diorama {
             case "kelp" -> {
                 for (int i = 0; i < 3; i++) {
                     int kx = x + i - 1, kz = z + (int) (hash(sd, i, 35) * 3) - 1, tall = 2 + (int) (hash(sd, i, 36) * 4);
-                    if (firm(kx, kz)) for (int y = 0; y < tall; y++) b.add(new Block(kx, y, kz, y == tall - 1 ? "kelp" : "kelp_plant"));
+                    if (firm.at(kx, kz)) for (int y = 0; y < tall; y++) b.add(new Block(kx, y, kz, y == tall - 1 ? "kelp" : "kelp_plant"));
                 }
             }
             default -> throw new IllegalArgumentException(what);
@@ -286,22 +294,30 @@ public final class Diorama {
             int[] n = SIDES[s];
             Block next = all.get(key(b.x + n[0], b.y + n[1], b.z + n[2]));
             if (next != null && (!leafy(next.id) || leafy(b.id))) continue;
-            float[] shade = new float[4];
-            for (int c = 0; c < 4; c++) shade[c] = (float) (StageLight.side(n[0], n[1]) * corner(all, b, n, CORNERS[s][c]));
-            out.add(new Face(b, s, shade));
+            out.add(face((x, y, z) -> all.containsKey(key(x, y, z)), b, s));
         }
         return out;
     }
 
+    /** Whether a block fills a place. */
+    interface Solid { boolean at(int x, int y, int z); }
+
+    static Face face(Solid all, Block b, int side) {
+        int[] n = SIDES[side];
+        float[] shade = new float[4];
+        for (int c = 0; c < 4; c++) shade[c] = (float) (StageLight.side(n[0], n[1]) * corner(all, b, n, CORNERS[side][c]));
+        return new Face(b, side, shade);
+    }
+
     /** How open a corner of a side is: each of the three blocks touching it from in front takes a fifth of its light. */
-    private static double corner(Map<Long, Block> all, Block b, int[] n, int[] c) {
+    private static double corner(Solid all, Block b, int[] n, int[] c) {
         int ax = n[0] != 0 ? 1 : 0, bx = n[2] != 0 ? 1 : 2; // the two axes along the side
         int[] p = new int[3], q = new int[3];
         p[ax] = c[ax] * 2 - 1;
         q[bx] = c[bx] * 2 - 1;
         int x = b.x + n[0], y = b.y + n[1], z = b.z + n[2];
-        boolean one = all.containsKey(key(x + p[0], y + p[1], z + p[2])), two = all.containsKey(key(x + q[0], y + q[1], z + q[2]));
-        boolean far = all.containsKey(key(x + p[0] + q[0], y + p[1] + q[1], z + p[2] + q[2]));
+        boolean one = all.at(x + p[0], y + p[1], z + p[2]), two = all.at(x + q[0], y + q[1], z + q[2]);
+        boolean far = all.at(x + p[0] + q[0], y + p[1] + q[1], z + p[2] + q[2]);
         int crowd = one && two ? 3 : (one ? 1 : 0) + (two ? 1 : 0) + (far ? 1 : 0);
         return 1 - 0.2 * crowd;
     }

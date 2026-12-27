@@ -23,7 +23,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.BooleanValue RIVALS;
-    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES;
+    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, START_VALLEY;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
@@ -81,8 +81,8 @@ public final class PrimordiaConfig {
 
     public static final ModConfigSpec.BooleanValue TOWN_ANTHEMS;
     public static final ModConfigSpec.BooleanValue CITY_MISSIONS;
-    public static final ModConfigSpec.BooleanValue TOWN_SCENES, TOWN_FAMILIES;
-    public static final ModConfigSpec.IntValue TOWN_FAMILIES_MOST;
+    public static final ModConfigSpec.BooleanValue TOWN_SCENES, TOWN_NEWCOMERS;
+    public static final ModConfigSpec.IntValue TOWN_NEWCOMERS_MOST;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.civ.CivDifficulty.Setting> CIV_DIFFICULTY;
 
     static {
@@ -131,6 +131,8 @@ public final class PrimordiaConfig {
         EARLY_PEOPLES = b.comment("A world starts with a few peoples of its own: three small tribes and a civilization of two villages, which keep",
                 "to themselves until a player's tribe or town settles near them. Placed once, when the server starts, and only on land nobody has explored. Off: none are placed. Needs rivals.")
                 .define("earlyPeoples", true);
+        START_VALLEY = b.comment("A new world begins on a ledge over a valley: water, great bones, a herd and a path down, a little before dawn.",
+                "Read once, when a world is made. Off: a new world begins where the game puts it.").define("startValley", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
         CHIEF_POWERS = b.comment("A tribe's chief has two powers from how they ate in the Tide Pool and played the Creature stage, each once a day",
@@ -158,9 +160,9 @@ public final class PrimordiaConfig {
                 "Kept so older configs still work: prefer hostility. True here turns it on whatever hostility says.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily money and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its money or work, and nobody protests.").define("townMoods", true);
-        TOWN_FAMILIES = b.comment("Neighbouring cities sell families, who move into a town's empty Houses.",
-                "Off: a town only grows by the creatures its players bring and hatch.").define("townFamilies", true);
-        TOWN_FAMILIES_MOST = b.comment("No more families come once a town has this many citizens. Lower it if a big town runs slowly.").defineInRange("townFamiliesMost", 200, 0, 500);
+        TOWN_NEWCOMERS = b.comment("People come to live in a town's empty Houses by themselves, some every dawn.",
+                "Off: a town only grows by the creatures its players bring and hatch.").define("townNewcomers", true);
+        TOWN_NEWCOMERS_MOST = b.comment("Nobody else comes once a town has this many citizens. Lower it if a big town runs slowly.").defineInRange("townNewcomersMost", 200, 0, 500);
         TOWN_ANTHEMS = b.comment("Towns can write a tune of their own, which plays when the bell rings, a festival opens or a member comes home, and rival cities have theirs.",
                 "Off: none are played or written, and those written are kept.").define("townAnthems", true);
         CITY_MISSIONS = b.comment("Rival cities ask towns for deliveries, an escort, a festival or a war on a third city, and unhappy citizens ask for what they miss.",

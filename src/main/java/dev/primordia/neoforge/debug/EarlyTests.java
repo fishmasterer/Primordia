@@ -165,8 +165,8 @@ final class EarlyTests {
         if (kind == WildEventKind.VISITORS) herd(p); // they come for a wild creature
         if (WildEventDirector.start(p, kind) != null) return "It begins. Watch and listen";
         return NO + switch (kind) {
-            case NIGHT_LURKER -> "it comes only at night, far from Nests and light. Press Nightfall, or walk away from your Nest";
-            case STARFALL -> "stars fall only at night under a clear sky. Press Nightfall, or clear the weather";
+            case NIGHT_LURKER -> "it comes only at night, far from Nests and light. Press Night, or walk away from your Nest";
+            case STARFALL -> "stars fall only at night under a clear sky. Press Night, or clear the weather";
             case VISITORS -> "the ship needs a wild herd under an open sky. Walk into the open";
             default -> "they come only in the open, and not twice in a row. Walk into the open, away from your Nest";
         };

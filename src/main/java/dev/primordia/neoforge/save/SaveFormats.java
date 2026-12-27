@@ -4,6 +4,8 @@ import com.mojang.serialization.Dynamic;
 import dev.primordia.core.save.Migrations;
 import net.minecraft.nbt.CompoundTag;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -53,6 +55,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::journalLearned)
             .step(2, SaveFormats::journalChronicle)
+            .build();
+
+    /** Player attachment {@code primordia:left_things}: what waits in the Nest for a player the ship took. */
+    public static final Migrations<Dynamic<?>> LEFT_THINGS = Versioned.dynamic("left_things")
+            .step(0, Versioned.introduced())
             .build();
 
     /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
@@ -180,6 +187,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_early_peoples} (EarlyPeoples.Data): whether this world's early peoples were placed, and its early cities. */
     public static final Migrations<CompoundTag> EARLY_PEOPLES = Versioned.nbt("early_peoples")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
+    public static final Migrations<CompoundTag> START = Versioned.nbt("start")
             .step(0, Versioned.introduced())
             .build();
 
@@ -1118,10 +1130,50 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_town_families} (Households): each House's family, those on their way, and what each city offers. */
+    /** World data {@code primordia_town_families} (Townsfolk): each town's people, the names of its Houses and those on their way to it. */
     public static final Migrations<CompoundTag> TOWN_FAMILIES = Versioned.nbt("town_families")
             .step(0, Versioned.introduced())
+            // Version 2: towns fill by themselves. A family's House keeps its name, a settled family's people the trade they learnt,
+            // a Rooted one's trade its help for good, and one on its way comes as four newcomers. Offers and orders are gone.
+            .step(1, SaveFormats::withoutFamilies)
             .build();
+
+    private static CompoundTag withoutFamilies(CompoundTag root) {
+        Map<String, String> helps = Map.of("gatherer", "feed", "hunter", "feed", "fisher", "feed", "builder", "mend", "miner", "dig", "trader", "stall", "healer", "heal", "crier", "cheer");
+        CompoundTag towns = root.getCompound("Towns");
+        for (String id : List.copyOf(towns.getAllKeys())) {
+            CompoundTag was = towns.getCompound(id), homes = was.getCompound("Homes"), cities = was.getCompound("Cities");
+            CompoundTag now = new CompoundTag(), names = new CompoundTag(), lived = new CompoundTag();
+            net.minecraft.nbt.ListTag kept = new net.minecraft.nbt.ListTag(), waiting = new net.minecraft.nbt.ListTag();
+            for (String plot : homes.getAllKeys()) {
+                CompoundTag f = homes.getCompound(plot), name = new CompoundTag(), had = new CompoundTag();
+                name.putString("Word", f.getString("Name"));
+                name.putInt("Nth", f.contains("Nth") ? f.getInt("Nth") : 1);
+                names.put(plot, name);
+                String step = f.getString("Step"), help = helps.get(f.getString("Trade"));
+                boolean settled = step.equals("SETTLED") || step.equals("ROOTED");
+                had.putString("Job", settled ? f.getString("Trade") : "");
+                if (f.contains("City")) had.putString("City", f.getString("City"));
+                if (settled || f.contains("City")) lived.put(plot, had);
+                net.minecraft.nbt.StringTag gives = help == null ? null : net.minecraft.nbt.StringTag.valueOf(help);
+                if (step.equals("ROOTED") && gives != null && !kept.contains(gives)) kept.add(gives);
+            }
+            for (net.minecraft.nbt.Tag x : was.getList("Coming", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag f = ((CompoundTag) x).getCompound("Family"), group = new CompoundTag();
+                if (f.contains("City")) group.putString("City", f.getString("City"));
+                group.putInt("Count", 4);
+                waiting.add(group);
+            }
+            now.put("Names", names);
+            now.put("Lived", lived);
+            now.put("Kept", kept);
+            now.put("Waiting", waiting);
+            if (cities.getAllKeys().stream().anyMatch(c -> cities.getCompound(c).getInt("Order") > 0)) now.putBoolean("Ordered", true);
+            towns.put(id, now);
+        }
+        root.put("Towns", towns);
+        return root;
+    }
 
     /** World data {@code primordia_anthems} (Anthems): each town's tune and who wrote it, and when each player was last at home. */
     public static final Migrations<CompoundTag> ANTHEMS = Versioned.nbt("anthems")

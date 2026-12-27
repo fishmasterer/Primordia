@@ -129,6 +129,11 @@ public final class JournalScenes {
                     step("Eat the right food.", "It fills you up and pays DNA.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), glyph("gem_dna", Spot.ABOVE_LEFT)),
                     step("Herbivores can graze.", "Sneak close to a plant-eating herd.", you(Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("Stay a while.", "The herd takes you in as a friend.", you(Spot.MID), wild(Spot.RIGHT), bar(0.8, Spot.ABOVE_RIGHT)))),
+            new Scene("elements", List.of(
+                    step("Water is hard on a land body.", "Your breath lasts 30 seconds, or 2 minutes with fins.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.RIGHT), bar(0.4, Spot.ABOVE_LEFT)),
+                    step("Grow Gill slits.", "You stay under for good, and still live on land.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)),
+                    step("The dark hides hunters.", "Any light helps. So do eyes for the night.", you(Spot.LEFT), item("minecraft:torch", Spot.MID), wild(Spot.RIGHT)),
+                    step("Find the parts.", "Fossils in the sea, on shores, in swamps and caves.", you(Spot.LEFT), item("primordia:fossil", Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_MID)))),
             new Scene("abilities", List.of(
                     step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
@@ -280,15 +285,11 @@ public final class JournalScenes {
                     step("Food, beds, work and fun.", "These keep citizens happy.", item("minecraft:bread", Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:jukebox", Spot.RIGHT)),
                     step("Listen to protesters.", "Use one to hear what they want.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Throw a street party.", "Set a cake down by the Hall.", you(Spot.LEFT), item("minecraft:cake", Spot.MID), kin(Spot.RIGHT)))),
-            new Scene("families", List.of(
-                    step("Finish a House.", "It stands empty until a family comes.", item("minecraft:white_bed", Spot.LEFT), you(Spot.RIGHT)),
-                    step("Ask a city's chief.", "Open Families and buy one.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("They move in.", "They come by the south avenue.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
-                    step("Give them what they want.", "Two wants settle them. All three help them take root.", wild(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), item("minecraft:jukebox", Spot.RIGHT)))),
-            new Scene("family_favours", List.of(
-                    step("A family asks for something.", "See the Citizens page.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
-                    step("Do it yourself.", "Two lanterns by the door, for one.", you(Spot.LEFT), item("minecraft:lantern", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Or send a crew.", "It needs a leader.", kin(Spot.LEFT), kin(Spot.MID), item("minecraft:chest", Spot.RIGHT)))),
+            new Scene("townsfolk", List.of(
+                    step("Finish a House.", "It has room for citizens.", item("minecraft:white_bed", Spot.LEFT), you(Spot.RIGHT)),
+                    step("Fill the food store.", "Nobody comes to a hungry town.", kin(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_MID), item("minecraft:barrel", Spot.RIGHT)),
+                    step("They come at dawn.", "By the south avenue, for nothing.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
+                    step("Make their Houses comfortable.", "A Garden in the ward will do.", wild(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), item("minecraft:white_bed", Spot.RIGHT)))),
             new Scene("building", List.of(
                     step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
                     step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),
