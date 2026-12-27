@@ -1,6 +1,7 @@
 {
     Chiefs: {
         1a866362-d464-4ff6-9f9e-b4fc4f87e1e4: {
+            Next: 0L,
             Open: {
                 Prize: "long_hook.103/plain_cuff.96/stout_bone.110/thorn_spur.90",
                 Quality: "fine",
