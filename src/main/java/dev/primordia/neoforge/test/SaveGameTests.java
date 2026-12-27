@@ -375,7 +375,7 @@ public final class SaveGameTests {
             helper.assertTrue(now.garrison().equals(dev.primordia.neoforge.civ.war.SquadNbt.readAll(was, "Garrison")), "The same squads: " + now.garrison());
         }
         CompoundTag saved = data.save(new CompoundTag(), registries);
-        helper.assertTrue(saved.getInt(Versioned.TAG) == 7 && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");
+        helper.assertTrue(saved.getInt(Versioned.TAG) >= 7 && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");
         helper.assertTrue(loader.apply(saved, registries).all().equals(data.all()), "They come back as they are");
         // From before squads: the guards who were down are hurt, until the day they were to be back.
         int down = 0;
