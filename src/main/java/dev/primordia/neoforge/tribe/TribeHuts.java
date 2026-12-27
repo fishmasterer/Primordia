@@ -103,6 +103,9 @@ public final class TribeHuts {
         /** The blueprint of the chosen style. */
         public Optional<Blueprint> blueprint() { return kind().flatMap(k -> Blueprints.get(k.style(style).blueprint())); }
 
+        /** This stake for the camp it is used at: every hut in the sea is of coral and shell, and none on land. */
+        Stake in(boolean sea) { return sea == (style == HutKind.REEF) ? this : new Stake(hut, tribe, turns, sea ? HutKind.REEF : 0, paid); }
+
         /** A quarter turn clockwise; a flip stays flipped. */
         public Stake turned() { return new Stake(hut, tribe, (Blueprint.quarterTurns(turns) + 1) % 4 | turns & Blueprint.MIRROR, style, paid); }
 
@@ -190,9 +193,11 @@ public final class TribeHuts {
         ServerLevel level = Tribes.levelOf(server, t.get());
         Map<String, Integer> have = level == null ? Map.of() : stock(level, t.get());
         List<HutCard> out = new ArrayList<>();
+        boolean sea = level != null && SeaCamp.at(level, t.get());
         for (HutKind k : HutKind.PLANNED) {
+            if (sea && !dev.primordia.core.tribe.ReefHut.may(k)) continue;
             List<StyleCard> styles = new ArrayList<>();
-            for (HutKind.Style st : k.styles()) {
+            for (HutKind.Style st : sea ? List.of(k.style(HutKind.REEF)) : k.styles()) {
                 Optional<Blueprint> bp = Blueprints.get(st.blueprint());
                 if (bp.isEmpty()) continue;
                 Map<String, Integer> need = new TreeMap<>(); // food is the Tribe's only price: no blocks to bring
@@ -416,23 +421,26 @@ public final class TribeHuts {
         return false;
     }
 
+    /** Whether this is a hut of the sea floor, which stands in water as others stand in air. */
+    static boolean reef(Blueprint bp) { return bp.cells().stream().anyMatch(c -> c.id().equals("minecraft:water")); }
+
     /** What keeps a hut off a place that is pointed at, by the key of the words that say so. */
     public enum Trouble { OUTSIDE, BUILT, WATER, STEEP;
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
     /**
-     * What is wrong with a place for a hut, or nothing: a cell off the land, something built in the way, water, or less than three in four
+     * What is wrong with a place for a hut, or nothing: a cell off the land, something built in the way, water (or none, for a hut of the sea), or less than three in four
      * floor cells on solid ground. Both sides ask this, the screen for its words and the server before it builds.
      */
     public static Optional<Trouble> trouble(net.minecraft.world.level.Level level, Blueprint bp, BlockPos origin, int turns, java.util.function.Predicate<BlockPos> land) {
         int floor = 0, solid = 0;
-        boolean built = false, wet = false;
+        boolean built = false, wet = false, reef = reef(bp);
         for (BlockPos p : footprint(bp, origin, turns)) {
             if (!level.isLoaded(p) || !land.test(p)) return Optional.of(Trouble.OUTSIDE);
             BlockState s = level.getBlockState(p);
             built |= !clearable(s);
-            wet |= !s.getFluidState().isEmpty();
+            wet |= s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) != reef || !s.getFluidState().isEmpty() && !reef;
             if (p.getY() == origin.getY()) {
                 floor++;
                 BlockState under = level.getBlockState(p.below());
@@ -454,14 +462,15 @@ public final class TribeHuts {
 
     /**
      * Where a hut's anchor goes for its middle to be over a block that is pointed at: on the natural ground there, under any tree, and under
-     * anything built, so that what is built shows as in the way.
+     * anything built, so that what is built shows as in the way. A hut of the sea goes to the bottom.
      */
     public static BlockPos under(net.minecraft.world.level.Level level, Blueprint bp, BlockPos pointed, int turns) {
         BlockPos.MutableBlockPos at = pointed.mutable();
+        boolean sea = reef(bp);
         for (int i = 0; i < DEEP; i++, at.move(0, -1, 0)) {
             BlockState s = level.getBlockState(at);
             boolean ground = s.is(HUT_CLEARABLE) && s.isSolidRender(level, at) || s.is(net.minecraft.world.level.block.Blocks.DIRT_PATH) || s.is(net.minecraft.world.level.block.Blocks.FARMLAND);
-            if (ground || !s.getFluidState().isEmpty()) break;
+            if (ground || !s.getFluidState().isEmpty() && !(sea && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER))) break;
         }
         int y = at.getY() <= pointed.getY() - DEEP ? pointed.getY() + 1 : level.getFluidState(at).isEmpty() ? at.getY() + 1 : at.getY();
         int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z0 = x0, z1 = x1;
@@ -525,12 +534,17 @@ public final class TribeHuts {
     }
 
     /** Staking: the checks again, the food, the work order and the plan. Returns the order if the hut went down. */
-    public static Optional<WorkOrder> stake(ServerPlayer p, Stake s, BlockPos origin) {
-        Optional<Tribe> t = TribeSavedData.get(p.server).get(s.tribe());
+    public static Optional<WorkOrder> stake(ServerPlayer p, Stake as, BlockPos origin) {
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(as.tribe());
+        Stake s = t.map(x -> as.in(CampGround.wet(p.serverLevel(), Tribes.totemPos(x)))).orElse(as);
         Optional<HutKind> k = s.kind();
         if (t.isEmpty() || k.isEmpty()) return Optional.empty();
         if (!mayPlan(p, t.get())) {
             Notify.bar(p, Notify.Tone.DANGER, "tribe.tribe_huts.only_chief_plans_huts");
+            return Optional.empty();
+        }
+        if (s.style() != HutKind.REEF && CampGround.wet(p.serverLevel(), Tribes.totemPos(t.get())) || s.style() == HutKind.REEF && !dev.primordia.core.tribe.ReefHut.may(k.get())) {
+            Notify.bar(p, Notify.Tone.DANGER, "tribe.tribe_huts.not_in_the_sea", k.get().title());
             return Optional.empty();
         }
         Optional<Blueprint> bp = s.blueprint();
@@ -646,7 +660,7 @@ public final class TribeHuts {
         ServerLevel level = levelOf(p.server, o.get());
         if (level == null) return Optional.empty();
         HutKind k = plan.get().kind();
-        int style = 0;
+        int style = dev.primordia.core.tribe.ReefHut.kind(o.get().blueprint()).isPresent() ? HutKind.REEF : 0;
         for (int i = 0; i < k.styles().size(); i++) if (k.styles().get(i).blueprint().equals(o.get().blueprint())) style = i;
         boolean room = HutRooms.isRoom(o.get());
         if (!room) Building.takeDown(level, o.get()); // a room dug by hand stays as it is

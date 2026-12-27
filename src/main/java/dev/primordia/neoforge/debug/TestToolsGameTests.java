@@ -188,6 +188,10 @@ public final class TestToolsGameTests {
                 helper.assertTrue(said.equals(SpaceTests.NO + EarlyTests.THIN), g.id() + " says why it can't: " + said);
                 return;
             }
+            if (g.id().equals("sea_home")) { // SeaTribeGameTests has it
+                helper.assertTrue(said.equals(SpaceTests.NO + dev.primordia.neoforge.tribe.SeaCamp.NO_SEA), g.id() + " says why it can't: " + said);
+                return;
+            }
             if (g.id().equals("low_tribes")) { // nor has it a sea: LowTribeGameTests has the camps
                 helper.assertTrue(said.equals(SpaceTests.NO + EarlyTests.NO_ROOM), g.id() + " says why it can't: " + said);
                 return;

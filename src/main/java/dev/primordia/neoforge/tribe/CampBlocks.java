@@ -320,13 +320,37 @@ public final class CampBlocks {
     }
 
     /** Baskets that fill and empty with the tribe's food. */
-    public static final class Basket extends Thing {
+    public static final class Basket extends Thing implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
         public static final IntegerProperty FILL = IntegerProperty.create("fill", 0, 3);
 
-        Basket(Properties p, int tall) { super(p, tall); }
+        Basket(Properties p, int tall) {
+            super(p, tall);
+            registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
+        }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, Land.LAND, FILL); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, Land.LAND, FILL, WATERLOGGED); }
+
+        @Override
+        protected net.minecraft.world.level.material.FluidState getFluidState(BlockState s) { return fluid(s, super.getFluidState(s)); }
+
+        @Override
+        protected BlockState updateShape(BlockState s, Direction d, BlockState by, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos other) {
+            flow(s, level, pos);
+            return super.updateShape(s, d, by, level, pos, other);
+        }
+    }
+
+    static final BooleanProperty WATERLOGGED = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+
+    /** The water a block that can hold some has in it. */
+    static net.minecraft.world.level.material.FluidState fluid(BlockState s, net.minecraft.world.level.material.FluidState dry) {
+        return s.getValue(WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : dry;
+    }
+
+    /** Lets that water run on when something beside it changes. */
+    static void flow(BlockState s, net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
+        if (s.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
     }
 
     /** Half of the gate; {@code left} as one comes in. */

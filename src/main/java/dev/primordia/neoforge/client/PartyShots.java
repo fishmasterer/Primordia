@@ -48,7 +48,7 @@ final class PartyShots {
         Roster city = new Roster(List.of(stack(2, "grass_levy", 9, 3, 0.2), stack(2, Troop.byId("grass_levy").orElseThrow().next().getFirst().id(), 5, 1, 0.4)));
         PartyPayload m = party("", true);
         return new PartyPayload(true, m.town(), "", m.party(), city, m.state(), m.numbers(), true, true, m.steps(), m.bodies(), m.heroes(), List.of(), m.held(), Captives.NONE, "",
-                new PartyPayload.Post("Frostgate", beaten, 600, beaten ? 7 : 16), dev.primordia.neoforge.network.PartyActionPayload.GARRISON);
+                new PartyPayload.Post("Frostgate", beaten, 600, beaten ? 7 : 16), dev.primordia.neoforge.network.PartyActionPayload.GARRISON, java.util.Optional.empty());
     }
 
     /** One client tick in the world. True once all of them are taken. */
@@ -61,10 +61,10 @@ final class PartyShots {
             case 60 -> PartyScreen.forShots(party("", true));
             case 100 -> DevShots.shot(mc, "party-1-home");
             case 105 -> {
-                hover(mc, 0.44, 0.9);
+                hover(mc, 0.95, 0.18);
             }
             case 120 -> DevShots.shot(mc, "party-2-morale");
-            case 125 -> hover(mc, 0.78, 0.36);
+            case 125 -> hover(mc, 0.35, 0.55);
             case 140 -> DevShots.shot(mc, "party-3-row");
             case 145 -> PartyScreen.forShots(party("not_home", true));
             case 160 -> DevShots.shot(mc, "party-4-away");
@@ -95,8 +95,8 @@ final class PartyShots {
             case 340 -> DevShots.shot(mc, "troop-2");
             case 345 -> PartyScreen.forShots(party("", true), true);
             case 365 -> DevShots.shot(mc, "captives-1-home");
-            case 368 -> hover(mc, 0.62, 0.38);
-            case 372 -> hover(mc, 0.63, 0.385);
+            case 368 -> hover(mc, 0.62, 0.55);
+            case 372 -> hover(mc, 0.65, 0.55);
             case 385 -> DevShots.shot(mc, "captives-2-row");
             case 388 -> PartyScreen.forShots(party("not_home", true), true);
             case 405 -> DevShots.shot(mc, "captives-3-away");
@@ -184,7 +184,7 @@ final class PartyShots {
         return new PartyPayload(true, "Saltmere", apart, mine, town, "MARCH", n, true, true, ups, bodies,
                 List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3, "companion", "with", "scouting", 41, true)),
                 List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), held, apart.isEmpty() ? jail : Captives.NONE, sells ? "Stonewick" : "", PartyPayload.Post.NONE,
-                dev.primordia.neoforge.network.PartyActionPayload.GARRISON);
+                dev.primordia.neoforge.network.PartyActionPayload.GARRISON, java.util.Optional.empty());
     }
 
     private static HeroPayload hero(HeroPayload.About about) {

@@ -148,7 +148,7 @@ public final class HutLife {
 
     /** A straw bed, or the head of a bed. */
     static boolean isBed(BlockState s) {
-        return s.is(TribePaint.STRAW_BED.get()) || s.getBlock() instanceof BedBlock && s.getValue(BedBlock.PART) == BedPart.HEAD;
+        return s.is(TribePaint.STRAW_BED.get()) || s.is(TribePaint.KELP_BED.get()) || s.getBlock() instanceof BedBlock && s.getValue(BedBlock.PART) == BedPart.HEAD;
     }
 
     // ---- beds --------------------------------------------------------------------------------------------------

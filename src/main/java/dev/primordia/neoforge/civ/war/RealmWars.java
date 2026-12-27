@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.TownWarRules;
 import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.core.civ.rival.Wars;
 import dev.primordia.core.civ.roam.RoamRules;
@@ -88,6 +89,12 @@ public final class RealmWars {
 
     /** The side a city fights on: its civilization, or itself if it stands alone. */
     public static UUID side(MinecraftServer server, UUID city) {
+        if (TownSides.enabled()) {
+            // A town of players, or a city one holds: its players' side.
+            if (TownSides.is(server, city)) return TownSides.id(server, city);
+            Optional<dev.primordia.core.civ.Town> holder = RivalActs.holder(server, city);
+            if (holder.isPresent()) return TownSides.id(server, holder.get().id());
+        }
         return Civilizations.of(server, city).map(Civilization::id).orElseGet(() -> Civilizations.lordly(server, city));
     }
 
@@ -95,20 +102,26 @@ public final class RealmWars {
         return Data.get(server).get();
     }
 
-    /** Whether the sides of two cities are at war. */
+    /** Whether the sides of two cities, or towns, are at war, and that war goes on now. */
     public static boolean atWar(MinecraftServer server, UUID city, UUID other) {
         UUID a = side(server, city), b = side(server, other);
-        return !a.equals(b) && state(server).war(a, b).isPresent();
+        return !a.equals(b) && state(server).war(a, b).filter(w -> goes(server, w)).isPresent();
     }
 
     /** Whether a city's side is at war with anyone. */
     public static boolean atWar(MinecraftServer server, UUID city) {
-        return !state(server).of(side(server, city)).isEmpty();
+        return state(server).of(side(server, city)).stream().anyMatch(w -> goes(server, w));
+    }
+
+    /** A war goes on once its day has come, and while it doesn't stand still for players who are away ({@link TownSides#still}). */
+    public static boolean goes(MinecraftServer server, Wars.War w) {
+        return WorldClock.day(server) >= w.began() && !TownSides.still(server, w);
     }
 
     /** A side's name: its civilization's, or its one city's. */
     public static String name(MinecraftServer server, UUID side) {
         return Civilizations.all(server).stream().filter(c -> c.id().equals(side)).map(Civilization::name).findFirst()
+                .or(() -> TownSides.of(server, side).map(TownSides.Side::name))
                 .or(() -> RivalCityData.get(server).get(side).map(RivalCity::name)).orElse("?");
     }
 
@@ -163,25 +176,79 @@ public final class RealmWars {
         return new Wars.Realm(side, land, strength, walls, troops, cities.size(), capital.trait() == RivalTrait.MARTIAL ? 1 : 0, capital.trait() == RivalTrait.BUILDER ? 1 : 0);
     }
 
-    /** Of all foreign cities within reach of a side's own, the share that is another's. With none, the two share no border. */
-    private static double border(Map<UUID, List<RivalCity>> sides, UUID us, UUID them) {
-        int all = 0, theirs = 0;
-        for (Map.Entry<UUID, List<RivalCity>> e : sides.entrySet()) {
-            if (e.getKey().equals(us)) continue;
-            for (RivalCity o : e.getValue()) {
-                if (sides.get(us).stream().noneMatch(c -> c.dim().equals(o.dim()) && c.distanceTo(o.x(), o.z()) <= RoamRules.REACH)) continue;
-                all++;
-                if (e.getKey().equals(them)) theirs++;
+    /** Every side there is at a dawn: the cities' own, and the players' with the cities they hold. */
+    private record View(Map<UUID, List<RivalCity>> sides, Map<UUID, TownSides.Side> towns) {
+        static View of(MinecraftServer server, Map<UUID, List<RivalCity>> cities, List<TownSides.Side> towns) {
+            Map<UUID, List<RivalCity>> sides = new LinkedHashMap<>(cities);
+            Map<UUID, TownSides.Side> players = new LinkedHashMap<>();
+            if (TownSides.enabled()) for (TownSides.Side s : towns) {
+                sides.put(s.id(), s.held());
+                players.put(s.id(), s);
             }
+            return new View(sides, players);
         }
-        return all == 0 ? 0 : theirs / (double) all;
+
+        List<Wars.Realm> realms(MinecraftServer server) {
+            return sides.entrySet().stream().map(e -> towns.containsKey(e.getKey()) ? TownSides.realm(server, towns.get(e.getKey())) : realm(server, e.getKey(), e.getValue())).toList();
+        }
+
+        /** Where a side stands: its cities, and the halls of its towns. */
+        private List<double[]> spots(UUID side, String dim) {
+            List<double[]> out = new ArrayList<>();
+            for (RivalCity c : sides.getOrDefault(side, List.of())) if (c.dim().equals(dim)) out.add(new double[]{c.x(), c.z()});
+            if (towns.containsKey(side)) for (var t : towns.get(side).towns()) if (t.hall().dim().equals(dim)) out.add(new double[]{t.hall().x(), t.hall().z()});
+            return out;
+        }
+
+        private java.util.Set<String> dims(UUID side) {
+            java.util.Set<String> out = new java.util.HashSet<>();
+            sides.getOrDefault(side, List.of()).forEach(c -> out.add(c.dim()));
+            if (towns.containsKey(side)) towns.get(side).towns().forEach(t -> out.add(t.hall().dim()));
+            return out;
+        }
+
+        /** Of all foreign cities and towns within reach of a side's own, the share that is another's. With none, the two share no border. */
+        double border(UUID us, UUID them) {
+            int all = 0, theirs = 0;
+            for (String dim : dims(us)) {
+                List<double[]> ours = spots(us, dim);
+                for (UUID o : sides.keySet()) {
+                    if (o.equals(us)) continue;
+                    for (double[] at : spots(o, dim)) {
+                        if (ours.stream().noneMatch(c -> Math.hypot(c[0] - at[0], c[1] - at[1]) <= RoamRules.REACH)) continue;
+                        all++;
+                        if (o.equals(them)) theirs++;
+                    }
+                }
+            }
+            return all == 0 ? 0 : theirs / (double) all;
+        }
+
+        Optional<RivalCity> seat(MinecraftServer server, UUID side) {
+            List<RivalCity> l = towns.containsKey(side) ? List.of() : sides.getOrDefault(side, List.of());
+            return l.stream().filter(c -> Civilizations.isSeat(server, c.id())).findFirst().or(() -> l.stream().findFirst());
+        }
+
+        /** How far under 0 a side's ruler thinks of another side. Players weigh nothing by a sum. */
+        double dislike(MinecraftServer server, UUID us, UUID them) {
+            RivalCity ours = seat(server, us).orElse(null);
+            if (ours == null) return 0;
+            if (towns.containsKey(them)) return TownSides.dislike(server, ours, towns.get(them));
+            RivalCity theirs = seat(server, them).orElse(null);
+            return theirs == null ? 0 : Math.min(100, Math.max(0, -RivalMinds.opinion(server, ours, theirs) - TradeAgreements.grudge(server, them, us)));
+        }
+
+        Wars.Towns players(MinecraftServer server) {
+            return new Wars.Towns() {
+                @Override public boolean is(UUID side) { return towns.containsKey(side); }
+                @Override public boolean open(UUID by, UUID town) { return seat(server, by).filter(s -> TownSides.open(server, s, towns.get(town))).isPresent(); }
+                @Override public boolean still(Wars.War w) { return TownSides.still(server, w); }
+            };
+        }
     }
 
-    /** How far under 0 a side's ruler thinks of another side. */
-    private static double dislike(MinecraftServer server, Map<UUID, List<RivalCity>> sides, UUID us, UUID them) {
-        RivalCity ours = sides.get(us).stream().filter(c -> Civilizations.isSeat(server, c.id())).findFirst().orElse(sides.get(us).get(0));
-        RivalCity theirs = sides.get(them).stream().filter(c -> Civilizations.isSeat(server, c.id())).findFirst().orElse(sides.get(them).get(0));
-        return Math.min(100, Math.max(0, -RivalMinds.opinion(server, ours, theirs) - TradeAgreements.grudge(server, them, us)));
+    private static View view(MinecraftServer server) {
+        return View.of(server, sides(server), TownSides.all(server));
     }
 
     // ---- the dawn ---------------------------------------------------------------------------------------------------
@@ -189,30 +256,75 @@ public final class RealmWars {
     /** A dawn: every side weighs one neighbour and one enemy. Wars of sides that are no more are over. */
     public static void newDay(MinecraftServer server) {
         if (!enabled() || SharedTestWorld.is(server)) return; // on the test server only a test's own sides have a dawn
-        dawn(server, sides(server), server.overworld().getRandom()::nextDouble);
+        dawn(server, view(server), server.overworld().getRandom()::nextDouble);
     }
 
-    private static void dawn(MinecraftServer server, Map<UUID, List<RivalCity>> sides, java.util.function.DoubleSupplier luck) {
+    private static void dawn(MinecraftServer server, View v, java.util.function.DoubleSupplier luck) {
         long day = WorldClock.day(server);
-        List<Wars.Realm> realms = sides.entrySet().stream().map(e -> realm(server, e.getKey(), e.getValue())).toList();
+        Map<UUID, List<RivalCity>> sides = v.sides();
+        List<Wars.Realm> realms = v.realms(server);
         Wars.State was = state(server), kept = was;
         for (Wars.War w : was.wars()) for (UUID s : List.of(w.a(), w.b())) if (!sides.containsKey(s) && !SharedTestWorld.is(server)) kept = kept.without(s, day);
-        Wars.Dawn d = Wars.dawn(kept, realms, (a, b) -> border(sides, a, b), (a, b) -> dislike(server, sides, a, b), (a, b) -> TradeAgreements.warGain(server, a, b), day, luck);
+        // A day a war stood still for players who were away is no day of it.
+        for (Wars.War w : kept.wars()) if (day > w.began() && TownSides.still(server, w)) kept = kept.with(w.later());
+        Wars.Dawn d = Wars.dawn(kept, realms, v::border, (a, b) -> v.dislike(server, a, b), (a, b) -> TradeAgreements.warGain(server, a, b), v.players(server), day, luck);
         Data.get(server).update(s -> d.state().equals(s) ? s : d.state());
         for (Wars.Event e : d.events()) {
+            if (v.towns().containsKey(e.with())) {
+                Wars.Realm by = realms.stream().filter(r -> r.id().equals(e.by())).findFirst().orElseThrow(), with = realms.stream().filter(r -> r.id().equals(e.with())).findFirst().orElseThrow();
+                TownSides.event(server, e, TownWarRules.reason(by.strength(), with.strength(), v.border(e.by(), e.with())));
+            }
+            if (e.kind() == Wars.Event.Kind.OFFER) continue;
             told(server, sides, e);
             if (e.kind() == Wars.Event.Kind.WAR) TradeAgreements.war(server, e.by(), e.with());
         }
+        TownSides.newDay(server);
     }
 
-    /** The towns that know a city of either side hear of it. */
+    /** The towns that know a city of either side hear of it. Players who are one of the two are told in words of their own. */
     private static void told(MinecraftServer server, Map<UUID, List<RivalCity>> sides, Wars.Event e) {
         Set<UUID> heard = new java.util.HashSet<>();
+        if (e.kind() == Wars.Event.Kind.WAR) for (UUID side : List.of(e.by(), e.with())) TownSides.of(server, side).ifPresent(s -> s.towns().forEach(t -> heard.add(t.id())));
         for (UUID side : List.of(e.by(), e.with()))
             for (RivalCity c : sides.getOrDefault(side, List.of()))
                 for (var t : RivalActs.townsKnowing(server, c.id()))
                     if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text(e.kind() == Wars.Event.Kind.WAR ? "civ.war.declared" : "civ.war.peace", name(server, e.by()), name(server, e.with()))
                             .withStyle(e.kind() == Wars.Event.Kind.WAR ? ChatFormatting.RED : ChatFormatting.GREEN));
+        if (e.kind() == Wars.Event.Kind.PEACE) for (UUID side : List.of(e.by(), e.with())) TownSides.of(server, side).ifPresent(s -> s.towns().forEach(t -> {
+            if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text("civ.war.peace", name(server, e.by()), name(server, e.with())).withStyle(ChatFormatting.GREEN));
+        }));
+    }
+
+    // ---- what players do --------------------------------------------------------------------------------------------
+
+    /** A war between two sides begins on a day, the first having declared it. False if they are at war already or either is no side. */
+    static boolean begin(MinecraftServer server, UUID a, UUID b, long day) {
+        View v = view(server);
+        if (a.equals(b) || !v.sides().containsKey(a) || !v.sides().containsKey(b) || state(server).war(a, b).isPresent()) return false;
+        List<Wars.Realm> realms = v.realms(server);
+        int troops = realms.stream().filter(r -> r.id().equals(a) || r.id().equals(b)).mapToInt(Wars.Realm::troops).sum();
+        Data.get(server).update(s -> s.with(new Wars.War(a, b, day, troops, 0, 0, 0, 0, 0, 0)));
+        told(server, v.sides(), new Wars.Event(Wars.Event.Kind.WAR, a, b));
+        TradeAgreements.war(server, a, b);
+        return true;
+    }
+
+    /** Peace between two sides from now, with the truce that follows, and everybody who knows them hears of it. */
+    static void peace(MinecraftServer server, UUID a, UUID b) {
+        boolean was = state(server).war(a, b).isPresent();
+        Data.get(server).update(s -> s.peace(a, b, WorldClock.day(server)));
+        if (was) told(server, view(server).sides(), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
+    }
+
+    /** Whether a side grants the peace players ask it for. */
+    static boolean grants(MinecraftServer server, UUID town, UUID other) {
+        View v = view(server);
+        List<Wars.Realm> realms = v.realms(server);
+        Wars.War w = state(server).war(town, other).orElse(null);
+        Wars.Realm us = realms.stream().filter(r -> r.id().equals(town)).findFirst().orElse(null), them = realms.stream().filter(r -> r.id().equals(other)).findFirst().orElse(null);
+        if (w == null || us == null) return false;
+        if (them == null) return true;
+        return Wars.grants(Wars.moving(state(server), v.players(server)), realms, w, us, them, v::border, (a, b) -> v.dislike(server, a, b), WorldClock.day(server));
     }
 
     // ---- what happens in a war --------------------------------------------------------------------------------------
@@ -235,20 +347,11 @@ public final class RealmWars {
 
     /** The sides of two cities are at war from now, the first having begun it. */
     public static void forTestsWar(MinecraftServer server, UUID city, UUID other) {
-        Map<UUID, List<RivalCity>> sides = sides(server);
-        UUID a = side(server, city), b = side(server, other);
-        if (a.equals(b) || !sides.containsKey(a) || !sides.containsKey(b)) return;
-        int troops = realm(server, a, sides.get(a)).troops() + realm(server, b, sides.get(b)).troops();
-        Data.get(server).update(s -> s.with(new Wars.War(a, b, WorldClock.day(server), troops, 0, 0, 0, 0, 0, 0)));
-        told(server, sides, new Wars.Event(Wars.Event.Kind.WAR, a, b));
-        TradeAgreements.war(server, a, b);
+        begin(server, side(server, city), side(server, other), WorldClock.day(server));
     }
 
     public static void forTestsPeace(MinecraftServer server, UUID city, UUID other) {
-        UUID a = side(server, city), b = side(server, other);
-        boolean was = state(server).war(a, b).isPresent();
-        Data.get(server).update(s -> s.peace(a, b, WorldClock.day(server)));
-        if (was) told(server, sides(server), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
+        peace(server, side(server, city), side(server, other));
     }
 
     /** The Test menu: every war and truce is over, and nobody is told. */
@@ -271,19 +374,27 @@ public final class RealmWars {
         Map<UUID, List<RivalCity>> sides = sides(server);
         sides.values().forEach(l -> l.removeIf(c -> !cities.contains(c.id())));
         sides.values().removeIf(List::isEmpty);
-        dawn(server, sides, luck);
+        dawn(server, View.of(server, sides, List.of()), luck);
+    }
+
+    /** The same, with the side of a town of players among them. */
+    public static void forTestsDawn(MinecraftServer server, Set<UUID> cities, UUID town, java.util.function.DoubleSupplier luck) {
+        Map<UUID, List<RivalCity>> sides = sides(server);
+        sides.values().forEach(l -> l.removeIf(c -> !cities.contains(c.id())));
+        sides.values().removeIf(List::isEmpty);
+        dawn(server, View.of(server, sides, TownSides.all(server).stream().filter(s -> s.id().equals(TownSides.id(server, town))).toList()), luck);
     }
 
     /** What a war with the other's side is worth to a city's, and what that needs to be: for the Test menu. */
     public static Optional<double[]> forTestsWeigh(MinecraftServer server, UUID city, UUID other) {
-        Map<UUID, List<RivalCity>> sides = sides(server);
+        View v = view(server);
         UUID a = side(server, city), b = side(server, other);
-        if (a.equals(b) || !sides.containsKey(a) || !sides.containsKey(b)) return Optional.empty();
-        List<Wars.Realm> realms = sides.entrySet().stream().map(e -> realm(server, e.getKey(), e.getValue())).toList();
+        if (a.equals(b) || !v.sides().containsKey(a) || !v.sides().containsKey(b)) return Optional.empty();
+        List<Wars.Realm> realms = v.realms(server);
         Wars.Realm us = realms.stream().filter(r -> r.id().equals(a)).findFirst().orElseThrow(), them = realms.stream().filter(r -> r.id().equals(b)).findFirst().orElseThrow();
         double score = WarRules.war(new WarRules.Side(us.land(), us.strength()), new WarRules.Side(them.land(), them.strength()), Wars.others(state(server), realms, a, null),
-                border(sides, a, b), dislike(server, sides, a, b), us.valour(), us.caution(), TradeAgreements.warGain(server, a, b));
-        return Optional.of(new double[]{score, WarRules.ENOUGH * them.land(), us.land(), us.strength(), them.land(), them.strength(), border(sides, a, b)});
+                v.border(a, b), v.dislike(server, a, b), us.valour(), us.caution(), TradeAgreements.warGain(server, a, b));
+        return Optional.of(new double[]{score, WarRules.ENOUGH * them.land(), us.land(), us.strength(), them.land(), them.strength(), v.border(a, b)});
     }
 
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {

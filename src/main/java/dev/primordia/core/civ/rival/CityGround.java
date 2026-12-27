@@ -29,8 +29,8 @@ public record CityGround(Optional<CityShape> shape, int turn, Open open) {
     /** The square city: 43 across as a village, 81 from a town on. */
     public static final CityGround SQUARE = new CityGround(Optional.empty(), 0, Open.UNSEEN);
 
-    /** Half-widths of a planned city as a village and as a town; as a city it covers its whole plan. */
-    public static final int VILLAGE = 40, TOWN = 76;
+    /** Half-widths of a planned city as a village and as a town, squares that every plan has room for; as a city it covers its whole plan. */
+    public static final int VILLAGE = 40, TOWN = 70;
 
     /** By plan, turn and size: these are asked for every tick. */
     @SuppressWarnings("unchecked")

@@ -219,7 +219,8 @@ danger and the battle's own wait until the player is home (`BattleQuiet`).
 `client/BattleHud`, in the thin style (docs/ui-kit.md). It is up while the player leads an army on a battlefield, and answers who is winning, where the groups are and
 what just happened, with no number to learn but how many stand.
 
-- **One bar** of who still stands, a face and the count at each end. The pin is at your share of everyone standing.
+- **One bar** of who still stands, a face and the count at each end. The pin is at your share of everyone standing. While some of your army wait for a place on the
+  field, words beside your count say how many of it they are ("60 waiting"). It goes once all are in.
 - **One line of words** under it when a group's mood changes, the gravest first (`core/field/FieldNews`). Before the horn it counts down, with the keys that
   sound it now. It also says when an army breaks and whom you felled.
 - **How it ended**, once it has: a line in place of the news, and at the left what became of each sort of troop of yours: how many stand, are hurt, are dead and ran, who has

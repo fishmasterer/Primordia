@@ -234,7 +234,10 @@ public class CampScreen extends SceneScreen {
 
     // ---- a hut where it would go -----------------------------------------------------------------------------------------
 
-    private static int styleOf(Hut q) { return Math.floorMod(STYLE.getOrDefault(q.hut(), 0), Math.max(1, q.styles().size())); }
+    private int styleOf(Hut q) {
+        if (CampGround.wet(minecraft.level, totem.pos())) return HutKind.REEF;
+        return Math.floorMod(STYLE.getOrDefault(q.hut(), 0), Math.max(1, q.styles().size()));
+    }
 
     @Nullable
     private Hut hut() {
@@ -243,7 +246,7 @@ public class CampScreen extends SceneScreen {
     }
 
     @Nullable
-    private static Blueprint blueprint(@Nullable Hut q) {
+    private Blueprint blueprint(@Nullable Hut q) {
         return q == null ? null : HutKind.parse(q.hut()).flatMap(k -> Blueprints.get(k.style(styleOf(q)).blueprint())).orElse(null);
     }
 

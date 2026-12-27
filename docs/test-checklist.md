@@ -82,22 +82,37 @@ A lord at war calls the other lords of their side, waits for them, and they marc
 - [ ] Follow them for a while.
   - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
 
+### Your town at war with a rival
+
+Your town is a side in the rivals' wars: its leader declares war and makes peace at a chief's, and rivals may declare war on it.
+
+**Set it up:** You lead a town and stand in a city it has met, by day. Nothing is agreed between you. The city takes a while to build the first time.
+
+- [ ] Right-click the chief, press Be hard on it, then Declare war, twice.
+  - **Should happen:** A red line in chat says your town has declared war. The chief says it is war.
+- [ ] Right-click the chief again and press Ask for peace.
+  - **Should happen:** It is the first button. The chief says yes or no. After a no the button tells you when to ask again.
+- [ ] If the war goes on, press They offer peace. Then right-click the chief.
+  - **Should happen:** A green line says they offer peace. The chief now has Accept the peace and Refuse the peace.
+- [ ] Press Accept the peace.
+  - **Should happen:** Chat says the two have made peace. Declare war is greyed out, and says the truce still holds.
+
 ### Weapons for your troops
 
 Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.
 
 **Set it up:** A town with a Barracks and a dozen troops. You stand at its Hall with five won weapons.
 
-- [ ] Press the Party key (O), click a row of the garrison, then its +.
+- [ ] Press the Party key (O), click some of the garrison, then Give weapons.
   - **Should happen:** A small panel lists your weapons with the experience each gives.
 - [ ] Click two weapons, then Give.
-  - **Should happen:** The panel said how many could be upgraded, and that many now have a gold arrow.
+  - **Should happen:** The panel said how many could be upgraded, and the name over them says so too.
 - [ ] Press Cancel and look at Yours in the Shape view.
   - **Should happen:** You still have all your weapons.
 - [ ] Do it again and press Done.
   - **Should happen:** The weapons are gone, and the troops keep what they learned.
 - [ ] Take some troops with you, walk 100 blocks away and open the Party screen. Try it, then press Camp and try again.
-  - **Should happen:** There is a + on your own row only while you camp.
+  - **Should happen:** Give weapons is there for your own troops only while you camp.
 
 ### Vehicles of your own
 
@@ -329,6 +344,19 @@ A free tribe that lives on the sea floor, and one that lives in the caves.
   - **Should happen:** A dug way leads on to a cave.
 - [ ] Press Meeting Stones. By day, right-click who stands in the pool.
   - **Should happen:** One of the tribe trades with you, and a message says where its camp lies.
+
+### Your tribe in the sea
+
+A tribe of your own on the sea floor.
+
+**Set it up:** A creature body with no tribe yet. Press Your own tribe first.
+
+- [ ] Press Your own tribe. Look round.
+  - **Should happen:** You stand by a Totem on a Reef Nest. Your body has Gill slits and your first kin hatch and swim.
+- [ ] Look beside the Totem.
+  - **Should happen:** A warm vent stands where a camp on land has its fire.
+- [ ] Use the Totem, open Huts and plan a Den.
+  - **Should happen:** Builders raise it of coral and shell, full of water. There is no Smoke Rack in the list.
 
 ### Wild events
 
@@ -687,12 +715,12 @@ Say what becomes of a city and its beaten garrison, then hold it.
   - **Should happen:** A line says what your town took. Pillage and Devastate cost loyalty.
 - [ ] Press the Party key (O).
   - **Should happen:** The city's garrison is on the left, and above it what it costs a day and how many keep it quiet.
-- [ ] Click the arrow on one of its rows, move some of your own in, then press Done.
+- [ ] Click some of its troops and press Take as captives, leave some of your own there, then press Done.
   - **Should happen:** Its troops are your captives now, and yours stay there.
 - [ ] Press + by the wages.
   - **Should happen:** The limit goes up by one step.
 - [ ] Press Next dawn, then the Party key.
-  - **Should happen:** The arrows move troops both ways now. The fund has paid them.
+  - **Should happen:** Troops can go both ways now. The fund has paid them.
 
 ### Captives
 
@@ -702,8 +730,8 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
 
 - [ ] Press the Party key (O) and choose Captives.
   - **Should happen:** The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them.
-- [ ] Move some across with the arrows, then press Done.
-  - **Should happen:** They change places. No more fit with you than one for every 2 troops.
+- [ ] Click some and press Take with you or Put in the Jail, then Done.
+  - **Should happen:** They walk across. No more fit with you than one for every 2 troops.
 - [ ] Press Next dawn a few times and look again.
   - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
 - [ ] Press To the city, use its governor and choose Recruits and captives, then Sell captives.
@@ -963,18 +991,18 @@ Sit down with a governor: credits and goods one way, credits, goods, a war or an
 
 ### Your troops and party
 
-Troops at home and on the road are stacks on one screen, as in Bannerlord.
+The garrison and your party stand in your town's yard.
 
 **Set it up:** A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.
 
 - [ ] Press the Party key (O).
-  - **Should happen:** The garrison is on the left and your party on the right. You and your companions are navy cards, troops are cream rows.
-- [ ] Click the arrow on a row, then try it with Shift and Ctrl held.
-  - **Should happen:** One, five or all of them move across, and the numbers at the bottom change.
-- [ ] Click a gold arrow, then press Done.
+  - **Should happen:** The garrison stands in the town's yard on the left and your party on the right, with a number over each kind of troop.
+- [ ] Click some of the garrison and press Take with you, then try it with 5 and All, or with Shift and Ctrl held.
+  - **Should happen:** They walk across, and the numbers over both sides change.
+- [ ] Click some whose name says they can be upgraded, press the button with the better troop's name, then Done.
   - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you.
 - [ ] Walk 100 blocks away and use one of those troops.
-  - **Should happen:** The Party screen opens with orders on the left: follow, camp or go home.
+  - **Should happen:** Your party stands round where you are, with the orders at the top left: follow, camp or go home.
 - [ ] Press Next dawn.
   - **Should happen:** The party has eaten, and wages have left the town's fund.
 
@@ -984,7 +1012,7 @@ Kin and companions with a name learn six skills and are never troops.
 
 **Set it up:** A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.
 
-- [ ] Press the Party key (O) and click the hero's navy card.
+- [ ] Press the Party key (O), click the hero and press Meet.
   - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
 - [ ] Click Leading, which is gold, and choose one of the two talents.
   - **Should happen:** The pop-up closes and Leading shows a gold mark. The other talent is gone for good.

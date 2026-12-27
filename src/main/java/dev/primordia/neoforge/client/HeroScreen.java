@@ -33,7 +33,7 @@ import java.util.function.Supplier;
  * their six skills. A skill that offers a talent is gold, and clicking it asks which of the two. The same panel shows somebody who
  * could become a hero, with the button that makes them one.
  */
-public final class HeroScreen extends Screen {
+public final class HeroScreen extends Screen implements CampView.Shown {
     private static final Theme T = Theme.CIV;
     private static final int W = 304, H = 192, SKILL = 20;
 
@@ -87,6 +87,10 @@ public final class HeroScreen extends Screen {
         if (changed && under instanceof PartyScreen) PartyScreen.ask();
         if (changed && under instanceof RecruitsScreen) RecruitsScreen.again();
     }
+
+    /** The place it was opened from goes on behind it. */
+    @Override
+    public void tick() { PlaceScreen.behind(under); }
 
     @Override
     public boolean isPauseScreen() {
@@ -145,6 +149,7 @@ public final class HeroScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        PlaceScreen.behind(under);
         if (choosing != null) {
             List<HeroPerk> two = HeroPerk.pair(choosing, choosingAt);
             for (int i = 0; i < two.size(); i++) {

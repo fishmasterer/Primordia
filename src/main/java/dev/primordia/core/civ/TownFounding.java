@@ -33,6 +33,8 @@ public final class TownFounding {
         OTHER_WORLD,
         /** The Hall isn't on the tribe's own land. */
         OUTSIDE_LAND,
+        /** The tribe lives on the sea floor, where no town can stand yet. */
+        IN_THE_SEA,
         /** A new Hall doesn't stand beside the tribe's Totem (placing only: the town grows from the camp). */
         NOT_BY_TOTEM
     }
