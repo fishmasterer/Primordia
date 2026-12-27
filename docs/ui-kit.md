@@ -161,7 +161,7 @@ For screens that look at a creature or at the world, not at a page. No panels: o
 bars over the scene, drawn at two dots per GUI pixel. The pack column and the Creatures screen use it.
 
 - `Fine.open(g)` scales the drawing so that every dot is whole. Lay out by `Fine.from(width)`, never by GUI pixels: at an
-  odd GUI scale the thin units are larger, so the smallest window is 240x180 of them.
+  odd GUI scale the thin units are smaller. The smallest window is 320x240 of them.
 - `Fine`: `say`, bars, `frame` and `framed` (square faces), `plaque`, `pips`, `rule`, `icon`. `FaceStills` draws the faces.
 - `FinePress` is the button: `plaque` for the one likeliest thing to do, `word` for the rest.
 - The sprites are made by `tools/art/make_ui_fine.py`; change that, not the pictures.

@@ -24,6 +24,7 @@ final class CreaturesShots {
 
     private static final String[] NAMES = {"Rusk", "Bram", "Moss", "Ember", "Old Gnarl", "Kestrel", "Dapple", "Barnacle", "Cinder", "Fen", "Tusk", "Soot", "Dune", "Flint"};
     private static volatile List<Genome> bodies = List.of();
+    private static int wanted = 2;
     private static volatile List<Integer> pack = List.of();
 
     /** One client tick in the world. True once all of them are taken. */
@@ -51,6 +52,10 @@ final class CreaturesShots {
                 new HudStatePayload.Member(pack.get(1), NAMES[1], 4, 20, 1, false, 0, true, 60, -1, false, 0),
                 new HudStatePayload.Member(pack.get(2), NAMES[2], 17, 20, 2, false, 0, true, 60, 1, false, 0),
                 new HudStatePayload.Member(pack.get(3), NAMES[3], 0, 20, 0, true, 24, false, 60, -1, false, 0)), 5, -1, 0, 0, List.of(), List.of(), HudStatePayload.Goal.NONE);
+        if (mc.options.guiScale().get() != wanted) { // a scale the window has no room for yet is turned down, so it is asked for until it takes
+            mc.options.guiScale().set(wanted);
+            mc.resizeDisplay();
+        }
         switch (tick) {
             case 22 -> {
                 mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
@@ -64,7 +69,7 @@ final class CreaturesShots {
                 DevShots.shot(mc, "creatures-1-pack");
             }
             case 85 -> size(mc, 960, 720, 3);
-            case 95 -> DevShots.shot(mc, "creatures-2-pack-small");
+            case 98 -> DevShots.shot(mc, "creatures-2-pack-small");
             case 100 -> {
                 size(mc, 1920, 1080, 4);
                 open(mc, 9);
@@ -111,8 +116,7 @@ final class CreaturesShots {
 
     private static void size(Minecraft mc, int w, int h, int scale) {
         mc.getWindow().setWindowed(w, h);
-        mc.options.guiScale().set(scale);
-        mc.resizeDisplay();
+        wanted = scale;
     }
 
     private static void hover(Minecraft mc, double x, double y) {
