@@ -2,7 +2,12 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.CityShape;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.Rings;
 import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -34,7 +39,8 @@ public final class EarlyCities {
     /** Whether the ground round a place is free: nobody lives near and it was never made. */
     @FunctionalInterface
     public interface Ground {
-        boolean free(int x, int z);
+        /** @param reach how far from {@code x, z} the ground must be as nobody ever saw it */
+        boolean free(int x, int z, int reach);
     }
 
     /** The world's early villages that still stand in its records. */
@@ -61,26 +67,29 @@ public final class EarlyCities {
     }
 
     /**
-     * The band of a town's ring a city counts in. An early village has one out to {@link #PARTNER_REACH} blocks and in
+     * The band of a town's ring a city counts in. An early village has one out to {@link #partnerReach} blocks and in
      * to the Hall: it comes with the other, wherever in the ring that stands.
      */
     static Optional<RivalCityRules.Band> band(MinecraftServer server, RivalCity c, int hallX, int hallZ) {
         double d = c.distanceTo(hallX, hallZ);
-        Optional<RivalCityRules.Band> band = RivalCityRules.bandAt(d);
-        if (band.isPresent() || !ids(server).contains(c.id()) || d > PARTNER_REACH) return band;
-        return Optional.of(d < RivalCityRules.BANDS.get(0).from() ? RivalCityRules.BANDS.get(0) : RivalCityRules.BANDS.get(RivalCityRules.BANDS.size() - 1));
+        Rings rings = RivalCityData.get(server).rings();
+        Optional<RivalCityRules.Band> band = rings.at(d);
+        if (band.isPresent() || !ids(server).contains(c.id()) || d > partnerReach(rings)) return band;
+        return Optional.of(d < rings.bands().get(0).from() ? rings.bands().get(0) : rings.bands().get(rings.bands().size() - 1));
     }
 
     /** Whether a village on nobody's Atlas may move here: still far enough from spawn, and a walk from the other one. */
     static boolean mayMove(ServerLevel level, UUID city, int x, int z) {
         BlockPos spawn = level.getSharedSpawnPos();
         if (!EarlyPeoplesRules.cityReach(Math.hypot(x - spawn.getX(), z - spawn.getZ()), true)) return false;
-        for (RivalCity o : all(level.getServer())) if (!o.id().equals(city) && o.distanceTo(x, z) > EarlyPeoplesRules.CITIES_REACH) return false;
+        for (RivalCity o : all(level.getServer())) if (!o.id().equals(city) && o.distanceTo(x, z) > RivalCityData.get(level.getServer()).rings().wide(EarlyPeoplesRules.CITIES_REACH)) return false;
         return true;
     }
 
     /** The outer band's edge and the furthest the villages stand apart. */
-    static final int PARTNER_REACH = RivalCityRules.BANDS.get(RivalCityRules.BANDS.size() - 1).to() + EarlyPeoplesRules.CITIES_REACH;
+    static int partnerReach(Rings rings) {
+        return rings.edge() + rings.wide(EarlyPeoplesRules.CITIES_REACH);
+    }
 
     /**
      * A town's Atlas has taken this city in. An early village brings the other one with it: they stand under one ruler,
@@ -102,10 +111,15 @@ public final class EarlyCities {
         if (ids(server).contains(c.id())) RivalCityData.get(server).put(c.inRing(band.level()));
     }
 
+    /** How far from an early village a Totem stands: the inner edge of the ring its town will look for cities in. */
+    public static int totemFrom(MinecraftServer server) {
+        return RivalCityData.get(server).rings().bands().get(0).from();
+    }
+
     /** The sleeping village that is too near for a Totem at {@code pos}. */
     public static Optional<RivalCity> tooNear(ServerLevel level, BlockPos pos) {
         String dim = level.dimension().location().toString();
-        return all(level.getServer()).stream().filter(c -> c.dim().equals(dim) && c.distanceTo(pos.getX(), pos.getZ()) < EarlyPeoplesRules.TOTEM_FROM_CITY
+        return all(level.getServer()).stream().filter(c -> c.dim().equals(dim) && c.distanceTo(pos.getX(), pos.getZ()) < totemFrom(level.getServer())
                 && asleep(level.getServer(), c.id())).findFirst();
     }
 
@@ -114,19 +128,63 @@ public final class EarlyCities {
      * judged by the noise biomes, and by where a vanilla village could start.
      */
     public static List<RivalCity> place(ServerLevel level, Ground ground) {
+        BigCities.begin(level.getServer());
+        if (BigCities.on()) {
+            List<RivalCity> big = placeBig(level, ground);
+            if (!big.isEmpty()) return big;
+        }
         BlockPos spawn = level.getSharedSpawnPos();
         long seed = level.getSeed();
+        Rings rings = RivalCityData.get(level.getServer()).rings();
         for (int n = 0; n < 2 * EarlyPeoplesRules.TRIES; n++) {
             RivalRules.Spot first = EarlyPeoplesRules.citySpot(seed, n, spawn.getX(), spawn.getZ());
             if (!fits(level, ground, first)) continue;
             for (int k = 0; k < EarlyPeoplesRules.TRIES / 2; k++) {
-                RivalRules.Spot second = EarlyPeoplesRules.sisterSpot(seed, n * EarlyPeoplesRules.TRIES + k, first);
+                RivalRules.Spot second = EarlyPeoplesRules.sisterSpot(seed, n * EarlyPeoplesRules.TRIES + k, first, rings);
                 if (!EarlyPeoplesRules.cityReach(Math.hypot(second.x() - spawn.getX(), second.z() - spawn.getZ()), n >= EarlyPeoplesRules.TRIES)
                         || !fits(level, ground, second)) continue;
                 return found(level, seed ^ 0x3A21C171E5L, first, second);
             }
         }
         return List.of();
+    }
+
+    /** As above with both on plans, or neither: the land of so many spots is read and no more, or a new world would wait for it. */
+    private static List<RivalCity> placeBig(ServerLevel level, Ground ground) {
+        MinecraftServer server = level.getServer();
+        BlockPos spawn = level.getSharedSpawnPos();
+        String dim = level.dimension().location().toString();
+        long seed = level.getSeed();
+        Rings rings = RivalCityData.get(server).rings();
+        int looks = 4 * BigCities.LOOKS;
+        for (int n = 0; n < 2 * EarlyPeoplesRules.TRIES && looks > 0; n++) {
+            RivalRules.Spot first = EarlyPeoplesRules.citySpot(seed, n, spawn.getX(), spawn.getZ());
+            if (!free(level, ground, first) || !BigCities.roomy(server, level, dim, first.x(), first.z(), null, List.of())) continue;
+            looks--;
+            Optional<CityGround> one = BigCities.plan(server, level, dim, first.x(), first.z(), seed + n, null, List.of());
+            if (one.isEmpty()) continue;
+            List<int[]> other = List.of(new int[] {first.x(), first.z(), one.get().reach(CitySize.CITY)});
+            for (int k = 0; k < EarlyPeoplesRules.TRIES / 2 && looks > 0; k++) {
+                RivalRules.Spot second = EarlyPeoplesRules.sisterSpot(seed, n * EarlyPeoplesRules.TRIES + k, first, rings);
+                if (!EarlyPeoplesRules.cityReach(Math.hypot(second.x() - spawn.getX(), second.z() - spawn.getZ()), n >= EarlyPeoplesRules.TRIES)
+                        || !free(level, ground, second) || !BigCities.roomy(server, level, dim, second.x(), second.z(), null, other)) continue;
+                looks--;
+                Optional<CityGround> two = BigCities.plan(server, level, dim, second.x(), second.z(), seed - n - k, null, other)
+                        .filter(g -> g.shape().filter(s -> s == CityShape.GREAT).isEmpty() || !g.shape().equals(one.get().shape())); // one of those a world
+                if (two.isEmpty()) continue;
+                List<RivalCity> out = found(level, seed ^ 0x3A21C171E5L, first, second).stream()
+                        .map(c -> c.on(c.x() == first.x() && c.z() == first.z() ? one.get() : two.get())).toList();
+                out.forEach(RivalCityData.get(server)::put);
+                return out;
+            }
+        }
+        return List.of();
+    }
+
+    /** Whether a village on any plan may stand here: on ground that was never made, as far as the widest plan reaches. */
+    private static boolean free(ServerLevel level, Ground ground, RivalRules.Spot s) {
+        Holder<Biome> biome = level.getUncachedNoiseBiome(s.x() >> 2, level.getSeaLevel() >> 2, s.z() >> 2);
+        return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER) && ground.free(s.x(), s.z(), BigCities.MOST);
     }
 
     private static List<RivalCity> found(ServerLevel level, long seed, RivalRules.Spot first, RivalRules.Spot second) {
@@ -143,15 +201,19 @@ public final class EarlyCities {
 
     private static boolean fits(ServerLevel level, Ground ground, RivalRules.Spot s) {
         Holder<Biome> biome = level.getUncachedNoiseBiome(s.x() >> 2, level.getSeaLevel() >> 2, s.z() >> 2);
-        return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER) && ground.free(s.x(), s.z()) && !villageMayStart(level, s.x(), s.z())
+        return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER) && ground.free(s.x(), s.z(), RivalCityLayout.maxFootprint()) && !villageMayStart(level, s.x(), s.z())
                 && RivalCities.dry(level, s.x(), s.z());
     }
 
     /** Whether the seed gives a vanilla village a place to start within {@link RivalCities#VILLAGE_BUFFER} blocks. Asks no chunk, so it may refuse land where none comes. */
     public static boolean villageMayStart(ServerLevel level, int x, int z) {
+        return villageMayStart(level, x, z, RivalCities.VILLAGE_BUFFER);
+    }
+
+    static boolean villageMayStart(ServerLevel level, int x, int z, int blocks) {
         if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
         var state = level.getChunkSource().getGeneratorState();
-        int reach = RivalCities.VILLAGE_BUFFER / 16 + 1, cx = x >> 4, cz = z >> 4;
+        int reach = blocks / 16 + 1, cx = x >> 4, cz = z >> 4;
         for (Holder<Structure> village : level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getTagOrEmpty(StructureTags.VILLAGE))
             for (var placement : state.getPlacementsForStructure(village)) {
                 if (!(placement instanceof RandomSpreadStructurePlacement spread)) continue;
@@ -167,7 +229,7 @@ public final class EarlyCities {
     /** Test command: the two villages, the first at {@code at} and the second its usual walk away, asleep. */
     public static List<RivalCity> forTests(ServerLevel level, BlockPos at) {
         RivalRules.Spot first = new RivalRules.Spot(at.getX(), at.getZ());
-        List<RivalCity> out = found(level, level.getSeed() ^ at.asLong(), first, EarlyPeoplesRules.sisterSpot(level.getSeed(), 0, first));
+        List<RivalCity> out = found(level, level.getSeed() ^ at.asLong(), first, EarlyPeoplesRules.sisterSpot(level.getSeed(), 0, first, RivalCityData.get(level.getServer()).rings()));
         EarlyPeoples.forTestsAddCities(level.getServer(), out.stream().map(RivalCity::id).toList());
         return out;
     }

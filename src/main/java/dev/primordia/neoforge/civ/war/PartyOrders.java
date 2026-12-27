@@ -276,7 +276,7 @@ public final class PartyOrders {
         PartyPayload.Numbers n = v.numbers();
         var now = new PartyPayload.Numbers(n.most(), Captains.most(server, t.id(), h), n.day(), n.food(), n.hungry(), n.spirit(), 0, 0, n.citizens(), n.fund(), 0, n.colour(), n.marshal(), n.barracks(), n.heroTroops(), n.heroMorale(), 0, 0);
         List<PartyPayload.Hero> lead = v.heroes().stream().filter(x -> x.id().equals(h.id())).toList(), rest = v.heroes().stream().filter(x -> !x.id().equals(h.id())).toList();
-        return new PartyPayload(true, t.name(), "", v.party(), theirs, v.state(), now, true, v.spends(), ups, List.copyOf(bodies.values()), rest, lead, v.held(), Captives.NONE, "", PartyPayload.Post.NONE, h.id());
+        return new PartyPayload(true, t.name(), "", v.party(), theirs, v.state(), now, true, v.spends(), ups, List.copyOf(bodies.values()), rest, lead, v.held(), Captives.NONE, "", PartyPayload.Post.NONE, h.id(), Optional.empty());
     }
 
     /** The city a player stands in whose garrison they can order about: one that their town holds, away from their own Hall. */
@@ -333,7 +333,8 @@ public final class PartyOrders {
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
                 ups, List.copyOf(bodies.values()), heroes, leaders, held, jail, buyer.map(RivalCity::name).orElse(""),
-                post == null ? PartyPayload.Post.NONE : new PartyPayload.Post(post.name(), HeldCities.beaten(server, post.id(), t.id()), HeldCities.limit(server, post, t.id()), HeldRules.needs(post.citizens())), PartyActionPayload.GARRISON);
+                post == null ? PartyPayload.Post.NONE : new PartyPayload.Post(post.name(), HeldCities.beaten(server, post.id(), t.id()), HeldCities.limit(server, post, t.id()), HeldRules.needs(post.citizens())), PartyActionPayload.GARRISON,
+                apart.isEmpty() && post == null ? Optional.of(Muster.yard(server, t)) : Optional.empty());
     }
 
     /** The bodies in these rosters, and every step up from a troop that is in them. */

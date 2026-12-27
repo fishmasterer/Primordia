@@ -234,7 +234,10 @@ public class CampScreen extends SceneScreen {
 
     // ---- a hut where it would go -----------------------------------------------------------------------------------------
 
-    private static int styleOf(Hut q) { return Math.floorMod(STYLE.getOrDefault(q.hut(), 0), Math.max(1, q.styles().size())); }
+    private int styleOf(Hut q) {
+        if (CampGround.wet(minecraft.level, totem.pos())) return HutKind.REEF;
+        return Math.floorMod(STYLE.getOrDefault(q.hut(), 0), Math.max(1, q.styles().size()));
+    }
 
     @Nullable
     private Hut hut() {
@@ -243,7 +246,7 @@ public class CampScreen extends SceneScreen {
     }
 
     @Nullable
-    private static Blueprint blueprint(@Nullable Hut q) {
+    private Blueprint blueprint(@Nullable Hut q) {
         return q == null ? null : HutKind.parse(q.hut()).flatMap(k -> Blueprints.get(k.style(styleOf(q)).blueprint())).orElse(null);
     }
 
@@ -295,7 +298,8 @@ public class CampScreen extends SceneScreen {
         double[] e = s.eye(), a = s.at();
         double x = e[0] + panX, z = e[2] + panZ, y = e[1];
         BlockPos below = BlockPos.containing(x, y, z);
-        if (!CampGround.covered(minecraft.level, totem.pos()) && minecraft.level.hasChunkAt(below))
+        if (CampGround.wet(minecraft.level, totem.pos())) y += CampGround.rise(minecraft.level, below, 4);
+        else if (!CampGround.covered(minecraft.level, totem.pos()) && minecraft.level.hasChunkAt(below))
             y = Math.max(y, minecraft.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, below.getX(), below.getZ()) + 4);
         return new CampShots.Shot(new double[]{x, y, z}, new double[]{a[0] + panX, a[1], a[2] + panZ}, s.fov());
     }
@@ -308,8 +312,9 @@ public class CampScreen extends SceneScreen {
         if (!placing() || dragged || asked != null || !overGround() || CampView.gone() < 1) return;
         double[] eye = moved(look().shot()).eye(), ray = CampShots.ray(moved(look().shot()), mx / w, my / h, w / h);
         Vec3 from = new Vec3(eye[0], eye[1], eye[2]);
+        boolean sea = CampGround.wet(minecraft.level, totem.pos()); // the bottom is pointed at there, and the water elsewhere
         var hit = minecraft.level.clip(new net.minecraft.world.level.ClipContext(from, from.add(new Vec3(ray[0], ray[1], ray[2]).scale(120)),
-                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, minecraft.player));
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, sea ? net.minecraft.world.level.ClipContext.Fluid.NONE : net.minecraft.world.level.ClipContext.Fluid.ANY, minecraft.player));
         if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || hit.getBlockPos().equals(pointed)) return;
         pointed = hit.getBlockPos();
         refused = null;
@@ -874,7 +879,7 @@ public class CampScreen extends SceneScreen {
         BlockPos at = placing() ? chosenSpot() : null;
         if (at != null) {
             boolean ok = fits(at) && q.refusal().isEmpty();
-            String says = !q.refusal().isEmpty() ? q.refusal() : trouble != null ? tr("trouble." + trouble.id()) : at.equals(refused) ? tr("trouble.other") : tr(TribeHuts.onHallGround(totem.pos(), bp, at, turns) ? "fits_hall" : "fits");
+            String says = !q.refusal().isEmpty() ? q.refusal() : trouble != null ? tr("trouble." + (trouble == TribeHuts.Trouble.WATER && CampGround.wet(minecraft.level, totem.pos()) ? "dry" : trouble.id())) : at.equals(refused) ? tr("trouble.other") : tr(TribeHuts.onHallGround(totem.pos(), bp, at, turns) ? "fits_hall" : "fits");
             tag(Vec3.atBottomCenterOf(at).add(0, bp.sizeY() + 0.6, 0), tr("here", q.title()), ok ? GOLD : BAD, says, ok ? GOOD : BAD, true, "");
         }
         for (int i = 0; i < tabs().huts().size(); i++) {

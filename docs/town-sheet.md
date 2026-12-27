@@ -43,13 +43,20 @@ The arrows go through the held cities; Towns has **Its numbers** on every city's
 (`docs/city-sheet.md`), shows numbers. Any other city that was met shows words: the server sends no number for it. A held
 city's Loyalty is its own, with what the next dawn adds. A rival's is its people's mood.
 
-Over the numbers stands the hero who governs the place (`docs/heroes.md`, "Governors"), of the town beside its marshal. The leader or a steward clicks it to
-pick another of their own heroes. What a held city works for is below, on the right.
+The hero who governs the town (`docs/heroes.md`, "Governors") stands before it beside its marshal. The leader or a steward clicks them, or the governor's name
+of a held city, to pick another of their own heroes. What a held city works for is under that name.
 
 ## Saved
 
 `TownSheet` in the town's own file (`primordia_towns`, the optional list `Sheets`): security, the work picked, and yesterday's food by job. A town without one reads
 as the defaults, and its security starts where it is heading, so no format step was needed (`TownSheetGameTests.anOlderTownGetsASheet`).
+
+## On the screen
+
+The player's own town is a place (`PlaceScreen`, `docs/tribe-screens.md`), seen from above. `Sites` in the sheet says what each number hangs over: the House, the
+Granary (or Market), Guard Post (or Watchtower) and Barracks nearest the Hall, and the Hall for Loyalty. A number without such a building hangs over a
+spot of its own on the square. A click on a number, or on its building, says at the bottom why it moves, with buttons to what changes it. What needs the player is at the
+top left; the fund, the day's money and what is being built at the top right. A city is too far off to be seen, so its numbers are a list.
 
 ## The rest of the Hall
 

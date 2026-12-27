@@ -106,6 +106,14 @@ public final class CityLife {
             out.add(new Place(Use.HOMES, d[0], d[1], l.x0() + CityGrid.LOT / 2, l.z0() + CityGrid.LOT / 2));
         }
         int in = CityGrid.INNER_STREET + 1;
+        if (size == CitySize.CASTLE) { // the garrison at drill, at the stores, and by the gate
+            for (int s : new int[] {-1, 1}) {
+                out.add(new Place(Use.DRILL, s * 7, 15, s * 7, 17));
+                out.add(new Place(Use.STORE, s * 14, -10, s * 14, -14));
+                out.add(new Place(Use.GATE, s * 2, 18, 0, 30));
+            }
+            return List.copyOf(out);
+        }
         if (size == CitySize.VILLAGE) {
             for (int[] o : AXES) out.add(new Place(Use.STREET, o[0] * 14 + o[1], o[1] * 14 + o[0], o[0] * 14 - o[1], o[1] * 14 - o[0]));
             for (int[] o : AXES) out.add(new Place(Use.GATE, o[0] * in, o[1] * in, o[0] * 30, o[1] * 30));

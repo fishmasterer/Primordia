@@ -87,9 +87,11 @@ public final class Bargains {
         if (Markets.rank(server, p.getUUID()) < CityWorth.RANK || !Civilizations.isSeat(server, c.id()) || !RivalActs.free(server, c.id()) || !TradeAgreements.peace(server, c, t)) return out;
         RivalCityData data = RivalCityData.get(server);
         Realm realm = realm(server, c);
-        for (RivalCity o : realm.cities) if (!RivalCities.closed(server, o.id(), t.id()) && Sieges.on(server, o.id()).isEmpty()) out.add(new BargainPayload.Promise(CITY + o.id(), Kind.CITY, o.name(), realm.worth(server, o)));
+        List<RivalCity> theirs = new ArrayList<>(realm.cities);
+        for (RivalCity o : realm.cities) theirs.addAll(Castles.of(server, o.id()));
+        for (RivalCity o : theirs) if (o.placed() && !RivalCities.closed(server, o.id(), t.id()) && Sieges.on(server, o.id()).isEmpty()) out.add(new BargainPayload.Promise(CITY + o.id(), Kind.CITY, o.name(), realm.worth(server, o)));
         if (Roles.may(server, t, p.getUUID(), TownRoles.Act.LEAD))
-            for (UUID id : data.atlas(t.id()))
+            for (UUID id : data.citiesOf(t.id()))
                 data.get(id).filter(o -> o.placed() && o.dim().equals(c.dim()) && !data.isCharter(id) && !FreeCities.is(server, id) && RivalCities.holder(server, id).filter(t.id()::equals).isPresent())
                         .filter(o -> Sieges.on(server, id).isEmpty() && LordSieges.on(server, id).isEmpty())
                         .ifPresent(o -> out.add(new BargainPayload.Promise(OURS + id, Kind.OURS, o.name(), realm.worth(server, o))));
@@ -100,12 +102,12 @@ public final class Bargains {
     private record Realm(RivalCity seat, List<RivalCity> cities, RivalCity middle, double border, double gap) {
         /** What the ruler counts a city as, with those that answer to it. */
         int worth(MinecraftServer server, RivalCity c) {
-            boolean own = cities.stream().anyMatch(o -> o.id().equals(c.id()));
+            boolean own = cities.stream().anyMatch(o -> o.id().equals(Civilizations.lordly(server, c.id())));
             double base = 0;
             List<RivalCity> all = new ArrayList<>(List.of(c));
             for (UUID id : RivalActs.Data.get(server).absorbedInto(c.id())) RivalCityData.get(server).get(id).ifPresent(all::add);
-            for (RivalCity o : all) base += CityWorth.base(o.level(), Villages.of(server, o.id()).stream().filter(r -> r.totemStanding()).map(r -> new CityWorth.Tribe(r.members(), Villages.mends(server, r.id()) > 0)).toList());
-            return CityWorth.worth(base, own, c.species().equals(seat.species()), CityWorth.place(own, RivalActs.distance(c, middle), border, gap));
+            for (RivalCity o : all) base += Castles.worth(server, o);
+            return CityWorth.worth(base, c.castle(), own, c.species().equals(seat.species()), CityWorth.place(own, RivalActs.distance(c, middle), border, gap));
         }
     }
 
@@ -233,7 +235,8 @@ public final class Bargains {
         for (BargainPayload.Promise x : made) if (x.kind() == Kind.OURS) {
             RivalCity o = RivalCityData.get(server).get(id(x.id())).orElseThrow();
             RivalCities.leave(server, o.id(), t.id(), 0, "it was sold to " + Civilizations.label(server, c));
-            RivalActs.takenByLords(server, c, o);
+            if (o.castle()) Castles.award(server, o, c.id(), Optional.empty());
+            else RivalActs.takenByLords(server, c, o);
             lost.add(o.name());
         }
         for (BargainPayload.Promise x : made) {

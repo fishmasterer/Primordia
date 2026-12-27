@@ -805,8 +805,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Lives at a Reef Nest and breathes there, wherever it was born: it swims like one born to the water. Never saved: its Nest says so. */
     private boolean reefHome;
 
-    /** Its Nest says whether it stands on the seabed ({@link NestKeeping#check}). */
-    void setReefHome(boolean reef) {
+    /** Its Nest says whether it stands on the seabed ({@link NestKeeping#check}), or its tribe whether its camp does. */
+    public void setReefHome(boolean reef) {
         boolean now = reef && elements.breathesInWater();
         if (now == reefHome) return;
         reefHome = now;
@@ -842,7 +842,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean amph = isAmphibious();
         if (amph && !(navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation)) {
             navigation = new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level());
-            moveControl = new net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl(this, 85, 10, 0.1f, 0.5f, false);
+            moveControl = new SwimControl(this);
             setPathfindingMalus(PathType.WATER, 0.0f);
             // A swimmer's move control never jumps, so ashore it steps up a block, as a frog does.
             if (getAttributeBaseValue(Attributes.STEP_HEIGHT) < SWIMMER_STEP) setBase(Attributes.STEP_HEIGHT, SWIMMER_STEP);

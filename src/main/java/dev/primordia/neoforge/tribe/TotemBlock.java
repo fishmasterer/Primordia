@@ -189,7 +189,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                 Optional<Founding.Refusal> r = Founding.placeRefusal(Tribes.site(p, server, pos),
                         server.dimension().location().toString(), pos.getX(), pos.getZ());
                 if (r.isPresent()) {
-                    dev.primordia.neoforge.util.Notify.bar(p, Tribes.refusal(r.get()));
+                    dev.primordia.neoforge.util.Notify.bar(p, Tribes.refusal(r.get(), dev.primordia.neoforge.civ.rival.EarlyCities.totemFrom(p.server)));
                     return null;
                 }
             }
@@ -221,6 +221,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             dev.primordia.neoforge.nest.NestLedger.record(nest);
         }
         Tribes.ledBy(p).ifPresent(t -> {
+            if (!inLand(p.serverLevel(), t, pos)) Tribes.moveLand(p, t, pos); // raised on another Nest: the land comes along
             totem.setTribe(t.id());
             carve(level, pos);
             TribeSavedData.get(p.server).put(t.withTotem(new Tribe.Totem(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())));

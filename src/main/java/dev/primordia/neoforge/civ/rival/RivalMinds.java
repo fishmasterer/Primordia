@@ -61,7 +61,7 @@ public final class RivalMinds {
     }
 
     /** A town set Peaceful is only gone for by a city that dislikes it for something it did: neither for being neutral nor for its size. */
-    static boolean spared(MinecraftServer server, RivalCity c, Town t) {
+    public static boolean spared(MinecraftServer server, RivalCity c, Town t) {
         return Diplomacy.mode(server, t.id()) == TownDiplomacy.Mode.PEACEFUL && grievance(server, c, t) >= 0;
     }
 
@@ -165,11 +165,11 @@ public final class RivalMinds {
             if (t != null) {
                 double d = RivalActs.distance(c, t);
                 // Nobody preaches at a player town.
-                if (d <= AimTuning.now().reach()) places.add(new Place(null, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), t.hall().x(), t.hall().z()), how == Leaning.HAWK));
+                if (d <= RivalCityData.get(server).rings().wide(AimTuning.now().reach())) places.add(new Place(null, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), t.hall().x(), t.hall().z()), how == Leaning.HAWK));
             }
             for (RivalCity o : cities) {
                 double d = RivalActs.distance(c, o);
-                if (d > AimTuning.now().reach()) continue;
+                if (d > RivalCityData.get(server).rings().wide(AimTuning.now().reach())) continue;
                 // The only city a town holds is left alone.
                 boolean open = Sieges.on(server, o.id()).isEmpty() && (t == null || cities.size() > 1 && (how != Leaning.HAWK || raids));
                 places.add(new Place(o, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), o.x(), o.z()), open));
@@ -191,7 +191,7 @@ public final class RivalMinds {
         Set<UUID> not = new HashSet<>();
         for (Optional<Found> f = choose(server, c, Leaning.HAWK, not); f.isPresent(); f = choose(server, c, Leaning.HAWK, not)) {
             for (Place p : f.get().places()) {
-                if (!p.open()) continue;
+                if (!p.open() || p.town() != null && dev.primordia.neoforge.civ.war.TownSides.barred(server, c, p.town())) continue; // players are raided only in a war
                 if (p.city() == null) {
                     if (!TownRaids.summon(server, p.town(), c)) continue; // one is coming already, or the last was too lately
                 } else RivalActs.raidCity(server, c, p.city(), byRoad);
@@ -238,7 +238,7 @@ public final class RivalMinds {
 
     /** Whether a town's landmarks reach a city, so that nobody there listens to others. */
     static boolean covered(MinecraftServer server, Town t, RivalCity o) {
-        return !Influence.landmarks(server, t).isEmpty() && InfluenceRules.falloff(RivalActs.distance(o, t)) > 0;
+        return !Influence.landmarks(server, t).isEmpty() && InfluenceRules.falloff(RivalCityData.get(server).rings().usual(RivalActs.distance(o, t))) > 0;
     }
 
     // ---- the nemesis --------------------------------------------------------------------------------------------

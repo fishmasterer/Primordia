@@ -69,7 +69,7 @@ public final class RivalRoads {
 
     /** Where a road from a city to another starts: outside its gate on that side. */
     private static RouteLine.Point end(RivalCity c, RivalCity to) {
-        if (!c.ground().planned()) return RouteLine.gate(c.x(), c.z(), c.reach() + 2, to.x(), to.z());
+        if (!c.ground().planned() && !c.castle()) return RouteLine.gate(c.x(), c.z(), c.reach() + 2, to.x(), to.z());
         CityGround.Gate g = c.ground().gateTowards(to.x() - c.x(), to.z() - c.z(), c.size());
         return new RouteLine.Point(c.x() + g.dx() + 3 * g.outX(), c.z() + g.dz() + 3 * g.outZ());
     }

@@ -59,8 +59,8 @@ public final class EarlyPeoplesRules {
     }
 
     /** The {@code n}-th place to try for the second village, a walk from the first. It must keep the first's distance from spawn too ({@link #cityReach}). */
-    public static RivalRules.Spot sisterSpot(long seed, int n, RivalRules.Spot first) {
-        return away(new Random(seed * 31 + 0x5157E2L + n * 0x9E3779B97F4A7C15L), first.x(), first.z(), CITIES_APART, CITIES_REACH);
+    public static RivalRules.Spot sisterSpot(long seed, int n, RivalRules.Spot first, dev.primordia.core.civ.rival.Rings rings) {
+        return away(new Random(seed * 31 + 0x5157E2L + n * 0x9E3779B97F4A7C15L), first.x(), first.z(), rings.wide(CITIES_APART), rings.wide(CITIES_REACH));
     }
 
     /** Whether a village may stand this far from spawn; {@code far} once the near ring had no room. */

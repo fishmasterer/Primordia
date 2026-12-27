@@ -46,8 +46,10 @@ final class TownSheetShots {
             new Shot("militia", mc -> TownSheetScreen.show(Kind.MILITIA.name())),
             new Shot("day", mc -> TownSheetScreen.show("money")),
             new Shot("town", mc -> TownSheetScreen.show("town")),
+            new Shot("work", mc -> TownSheetScreen.show("work")),
             new Shot("rename", mc -> TownSheetScreen.show("rename")),
-            new Shot("governor-pick", mc -> { open(mc); TownSheetScreen.show(""); after(mc, () -> card(mc)); }),
+            new Shot("reshape", mc -> TownSheetScreen.show("reshape")),
+            new Shot("governor-pick", mc -> { open(mc); TownSheetScreen.show("governor"); after(mc, () -> choose(mc)); }),
             new Shot("governor", TownSheetShots::card),
             new Shot("held", mc -> city(mc, 0)),
             new Shot("held-loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
@@ -85,7 +87,13 @@ final class TownSheetShots {
         return n > ALL.size();
     }
 
-    /** Presses the first card of the open screen: the governor of the sheet, or the first of the heroes to pick from. */
+    /** Presses Choose a governor on the sheet. */
+    private static void choose(Minecraft mc) {
+        mc.screen.children().stream().filter(dev.primordia.neoforge.client.ui.FinePress.class::isInstance).map(dev.primordia.neoforge.client.ui.FinePress.class::cast)
+                .filter(b -> b.bone() && b.active).findFirst().ifPresentOrElse(dev.primordia.neoforge.client.ui.FinePress::onPress, () -> LOG.warn("Shots: no governor can be chosen"));
+    }
+
+    /** Presses the first card of the open screen: the first of the heroes to pick from. */
     private static void card(Minecraft mc) {
         mc.screen.children().stream().filter(dev.primordia.neoforge.client.ui.FocusCard.class::isInstance).map(dev.primordia.neoforge.client.ui.FocusCard.class::cast)
                 .findFirst().ifPresent(c -> { if (c.active) c.onPress(); else LOG.warn("Shots: {} can't be pressed", c.getMessage().getString()); });

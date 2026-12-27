@@ -99,6 +99,12 @@ public record Offers(Map<String, List<Slot>> by, long day, long forced) {
         return new Offers(now, Math.max(day, today), forced);
     }
 
+    /** Only the rare lines of these, where there are any. */
+    public static List<Troop> rare(List<Troop> first) {
+        List<Troop> rare = first.stream().filter(Troop::elite).toList();
+        return rare.isEmpty() ? first : rare;
+    }
+
     private static void dawn(List<Slot> slots, Random r, List<Troop> first, Function<Troop, List<Troop>> next, int top) {
         for (int i = 0; i < slots.size(); i++) {
             Slot s = slots.get(i);

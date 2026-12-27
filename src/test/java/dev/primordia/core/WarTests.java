@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.TownWarRules;
 import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.core.civ.war.ArmyRules;
 import dev.primordia.core.civ.rival.WarRules.Side;
@@ -63,12 +64,53 @@ final class WarTests {
         check("two sides of a size let each other go", WarRules.granted(weak, strong, 0.5, -0.5, 10));
         walls();
         armies();
+        towns();
         dawns();
     }
 
     private static final UUID A = new UUID(0, 1), B = new UUID(0, 2), C = new UUID(0, 3);
 
     /** Dawn after dawn for civilizations of 3, 2 and 2 cities, each touching both others: how many wars there are, and that they end. */
+    /** Players as a side: weighed like any other, but only while they may be, with a day's warning, and peace is theirs to answer. */
+    private static void towns() {
+        // The large side of 3 cities next to a town with one city, as strong as a small side. (4 sides, so that 3 cities are not more than half.)
+        List<Wars.Realm> realms = List.of(new Wars.Realm(A, 3, 3, 60, 3, 0, 0), new Wars.Realm(B, 3, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
+        boolean[] open = {false}, still = {false};
+        Wars.Towns towns = new Wars.Towns() {
+            @Override public boolean is(UUID side) { return side.equals(B); }
+            @Override public boolean open(UUID by, UUID town) { return open[0]; }
+            @Override public boolean still(Wars.War w) { return still[0]; }
+        };
+        java.util.function.ToDoubleBiFunction<UUID, UUID> border = (x, y) -> x.equals(C) || y.equals(C) ? 0 : 1;
+        Wars.Dawn d = Wars.dawn(Wars.State.NONE, realms, border, (x, y) -> 0, (x, y) -> 1, towns, 10, () -> 0);
+        check("nobody declares war on players who are spared or away", d.state().wars().isEmpty());
+        open[0] = true;
+        d = Wars.dawn(Wars.State.NONE, realms, border, (x, y) -> 0, (x, y) -> 1, towns, 10, () -> 0);
+        Wars.War w = d.state().war(A, B).orElse(null);
+        check("on players who may be, it is declared by the same sum, and begins a dawn later", w != null && w.a().equals(A) && w.began() == 10 + TownWarRules.WARNING
+                && d.events().equals(List.of(new Wars.Event(Wars.Event.Kind.WAR, A, B))));
+        check("players weigh nothing at dawn themselves", Wars.dawn(Wars.State.NONE, List.of(realms.get(1), new Wars.Realm(C, 1, 0.2, 4, 1, 0, 0)), (x, y) -> 1, (x, y) -> 0, (x, y) -> 1, towns, 10, () -> 0).state().wars().isEmpty());
+        // A war the large side is losing badly: it wants peace, and the players are asked.
+        Wars.State lost = Wars.State.NONE.with(new Wars.War(A, B, 0, 100, 60, 0, 0, 2, 0, 0));
+        List<Wars.Realm> weak = List.of(new Wars.Realm(A, 1, 0.3, 6, 1, 0, 0), new Wars.Realm(B, 5, 5, 100, 4, 0, 0));
+        d = Wars.dawn(lost, weak, (x, y) -> 1, (x, y) -> 0, (x, y) -> 1, towns, 60, () -> 0);
+        check("a side that wants peace with players offers it, and the war goes on until they answer", d.state().war(A, B).isPresent() && d.events().equals(List.of(new Wars.Event(Wars.Event.Kind.OFFER, A, B))));
+        check("asked by the players, it grants that peace", Wars.grants(lost, weak, lost.wars().get(0), weak.get(1), weak.get(0), (x, y) -> 1, (x, y) -> 0, 60));
+        List<Wars.Realm> strong = List.of(new Wars.Realm(A, 5, 5, 100, 4, 0, 0), new Wars.Realm(B, 2, 0.3, 6, 1, 0, 0));
+        Wars.State winning = Wars.State.NONE.with(new Wars.War(A, B, 0, 100, 0, 5, 0, 0, 0, 0));
+        check("one that is winning early refuses players as it would anyone", !Wars.grants(winning, strong, winning.wars().get(0), strong.get(1), strong.get(0), (x, y) -> 1, (x, y) -> 0, 5));
+        still[0] = true;
+        check("a war that stands still is not weighed", Wars.dawn(lost, weak, (x, y) -> 1, (x, y) -> 0, (x, y) -> 1, towns, 60, () -> 0).events().isEmpty());
+        check("a day it stood still is no day of it", lost.wars().get(0).later().began() == 1);
+        // What spares players.
+        check("a war stands still once all have been away 10 minutes", TownWarRules.still(TownWarRules.AWAY, -1) && !TownWarRules.still(TownWarRules.AWAY - 1, -1) && !TownWarRules.still(0, -1));
+        check("but not in the day after they declared it themselves", !TownWarRules.still(TownWarRules.AWAY, TownWarRules.OWN - 1) && TownWarRules.still(TownWarRules.AWAY, TownWarRules.OWN));
+        check("no war on a town in its first 3 days, with nobody on, or spared", !TownWarRules.open(true, 2, false) && TownWarRules.open(true, 3, false) && !TownWarRules.open(false, 30, false) && !TownWarRules.open(true, 30, true));
+        check("the reason told is strength, then border, then land", TownWarRules.reason(3, 2, 0.9) == TownWarRules.Reason.STRENGTH && TownWarRules.reason(2, 2, 0.5) == TownWarRules.Reason.BORDER
+                && TownWarRules.reason(2, 2, 0.2) == TownWarRules.Reason.LAND);
+        check("refused, a town asks again after 2 dawns", TownWarRules.mayAsk(5, -1) && !TownWarRules.mayAsk(5, 4) && TownWarRules.mayAsk(6, 4));
+    }
+
     private static void walls() {
         Wars.War w = new Wars.War(A, B, 0, 100, 0, 0, 0, 0, 0, 0);
         Wars.State at = Wars.State.NONE.with(w);

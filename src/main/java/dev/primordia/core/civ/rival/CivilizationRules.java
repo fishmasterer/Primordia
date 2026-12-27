@@ -43,6 +43,10 @@ public final class CivilizationRules {
      * {@link #FARTHEST} is in no group.
      */
     public static List<List<RivalCity>> group(Collection<RivalCity> cities) {
+        return group(cities, Rings.USUAL);
+    }
+
+    public static List<List<RivalCity>> group(Collection<RivalCity> cities, Rings rings) {
         List<RivalCity> rest = new ArrayList<>(cities);
         rest.sort(Comparator.comparing(RivalCity::id));
         List<List<RivalCity>> out = new ArrayList<>();
@@ -51,11 +55,11 @@ public final class CivilizationRules {
             List<RivalCity> near = new ArrayList<>(List.of(rest.remove(0)));
             for (int i = 0; i < near.size(); i++) {
                 RivalCity from = near.get(i);
-                for (RivalCity c : List.copyOf(rest)) if (between(from, c) <= FARTHEST && rest.remove(c)) near.add(c);
+                for (RivalCity c : List.copyOf(rest)) if (between(from, c) <= rings.wide(FARTHEST) && rest.remove(c)) near.add(c);
             }
             near.sort(Comparator.comparing(RivalCity::id));
             for (List<RivalCity> g : share(near)) {
-                List<RivalCity> close = g.stream().filter(c -> g.stream().anyMatch(o -> o != c && between(o, c) <= FARTHEST)).toList();
+                List<RivalCity> close = g.stream().filter(c -> g.stream().anyMatch(o -> o != c && between(o, c) <= rings.wide(FARTHEST))).toList();
                 if (close.size() >= LEAST) out.add(close);
             }
         }

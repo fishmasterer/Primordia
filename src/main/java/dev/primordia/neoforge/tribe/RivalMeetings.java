@@ -250,7 +250,7 @@ public final class RivalMeetings {
         double angle = Math.atan2(camp.getZ() + 0.5 - kin.getZ(), camp.getX() + 0.5 - kin.getX());
         int x = (int) Math.floor(kin.getX() + Math.cos(angle) * 5), z = (int) Math.floor(kin.getZ() + Math.sin(angle) * 5);
         if (x == camp.getX() && z == camp.getZ()) x++;
-        c.moveTo(x + 0.5, Rivals.standY(level, x, z, kin.getBlockY()), z + 0.5, 0, 0);
+        c.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(LowTribes.put(level, r, c, x, z, kin.getBlockY())), 0, 0);
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
         c.setGenome(body.get());
         c.getPersistentData().putBoolean(TAG_CHAMPION, true);

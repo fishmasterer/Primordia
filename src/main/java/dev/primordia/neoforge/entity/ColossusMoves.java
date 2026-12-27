@@ -36,7 +36,7 @@ final class ColossusMoves {
         this.boss = boss;
         hug = new Grip(boss, Kind.HUG, ApexMoves.HUG_TICKS, e -> {
             ApexShow.once(boss, ApexFx.BURST, Dye.SNOW, e.position().add(0, e.getBbHeight() * 0.4, 0), 0.8);
-            boss.playSound(PrimordiaSounds.CRUNCH.get(), 0.7f, 0.7f);
+            boss.playSound(PrimordiaSounds.APEX_COLOSSUS_HUG.get(), 1, 1);
         });
     }
 
@@ -48,19 +48,19 @@ final class ColossusMoves {
                 double body = boss.getBbWidth() / 2;
                 ApexShow.once(boss, ApexFx.WAVE, Dye.SNOW, boss.position(), body, body + ApexMoves.AVALANCHE_REACH, ApexMoves.AVALANCHE_REACH / ApexMoves.AVALANCHE_SPEED, 0, 0, 1.3);
                 ApexShow.once(boss, ApexFx.SPLASH, Dye.SNOW, boss.position(), body, body + 1.5);
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_COLOSSUS_AVALANCHE.get(), 2.5f, 1);
             }
             case BOULDER -> {
                 LivingEntity at = boss.combat().aim();
                 if (at != null && at.isAlive() && boss.canAttack(at)) EarthClod.launchIce(boss, at.position().add(0, at.getBbHeight() * 0.5, 0));
-                boss.playSound(PrimordiaSounds.SWING.get(), 1.4f, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_COLOSSUS_HURL.get(), 2, 1);
                 boss.combat().strikeDone();
             }
             case HUG -> hug.take();
             case WHITEOUT -> {
                 blizzard = ApexMoves.BLIZZARD_TICKS;
                 middle = boss.position();
-                boss.playSound(PrimordiaSounds.STOMP.get(), 1.6f, 0.5f);
+                boss.playSound(PrimordiaSounds.APEX_COLOSSUS_AVALANCHE.get(), 2.5f, 1);
                 boss.combat().strikeDone();
             }
             default -> { return false; }

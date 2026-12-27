@@ -90,6 +90,10 @@ final class EarlyTests {
             });
             case "low_finds" -> then(creature(p, 0), () -> find(p, "crystal_chamber"));
             case "low_tribes" -> then(creature(p, 3), () -> low(p, "sea"));
+            case "sea_home" -> then(creature(p, 3), () -> {
+                String no = dev.primordia.neoforge.tribe.SeaCamp.foundFor(p);
+                return no.isEmpty() ? "Your tribe stands on the sea floor" : NO + no;
+            });
             case "wild_events" -> then(creature(p, 3), () -> {
                 WorldClock.skipToNight(p.server);
                 return herd(p);

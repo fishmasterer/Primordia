@@ -147,7 +147,7 @@ final class LaneGuards {
 
     /** A gate that was opened at its winch and not beaten down is shut again by a defender who stands there long enough undisturbed. */
     private static void shut(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, Mind mind, List<CreatureEntity> foot, List<LivingEntity> attackers) {
-        for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+        for (SiegeRules.Gate gate : g.gates()) {
             int i = gate.ordinal();
             Vec3 winch = g.winch(gate, g.ring());
             boolean may = s.open[i] && s.gates[i] < 1 && foot.stream().anyMatch(c -> Sieges.flat(c.position(), winch) <= SiegeRules.AT_WINCH && Math.abs(c.getY() - winch.y) <= 3)
@@ -174,6 +174,6 @@ final class LaneGuards {
     }
 
     private static SiegeRules.Gate side(Sieges.Geo g, Vec3 at) {
-        return SiegeRules.gateToward((int) Math.round(at.x - g.x() - 0.5), (int) Math.round(at.z - g.z() - 0.5));
+        return g.toward(at.x - g.x() - 0.5, at.z - g.z() - 0.5);
     }
 }

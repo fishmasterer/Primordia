@@ -130,7 +130,7 @@ public final class CityAsks {
             if (TownMood.target(rows) < dev.primordia.core.civ.mood.MoodValue.RESTLESS_FROM.get()) need = MoodState.worst(rows).map(TownMood.Row::source).flatMap(CityMissions::remedy);
         }
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
-        boolean near = c.dim().equals(t.hall().dim()) && Math.hypot(c.x() - hall.getX(), c.z() - hall.getZ()) <= CityMissions.now().get("escort_blocks");
+        boolean near = c.dim().equals(t.hall().dim()) && RivalCityData.get(server).rings().usual(Math.hypot(c.x() - hall.getX(), c.z() - hall.getZ())) <= CityMissions.now().get("escort_blocks");
         boolean festive = TownSavedData.get(server).buildings(t.id()).stream().anyMatch(b -> b.kind() == TownBuilding.TEMPLE && b.done());
         List<String> targets = Dealings.open(server, c, t) ? Dealings.targets(server, c, t, false).stream().map(o -> o.id().toString()).toList() : List.of();
         return CityMissions.offer(new CityMissions.Standing(c.id(), held, need, RivalCities.relation(server, c, t), c.wants(), targets, festive, near), t.id(), window);

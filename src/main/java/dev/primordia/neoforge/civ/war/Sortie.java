@@ -39,7 +39,7 @@ final class Sortie {
 
     /** One second of it: out it comes once there is reason to, then it chases and strikes. */
     static void tick(ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, long now) {
-        if (!g.walled()) return;
+        if (!g.walled() || g.castle()) return; // a castle has no gate but the one that is stormed
         VehicleEntity wagon = n.sortie != null && level.getEntity(n.sortie) instanceof VehicleEntity v ? v : null;
         if (n.sortieDone && wagon == null) return;
         Vec3 near = wagon == null ? Vec3.atBottomCenterOf(s.banner) : wagon.position();

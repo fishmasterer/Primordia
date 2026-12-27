@@ -79,6 +79,16 @@ public final class RivalTests {
             same &= s.equals(LowTribeRules.spot(seed, home, n, 100, -60));
         }
         check("low tribes are looked for near spawn, then further out, the same for the same seed", near && far && same);
+        boolean ring = true;
+        var c = dev.primordia.core.tribe.RivalsConfig.DEFAULT;
+        for (long seed = 1; seed <= 50; seed++) for (int n = 0; n < 20; n++) {
+            RivalRules.Spot s = LowTribeRules.rivalSpot(c, seed, n, 20, 40, -9);
+            double d = Math.hypot(s.x() - 40, s.z() + 9);
+            ring &= n < 10 ? d >= c.minDistance() && d <= c.maxDistance() : d >= c.maxDistance() && d <= 2 * c.maxDistance();
+        }
+        check("a rival below settles in the rivals' ring, or up to twice as far out", ring);
+        check("people of the sea and of the land don't get at each other, those of the caves come up", LowTribeRules.meet(Dwelling.WATER, Dwelling.WATER) && LowTribeRules.meet(Dwelling.LAND, Dwelling.UNDERGROUND)
+                && !LowTribeRules.meet(Dwelling.WATER, Dwelling.LAND) && !LowTribeRules.meet(Dwelling.UNDERGROUND, Dwelling.WATER));
         for (Dwelling home : LowTribeRules.HOMES) for (RivalKind kind : RivalKind.values()) {
             var plan = CampPlan.low(home, "cyan", 7, kind);
             String what = home + " " + kind + ": ";
@@ -159,7 +169,7 @@ public final class RivalTests {
                 ring &= out || d >= 1000 && d <= 1600;
                 wide &= !out || d >= 1600 && d <= 3000;
                 for (int k = 0; k < EarlyPeoplesRules.TRIES / 2; k++) {
-                    RivalRules.Spot t = EarlyPeoplesRules.sisterSpot(seed, k, s);
+                    RivalRules.Spot t = EarlyPeoplesRules.sisterSpot(seed, k, s, dev.primordia.core.civ.rival.Rings.USUAL);
                     double apart2 = Math.hypot(t.x() - s.x(), t.z() - s.z());
                     walk &= apart2 >= 300 && apart2 <= 500;
                     room |= !out && EarlyPeoplesRules.cityReach(Math.hypot(t.x() - 100, t.z() + 60), false);

@@ -863,8 +863,8 @@ public final class Errands {
     }
 
     private static SiegeRules.Gate nearestGate(RivalCity c, int half, VehicleEntity v) {
-        SiegeRules.Gate best = SiegeRules.Gate.NORTH;
-        for (SiegeRules.Gate g : SiegeRules.Gate.values())
+        SiegeRules.Gate best = SiegeRules.Gate.of(c.size()).get(0);
+        for (SiegeRules.Gate g : SiegeRules.Gate.of(c.size()))
             if (v.distanceToSqr(c.x() + g.dx * half, v.getY(), c.z() + g.dz * half) < v.distanceToSqr(c.x() + best.dx * half, v.getY(), c.z() + best.dz * half)) best = g;
         return best;
     }

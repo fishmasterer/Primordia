@@ -110,6 +110,7 @@ public final class TownSheetGameTests {
         helper.assertTrue(Math.abs(mood - loyalty.value() - loyalty.change()) < 1e-6, "So does loyalty: " + loyalty + ", and it is " + mood);
         CompoundTag sheet = TownSheets.view(p, t);
         helper.assertTrue(SheetTags.rows(sheet).size() == 5 && sheet.getList("Places", Tag.TAG_COMPOUND).size() == 1 && sheet.getBoolean("May"), "Five numbers, and nowhere else to go: " + sheet);
+        helper.assertTrue(sheet.contains("Sites"), "And the places in town they hang over: " + sheet);
         helper.assertTrue(SheetTags.rows(sheet).get(3).row().equals(row(p, t, SheetRow.Kind.SECURITY).row()), "A row reads as it was sent");
         helper.succeed();
     }

@@ -261,6 +261,7 @@ public final class CivTests {
         cityGrid();
         cityKits();
         cityBuilder();
+        castles();
         cityWards();
         livingCities();
         roads();
@@ -1523,7 +1524,7 @@ public final class CivTests {
             {
                 StringBuilder bad = new StringBuilder();
                 for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
-                    for (var size : dev.primordia.core.civ.CitySize.values()) {
+                    for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
                         var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                         for (int[] at : new int[][] {dev.primordia.core.civ.rival.RivalCityLayout.NIGHT_DESK, dev.primordia.core.civ.rival.RivalCityLayout.CHIEF_HALL}) {
                             String g = plan.get(at[0], 0, at[1]), f = plan.get(at[0], 1, at[1]), h = plan.get(at[0], 2, at[1]);
@@ -1582,7 +1583,7 @@ public final class CivTests {
                 check("each greeting names your town, in each trait's own words, and a second visit can say it differently", own && varied && voices.size() >= 20);
             }
             for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
-                for (var size : dev.primordia.core.civ.CitySize.values()) {
+                for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
                     var doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
                     var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                     boolean ok = !doors.isEmpty();
@@ -2025,8 +2026,8 @@ public final class CivTests {
         int scale = dev.primordia.core.civ.CivTuning.money(1);
         var three = java.util.Collections.nCopies(3, new CityWorth.Tribe(8, false));
         check("a town of 3,000 with three villages of 400 hearths is 4,350,000", CityWorth.base(3, three) == 4_350_000);
-        check("and counts for a fifth of 1,435,500", CityWorth.worth(CityWorth.base(3, three), false, false, 1) == 287_100 * scale);
-        check("a tenth more each for its own and for its own kind", CityWorth.worth(1_000_000, true, true, 1) == 79_860 * scale);
+        check("and counts for a fifth of 1,435,500", CityWorth.worth(CityWorth.base(3, three), false, false, false, 1) == 287_100 * scale);
+        check("a tenth more each for its own and for its own kind", CityWorth.worth(1_000_000, false, true, true, 1) == 79_860 * scale);
         check("a raided tribe counts for a fifth less", CityWorth.base(1, List.of(new CityWorth.Tribe(4, true))) == 1_750_000 + 120_000);
         check("deep in its own land it counts more, up to four times", CityWorth.place(true, 0, 500, 500) == 1 && CityWorth.place(true, 400, 500, 500) == 4 && CityWorth.place(true, 250, 500, 500) == 2 && CityWorth.place(true, 0, 5000, 500) == 1);
         check("far from it, less", CityWorth.place(false, 500, 500, 500) == 1 && CityWorth.place(false, 1000, 500, 500) == 0.5 && CityWorth.place(true, 1500, 500, 500) == 1 / 3.0);
@@ -2036,7 +2037,7 @@ public final class CivTests {
         StringBuilder table = new StringBuilder("What cities cost, with two tribes of 7, at place 1 and 4:");
         for (int l = 1; l <= 5; l++) {
             double b = CityWorth.base(l, List.of(new CityWorth.Tribe(7, false), new CityWorth.Tribe(7, false)));
-            table.append(" level ").append(l).append(' ').append(CityWorth.worth(b, true, true, 1)).append(" to ").append(CityWorth.worth(b, true, true, 4)).append(';');
+            table.append(" level ").append(l).append(' ').append(CityWorth.worth(b, false, true, true, 1)).append(" to ").append(CityWorth.worth(b, false, true, true, 4)).append(';');
         }
         System.out.println(table);
     }
@@ -2773,14 +2774,14 @@ public final class CivTests {
         check("a gate's face: outside is past the ring", java.util.Arrays.equals(SiegeRules.Gate.EAST.face(9, 2), new int[]{11, 0})
                 && java.util.Arrays.equals(SiegeRules.Gate.NORTH.face(9, -2), new int[]{0, -7}));
         check("a siege is declared by day, near the gate, by a town",
-                SiegeRules.declareRefusal(true, true, 40, false, false, false).isEmpty()
-                        && SiegeRules.declareRefusal(true, false, 40, false, false, false).isPresent()
-                        && SiegeRules.declareRefusal(true, true, 70, false, false, false).isPresent()
-                        && SiegeRules.declareRefusal(false, true, 40, false, false, false).isPresent());
+                SiegeRules.declareRefusal(true, true, 40, false, false, false, false).isEmpty()
+                        && SiegeRules.declareRefusal(true, false, 40, false, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 70, false, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(false, true, 40, false, false, false, false).isPresent());
         check("never on a city held by a town you aren't at war with, nor your own, nor one already besieged",
-                SiegeRules.declareRefusal(true, true, 40, false, true, false).isPresent()
-                        && SiegeRules.declareRefusal(true, true, 40, true, false, false).isPresent()
-                        && SiegeRules.declareRefusal(true, true, 40, false, false, true).isPresent());
+                SiegeRules.declareRefusal(true, true, 40, false, true, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 40, true, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 40, false, false, true, false).isPresent());
         check("the Atlas tells how to declare, then that a siege is on",
                 AtlasView.forceLine(Map.of()).contains("War Banner") && AtlasView.forceLine(Map.of(AtlasView.SIEGE, 1, AtlasView.KEPT, 30)).contains("30%"));
         check("a Merchant hires 2 guards if it has 20 wealth", SiegeRules.hires(25, 10) == 2 && SiegeRules.hires(15, 10) == 1 && SiegeRules.hires(0, 10) == 0);
@@ -3502,9 +3503,162 @@ public final class CivTests {
         check("a city's wards are built, not left as gardens", city.size() > 40000);
     }
 
+    /** A castle in every look and land: whole inside its edge, one gate, a yard and a keep like a city's square and Hall, and ground to stand on where its people do. */
+    /** Whether somebody walks from outside a castle into its yard, at head height, with the gate {@code shut} south of its middle closed. */
+    private static boolean castleReached(dev.primordia.core.civ.CityBuilder.Plan p, int shut) {
+        int n = dev.primordia.core.civ.CastlePlan.HALF + 1, w = 2 * n + 1;
+        boolean[] seen = new boolean[w * w];
+        java.util.ArrayDeque<int[]> next = new java.util.ArrayDeque<>();
+        next.add(new int[] {0, n});
+        seen[n * w + 2 * n] = true;
+        while (!next.isEmpty()) {
+            int[] at = next.poll();
+            if (at[0] == 0 && at[1] == 30) return true;
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int x = at[0] + d[0], z = at[1] + d[1];
+                if (Math.abs(x) > n || Math.abs(z) > n || seen[(x + n) * w + z + n] || z == shut && Math.abs(x) <= 2) continue;
+                String b = p.get(x, 2, z);
+                if (b != null && !b.equals("air")) continue;
+                seen[(x + n) * w + z + n] = true;
+                next.add(new int[] {x, z});
+            }
+        }
+        return false;
+    }
+
+    /** Castles beside the cities: how many, how strong, and their day. */
+    private static void castleRules() {
+        check("7 cities have 3 castles beside them, one in the middle band and two further out", dev.primordia.core.civ.rival.RivalCityRules.castles(7) == 3
+                && java.util.Arrays.equals(dev.primordia.core.civ.rival.RivalCityRules.castleQuota(3), new int[] {0, 1, 2}) && dev.primordia.core.civ.rival.RivalCityRules.castles(0) == 0);
+        boolean strong = true, better = true;
+        for (int level : new int[] {1, 2, 4}) {
+            var s = dev.primordia.core.civ.rival.RivalCityRules.castleStart(level);
+            var city = new dev.primordia.core.civ.rival.RivalCity(new java.util.UUID(level, 7), "Keepton", new java.util.UUID(0, 1), 0, dev.primordia.core.civ.rival.RivalTrait.BUILDER, "minecraft:overworld", 0, 64, 0,
+                    level, level, s.citizens(), s.buildings(), s.stock(), 0, -1, java.util.List.of(), "minecraft:wheat", 0, 0, false);
+            var castle = city.newCastle();
+            strong &= castle.guardsAtMost() == city.guardsAtMost() * 2 / 3 && castle.roster().size() == castle.resting();
+            better &= castle.roster().garrison().get(0).rank().compareTo(city.roster().garrison().get(0).rank()) > 0 || city.roster().garrison().get(0).rank() == dev.primordia.core.civ.war.Squad.Rank.VETERAN;
+            var fed = dev.primordia.core.civ.rival.RivalCityRules.catchUp(castle, 5);
+            var starved = dev.primordia.core.civ.rival.RivalCityRules.catchUp(castle, 5, false, 0);
+            check("a castle of level " + level + " eats and never grows", fed.level() == level && fed.citizens() == castle.citizens() && fed.buildings().equals(castle.buildings())
+                    && fed.amount(dev.primordia.core.sim.Resource.FOOD) + dev.primordia.core.civ.rival.RivalCityRules.upkeep(castle) >= castle.amount(dev.primordia.core.sim.Resource.FOOD) && starved.amount(dev.primordia.core.sim.Resource.FOOD) < fed.amount(dev.primordia.core.sim.Resource.FOOD));
+        }
+        check("a castle has room for two thirds of a city's garrison, and better troops", strong && better);
+        int half = dev.primordia.core.civ.CastlePlan.HALF + 1, further = dev.primordia.core.civ.rival.VillageRules.further(half);
+        boolean apart = true;
+        for (int n = 0; n < 40; n++) {
+            int[] at = dev.primordia.core.civ.rival.VillageRules.spot(99, n % 2, 2, n, 0, 0, further);
+            apart &= Math.hypot(at[0], at[1]) >= half + 70 && dev.primordia.core.civ.rival.VillageRules.fits(at[0], at[1], 0, 0, further, java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of());
+        }
+        check("its tribes stand as far from its wall as a city's do", apart && dev.primordia.core.civ.rival.VillageRules.further(dev.primordia.core.civ.rival.RivalCityLayout.USUAL_HALF) == 0);
+    }
+
+    /** Who gets a castle, and what a member has of a place given to them. */
+    private static void fiefs() {
+        double gap = 400, worth = dev.primordia.core.civ.rival.CityWorth.base(true, 2, java.util.List.of()), city = dev.primordia.core.civ.rival.CityWorth.base(2, java.util.List.of());
+        check("a castle is worth less than a city", worth < city);
+        check("and a quarter more on the table than its bare sum", dev.primordia.core.civ.rival.CityWorth.worth(1_000_000, true, false, false, 1) == Math.round(1.25 * dev.primordia.core.civ.rival.CityWorth.worth(1_000_000, false, false, false, 1)));
+        var plain = new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, false, false, city, 400);
+        double m = dev.primordia.core.civ.rival.FiefRules.merit(plain, worth, gap);
+        check("who has a castle already stands behind who has none", dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 1, false, false, city + worth, 400), worth, gap) < m);
+        check("who took it, who rules, who is stronger and who is nearer stand before", dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, true, false, city, 400), worth, gap) > m
+                && dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, false, true, city, 400), worth, gap) > m
+                && dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 40, 0, false, false, city, 400), worth, gap) > m
+                && dev.primordia.core.civ.rival.FiefRules.merit(new dev.primordia.core.civ.rival.FiefRules.Claim(2, 20, 0, false, false, city, 1200), worth, gap) < m);
+        check("only the nearest two places count", dev.primordia.core.civ.rival.FiefRules.away(java.util.List.of(900.0, 100.0, 300.0)) == 200 && dev.primordia.core.civ.rival.FiefRules.away(java.util.List.of()) == 0);
+        check("a member has a quarter of what a place pays, and the town never less than the rest", dev.primordia.core.civ.rival.FiefRules.share(300) == 75 && dev.primordia.core.civ.rival.FiefRules.share(3) == 0
+                && dev.primordia.core.civ.rival.FiefRules.share(-5) == 0);
+        check("it is theirs for 5 days at least", dev.primordia.core.civ.rival.FiefRules.left(10, 10) == 5 && dev.primordia.core.civ.rival.FiefRules.left(10, 14) == 1 && dev.primordia.core.civ.rival.FiefRules.left(10, 30) == 0);
+    }
+
+    /** A castle under siege: its one gate, its wall that is no square, the gap in it and who may stand where. */
+    private static void castleSiege() {
+        int ring = dev.primordia.core.civ.CastlePlan.RING;
+        var castle = dev.primordia.core.civ.CitySize.CASTLE;
+        check("a castle has one gate, its south one", SiegeRules.Gate.of(castle).equals(java.util.List.of(SiegeRules.Gate.SOUTH))
+                && SiegeRules.Gate.of(dev.primordia.core.civ.CitySize.CITY).size() == 4);
+        check("its wall is reckoned from itself, not from a square round the bell",
+                Math.abs(dev.primordia.core.civ.CastlePlan.out(0, ring)) < 1.5 && dev.primordia.core.civ.CastlePlan.out(0, 0) < -10
+                        && dev.primordia.core.civ.CastlePlan.out(0, ring + 10) > 8 && dev.primordia.core.civ.CastlePlan.out(0, -ring) > 0);
+        check("each stretch of it faces its own way", dev.primordia.core.civ.CastlePlan.facing(0, ring) == SiegeRules.Gate.SOUTH
+                && dev.primordia.core.civ.CastlePlan.facing(-66, 25) == SiegeRules.Gate.WEST && dev.primordia.core.civ.CastlePlan.facing(66, 25) == SiegeRules.Gate.EAST);
+        String no = SiegeRules.declareRefusal(true, true, 70, false, false, false, true).orElse("");
+        check("a refusal calls a castle a castle", no.contains("castle") && !no.contains("city"));
+        check("more guards make the last stand in a castle", SiegeRules.honourGuards(true) > SiegeRules.honourGuards(false));
+    }
+
+    static void castles() {
+        castleSiege();
+        fiefs();
+        var size = dev.primordia.core.civ.CitySize.CASTLE;
+        int ring = RivalCityLayout.wallRing(size);
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
+            var k = kit(look, land);
+            var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
+            StringBuilder bad = new StringBuilder();
+            p.forEach((x, y, z, b) -> { if (Math.max(Math.abs(x), Math.abs(z)) > dev.primordia.core.civ.CastlePlan.HALF) bad.append(" over its edge at ").append(x).append(",").append(z); });
+            if (!"air".equals(p.get(0, 1, ring)) || !"air".equals(p.get(0, 3, ring))) bad.append(" no way in");
+            int inner = ring - dev.primordia.core.civ.CastlePlan.INNER_GATE;
+            if (!castleReached(p, 99)) bad.append(" no way through both gates");
+            if (castleReached(p, ring)) bad.append(" a hole in the wall");
+            if (castleReached(p, inner)) bad.append(" a way round the inner gate");
+            java.util.List<int[]> stand = new java.util.ArrayList<>(dev.primordia.core.civ.CityBuilder.doors(look, size));
+            stand.add(RivalCityLayout.NIGHT_DESK);
+            stand.add(RivalCityLayout.CHIEF_HALL);
+            for (int[] at : stand) for (int y = 1; y <= 2; y++) {
+                String b = p.get(at[0], y, at[1]);
+                if (b != null && !b.equals("air")) bad.append(" ").append(b).append(" where somebody stands at ").append(at[0]).append(",").append(at[1]);
+            }
+            for (int[] post : dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(size)) {
+                int up = dev.primordia.core.civ.CityBuilder.perch(k, size, dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(post));
+                String under = p.get(post[0], up - 1, post[1]), feet = p.get(post[0], up, post[1]);
+                if (under == null || under.equals("air") || feet != null && !feet.equals("air")) bad.append(" no footing on the post at ").append(post[0]).append(",").append(post[1]).append(" ").append(under).append("/").append(feet);
+            }
+            check(land + " " + look + ": a castle stands whole, with one gate" + bad, bad.isEmpty());
+        }
+        var gates = dev.primordia.core.civ.war.SiegeRules.Gate.of(size);
+        int cells = 0;
+        for (int[] c : RivalCityLayout.wallCells(size)) if (RivalCityLayout.wallAt(c[0], c[1], size).orElseThrow() == RivalCityLayout.WallPart.GATE) cells += c[1] == ring ? 1 : 100;
+        check("a castle's one gate is to the south", gates.equals(java.util.List.of(dev.primordia.core.civ.war.SiegeRules.Gate.SOUTH)) && cells == 5);
+        boolean engines = true;
+        for (var t : RivalTrait.values()) for (var e : dev.primordia.core.civ.war.EngineRules.places(size, t, true, 0, 60)) engines &= Math.max(Math.abs(e.dx()), Math.abs(e.dz())) <= ring;
+        check("its engines stand on its own wall", engines);
+        int in = 0, wide = 0, deep = 0;
+        for (int x = -90; x <= 90; x++) for (int z = -90; z <= 90; z++) if (dev.primordia.core.civ.CastlePlan.out(x, z) <= 0) in++;
+        for (int i = -90; i <= 90; i++) { boolean w = false, d = false; for (int j = -90; j <= 90; j++) { w |= dev.primordia.core.civ.CastlePlan.out(i, j) <= 0; d |= dev.primordia.core.civ.CastlePlan.out(j, i) <= 0; } if (w) wide++; if (d) deep++; }
+        check("it is as large as Bannerlord's, longer than deep, and no square: " + wide + " x " + deep + ", " + in, wide >= 120 && wide <= 245 && deep >= 80 && deep <= 190 && wide > deep && in < 0.92 * wide * deep);
+        boolean corners = true;
+        for (int[] c : dev.primordia.core.civ.CastlePlan.towers()) corners &= dev.primordia.core.civ.CastlePlan.out(c[0], c[1]) == 0;
+        check("every tower stands on the wall", corners);
+        var plan = dev.primordia.core.civ.CityBuilder.build(kit(dev.primordia.core.civ.CityKit.Look.HEARTH, LANDS.get(0)), size, 7);
+        var outline = new dev.primordia.core.civ.rival.Outline(plan, 32);
+        int off = 0;
+        for (int x = -108; x <= 108; x++) for (int z = -108; z <= 108; z++) if (outline.out(x, z) != Math.min(33, Math.max(0, dev.primordia.core.civ.CastlePlan.out(x, z) - 4))) off++;
+        check("the land is graded round its outline, not round a square: " + off, off == 0);
+        var land = dev.primordia.core.civ.rival.CityGround.SQUARE;
+        int past = dev.primordia.core.civ.CastlePlan.HALF - dev.primordia.core.civ.CastlePlan.RING + 1, astray = 0;
+        for (int x = -108; x <= 108; x++) for (int z = -108; z <= 108; z++)
+            if (land.beyond(x, z, CitySize.CASTLE) != dev.primordia.core.civ.CastlePlan.out(x, z) - past) astray++;
+        check("whoever asks what a castle covers is told its own outline: " + astray, astray == 0);
+        check("and it reaches as far as the ground it claims", land.reach(CitySize.CASTLE) == dev.primordia.core.civ.rival.RivalCityLayout.footprint(CitySize.CASTLE));
+        var ways = land.gates(CitySize.CASTLE);
+        check("with its one gate south", ways.size() == 1 && ways.getFirst().dz() == dev.primordia.core.civ.CastlePlan.RING && ways.getFirst().outZ() == 1);
+        dev.primordia.core.civ.rival.DryLand.Relief hills = (x, z) -> x > 300 ? 10 : x > 100 ? 20 : 40;
+        var flat = dev.primordia.core.civ.rival.DryLand.flattest(0, 0, java.util.List.of(), (x, z) -> true, hills, 14, 32, 400);
+        var close = dev.primordia.core.civ.rival.DryLand.flattest(0, 0, java.util.List.of(), (x, z) -> true, hills, 14, 32, 20);
+        check("a wide place goes to flat ground if any is near, else to the flattest, never to a cliff", flat.orElseThrow()[0] > 300 && close.orElseThrow()[0] > 100
+                && dev.primordia.core.civ.rival.DryLand.flattest(0, 0, java.util.List.of(), (x, z) -> true, (x, z) -> 40, 14, 32, 20).isEmpty());
+        check("two wide places keep their banks apart, two cities what they always kept", RivalCityRules.apart(43, 43) == 256 && RivalCityRules.apart(140, 140) == 390
+                && !RivalCityRules.spaced(0, 0, 77, java.util.List.of(new int[] {320, 0, 140}), java.util.List.of(), java.util.List.of())
+                && RivalCityRules.spaced(0, 0, 77, java.util.List.of(new int[] {330, 0, 140}), java.util.List.of(), java.util.List.of()));
+        castleRules();
+        check("no town is ever a castle", dev.primordia.core.civ.CitySize.of(new dev.primordia.core.civ.CitySize.State(5, 500, 9, 9)) == dev.primordia.core.civ.CitySize.CITY
+                && size.next() == size && !dev.primordia.core.civ.CitySize.TOWNS.contains(size));
+    }
+
     static void cityBuilder() {
         for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
-            for (var size : dev.primordia.core.civ.CitySize.values()) {
+            for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
                 var k = kit(look, land);
                 var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
                 int[] far = {0};
@@ -3668,7 +3822,7 @@ public final class CivTests {
     /** A gate's columns are kept together, roof and all, so that it goes up in one go. */
     static void wholeGates() {
         boolean four = true, whole = true, once = true;
-        for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : CitySize.values()) {
+        for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : CitySize.TOWNS) {
             CityKit k = CityKit.of(look, null, null);
             var plan = TownWall.plan(k, size, (x, z) -> 0);
             var columns = TownWall.columns(plan);
@@ -3726,7 +3880,7 @@ public final class CivTests {
         check("A House in the marsh has a stair up to a door that opens onto clear floor", steps);
         boolean thatched = true, walks = true, clear = true;
         int[] over = {0}, trees = {0, 0};
-        for (var look : CityKit.Look.values()) for (var size : dev.primordia.core.civ.CitySize.values()) {
+        for (var look : CityKit.Look.values()) for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
             int[] straw = new int[2];
             CityBuilder.build(kit(look, "savanna"), size, 7).forEach((x, y, z, b) -> { if (b.startsWith("hay_block")) straw[0]++; if (b.contains("waterlogged=false")) straw[1]++; });
             thatched &= straw[0] > 200 && straw[1] == 0;
@@ -3908,7 +4062,7 @@ public final class CivTests {
             var k = kit(look, land);
             int last = 0;
             boolean grows = true, inside = true, open = true, ornaments = true, quiet = true;
-            for (CitySize size : CitySize.values()) {
+            for (CitySize size : CitySize.TOWNS) {
                 var hall = TownDress.hall(k, size);
                 int[] top = {0}, out = {0};
                 hall.forEach((x, y, z, b) -> { top[0] = Math.max(top[0], y); if (!TownDress.onHall(x, z) && (Math.abs(x) > 12 || z < -20 || z > -8)) out[0]++; });
@@ -4199,7 +4353,7 @@ public final class CivTests {
         check("A city's wall is stone", city.get(10, 1, 38) != null && !city.get(10, 1, 38).contains("spruce"));
         check("An unknown wood falls back to the timber look's own", dev.primordia.core.civ.TownWall.kit("crimson").wood().equals(dev.primordia.core.civ.TownWall.kit(null).wood()));
         boolean clear = true;
-        for (var size : dev.primordia.core.civ.CitySize.values()) {
+        for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
             int edge = dev.primordia.core.civ.CityPlan.edge(size.rings);
             var p = dev.primordia.core.civ.TownWall.plan(k, size, level);
             boolean[] ok = {true};
@@ -4252,7 +4406,7 @@ public final class CivTests {
                 "a shelf", (x, z) -> z > 25 ? 6 : 0);
         var kits = java.util.List.of(timber, dev.primordia.core.civ.TownWall.kit("martial:oak"), dev.primordia.core.civ.TownWall.kit("merchant:oak"),
                 dev.primordia.core.civ.TownWall.kit("hermit:oak"), dev.primordia.core.civ.TownWall.kit("builder:oak"), dev.primordia.core.civ.TownWall.kit("devout:oak"));
-        for (var e : lands.entrySet()) for (var k : kits) for (var size : dev.primordia.core.civ.CitySize.values()) {
+        for (var e : lands.entrySet()) for (var k : kits) for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
             var land = e.getValue();
             // What the game keeps is the measured cells alone: the wall must need no others.
             int ring = dev.primordia.core.civ.TownWall.ring(size);
@@ -4503,7 +4657,7 @@ public final class CivTests {
     static void cityLife() {
         StringBuilder bad = new StringBuilder(), worst = new StringBuilder();
         for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
-            for (var size : dev.primordia.core.civ.CitySize.values()) {
+            for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
                 String name = " " + look + "/" + size;
                 var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                 var grid = streets(plan);

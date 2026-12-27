@@ -91,7 +91,20 @@ public final class Colosseums {
     // ---- asking ------------------------------------------------------------------------------------------------------
 
     /** The colosseum of a city, once it stands. */
-    public static Optional<Arena> of(MinecraftServer server, UUID city) { return Optional.ofNullable(Data.get(server).get().get(city)).filter(Arena::stands); }
+    public static Optional<Arena> of(MinecraftServer server, UUID city) {
+        Optional<RivalCity> planned = RivalCityData.get(server).get(city).filter(c -> c.ground().planned());
+        if (planned.isPresent()) return planned.filter(c -> wants(server, c)).map(Colosseums::inside);
+        return Optional.ofNullable(Data.get(server).get().get(city)).filter(Arena::stands);
+    }
+
+    /** The one a city on a plan has inside its walls: it is built with the rest of it. */
+    private static Arena inside(RivalCity c) {
+        var spot = c.ground().shape().orElseThrow().places().stream().filter(s -> s.kind() == dev.primordia.core.civ.CityShape.Place.ARENA).findFirst().orElseThrow();
+        int turn = c.ground().turn();
+        var g = dev.primordia.core.civ.rival.CityGround.turned(spot.ground(), turn);
+        Spot s = new Spot(c.x() + g.x0(), c.z() + g.z0(), g.x1() - g.x0() + 1, g.z1() - g.z0() + 1, Math.floorMod(spot.front() + turn, 4));
+        return new Arena(s, c.y(), s.width());
+    }
 
     /** Whether a city is one that has a colosseum: a city by size, not a village or a town. */
     static boolean wants(MinecraftServer server, RivalCity c) {
@@ -107,7 +120,7 @@ public final class Colosseums {
         boolean looked = false;
         for (RivalCity c : data.all()) {
             Arena a = stored.get().get(c.id());
-            if (a != null && a.stands() || !wants(server, c)) continue;
+            if (a != null && a.stands() || c.ground().planned() || !wants(server, c)) continue;
             ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
             if (level == null) continue;
             if (a != null) build(level, c, a, false);
@@ -221,6 +234,7 @@ public final class Colosseums {
     /** For tests and the Try it menu: a city's colosseum built whole at once. Empty if no spot takes one. */
     public static Optional<Arena> buildNow(ServerLevel level, RivalCity c) {
         MinecraftServer server = level.getServer();
+        if (c.ground().planned()) return of(server, c.id());
         if (Data.get(server).get().get(c.id()) == null) {
             Spot best = null;
             int least = Integer.MAX_VALUE;

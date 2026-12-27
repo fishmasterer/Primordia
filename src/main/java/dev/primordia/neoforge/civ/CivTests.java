@@ -130,9 +130,11 @@ public final class CivTests {
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
                 case "leaders" -> lords(p);
+                case "town_wars" -> townWars(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
+                case "castle" -> castle(p);
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
@@ -903,8 +905,8 @@ public final class CivTests {
         RivalCityData data = RivalCityData.get(server);
         RivalCity c = data.all().stream().filter(x -> dealsAt(server, t, x)).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
         dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
-        // As rich as the town, which is what a ruler looks at most.
-        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id())) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
+        // As rich as the town, which is what a ruler looks at most; and so are the cities the town holds, which count with it.
+        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id()) || RivalCities.holder(server, x.id()).filter(t.id()::equals).isPresent()) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
         relation(server, t, c, 80);
         Optional<String> no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
         if (no.isPresent()) throw new Refused(no.get() + " Try Start as a new player");
@@ -1089,6 +1091,8 @@ public final class CivTests {
             return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
                     .orElse(NO + "that city has no leader");
         }
+        if (what.equals("townwar") || what.equals("offer")) return dev.primordia.neoforge.civ.war.TownSides.forTestsNear(p, what.equals("offer"))
+                .orElse(NO + (what.equals("offer") ? "your town is not at war with the nearest city's side" : "you have no town, no city is near, or its side is at war with your town already"));
         if (what.equals("army")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsNear(p).orElse(NO + "the nearest city's side is at war with nobody, or has no other lord to call. Press Go to war first");
         if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
@@ -1096,10 +1100,23 @@ public final class CivTests {
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
-                .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
+                .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer");
+
+    /** A town whose leader stands in a city it has met, with nothing agreed between them. */
+    private static String townWars(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCity first = pair(server, t).get(0);
+        RivalCity c = built(server, t, first, CitySize.TOWN).orElseThrow(() -> new Refused("the city found no ground to stand on. Try Start as a new player"));
+        meet(server, t, c);
+        relation(server, t, c, 0);
+        toCity(p, t, c);
+        return "You lead " + t.name() + " and are in " + c.name() + ", of " + Civilizations.label(server, c) + ". Nothing is agreed between you";
+    }
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;
@@ -1145,6 +1162,26 @@ public final class CivTests {
             return "Your War Banner stands before " + c.name() + ". Use it to run the camp";
         }
         throw new Refused(c.name() + " has water before all its gates");
+    }
+
+    /** A castle of the nearest free city's lord, seen from before its gate, where a War Banner may be planted. */
+    private static String castle(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCityData data = RivalCityData.get(server);
+        ServerLevel level = Towns.levelOf(server, t);
+        RivalCity lord = city(server, t, false, CitySize.TOWN);
+        Optional<RivalCity> one = dev.primordia.neoforge.civ.rival.Castles.of(server, lord.id()).stream().findFirst();
+        if (one.isEmpty()) one = dev.primordia.neoforge.civ.rival.Castles.forTestsFound(level, lord);
+        RivalCity c = one.flatMap(x -> RivalCityWorld.buildNow(level, x.id())).orElseThrow(() -> new Refused("no ground near " + lord.name() + " takes a castle. Try Start as a new player"));
+        int out = dev.primordia.core.civ.CastlePlan.RING + CAMP;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(c.x(), 0, c.z() + out));
+        to(p, level, at);
+        p.setYRot(180);
+        friends(p, 3);
+        give(p, Sieges.WAR_BANNER.get().asItem(), 1);
+        return c.name() + " stands before you. Its lord rules " + lord.name();
     }
 
     private static String dawnRaid(ServerPlayer p) {
@@ -1253,7 +1290,7 @@ public final class CivTests {
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
     public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
-    public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
+    public static final List<String> SIZES = CitySize.TOWNS.stream().map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
         if (!PLACES.contains(where)) return NO + "use one of " + String.join(", ", PLACES);
@@ -1316,7 +1353,7 @@ public final class CivTests {
     public static String size(ServerPlayer p, String size) {
         int i = SIZES.indexOf(size);
         if (i < 0) return NO + "use one of " + String.join(", ", SIZES);
-        CitySize want = CitySize.values()[i];
+        CitySize want = CitySize.TOWNS.get(i);
         try {
             return want == CitySize.GREAT_CITY ? greatCity(p) : hall(p, town(p, want));
         } catch (Refused r) {

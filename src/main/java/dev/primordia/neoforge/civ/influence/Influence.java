@@ -87,7 +87,7 @@ public final class Influence {
         RivalCityData data = RivalCityData.get(server);
         for (RivalCity o : data.all()) {
             if (o.id().equals(c.id()) || !o.dim().equals(c.dim())) continue;
-            if (!InfluenceRules.inRange(Math.hypot(o.x() - c.x(), o.z() - c.z()))) continue;
+            if (!InfluenceRules.inRange(data.rings().usual(Math.hypot(o.x() - c.x(), o.z() - c.z())))) continue;
             if (data.existing(o.id(), t.id()).map(CityStanding::holds).orElse(false)) continue;
             if (InfluenceRules.city(o).total() > townRenown) return true;
         }
@@ -195,7 +195,7 @@ public final class Influence {
         for (UUID id : data.atlas(t.get().id())) {
             Optional<RivalCity> c = data.get(id);
             if (c.isEmpty() || !c.get().dim().equals(dim)) continue;
-            if (Math.hypot(p.getX() - c.get().x(), p.getZ() - c.get().z()) <= RivalCityRules.MEET_RANGE) return c;
+            if (c.get().within(p.getX(), p.getZ(), RivalCityRules.MEET_RANGE)) return c;
         }
         return Optional.empty();
     }

@@ -96,7 +96,8 @@ public final class TribeLife {
         Hearth h = HEARTHS.get().get(t.id());
         if (h != null && now - h.found() < 200) return h.pos();
         BlockPos totem = Tribes.totemPos(t);
-        BlockPos pos = BlockPos.findClosestMatch(totem, HEARTH_RANGE, 4, p -> level.getBlockState(p).getBlock() instanceof CampfireBlock)
+        boolean wet = CampGround.wet(level, totem);
+        BlockPos pos = BlockPos.findClosestMatch(totem, HEARTH_RANGE, 4, p -> wet ? SeaCamp.hearth(level, p) : level.getBlockState(p).getBlock() instanceof CampfireBlock)
                 .map(BlockPos::immutable).orElse(totem);
         HEARTHS.get().put(t.id(), new Hearth(pos, now));
         return pos;
@@ -232,7 +233,7 @@ public final class TribeLife {
             if (++at < SQUEEZE_TICKS || c.getBbWidth() <= GAP || past()) return;
             BlockPos far = door.relative(way);
             Vec3 beyond = Vec3.atBottomCenterOf(far).add(way.getStepX() * 0.1, 0, way.getStepZ() * 0.1);
-            if (CampGround.standable(c.level(), far) && c.level().noCollision(c, c.getBoundingBox().move(beyond.subtract(c.position())))) c.setPos(beyond);
+            if (CampGround.standable(c.level(), far, c.livesInWater()) && c.level().noCollision(c, c.getBoundingBox().move(beyond.subtract(c.position())))) c.setPos(beyond);
         }
     }
 

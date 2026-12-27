@@ -94,7 +94,7 @@ public final class TownDressLayer {
             CityBuilder.Plan now = TownDress.hall(TownWall.kit(palette), size);
             Map<Long, Set<String>> earlier = new HashMap<>();
             Map<Long, TownWall.Spot> outgrown = new java.util.LinkedHashMap<>();
-            for (CitySize s : CitySize.values()) {
+            for (CitySize s : CitySize.TOWNS) {
                 if (s.ordinal() > size.ordinal()) break;
                 for (String look : looks) TownDress.hall(TownWall.kit(look), s).forEach((x, y, z, b) -> {
                     if (TownWall.isAir(b)) return;
@@ -103,7 +103,7 @@ public final class TownDressLayer {
                 });
             }
             List<TownWall.Spot> spots = TownDress.hallSpots(now), crown = new ArrayList<>();
-            CityBuilder.Plan smaller = size == CitySize.VILLAGE ? null : TownDress.hall(TownWall.kit(palette), CitySize.values()[size.ordinal() - 1]);
+            CityBuilder.Plan smaller = size == CitySize.VILLAGE ? null : TownDress.hall(TownWall.kit(palette), CitySize.TOWNS.get(size.ordinal() - 1));
             for (TownWall.Spot s : spots)
                 if (s.y() > 0 && !TownWall.isAir(s.block()) && (smaller == null || smaller.get(s.x(), s.y(), s.z()) == null)) crown.add(s);
             return new Hall(now, spots, earlier, List.copyOf(outgrown.values()), crown);
@@ -187,8 +187,8 @@ public final class TownDressLayer {
 
     /** The size of Hall to build: the town's, or the bigger one that already stands if the town has shrunk since. */
     static Hall standing(ServerLevel level, BlockPos hall, String palette, List<String> looks, CitySize size) {
-        for (int i = CitySize.values().length - 1; i > size.ordinal(); i--) {
-            Hall big = hallOf(palette, looks, CitySize.values()[i]);
+        for (int i = CitySize.TOWNS.size() - 1; i > size.ordinal(); i--) {
+            Hall big = hallOf(palette, looks, CitySize.TOWNS.get(i));
             if (share(level, hall, big) >= 0.5) return big;
         }
         return hallOf(palette, looks, size);

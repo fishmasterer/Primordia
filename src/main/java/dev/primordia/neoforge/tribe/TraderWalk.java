@@ -77,6 +77,7 @@ public final class TraderWalk {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null || !level.dimension().location().toString().equals(r.camp().dim())) return false;
         if (!(level.getEntity(trader) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned()) return false;
+        if (!LowTribes.comes(level, t, r)) return false; // no way between the land and the sea on foot
         BlockPos camp = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
         if (!level.isLoaded(camp) || !c.blockPosition().closerThan(camp, WALK_RANGE)) return false;
         TRIPS.get().put(trader, new Trip(t.id(), r.id(), camp, level.getGameTime(), false, hand, r.trade().deal()));

@@ -8,6 +8,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.primordia.api.event.WorldClockEvent;
+import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.Diet;
@@ -264,15 +265,19 @@ public final class Rivals {
         if (level == null) return have;
         // Nether rivals (NetherCamps) are extra: they never fill a place the Overworld rivals are due.
         long here = have.stream().filter(r -> !r.nether()).count();
+        Dwelling home = here < due ? LowTribes.home(level, t) : Dwelling.LAND;
         while (here < due) {
             // A free tribe that lives near takes the place before a new one is made (early peoples).
-            Optional<RivalTribe> neighbour = EarlyPeoples.neighbour(server, t);
+            Optional<RivalTribe> neighbour = EarlyPeoples.neighbour(server, t, home);
+            // A tribe below has rivals of its own layer, and those of the land only where none has room.
+            Optional<RivalTribe> below = neighbour.isPresent() || home == Dwelling.LAND ? Optional.empty() : LowTribes.rival(level, t, home, have.size(), seed(level, t, have.size()));
+            if (neighbour.isEmpty() && below.isEmpty() && home != Dwelling.LAND) neighbour = EarlyPeoples.neighbour(server, t, Dwelling.LAND);
             if (neighbour.isPresent()) {
                 have.add(EarlyPeoples.adopt(server, t, neighbour.get(), have.size()));
                 here++;
                 continue;
             }
-            RivalTribe r = create(level, t, have.size());
+            RivalTribe r = below.isPresent() ? below.get() : create(level, t, have.size());
             data.put(r);
             have.add(r);
             here++;
@@ -286,9 +291,11 @@ public final class Rivals {
         return have;
     }
 
+    private static long seed(ServerLevel level, Tribe t, int index) { return level.getSeed() ^ t.id().getMostSignificantBits() * 31 + index * 0x9E3779B97F4A7C15L; }
+
     /** A new rival: a wild species native to its camp's biome, with its camp chosen but not yet built. */
     static RivalTribe create(ServerLevel level, Tribe t, int index) {
-        long seed = level.getSeed() ^ t.id().getMostSignificantBits() * 31 + index * 0x9E3779B97F4A7C15L;
+        long seed = seed(level, t, index);
         Random rng = new Random(seed);
         RivalRules.Spot first = RivalRules.campSpot(config, index, t.totem().x(), t.totem().z(), rng);
         RivalRules.Spot spot = dry(level, first.x(), first.z()) ? first
@@ -431,7 +438,7 @@ public final class Rivals {
         Optional<int[]> middle = city != null ? Optional.of(new int[]{city.x(), city.z()}) : r.isFree() ? Optional.of(new int[]{level.getSharedSpawnPos().getX(), level.getSharedSpawnPos().getZ()})
                 : TribeSavedData.get(server).get(r.tribe()).map(t -> new int[]{t.totem().x(), t.totem().z()});
         if (middle.isEmpty()) return Optional.empty();
-        RivalsConfig ring = city != null ? Villages.RING : r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
+        RivalsConfig ring = city != null ? Villages.ring(server, city) : r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
         int[] unknown = null;
         int n = 0;
         for (RivalRules.Spot spot : RivalRules.round(ring, middle.get()[0], middle.get()[1], r.camp().x(), r.camp().z())) {

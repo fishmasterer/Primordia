@@ -88,8 +88,8 @@ public final class EngineRules {
     }
 
     /** City engines shoot outward: only at what stands outside the wall ring (offsets from the centre). */
-    public static boolean outside(double dx, double dz) {
-        return Math.max(Math.abs(dx), Math.abs(dz)) >= CityGrid.WALL;
+    public static boolean outside(double dx, double dz, int ring) {
+        return Math.max(Math.abs(dx), Math.abs(dz)) >= ring;
     }
 
     // ---- how many ----------------------------------------------------------------------------------------------
@@ -137,13 +137,13 @@ public final class EngineRules {
     public static List<Place> places(CitySize size, RivalTrait trait, boolean rushed, double bannerDx, double bannerDz) {
         List<Place> out = new ArrayList<>();
         if (size == CitySize.VILLAGE) return out;
-        int r = CityGrid.WALL;
-        List<SiegeRules.Gate> gates = new ArrayList<>(List.of(SiegeRules.Gate.values()));
+        int r = dev.primordia.core.civ.rival.RivalCityLayout.wallRing(size);
+        List<SiegeRules.Gate> gates = new ArrayList<>(SiegeRules.Gate.of(size));
         gates.sort(Comparator.comparingDouble(g -> Math.hypot(g.dx * r - bannerDx, g.dz * r - bannerDz)));
         List<int[]> posts = new ArrayList<>();
         for (SiegeRules.Gate g : gates) posts.add(new int[]{g.dx * r, g.dz * r});
         List<int[]> corners = new ArrayList<>();
-        for (int[] p : SiegeHooks.wallPosts(size)) if (Math.abs(p[0]) == r && Math.abs(p[1]) == r) corners.add(p);
+        for (int[] p : SiegeHooks.wallPosts(size)) if (size == CitySize.CASTLE ? p[1] == r && p[0] != 0 : Math.abs(p[0]) == r && Math.abs(p[1]) == r) corners.add(p); // a castle's on the side that is attacked
         corners.sort(Comparator.comparingDouble(p -> Math.hypot(p[0] - bannerDx, p[1] - bannerDz)));
         posts.addAll(corners);
         int ballistae = count(Kind.BALLISTA, size, trait) + (rushed ? RUSHED : 0);
@@ -152,11 +152,11 @@ public final class EngineRules {
             out.add(new Place(Kind.BALLISTA, SiegeRules.gateToward(p[0], p[1]), p[0], p[1]));
         }
         for (int i = 0; i < count(Kind.WALL_CATAPULT, size, trait); i++) {
-            SiegeRules.Gate g = gates.get(i / 2 % 4);
+            SiegeRules.Gate g = gates.get(i / 2 % gates.size());
             int in = r - BEHIND_WALL, side = i % 2 == 0 ? ASIDE : -ASIDE;
             out.add(new Place(Kind.WALL_CATAPULT, g, g.dx * in + (g.dx == 0 ? side : 0), g.dz * in + (g.dz == 0 ? side : 0)));
         }
-        for (int i = 0; i < count(Kind.FIRE_POTS, size, trait); i++) {
+        for (int i = 0; i < Math.min(gates.size(), count(Kind.FIRE_POTS, size, trait)); i++) {
             SiegeRules.Gate g = gates.get(i);
             out.add(new Place(Kind.FIRE_POTS, g, g.dx * r + (g.dx == 0 ? POTS_ASIDE : 0), g.dz * r + (g.dz == 0 ? POTS_ASIDE : 0)));
         }

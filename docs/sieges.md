@@ -171,6 +171,8 @@ Then the Party screen, opened in the city, shows its garrison on the left. That 
 go. The assault itself takes no captives: those of the beaten who live are still in the roster, so all of them can be chosen here. Whoever is left there is your garrison, and you may move your own troops in. After that day troops move both ways. How a held
 city's garrison is paid and grows: `docs/city-sheet.md`, "The garrison of a city you hold".
 
+Castles are besieged the same way, with a few differences: `docs/castles.md`.
+
 ## The locked ground
 
 From the banner going up until the siege ends, the city's ground and 24 blocks round it, at every height, stay as they were,
@@ -213,7 +215,7 @@ the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege ther
 
 Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice what stands there 82% fall, after 1.7 days, and the besiegers lose three quarters. With three times, nearly all fall, and they lose half.
 
-**What they never take:** a city a player's town holds or besieges, a free city, the last city of a side, or any city once their own side has half of all there are (at least 2). Those keep a world from ending with one ruler while nobody plays.
+**What they never take:** a city a player's town besieges, or holds unless they are at war with that town and the war goes on (`docs/town-wars.md`), a free city, the last city of a side, or any city once their own side has half of all there are (at least 2). Those keep a world from ending with one ruler while nobody plays.
 
 Ours, where Bannerlord does otherwise: it adds a share of the enemy realm's whole strength to what stands against a lord, which matters little with 7 cities. Its lords besiege only
 places that border their own, and here any within 1,500 blocks, which a much larger world would have to change. The limits above are ours too.

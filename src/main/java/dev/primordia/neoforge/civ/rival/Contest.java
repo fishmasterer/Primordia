@@ -40,6 +40,7 @@ public final class Contest {
 
     /** A town won a city: the first {@link ContestRules#FIRST_WINS_SAFE} are safe for good. */
     static void recordWin(MinecraftServer server, UUID town, UUID city) {
+        if (castle(server, city)) return; // nobody courts a castle, so it needs no place among the safe ones
         Data d = Data.get(server);
         List<UUID> wins = firstWins(server, town);
         if (wins.size() < ContestRules.FIRST_WINS_SAFE && !wins.contains(city)) {
@@ -50,6 +51,10 @@ public final class Contest {
         }
     }
 
+    private static boolean castle(MinecraftServer server, UUID id) {
+        return RivalCityData.get(server).get(id).filter(RivalCity::castle).isPresent();
+    }
+
     /** A town's first wins. A town with none recorded (a world from before the contest) takes its oldest holdings. */
     static List<UUID> firstWins(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
@@ -58,7 +63,7 @@ public final class Contest {
         RivalCityData data = RivalCityData.get(server);
         List<CityStanding> held = new ArrayList<>();
         for (UUID id : data.citiesOf(town))
-            data.existing(id, town).filter(CityStanding::holds).filter(s -> !FreeCities.is(server, id)).ifPresent(held::add);
+            data.existing(id, town).filter(CityStanding::holds).filter(s -> !FreeCities.is(server, id) && !castle(server, id)).ifPresent(held::add);
         held.sort(Comparator.comparingLong((CityStanding s) -> s.held().orElseThrow().since()).thenComparing(CityStanding::city));
         List<UUID> seeded = new ArrayList<>();
         for (CityStanding s : held) if (seeded.size() < ContestRules.FIRST_WINS_SAFE) seeded.add(s.city());

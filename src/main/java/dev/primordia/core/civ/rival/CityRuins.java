@@ -72,13 +72,17 @@ public final class CityRuins {
         Set<Integer> down = Set.copyOf(ruins);
         CityBuilder.Plan out = new CityBuilder.Plan(plan.half);
         plan.forEach((x, y, z, b) -> {
-            if (y <= 0 || !down.contains(CityDress.pieceAt(x, z)) || stands(plan, x, y, z, seed)) out.set(x, y, z, b);
+            if (y <= 0 || !down.contains(piece(plan, x, z)) || stands(plan, x, y, z, seed)) out.set(x, y, z, b);
         });
         CityBuilder.Plan held = held(plan, out);
         rubble(plan, held, down, seed);
         return held;
     }
 
+
+    private static int piece(CityBuilder.Plan plan, int x, int z) {
+        return CityDress.pieceAt(x, z, plan.half == dev.primordia.core.civ.CastlePlan.HALF ? dev.primordia.core.civ.CitySize.CASTLE : dev.primordia.core.civ.CitySize.CITY);
+    }
 
     /** What the ground still holds up: an eave or a wing that reached over a street comes down with its building. What hung free before still does. */
     private static CityBuilder.Plan held(CityBuilder.Plan whole, CityBuilder.Plan left) {
@@ -116,7 +120,7 @@ public final class CityRuins {
         Map<Integer, int[]> fires = new TreeMap<>();
         Map<Integer, Integer> lowest = new HashMap<>();
         for (int x = -whole.half; x <= whole.half; x++) for (int z = -whole.half; z <= whole.half; z++) {
-            int piece = CityDress.pieceAt(x, z);
+            int piece = piece(whole, x, z);
             if (!down.contains(piece) || left.get(x, 1, z) != null || !solid(left.get(x, 0, z)) || !roofed(whole, x, z)) continue;
             int h = hash(x, z, seed + 17);
             if (h < lowest.getOrDefault(piece, Integer.MAX_VALUE)) {

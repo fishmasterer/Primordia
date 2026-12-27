@@ -183,6 +183,12 @@ public final class PlanetArenaGameTests {
         helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.WARM_OCEAN)) == ApexDesigns.Lair.REEF
                 && ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.FROZEN_OCEAN)) == null, "In the open sea, away from the ice");
         helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.LUSH_CAVES)) == ApexDesigns.Lair.CAVES, "And in the caves");
+        for (var taiga : java.util.List.of(net.minecraft.world.level.biome.Biomes.TAIGA, net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA, net.minecraft.world.level.biome.Biomes.OLD_GROWTH_PINE_TAIGA, net.minecraft.world.level.biome.Biomes.OLD_GROWTH_SPRUCE_TAIGA))
+            helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(taiga)) == ApexDesigns.Lair.FOREST, "Taigas share the forest's: " + taiga.location());
+        for (var ice : java.util.List.of(net.minecraft.world.level.biome.Biomes.ICE_SPIKES, net.minecraft.world.level.biome.Biomes.SNOWY_PLAINS, net.minecraft.world.level.biome.Biomes.GROVE))
+            helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(ice)) == ApexDesigns.Lair.SNOWY, "And open snow the mountains': " + ice.location());
+        helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.BEACH)) == ApexDesigns.Lair.COAST
+                && ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.WINDSWEPT_HILLS)) == ApexDesigns.Lair.HILLS, "The coast and the hills have their own");
         helper.succeed();
     }
 

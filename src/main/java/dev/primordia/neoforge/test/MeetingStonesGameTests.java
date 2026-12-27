@@ -40,6 +40,15 @@ public final class MeetingStonesGameTests {
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-WIDE, from, -WIDE), at.offset(WIDE, to, WIDE))) level.setBlock(p, b.defaultBlockState(), QUIET);
     }
 
+    /** No other test's camp, tribe or blocks overhead near {@code at}: a ring keeps clear of all of them. */
+    private static void alone(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        fill(level, at, 9, 60, Blocks.AIR);
+        TribeGameTests.freeLand(helper);
+        for (RivalTribe o : java.util.List.copyOf(dev.primordia.neoforge.tribe.RivalSavedData.get(level.getServer()).all()))
+            if (Math.abs(o.camp().x() - at.getX()) <= 256 && Math.abs(o.camp().z() - at.getZ()) <= 256) dev.primordia.neoforge.tribe.Rivals.forget(level.getServer(), o.tribe());
+    }
+
     /** By day one of the tribe stands in the pool and trades; by night, or after a blow, nobody does. */
     @GameTest(template = "floor", batch = "meeting_stones", timeoutTicks = 300)
     public static void aTribeOfTheSeaTradesAtItsStones(GameTestHelper helper) {
@@ -47,6 +56,7 @@ public final class MeetingStonesGameTests {
         BlockPos at = helper.absolutePos(new BlockPos(3, 40, 3));
         fill(level, at, -4, -1, Blocks.STONE);
         fill(level, at, 0, 8, Blocks.AIR);
+        alone(helper, at);
         RivalTribe r = LowTribes.forTestsTribe(level, Dwelling.WATER, at, 5);
         long time = level.getDayTime();
         level.setDayTime(time - time % 24000 + 6000);
@@ -93,6 +103,7 @@ public final class MeetingStonesGameTests {
         fill(level, at, -4, -1, Blocks.STONE);
         fill(level, at, 0, 8, Blocks.AIR);
         level.setBlock(at.offset(3, 0, 3), Blocks.OAK_PLANKS.defaultBlockState(), QUIET);
+        alone(helper, at);
         RivalTribe r = LowTribes.forTestsTribe(level, Dwelling.UNDERGROUND, at, 6);
         helper.assertTrue(MeetingStones.forTestsBuild(level, r, at.getX(), at.getZ()).isEmpty(), "It is built elsewhere");
         helper.assertTrue(level.getBlockState(at.offset(3, 0, 3)).is(Blocks.OAK_PLANKS), "The planks are still there");

@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** A small list over whatever was open: what a hero could do, or who could govern a place. The server says what is in it ({@link HeroPickPayload}). */
-public final class HeroPickScreen extends Screen {
+public final class HeroPickScreen extends Screen implements CampView.Shown {
     private static final Theme T = Theme.CIV;
     private static final int W = 236, H = 184, ROW = 26;
 
@@ -47,6 +47,11 @@ public final class HeroPickScreen extends Screen {
         PacketDistributor.sendToServer(new HeroActionPayload(Action.GOVERNORS, place, ""));
     }
 
+    /** Asks the server which member of the town a place it holds could be given to. */
+    static void askFief(UUID place) {
+        PacketDistributor.sendToServer(new HeroActionPayload(Action.FIEFS, place, ""));
+    }
+
     static void got(HeroPickPayload msg) {
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new HeroPickScreen(msg, mc.screen instanceof HeroPickScreen s ? s.under : mc.screen));
@@ -56,6 +61,10 @@ public final class HeroPickScreen extends Screen {
     public void onClose() {
         minecraft.setScreen(under);
     }
+
+    /** The place it was opened from goes on behind it. */
+    @Override
+    public void tick() { PlaceScreen.behind(under); }
 
     @Override
     public boolean isPauseScreen() {

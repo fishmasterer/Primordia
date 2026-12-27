@@ -60,14 +60,14 @@ final class FoodSpots {
 
     /** The nearest ripe crop or fruit to {@code from} that {@code free} allows, or null. */
     BlockPos ripe(ServerLevel level, BlockPos from, LongPredicate free) {
-        Predicate<BlockPos> good = p -> TribeGoals.harvestValue(level, p, level.getBlockState(p)) > 0;
+        Predicate<BlockPos> good = p -> TribeGoals.harvestValue(level, p, level.getBlockState(p), CampGround.wet(level, totem)) > 0;
         if (ripe == null) ripe = look(level, TribeWorkRules.WORK_RANGE, FoodSpots::mayBeRipe, good);
         return nearest(ripe, from, free, good);
     }
 
     /** The nearest open water or grass to {@code from}, at most {@link TribeWorkRules#FORAGE_RANGE} off, that {@code free} allows, or null. */
     BlockPos wild(ServerLevel level, BlockPos from, LongPredicate free) {
-        Predicate<BlockPos> good = p -> TribeGoals.forageValue(level, p) > 0;
+        Predicate<BlockPos> good = p -> TribeGoals.forageValue(level, p, CampGround.wet(level, totem)) > 0;
         if (wild == null) wild = look(level, TribeWorkRules.FORAGE_RANGE + 8, FoodSpots::mayBeWild, good);
         // Not across the whole camp for a mouthful of grass: near them, unless it is on another floor.
         LongPredicate near = p -> free.test(p) && (Math.abs(BlockPos.getY(p) - totem.getY()) > UP_DOWN - 2
@@ -78,7 +78,7 @@ final class FoodSpots {
 
     private static boolean mayBeRipe(BlockState s) {
         return s.getBlock() instanceof CropBlock || s.getBlock() instanceof SweetBerryBushBlock || CaveVines.hasGlowBerries(s)
-                || s.is(Blocks.MELON) || s.is(Blocks.PUMPKIN);
+                || s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get()) || s.is(dev.primordia.neoforge.wild.CaveMeals.GRUB_NEST.get()) || s.is(Blocks.MELON) || s.is(Blocks.PUMPKIN);
     }
 
     private static boolean mayBeWild(BlockState s) {

@@ -232,7 +232,9 @@ public final class JournalGuide {
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
-                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.")),
+                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.",
+                    "You can live below as well. Any body can found a tribe in a cave. On the sea floor you need Gill slits: your kin swim, a warm vent is your fire and huts are of coral and shell. A town can't stand there yet, so move up first.",
+                    "A tribe below has rivals below, where there is room for them. In the sea raiders swim in from every side. In a cave they come by other caves, and dig through the rock if there is no way in. The tunnel closes when the raid is over.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem's Work page, kin choose their own jobs, or you set how many do each. The kin best suited to each job takes it; see Jobs.",
@@ -630,7 +632,7 @@ public final class JournalGuide {
                     "The troops at home are your garrison: 50 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 7 citizens. Hire others abroad: see Recruiting.",
                     "Your town's fund pays them each dawn, and every 20 of them eat one food a day from its store. Unpaid, a garrison loses 5 or more a day. Hungry, some fall ill each day.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
-                    "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",
+                    "A companion who lives in your town can lead the garrison, which makes it learn faster. On the Party screen, Choose a companion to drill them picks one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
             new Page("heroes", "Heroes", List.of(
                     "A hero is one of your kin or a companion with a name and skills of their own. They follow you, never a troop's orders. You can have 1 of your kin and 3 companions.",
@@ -655,7 +657,7 @@ public final class JournalGuide {
                     "They are that place's own species, with its land's troops. Press Troops, or right-click a recruit, to see what they become and whom they are good against.")),
             new Page("squad_upgrades", "Better troops", List.of(
                     "A stack earns experience from every blow it lands, won or lost, from drill at the Barracks and from weapons you give it. Drill teaches Levies the most, and nothing above tier III. Click a stack at home or in camp, then its +.",
-                    "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
+                    "A troop's number is its tier, from I to VI. The name over them on the Party screen says how many are ready. Click them, then the button that says what they become. The town's fund pays.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
                     "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop. 15 mend each day at home and 5 on the road.")),

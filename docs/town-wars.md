@@ -1,0 +1,76 @@
+# Players as a side in a war
+
+A town of players is a side in the wars of rival civilizations (`docs/wars.md`), as a player's kingdom is in Bannerlord. Rivals weigh
+war on it by the same sum as on each other, with no mercy for being players. What spares players who are new, away or peaceful is ours.
+Code: `core/civ/rival/TownWarRules`, `Wars.Towns`, `neoforge/civ/war/TownSides`. Server setting `townWars` (needs `realmWars`).
+
+## The side
+
+- A side is a town **with the towns allied to it**: war on one is war on all, and their land and strength add up. The town with the
+  lowest id names the side. A city a town holds fights on its side, not on its old civilization's.
+- For the sums a town is 2 of land, and each city it holds its own worth (1 at level 1 to 1.5 at level 5). Its strength is everyone
+  who would stand guard (its garrison, its citizens who guard, the troops at home in its cities), which counts as behind walls, and
+  its parties in the field with players and captains, which count whole.
+- It borders a rival whose city lies within reach of its Hall or of a city it holds.
+
+## Rivals declare war
+
+At dawn a rival side weighs one neighbour as always. Players can be that neighbour only while all of this holds:
+
+- one of the side's players is on,
+- a town of theirs has met that ruler's city,
+- every town of the side has stood 3 days,
+- not every town of the side is spared: Peaceful and disliked for nothing it did, under a treaty, or having paid tribute. One
+  spared town shields no ally: protection is for towns that all keep the peace,
+- the server allows hostile rivals (not Peaceful difficulty).
+
+What the ruler thinks of the town counts as the dislike in the sum, and being that ruler's nemesis adds 25 of 100. So the nemesis is the
+side most likely to choose you, not a clock of its own.
+
+A war declared on players **begins a dawn later**. Until then nothing moves. The town is told at once, with the first reason that
+holds: the rival is half again as strong, most of what lies next to it is yours, or else it wants your land.
+
+## Players declare war
+
+Only the town's leader, at any chief of that side: Be hard on it, Declare war, and once more to confirm. Not under a truce (the 5 days
+after a peace) and not while a town of the side has a treaty with that city or its ruler. It begins at once.
+
+## A war stands still
+
+Once every player of the side has been off for 10 minutes the war stands still: it is no war for lords, raiders or sieges, its days
+are not counted (so nobody tires of it and no peace is weighed), and it goes on where it stopped when one of them is back. This does
+not hold in the first day after the players declared it themselves, so that nobody declares war and logs off.
+
+## Peace
+
+- A rival that wants peace (by the sum) **offers** it, and the war goes on until the town's leader answers at a chief of that side.
+  Unanswered after a dawn with the leader on, the offer lapses.
+- The leader can ask for peace. The rival grants it by the same rule as between rivals: it must be worth it to them, and in the
+  first days a side that is far ahead refuses. After a no the town can't ask again for 2 dawns.
+- Peace is followed by the same truce as any.
+
+## What a war means for now
+
+Rival cities raid a town and the cities it holds **only in a war that goes on**. The old raids for dislike alone are gone, and so is
+the nemesis's raid outside a war. Everything else that bounds a raid still does (`docs/rivals-act.md`).
+
+What happens in such a war counts for it as between rivals: raiders who fall at a town, a raid that gets through to a town or a city,
+and a city the town's siege takes. A war that stands still weighs on nobody: it holds its rival back from no other war.
+
+**Lords besiege the cities a town holds** in such a war, as they do a rival's (`docs/sieges.md`): the camp against the city's
+garrison, with nobody of the old civilization coming to help. A lord counts the players' and captains' parties near the city
+against themselves, and still needs twice that to begin. The holder is told when the camp is set, and can break the siege by bringing
+troops into the garrison (the Party screen in the city): a garrison that is strong enough comes out and beats the besiegers off.
+Players can't fight the besiegers themselves yet. A town's only city is not
+spared, since the town itself remains. When the war stands still the siege is over as at a peace, and the lord goes. A city that
+falls leaves the town and joins the lord's side. Lords raid a held city and its tribes in the same war.
+
+Not yet: a siege by players beginning a war by itself, money paid for peace by the side that is behind, the garrison of a fallen city
+kept as that lord's captives to ransom, a lord coming to the town itself, and peace terms on the bargaining table.
+
+## Different from Bannerlord
+
+- There a player's kingdom is at war whether the player is there or not. The 10 minutes, the 3 days, Peaceful, treaties and the
+  day's warning are ours.
+- There the clans vote on war and peace. Here the ruler's sum decides for rivals and the leader for a town.
+- Allied towns are one side here. There a kingdom is one side with its clans.

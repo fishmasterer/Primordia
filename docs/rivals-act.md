@@ -75,6 +75,8 @@ The server setting `rivalRoads` turns this off. Then raids and preaching happen 
 
 ## What is spared
 
+- A town and the cities it holds, from raids, unless the raider's side is at war with it and that war goes on (`docs/town-wars.md`).
+
 - A town with nobody on, in every way.
 - A town set Peaceful, as every new town is, unless the city dislikes it (relation under 0) for something other than its size. Only
   Open towns are raided or preached at by a city that is merely neutral.

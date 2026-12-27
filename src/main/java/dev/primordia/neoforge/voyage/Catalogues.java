@@ -347,7 +347,7 @@ public final class Catalogues {
     }
 
     private static Card building(String id, Blueprint bp, String maker, boolean mine, String where, long day) {
-        boolean hut = java.util.Arrays.stream(HutKind.values()).anyMatch(k -> k.styles().stream().anyMatch(s -> s.blueprint().equals(id)));
+        boolean hut = dev.primordia.core.tribe.ReefHut.kind(id).isPresent() || java.util.Arrays.stream(HutKind.values()).anyMatch(k -> k.styles().stream().anyMatch(s -> s.blueprint().equals(id)));
         Kind kind = hut ? Kind.HUT : Kind.BUILDING;
         return new Card(kind, kind.id + ":" + id, bp.name(), maker, where, day, id, mine, List.of(new Fact("blocks", String.valueOf(bp.cells().stream().filter(c -> !c.isAir()).count()))));
     }

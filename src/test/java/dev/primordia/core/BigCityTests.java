@@ -10,7 +10,12 @@ import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.CitySites;
 import dev.primordia.core.civ.rival.CoastRules;
+import dev.primordia.core.civ.rival.RivalActRules;
+import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.Rings;
 import dev.primordia.core.civ.vehicle.AirRules;
 
 import java.util.ArrayDeque;
@@ -27,6 +32,7 @@ public final class BigCityTests {
 
     public static void main(String[] args) {
         shapes();
+        rings();
         // Every look, every land and every shape at least twice, without building all 216.
         List<Runnable> cities = new ArrayList<>();
         for (CityShape shape : CityShape.values())
@@ -34,6 +40,13 @@ public final class BigCityTests {
                 String land = LANDS.get((shape.ordinal() + look.ordinal()) % LANDS.size());
                 cities.add(() -> city(shape, look, land, 7 + look.ordinal()));
             }
+        cities.parallelStream().forEach(Runnable::run);
+        cities.clear();
+        for (CityShape shape : CityShape.values())
+            for (CityKit.Look look : CityKit.Look.values())
+                for (CitySize size : List.of(CitySize.VILLAGE, CitySize.TOWN))
+                    cities.add(() -> stage(shape, look, LANDS.get((shape.ordinal() + look.ordinal() + 3) % LANDS.size()), 7 + look.ordinal(), size, (shape.ordinal() + look.ordinal()) % 4));
+        for (CityShape shape : List.of(CityShape.HILL, CityShape.HARBOUR_FORT, CityShape.RIVER)) cities.add(() -> walled(shape));
         cities.parallelStream().forEach(Runnable::run);
         same();
         square();
@@ -100,9 +113,39 @@ public final class BigCityTests {
 
     private static final int SQUARE_SUM = -1123483556;
 
+    /** The rings of a world whose cities are on plans, and what the rules make of the distances in it. */
+    static void rings() {
+        List<RivalCityRules.Band> old = Rings.USUAL.bands(), wide = Rings.WIDE.bands();
+        check("an old world keeps its rings", old == RivalCityRules.BANDS && Rings.USUAL.wide(1500) == 1500 && Rings.USUAL.usual(77.5) == 77.5);
+        boolean same = old.size() == wide.size();
+        for (int i = 0; i < old.size(); i++) {
+            same &= old.get(i).level() == wide.get(i).level() && old.get(i).share() == wide.get(i).share() && wide.get(i).to() > old.get(i).to()
+                    && (i == 0 || wide.get(i).from() == wide.get(i - 1).to());
+        }
+        check("a wide one has the same bands, further out and with no gap", same && Rings.WIDE.at(399).isEmpty() && Rings.WIDE.at(1449).isPresent() && Rings.WIDE.edge() == 1450);
+        check("a rule's distance is a quarter further there", Rings.WIDE.wide(1500) == 1875 && Rings.WIDE.usual(1875) == 1500);
+        RivalCity a = city(0, CityGround.SQUARE), b = city(256, CityGround.SQUARE);
+        check("two square cities are as far apart as ever", Rings.USUAL.neighbours(a, b) == 256 && a.wider() == 0 && a.within(96, 0, 96) && !a.within(70, 70, 96));
+        for (CityShape s : CityShape.values()) {
+            RivalCity c = city(0, CityGround.on(s, 1));
+            int half = c.ground().reach(CitySize.CITY);
+            RivalCity d = city(2 * half + RivalCityRules.BETWEEN, CityGround.on(s, 3));
+            check("the nearest two cities on the plan " + s + " may stand are neighbours: " + Rings.WIDE.neighbours(c, d), Rings.WIDE.neighbours(c, d) <= RivalActRules.RANGE);
+            var r = c.ground().bounds(CitySize.CITY);
+            check("one meets " + s + " outside its wall", c.within(r.x1() + 50, 0, RivalCityRules.MEET_RANGE) && !c.within(r.x1() + 60, 0, RivalCityRules.MEET_RANGE));
+        }
+    }
+
+    private static RivalCity city(int x, CityGround g) {
+        RivalCityRules.Start s = RivalCityRules.start(4);
+        return new RivalCity(new java.util.UUID(x, 1), "Testham", new java.util.UUID(0, 0), 0, RivalTrait.BUILDER, "minecraft:overworld", x, RivalCity.UNPLACED, 0, 4, 4,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of(), "", 0, 0, false).on(g);
+    }
+
     /** What a city covers, at each size and turn. */
     static void ground() {
         for (CitySize size : CitySize.values()) {
+            if (size == CitySize.CASTLE) continue; // a castle has an outline of its own (CivTests)
             int half = RivalCityLayout.footprint(size);
             boolean same = CityGround.SQUARE.reach(size) == half;
             for (int x = -100; x <= 100; x += 3) for (int z = -100; z <= 100; z += 3)
@@ -204,7 +247,7 @@ public final class BigCityTests {
     static void city(CityShape s, CityKit.Look look, String land, int seed) {
         String name = s + " " + look + (land.isEmpty() ? "" : " in " + land);
         CityBuilder.Plan p = BigCityBuilder.build(s, kit(look, land), seed);
-        Set<Long> walked = walk(p, s, s.gateX, s.gateZ + 3);
+        Set<Long> walked = walk(p, s::outside, s.gateX, s.gateZ + 3);
         Set<String> far = new java.util.TreeSet<>();
         int[] doors = new int[1], blocks = new int[1], out = new int[1];
         List<String> shut = new ArrayList<>();
@@ -226,6 +269,49 @@ public final class BigCityTests {
         check(name + ": within its cost: " + blocks[0], blocks[0] > 120_000 && blocks[0] < 480_000);
     }
 
+    /** A city that isn't one yet: the middle of its plan inside its own edge. */
+    static void stage(CityShape s, CityKit.Look look, String land, int seed, CitySize size, int turn) {
+        String name = s + " " + look + (land.isEmpty() ? "" : " in " + land) + " as a " + size + " turned " + turn;
+        CityGround on = CityGround.on(s, turn);
+        CityBuilder.Plan p = BigCityBuilder.build(on, kit(look, land), seed, size), whole = BigCityBuilder.build(on, kit(look, land), seed, CitySize.CITY);
+        java.util.function.IntBinaryOperator outside = (x, z) -> (int) Math.max(0, on.beyond(x, z, size));
+        int half = on.reach(size), edge = (size == CitySize.VILLAGE ? BigCityBuilder.FENCE : BigCityBuilder.PALISADE) - 5;
+        boolean fits = true;
+        for (int i = -half; i <= half; i++) for (int j : new int[] {-half, half}) fits &= on.beyond(i, j, CitySize.CITY) <= 0 && on.beyond(j, i, CitySize.CITY) <= 0;
+        check(name + ": the plan has room for it", fits);
+        CityGround.Gate great = on.gates(size).get(0);
+        Set<Long> walked = walk(p, outside, great.dx() + 3 * great.outX(), great.dz() + 3 * great.outZ());
+        List<String> shut = new ArrayList<>(), moved = new ArrayList<>();
+        int[] doors = {0}, out = {0};
+        p.forEach((x, y, z, b) -> {
+            if (outside.applyAsInt(x, z) > 0) out[0]++;
+            if (y != 1 || !b.contains("_door[") || !b.contains("half=lower")) return;
+            doors[0]++;
+            if (!walked.contains(CityBuilder.Plan.keyOf(x, y, z))) shut.add(x + " " + z);
+            if (Math.max(Math.abs(x), Math.abs(z)) < edge && !b.equals(whole.get(x, y, z))) moved.add(x + " " + z);
+        });
+        check(name + ": every door can be reached, not " + shut.size() + " of " + doors[0] + ": " + shut.stream().limit(6).toList(), shut.isEmpty() && doors[0] > 10);
+        check(name + ": it keeps its houses as it grows: " + moved, moved.isEmpty());
+        check(name + ": nothing stands outside: " + out[0], out[0] == 0);
+        for (CityGround.Gate g : on.gates(size))
+            check(name + ": the gate at " + g.dx() + " " + g.dz() + " can be reached", walked.contains(CityBuilder.Plan.keyOf(g.dx() + 3 * g.outX(), 1, g.dz() + 3 * g.outZ()))
+                    && walked.contains(CityBuilder.Plan.keyOf(g.dx() - 8 * g.outX(), 1, g.dz() - 8 * g.outZ())));
+    }
+
+    /** A plan whose water or cliff wasn't there has its wall all the way round. */
+    static void walled(CityShape s) {
+        CityBuilder.Plan p = BigCityBuilder.build(CityGround.on(s, 0).seen(false), kit(CityKit.Look.MERCHANT, ""), 7, CitySize.CITY);
+        check(s + " without its " + s.open() + " can still be walked", walk(p, s::outside, s.gateX, s.gateZ + 3).contains(CityBuilder.Plan.keyOf(s.keepX, s.keepRise + 1, s.keepZ)));
+        for (int i = -5; i <= 5; i++)
+            for (int y = 1; y <= 6; y++) {
+                p.set(s.gateX + i, y, s.gateZ - 2, "stone");
+                for (CityShape.SideGate g : s.sideGates()) p.set(g.x(), y, g.z() + i, "stone");
+            }
+        Set<Long> round = walk(p, s::outside, s.gateX, s.gateZ + 3);
+        CityShape.Rect b = s.bounds();
+        check(s + " without its " + s.open() + " lets nobody in but by its gates", round.contains(CityBuilder.Plan.keyOf(s.gateX, 1, b.z0() - 4)) && !round.contains(CityBuilder.Plan.keyOf(2, 1, 2)));
+    }
+
     /** The first square of 16 with nothing on it, off the square, the keep and the open places. */
     static String bare(CityBuilder.Plan p, CityShape s) {
         CityShape.Rect b = s.bounds();
@@ -245,7 +331,7 @@ public final class BigCityTests {
     }
 
     /** Every spot a person can stand on foot from here: steps of one up and three down, two high. */
-    static Set<Long> walk(CityBuilder.Plan p, CityShape s, int x0, int z0) {
+    static Set<Long> walk(CityBuilder.Plan p, java.util.function.IntBinaryOperator outside, int x0, int z0) {
         Set<Long> seen = new HashSet<>();
         ArrayDeque<int[]> open = new ArrayDeque<>();
         open.add(new int[] {x0, 1, z0});
@@ -254,9 +340,9 @@ public final class BigCityTests {
             int[] c = open.poll();
             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                 int x = c[0] + d[0], z = c[2] + d[1];
-                if (s.outside(x, z) > 8) continue;
+                if (outside.applyAsInt(x, z) > 8) continue;
                 for (int y = c[1] + 1; y >= Math.max(1, c[1] - 3); y--) {
-                    if (!stands(p, s, x, y, z)) continue;
+                    if (!stands(p, outside, x, y, z)) continue;
                     if (y > c[1] && !clear(p.get(c[0], c[1] + 2, c[2]))) continue;
                     if (seen.add(CityBuilder.Plan.keyOf(x, y, z))) open.add(new int[] {x, y, z});
                     break;
@@ -266,10 +352,10 @@ public final class BigCityTests {
         return seen;
     }
 
-    private static boolean stands(CityBuilder.Plan p, CityShape s, int x, int y, int z) {
+    private static boolean stands(CityBuilder.Plan p, java.util.function.IntBinaryOperator outside, int x, int y, int z) {
         if (!clear(p.get(x, y, z)) || !clear(p.get(x, y + 1, z))) return false;
         String under = p.get(x, y - 1, z);
-        if (under == null) return y == 1 && !s.has(x, z);
+        if (under == null) return y == 1 && outside.applyAsInt(x, z) > 0;
         return !clear(under) && !under.equals("water") && !under.contains("_fence") && !under.contains("_wall");
     }
 

@@ -160,6 +160,9 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
 
     double factsY() { return roomy() ? h - 40 : h - 88; }
 
+    /** Where the words along the bottom begin. */
+    double low() { return Math.min(wordsY(), factsY()); }
+
     @Override
     protected void init() {
         this.font = Tidepool.font();
@@ -202,7 +205,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     }
 
     /** Somebody in the picture who can be clicked: the middle of them on the screen, and how far round it counts as them. */
-    private record Body(double x, double y, double rx, double ry, String id, CreatureEntity who) {
+    private record Body(double x, double y, double rx, double ry, String id, @Nullable CreatureEntity who) {
         /** How far the mouse is from their middle, 1 at the edge. */
         double off(double mx, double my) { return Math.hypot((mx - x) / rx, (my - y) / ry); }
     }
@@ -225,7 +228,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     @Nullable
     private Body nearest() {
         Body best = null;
-        if (my > Math.min(wordsY(), factsY()) - 3) return null;
+        if (my > low() - 3) return null;
         for (Body b : people) if (b.off(mx, my) <= 1 && (best == null || b.off(mx, my) < best.off(mx, my))) best = b;
         return best;
     }
@@ -237,7 +240,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         Body b = nearest();
         if (b != null && b.id().equals(hot)) return b.who();
         List<Body> named = people.stream().filter(q -> q.id().equals(hot)).toList();
-        return named.size() == 1 ? named.get(0).who() : null;
+        return named.stream().map(Body::who).distinct().count() == 1 ? named.get(0).who() : null; // or all of one kind of troop
     }
 
     @Override
@@ -276,8 +279,8 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     @Override
     public boolean isPauseScreen() { return false; }
 
-    @Override
-    public void removed() { if (!(minecraft.screen instanceof CampView.Shown)) CampView.end(); }
+    /** Keeps the place in view behind a screen that lies over it. */
+    static void behind(@Nullable Screen under) { if (under instanceof PlaceScreen p) p.gather(); }
 
     /** Struck while they look round, the player is back in their own eyes at once. */
     @Override
@@ -363,7 +366,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         tags.sort(Comparator.comparing((Tag t) -> !t.chosen()).thenComparing(Comparator.comparingDouble((Tag t) -> t.y()).reversed())); // the chosen one and then the lowest stay put, and others make way upward
         List<Spot> laid = new ArrayList<>();
         for (Tag t : tags) {
-            double named = font.width(t.line()) + (t.pips() > 0 ? 19 : 0), tw = Math.max(named, font.width(t.under())) + 8, x = Math.clamp(t.x() - tw / 2, EDGE, Math.max(EDGE, w - EDGE - tw)), y = Math.min(t.y() - t.high(), factsY() - 22 - t.high());
+            double named = font.width(t.line()) + (t.pips() > 0 ? 19 : 0), tw = Math.max(named, font.width(t.under())) + 8, x = Math.clamp(t.x() - tw / 2, EDGE, Math.max(EDGE, w - EDGE - tw)), y = Math.min(t.y() - t.high(), Math.min(factsY() - 22, low() - 5) - t.high());
             for (int tries = 0; tries < 12; tries++) {
                 double low = y;
                 Spot over = null;
@@ -398,6 +401,18 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         if (chosen) s[1] = Math.max(s[1], 62 / h); // what is chosen keeps its name, also with its top out of the picture
         if (s[0] < -0.02 || s[0] > 1.02 || s[1] < 0 || s[1] > 1) return;
         tags.add(new Tag(s[0] * w, s[1] * h, line, colour, under, underColour, chosen, id, pips));
+    }
+
+    /** A name at a spot of the window, in fine pixels. */
+    void tagAt(double x, double y, String line, int colour, String under, int underColour, boolean chosen, String id) {
+        tags.add(new Tag(x, y, line, colour, under, underColour, chosen, id, 0));
+    }
+
+    /** Lets something that is no creature be clicked, such as a building. */
+    void thing(Vec3 middle, double wide, String id) {
+        double[] at = on(middle);
+        double r = CampView.perBlock(middle) * h * wide / 2;
+        if (at != null) people.add(new Body(at[0] * w, at[1] * h, r, r, id, null));
     }
 
     /** Lets whoever stands in the picture be clicked. */

@@ -30,6 +30,13 @@ side) follow measurements of what many towns have in common. No town of another 
   goes with it: warehouses by the market, cloisters by the temple, barracks by the parade ground.
 - **The edge** is a wall 9 high with towers, a quay, or a parapet over a drop (`CityShape.Edge`).
 
+## Growing
+
+`BigCityBuilder.build(ground, kit, seed, size)` is a city at a size, turned to the world. A village is the old town inside
+a fence, 81 across. A town is the middle 141 of the same plan inside a palisade, with a gate on each side. A city is all of
+it. Whatever the edge would cut in two is left out until the city grows over it, so growing adds houses and moves none.
+A plan whose water or cliff wasn't there (`CityGround.Open.WALLED`) has its wall all the way round instead.
+
 ## The ground a city stands on
 
 Each `RivalCity` has a `CityGround`: its plan, how many quarter turns it has, and what became of its open edge (a quay with
@@ -39,28 +46,70 @@ no water by it becomes a wall). It is chosen when the city is founded and never 
 - Ask the city, not `RivalCityLayout`, whose sizes are only the square city's and the planets': `city.beyond(x, z)` for how
   far off its edge a spot is, `city.reach()` for the farthest it goes, `ground().wayOut` for where the way out of it ends,
   `ground().gateTowards` for the gate a road should lead to, and `ground().covers(size)` for the ground itself.
-- As a village a planned city covers 81 blocks of its plan, as a town 153, and as a city all of it.
+- As a village a planned city covers 81 blocks of its plan, as a town 141, and as a city all of it.
 - It is saved in `primordia_rival_cities` v8 as `Ground` (`Shape`, `Turn`, `Open`). A square city has none.
 
 `CitySites.choose(land, x, z, seed, may)` picks the plan and its turn from the world's noise, before any ground loads:
 quays go to the water, the hill town to where the land falls away, wide plans come more often than deep ones, and water,
 steep land or an island too small give none. The same spot and seed always give the same.
 
-Still reckoned as a square until their own step: laying, claiming and the crowd (`RivalCityWorld`, `Townsfolk`), choosing a
-site (`RivalCities.fits`), sieges and the wall (`Sieges`, `SiegeLock.side`), and where errands park.
+Still reckoned as a square until their own step: laying blocks and the crowd (`RivalCityWorld`, `Townsfolk`), sieges and the
+wall (`Sieges`, `SiegeLock.side`), and where errands park.
 
 The square city's blocks are frozen by a sum in `BigCityTests`: cities in people's worlds are half built from them. Whoever
 changes them on purpose raises `RivalCityLayout.PLAN_VERSION` and puts in the new sum.
 
+## Where they stand
+
+`BigCities` settles a new city's plan and turn once, as it is founded, and it is saved with it. It is off (`BigCities.on`)
+until the last step.
+
+- **Finding a spot.** `roomy` asks first whether the smallest plan has room, which costs next to nothing; `plan` then reads the
+  land. A city may look at `LOOKS` spots, and one that finds none is laid as the square city. Counted on the Overworld's
+  noise, 42 of 53 dry spots had a place for a plan within 24 looks round them, at about 25 ms a look. `CoastRules.Land.rough` and
+  `roughWet` make that possible: a whole column of noise takes 2.5 ms, and these about 0.1 ms, to within a few blocks.
+- **Room.** Between the outlines of two cities lie at least 110 blocks. One great city a world.
+- **Claims.** The chunks its plan covers, and one chunk round them as far as it is free. Corners a plan leaves out can be
+  somebody else's, and a build there doesn't turn the city away (`SiteSurvey`).
+- **Moving.** Land that turns out not to take a city sends it to the nearest spot that has room for any plan, with that
+  spot's plan. With none it is a square city from then on.
+- **Old worlds.** A city that stands is never touched. One nobody has seen yet is asked once whether its spot takes a plan
+  (`RivalCityData.settled`). Charter cities stay square: a player chose their ground.
+
+**Rings.** A world whose first cities are placed with plans has `Rings.WIDE`: bands of 400, 700, 1050 and 1450 blocks, and
+everything reckoned between two places a quarter further (roads, realms, raids, escorts, preaching, springs). Every other
+world has `Rings.USUAL` for good. The rules keep their numbers for the usual rings: callers turn a rule's distance into this
+world's with `wide`, or a distance here into the rules' with `usual`. Neighbours and a siege's relief go from edge to edge
+(`Rings.neighbours`). What is reckoned from a city's middle, such as meeting it, goes by `RivalCity.within`, which counts from
+the edge of a city on a plan.
+
+## Building one
+
+`BigCityWorld.grow` lays a city a strip at a time: 96 blocks of one row, then the next, then the slope round it. After each
+strip where it is is saved (`Shown` and `Works` in `primordia_rival_cities`), so a restart goes on from there. Its plan is
+drawn off the server's thread, as that takes up to half a second. All the blocks of one city take about 2 s in all, spread over
+its strips, at most 4 ms a go.
+
+- **The quay or the drop** is looked at once, when the city is laid and before its first block, and saved (`Open`). Half of
+  the ground before it must be water near the city's level, or lie well under it. Else the wall goes all the way round.
+- **Growing** begins the day after its holder is told, and not while anybody besieges it or for two days after a defeat. Where
+  the city stood already only the blocks that differ between the two sizes change, and only where the old block is still
+  there: what somebody else put there stays. New ground is looked over first, and a chunk somebody has built on is left out.
+- **Nobody is built over**: a strip waits while a player stands where one of its blocks goes.
+- **The colosseum** (`Colosseum`) stands in the plan's own place, built with the rest. `Colosseums.of` answers for it, turned
+  as the city is.
+- Its citizens' looks don't change with who holds it yet: `CityLooks.dress` works on the pieces of the square city.
+
 ## Checks
 
 `./gradlew bigCityTests` builds 36 cities and walks each on foot from the great gate. Every door, the square, the keep and
-every side gate must be reachable, no ground may lie bare, and nothing may stand outside but the tops of towers.
+every side gate must be reachable, no ground may lie bare, and nothing may stand outside but the tops of towers. It does the
+same for 72 villages and towns, which must also keep every house they have in the whole city.
 
-To look at them: `java -cp <test classpath> dev.primordia.core.BigCityPreview merchant::river martial:taiga:hill` writes
+To look at them: `java -cp <test classpath> dev.primordia.core.BigCityPreview merchant::river martial:taiga:hill:town:1` writes
 blocks for `tools/town-preview/render.py`.
 
 ## Still to come
 
-Placing, building piece by piece, sieges at this size, and measuring the server.
+Sieges at this size, and measuring the server.
 Cities that already stand in a world keep their size for good.

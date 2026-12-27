@@ -246,6 +246,7 @@ public final class TribeGoals {
         }
         if (b instanceof SweetBerryBushBlock) return s.getValue(SweetBerryBushBlock.AGE) >= 2 ? 4 : 0;
         if (CaveVines.hasGlowBerries(s)) return 2;
+        if (b == dev.primordia.neoforge.wild.CaveMeals.GRUB_NEST.get()) return dev.primordia.neoforge.wild.CaveMeals.GrubNest.full(s) ? 4 : 0;
         if (b == Blocks.MELON || b == Blocks.PUMPKIN) {
             // Only fruit that grew from a stem, so a player's pumpkin decorations are safe.
             for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -283,12 +284,28 @@ public final class TribeGoals {
         return 0;
     }
 
+    /** The same for a gatherer who swims when {@code swims}: seagrass and kelp under water are forage too. */
+    static int forageValue(ServerLevel level, BlockPos p, boolean swims) {
+        int dry = forageValue(level, p);
+        if (dry > 0 || !swims) return dry;
+        BlockState s = level.getBlockState(p);
+        return s.is(Blocks.SEAGRASS) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.KELP) ? TribeWorkRules.FORAGE_FOOD : 0;
+    }
+
+    /** What is ripe for a gatherer who swims: a full Shell Bed too. */
+    static int harvestValue(ServerLevel level, BlockPos p, BlockState s, boolean swims) {
+        if (swims && s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get())) return dev.primordia.neoforge.wild.SeaMeals.ShellBed.full(s) ? 5 : 0;
+        return harvestValue(level, p, s);
+    }
+
     /** Harvests and replants: crops go back to age 0, bushes and vines keep growing, stem fruit is taken. */
     public static void harvest(ServerLevel level, BlockPos pos, BlockState s, CreatureEntity by) {
         Block b = s.getBlock();
         if (b instanceof CropBlock crop) level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_ALL);
         else if (b instanceof SweetBerryBushBlock) level.setBlock(pos, s.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_ALL);
         else if (CaveVines.hasGlowBerries(s)) level.setBlock(pos, s.setValue(CaveVines.BERRIES, false), Block.UPDATE_ALL);
+        else if (s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get())) dev.primordia.neoforge.wild.SeaMeals.ShellBed.open(level, pos);
+        else if (s.is(dev.primordia.neoforge.wild.CaveMeals.GRUB_NEST.get())) dev.primordia.neoforge.wild.CaveMeals.GrubNest.open(level, pos);
         else level.destroyBlock(pos, false, by);
         level.playSound(null, pos, PrimordiaSounds.TRIBE_HARVEST.get(), SoundSource.NEUTRAL, 0.8f, 1.0f);
     }
@@ -399,7 +416,7 @@ public final class TribeGoals {
             }
             ServerLevel level = (ServerLevel) c.level();
             BlockState s = level.getBlockState(target);
-            int value = foraging ? forageValue(level, target) : harvestValue(level, target, s);
+            int value = foraging ? forageValue(level, target, c.livesInWater()) : harvestValue(level, target, s, c.livesInWater());
             if (value == 0) {
                 target = find();
                 return;

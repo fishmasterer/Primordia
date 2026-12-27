@@ -24,7 +24,7 @@ import java.util.UUID;
  * confirms), and emeralds to change at a Trade Post. The fund, a card opened from the town's sheet: what it holds, paying into it, and every move in
  * or out of it with who made it; its leader can pay some out to a member there. The server sends every number and checks every move.
  */
-public class MoneyScreen extends Screen {
+public class MoneyScreen extends Screen implements CampView.Shown {
     /** The purse is its owner's anywhere; the fund is a card of its town. */
     private final Theme T;
     private static final int W = 300, H = 190, BOX_W = 74, ROW = 22, LINE = 11;
@@ -212,6 +212,7 @@ public class MoneyScreen extends Screen {
 
     @Override
     public void tick() {
+        PlaceScreen.behind(parent);
         if (++ticks % LOOK == 0) send("look", MoneyPayloads.Act.NOBODY, 0);
     }
 

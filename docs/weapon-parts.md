@@ -49,7 +49,7 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
 - **A raid beaten off** gives the tribe's chief one of tier I.
 - **A rival chief** beaten for the first time gives one of tier II, once for each rival (`Armoury.chiefs`).
 - **A championship** gives the one weapon it has on show (`docs/championships.md`).
-- **Troops** (`ArmScreen`, from the + of a picked row on the Party screen) learn as much from a weapon as it is worth, which uses it up: a plain one of tier II is
+- **Troops** (`ArmScreen`, from Give weapons on the Party screen) learn as much from a weapon as it is worth, which uses it up: a plain one of tier II is
   half a Levy's upgrade, one of tier IV about one Elite's. At home, in a city the town holds, or in camp. It is a step of the screen's draft
   (`PartyDraft.What.ARM`), settled by Done.
 - **A battle** (`docs/loot.md`): `CarvingRules.spoils(beaten, fits, known, random)` takes the tier of each troop beaten and gives designs with qualities,
