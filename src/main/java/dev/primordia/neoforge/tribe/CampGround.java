@@ -66,7 +66,9 @@ public final class CampGround {
 
     /** Whether something solid stands over the Totem (or any two-block post): a roof, or a mountain. */
     public static boolean covered(Level level, BlockPos totem) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, totem.getX(), totem.getZ()) > totem.getY() + TOTEM_HEIGHT;
+        int top = totem.getY() + TOTEM_HEIGHT;
+        while (level.getBlockState(new BlockPos(totem.getX(), top, totem.getZ())).getBlock() instanceof CampBlocks.TotemHead) top++; // its own carved heads are no roof
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, totem.getX(), totem.getZ()) > top;
     }
 
     /** Room for a member to stand: feet and head clear and dry, on something solid. A wooden door counts as open. */

@@ -81,7 +81,7 @@ public final class PrimordiaClient {
     public static void totemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
         // A tribe's Totem wears its species' colours (accent on the paint, base on the bands); an unfounded one the old teal.
         // Tints 2 and up are the carved heads of rival tribes won, each in that rival's colour (plain hide if unknown).
-        event.register((state, level, pos, tint) -> pos == null ? (tint == 1 ? 0xFF7FF0E0 : tint >= 2 ? 0xFF000000 | ClientTribes.HIDE : 0xFF3C8D93)
+        event.register((state, level, pos, tint) -> tint == 1 && state.getValue(dev.primordia.neoforge.tribe.TotemBlock.ALERT) ? EMBER_EYES : pos == null ? (tint == 1 ? 0xFF7FF0E0 : tint >= 2 ? 0xFF000000 | ClientTribes.HIDE : 0xFF3C8D93)
                 : ClientTribes.totemAt(pos).map(l -> 0xFF000000 | (tint >= 2
                                 ? (tint - 2 < l.trophies().size() ? l.trophies().get(tint - 2) : ClientTribes.HIDE)
                                 : tint == 1 ? l.accent() : l.base()))
@@ -89,7 +89,21 @@ public final class PrimordiaClient {
         // Hut paint takes the colours of the tribe whose land it stands in, live.
         event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint),
                 dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get(), dev.primordia.neoforge.tribe.TribePaint.PENNANT.get());
+        event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint), dev.primordia.neoforge.tribe.CampBlocks.things());
+        event.register((state, level, pos, tint) -> level == null || pos == null ? net.minecraft.world.level.GrassColor.getDefaultColor()
+                : net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), dev.primordia.neoforge.tribe.CampBlocks.TRODDEN.get());
+        // A carved head: 0 the colour of the rival it was won from, 1 its eyes, 3 and 4 its own tribe's crest over the top one.
+        event.register((state, level, pos, tint) -> {
+            if (tint == 1) return state.getValue(dev.primordia.neoforge.tribe.TotemBlock.ALERT) ? EMBER_EYES : 0xFFFFE9A8;
+            int number = state.getValue(dev.primordia.neoforge.tribe.CampBlocks.TotemHead.NUMBER);
+            var look = pos == null ? java.util.Optional.<dev.primordia.neoforge.network.TribeViewPayload.Look>empty() : ClientTribes.totemAt(pos.below(number + 2));
+            if (tint >= 3) return 0xFF000000 | (tint == 3 ? look.map(l -> l.base()).orElse(ClientTribes.HIDE) : look.map(l -> l.accent()).orElse(ClientTribes.HIDE_ACCENT));
+            return 0xFF000000 | look.filter(l -> number < l.trophies().size()).map(l -> l.trophies().get(number)).orElse(ClientTribes.HIDE);
+        }, dev.primordia.neoforge.tribe.CampBlocks.TOTEM_HEAD.get());
     }
+
+    /** The pole's eyes while raiders are about. */
+    private static final int EMBER_EYES = 0xFFFF7A1E;
 
     /** Eggs take their colours from the hatchling: shell = body colour, spots = accent. */
     @SubscribeEvent

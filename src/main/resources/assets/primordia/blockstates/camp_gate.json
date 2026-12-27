@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,left=true": {
+   "model": "primordia:block/camp/camp_gate_left"
+  },
+  "facing=north,left=false": {
+   "model": "primordia:block/camp/camp_gate_right"
+  },
+  "facing=east,left=true": {
+   "model": "primordia:block/camp/camp_gate_left",
+   "y": 90
+  },
+  "facing=east,left=false": {
+   "model": "primordia:block/camp/camp_gate_right",
+   "y": 90
+  },
+  "facing=south,left=true": {
+   "model": "primordia:block/camp/camp_gate_left",
+   "y": 180
+  },
+  "facing=south,left=false": {
+   "model": "primordia:block/camp/camp_gate_right",
+   "y": 180
+  },
+  "facing=west,left=true": {
+   "model": "primordia:block/camp/camp_gate_left",
+   "y": 270
+  },
+  "facing=west,left=false": {
+   "model": "primordia:block/camp/camp_gate_right",
+   "y": 270
+  }
+ }
+}

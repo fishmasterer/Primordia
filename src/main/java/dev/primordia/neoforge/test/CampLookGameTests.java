@@ -1,0 +1,188 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.tribe.CampBlocks;
+import dev.primordia.neoforge.tribe.CampGround;
+import dev.primordia.neoforge.tribe.CampLand;
+import dev.primordia.neoforge.tribe.TotemBlock;
+import dev.primordia.neoforge.tribe.TotemBlockEntity;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * How a tribe's camp looks after itself (docs/camp-look.md). Each test lays a lawn round its Totem and puts back what was
+ * there, all within one tick, in a batch of its own.
+ */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class CampLookGameTests {
+    private CampLookGameTests() {}
+
+    private static final int R = 16;
+
+    private record Camp(ServerLevel level, Tribe tribe, BlockPos totem) {
+        void sweep(int times) { CampLand.forTestsSweep(level.getServer(), tribe, times); }
+
+        BlockState at(int x, int y, int z) { return level.getBlockState(totem.offset(x, y, z)); }
+
+        void set(int x, int y, int z, Block b) { level.setBlock(totem.offset(x, y, z), b.defaultBlockState(), Block.UPDATE_CLIENTS); }
+
+        List<BlockPos> things() {
+            List<BlockPos> out = new ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(totem.offset(-R, 0, -R), totem.offset(R, 0, R))) if (CampBlocks.isThing(level.getBlockState(p))) out.add(p.immutable());
+            return out;
+        }
+
+        long worn() {
+            return BlockPos.betweenClosedStream(totem.offset(-R, -1, -R), totem.offset(R, -1, R)).filter(p -> level.getBlockState(p).is(CampBlocks.TRODDEN.get())).count();
+        }
+    }
+
+    /** A founded tribe of one on a lawn of its own land, with an unlit campfire four blocks south. */
+    private static void camp(GameTestHelper helper, Consumer<Camp> test) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        BlockPos totem = helper.absolutePos(new BlockPos(3, 1, 3));
+        long time = level.getDayTime();
+        Map<BlockPos, BlockState> was = new LinkedHashMap<>();
+        for (BlockPos p : BlockPos.betweenClosed(totem.offset(-R, -1, -R), totem.offset(R, 7, R))) was.put(p.immutable(), level.getBlockState(p));
+        UUID id = UUID.randomUUID(), chief = UUID.randomUUID();
+        Tribe t = new Tribe(id, chief, "Look Tribe", new Tribe.Totem(level.dimension().location().toString(), totem.getX(), totem.getY(), totem.getZ()),
+                new ChiefCopy(null, Diet.HERBIVORE, Set.of(), StageGoals.Style.KINDRED), 100, List.of(), 0, 1, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
+        Claimant land = new Claimant(Claimant.SETTLEMENT, id);
+        try {
+            was.keySet().forEach(p -> level.setBlock(p, (p.getY() < totem.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS));
+            for (int x = -R; x <= R + 15; x += 16) for (int z = -R; z <= R + 15; z += 16)
+                Claims.claim(server, Claims.chunk(level.dimension(), totem.offset(Math.min(x, R), 0, Math.min(z, R))), land, 0, chief);
+            BlockState pole = Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.CARVED, true);
+            level.setBlock(totem, pole, Block.UPDATE_CLIENTS);
+            level.setBlock(totem.above(), pole.setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+            ((TotemBlockEntity) level.getBlockEntity(totem)).setTribe(id);
+            TribeSavedData.get(server).put(t);
+            level.setBlock(totem.south(4), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false), Block.UPDATE_CLIENTS);
+            level.setDayTime(time - Math.floorMod(time, 24_000L) + 6_000);
+            test.accept(new Camp(level, t, totem));
+        } finally {
+            level.setDayTime(time);
+            TribeSavedData.get(server).remove(id);
+            Claims.releaseAll(server, land);
+            was.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS));
+        }
+    }
+
+    /** Ground wears and things go up, a flower and a player's floor stay, and what a player takes away stays away. */
+    @GameTest(template = "floor", batch = "camp_look")
+    public static void aCampDressesItselfAndLeavesBuildsAlone(GameTestHelper helper) {
+        camp(helper, c -> {
+            for (int x = -2; x <= 2; x++) for (int z = 5; z <= 7; z++) c.set(x, -1, z, Blocks.OAK_PLANKS);
+            c.set(1, 0, 2, Blocks.POPPY);
+            c.set(0, 0, 2, Blocks.SHORT_GRASS);
+            c.sweep(1);
+            long first = c.worn();
+            helper.assertTrue(first > 0 && first <= 12, "It wears a little at a time: " + first);
+            c.sweep(150);
+            helper.assertTrue(c.worn() > 60, "In the end the whole ground round the fire is worn: " + c.worn());
+            helper.assertTrue(c.at(0, -1, 5).is(Blocks.OAK_PLANKS) && c.at(2, -1, 7).is(Blocks.OAK_PLANKS), "A player's floor is left alone");
+            helper.assertTrue(c.at(1, 0, 2).is(Blocks.POPPY), "So is a flower");
+            helper.assertTrue(c.at(0, 0, 2).isAir(), "Grass is trodden flat");
+            List<BlockPos> things = c.things();
+            helper.assertTrue(things.size() >= 4, "Torches, seats and stores stand about: " + things.size());
+            BlockPos gone = things.get(0);
+            c.level.removeBlock(gone, false);
+            c.sweep(20);
+            helper.assertTrue(c.level.getBlockState(gone).isAir(), "What a player takes away is not put back");
+            helper.assertTrue(c.things().size() == things.size() - 1, "and the rest stays");
+            // What is kept with the Totem comes back with the world.
+            var tag = c.level.getBlockEntity(c.totem).saveWithoutMetadata(c.level.registryAccess());
+            var read = new TotemBlockEntity(c.totem, c.level.getBlockState(c.totem));
+            read.loadWithComponents(tag, c.level.registryAccess());
+            helper.assertTrue(read.saveWithoutMetadata(c.level.registryAccess()).equals(tag) && tag.getLongArray("CampThings").length == things.size() - 1, "The Totem remembers its things");
+            // Not in another's land.
+            Claims.releaseAll(c.level.getServer(), new Claimant(Claimant.SETTLEMENT, c.tribe.id()));
+            c.level.destroyBlock(c.totem, false);
+            helper.assertTrue(c.things().isEmpty(), "With the Totem gone, so is all the camp put out");
+        });
+        helper.succeed();
+    }
+
+    /** Nothing is worn or put up outside the tribe's own land. */
+    @GameTest(template = "floor", batch = "camp_look")
+    public static void aCampKeepsToItsOwnLand(GameTestHelper helper) {
+        camp(helper, c -> {
+            Claims.releaseAll(c.level.getServer(), new Claimant(Claimant.SETTLEMENT, c.tribe.id()));
+            c.sweep(30);
+            helper.assertTrue(c.worn() == 0 && c.things().isEmpty(), "Nothing changes on land that isn't the tribe's");
+        });
+        helper.succeed();
+    }
+
+    /** The hearth's campfire becomes the stone firepit, still a campfire, low by day and high from dusk. */
+    @GameTest(template = "floor", batch = "camp_look")
+    public static void theFirepitBurnsHighAtDusk(GameTestHelper helper) {
+        camp(helper, c -> {
+            c.sweep(1);
+            BlockState pit = c.at(0, 0, 4);
+            helper.assertTrue(pit.is(CampBlocks.FIREPIT.get()) && !pit.getValue(CampfireBlock.LIT) && !pit.getValue(CampBlocks.Firepit.HIGH), "The campfire has its ring of stones, and is no more lit than it was");
+            helper.assertTrue(CampfireBlock.canLight(pit) && c.level.getBlockEntity(c.totem.south(4)) instanceof net.minecraft.world.level.block.entity.CampfireBlockEntity, "It lights and cooks like any campfire");
+            c.level.setBlock(c.totem.south(4), pit.setValue(CampfireBlock.LIT, true), Block.UPDATE_ALL);
+            c.level.setDayTime(c.level.getDayTime() + 6_500);
+            c.sweep(1);
+            helper.assertTrue(c.at(0, 0, 4).getValue(CampBlocks.Firepit.HIGH) && c.at(0, 0, 4).getLightEmission(c.level, c.totem.south(4)) == 15, "At dusk it burns high");
+            c.level.setDayTime(c.level.getDayTime() - 6_500);
+            c.sweep(1);
+            helper.assertFalse(c.at(0, 0, 4).getValue(CampBlocks.Firepit.HIGH), "By day it burns low");
+        });
+        helper.succeed();
+    }
+
+    /** Each rival won is a carved head on the pole; with a hopper over the Totem they are the small ones round its top. */
+    @GameTest(template = "floor", batch = "camp_look")
+    public static void thePoleGrowsAHeadForEachRivalWon(GameTestHelper helper) {
+        camp(helper, c -> {
+            TotemBlock.setTrophies(c.level, c.totem, List.of(0, 1, 6));
+            for (int i = 0; i < 3; i++)
+                helper.assertTrue(c.at(0, 2 + i, 0).is(CampBlocks.TOTEM_HEAD.get()) && c.at(0, 2 + i, 0).getValue(CampBlocks.TotemHead.NUMBER) == i
+                        && c.at(0, 2 + i, 0).getValue(CampBlocks.TotemHead.CARVING) == List.of(0, 1, 1).get(i)
+                        && c.at(0, 2 + i, 0).getValue(CampBlocks.TotemHead.TOP) == (i == 2), "Head " + i + " stands on the pole");
+            helper.assertTrue(c.at(0, 5, 0).isAir(), "and no more than three");
+            helper.assertFalse(CampGround.covered(c.level, c.totem), "The pole's own heads are no roof");
+            TotemBlock.alert(c.level, c.totem, true);
+            helper.assertTrue(c.at(0, 1, 0).getValue(TotemBlock.ALERT) && c.at(0, 4, 0).getValue(TotemBlock.ALERT), "In a raid every eye burns");
+            c.set(0, 2, 0, Blocks.HOPPER);
+            TotemBlock.setTrophies(c.level, c.totem, List.of(0, 1, 6));
+            helper.assertTrue(c.at(0, 2, 0).is(Blocks.HOPPER) && !c.at(0, 1, 0).getValue(TotemBlock.TALL) && c.at(0, 1, 0).getValue(TotemBlock.TROPHIES) == 3, "A hopper on the Totem stays, and the pole shows small heads");
+            c.set(0, 2, 0, Blocks.AIR);
+            for (int i = 3; i < 6; i++) c.set(0, i, 0, Blocks.AIR);
+            TotemBlock.setTrophies(c.level, c.totem, List.of(4, 0, 1, 2, 3));
+            helper.assertTrue(c.at(0, 6, 0).is(CampBlocks.TOTEM_HEAD.get()), "Five rivals, five heads");
+            c.level.destroyBlock(c.totem, false);
+            helper.assertTrue(c.at(0, 2, 0).isAir(), "The heads go with the Totem");
+        });
+        helper.succeed();
+    }
+}

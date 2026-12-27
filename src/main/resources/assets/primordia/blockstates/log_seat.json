@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,look=0": {
+   "model": "primordia:block/camp/log_seat_0"
+  },
+  "facing=north,look=1": {
+   "model": "primordia:block/camp/log_seat_1"
+  },
+  "facing=east,look=0": {
+   "model": "primordia:block/camp/log_seat_0",
+   "y": 90
+  },
+  "facing=east,look=1": {
+   "model": "primordia:block/camp/log_seat_1",
+   "y": 90
+  },
+  "facing=south,look=0": {
+   "model": "primordia:block/camp/log_seat_0",
+   "y": 180
+  },
+  "facing=south,look=1": {
+   "model": "primordia:block/camp/log_seat_1",
+   "y": 180
+  },
+  "facing=west,look=0": {
+   "model": "primordia:block/camp/log_seat_0",
+   "y": 270
+  },
+  "facing=west,look=1": {
+   "model": "primordia:block/camp/log_seat_1",
+   "y": 270
+  }
+ }
+}

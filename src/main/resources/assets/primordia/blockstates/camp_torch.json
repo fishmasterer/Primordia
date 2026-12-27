@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "bright=false,hooded=false": {
+   "model": "primordia:block/camp/torch"
+  },
+  "bright=false,hooded=true": {
+   "model": "primordia:block/camp/torch_hooded"
+  },
+  "bright=true,hooded=false": {
+   "model": "primordia:block/camp/torch_bright"
+  },
+  "bright=true,hooded=true": {
+   "model": "primordia:block/camp/torch_hooded_bright"
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "primordia:block/camp/spear_stand"
+  },
+  "facing=east": {
+   "model": "primordia:block/camp/spear_stand",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "primordia:block/camp/spear_stand",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "primordia:block/camp/spear_stand",
+   "y": 270
+  }
+ }
+}

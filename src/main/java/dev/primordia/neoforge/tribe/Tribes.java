@@ -691,6 +691,7 @@ public final class Tribes {
             BlockPos pos = totemPos(t); // members not loaded turn wild when they load (checkMembership)
             if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TotemBlockEntity totem
                     && totem.tribe().filter(t.id()::equals).isPresent()) {
+                CampLand.clear(level, totem);
                 totem.setTribe(null);
                 TotemBlock.carve(level, pos, false);
             }

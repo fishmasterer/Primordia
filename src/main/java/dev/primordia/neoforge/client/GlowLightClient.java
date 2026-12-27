@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Bodies that glow light up the dark around them ({@link GlowLight}). The light is only drawn, by mixins that ask here
+ * Bodies that glow, and raiders with torches, light up the dark around them ({@link GlowLight}). The light is only drawn, by mixins that ask here
  * for the light at a block, at an entity and at the edge of the view; the level's own light is left alone. The blocks
  * round a light are drawn again when it moves, which it does a whole block at a time.
  */
@@ -62,7 +62,7 @@ public final class GlowLightClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.isPaused() || mc.player.tickCount % EVERY != 0) return;
         Map<Integer, GlowLight.Spot> now = new HashMap<>();
-        if (PrimordiaConfig.get(PrimordiaConfig.ELEMENTS) && PrimordiaConfig.get(PrimordiaClientConfig.GLOW_LIGHT)) {
+        if (PrimordiaConfig.get(PrimordiaClientConfig.GLOW_LIGHT)) {
             var eye = mc.gameRenderer.getMainCamera().getPosition();
             mc.level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(eye, GlowLight.SEEN * 2, GlowLight.SEEN * 2, GlowLight.SEEN * 2), o -> glows(mc.player, o)).stream()
                     .filter(o -> o.position().distanceTo(eye) <= GlowLight.SEEN)
@@ -86,7 +86,8 @@ public final class GlowLightClient {
     /** One that glows where its light would show: not by day, nor one whose light would give a hidden player away. */
     private static boolean glows(Player me, LivingEntity o) {
         if (!o.isAlive() || o.isSpectator() || o != me && o.isInvisible()) return false;
-        boolean glow = o instanceof CreatureEntity c ? c.has(Abilities.GLOW) : o instanceof Player p && Forms.has(p, Abilities.GLOW) && !Stages.isSpawnling(p);
+        boolean torch = o instanceof CreatureEntity r && r.tribeTool().equals("raid_torch");
+        boolean glow = torch || PrimordiaConfig.get(PrimordiaConfig.ELEMENTS) && (o instanceof CreatureEntity c ? c.has(Abilities.GLOW) : o instanceof Player p && Forms.has(p, Abilities.GLOW) && !Stages.isSpawnling(p));
         return glow && o.level().getMaxLocalRawBrightness(BlockPos.containing(o.getX(), o.getEyeY(), o.getZ())) < GlowLight.AT_BODY;
     }
 

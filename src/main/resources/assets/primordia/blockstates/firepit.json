@@ -1,0 +1,30 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "lit": "false"
+   },
+   "apply": {
+    "model": "primordia:block/camp/firepit_out"
+   }
+  },
+  {
+   "when": {
+    "lit": "true",
+    "high": "false"
+   },
+   "apply": {
+    "model": "primordia:block/camp/firepit_low"
+   }
+  },
+  {
+   "when": {
+    "lit": "true",
+    "high": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/firepit_high"
+   }
+  }
+ ]
+}

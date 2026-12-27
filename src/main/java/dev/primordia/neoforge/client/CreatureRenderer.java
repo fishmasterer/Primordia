@@ -525,7 +525,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (item == net.minecraft.world.item.Items.AIR) return;
         var stack = new net.minecraft.world.item.ItemStack(item);
         String tool = entity.tribeTool();
-        boolean held = tool.equals("tribe_mallet") || tool.equals("tribe_spear") || tool.equals("protest_sign") || tool.equals("tribe_chief_staff") || tool.equals("water_bucket");
+        boolean held = tool.equals("tribe_mallet") || tool.equals("tribe_spear") || tool.equals("protest_sign") || tool.equals("raid_torch") || tool.equals("tribe_chief_staff") || tool.equals("water_bucket");
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         poseStack.pushPose();

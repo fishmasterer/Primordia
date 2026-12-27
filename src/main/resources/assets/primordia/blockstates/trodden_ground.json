@@ -1,0 +1,568 @@
+{
+ "variants": {
+  "soil=grass,wear=1": [
+   {
+    "model": "primordia:block/camp/trodden_grass_1_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_1_2",
+    "y": 270
+   }
+  ],
+  "soil=grass,wear=2": [
+   {
+    "model": "primordia:block/camp/trodden_grass_2_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_2_2",
+    "y": 270
+   }
+  ],
+  "soil=grass,wear=3": [
+   {
+    "model": "primordia:block/camp/trodden_grass_3_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_grass_3_2",
+    "y": 270
+   }
+  ],
+  "soil=podzol,wear=1": [
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_1_2",
+    "y": 270
+   }
+  ],
+  "soil=podzol,wear=2": [
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_2_2",
+    "y": 270
+   }
+  ],
+  "soil=podzol,wear=3": [
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_podzol_3_2",
+    "y": 270
+   }
+  ],
+  "soil=sand,wear=1": [
+   {
+    "model": "primordia:block/camp/trodden_sand_1_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_1_2",
+    "y": 270
+   }
+  ],
+  "soil=sand,wear=2": [
+   {
+    "model": "primordia:block/camp/trodden_sand_2_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_2_2",
+    "y": 270
+   }
+  ],
+  "soil=sand,wear=3": [
+   {
+    "model": "primordia:block/camp/trodden_sand_3_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_sand_3_2",
+    "y": 270
+   }
+  ],
+  "soil=red_sand,wear=1": [
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_1_2",
+    "y": 270
+   }
+  ],
+  "soil=red_sand,wear=2": [
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_2_2",
+    "y": 270
+   }
+  ],
+  "soil=red_sand,wear=3": [
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_0"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_0",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_0",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_0",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_1"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_1",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_1",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_1",
+    "y": 270
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_2"
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_2",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_2",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/camp/trodden_red_sand_3_2",
+    "y": 270
+   }
+  ]
+ }
+}

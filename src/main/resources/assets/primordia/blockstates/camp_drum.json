@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "primordia:block/camp/camp_drum"
+  },
+  "facing=east": {
+   "model": "primordia:block/camp/camp_drum",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "primordia:block/camp/camp_drum",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "primordia:block/camp/camp_drum",
+   "y": 270
+  }
+ }
+}

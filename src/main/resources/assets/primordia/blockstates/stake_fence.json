@@ -1,0 +1,94 @@
+{
+ "variants": {
+  "facing=north,look=0": {
+   "model": "primordia:block/camp/stake_fence_0"
+  },
+  "facing=north,look=1": {
+   "model": "primordia:block/camp/stake_fence_1"
+  },
+  "facing=north,look=2": {
+   "model": "primordia:block/camp/stake_fence_2"
+  },
+  "facing=north,look=3": {
+   "model": "primordia:block/camp/stake_fence_3"
+  },
+  "facing=north,look=4": {
+   "model": "primordia:block/camp/stake_fence_4"
+  },
+  "facing=north,look=5": {
+   "model": "primordia:block/camp/stake_fence_5"
+  },
+  "facing=east,look=0": {
+   "model": "primordia:block/camp/stake_fence_0",
+   "y": 90
+  },
+  "facing=east,look=1": {
+   "model": "primordia:block/camp/stake_fence_1",
+   "y": 90
+  },
+  "facing=east,look=2": {
+   "model": "primordia:block/camp/stake_fence_2",
+   "y": 90
+  },
+  "facing=east,look=3": {
+   "model": "primordia:block/camp/stake_fence_3",
+   "y": 90
+  },
+  "facing=east,look=4": {
+   "model": "primordia:block/camp/stake_fence_4",
+   "y": 90
+  },
+  "facing=east,look=5": {
+   "model": "primordia:block/camp/stake_fence_5",
+   "y": 90
+  },
+  "facing=south,look=0": {
+   "model": "primordia:block/camp/stake_fence_0",
+   "y": 180
+  },
+  "facing=south,look=1": {
+   "model": "primordia:block/camp/stake_fence_1",
+   "y": 180
+  },
+  "facing=south,look=2": {
+   "model": "primordia:block/camp/stake_fence_2",
+   "y": 180
+  },
+  "facing=south,look=3": {
+   "model": "primordia:block/camp/stake_fence_3",
+   "y": 180
+  },
+  "facing=south,look=4": {
+   "model": "primordia:block/camp/stake_fence_4",
+   "y": 180
+  },
+  "facing=south,look=5": {
+   "model": "primordia:block/camp/stake_fence_5",
+   "y": 180
+  },
+  "facing=west,look=0": {
+   "model": "primordia:block/camp/stake_fence_0",
+   "y": 270
+  },
+  "facing=west,look=1": {
+   "model": "primordia:block/camp/stake_fence_1",
+   "y": 270
+  },
+  "facing=west,look=2": {
+   "model": "primordia:block/camp/stake_fence_2",
+   "y": 270
+  },
+  "facing=west,look=3": {
+   "model": "primordia:block/camp/stake_fence_3",
+   "y": 270
+  },
+  "facing=west,look=4": {
+   "model": "primordia:block/camp/stake_fence_4",
+   "y": 270
+  },
+  "facing=west,look=5": {
+   "model": "primordia:block/camp/stake_fence_5",
+   "y": 270
+  }
+ }
+}
