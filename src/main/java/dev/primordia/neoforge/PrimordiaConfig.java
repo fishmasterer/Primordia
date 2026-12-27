@@ -30,7 +30,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
-    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE;
+    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND;
     public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
     public static final ModConfigSpec.BooleanValue GRAND_ACTS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
@@ -296,6 +296,8 @@ public final class PrimordiaConfig {
         WILD_VANILLA_LIFE = b.comment("Primordia's wild life and vanilla's share one food chain: wild meat-eaters hunt wild cows, sheep, pigs, chickens and rabbits,",
                 "vanilla wolves and foxes hunt small wild plant-eaters, and grazing herds crop grass. Never animals that are tamed, named, leashed or on claimed land.",
                 "Off: each side lives as if the other weren't there.").define("wildVanillaLife", true);
+        CAVE_GARDENS_IN_OLD_LAND = b.comment("Caves explored before there were cave gardens get theirs too, once, when that land next loads: patches of fungus, moss and roots with grub nests.",
+                "Never on claimed land or near anything built. Off: gardens grow only in land nobody has been to yet.").define("caveGardensInOldLand", false);
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
                 "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);

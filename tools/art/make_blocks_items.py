@@ -387,9 +387,36 @@ def shell_meat():
     ], {"o": "8A4A3C", "w": "F0BFA6", "h": "FFE6D6", "m": "DC9A82", "d": "B9705C", "k": "6B4A44", "s": "F0DCC8", "r": "C79C94"})
 
 
+def grubs():
+    # Three fat pale grubs, curled over one another.
+    return grid([
+        "................",
+        "................",
+        "......kkkk......",
+        ".....kwhhwk.....",
+        "....kwhwmwwk....",
+        "....kwmkkmwk....",
+        "....kbk..kwmk...",
+        ".kkkkkkkkkkmk...",
+        "kwhhwk.kwhhwkk..",
+        "whwmwwkwhwmwwwk.",
+        "wmkkmwkwmkkkmwk.",
+        "bk..kwmkbk..kwmk",
+        "k....kmk.k..kmk.",
+        "......k......k..",
+        "................",
+        "................",
+    ], {"k": "6E4A32", "w": "EBD9B0", "h": "FFF4D6", "m": "CFAF7C", "b": "A8582E"})
+
+
+def grub():
+    # The skin of one, for the block: pale rings.
+    return grid(["wwmwwwmwwwmwwwmw", "whmwhwmwhwmwhwmw", "wwmwwwmwwwmwwwmw", "mwmmwmmmwmmmwmmm"] * 4, {"w": "EBD9B0", "h": "FFF4D6", "m": "CFAF7C"})
+
+
 def main():
     items = {
-        "shell_meat": shell_meat,
+        "shell_meat": shell_meat, "grubs": grubs,
         "bone_whistle": bone_whistle, "building_plans": building_plans, "drift_meat": drift_meat,
         "drift_plant": drift_plant, "genetic_sample": genetic_sample,
         "species_card": species_card, "journal": journal,
@@ -397,7 +424,7 @@ def main():
     for name, fn in items.items():
         save(fn(), "item", name)
     blocks = {
-        "fossil": fossil, "nest_side": nest_side, "nest_rim": nest_rim, "nest_lining": nest_lining,
+        "grub": grub, "fossil": fossil, "nest_side": nest_side, "nest_rim": nest_rim, "nest_lining": nest_lining,
         "nest_bottom": nest_bottom, "nest_egg": nest_egg,
     }
     for name, fn in blocks.items():

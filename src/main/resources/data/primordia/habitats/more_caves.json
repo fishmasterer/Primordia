@@ -1,0 +1,136 @@
+{
+  "biomes": [
+    "#minecraft:is_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "mat_grazers",
+      "context": "cave",
+      "bucket": "common",
+      "weight": 4,
+      "herd": [
+        4,
+        6
+      ],
+      "where": {
+        "max_y": 50,
+        "near_blocks": [
+          "#primordia:cave_garden_floors"
+        ]
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "grazer",
+          "tank"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "grub_diggers",
+      "context": "cave",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "max_y": 50,
+        "near_blocks": [
+          "primordia:grub_nest"
+        ]
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper"
+        ],
+        "diet": [
+          "carnivore"
+        ]
+      }
+    },
+    {
+      "id": "ceiling_droppers",
+      "context": "cave",
+      "bucket": "uncommon",
+      "weight": 3,
+      "herd": [
+        1,
+        1
+      ],
+      "where": {
+        "max_y": 50,
+        "max_light": 7,
+        "min_depth": 5
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "skitter",
+          "crawler"
+        ],
+        "diet": [
+          "carnivore"
+        ]
+      }
+    },
+    {
+      "id": "blind_hunters",
+      "context": "cave",
+      "bucket": "rare",
+      "weight": 3,
+      "herd": [
+        1,
+        1
+      ],
+      "where": {
+        "max_y": 50,
+        "max_light": 7
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "stalker",
+          "brute"
+        ],
+        "diet": [
+          "carnivore"
+        ],
+        "parts": [
+          "primordia:ears_long"
+        ]
+      }
+    },
+    {
+      "id": "roof_gliders",
+      "context": "cave",
+      "bucket": "uncommon",
+      "weight": 3,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "max_y": 50,
+        "min_depth": 8
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "critter",
+          "skitter"
+        ],
+        "parts": [
+          "primordia:wing_membrane"
+        ]
+      }
+    }
+  ]
+}

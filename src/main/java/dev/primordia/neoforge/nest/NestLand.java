@@ -58,7 +58,7 @@ final class NestLand {
         Dwelling place = nest.place();
         for (BlockPos p : NestJobs.find(level, at, radius, NestPlaces.plantsUp(place), s -> NestPlaces.plant(place, s), 4096)) {
             BlockState s = level.getBlockState(p);
-            if (place == Dwelling.WATER && !NestPlaces.ripe(level, p)) continue;
+            if (place != Dwelling.LAND && (place == Dwelling.WATER || s.is(dev.primordia.neoforge.wild.CaveMeals.GRUB_NEST.get())) && !NestPlaces.ripe(level, p)) continue;
             // Tall plants count by the stalk: only what stands over the lowest block is cut.
             if (NestGoals.tallPlant(s) && !(level.getBlockState(p.below()).is(s.getBlock()) && !level.getBlockState(p.below(2)).is(s.getBlock()))) continue;
             plants.merge(yields.computeIfAbsent(s.getBlock(), b -> plantYield(level, p, s)), 1, Integer::sum);
@@ -133,6 +133,7 @@ final class NestLand {
     /** What picking this plant is for: its food if it has any, else its first drop. */
     private static String plantYield(ServerLevel level, BlockPos p, BlockState s) {
         if (s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get())) return id(dev.primordia.neoforge.wild.SeaMeals.SHELL_MEAT.get());
+        if (s.is(dev.primordia.neoforge.wild.CaveMeals.GRUB_NEST.get())) return id(dev.primordia.neoforge.wild.CaveMeals.GRUBS.get());
         if (s.is(Blocks.MELON)) return id(Items.MELON);
         if (s.is(Blocks.SWEET_BERRY_BUSH)) return id(Items.SWEET_BERRIES);
         if (s.is(net.minecraft.tags.BlockTags.CAVE_VINES)) return id(Items.GLOW_BERRIES);
