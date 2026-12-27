@@ -1,9 +1,9 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.HealerRules;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.form.Shaken;
 import dev.primordia.neoforge.util.Ticks;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -61,7 +61,7 @@ public final class HealerMark {
         boss.getNavigation().stop();
         boss.getLookControl().setLookAt(marked, 60, 60);
         if (Ticks.every(boss, 4) && boss.level() instanceof ServerLevel level)
-            level.sendParticles(ParticleTypes.ANGRY_VILLAGER, marked.getX(), marked.getY() + marked.getBbHeight() + 0.4, marked.getZ(), 1, 0.15, 0.1, 0.15, 0);
+            level.sendParticles(Motes.ANGRY.type(), marked.getX(), marked.getY() + marked.getBbHeight() + 0.4, marked.getZ(), 1, 0.15, 0.1, 0.15, 0);
     }
 
     /** With its target settled and free to act: whether the healer has it busy. Starts the warning if there was none. */

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -10,7 +11,6 @@ import dev.primordia.core.companion.StealthRules.Reveal;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.neoforge.stage.Stages;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -156,7 +156,7 @@ public final class Stealth {
             reveal(attacker, Reveal.STRUCK);
             ServerLevel level = attacker.serverLevel();
             var v = e.getEntity();
-            level.sendParticles(ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 18, 0.3, 0.3, 0.3, 0.35);
+            level.sendParticles(Motes.HIT.type(), v.getX(), v.getY(0.6), v.getZ(), 18, 0.3, 0.3, 0.3, 0.35);
             level.playSound(null, v.getX(), v.getY(), v.getZ(), PrimordiaSounds.HIT_AMBUSH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
             Notify.bar(attacker, Notify.Tone.NEWS, "form.stealth.ambush");
             dev.primordia.neoforge.progress.Prompts.done(attacker, dev.primordia.core.journal.InstinctPrompts.Prompt.STEALTH);

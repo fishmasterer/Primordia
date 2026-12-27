@@ -1,9 +1,9 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.CompanionRules;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -31,7 +31,7 @@ public final class PartHooks {
         ServerLevel level = (ServerLevel) victim.level();
         if (abilities.contains(Abilities.THORNS)) {
             attacker.hurt(victim.damageSources().thorns(victim), CompanionRules.THORNS_DAMAGE);
-            level.sendParticles(ParticleTypes.CRIT, attacker.getX(), attacker.getY(0.5), attacker.getZ(), 6, 0.2, 0.2, 0.2, 0.1);
+            level.sendParticles(Motes.HIT.type(), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 6, 0.2, 0.2, 0.2, 0.1);
         }
         // A wild creature's tail weapon is a told move now (the tail slam: lift, then slam), never an instant swipe.
         boolean wild = victim instanceof CreatureEntity ce && !ce.isTame();
@@ -45,7 +45,7 @@ public final class PartHooks {
                 attacker.knockback(CompanionRules.TAIL_SWIPE_KNOCKBACK, victim.getX() - attacker.getX(), victim.getZ() - attacker.getZ());
                 attacker.hurtMarked = true;
                 level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), PrimordiaSounds.SWING.get(), SoundSource.HOSTILE, 0.9f, 0.9f);
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0, 0, 0, 0);
+                level.sendParticles(Motes.CLAW.type(), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0, 0, 0, 0);
             }
         }
     }
