@@ -135,6 +135,7 @@ public final class MarketDesk {
         else if (costs > gets && !Money.pay(p, (int) (costs - gets), MoneyRules.MARKET)) return refuse(p, "money");
         for (int i = 0; i < slots.size(); i++) if (!ItemStack.matches(slots.get(i).get(), after.get(i))) slots.get(i).set(after.get(i));
         Markets.pay(p.server, c, (int) (costs - gets));
+        dev.primordia.neoforge.civ.hero.Heroes.traded(p, gets + costs);
 
         int counted = 0, won = 0;
         for (var x : msg.crates().entrySet()) {

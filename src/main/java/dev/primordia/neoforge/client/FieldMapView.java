@@ -1,46 +1,70 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.math.Axis;
 import dev.primordia.core.field.FieldMap;
+import dev.primordia.core.field.GroupMood;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldMapPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 
 import javax.annotation.Nullable;
 
-/** A battlefield from above, with every group the player's side knows of: small beside the orders, and the whole of {@link BattleMapScreen}. */
+/** A battlefield from above, with every group the player's side knows of: small beside the orders, large on {@link BattleMapScreen}. */
 final class FieldMapView {
     private FieldMapView() {}
 
+    /** The picture of the ground, made anew for each size it is drawn at, so that each of its dots is one of the style's. */
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "field_map");
-    private static final int OURS = 0xFF6EC5E9, THEIRS = 0xFFE5646B, PICKED = 0xFFFFD65A, EDGE = 0xFF070D10;
+    /** Heights between two lines on the map, and what is left of the ground's own colours. */
+    private static final int LINES = 3;
+    private static final double DULL = 0.78;
 
     @Nullable private static FieldMapPayload ground;
+    private static String land = "";
+    private static int drawn;
 
     static void accept(FieldMapPayload msg) {
         if (!msg.map().sound()) return;
         ground = msg;
         Minecraft mc = Minecraft.getInstance();
-        String land = mc.level == null ? "" : mc.level.dimension().location().getPath();
-        FieldMap m = msg.map();
-        int wide = m.wide();
-        NativeImage image = new NativeImage(wide, wide, false);
-        for (int z = 0; z < wide; z++) for (int x = 0; x < wide; x++) {
-            // Lit from the north-west, so that hills stand out.
-            int rise = m.height(x, z) - m.height(Math.max(0, x - 1), Math.max(0, z - 1));
-            double light = m.what(x, z) == FieldMap.What.WET || m.what(x, z) == FieldMap.What.DEEP ? 1 : 0.72 + m.height(x, z) * 0.012 + Mth.clamp(rise, -3, 3) * 0.09;
-            int c = colour(m.what(x, z), land);
+        land = mc.level == null ? "" : mc.level.dimension().location().getPath();
+        drawn = 0;
+    }
+
+    private static void picture(int dots) {
+        if (drawn == dots) return;
+        drawn = dots;
+        FieldMap m = ground.map();
+        NativeImage image = new NativeImage(dots, dots, false);
+        for (int z = 0; z < dots; z++) for (int x = 0; x < dots; x++) {
+            FieldMap.What what = m.what(x * m.wide() / dots, z * m.wide() / dots);
+            boolean water = what == FieldMap.What.WET || what == FieldMap.What.DEEP;
+            // Lit from the north-west, so that hills stand out, with a thin line at every few blocks of height.
+            double high = height(m, x, z, dots), rise = high - height(m, x - 2, z - 2, dots), light = water ? 1 : 0.8 + high * 0.01 + Mth.clamp(rise, -2, 2) * 0.09;
+            int step = (int) Math.floor(high / LINES);
+            if (!water && (step != (int) Math.floor(height(m, x - 1, z, dots) / LINES) || step != (int) Math.floor(height(m, x, z - 1, dots) / LINES))) light *= 0.86;
+            int c = colour(what, land);
+            light *= DULL;
             image.setPixelRGBA(x, z, FastColor.ABGR32.color(255, lit(c, light), lit(c >> 8, light), lit(c >> 16, light)));
         }
-        mc.getTextureManager().register(TEXTURE, new DynamicTexture(image)); // the last one is closed with it
+        Minecraft.getInstance().getTextureManager().register(TEXTURE, new DynamicTexture(image)); // the last one is closed with it
+    }
+
+    /** The height at a dot, evened out between the middles of the cells round it. */
+    private static double height(FieldMap m, int x, int z, int dots) {
+        int most = m.wide() - 1;
+        double cx = Mth.clamp((x + 0.5) * m.wide() / dots - 0.5, 0, most), cz = Mth.clamp((z + 0.5) * m.wide() / dots - 0.5, 0, most);
+        int x0 = (int) cx, z0 = (int) cz, x1 = Math.min(most, x0 + 1), z1 = Math.min(most, z0 + 1);
+        return Mth.lerp2(cx - x0, cz - z0, m.height(x0, z0), m.height(x1, z0), m.height(x0, z1), m.height(x1, z1));
     }
 
     private static int lit(int channel, double light) {
@@ -97,31 +121,75 @@ final class FieldMapView {
         return best;
     }
 
-    static void draw(GuiGraphics g, Font font, int x, int y, int size, boolean names) {
-        if (ground == null) return;
-        int wide = ground.map().wide();
-        g.fill(x - 2, y - 2, x + size + 2, y + size + 2, EDGE);
-        g.blit(TEXTURE, x, y, size, size, 0, 0, wide, wide, wide, wide);
-        for (FieldGroupsPayload.Foe f : BattleOrdersClient.foes())
-            banner(g, font, x + at(f.x(), size), y + at(f.z(), size), f.now() && !f.broken() ? THEIRS : THEIRS & 0xFFFFFF | 0x90000000, EDGE, f.count(), names);
-        for (FieldGroupsPayload.Row r : BattleOrdersClient.groups()) if (r.count() > 0)
-            banner(g, font, x + at(r.x(), size), y + at(r.z(), size), r.broken() ? OURS & 0xFFFFFF | 0x90000000 : OURS, BattleOrdersClient.has(BattleOrdersClient.picked(), r) ? PICKED : EDGE, r.count(), names);
-        var p = Minecraft.getInstance().player;
-        if (p == null) return;
-        // The player: a dot, and a line the way they look.
-        int px = x + at(p.getX() - ground.middle(), size), py = y + at(p.getZ(), size);
-        double yaw = Math.toRadians(p.getYRot());
-        for (int i = 2; i < 8; i++) g.fill(px + (int) Math.round(-Math.sin(yaw) * i), py + (int) Math.round(Math.cos(yaw) * i), px + (int) Math.round(-Math.sin(yaw) * i) + 1, py + (int) Math.round(Math.cos(yaw) * i) + 1, 0xFFFFFFFF);
-        g.fill(px - 2, py - 2, px + 3, py + 3, EDGE);
-        g.fill(px - 1, py - 1, px + 2, py + 2, 0xFFFFFFFF);
+    private static void ground(Fine f, double x, double y, double size) {
+        int dots = (int) Math.round(size * 2);
+        picture(dots);
+        f.g.pose().pushPose();
+        f.g.pose().translate(x, y, 0);
+        f.g.pose().scale(0.5f, 0.5f, 1);
+        f.g.blit(TEXTURE, 0, 0, dots, dots, 0, 0, dots, dots, dots, dots);
+        f.g.pose().popPose();
+        f.rim(x, y, size, size);
     }
 
-    /** A flag on its pole, which stands on the group's middle. */
-    private static void banner(GuiGraphics g, Font font, int x, int y, int colour, int edge, int count, boolean names) {
-        int w = names ? font.width(String.valueOf(count)) + 5 : 6, h = names ? 11 : 5, top = y - h - (names ? 5 : 3);
-        g.fill(x, top, x + 1, y + 1, edge);
-        g.fill(x, top - 1, x + w + 2, top + h + 1, edge);
-        g.fill(x + 1, top, x + w + 1, top + h, colour);
-        if (names) g.drawString(font, String.valueOf(count), x + 4, top + 2, Tidepool.INK, false);
+    private static double part(double fromMiddle) {
+        return Mth.clamp((fromMiddle / ground.map().half() + 1) / 2, 0, 1);
+    }
+
+    /** Beside the orders, in fine pixels: a small block for each group, longer for more of them. */
+    static void small(Fine f, double x, double y, double size) {
+        if (ground == null) return;
+        ground(f, x, y, size);
+        for (FieldGroupsPayload.Foe e : BattleOrdersClient.foes()) if (e.count() > 0)
+            block(f, x + part(e.x()) * size, y + part(e.z()) * size, e.count(), 0xCB4034, 0xFFC9A2, false, e.now() && !e.broken());
+        for (FieldGroupsPayload.Row r : BattleOrdersClient.groups()) if (r.count() > 0)
+            block(f, x + part(r.x()) * size, y + part(r.z()) * size, r.count(), 0x3179CD, 0xB5E0FF, BattleOrdersClient.has(BattleOrdersClient.picked(), r), !r.broken());
+        you(f, x, y, size);
+    }
+
+    private static void block(Fine f, double x, double y, int count, int colour, int light, boolean picked, boolean sure) {
+        double wide = Mth.clamp(2 + count / 4.0, 4, 10), high = 3.5;
+        int a = sure ? 0xFF000000 : 0x90000000;
+        x -= wide / 2;
+        y -= high / 2;
+        f.box(x - 0.5, y - 0.5, wide + 1, high + 1, a | (picked ? 0xFFD86B : 0x140D0B));
+        f.box(x, y, wide, high, a | colour);
+        f.box(x, y, wide, 0.5, a | light);
+    }
+
+    private static void you(Fine f, double x, double y, double size) {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return;
+        f.g.pose().pushPose();
+        f.g.pose().translate(x + part(p.getX() - ground.middle()) * size, y + part(p.getZ()) * size, 0);
+        f.g.pose().mulPose(Axis.ZP.rotationDegrees(p.getYRot() + 180));
+        f.sprite("arrow", -3, -3, 13, 15);
+        f.g.pose().popPose();
+    }
+
+    /** The whole of the map's screen, in GUI pixels: the groups carry their pennants, with how many there are. */
+    static void large(GuiGraphics g, int x, int y, int size) {
+        if (ground == null) return;
+        try (Fine f = Fine.open(g)) {
+            double fx = Fine.from(x), fy = Fine.from(y), fs = Fine.from(size);
+            if (fs < 180) { // no room for pennants beside each other
+                small(f, fx, fy, fs);
+                return;
+            }
+            ground(f, fx, fy, fs);
+            for (FieldGroupsPayload.Foe e : BattleOrdersClient.foes()) if (e.count() > 0)
+                pennant(f, fx + part(e.x()) * fs, fy + part(e.z()) * fs, BattleHud.pennant(false, e.sort(), e.broken() ? GroupMood.RUNNING : e.mood()), e.count(), Fine.THEM_TEXT, e.now());
+            for (FieldGroupsPayload.Row r : BattleOrdersClient.groups()) if (r.count() > 0)
+                pennant(f, fx + part(r.x()) * fs, fy + part(r.z()) * fs, BattleHud.pennant(true, r.sort(), r.broken() ? GroupMood.RUNNING : r.mood()), r.count(),
+                        BattleOrdersClient.has(BattleOrdersClient.picked(), r) ? Fine.NEWS : Fine.US_TEXT, true);
+            you(f, fx, fy, fs);
+        }
+    }
+
+    private static void pennant(Fine f, double x, double y, String sprite, int count, int ink, boolean now) {
+        f.alpha(now ? 1 : 0.6);
+        f.sprite(sprite, x - 4.75, y - 14, 19, 31);
+        f.say(Component.literal(String.valueOf(count)), x + 6, y - 11, ink, 0);
+        f.alpha(1);
     }
 }
