@@ -145,6 +145,8 @@ public final class DevShots {
     static final boolean NEW = "new".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=valley}: a new world's first moments, as whoever made it sees them ({@link NewShots}). */
     static final boolean VALLEY = "valley".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=below}: finds, giants and bosses of the sea and the caves, in an ordinary world ({@link BelowShots}). */
+    static final boolean BELOW = "below".equals(System.getProperty("primordia.shots"));
     /** Whether the game was started for any of them. Not a list of the names: every new one would have to change the same line. */
     static final boolean ENABLED = System.getProperty("primordia.shots") != null;
     static boolean worldRequested;
@@ -208,7 +210,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE || BELOW ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -254,6 +256,10 @@ public final class DevShots {
         }
         if (NEW) {
             NewShots.tick(mc, tick);
+            return;
+        }
+        if (BELOW) {
+            BelowShots.tick(mc, tick);
             return;
         }
         if (VALLEY) {

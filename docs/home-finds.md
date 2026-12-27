@@ -39,7 +39,8 @@ Six more kinds (`HomeFinds.Layer`), none guarded, so they pay a little less than
   each, once a player: a shell also feeds you, and a crust heals. A painted wall 20. The water in a ring of chimneys heals.
 - **Founding.** Homes keep 48 blocks from a sea find as from the land's, but only 8 from a hollow.
 - **Fossils.** `seabed_fossil` puts them in gravel and sand on the ocean floor, `deep_fossil` in rock from -56 to 0.
-- Testing: `/primordia test find <kind>`, or the Test menu's guide Finds below.
+- Testing: `/primordia test find <kind>`, or the Test menu's guide Finds below. `./gradlew runClient -Pshots=below` goes to the
+  nearest of each kind in an ordinary world, then wakes the giants and apexes of both layers.
 
 ## What each player has
 
