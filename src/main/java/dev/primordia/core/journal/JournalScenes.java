@@ -61,7 +61,7 @@ public final class JournalScenes {
                     step("Eat, and make a friend.", "[key:stance] turns the social stance on.", you(Spot.LEFT), key("stance", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Change your body.", "At the Nest, for DNA.", item("primordia:nest", Spot.LEFT), you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("keys", List.of(
-                    step("[key:journal] is this journal.", "Ctrl+F searches all of it.", you(Spot.LEFT), key("journal", Spot.MID)),
+                    step("[key:journal] is this journal.", "Type in it to search all of it.", you(Spot.LEFT), key("journal", Spot.MID)),
                     step("[key:stance] to make friends.", "Then the ability keys are displays.", you(Spot.LEFT), key("stance", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("[key:evade] when something strikes.", "Tap to step aside, hold to brace.", you(Spot.LEFT), key("evade", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Hold [key:orders] to give orders.", "With a Bone Whistle, or in a fight.", you(Spot.LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
@@ -123,7 +123,7 @@ public final class JournalScenes {
                     step("Earn DNA.", "Hunt, eat right, explore, dig fossils, befriend.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT)),
                     step("Right-click your Nest.", "The editor opens.", you(Spot.LEFT), item("primordia:nest", Spot.MID)),
                     step("Add and paint parts, then save.", "Each new part costs DNA.", you(Spot.MID), glyph("nest_evolve", Spot.ABOVE_MID)),
-                    step("Find locked parts.", "Fossils and samples. The Parts tab says where.", item("primordia:fossil", Spot.LEFT), item("primordia:genetic_sample", Spot.RIGHT), you(Spot.MID)))),
+                    step("Find locked parts.", "Fossils and samples. Your Journal says where, under Parts.", item("primordia:fossil", Spot.LEFT), item("primordia:genetic_sample", Spot.RIGHT), you(Spot.MID)))),
             new Scene("diet", List.of(
                     step("Your mouth sets your diet.", "Plants, meat, or both for omnivores.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), item("minecraft:beef", Spot.RIGHT)),
                     step("Eat the right food.", "It fills you up and pays DNA.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), glyph("gem_dna", Spot.ABOVE_LEFT)),
@@ -151,7 +151,7 @@ public final class JournalScenes {
             new Scene("team", List.of(
                     step("Sneak and right-click a player.", "With an empty hand, to invite them.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), you(Spot.RIGHT)),
                     step("They do the same to accept.", "Within 60 seconds.", you(Spot.LEFT), glyph("team", Spot.ABOVE_MID), you(Spot.RIGHT)),
-                    step("Share a Nest and a pack.", "Your team is on the journal's Pack page.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("journal", Spot.ABOVE_MID)))),
+                    step("Share a Nest and a pack.", "Your team is in your Journal, under You.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("journal", Spot.ABOVE_MID)))),
             new Scene("growing", List.of(
                     step("Earn DNA to level up.", "Levels at 500, 1,350, 2,950 and 4,950.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID), bar(0.6, Spot.RIGHT)),
                     step("Go for firsts.", "Meet, impress, defeat, bond, beat the alpha.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
@@ -574,7 +574,7 @@ public final class JournalScenes {
                     step("Press [key:power] on foot.", "Your helper gets to work.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), item("primordia:gear_mender", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("catalogue", List.of(
                     step("Go near what you want to keep.", "It gets a card by itself.", you(Spot.LEFT), wild(Spot.RIGHT)),
-                    step("Open the Catalogue tab.", "Type to find a card.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
+                    step("Look under Story.", "Type anywhere to find one.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
                     step("Share a design you made.", "Others can copy it.", you(Spot.LEFT), item("primordia:ship_plan", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("ranks", List.of(
                     step("Every badge tier adds points.", "Points make your rank.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), item("primordia:survey_lens", Spot.RIGHT)),
@@ -591,7 +591,7 @@ public final class JournalScenes {
             new Scene("past_powers", List.of(
                     step("How you played stays with you.", "One power for each stage.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("They are always on.", "No key, no cost.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT)),
-                    step("Look at the Deeds tab.", "It shows all four.", you(Spot.LEFT), key("journal", Spot.MID)))),
+                    step("Look under Space in your Journal.", "It shows all four.", you(Spot.LEFT), key("journal", Spot.MID)))),
             new Scene("shipyard", List.of(
                     step("Use the pad with your ship on it.", "The Shipyard opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
                     step("Press a module, then a gold point.", "Mirror builds both sides.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
@@ -698,9 +698,9 @@ public final class JournalScenes {
                     step("Three beads, three strengths.", "Fighting, rivals and gathering.", item("primordia:fang_bead", Spot.LEFT), item("primordia:feather_bead", Spot.MID), item("primordia:seed_bead", Spot.RIGHT)),
                     step("Dress your kin.", "Use a piece on one; shears take it off.", you(Spot.LEFT), item("primordia:hide_headdress", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("journal", List.of(
-                    step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
+                    step("Press [key:journal] to open this Journal.", "Or use it from your hand.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
-                    step("Species: everyone you met.", "Track one to follow its herd.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))));
+                    step("Species: everyone you met.", "Find a herd leads you to one.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))));
 
     public static Optional<Scene> forPage(String pageId) {
         for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);

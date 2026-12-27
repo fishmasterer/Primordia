@@ -42,7 +42,7 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * The journal's Catalogue tab, client side: the cards the server sent, the filter and the words typed, how each kind is
+ * The journal's cards of what was built and met, client side: the cards the server sent, the filter, how each kind is
  * drawn, and what can be done with a card. {@link JournalScreen} lays it out.
  */
 public final class JournalCatalogue {
@@ -52,8 +52,6 @@ public final class JournalCatalogue {
     private static Set<String> favourites = Set.of();
     private static boolean shelfOn, operator, asked;
 
-    /** What is typed in the tab's box; kept while the game runs, as the filter is. */
-    static String query = "";
     /** 0 is everything, 1 the favourites, then each kind, then the shared shelf. */
     private static int filter;
 
@@ -143,14 +141,42 @@ public final class JournalCatalogue {
         return Tidepool.tr("journal.catalogue.filter." + (filter == 0 ? "all" : filter == 1 ? "favourites" : onShelf() ? "shelf" : Kind.values()[filter - 2].id));
     }
 
+    /** Every card, whatever the filter. */
+    static List<Card> all() {
+        return cards;
+    }
+
+    /** Shows everything, and gives the row a card is on. */
+    static int rowOf(Card c) {
+        filter = 0;
+        var all = shown();
+        for (int i = 0; i < all.size(); i++) if (all.get(i).id().equals(c.id())) return i;
+        return 0;
+    }
+
+    /** The kit's sprite for a kind. */
+    static String sign(Kind k) {
+        return switch (k) {
+            case CREATURE -> "icon_parts";
+            case OUTFIT -> "icon_armour";
+            case HUT, BUILDING -> "plan_house";
+            case VEHICLE -> "icon_role_hauler";
+            case SHIP -> "icon_compass_ship";
+            case PLANET -> "icon_compass_unknown";
+            case STAR -> "icon_lantern";
+            case EMPIRE -> "icon_crown";
+            case RELIC -> "icon_dna";
+        };
+    }
+
     static List<Card> shown() {
-        String now = filter + "|" + query;
+        String now = String.valueOf(filter);
         if (shown == null || !now.equals(shownFor)) {
             Kind kind = filter < 2 || onShelf() ? null : Kind.values()[filter - 2];
             // The favourites are of both: a design liked on the shelf is found here too.
             List<Card> from = new ArrayList<>(onShelf() ? shelf : cards);
             if (filter == 1) shelf.stream().filter(s -> cards.stream().noneMatch(c -> c.id().equals(s.id()))).forEach(from::add);
-            shown = Catalogue.show(from.stream().map(c -> c.name().isEmpty() ? named(c) : c).toList(), kind, filter == 1, favourites, query);
+            shown = Catalogue.show(from.stream().map(c -> c.name().isEmpty() ? named(c) : c).toList(), kind, filter == 1, favourites, "");
             shownFor = now;
         }
         return shown;
@@ -256,7 +282,7 @@ public final class JournalCatalogue {
             case VEHICLE -> read(c.look(), VehicleDesign::decode).ifPresent(d -> VehiclePreview.draw(g, d, x0, y0, x1, y1, yaw, 18));
             case HUT, BUILDING -> Blueprints.get(c.look()).ifPresent(bp -> BlueprintPreview.render(g, bp, x0, y0, x1 - x0, y1 - y0, yaw));
             case OUTFIT -> outfit(g, c.look(), x0, y0, x1, y1);
-            case RELIC -> item(g, RelicHunt.RelicItem.of(c.look()), (x0 + x1) / 2f, (y0 + y1) / 2f, 3, yaw);
+            case RELIC -> item(g, RelicHunt.RelicItem.of(c.look()), (x0 + x1) / 2f, (y0 + y1) / 2f, Math.max(3, (x1 - x0) / 32f), yaw);
             case PLANET -> {
                 int land, low;
                 String[] two = c.look().split(",");
@@ -267,15 +293,25 @@ public final class JournalCatalogue {
                     land = GalaxyMapScreen.colour(Planets.get(c.id().substring("planet:".length())).orElse(null));
                     low = Tidepool.darken(land);
                 }
-                ball(g, (x0 + x1) / 2, (y0 + y1) / 2, Math.min(x1 - x0, y1 - y0) / 2 - 4, land, low, c.id().hashCode() * 31L, yaw);
+                ball(g, (x0 + x1) / 2, (y0 + y1) / 2, Math.min(x1 - x0, y1 - y0) / 2 - 4, land, low, c.id().hashCode() * 31L, yaw, 2);
             }
             case STAR -> star(g, (x0 + x1) / 2, (y0 + y1) / 2, Math.min(x1 - x0, y1 - y0) / 2 - 4, dev.primordia.core.galaxy.Star.Kind.byId(c.look()));
         }
     }
 
+    /** A planet by its id, {@code r} from its middle to its edge, in dots of {@code px}. */
+    static void planet(GuiGraphics g, String id, int cx, int cy, int r, float yaw, int px) {
+        int land = GalaxyMapScreen.colour(Planets.get(id).orElse(null));
+        ball(g, cx, cy, r, land, Tidepool.darken(land), ("planet:" + id).hashCode() * 31L, yaw, px);
+    }
+
+    /** A relic by its id, swaying. */
+    static void relic(GuiGraphics g, String id, float cx, float cy, float dragged) {
+        item(g, RelicHunt.RelicItem.of(id), cx, cy, 2.2f, BlueprintPreview.yaw(dragged));
+    }
+
     /** A planet as the galaxy map paints one: patches of land on low ground, lit from the upper left, turning. */
-    private static void ball(GuiGraphics g, int cx, int cy, int r, int land, int low, long seed, float yaw) {
-        int px = 2;
+    private static void ball(GuiGraphics g, int cx, int cy, int r, int land, int low, long seed, float yaw, int px) {
         for (int y = -r; y < r; y += px) for (int x = -r; x < r; x += px) {
             double nx = (x + 1.0) / r, ny = (y + 1.0) / r, flat = nx * nx + ny * ny;
             if (flat > 1) continue;
