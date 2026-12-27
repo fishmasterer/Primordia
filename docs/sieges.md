@@ -208,7 +208,9 @@ the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege ther
 - **The assault.** Every 10 seconds they weigh it: their strength against the garrison's, the walls, their engines and how long it has taken. It is fought out in rounds. Beaten, they may try again.
 - **Hunger.** The besiegers carry 3 days of food, less than any city has, so hunger ends the siege for them first and never for the city.
 - **Taken.** The city joins the lord's civilization; one that stood alone founds one with it. Its garrison is gone, and its own lord with it. Their own kind they spare. Otherwise it is mercy one time in five, pillage three, and devastation one. The lords leave a fair share of their troops and go home.
-- The towns that have met either city hear of the siege, an assault that failed, and the end.
+- The towns that have met either city hear of the siege as it begins, of an assault that failed, and of the end.
+- **What you keep there.** Your standing with the city is with the city and stays, and so do its voices and what they offer you. Agreements were with its ruler: a treaty or pact with the city that ends with its old side is over, and what the new ruler has agreed with you holds there. A war with the new ruler's side is a war with it too.
+- A camp ends when its last lord leaves or the city is no longer theirs to besiege. With nobody on the server everything stands still.
 
 Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice what stands there 82% fall, after 1.7 days, and the besiegers lose three quarters. With three times, nearly all fall, and they lose half.
 
@@ -245,7 +247,7 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 `SaveFormats.SIEGES` v2 gives each vehicle a camp was assembling a plot. A gate's meter was a share from 0 to 1 and still is, now of its
 health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay`, `Sally` and `Led`. v4 adds `Breach` (its gate, its middle and every block that stood there) and,
 beside the sieges, `Worn`: what a city's walls lacked as its last siege ended, and the day. `SallyDay` is gone.
-`primordia_lord_sieges` (`SaveFormats.LORD_SIEGES` v1) keeps the camps of rival lords: `City`, `By`, `Plan`, `Built`, `Work`, `Began`, `Walls`.
+`primordia_lord_sieges` (`SaveFormats.LORD_SIEGES` v1) keeps the camps of rival lords: `City`, `By`, `Plan`, `Built`, `Work`, `Stood`, `Walls`.
 A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes on as an assault with 15 minutes left.
 
 ## Not built yet

@@ -465,7 +465,16 @@ public final class RoamGameTests {
             int before = LordSieges.on(server, at.b.id()).orElseThrow().work();
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.on(server, at.b.id()).orElseThrow().work() > before && RivalActs.free(server, at.b.id()), "They work on it, and nobody storms with nothing built");
-            LordSieges.forTestsCamp(server, new LordSieges.Camp(at.b.id(), at.a.id(), camp.plan(), camp.plan().size() + 1, 0, camp.began() - 48000, 1));
+            // Without its lord a camp is gone, and so is one before a city that is no more.
+            Roamer there = at.get(lord);
+            Roamers.forTestsForget(server, Set.of(at.a.id()));
+            Roamers.forTestsLook(server);
+            helper.assertTrue(LordSieges.on(server, at.b.id()).isEmpty(), "No lord, no siege");
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(UUID.randomUUID(), at.a.id(), camp.plan(), 1, 0, 0, 0));
+            Roamers.forTestsLook(server);
+            helper.assertTrue(LordSieges.all(server).stream().noneMatch(x -> x.by().equals(at.a.id())), "Nor one of a city that is gone");
+            Roamers.forTestsPut(server, there);
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(at.b.id(), at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
             for (int i = 0; i < 300 && LordSieges.on(server, at.b.id()).isPresent(); i++) Roamers.forTestsLook(server);
             helper.assertTrue(Civilizations.together(server, at.a.id(), at.b.id()) && !Civilizations.together(server, at.b.id(), far.id()), "The city is their side's now, and no longer the other's");
             var war = RealmWars.state(server).war(RealmWars.side(server, at.a.id()), RealmWars.side(server, far.id())).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The war goes on"));

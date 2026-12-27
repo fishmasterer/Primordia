@@ -55,10 +55,10 @@ public final class LordSieges {
      * @param plan  what the camp builds, one after another
      * @param built how much stands: 0 for nothing yet, 1 for the camp, and one more for each engine of the plan
      * @param work  ticks of work on the next
-     * @param began the tick it began
+     * @param stood ticks since it began, in which somebody was on
      * @param walls the share of the walls its catapults have broken, 1 when they are open
      */
-    public record Camp(UUID city, UUID by, List<CampWork> plan, int built, int work, long began, double walls) {
+    public record Camp(UUID city, UUID by, List<CampWork> plan, int built, int work, int stood, double walls) {
         public Camp {
             plan = List.copyOf(plan);
         }
@@ -80,12 +80,12 @@ public final class LordSieges {
         /** After so many ticks more. */
         Camp later(int ticks) {
             int all = takes();
-            if (all == 0) return this;
-            return work + ticks >= all ? new Camp(city, by, plan, built + 1, 0, began, walls) : new Camp(city, by, plan, built, work + ticks, began, walls);
+            boolean done = all > 0 && work + ticks >= all;
+            return new Camp(city, by, plan, done ? built + 1 : built, done || all == 0 ? 0 : work + ticks, stood + ticks, walls);
         }
 
         Camp withWalls(double lost) {
-            return new Camp(city, by, plan, built, work, began, lost);
+            return new Camp(city, by, plan, built, work, stood, lost);
         }
     }
 
@@ -97,7 +97,7 @@ public final class LordSieges {
                 WorldCodecs.list(WorldCodecs.byId(CampWork::of, w -> w.id, "camp work")).fieldOf("Plan").forGetter(Camp::plan),
                 WorldCodecs.field(Codec.INT, "Built", 0).forGetter(Camp::built),
                 WorldCodecs.field(Codec.INT, "Work", 0).forGetter(Camp::work),
-                Codec.LONG.fieldOf("Began").forGetter(Camp::began),
+                WorldCodecs.field(Codec.INT, "Stood", 0).forGetter(Camp::stood),
                 WorldCodecs.field(Codec.DOUBLE, "Walls", 0.0).forGetter(Camp::walls)
         ).apply(i, Camp::new));
         static final Codec<List<Camp>> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -178,7 +178,7 @@ public final class LordSieges {
             if (!r.lord() || r.inside(w.now) || r.purpose().goal() != Goal.BESIEGE || camps.stream().anyMatch(c -> c.city().equals(r.purpose().target()))) continue;
             RivalCity c = w.city(r.purpose().target()).orElse(null), home = w.city(r.city()).orElse(null);
             if (c == null || home == null || !Roamers.at(r, c) || !may(server, home, c)) continue;
-            camps.add(new Camp(c.id(), home.id(), LordSiegeRules.plan(server.overworld().getRandom().nextDouble()), 0, 0, w.now, 0));
+            camps.add(new Camp(c.id(), home.id(), LordSiegeRules.plan(server.overworld().getRandom().nextDouble()), 0, 0, 0, 0));
             tell(server, List.of(c.id(), home.id()), "civ.lord_siege.begun", ChatFormatting.RED, Roamers.who(server, r), c.name());
         }
         for (Camp camp : List.copyOf(camps)) {
@@ -200,9 +200,8 @@ public final class LordSieges {
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.lifted", ChatFormatting.GRAY, c.name());
             return null;
         }
-        int step = PartyRules.STEP, stood = (int) Math.min(Integer.MAX_VALUE, w.now - was.began());
-        Camp camp = was.later(step);
-        for (int i = camp.count(CampWork.CATAPULT) * BlockadeRules.stones(Math.max(0, stood - step), stood); i > 0; i--)
+        Camp camp = was.later(PartyRules.STEP);
+        for (int i = camp.count(CampWork.CATAPULT) * BlockadeRules.stones(was.stood(), camp.stood()); i > 0; i--)
             camp = camp.withWalls(BlockadeRules.struckWalls(camp.walls(), wall(server, c) == 2));
         if (!look) return camp;
         RandomSource luck = server.overworld().getRandom();
@@ -219,7 +218,7 @@ public final class LordSieges {
         }
         int rams = camp.count(CampWork.RAM), towers = camp.count(CampWork.TOWER), wall = wall(server, c);
         double advantage = LordSiegeRules.advantage(wall, camp.walls() >= 1 || wall == 0, rams, towers, camp.count(CampWork.CATAPULT));
-        double odds = LordSiegeRules.odds(own, inside, advantage, (w.now - was.began()) / 24000.0, rams > 0, towers > 0);
+        double odds = LordSiegeRules.odds(own, inside, advantage, camp.stood() / 24000.0, rams > 0, towers > 0);
         if (luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size(), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
         int defend = home.size() + GuardRules.militia(home.size());
         LordSiegeRules.Assault a = LordSiegeRules.assault(many, own / Math.max(1, many), defend, inside / Math.max(1, defend), advantage, new java.util.Random(luck.nextLong()));
@@ -327,7 +326,7 @@ public final class LordSieges {
         Camp now = on(server, c.id()).orElse(null);
         if (storm) {
             if (now == null) return Optional.empty();
-            forTestsCamp(server, new Camp(now.city(), now.by(), now.plan(), now.plan().size() + 1, 0, now.began() - 48000, 1));
+            forTestsCamp(server, new Camp(now.city(), now.by(), now.plan(), now.plan().size() + 1, 0, 48000, 1));
             return Optional.of("All the engines before " + c.name() + " stand. The assault comes within a minute or two");
         }
         if (!may(server, by, c)) return Optional.empty();

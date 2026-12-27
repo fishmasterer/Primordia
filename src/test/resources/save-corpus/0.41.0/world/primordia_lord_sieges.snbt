@@ -7,7 +7,7 @@
             Plan: ["ram", "catapult", "catapult"],
             Built: 3,
             Work: 4200,
-            Began: 190400L,
+            Stood: 38400,
             Walls: 0.35d
         }
     ]
