@@ -1,0 +1,245 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.Offers;
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Recruits;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.RecruitsActionPayload;
+import dev.primordia.neoforge.network.RecruitsPayload;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+/** Hiring troops in cities, villages and tribes ({@link Recruits}). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public class RecruitGameTests {
+    /** Someone with a town and an empty party, and somebody to speak to. */
+    private record Place(ServerPlayer p, Tribe tribe, Town town, UUID species, Entity speaker) {
+        void act(boolean force, RecruitsActionPayload.Pick... picks) {
+            Recruits.act(p, new RecruitsActionPayload(force, List.of(picks)));
+        }
+
+        int troops() {
+            return Armies.of(p).map(x -> x.roster().size()).orElse(0);
+        }
+
+        int fund() {
+            return Money.fund(p.server, town.id());
+        }
+
+        /** A city of theirs with so many citizens: under 24 it is a village. */
+        RivalCity city(int citizens, int relation) {
+            int x = town.hall().x(), z = town.hall().z();
+            RivalCity c = new RivalCity(UUID.randomUUID(), "Dunhollow", species, 0, RivalTrait.BUILDER, town.hall().dim(), x + 40, town.hall().y(), z, 2, 2, citizens,
+                    citizens < 24 ? List.of(TownBuilding.HOUSE) : java.util.Arrays.stream(TownBuilding.District.values()).map(d -> java.util.Arrays.stream(TownBuilding.values()).filter(b -> b.district == d).findFirst().orElseThrow()).toList(), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+            var data = RivalCityData.get(p.server);
+            data.put(c);
+            data.addToAtlas(town.id(), c.id());
+            data.put(data.standing(c.id(), town.id(), 0).metNow());
+            stand(c, relation);
+            return c;
+        }
+
+        void stand(RivalCity c, int relation) {
+            RivalCities.addRelation(p.server, c.id(), town.id(), relation - RivalCities.relation(p.server, c, town), "test");
+        }
+    }
+
+    private static Place place(GameTestHelper helper, String name) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), name).orElseThrow();
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        SpeciesRegistry.get(p.server).ensureWild(body, body.name());
+        Entity speaker = EntityType.ARMOR_STAND.create(helper.getLevel());
+        speaker.moveTo(p.getX() + 1, p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(speaker);
+        return new Place(p, tribe, town, body.id(), speaker);
+    }
+
+    private static RecruitsActionPayload.Pick pick(Offers o, String who, int slot) {
+        return new RecruitsActionPayload.Pick(who, slot, o.of(who).get(slot).troop());
+    }
+
+    private static void done(GameTestHelper helper, Place at, UUID... places) {
+        SaveCorpusWriter.snapshot(at.p.server);
+        at.speaker.discard();
+        for (UUID id : places) RivalCityData.get(at.p.server).forgetCity(id);
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** Troops are hired from a city's people: the better one stands with it the more of them, the fund pays, and they join the party at once with food. */
+    @GameTest(template = "floor", batch = "recruits_city", timeoutTicks = 100)
+    public static void aCityOffersTroops(GameTestHelper helper) {
+        Place at = place(helper, "Hirewell");
+        RivalCity c = at.city(45, 5);
+        Recruits.openCity(at.p, c, at.speaker);
+        Offers o = Recruits.forTestsOffers(at.p, c.id(), false);
+        helper.assertTrue(o.by().size() == (c.size() == dev.primordia.core.civ.CitySize.VILLAGE ? 2 : 4), "Everyone who speaks for it offers troops: " + o);
+        helper.assertTrue(o.by().values().stream().allMatch(l -> !l.getFirst().troop().isEmpty()), "and each has somebody: " + o);
+        RecruitsPayload sent = Recruits.view(at.p, c.id(), false);
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        RecruitsPayload.STREAM_CODEC.encode(buf, sent);
+        RecruitsPayload got = RecruitsPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(got.voices().equals(sent.voices()) && got.party().equals(sent.party()) && got.numbers().equals(sent.numbers()) && got.stop().equals(sent.stop()), "The screen gets all of it");
+        helper.assertTrue(sent.voices().stream().map(RecruitsPayload.Voice::name).distinct().count() == sent.voices().size(), "Everyone has a name of their own");
+        helper.assertTrue(sent.voices().getFirst().slots().stream().map(RecruitsPayload.Slot::needs).toList().equals(List.of(0, 10, 30)), "One place is open to anyone, and the others are not yet");
+
+        int price = sent.voices().getFirst().slots().getFirst().price();
+        Money.charge(at.p.server, at.town.id(), at.fund(), MoneyRules.WAGES);
+        at.act(false, pick(o, "chief", 0));
+        helper.assertTrue(at.troops() == 0, "Nobody comes for nothing");
+        Money.earnFund(at.p.server, at.town.id(), 1_000_000, MoneyRules.WAGES);
+        int fund = at.fund();
+        at.act(false, pick(o, "chief", 1));
+        helper.assertTrue(at.troops() == 0 && at.fund() == fund, "The second place needs a standing of 10");
+        at.act(false, new RecruitsActionPayload.Pick("chief", 0, "nobody"));
+        helper.assertTrue(at.troops() == 0 && at.fund() == fund, "Nobody is hired who isn't there");
+        at.act(false, pick(o, "chief", 0));
+        Party party = Armies.of(at.p).orElseThrow();
+        var hired = party.roster().stacks().getFirst();
+        helper.assertTrue(party.roster().size() == 1 && at.fund() == fund - price && price > 0, "One is hired, and the fund pays " + price);
+        helper.assertTrue(hired.species().equals(at.species) && hired.home().equals(new Claimant(Claimant.CITY, c.id())) && hired.troop().orElseThrow().id().equals(o.of("chief").getFirst().troop()), "of the city's own people: " + hired);
+        helper.assertTrue(party.food() == 3, "It brings food for three days: " + party.food());
+        at.act(false, pick(o, "chief", 0));
+        helper.assertTrue(at.troops() == 1, "It can't be hired twice");
+        helper.assertTrue(Recruits.forTestsOffers(at.p, c.id(), false).of("chief").getFirst().troop().isEmpty() && Recruits.forTestsReads(at.p.server), "Its place is empty until dawn, and all of it is saved");
+
+        at.stand(c, 35);
+        Offers now = Recruits.forTestsOffers(at.p, c.id(), false);
+        helper.assertTrue(Recruits.view(at.p, c.id(), false).voices().getFirst().slots().stream().allMatch(s -> s.needs() == 0), "A friend is offered all of them");
+        RecruitsActionPayload.Pick[] all = now.by().entrySet().stream().flatMap(e -> IntStream.range(0, Offers.SLOTS).filter(i -> !e.getValue().get(i).troop().isEmpty()).mapToObj(i -> pick(now, e.getKey(), i)))
+                .toArray(RecruitsActionPayload.Pick[]::new);
+        at.act(false, all);
+        helper.assertTrue(at.troops() == 1 + all.length && all.length > 1, "Take all takes " + all.length + ": " + at.troops());
+
+        at.stand(c, -60);
+        helper.assertTrue(Recruits.view(at.p, c.id(), false).stop().equals("hostile"), "Nobody serves an enemy");
+        at.speaker.moveTo(at.p.getX() + 30, at.p.getY(), at.p.getZ());
+        at.stand(c, 35);
+        at.act(false, pick(now, "chief", 1));
+        helper.assertTrue(at.troops() == 1 + all.length, "Nobody is hired from afar");
+        done(helper, at, c.id());
+    }
+
+    /** A city that came over in peace asks half, and a village taken by force gives its troops for nothing once a day, and remembers it. */
+    @GameTest(template = "floor", batch = "recruits_held", timeoutTicks = 100)
+    public static void aHeldPlaceAsksLess(GameTestHelper helper) {
+        Place at = place(helper, "Holdwell");
+        var data = RivalCityData.get(at.p.server);
+        RivalCity friend = at.city(8, 40), beaten = at.city(8, 40);
+        int whole = Recruits.view(at.p, friend.id(), false).voices().getFirst().slots().getFirst().price();
+        data.put(data.standing(friend.id(), at.town.id(), 0).withHeld(Optional.of(new CityStanding.Held(HeldKind.KINDRED, 0, false, true))));
+        data.put(data.standing(beaten.id(), at.town.id(), 0).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true))));
+        RecruitsPayload cheap = Recruits.view(at.p, friend.id(), false), taken = Recruits.view(at.p, beaten.id(), false);
+        helper.assertTrue(cheap.voices().size() == 2 && !cheap.force() && Math.abs(cheap.voices().getFirst().slots().getFirst().price() * 2 - whole) <= 1, "Half of " + whole + ": " + cheap.voices().getFirst().slots().getFirst().price());
+        helper.assertTrue(taken.force(), "A beaten village can be made to");
+        int there = (int) Recruits.forTestsOffers(at.p, beaten.id(), false).by().values().stream().flatMap(List::stream).filter(s -> !s.troop().isEmpty()).count();
+        Recruits.openCity(at.p, friend, at.speaker);
+        at.act(true);
+        helper.assertTrue(at.troops() == 0, "A friend can't");
+        Recruits.openCity(at.p, beaten, at.speaker);
+        int relation = RivalCities.relation(at.p.server, beaten, at.town), fund = at.fund();
+        at.act(true);
+        helper.assertTrue(at.troops() == there && there > 2 && at.fund() == fund, "All " + there + " come for nothing: " + at.troops());
+        helper.assertTrue(RivalCities.relation(at.p.server, beaten, at.town) == relation - Offers.FORCE, "and it thinks less of the town");
+        helper.assertTrue(!Recruits.view(at.p, beaten.id(), false).force(), "Once a day");
+        RivalCity big = at.city(45, 40);
+        data.put(data.standing(big.id(), at.town.id(), 0).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true))));
+        helper.assertTrue(!Recruits.view(at.p, big.id(), false).force(), "Never in a city");
+        done(helper, at, friend.id(), beaten.id(), big.id());
+    }
+
+    /** A tribe's chief offers its warriors to a town that isn't its enemy. */
+    @GameTest(template = "floor", batch = "recruits_tribe", timeoutTicks = 100)
+    public static void aTribeOffersTroops(GameTestHelper helper) {
+        Place at = place(helper, "Tribewell");
+        BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
+        RivalTribe r = RivalTribe.appear(UUID.randomUUID(), at.tribe.id(), 0, "Ash", 3, at.species, Diet.OMNIVORE, 0, new Tribe.Totem(at.tribe.totem().dim(), abs.getX(), abs.getY(), abs.getZ()), 6);
+        RivalSavedData.get(at.p.server).put(r);
+        Money.earnFund(at.p.server, at.town.id(), 1_000_000, MoneyRules.WAGES);
+        Recruits.openTribe(at.p, r, at.speaker);
+        RecruitsPayload view = Recruits.view(at.p, r.id(), true);
+        helper.assertTrue(view.voices().size() == 1 && view.voices().getFirst().role().equals("chief") && view.stop().isEmpty() && !view.force(), "Its chief offers them: " + view.stop());
+        Offers o = Recruits.forTestsOffers(at.p, r.id(), true);
+        at.act(false, pick(o, "chief", 0));
+        helper.assertTrue(at.troops() == 1 && Troop.byId(o.of("chief").getFirst().troop()).isPresent(), "and one comes along");
+        Recruits.beaten(at.p.server, r.id(), at.town.id());
+        helper.assertTrue(Recruits.view(at.p, r.id(), true).force() && Recruits.forTestsReads(at.p.server), "Beaten in a raid, it can be made to give them");
+        done(helper, at);
+    }
+
+    /** A free tribe faces nobody: each town stands with it by its own deeds, and only who beat it may force it. */
+    @GameTest(template = "floor", batch = "recruits_tribe_towns", timeoutTicks = 100)
+    public static void aFreeTribeTellsTownsApart(GameTestHelper helper) {
+        Place one = place(helper, "Firsthome"), two = place(helper, "Otherhome");
+        var server = one.p.server;
+        BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
+        RivalTribe r = RivalTribe.free(UUID.randomUUID(), "Ash", 3, one.species, Diet.OMNIVORE, 0, new Tribe.Totem(one.tribe.totem().dim(), abs.getX(), abs.getY(), abs.getZ()), 6);
+        RivalSavedData.get(server).put(r);
+        Relations.change(server, Side.tribe(one.town.id()), Side.tribe(r.id()), 40);
+        int mine = Relations.get(server, Side.tribe(one.town.id()), Side.tribe(r.id())).meter(), theirs = Relations.get(server, Side.tribe(two.town.id()), Side.tribe(r.id())).meter();
+        helper.assertTrue(needs(one, r).getLast() == 0 && needs(two, r).getLast() > 0, "Only the town it likes has its last place open: " + mine + ", " + theirs);
+
+        Recruits.beaten(server, r.id(), two.town.id());
+        helper.assertTrue(!Recruits.view(one.p, r.id(), true).force() && Recruits.view(two.p, r.id(), true).force(), "Only the town that beat it may force it");
+        Recruits.openTribe(two.p, r, two.speaker);
+        two.act(true);
+        helper.assertTrue(two.troops() > 0 && one.troops() == 0, "They go with that town");
+        helper.assertTrue(Relations.get(server, Side.tribe(two.town.id()), Side.tribe(r.id())).meter() == theirs - Offers.FORCE
+                && Relations.get(server, Side.tribe(one.town.id()), Side.tribe(r.id())).meter() == mine, "and that town alone answers for it");
+
+        // What is kept for a tribe that is gone goes when the next place's day is made up.
+        RivalSavedData.get(server).remove(r.id());
+        RivalCity c = one.city(8, 0);
+        Recruits.forTestsOffers(one.p, c.id(), false);
+        helper.assertTrue(!Recruits.forTestsKeeps(server, r.id()) && Recruits.forTestsKeeps(server, c.id()), "Nothing is kept for a tribe that is gone");
+        done(helper, two);
+        done(helper, one, c.id());
+    }
+
+    private static List<Integer> needs(Place at, RivalTribe r) {
+        return Recruits.view(at.p, r.id(), true).voices().getFirst().slots().stream().map(RecruitsPayload.Slot::needs).toList();
+    }
+}

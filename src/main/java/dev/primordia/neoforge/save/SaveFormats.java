@@ -944,6 +944,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_recruits} (Recruits): the troops each city, village and tribe has on offer. */
+    public static final Migrations<CompoundTag> RECRUITS = Versioned.nbt("recruits")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
             .step(0, Versioned.introduced())

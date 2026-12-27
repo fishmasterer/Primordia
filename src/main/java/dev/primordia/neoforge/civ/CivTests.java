@@ -109,6 +109,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
                 case "party" -> party(p);
+                case "recruits" -> recruits(p);
                 case "raid" -> raid(p);
                 default -> null;
             });
@@ -613,6 +614,17 @@ public final class CivTests {
         dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
+    private static String recruits(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY);
+        relation(server, t, c, 50);
+        Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
+        toCity(p, t, c);
+        return "You are in " + c.name() + ". Its chief stands by its Hall";
     }
 
     private static String raid(ServerPlayer p) {

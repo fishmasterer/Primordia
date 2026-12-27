@@ -47,6 +47,8 @@ import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Offers;
+import dev.primordia.core.civ.war.TroopTree;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
@@ -2621,7 +2623,7 @@ public final class CivTests {
         Squad g = new Squad(s.id(), Squad.Rank.GUARD, java.util.Optional.of(plate), 8, List.of(), s.species(), home, 100, 0);
         check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 340 && SquadRules.drilled(g, 0, 9).equals(g));
         Squad v = g.withTroop(plate.next().get(1));
-        check("Veterans are worth twelve Guards and cost 100 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 100 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
+        check("Veterans are worth twelve Guards and cost 90 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 90 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
         check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);
         check("an upgrade costs half of what the better troop does more", SquadRules.cost(Squad.Rank.PARAGON) == 250);
         check("beating the weak teaches a quarter", SquadRules.worth(10, 5) == 1 && SquadRules.worth(10, 4) == 0.25);
@@ -2786,6 +2788,28 @@ public final class CivTests {
         check("after two days without, one in ten leaves", RosterRules.leaves(ten, 2) == ten && RosterRules.leaves(ten, 3).size() == 9 && RosterRules.leaves(ten.withSize(1), 3).size() == 0);
         check("one of the worst leaves a party that is too big", RosterRules.crowded(raised, 9, 5).left().size() == 9 && RosterRules.crowded(raised, 9, 5).left().stacks().get(1).size() == 2 && RosterRules.crowded(raised, 10, 5).left() == raised);
         check("one in five of the hurt mends on the road", RosterRules.mended(RosterRules.marching(ten, 5), 5, false).fit(5) == RosterRules.marching(ten, 5).fit(5) + 1 && RosterRules.marching(ten, 5).fit(99) == 8 && RosterRules.resting(ten, 5).fit(6) == 10);
+        check("every land shows its twenty troops, five rows deep", TroopTree.lands().size() == 10 && TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().size() == 20 && TroopTree.of(l).depth() == 5));
+        check("no two of a tier share a place", TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().entrySet().stream().map(e -> e.getKey().tier() + " " + e.getValue()).distinct().count() == 20));
+        Troop pike = Troop.byId("hornguard").orElseThrow(), shot = Troop.all().stream().filter(t -> t.role().id().equals("sniper")).findFirst().orElseThrow();
+        check("shots are good against all who have no shield", TroopTree.beats(shot).contains(Troop.Group.SHOCK) && !TroopTree.losesTo(shot).isEmpty() && TroopTree.losesTo(pike).contains(Troop.Group.SHOCK));
+        List<Troop> starts = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty()).toList();
+        List<String> speak = List.of("chief", "captain");
+        Offers fresh = Offers.NONE.on(100, 7, speak, starts, Troop::next, Offers.TOP);
+        check("each of those who speak for a place offers three at most, the best last", fresh.by().keySet().equals(new java.util.HashSet<>(speak)) && fresh.by().values().stream().allMatch(l -> l.size() == 3
+                && l.stream().allMatch(x -> x.who().isPresent()) && l.get(0).who().get().tier() <= l.get(1).who().get().tier() && l.get(1).who().get().tier() <= l.get(2).who().get().tier()));
+        check("the same place offers the same troops to all who look", fresh.equals(Offers.NONE.on(100, 7, speak, starts, Troop::next, Offers.TOP)) && fresh.on(100, 7, speak, starts, Troop::next, Offers.TOP) == fresh);
+        Offers empty = fresh.without("chief", 0).without("chief", 1).without("chief", 2);
+        check("one new recruit comes to each at dawn", empty.on(101, 7, speak, starts, Troop::next, 3).of("chief").stream().filter(x -> x.who().isPresent()).count() == 1
+                && empty.on(102, 7, speak, starts, Troop::next, 3).of("chief").stream().filter(x -> x.who().isPresent()).count() == 2 && empty.on(101, 7, speak, starts, Troop::next, 3).of("chief").getFirst().who().get().tier() == 1);
+        for (int top : new int[] {Offers.TOP, Offers.TOP_CAPITAL}) {
+            Offers long_ = fresh.on(112, 7, speak, starts, Troop::next, top);
+            check("left alone they learn, up to tier " + top, long_.by().values().stream().allMatch(l -> l.stream().allMatch(x -> x.who().get().tier() <= top && x.who().get().tier() >= 3)) && long_.by().values().stream().anyMatch(l -> l.get(2).who().get().tier() == top));
+        }
+        check("the better one stands, the more places are open", Offers.needs(0, -40) == 0 && Offers.needs(0, 0) == 0 && Offers.needs(1, 9) == 10 && Offers.needs(1, 10) == 0 && Offers.needs(2, 29) == 30 && Offers.needs(2, 30) == 0);
+        check("one citizen in twenty a day may join, and one at least", dev.primordia.core.civ.war.RosterRules.calls(12) == 1 && dev.primordia.core.civ.war.RosterRules.calls(39) == 1 && dev.primordia.core.civ.war.RosterRules.calls(80) == 4);
+        check("a beaten place is cowed for three days", Offers.cowed(5, 5) && Offers.cowed(5, 7) && !Offers.cowed(5, 8) && !Offers.cowed(-1, 1));
+        check("a recruit costs as in Bannerlord, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(25, 50, 125, 250, 500, 1000).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
+
         var why = RosterRules.reasons(r, 8, 1, 20);
         check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 15 - 2 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0);
         check("fights change it for a while", RosterRules.spirit(25, true) == 30 && RosterRules.spirit(-20, false) == -30 && RosterRules.wornOff(3) == 0 && RosterRules.wornOff(-30) == -25);
