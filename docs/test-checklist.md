@@ -239,6 +239,36 @@ Win five tribes by music, trade or force.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
+### Captives
+
+Foes you beat are taken alive: keep them, take them in, or sell them.
+
+**Set it up:** A town with a level 2 Barracks. Your party stands at the Hall with 6 captives it has just taken, and the Jail holds 4 more.
+
+- [ ] Press the Party key (O) and choose Captives.
+  - **Should happen:** The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them.
+- [ ] Move some across with the arrows, then press Done.
+  - **Should happen:** They change places. No more fit with you than one for every 2 troops.
+- [ ] Press Next dawn a few times and look again.
+  - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
+- [ ] Press To the city, use its chief and choose Recruits and captives, then Sell captives.
+  - **Should happen:** Each row has a price. What you sell goes over to the city, and the fund grows by it.
+- [ ] Choose Captives again away from your Hall.
+  - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
+
+### Loot
+
+A won fight brings captives, money and food.
+
+**Set it up:** Your party of 16 stands out in the open near your town, and a small army of a rival city is 30 blocks away.
+
+- [ ] Walk up to the army's banner bearer and choose Fight.
+  - **Should happen:** They fight on the spot, or on a battlefield if both sides are big enough.
+- [ ] Win. On a battlefield, leave it afterwards.
+  - **Should happen:** A line says how much money and food was found on the fallen, and another how many captives you took.
+- [ ] Press the Party key (O), then choose Captives.
+  - **Should happen:** They are with your party, and its food has grown.
+
 ### Field battles
 
 Two armies on a field of their own, with you in the middle.
@@ -547,18 +577,18 @@ The ground is checked before a Town Hall goes down.
 
 ### Town planner
 
-A map of your town for placing, moving and changing buildings.
+Your town from above, for placing, moving and changing buildings.
 
 **Set it up:** A town with full stores. You stand at its Hall.
 
 - [ ] Use the Hall, then open Plan.
-  - **Should happen:** A map with north at the top: streets, square, wall, Hall and every building.
+  - **Should happen:** The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
 - [ ] Pick a House, then point at free plots.
-  - **Should happen:** Plots turn green where it is worth more and red where less, with a line to each neighbour that matters.
+  - **Should happen:** Plots turn green where it is worth more and red where less. A see-through House shows on the plot.
 - [ ] Click a green plot.
-  - **Should happen:** The House is ordered. It stands pale on the map until the builders finish.
+  - **Should happen:** The House is ordered, and the builders start on it.
 - [ ] Click a finished building.
-  - **Should happen:** You can Raise, Move, Turn or Take down. Take down asks once.
+  - **Should happen:** A small menu beside it: Raise, Move, Turn or Take down. Take down asks once. Escape closes it.
 
 ### Town drafts
 
@@ -566,14 +596,14 @@ Pencil in the town to come, and the builders work through it.
 
 **Set it up:** The same town as the Town planner.
 
-- [ ] Use the Hall, open Plan, then Draft. Pencil in three buildings.
+- [ ] Use the Hall, open Plan, then press the pencil. Pencil in three buildings.
   - **Should happen:** Each shows a number, its place in the order. Your stores don't change.
-- [ ] Move one up with the arrow.
+- [ ] Click one of them, then Build sooner.
   - **Should happen:** The numbers change places.
 - [ ] Press Start building.
   - **Should happen:** They start one by one, at least 5 seconds apart. Each is paid for when it starts.
 - [ ] Pencil in more than you can pay for.
-  - **Should happen:** It waits, and the page says what for.
+  - **Should happen:** It waits, and says what for at the top left.
 
 ### Wards
 
@@ -581,12 +611,12 @@ Say what each block of four plots is for, and let citizens fill it.
 
 **Set it up:** The same town as the Town planner. It has empty wards round the middle.
 
-- [ ] Use the Hall, open Plan, then Wards. Pick Homes and Citizens fill it, then click an empty ward.
-  - **Should happen:** The ward takes the colour of Homes, and says what they raise next.
+- [ ] Use the Hall, open Plan, then press the four squares. Pick Homes and Citizens fill it, then click an empty ward.
+  - **Should happen:** The ward takes the colour of Homes. Point at it and it says what they raise next.
 - [ ] Wait a few seconds.
   - **Should happen:** Citizens start a House there by themselves, two plans at once at most.
 - [ ] Raise the reserve above what your town has.
-  - **Should happen:** They stop starting buildings, and the page says they are saving up.
+  - **Should happen:** They stop starting buildings, and the ward says they are saving up.
 - [ ] Take down something they built there.
   - **Should happen:** The ward is left to you: they don't put it back.
 
@@ -601,7 +631,7 @@ A fourth size, for your own town only.
 - [ ] Walk out to the old wall.
   - **Should happen:** A bigger wall goes up further out, then the old one comes down. New streets are laid between them.
 - [ ] Use the Hall, then open Plan.
-  - **Should happen:** The map has 32 wards, with a new ring of them outside.
+  - **Should happen:** The town has 32 wards, with a new ring of them outside.
 - [ ] Watch the game's speed with everybody out by day.
   - **Should happen:** No stutter as you walk about.
 

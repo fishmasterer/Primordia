@@ -3,6 +3,8 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.war.CaptiveRules;
+import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Party.State;
 import dev.primordia.core.civ.war.PartyRules;
@@ -124,6 +126,7 @@ public final class Armies {
         t.putInt("Food", p.food());
         t.putInt("Hungry", p.hungry());
         t.putInt("Spirit", p.spirit());
+        SquadNbt.writeCaptives(t, p.captives());
         return t;
     }
 
@@ -134,7 +137,7 @@ public final class Armies {
         return Optional.of(new Party(t.getUUID("Id"), t.getUUID("Town"),
                 new Party.Leader(t.getString("LedBy").equals(Party.Leader.Kind.COMPANION.name()) ? Party.Leader.Kind.COMPANION : Party.Leader.Kind.PLAYER, led ? t.getUUID("Leader") : new UUID(0, 0)),
                 Garrisons.roster(t, "Stacks", t.getUUID("Town")), led ? State.byId(t.getString("State")) : State.HOME, t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"),
-                t.getInt("Food"), t.getInt("Hungry"), t.getInt("Spirit")));
+                t.getInt("Food"), t.getInt("Hungry"), t.getInt("Spirit"), SquadNbt.readCaptives(t)));
     }
 
     // ---- looking it up ----------------------------------------------------------------------------------------------
@@ -199,15 +202,15 @@ public final class Armies {
 
     /** A player's party is made of these from now on, {@code more} of whom have just been hired. Those bring food for their first days. */
     static void join(ServerPlayer p, Town t, Roster roster, int more) {
-        put(p, t, roster, false);
+        put(p, t, roster, of(p).map(Party::captives).orElse(Captives.NONE), false);
         of(p).ifPresent(x -> Data.get(p.server).put(x.withFood(x.food() + RosterRules.eats(more) * RosterRules.PACK_DAYS, x.hungry())));
     }
 
-    /** A player's party is made of these from now on. It packs food for its first days from the town's store, if it stands by it. */
-    static void put(ServerPlayer p, Town t, Roster roster, boolean home) {
+    /** A player's party is made of these from now on, with these captives. It packs food for its first days from the town's store, if it stands by it. */
+    static void put(ServerPlayer p, Town t, Roster roster, Captives captives, boolean home) {
         MinecraftServer server = p.server;
-        Party now = of(p).orElseGet(() -> new Party(UUID.randomUUID(), t.id(), Party.Leader.player(p.getUUID()), Roster.NONE, State.MARCH, dim(p.level()), p.getX(), p.getZ(), 0, 0, 0)).with(roster);
-        int pack = RosterRules.eats(roster.size()) * RosterRules.PACK_DAYS;
+        Party now = of(p).orElseGet(() -> new Party(UUID.randomUUID(), t.id(), Party.Leader.player(p.getUUID()), Roster.NONE, State.MARCH, dim(p.level()), p.getX(), p.getZ(), 0, 0, 0, Captives.NONE)).with(roster).with(captives);
+        int pack = RosterRules.eats(now.mouths()) * RosterRules.PACK_DAYS;
         if (home) {
             if (roster.isEmpty()) Tribes.storeFood(server, t.id(), now.food());
             else if (now.food() < pack) now = now.withFood(now.food() + Tribes.takeFood(server, t.id(), pack - now.food()), now.hungry());
@@ -232,6 +235,7 @@ public final class Armies {
         putAway(p.id());
         long day = Garrisons.day(server, p.town());
         Garrisons.change(server, p.town(), r -> r.with(p.roster().stacks().stream().map(s -> RosterRules.resting(s, day)).toList()));
+        Garrisons.jail(server, p.town(), j -> j.with(p.captives()));
         Tribes.storeFood(server, p.town(), p.food());
         Notify.eventAll(server, RivalCities.members(server, t.get()), "town", "civ.army.home", t.get().name(), p.roster().size());
         return true;
@@ -242,14 +246,16 @@ public final class Armies {
         long day = Garrisons.day(server, t.id());
         for (Party p : all(server)) {
             if (!p.town().equals(t.id())) continue;
-            int eats = RosterRules.eats(p.roster().size()), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
+            int eats = RosterRules.eats(p.mouths()), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
             int most = most(server, p);
             double mends = Heroes.gift(server, p, HeroGift.MEND);
             Heroes.partyDawn(server, p, before - p.roster().fit(day));
             Roster r = p.roster().each(s -> RosterRules.mended(RosterRules.leaves(s, hungry), day, healer(server, p), mends));
             r = RosterRules.crowded(r, most, day).left();
             int left = before - r.size();
-            Data.get(server).put(p.with(r.each(pay)).withFood(p.food() - eats, hungry).withSpirit(RosterRules.wornOff(p.spirit())));
+            Roster now = r.each(pay);
+            Captives captives = Captured.dawn(server, p.captives(), CaptiveRules.party(now.size()), List.of(p.leader().id()));
+            Data.get(server).put(p.with(now).with(captives).withFood(p.food() - eats, hungry).withSpirit(RosterRules.wornOff(p.spirit())));
             ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
             if (leader == null) continue;
             if (left > 0) Notify.event(leader, "town", hungry > RosterRules.PATIENCE ? "civ.army.starved" : "civ.army.crowded", left);
@@ -567,6 +573,25 @@ public final class Armies {
         change(server, army, p -> p.with(p.roster().fell(stack, killed, Garrisons.day(server, p.town()), RosterRules.ROAD)));
     }
 
+    /** Those of a beaten party's knocked out whom the others took. */
+    public static Optional<Squad> captured(MinecraftServer server, Party army, UUID stack, int n) {
+        Squad s = get(server, army.id()).flatMap(p -> p.roster().stack(stack)).orElse(null);
+        if (s == null) return Optional.empty();
+        change(server, army, p -> p.with(p.roster().captured(stack, n, Garrisons.day(server, p.town()))));
+        int took = s.size() - get(server, army.id()).flatMap(p -> p.roster().stack(stack)).map(Squad::size).orElse(0);
+        return Optional.of(CaptiveRules.captive(new Squad(UUID.randomUUID(), s.rank(), s.troop(), took, List.of(), s.species(), s.home(), 0, 0)));
+    }
+
+    /** A party takes these along, as many as it can guard. */
+    static void hold(MinecraftServer server, UUID army, Captives more) {
+        get(server, army).ifPresent(p -> Data.get(server).put(p.with(p.captives().with(more))));
+    }
+
+    /** A party finds food. */
+    public static void feed(MinecraftServer server, UUID army, int more) {
+        get(server, army).ifPresent(p -> Data.get(server).put(p.withFood(p.food() + more, p.hungry())));
+    }
+
     /** What one of its stacks has learnt, in {@link SquadRules#lesson}'s measure. */
     public static void learnt(MinecraftServer server, Party army, UUID stack, double xp) {
         change(server, army, p -> p.with(p.roster().change(stack, s -> {
@@ -591,6 +616,10 @@ public final class Armies {
             case LOST -> "civ.army.beaten";
         }, left);
         if (how != Outcome.DRAWN) p = p.withSpirit(RosterRules.spirit(p.spirit(), how == Outcome.WON));
+        if (how == Outcome.LOST && !p.captives().isEmpty()) { // whoever they held is free again
+            if (leader != null) Notify.event(leader, "town", "civ.captives.freed", p.captives().size());
+            p = p.with(Captives.NONE);
+        }
         Data.get(server).put(p);
         if (how == Outcome.WON) Heroes.won(server, p);
         if (how == Outcome.LOST) sendHome(server, p);
