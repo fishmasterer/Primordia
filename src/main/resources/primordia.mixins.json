@@ -26,6 +26,8 @@
     "LivingShadowMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
+    "PoolBitsMixin",
+    "PoolSightMixin",
     "SleepSkyMixin",
     "SleepTimeMixin",
     "TabButtonMixin",

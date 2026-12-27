@@ -57,20 +57,6 @@ public final class PoolSenses {
         return step <= shown ? step : Math.min(step, shown + 1.0 / WIDEN_TICKS);
     }
 
-    /**
-     * How bright the surface calls, 0 to 1: nothing until step 3, then stronger to full size, for one looking up from
-     * shallow water. {@code up} is -1 (straight down) to 1 (straight up), {@code depth} the blocks of water overhead.
-     */
-    public static double surface(double shown, double up, double depth) {
-        double near = Math.max(0, Math.min(1, (shown - 3) / 2));
-        double look = Math.max(0, Math.min(1, 0.35 + 0.65 * up));
-        double shallow = Math.max(0, 1 - depth / SURFACE_DEPTH);
-        return near * look * shallow;
-    }
-
-    /** Water overhead that hides the surface's light, in blocks. */
-    public static final int SURFACE_DEPTH = 12;
-
     // ---- meeting ----------------------------------------------------------------------------------------------
 
     /** Kinds that are met: everything but a Linkworm's segments, which come with their head. */
@@ -131,6 +117,37 @@ public final class PoolSenses {
     public static double rise(double ticks) {
         double t = Math.max(0, Math.min(1, ticks / RISE_TICKS));
         return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * How a body on new legs heaves the view, in degrees, this many ticks after crawling out: down and up, and over to
+     * the side. Three pulls, each weaker than the last, that end as the eyes reach land height.
+     */
+    public static double[] heave(double ticks) {
+        double t = ticks / RISE_TICKS;
+        if (t <= 0 || t >= 1) return new double[2];
+        double left = (1 - t) * (1 - t);
+        return new double[]{9 * left * Math.sin(t * Math.PI * 6), 5 * left * Math.sin(t * Math.PI * 3)};
+    }
+
+    /** Ticks sea water runs off the eyes, and how many drops of it. */
+    public static final int RUN_TICKS = 70, DROPS = 34;
+
+    /** How far up the view the sea still reaches, 1 (all of it) to 0, as the eyes break the surface. */
+    public static double sheet(double ticks) {
+        double t = Math.max(0, Math.min(1, ticks / 12));
+        return 1 - t * t * (3 - 2 * t);
+    }
+
+    /** One drop on the eyes: across and down the view (0 to 1), how long its trail is, and how solid it looks (0: gone). */
+    public record Drop(double x, double y, double trail, double solid) {}
+
+    /** Drop {@code i}, this many ticks after crawling out: it hangs a while, then runs. */
+    public static Drop drop(int i, double ticks) {
+        double hangs = 4 + 34 * SeaFlora.unit(i, 0, 0, 400), runs = Math.max(0, ticks - hangs) / 26;
+        double y = 0.9 * SeaFlora.unit(i, 0, 0, 401) + runs * runs * 1.1 + 0.0004 * ticks;
+        return new Drop(SeaFlora.unit(i, 0, 0, 402) + 0.004 * Math.sin(y * 30 + i), y, Math.min(0.16, runs * 0.2),
+                ticks <= 0 || y > 1.1 ? 0 : Math.max(0, Math.min(1, (RUN_TICKS - ticks) / 15)));
     }
 
     /** How strongly the daylight dazzles, 0 to 1, this many ticks after crawling out. */
