@@ -68,8 +68,8 @@ public final class ItemLessons {
             Map.entry("tribe_axe", "huts"),
             Map.entry("tribe_war_spear", "huts"),
             Map.entry("tribe_fishing_spear", "jobs"),
-            Map.entry("tribe_chief_staff", "tribe"),
-            Map.entry("alarm_drum", "huts"),
+            Map.entry("tribe_chief_staff", "tribe_tools"),
+            Map.entry("alarm_drum", "tribe_tools"),
             Map.entry("tribe_pack", "jobs"),
             Map.entry("tribe_bow", "jobs"),
             Map.entry("trade_tally", "jobs"),
@@ -142,7 +142,7 @@ public final class ItemLessons {
     /** Each planet mineral and all that is made of it. */
     private static Map<String, String> withMinerals(Map<String, String> pages) {
         Map<String, String> all = new java.util.HashMap<>(pages);
-        for (var m : dev.primordia.core.galaxy.PlanetMinerals.Mineral.values()) for (String of : java.util.List.of("", "_seam", "_block", "_bricks", "_brick_stairs", "_brick_slab", "_lamp")) all.put(m.id + of, "gear");
+        for (var m : dev.primordia.core.galaxy.PlanetMinerals.Mineral.values()) for (String of : java.util.List.of("", "_seam", "_block", "_bricks", "_brick_stairs", "_brick_slab", "_lamp")) all.put(m.id + of, "small_finds");
         return Map.copyOf(all);
     }
 

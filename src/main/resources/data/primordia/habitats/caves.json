@@ -6,7 +6,7 @@
   "niches": [
     {
       "id": "pale_crawlers",
-      "context": "land",
+      "context": "cave",
       "bucket": "uncommon",
       "weight": 1,
       "herd": [
@@ -14,7 +14,6 @@
         4
       ],
       "where": {
-        "sky": false,
         "max_y": 50,
         "max_light": 7,
         "on": [
@@ -29,6 +28,57 @@
           "crawler",
           "skitter"
         ]
+      }
+    },
+    {
+      "id": "cave_lurker",
+      "context": "cave",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "where": {
+        "max_y": 50,
+        "max_light": 7,
+        "on": [
+          "#minecraft:base_stone_overworld",
+          "minecraft:moss_block",
+          "#minecraft:dirt"
+        ]
+      },
+      "rhythm": "restless",
+      "body": {
+        "diet": [
+          "carnivore"
+        ],
+        "plans": [
+          "stalker",
+          "brute"
+        ]
+      }
+    },
+    {
+      "id": "blind_swimmers",
+      "context": "water",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "sky": false,
+        "max_y": 50,
+        "min_depth": 2
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
       }
     }
   ]

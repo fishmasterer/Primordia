@@ -43,8 +43,8 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 
 /**
- * The citizens put up the town's wall ({@link TownWall}): every 5 seconds a few columns, the gates first and out to
- * the corners. The land is measured once, when a size's wall is first due, and kept with the world; the wall steps up
+ * The citizens put up the town's wall ({@link TownWall}): every 5 seconds a whole gate, and when
+ * the gates are up a few columns, out to the corners. The land is measured once, when a size's wall is first due, and kept with the world; the wall steps up
  * and down with it on a stone footing. Trees on its line are felled and a player's own blocks are never taken. When the
  * town grows, the smaller edge comes down as the bigger one goes up. Someone else's claimed land is left alone.
  *
@@ -123,8 +123,8 @@ public final class TownWallLayer {
 
     // ---- the work ---------------------------------------------------------------------------------------------------
 
-    /** A town's wall on its land: its columns, what comes down, what earlier walls put where, and what goes where now. */
-    record Work(List<TownWall.Column> columns, List<TownWall.Spot> outgrown, Map<Long, List<String>> earlier, Map<Long, String> now, TownRampart.Land land, CityKit kit) {
+    /** A town's wall on its land: its columns, those of each gate, those between the gates, what comes down, what earlier walls put where, and what goes where now. */
+    record Work(List<TownWall.Column> columns, List<List<TownWall.Column>> gates, List<TownWall.Column> rest, List<TownWall.Spot> outgrown, Map<Long, List<String>> earlier, Map<Long, String> now, TownRampart.Land land, CityKit kit) {
         /** Whether the wall, or one the town had before, puts this block here. */
         boolean has(int x, int y, int z, String id) {
             long k = CityBuilder.Plan.keyOf(x, y, z);
@@ -163,7 +163,12 @@ public final class TownWallLayer {
             }
             Map<Long, String> now = new HashMap<>();
             plan.forEach((x, y, z, b) -> { if (!TownWall.isAir(b)) now.put(CityBuilder.Plan.keyOf(x, y, z), TownWall.id(b)); });
-            return new Work(TownWall.columns(plan), TownWall.outgrown(plan, down), TownWall.earlier(before), now, lands.get(size), kit);
+            List<TownWall.Column> columns = TownWall.columns(plan);
+            List<List<TownWall.Column>> gates = TownWall.gates(columns, kit, size);
+            Set<Long> inGates = new HashSet<>();
+            for (List<TownWall.Column> gate : gates) for (TownWall.Column c : gate) inGates.add(TownWall.key(c.x(), c.z()));
+            List<TownWall.Column> rest = columns.stream().filter(c -> !inGates.contains(TownWall.key(c.x(), c.z()))).toList();
+            return new Work(columns, gates, rest, TownWall.outgrown(plan, down), TownWall.earlier(before), now, lands.get(size), kit);
         }));
     }
 
@@ -173,7 +178,10 @@ public final class TownWallLayer {
         return out;
     }
 
-    /** Puts up to {@code budget} columns of one town's wall (and takes down what it outgrew); returns how many changed. */
+    /**
+     * Puts up to {@code budget} columns of one town's wall, or a gate, which goes up whole however many it has (and takes
+     * down what it outgrew); returns how many changed.
+     */
     public static int layFor(MinecraftServer server, Town town, int budget) {
         if (Towns.sizeState(server, town).citizens() == 0) return 0;
         ServerLevel level = Towns.levelOf(server, town);
@@ -192,14 +200,27 @@ public final class TownWallLayer {
             BlockPos at = hall.offset(s.x(), s.y() - 1, s.z());
             if (level.hasChunkAt(at) && ours(server, level, at, land)) takeDown(level, at, s.block());
         }
-        for (TownWall.Column c : w.columns()) {
+        for (List<TownWall.Column> gate : w.gates()) {
             if (done >= budget) break;
-            BlockPos base = hall.offset(c.x(), -1, c.z());
-            if (!level.hasChunkAt(base) || !ours(server, level, base, land)) continue;
-            if (layColumn(level, base, c, w, town)) done++;
+            if (!gate.stream().allMatch(c -> level.hasChunkAt(hall.offset(c.x(), -1, c.z())))) continue; // half of it would stand till the rest is loaded
+            for (TownWall.Column c : gate) if (layIfOurs(server, level, hall, c, w, town, land)) done++;
+        }
+        for (TownWall.Column c : w.rest()) {
+            if (done >= budget) break;
+            if (layIfOurs(server, level, hall, c, w, town, land)) done++;
         }
         if (size == CitySize.GREAT_CITY && done == 0 && budget > 0 && loaded(level, hall, TownWall.farthest(size))) done = openUp(server, level, town, hall, land);
         return done;
+    }
+
+    private static boolean layIfOurs(MinecraftServer server, ServerLevel level, BlockPos hall, TownWall.Column c, Work w, Town town, Claimant land) {
+        BlockPos base = hall.offset(c.x(), -1, c.z());
+        return level.hasChunkAt(base) && ours(server, level, base, land) && layColumn(level, base, c, w, town);
+    }
+
+    /** Puts up all of a town's wall now, for the Test menu's towns. */
+    public static void finish(MinecraftServer server, Town town) {
+        for (int i = 0; i < 4 && layFor(server, town, Integer.MAX_VALUE) > 0; i++); // again for what hung on a block laid after it
     }
 
     /**

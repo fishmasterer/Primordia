@@ -28,6 +28,8 @@ look's stone, wood, roof and colour (`core/civ/TownRampart`).
 - **The land is measured once**, when a size's wall is first due and its chunks are loaded, and kept in
   `primordia_town_walls` by the wall's ring. A town's and a city's wall share a ring, so a city's goes up on the same line.
 - **How far out it stands** is `TownWall.ring(size)` and nothing else. A bigger size needs only its ring there.
+- **It goes up** every 5 seconds: each gatehouse whole, one a pass, and then the wall between them six columns at a time. A gate
+  waits until all of it is loaded. The Test menu's towns start with their wall finished.
 - **Trees** that grew on its line are felled. A player's blocks stay, and the wall goes round them.
 - **Older worlds.** A wall from before this was level with the Hall, on banks of dirt. The first time its town is loaded it comes
   down, dirt and all, and the new one goes up in the same pass.
@@ -75,9 +77,9 @@ A biome can give a town or city its materials (`core/civ/Land`, laid over a look
 paving, masonry, trees and open ground; the look keeps its colour, lamps, wall height and special buildings. The lands are the
 camps' biome groups (`CampPlan.biome`). The plains have none: a town there has its look's own materials.
 
-- **A land counts only once it is in `Land.SHIPPED`.** Desert, snow and swamp are; the others wait for their own shapes. From
-  then on what it builds never changes, because blueprint ids name it. Until then no palette or id can name it.
-  `civTests` holds a digest of every building in each land's style (`LAND_BUILT`); a new land adds its own.
+- **A land counts only once it is in `Land.SHIPPED`.** All six are. From then on what it
+  builds never changes, because blueprint ids name it. Until then no palette or id can name it. `civTests` holds a digest of every building in
+  each land's style (`LAND_BUILT`); a new land adds its own.
 - **Home world only**, whatever a planet calls its biomes (`TownBuildings.landAt`).
 - **Its shapes** are in `LandShapes`, and every building takes them through its kit. Desert: flat roofs behind a parapet with a shade
   on them, domes in the city's colour, palms, round pools, cloth over the avenues, and a stone wall round towns too. Snow: roofs two up
@@ -88,6 +90,12 @@ camps' biome groups (`CampPlan.biome`). The plains have none: a town there has i
   them and steps at the gates (`Marsh`). Its saved look says so (`Deck`), and one laid
   before that stays on the ground however it grows. In your own town the streets stay on the ground
   and each building stands 1 up on its own piles, with a stair at its front (`LandShapes.lifted`).
+  Taiga: log halls under sod, firs, boulders and berry gardens. Savanna: mud walls under thatch, hipped roofs hanging a block past the
+  walls, flat-topped acacias. Your own town's houses fill their plots, so their thatch
+  ends at the wall. Jungle: bamboo on mossy stone, roofs part moss and leaves, giants over the houses, clumps of bamboo and
+  bridges over the avenues. `LandShapes.cover` lays the sod, thatch and moss last of all, on the blocks the kit marks as roof
+  (`CityKit.OPEN`), so steps and wall walks of the same wood stay as they are. Their city walls are
+  their own too (`Land.wall`): stakes of bark on mossy stone in the taiga, bamboo between jungle logs in the jungle.
 - `./gradlew landPreview -q -Pcities=martial:desert:town,hearth:snow:forms` with `tools/town-preview/render.py` draws them.
 - **In a palette** it rides on the wood: `martial:birch@desert:cyan`, or `birch@desert` in the timber look. In a blueprint id it is one
   more word after the style: `primordia:town_form/house_martial_birch/desert/cyan/v1`. A palette or id without one means what it
@@ -102,6 +110,12 @@ camps' biome groups (`CampPlan.biome`). The plains have none: a town there has i
 ![Snow: a Hearth town and a Martial city](city-land-snow.jpg)
 
 ![Swamp: a Merchant town and a Martial city, water drawn as glass](city-land-swamp.jpg)
+
+![Taiga: a Merchant town and a Martial city](city-land-taiga.jpg)
+
+![Savanna: a Merchant town and a Martial city](city-land-savanna.jpg)
+
+![Jungle: a Merchant town and a Martial city](city-land-jungle.jpg)
 
 ## A city that joins
 

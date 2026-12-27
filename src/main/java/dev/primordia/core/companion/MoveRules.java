@@ -78,7 +78,11 @@ public final class MoveRules {
     /** What the body shows during the tell, one pose per move family (read by the animator). */
     public enum Pose { NONE, REAR_BACK, CROUCH, HEAD_LOW, SWIPE, TAIL_HIGH, REAR_UP }
 
-    public enum Phase { NONE, TELL, STRIKE, RECOVERY, STUNNED }
+    public enum Phase {
+        NONE, TELL, STRIKE, RECOVERY, STUNNED,
+        /** Its guard is up, as a troop's is in a battle: only seen. The last, since the place in the list is synced. */
+        GUARD
+    }
 
     /**
      * Every move. Step 1 made snap, lunge, pounce, spit, roar and the charge; step 2 added the part moves (crunch,

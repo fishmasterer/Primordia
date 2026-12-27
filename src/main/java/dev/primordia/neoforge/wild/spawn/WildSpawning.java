@@ -73,6 +73,8 @@ public final class WildSpawning {
                 + dev.primordia.core.wild.spawn.SpawnerRules.cap(Niche.Context.WATER, habitat.density(), cfg)
                 + ", air " + census.herds.getOrDefault(Niche.Context.AIR, 0) + "/"
                 + dev.primordia.core.wild.spawn.SpawnerRules.cap(Niche.Context.AIR, habitat.density(), cfg)
+                + ", caves " + census.herds.getOrDefault(Niche.Context.CAVE, 0) + "/"
+                + dev.primordia.core.wild.spawn.SpawnerRules.cap(Niche.Context.CAVE, habitat.density(), cfg)
                 + "; " + census.creatures + " spawned creatures").withStyle(ChatFormatting.YELLOW), false);
         if (checks.isEmpty()) {
             c.getSource().sendSuccess(() -> Component.literal("Nothing lives here."), false);

@@ -56,9 +56,14 @@ public final class RigAnimator {
      * @param kind     the move
      * @param phase    tell, strike, recovery or stunned
      * @param progress how far through the phase (0..1)
+     * @param length   the ticks it was sent with
      */
     public record Combat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase,
-                         double progress) {
+                         double progress, int length) {
+        public Combat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, double progress) {
+            this(kind, phase, progress, 0);
+        }
+
         public static final Combat NONE = new Combat(dev.primordia.core.companion.MoveRules.Kind.SNAP,
                 dev.primordia.core.companion.MoveRules.Phase.NONE, 0);
     }
@@ -94,6 +99,10 @@ public final class RigAnimator {
     private boolean npc;
     /** This body's seed and temperament, for its idle acts and sleeping side. */
     private long seed;
+    /** How it fights if it is a troop, and what is told of that before each tick. */
+    private final FightMoves fight = new FightMoves();
+    private FightStyle.Kit kit;
+    private boolean ready, swung;
     private Personality personality = Personality.CURIOUS;
     private Personality.Act act = Personality.Act.NONE, queued = Personality.Act.NONE;
     private int actTick, actCount, idleTicks, nextActAt = 160;
@@ -112,6 +121,20 @@ public final class RigAnimator {
     }
 
     public Personality personality() { return personality; }
+
+    /**
+     * Says how this body fights. Call it before every tick.
+     *
+     * @param kit   its troop's way of fighting, or null for no troop
+     * @param ready whether there is a fight on
+     * @param swung whether its arm began to swing this tick
+     */
+    public RigAnimator fights(FightStyle.Kit kit, boolean ready, boolean swung) {
+        this.kit = kit;
+        this.ready = ready;
+        this.swung = swung;
+        return this;
+    }
 
     /** Older entry point: a creature walking on the ground at rig scale. */
     public void tick(GaitPlanner.GaitPlan plan, double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
@@ -221,20 +244,22 @@ public final class RigAnimator {
         // stunned ease in fast and out slowly as the body gets its breath back.
         Combat cb = c.combat() == null ? Combat.NONE : c.combat();
         var ph = cb.phase();
+        boolean own = FightMoves.owns(kit, cb.kind(), ph); // a troop does it its own way
+        fight.tick(kit, ready, cb, cb.length(), swung, moving * clamp((stride - 1) / 0.5, 0, 1), seed);
         if (ph == dev.primordia.core.companion.MoveRules.Phase.TELL) pose = cb.kind().pose;
-        double windTarget = ph == dev.primordia.core.companion.MoveRules.Phase.TELL ? smooth(0.35 + 0.65 * cb.progress()) : 0;
+        double windTarget = !own && ph == dev.primordia.core.companion.MoveRules.Phase.TELL ? smooth(0.35 + 0.65 * cb.progress()) : 0;
         prevWindup = windup;
         windup += (windTarget - windup) * (windTarget > windup ? 0.5 : 0.7);
         boolean open = dev.primordia.core.companion.MoveRules.open(ph);
         prevSpent = spent;
-        spent += ((open ? 1 : 0) - spent) * (open ? 0.5 : 0.15);
+        spent += ((open ? own ? 0.4 : 1 : 0) - spent) * (open ? 0.5 : 0.15);
         boolean dazed = ph == dev.primordia.core.companion.MoveRules.Phase.STUNNED;
         prevStunned = stunned;
         stunned += ((dazed ? 1 : 0) - stunned) * (dazed ? 0.5 : 0.15);
 
         // Lie down after standing still a while (or when told to); any movement or hit gets the body up at once.
         boolean still = effective < 0.05 && m.onGround() && !m.inWater() && c.hurtTime() == 0 && c.activity() == Activity.NONE && !c.eating()
-                && ph == dev.primordia.core.companion.MoveRules.Phase.NONE;
+                && ph == dev.primordia.core.companion.MoveRules.Phase.NONE && !(kit != null && ready);
         stillTicks = still ? stillTicks + 1 : 0;
         int restAfter = seed == 0 ? REST_AFTER : personality.restAfter;
         boolean resting = c.activity() == Activity.REST || (c.mayRest() && stillTicks > restAfter);
@@ -300,7 +325,7 @@ public final class RigAnimator {
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
                 lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc,
                 lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned),
-                act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed);
+                act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed, fight.pose(pt), fight.kit());
     }
 
     /** Most a swimmer or glider tips nose up or down, radians. */

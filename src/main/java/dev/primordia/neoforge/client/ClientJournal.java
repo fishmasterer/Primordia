@@ -56,6 +56,9 @@ public final class ClientJournal {
             case "evade" -> EvadeClient.EVADE;
             case "giveup" -> GiveUpClient.GIVE_UP;
             case "stance" -> PlayerFormClient.STANCE;
+            case "team" -> PlayerFormClient.TEAM;
+            case "heavy" -> PlayerFormClient.HEAVY;
+            case "testmenu" -> PlayerFormClient.TEST_MENU;
             case "ability1" -> PlayerFormClient.ABILITY[0];
             case "ability2" -> PlayerFormClient.ABILITY[1];
             case "ability3" -> PlayerFormClient.ABILITY[2];

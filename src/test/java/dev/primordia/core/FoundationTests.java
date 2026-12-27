@@ -541,7 +541,8 @@ public final class FoundationTests {
             Map.entry("Blueprints.RAISED", "cache keyed by blueprint id and made again when the level 1 blueprint is another one, so nothing outlives a reload or a server"),
             Map.entry("Blueprints.OWN", "keyed by an id worked out from the plan's own blocks, so an entry is right on any server or client"),
             Map.entry("ClientGenomes.GENOMES", "client: genomes this client was sent, cleared on logout"),
-            Map.entry("ClientGenomes.RIGS", "client: derived from GENOMES"));
+            Map.entry("ClientGenomes.RIGS", "client: derived from GENOMES"),
+            Map.entry("SplitPads.IDS", "client: names of the controllers plugged into this computer, only loaded with Controlify"));
 
     static void noStaticServerState() {
         java.nio.file.Path src = java.nio.file.Path.of("src/main/java/dev/primordia/neoforge");

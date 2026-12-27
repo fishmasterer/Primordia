@@ -150,6 +150,12 @@ public final class HelmClient {
         else if (was) back = true;
     }
 
+    /** Lets the throttle go to nothing, from the action wheel. */
+    static void cut() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null && p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p) s.cut();
+    }
+
     /** After looking about, the view swings back to the nose, and only then does the ship follow it again. */
     @SubscribeEvent
     public static void frame(RenderFrameEvent.Pre e) {

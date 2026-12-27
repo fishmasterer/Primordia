@@ -549,7 +549,7 @@ public final class RivalMusic {
     public static void forTestsRested(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> RivalSavedData.get(server).put(new RivalTribe(r.id(), r.tribe(), r.index(), r.name(),
                 r.seed(), r.species(), r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(), r.totemStanding(), r.chiefDownUntil(),
-                r.goodwill(), r.raid(), r.trade(), new RivalTribe.Trials(r.trials().passed(), -1), r.wonBy())));
+                r.goodwill(), r.raid(), r.trade(), new RivalTribe.Trials(r.trials().passed(), -1), r.wonBy(), r.dwelling())));
         failsToday.get().remove(rival);
     }
 

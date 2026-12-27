@@ -217,7 +217,7 @@ public final class CivTests {
         Tribes.storeFood(server, t.id(), FOOD);
     }
 
-    /** The player's town brought to at least this size: its level, buildings and citizens. Stops short where the land won't take the buildings. */
+    /** The player's town brought to at least this size: its level, buildings, citizens and finished wall. Stops short where the land won't take the buildings. */
     private static Town town(ServerPlayer p, CitySize want, TownBuilding... also) {
         MinecraftServer server = p.server;
         Town t = anyTown(p);
@@ -236,7 +236,9 @@ public final class CivTests {
         List<String> short_ = want == CitySize.GREAT_CITY ? List.of() : want.blockers(Towns.sizeState(server, t));
         if (!short_.isEmpty()) throw new Refused("the land round " + t.name() + " has no room for a " + want.displayName + ". Still short: " + String.join(", ", short_) + ". Try From scratch, which looks for flatter land");
         stock(server, t);
-        return data.get(t.id()).orElseThrow();
+        t = data.get(t.id()).orElseThrow();
+        TownWallLayer.finish(server, t);
+        return t;
     }
 
     /** Orders a building as the town's drafts do, on the first plot that takes it, and finishes it. A quarter without a building comes first, so each gets a district of its own. */

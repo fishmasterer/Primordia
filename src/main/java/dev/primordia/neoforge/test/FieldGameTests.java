@@ -154,7 +154,11 @@ public final class FieldGameTests {
         var bodies = new java.util.ArrayList<CreatureEntity>();
         int side = 16;
         boolean[] wound = {false};
-        helper.onEachTick(() -> wound[0] |= bodies.stream().anyMatch(CreatureEntity::isWindingUp));
+        java.util.Set<String> shown = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            wound[0] |= bodies.stream().anyMatch(CreatureEntity::isWindingUp);
+            for (CreatureEntity c : bodies) shown.add(c.combatKind() + " " + c.combatPhase());
+        });
         helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", side), army("starter", side)) == Fields.Answer.COMING, "They may go");
         helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(30, () -> {
             FieldLevel field = (FieldLevel) p.level();
@@ -172,6 +176,7 @@ public final class FieldGameTests {
             helper.assertTrue(left < 2 * side, "Somebody falls");
         }).thenExecute(() -> helper.assertTrue(p.getInventory().isEmpty(), "and drops nothing: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()))
         .thenExecute(() -> helper.assertTrue(wound[0], "A blow can be seen coming"))
+        .thenExecute(() -> helper.assertTrue(shown.containsAll(java.util.List.of("SNAP TELL", "SNAP STRIKE", "SNAP GUARD", "SPIT TELL", "SPIT STRIKE")), "and so can a guard and a shot: " + shown))
         .thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "The battle ends and everyone goes home"))
         .thenExecute(() -> helper.assertTrue(bodies.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The armies are gone"))
         .thenSucceed();

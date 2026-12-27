@@ -205,6 +205,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             bodyYaw = VehicleFeel.faces(entity, pt);
         }
         if ((species == null || seated != null) && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
+        if (!downed) bodyYaw += (float) CreatureRig.spin(motion); // a troop that whirls round with its club, or turns its flank
         double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
         var look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
         MeshLod.Posed posed = null;
@@ -221,7 +222,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground);
-            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
+            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
             else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
@@ -376,8 +377,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             var wished = ClientState.hud.impressId() == entity.getId()
                     ? dev.primordia.neoforge.social.ImpressEncounter.displayOf(icon) : java.util.Optional.<dev.primordia.core.social.Display>empty();
             if (wished.isPresent()) {
-                String k = PlayerFormClient.ABILITY[wished.get().ordinal()].getTranslatedKeyMessage().getString();
-                if (k.length() > 2) k = k.substring(0, 1);
+                String k = PadKeys.cap(PlayerFormClient.ABILITY[wished.get().ordinal()]);
                 poseStack.pushPose();
                 poseStack.translate(0.32, -0.12, 0);
                 poseStack.scale(0.03f, -0.03f, 0.03f);
