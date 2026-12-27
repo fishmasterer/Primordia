@@ -330,7 +330,6 @@
   "primordia.ui.jobs.order": "Order: %s",
   "primordia.ui.jobs.idle_why": "Idle: %s, mostly %s",
   "primordia.ui.jobs.away": "Away",
-  "primordia.ui.jobs.aoffers": "They offer to join: use their Totem with an empty hand",
   "primordia.ui.jobs.waiting": "Waiting: %s",
   "primordia.ui.jobs.free": "Resting by the fire",
   "primordia.ui.jobs.between": "Between tasks",
