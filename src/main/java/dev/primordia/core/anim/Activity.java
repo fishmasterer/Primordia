@@ -39,7 +39,11 @@ public enum Activity {
     /** Drill: a thrust ahead, and back on guard. */
     DRILL,
     /** Waving a sign or its arms about. */
-    WAVE;
+    WAVE,
+    /** Handing goods over: holds them out, sets them down and nods. */
+    GIVE,
+    /** Laying a road with a shovel: scoops, throws, and pats it flat. */
+    PAVE;
 
     public static Activity of(int id) {
         Activity[] v = values();
