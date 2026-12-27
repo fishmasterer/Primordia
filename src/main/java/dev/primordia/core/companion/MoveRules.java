@@ -258,7 +258,15 @@ public final class MoveRules {
         /** Goldenreap: hops over you in a cloud of chaff, and cuts all round where it lands. */
         HUSK(Weight.HEAVY, Pose.CROUCH),
         /** Goldenreap: goes quite still, and strikes the first to move. If nobody does, it is left wide open. */
-        STILLNESS(Weight.HEAVY, Pose.REAR_UP);
+        STILLNESS(Weight.HEAVY, Pose.REAR_UP),
+        /** Sunmane Sovereign ({@link ApexMoves}): one paw, then the other, and the second throws. Parry that one. */
+        SWAT(Weight.HEAVY, Pose.REAR_BACK),
+        /** Sunmane Sovereign: leaps at whoever stands furthest from the rest. Stay together, and off the mark where it lands. */
+        PRIDE(Weight.HEAVY, Pose.CROUCH),
+        /** Sunmane Sovereign: runs round you with its tail in the dry grass, and what it ran over burns. Go out where the ring is open. */
+        GRASS_FIRE(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Sunmane Sovereign: its mane blazes like the sun. Whoever is looking at it can't see for a while. */
+        HIGH_NOON(Weight.HEAVY, Pose.REAR_UP);
 
         public final Weight weight;
         public final Pose pose;
@@ -376,7 +384,10 @@ public final class MoveRules {
             case MOW -> new Shape(Area.CONE, 200, 2.4, 0.9, 0.3, 0, false); // each cut, on its own side
             case HUSK -> new Shape(Area.RING, 360, 2.0, 1.0, 0.6, 0.2, true, false);
             case STILLNESS -> new Shape(Area.CONE, 360, ApexMoves.STILL_REACH, 1.8, 0.8, 0.2, true, false); // only the first to move
-            case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE, SINKHOLE, OLD_GROWTH -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
+            case SWAT -> new Shape(Area.CONE, 120, 2.4, 0.8, 0.4, 0, false); // each paw
+            case PRIDE -> new Shape(Area.RING, 360, ApexMoves.PRIDE_RADIUS, 1.4, 0.8, 0.3, true, false);
+            case GRASS_FIRE -> new Shape(Area.CONE, 360, 0.5, 0.8, 0.8, 0.2, false); // being run into
+            case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE, SINKHOLE, OLD_GROWTH, HIGH_NOON -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -390,7 +401,7 @@ public final class MoveRules {
         return switch (k) {
             case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP,
                     STILTS, LANTERN, DUST_STEP, TAIL_WAVE, EMBERS, LAVA_TRAIL, SHELL_DROP, ERUPT, PLOUGH, BLAST, HEAVY_STOMP, HERD,
-                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK, MOW, HUSK -> true;
+                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM, TOSS, ROOT_ROWS, LEAF_FALL, TONGUE, FLOP, BUBBLES, CROAK, MOW, HUSK, SWAT, PRIDE, GRASS_FIRE -> true;
             default -> false;
         };
     }
@@ -457,7 +468,7 @@ public final class MoveRules {
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
             Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP,
             Kind.STILTS, Kind.LANTERN, Kind.TAIL_WAVE, Kind.DEATH_ROLL, Kind.LAVA_TRAIL, Kind.SHELL_DROP, Kind.PLOUGH, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.STING, Kind.CLAMP, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.TONGUE, Kind.SCYTHE, Kind.MOW, Kind.HUSK);
+            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.STING, Kind.CLAMP, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.TONGUE, Kind.SCYTHE, Kind.MOW, Kind.HUSK, Kind.SWAT);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

@@ -205,12 +205,9 @@ public final class Group {
         return type == Troop.Group.RIDERS || type == Troop.Group.HEAVY_RIDERS;
     }
 
-    /** What a soldier of each tier is worth on the field, in Levies: what our battles measure ({@code BattleTests}). Not its wage, which rises faster. */
-    static final double[] WORTH = {1, 1.5, 2.25, 3, 3.75, 4.75};
-
-    /** What one of them counts for. */
+    /** What one of them counts for, in Levies. */
     double worth() {
-        return WORTH[Squad.Rank.at(tier()).ordinal()];
+        return BattleTuning.now().holds(tier());
     }
 
     boolean fast() {

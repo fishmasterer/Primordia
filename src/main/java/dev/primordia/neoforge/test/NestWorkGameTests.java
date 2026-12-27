@@ -232,6 +232,20 @@ public final class NestWorkGameTests {
         helper.succeed();
     }
 
+    /** Who and what a pop-up is about comes through the network with it, and a creature's news has that creature. */
+    @GameTest(template = "floor", batch = "nestwork_look")
+    public static void aPopUpBringsWhoItIsAbout(GameTestHelper helper) {
+        CreatureEntity c = resident(helper, nest(helper, 3), owner, Roles.BUILDER);
+        var body = c.genome().orElseThrow();
+        var sent = new dev.primordia.neoforge.network.NotifyToastPayload("alert.raid", net.minecraft.network.chat.Component.literal("They are coming"), net.minecraft.network.chat.Component.empty(),
+                new ItemStack(Items.TORCH), true, new dev.primordia.neoforge.network.NotifyToastPayload.Scene(java.util.List.of(body, body), "primordia:detail_tail_club", 40));
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC.encode(buf, sent);
+        var got = dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(got.scene().equals(sent.scene()) && got.alert() && got.icon().is(Items.TORCH) && buf.readableBytes() == 0, "It arrives as it was sent: " + got);
+        helper.succeed();
+    }
+
     /** A Builder raises a plan in the Nest's ground from the chests near the Nest. */
     @GameTest(template = "floor", batch = "nestwork_build", timeoutTicks = 1600)
     public static void builderBuildsNearTheNest(GameTestHelper helper) {

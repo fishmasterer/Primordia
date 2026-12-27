@@ -116,6 +116,12 @@ public final class TroopLook {
         return new Look(g, new TroopBody(age.size, age.head / age.spine, age.eyes, age.radii * age.front / age.spine, age.radii * age.rear / age.spine, age.level, age.droop, worn, -1));
     }
 
+    /** The body of a lord or a ruler: the biggest and strongest of its kind, with nothing on it that would hide what they wear. */
+    public static Genome lord(Genome species, PartLookup parts) {
+        List<PartPlacement> on = species.parts().stream().filter(p -> parts.get(p.partId()).filter(TroopLook::needed).isPresent()).toList();
+        return aged(species.withParts(on), AGES.get(4), parts);
+    }
+
     private static Genome aged(Genome g, Age a, PartLookup parts) {
         String kit = g.parts().stream().map(PartPlacement::partId).filter(BodyKit::is).findFirst().orElse("");
         List<PartPlacement> on = g.parts().stream().map(p -> {

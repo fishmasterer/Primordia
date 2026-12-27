@@ -466,6 +466,9 @@ public class CreatureEntity extends TamableAnimal {
     /** The weapon it slams with, if what it wears is one. */
     public Optional<dev.primordia.core.weapon.Weapon> tail() { return weapon.filter(w -> w.family() == dev.primordia.core.weapon.Piece.Family.TAIL); }
 
+    /** The shooter it shoots with, if what it wears is one. */
+    public Optional<dev.primordia.core.weapon.Weapon> shooter() { return weapon.filter(w -> w.family() == dev.primordia.core.weapon.Piece.Family.SHOOTER); }
+
     public String weaponDesign() { return entityData.get(WEAPON); }
 
     /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
@@ -702,7 +705,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             level().broadcastEntityEvent(this, (byte) 7);
             playSound(PrimordiaSounds.MILESTONE.get(), 1.0f, 0.7f);
-            dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.calmed_accepts", getName().getString()).withStyle(net.minecraft.ChatFormatting.GOLD));
+            dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.calmed_accepts", getName().getString()).withStyle(net.minecraft.ChatFormatting.GOLD));
             dev.primordia.neoforge.progress.Goals.apexDealt(player, this, "calmed");
             dev.primordia.neoforge.progress.Goals.apexCalmed(player, this);
             guarding.add(player.getUUID());
@@ -729,7 +732,7 @@ public class CreatureEntity extends TamableAnimal {
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
         for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
-        else dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
+        else dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 
     /**
@@ -915,7 +918,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide) celebrate();
         if (!level().isClientSide && player instanceof ServerPlayer sp && genome != null) { // plan A2: show its move on befriending
             var sig = signature();
-            dev.primordia.neoforge.util.Notify.event(sp, "pack", Notify.text("entity.creature_entity.signature_move", getName().getString(), sig.displayName, sig.effect)
+            dev.primordia.neoforge.util.Notify.event(sp, "pack", genome(), Notify.text("entity.creature_entity.signature_move", getName().getString(), sig.displayName, sig.effect)
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     }
@@ -1588,8 +1591,20 @@ public class CreatureEntity extends TamableAnimal {
     public dev.primordia.core.anim.Activity activity() { return dev.primordia.core.anim.Activity.of(entityData.get(ACTIVITY)); }
 
     public void setActivity(dev.primordia.core.anim.Activity a) {
+        if (a == dev.primordia.core.anim.Activity.NONE && lifting()) return; // it straightens up first
         if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
     }
+
+    private int liftUntil;
+
+    /** Server: bends down for something and has it up in a moment. A goal that carries things waits while {@link #lifting}. */
+    public void lift() {
+        setActivity(dev.primordia.core.anim.Activity.LIFT);
+        liftUntil = tickCount + dev.primordia.core.anim.WorkMoves.PICK_UP;
+        getNavigation().stop();
+    }
+
+    public boolean lifting() { return tickCount < liftUntil; }
 
     /** Server: works at a place: looks at it, turns its whole body to it over a few ticks, and does that work's move. Call it every tick. */
     public void workAt(net.minecraft.world.phys.Vec3 at, dev.primordia.core.anim.Activity a) {
@@ -1815,6 +1830,10 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
+        }
+        if (!level().isClientSide && liftUntil > 0 && !lifting()) {
+            liftUntil = 0;
+            if (activity() == dev.primordia.core.anim.Activity.LIFT) setActivity(dev.primordia.core.anim.Activity.NONE);
         }
         if (aboard != null) {
             aboard.tick(this);
@@ -2485,7 +2504,7 @@ public class CreatureEntity extends TamableAnimal {
             if (--downedTicks <= 0 && isTame() && (bossDown || !dev.primordia.neoforge.form.Forms.threatened(this))) {
                 getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
                 if (getOwner() instanceof ServerPlayer owner)
-                    Notify.event(owner, "pack", "entity.creature_entity.got_up_alone", getName().getString());
+                    Notify.event(owner, "pack", genome(), "entity.creature_entity.got_up_alone", getName().getString());
             } else if (downedTicks <= 0) {
                 downedUnrescued();
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
@@ -3333,6 +3352,9 @@ public class CreatureEntity extends TamableAnimal {
     /** Lands {@code k} on everything in its shape now, for tests. */
     public void landForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.area(k); }
 
+    /** Shoots at {@code at} now, for tests. */
+    public void looseForTest(LivingEntity at) { moves.looseForTest(at); }
+
     /** Winds up a charge at {@code at} now, for tests. */
     public void chargeForTest(LivingEntity at) { startCharge(at, dev.primordia.core.progress.StageGoals.CHARGE_TICKS); }
 
@@ -3364,7 +3386,7 @@ public class CreatureEntity extends TamableAnimal {
         level().broadcastEntityEvent(this, (byte) 7);
         celebrate();
         if (getOwner() instanceof ServerPlayer owner) {
-            dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.was_revived", getName().getString(), (by == owner ? "" : " by " + by.getName().getString())).withStyle(net.minecraft.ChatFormatting.GREEN));
+            dev.primordia.neoforge.util.Notify.event(owner, "pack", genome(), Notify.text("entity.creature_entity.was_revived", getName().getString(), (by == owner ? "" : " by " + by.getName().getString())).withStyle(net.minecraft.ChatFormatting.GREEN));
         }
     }
 
@@ -3753,7 +3775,7 @@ public class CreatureEntity extends TamableAnimal {
             getNavigation().stop();
             level().broadcastEntityEvent(this, (byte) 7);
             for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
-            if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString())
+            if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString())
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route
             if (full) Nests.sendHome(player, this); // after Social.impressed, which needs it in the world
@@ -3929,7 +3951,7 @@ public class CreatureEntity extends TamableAnimal {
             entityData.set(GROWTH, isBaby() ? 0f : 1f);
             applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
             if (!isBaby() && getOwner() instanceof ServerPlayer owner) {
-                dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.has_grown_up", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
+                dev.primordia.neoforge.util.Notify.event(owner, "pack", genome(), Notify.text("entity.creature_entity.has_grown_up", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
             }
         }
     }

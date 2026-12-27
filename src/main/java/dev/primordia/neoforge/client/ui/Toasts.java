@@ -1,231 +1,203 @@
 package dev.primordia.neoforge.client.ui;
 
+import dev.primordia.core.text.Narration;
 import dev.primordia.core.text.Notice;
+import dev.primordia.core.text.PopUps;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.BefriendView;
+import dev.primordia.neoforge.client.ClientNews;
+import dev.primordia.neoforge.client.ClientState;
+import dev.primordia.neoforge.client.Hud;
+import dev.primordia.neoforge.client.RhythmClient;
+import dev.primordia.neoforge.client.TidePoolHud;
+import dev.primordia.neoforge.client.moment.MomentPlayer;
+import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.network.NotifyToastPayload;
+import net.minecraft.Util;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.components.toasts.ToastComponent;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import net.minecraft.world.item.Items;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.ToastAddEvent;
 
 /**
- * Client side of Primordia's toasts ({@code util.Notify.Toast}). One toast per group is on screen at a time: a toast
- * for a group that is already showing updates it in place (newest detail and icon, a count, and its timer starts
- * again) instead of queuing behind it. Pattern from creature-collector mods' toast trackers, written fresh here.
+ * Primordia's pop-ups ({@code util.Notify.Toast}), each a {@link PopUp}. News and finds stand down the right edge under the goals, at
+ * most three at once, and the rest are counted and wait in the Journal; danger comes in at the top, over any battle or befriending; a
+ * new level stands over the DNA strand. One of a group that still shows is replaced in place, with a count. What is covered (an
+ * open screen, a battle, a staged scene) doesn't run out meanwhile. Minecraft's own recipe and advancement pop-ups stand here too.
  */
 public final class Toasts {
     private Toasts() {}
 
-    private static final Map<String, Card> showing = new HashMap<>();
+    private static final PopUps<NotifyToastPayload> UPS = new PopUps<>();
+    /** Drawn once with what they say now, and laid out again when that changes. */
+    private static final java.util.Map<PopUps.Item<NotifyToastPayload>, Laid> LAID = new java.util.WeakHashMap<>();
+
+    private record Laid(NotifyToastPayload msg, int count, int room, boolean small, PopUp up) {}
+
+    /** New ones are read aloud when the narrator is on; what merges into one that shows is not, to keep it quiet. */
+    private static final Narration narration = new Narration();
+    private static final int GAP = 2;
+    private static long last;
+    private static int dangerBottom, dangerLeft, sideBottom;
+    /** Where each on the side is now, on its way to where it belongs. */
+    private static final java.util.Map<PopUps.Item<NotifyToastPayload>, double[]> PLACE = new java.util.WeakHashMap<>();
 
     public static void handle(NotifyToastPayload msg) {
-        Minecraft mc = Minecraft.getInstance();
-        dev.primordia.neoforge.client.ClientNews.add(msg.title(), msg.detail(), msg.alert());
-        Card card = showing.get(msg.group());
-        if (card != null && !card.gone) {
-            card.merge(msg);
-            return;
-        }
-        card = new Card(msg);
-        showing.put(msg.group(), card);
-        mc.getToasts().addToast(card);
-        String said = msg.title().getString() + ". " + msg.detail().getString();
-        if (mc.getNarrator().isActive() && narration.shouldSay(said, net.minecraft.Util.getMillis()))
-            mc.getNarrator().sayNow(net.minecraft.network.chat.Component.literal(said));
+        ClientNews.add(msg.title(), msg.detail(), msg.alert());
+        show(msg);
     }
 
-    /** New toasts are read aloud when the narrator is on; merges into an open toast are not, to keep it quiet. */
-    private static final dev.primordia.core.text.Narration narration = new dev.primordia.core.text.Narration();
+    /** One the client makes itself. It isn't news for the Journal. */
+    public static void say(String group, Component title, Component detail, ItemStack icon) {
+        show(new NotifyToastPayload(group, title, detail, icon, false, NotifyToastPayload.Scene.NONE));
+    }
 
-    /** Whether a toast has to be seen at once, even over a battle. */
-    public static boolean pressing(Toast t) {
-        return t instanceof Card c && c.pressing();
+    private static void show(NotifyToastPayload msg) {
+        Minecraft mc = Minecraft.getInstance();
+        Notice.Rank rank = Notice.rank(msg.group(), msg.alert());
+        boolean words = rank == Notice.Rank.NEWS || msg.group().equals("alert"); // each message of these is its own
+        String key = words ? msg.group() + "\n" + msg.detail().getString() : msg.group();
+        boolean fresh = UPS.add(key, rank, msg, Notice.showMs(msg.title().getString().length() + msg.detail().getString().length(), rank));
+        if (!fresh) return;
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(rank == Notice.Rank.DANGER ? SoundEvents.ROOTED_DIRT_PLACE : SoundEvents.GRASS_PLACE, rank == Notice.Rank.DANGER ? 0.7f : 1.1f, 0.3f));
+        String said = msg.title().getString() + ". " + msg.detail().getString();
+        if (mc.getNarrator().isActive() && narration.shouldSay(said, Util.getMillis())) mc.getNarrator().sayNow(Component.literal(said));
     }
 
     public static void clear() {
-        showing.clear();
+        UPS.clear();
+        LAID.clear();
+        PLACE.clear();
+        dangerBottom = sideBottom = 0;
     }
 
-    /** How many toasts of {@code group} the showing card holds (0 if none is showing). For tests and debugging. */
-    public static int count(String group) {
-        Card c = showing.get(group);
-        return c == null || c.gone ? 0 : c.count;
+    /** How far down a danger at the top reaches in GUI pixels, 0 while there is none. */
+    public static int dangerBottom() { return dangerBottom; }
+
+    /** Where the words of that danger begin. */
+    public static int dangerLeft() { return dangerLeft; }
+
+    /** How far down the ones on the right reach in GUI pixels, 0 while there are none. */
+    public static int sideBottom() { return sideBottom; }
+
+    /** Whether a new level stands over the hotbar now. */
+    public static boolean levelShows() { return UPS.level() != null && !held(Minecraft.getInstance()); }
+
+    /** What has the screen to itself: everything but danger waits. */
+    private static boolean held(Minecraft mc) {
+        return mc.level == null || Hud.covered(mc) || FieldLevel.is(mc.level.dimension()) || ClientState.hud.impressId() >= 0 || BefriendView.on()
+                || MomentPlayer.holding() || RhythmClient.active();
     }
 
-    /**
-     * A toast on a HUD plate in the skin of what it is about ({@link Notice.Kind}): danger on the ember rim in red,
-     * a find for your body on sea-stone in DNA teal, town news on timber and iron in gilt, the voyage in sky blue.
-     * The box grows to fit its words (title and detail both wrap, nothing is cut off) and stays long enough to read
-     * ({@link Notice#showMs}); a thin line along the bottom shows how long it has left.
-     */
-    static final class Card implements Toast {
-        static final int MIN_W = 150, MAX_W = 230, PAD = 7, ICON = 16, WELL = 20, LINE = 10, MAX_TITLE = 2, MAX_DETAIL = 6;
+    private static PopUp popUp(PopUps.Item<NotifyToastPayload> i, int room, boolean small) {
+        Laid l = LAID.get(i);
+        if (l == null || l.msg != i.what || l.count != i.count || l.room != room || l.small != small)
+            LAID.put(i, l = new Laid(i.what, i.count, room, small, new PopUp(i.what, i.rank, i.count, room, small)));
+        return l.up;
+    }
 
-        private final String group;
-        private Component title, detail;
-        private ItemStack icon;
-        private int count = 1;
-        private boolean changed = true, gone, alert, small;
-        private long since;
-        /** Layout, worked out again whenever the words change. */
-        private int w;
-        private List<FormattedCharSequence> titleLines = List.of(), detailLines = List.of();
-
-        Card(NotifyToastPayload msg) {
-            group = msg.group();
-            title = msg.title();
-            detail = msg.detail();
-            icon = msg.icon();
-            alert = msg.alert();
-            layout();
-        }
-
-        void merge(NotifyToastPayload msg) {
-            alert |= msg.alert();
-            title = msg.title();
-            detail = msg.detail();
-            if (!msg.icon().isEmpty()) icon = msg.icon();
-            count++;
-            changed = true;
-            layout();
-        }
-
-        /** Whether it is worth showing in the middle of a battle: danger, and the battle's own news. */
-        boolean pressing() {
-            return alert || group.startsWith("civ.battlefield");
-        }
-
-        private Notice.Kind kind() {
-            return Notice.kind(group, alert);
-        }
-
-        private String skin() {
-            return switch (kind()) {
-                case CIV -> "town";
-                case ALERT, BODY, VOYAGE -> "";
-            };
-        }
-
-        int accent() {
-            return switch (kind()) {
-                case ALERT -> Tidepool.BAD;
-                case BODY -> Tidepool.DNA;
-                case CIV -> Tidepool.SAND;
-                case VOYAGE -> Tidepool.JUMP;
-            };
-        }
-
-        int titleInk() {
-            return switch (kind()) {
-                case ALERT -> 0xFFFF8A75;
-                case BODY -> Tidepool.DNA_LIGHT;
-                case CIV -> Tidepool.GILT;
-                case VOYAGE -> 0xFFCDEBFA;
-            };
-        }
-
-        private String gem() {
-            return switch (kind()) {
-                case ALERT -> "coral";
-                case CIV -> "sand";
-                case BODY, VOYAGE -> "dna";
-            };
-        }
-
-        private int textX() {
-            return icon.isEmpty() ? PAD + 9 : PAD + WELL + 5;
-        }
-
-        private String badge() {
-            return count > 1 ? "\u00d7" + count : "";
-        }
-
-        private void layout() {
-            Font font = Tidepool.font();
-            Component t = Tidepool.title(title.getString());
-            int badgeW = badge().isEmpty() ? 0 : font.width(badge()) + 4;
-            int natural = textX() + Math.max(font.width(t) + badgeW, detail.getString().isEmpty() ? 0 : font.width(detail)) + PAD;
-            w = Math.max(MIN_W, Math.min(MAX_W, natural));
-            int room = w - textX() - PAD;
-            titleLines = cap(font.split(t, room - badgeW), MAX_TITLE);
-            detailLines = detail.getString().isEmpty() ? List.of() : cap(font.split(detail, room), MAX_DETAIL);
-        }
-
-        private static List<FormattedCharSequence> cap(List<FormattedCharSequence> lines, int max) {
-            return lines.size() > max ? lines.subList(0, max) : lines;
-        }
-
-        private long showMs() {
-            return Notice.showMs(title.getString().length() + detail.getString().length(), alert);
-        }
-
-        @Override
-        public Object getToken() {
-            return group; // the toast component won't queue two of one group either
-        }
-
-        @Override
-        public int width() {
-            return w;
-        }
-
-        @Override
-        public int height() {
-            int text = (titleLines.size() + detailLines.size()) * LINE + (detailLines.isEmpty() ? 0 : 2);
-            return Math.max(PAD * 2 + WELL, PAD * 2 + text + 2);
-        }
-
-        @Override
-        public Visibility render(GuiGraphics g, ToastComponent toasts, long time) {
-            // Over an open screen only its first line shows, so it doesn't cover what is being read; the rest comes when the screen closes.
-            boolean over = Minecraft.getInstance().screen != null;
-            if (small && !over) changed = true;
-            small = over;
-            if (changed) {
-                since = time;
-                changed = false;
+    /** Everything, once a frame. {@code over}: on top of an open screen, where only danger shows. */
+    private static void draw(GuiGraphics g, Minecraft mc, boolean over) {
+        long now = Util.getMillis(), gone = Math.clamp(now - last, 0, 100);
+        last = now;
+        boolean held = over || held(mc), scene = MomentPlayer.holding();
+        UPS.pass(gone, held, scene);
+        dangerBottom = sideBottom = 0;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, over ? 600 : 250);
+        try (Fine f = Fine.open(g)) {
+            var danger = UPS.danger();
+            if (danger != null && !scene) {
+                double from = over ? 0 : Hud.packRight(f); // beside your companions where the screen is too narrow for its middle
+                PopUp l = popUp(danger, (int) Math.min(220, f.w - Math.max(60, from + 40)), over);
+                double y = over ? 2 : Math.max(2, Hud.bossBottom() / f.unit + 2);
+                double left = Math.max((f.w - l.wide()) / 2, from + 8);
+                l.draw(f, danger, left, y);
+                if (danger.stays()) {
+                    dangerBottom = (int) Math.ceil((y + l.high()) * f.unit);
+                    dangerLeft = (int) (left * f.unit);
+                }
             }
-            Font font = Tidepool.font();
-            var titleLines = small ? cap(this.titleLines, 1) : this.titleLines;
-            var detailLines = small ? List.<FormattedCharSequence>of() : this.detailLines;
-            int h = small ? PAD * 2 + (icon.isEmpty() ? LINE : WELL) : height(), accent = accent();
-            Tidepool.hudPanel(g, skin(), 0, 0, w, h);
-            if (kind() == Notice.Kind.ALERT) Tidepool.hudAlert(g, 0, 0, w, h);
-            // The accent spine down the left edge, with a lighter top pixel.
-            g.fill(3, 3, 5, h - 3, accent);
-            g.fill(3, 3, 5, 4, Tidepool.lighten(accent));
-            if (!icon.isEmpty()) {
-                int wy = (h - WELL) / 2;
-                g.blitSprite(Tidepool.sprite("well"), PAD, wy, WELL, WELL);
-                g.renderFakeItem(icon, PAD + 2, wy + 2);
-            } else {
-                Tidepool.gem(g, gem(), PAD, PAD + 1);
+            if (!held) {
+                level(f, mc);
+                side(f, gone);
             }
-            int x = textX(), y = PAD;
-            for (FormattedCharSequence line : titleLines) {
-                g.drawString(font, line, x, y, titleInk(), false);
-                y += LINE;
+        }
+        g.pose().popPose();
+    }
+
+    private static void level(Fine f, Minecraft mc) {
+        var level = UPS.level();
+        if (level == null) return;
+        PopUp l = popUp(level, (int) Math.min(200, f.w - 60), false);
+        double bottom = f.h - (Math.max(mc.gui.leftHeight, mc.gui.rightHeight) + 1) / f.unit; // over the hearts and whatever is above them
+        l.draw(f, level, bottom - l.high() - 4);
+    }
+
+    private static void side(Fine f, long gone) {
+        double y = Hud.popUpTop() / f.unit + 3, floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
+        int room = (int) Math.clamp(f.w * 0.36, 90, 160);
+        UPS.room((int) Math.max(1, (floor - y) / 34));
+        double step = 1 - Math.exp(-gone / 90.0);
+        for (var i : UPS.side()) {
+            PopUp l = popUp(i, room, false);
+            double[] at = PLACE.computeIfAbsent(i, k -> new double[1]);
+            at[0] = at[0] == 0 ? y : at[0] + (y - at[0]) * step;
+            l.draw(f, i, at[0]);
+            if (i.stays()) y += l.high() + GAP;
+        }
+        if (UPS.more() > 0) {
+            f.say(Component.literal(Tidepool.tr("hud.more_news", UPS.more())), f.w - 6, y + 2, 0xFFD5DDD3, 1);
+            y += 14;
+        }
+        if (!UPS.side().isEmpty()) sideBottom = (int) Math.ceil(y * f.unit);
+    }
+
+    @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
+    public static final class Events {
+        /** After the rest of the HUD, so that they know where this frame's goals, pack and compass end. */
+        @SubscribeEvent(priority = EventPriority.LOW)
+        public static void afterHud(RenderGuiEvent.Post e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null && mc.player != null && !mc.options.hideGui && !Hud.covered(mc)) draw(e.getGuiGraphics(), mc, false);
+        }
+
+        /** Danger shows over an open screen as well. */
+        @SubscribeEvent
+        public static void over(ScreenEvent.Render.Post e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null && mc.player != null && Hud.covered(mc) && e.getScreen() == mc.screen) draw(e.getGuiGraphics(), mc, true);
+        }
+
+        /** Minecraft's own for recipes and advancements become ours. */
+        @SubscribeEvent(priority = EventPriority.HIGH)
+        public static void vanilla(ToastAddEvent e) {
+            if (e.getToast() instanceof RecipeToast t) {
+                e.setCanceled(true);
+                Minecraft mc = Minecraft.getInstance();
+                ItemStack made = t.recipes.isEmpty() || mc.level == null ? ItemStack.EMPTY : t.recipes.getFirst().value().getResultItem(mc.level.registryAccess());
+                say("recipes", Component.translatable("primordia.ui.hud.new_recipe"), made.isEmpty() ? Component.empty() : made.getHoverName(), made.isEmpty() ? new ItemStack(Items.CRAFTING_TABLE) : made);
+            } else if (e.getToast() instanceof AdvancementToast t) {
+                var shown = t.advancement.value().display().orElse(null);
+                if (shown == null) return;
+                e.setCanceled(true);
+                say("advancement:" + t.advancement.id(), shown.getType().getDisplayName(), shown.getTitle(), shown.getIcon());
+                if (shown.getType() == AdvancementType.CHALLENGE)
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 1));
             }
-            String badge = badge();
-            if (!badge.isEmpty()) Tidepool.right(g, font, badge, w - PAD, PAD, accent, false);
-            if (!detailLines.isEmpty()) y += 2;
-            for (FormattedCharSequence line : detailLines) {
-                g.drawString(font, line, x, y, Tidepool.TEXT, false);
-                y += LINE;
-            }
-            long shown = time - since, total = showMs();
-            int left = (int) Math.round((w - 8) * Math.max(0, 1 - shown / (double) total));
-            if (left > 0) g.fill(4, h - 3, 4 + left, h - 2, (accent & 0x00FFFFFF) | 0x90000000);
-            boolean show = shown < total;
-            if (!show) gone = true;
-            return show ? Visibility.SHOW : Visibility.HIDE;
         }
     }
 }
