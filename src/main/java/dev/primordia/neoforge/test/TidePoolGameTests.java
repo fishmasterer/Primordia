@@ -756,8 +756,10 @@ public final class TidePoolGameTests {
         ServerPlayer p = landOwner(helper);
         var parent = Forms.genome(p).orElseThrow();
         helper.assertTrue(TidePool.startNewGeneration(p, nest(helper)), "Starts a new generation");
-        for (int x = 1; x <= 5; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++)
-            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        // Everything in reach of the search for another pool, so one left by an earlier test isn't found (this batch runs alone).
+        int far = TidePoolRules.SEA_START_RANGE * 2 + 2;
+        for (BlockPos b : BlockPos.betweenClosed(-far, 1, -far, far + 5, 4, far + 5))
+            if (!helper.getBlockState(b).getFluidState().isEmpty()) helper.getLevel().setBlock(helper.absolutePos(b), Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         TidePool.afterRespawn(p);
         helper.assertFalse(Stages.isSpawnling(p), "Pool gone: no longer a Spawnling");
         helper.assertTrue(Forms.genome(p).orElseThrow().equals(parent), "Back in the parent's body, not a new starter");

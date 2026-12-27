@@ -58,6 +58,17 @@ public final class HelpOut {
         return !c.isBaby() && TribeGoals.order(c, t) == TribeOrder.WORK && !TribeGoals.away(c);
     }
 
+    /** Where each member found it can't get to, until which game time: helping out writes it, and the camp's chores read it. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<CreatureEntity, java.util.Map<Long, Long>>> GIVEN_UP =
+            dev.primordia.neoforge.util.ServerScoped.of(java.util.WeakHashMap::new); // memory-only: a member tries again after a restart
+
+    /** Whether something lies about that this member would carry home, leaving out what it has found it can't get to. */
+    static boolean hasDrop(CreatureEntity c, Tribe t) {
+        var given = GIVEN_UP.get().getOrDefault(c, java.util.Map.of());
+        long now = c.level().getGameTime();
+        return nearestDrop(c, t, ITEM_AGE, p -> given.getOrDefault(p.asLong(), 0L) > now).isPresent();
+    }
+
     static Optional<ItemEntity> nearestDrop(CreatureEntity c, Tribe t, int age, java.util.function.Predicate<BlockPos> avoided) {
         BlockPos totem = Tribes.totemPos(t);
         List<ItemEntity> drops = c.level().getEntitiesOfClass(ItemEntity.class,
@@ -101,10 +112,11 @@ public final class HelpOut {
         private int work, cooldown;
         private final TribeWorkRules.Progress walk = new TribeWorkRules.Progress();
         /** Places given up as out of reach, until this game time. */
-        private final java.util.Map<Long, Long> avoid = new java.util.HashMap<>();
+        private final java.util.Map<Long, Long> avoid;
 
         HelpGoal(CreatureEntity c, boolean job) {
             this.c = c;
+            this.avoid = GIVEN_UP.get().computeIfAbsent(c, k -> new java.util.HashMap<>());
             this.job = job;
             setFlags(EnumSet.of(Flag.MOVE));
         }

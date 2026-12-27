@@ -1,0 +1,256 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.rival.CityGoods;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.roam.CaravanRules.Cargo;
+import dev.primordia.core.civ.roam.CaravanRules.Norm;
+import dev.primordia.core.civ.roam.CaravanRules.Shelf;
+import dev.primordia.core.civ.roam.CaravanRules.Stop;
+import dev.primordia.core.civ.roam.RoamRules;
+import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.civ.war.Roamers;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * What caravans do at the cities they come to (docs/roaming-parties.md, rules in {@link CaravanRules}): they sell, buy, and choose
+ * where to go next. Where each is on the road is a {@link Roamer}'s matter; its goods and money are kept with the markets.
+ */
+public final class Caravans {
+    private Caravans() {}
+
+    /** A caravan's goods, its money before the world's scale, and the tick it was last at home. */
+    public record Trade(Map<String, Integer> crates, double money, long home) {
+        public Trade {
+            crates = Map.copyOf(crates);
+        }
+
+        static Trade fresh(long now) {
+            return new Trade(Map.of(), CaravanRules.START, now);
+        }
+
+        Cargo cargo() {
+            return new Cargo(crates, money, CaravanRules.START, CaravanRules.ROOM);
+        }
+
+        Trade with(String item, int by, double money) {
+            Map<String, Integer> next = new TreeMap<>(crates);
+            next.merge(item, by, Integer::sum);
+            next.values().removeIf(n -> n <= 0);
+            return new Trade(next, Math.max(0, money), home);
+        }
+
+        /** The good it has the most crates of. */
+        public Optional<String> most() {
+            return new TreeMap<>(crates).entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
+        }
+    }
+
+    /** Whether a city's goods travel by caravans that choose their road. Those of the sea, the air and the deep still send a day's load ({@link Markets#send}). */
+    static boolean serves(MinecraftServer server, RivalCity c) {
+        return Roamers.enabled() && c.dwelling().buildable();
+    }
+
+    /** Whether a city may own a caravan. */
+    public static boolean owns(MinecraftServer server, RivalCity c) {
+        return serves(server, c) && c.placed() && !EarlyCities.asleep(server, c.id()) && RivalCities.level(server, c.dim()).isPresent();
+    }
+
+    public static Trade trade(MinecraftServer server, UUID caravan) {
+        return Markets.Data.get(server).caravans().getOrDefault(caravan, Trade.fresh(WorldClock.now(server)));
+    }
+
+    private static void keep(MinecraftServer server, UUID caravan, Trade t) {
+        Markets.Data.get(server).caravans().put(caravan, t);
+        Markets.Data.get(server).setDirty();
+    }
+
+    /** Forgets the goods of every caravan that isn't on the roads any more. */
+    public static void only(MinecraftServer server, java.util.Collection<UUID> out) {
+        if (Markets.Data.get(server).caravans().keySet().retainAll(out)) Markets.Data.get(server).setDirty();
+    }
+
+    /** At dawn each caravan's owner takes a share of what it made ({@link CaravanRules#pays}). */
+    public static void dawn(MinecraftServer server) {
+        Markets.Data.get(server).caravans().replaceAll((id, t) -> new Trade(t.crates(), t.money() - CaravanRules.pays(t.money()), t.home()));
+        Markets.Data.get(server).setDirty();
+    }
+
+    // ---- prices as a caravan sees them ------------------------------------------------------------------------------
+
+    private record Norms(long day, Map<String, Norm> of) {}
+
+    private static final ServerScoped<Map<String, Norms>> NORMS = ServerScoped.of(HashMap::new); // memory-only: each world's average prices, worked out again each day
+
+    /** The goods of a city, each with its price, before the keeper's cut and the world's scale. */
+    private static Map<String, Shelf> shelves(MinecraftServer server, RivalCity c) {
+        CityMarket m = CityMarket.of(server, c, null);
+        Map<String, Shelf> out = new TreeMap<>();
+        for (String item : RivalCityRules.GOODS) {
+            CityGoods.Good g = m.good(item);
+            double usual = CityGoods.worth(item);
+            out.put(item, new Shelf(g.ratioAt(0), usual, g.stock(), CityGoods.uses(c.citizens()) * usual));
+        }
+        return out;
+    }
+
+    private static Map<String, Norm> norms(MinecraftServer server, String dim) {
+        long today = WorldClock.day(server);
+        Norms n = NORMS.get().get(dim);
+        if (n == null || n.day() != today) {
+            n = new Norms(today, CaravanRules.norms(RivalCityData.get(server).all().stream().filter(c -> c.dim().equals(dim) && owns(server, c)).map(c -> shelves(server, c)).toList()));
+            NORMS.get().put(dim, n);
+        }
+        return n.of();
+    }
+
+    // ---- in a city --------------------------------------------------------------------------------------------------
+
+    /** It has come to a city: it sells what is dear there, for up to half of what the keeper has. */
+    public static void arrive(MinecraftServer server, Roamer r, RivalCity c) {
+        Trade t = trade(server, r.id());
+        if (c.id().equals(r.city())) t = new Trade(t.crates(), t.money(), WorldClock.now(server));
+        Map<String, Norm> norms = norms(server, c.dim());
+        CityMarket m = CityMarket.of(server, c, null);
+        double scale = (double) Markets.full(c) / CityGoods.purse(c.level()), spare = scale <= 0 ? 0 : Markets.purse(server, c) / scale * (1 - CaravanRules.LEAVES), paid = 0;
+        Map<String, Shelf> here = shelves(server, c);
+        for (String item : new TreeMap<>(t.crates()).keySet()) {
+            Shelf s = here.get(item);
+            Norm n = norms.get(item);
+            if (s == null || n == null) continue;
+            double takes = CaravanRules.sells(t.cargo(), item, s, n), got = 0;
+            CityGoods.Good g = m.good(item);
+            int sold = 0;
+            for (int has = t.crates().get(item); sold < has; sold++) {
+                double price = s.usual() * g.ratioAt(sold + 0.5) / (1 + g.markUp());
+                if (got + price > takes || paid + got + price > spare) break;
+                got += price;
+            }
+            if (sold == 0) continue;
+            m.moved(item, sold);
+            paid += got;
+            t = t.with(item, -sold, t.money() + got);
+        }
+        if (paid > 0) Markets.pay(server, c, -(int) Math.round(paid * scale));
+        keep(server, r.id(), t);
+    }
+
+    /** Just before it leaves a city it buys what is cheap there, best first. */
+    public static void buy(MinecraftServer server, Roamer r, RivalCity c) {
+        Trade t = trade(server, r.id());
+        Map<String, Norm> norms = norms(server, c.dim());
+        CityMarket m = CityMarket.of(server, c, null);
+        Map<String, Shelf> here = shelves(server, c);
+        double scale = (double) Markets.full(c) / CityGoods.purse(c.level()), paid = 0;
+        for (String item : CaravanRules.picks(t.cargo(), here, norms)) {
+            Shelf s = here.get(item);
+            double most = CaravanRules.spends(t.cargo(), item, s, norms.get(item)), cost = 0;
+            CityGoods.Good g = m.good(item);
+            int n = 0;
+            for (int room = CaravanRules.ROOM - t.cargo().count(); n < room && g.whole() - n > 1; n++) { // never a city's last crate
+                double price = s.usual() * g.ratioAt(-n - 0.5) * (1 + g.markUp());
+                if (cost + price > most) break;
+                cost += price;
+            }
+            if (n == 0) continue;
+            m.moved(item, -n);
+            paid += cost;
+            t = t.with(item, n, t.money() - cost);
+        }
+        if (paid > 0) Markets.pay(server, c, (int) Math.round(paid * scale));
+        keep(server, r.id(), t);
+    }
+
+    /** Whether a city lets a caravan in: not one under siege, or at odds with its owner's. */
+    public static boolean open(MinecraftServer server, RivalCity owner, RivalCity c) {
+        return owns(server, c) && c.dim().equals(owner.dim()) && Sieges.on(server, c.id()).isEmpty() && (c.id().equals(owner.id()) || !Dealings.atWar(server, owner, c) && !Demands.embargoed(server, owner, c));
+    }
+
+    /**
+     * Where it goes from here, or empty if it stays. A city that sends nobody out keeps its own, and calls it home.
+     *
+     * @param here the city it is in, if it is in one
+     * @param gap  the usual way between neighbouring cities
+     */
+    public static Optional<RivalCity> next(MinecraftServer server, Roamer r, RivalCity owner, @org.jetbrains.annotations.Nullable UUID here, double gap) {
+        if (GrandActs.staysIn(server, owner.id())) return owner.id().equals(here) ? Optional.empty() : Optional.of(owner).filter(c -> open(server, owner, c));
+        RivalActs.Data acts = RivalActs.Data.get(server);
+        List<Stop> stops = new ArrayList<>();
+        for (RivalCity c : RivalCityData.get(server).all()) {
+            if (c.id().equals(here) || !open(server, owner, c)) continue;
+            boolean pact = acts.partner(owner.id()).filter(c.id()::equals).isPresent() || acts.partner(c.id()).filter(owner.id()::equals).isPresent();
+            stops.add(new Stop(c.id(), days(r.from(c.x(), c.z()), gap), c.id().equals(owner.id()), 0, pact, shelves(server, c)));
+        }
+        Trade t = trade(server, r.id());
+        return CaravanRules.next(t.cargo(), stops, norms(server, owner.dim()), (WorldClock.now(server) - t.home()) / 24000.0 * CaravanRules.AWAY).flatMap(s -> RivalCityData.get(server).get(s.id()));
+    }
+
+    /** A way as the scores count it: the usual gap between two cities takes {@link CaravanRules#GAP} days, however wide the world. */
+    private static double days(double blocks, double gap) {
+        return RoamRules.far(blocks, gap) / RoamRules.HALVES * CaravanRules.GAP;
+    }
+
+    // ---- lost on the road -------------------------------------------------------------------------------------------
+
+    /** Robbers took a caravan. Returns its goods, and tells the towns that know the city that waited for it. */
+    public static Trade carriedOff(MinecraftServer server, Roamer r) {
+        Trade t = lose(server, r);
+        t.most().ifPresent(item -> tell(server, r, "civ.roam.carried_off", t, item));
+        return t;
+    }
+
+    /** Somebody stopped a caravan's cart: its goods lie there. */
+    public static void stopped(ServerLevel level, BlockPos at, Roamer r) {
+        Trade t = lose(level.getServer(), r);
+        t.crates().forEach((id, n) -> BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).ifPresent(item -> {
+            for (int i = 0; i < n; i++) Block.popResource(level, at, new ItemStack(item, dev.primordia.core.civ.rival.TradeRoute.CRATE));
+        }));
+        t.most().ifPresent(item -> tell(level.getServer(), r, "civ.market.robbed", t, item));
+    }
+
+    private static Trade lose(MinecraftServer server, Roamer r) {
+        Trade t = trade(server, r.id());
+        Markets.Data.get(server).caravans().remove(r.id());
+        Markets.Data.get(server).setDirty();
+        return t;
+    }
+
+    private static void tell(MinecraftServer server, Roamer r, String key, Trade t, String item) {
+        RivalCityData cities = RivalCityData.get(server);
+        String from = cities.get(r.city()).map(RivalCity::name).orElse("?"), to = cities.get(r.purpose().target()).map(RivalCity::name).orElse("?");
+        for (var town : RivalActs.townsKnowing(server, r.purpose().target()))
+            RivalActs.tell(server, town, Notify.text(key, from, to, t.crates().get(item), RivalCityWorld.itemName(item)).withStyle(ChatFormatting.YELLOW));
+    }
+
+    // ---- tests ------------------------------------------------------------------------------------------------------
+
+    public static void forTestsTrade(MinecraftServer server, UUID caravan, Map<String, Integer> crates, double money, long home) {
+        keep(server, caravan, new Trade(crates, money, home));
+    }
+
+    /** Works the average prices out again at the next look. */
+    public static void forTestsNorms() {
+        NORMS.get().clear();
+    }
+}

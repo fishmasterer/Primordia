@@ -92,8 +92,10 @@ public final class TribeGoals {
         goals.addGoal(ROLE_PRIORITY, new TownJobs.MineGoal(c)); // the town's own jobs, from its job boards
         goals.addGoal(ROLE_PRIORITY, new TownJobs.CryGoal(c));
         goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day
-        goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c, false)); // after every job's own goals
-        CampChores.add(c, goals); // also on Help out: the camp's furnaces and Crafters, once nothing lies about to carry
+        // Help out, after every job's own goals. The camp's furnaces and Crafters are asked first: they wait while something lies about to
+        // carry, but not for wild food, of which there is always more.
+        CampChores.add(c, goals);
+        goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c, false));
         TribeLife.add(c, goals);
         TribeTools.addGoals(c, goals); // a spear is thrown, and weapons hack at a rival's Totem (brief T1)
         // Guards clear monsters off the tribe's land on their own, from further off and without needing a clear line

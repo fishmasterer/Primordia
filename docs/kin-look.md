@@ -60,6 +60,7 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 | Held the camp | A guard who is alive at the camp when raiders are beaten off |
 | Master | Five days of practice at one job |
 | Beat a raider, beat a chief | It strikes the last blow |
+| Became a hero, won a battle, made governor | A town's hero (`civ/hero`): made one, with an army that wins, given a place to govern |
 
 ## Kin at work
 

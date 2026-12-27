@@ -59,10 +59,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         return super.getRenderOffset(entity, partialTick).add(entity.shoved(partialTick));
     }
 
-    /** Red for as long as it is hurt or dying, but never a troop on a battlefield: there the shove, the pause and the chips tell of a blow. */
+    /** Red for as long as it is hurt, but never a troop on a battlefield: there the shove, the pause and the chips tell of a blow. */
     private static int overlay(CreatureEntity e, float pale) {
         boolean troop = e.squadMarks() != 0 && dev.primordia.neoforge.civ.field.FieldLevel.is(e.level().dimension());
-        boolean red = !troop && (e.hurtTime > 0 || e.deathTime > 0);
+        boolean red = !troop && (e.hurtTime > 0 || e.deathTime > 0 && !e.fallsDead());
         return net.minecraft.client.renderer.texture.OverlayTexture.pack(net.minecraft.client.renderer.texture.OverlayTexture.u(pale), net.minecraft.client.renderer.texture.OverlayTexture.v(red));
     }
 
@@ -87,10 +87,15 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         long key = look.key();
         CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig, look.body()) : null;
+        int gone = entity.isApex() && key != 0 ? (int) (entity.faded(partialTick) * RemainsClient.STEPS) : 0;
+        if (gone > 0) { // the colour goes out of it, down to what its Remains have
+            genome = RemainsClient.grey(key, genome, gone);
+            species = null;
+        }
         poseStack.pushPose();
         VehicleFeel.sit(entity, poseStack, partialTick);
         renderBody(entity, genome, rig, species, entity.lodCache(), entity.liesStill(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
-                entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
+                entity.isDowned() && !entity.fallsDead(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, overlay(entity, entity.paleness(partialTick)));
         poseStack.popPose();
         if (entity.rapport() >= 0 && ClientState.hud.impressId() != entity.getId() && entity.talk() == dev.primordia.core.anim.BodyTalk.NONE && !entity.wishIcon().isEmpty()) renderWish(entity, poseStack, buffers, packedLight);
@@ -104,6 +109,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      */
     @Override
     protected boolean shouldShowName(CreatureEntity e) {
+        if (LookCard.names(e)) return false; // its label is over its head already
         return super.shouldShowName(e) || FriendTags.job(e) != null && net.minecraft.client.Minecraft.renderNames() && !e.isVehicle();
     }
 
@@ -253,7 +259,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground, look == null ? 0 : look.lift());
-            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying()));
+            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying() && !(l instanceof CreatureEntity c && c.fallsDead())));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
             else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
@@ -303,8 +309,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         var wear = dev.primordia.neoforge.client.ground.Grounding.wear(entity, pt);
         int morph = entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF;
-        drawLook(boxes, genome, look, last, buffers, packedLight, overlay, net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint()), wear.glow(), wear.light());
-        GlowLightClient.drawn(entity, boxes, look, last, scale, bodyYaw, x, y, z, camera);
+        drawLook(boxes, genome, look, last, buffers, packedLight, overlay, net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint()), net.minecraft.util.FastColor.ARGB32.multiply(wear.glow(), alight(entity, pt)), wear.light());
+        if ((alight(entity, pt) & 255) > 128) GlowLightClient.drawn(entity, boxes, look, last, scale, bodyYaw, x, y, z, camera);
         dev.primordia.neoforge.client.ground.Grounding.body(entity, genome, rig, pose, boxes, posed.bodyBoxes(), tier, look, last, buffers, packedLight, overlay,
                 scale, bodyYaw, x, y, z, camera);
         // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
@@ -345,8 +351,16 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             drawBox(vc, flag.last(), box, dev.primordia.core.anim.ArmyFlag.cloth(rgb, box.paint()), light, none);
     }
 
+    /** How much of its own light a body still gives, as a grey: it goes out as it dies. */
+    private static int alight(net.minecraft.world.entity.Entity e, float pt) {
+        int k = e instanceof dev.primordia.neoforge.remains.RemainsEntity ? 0 : e instanceof CreatureEntity c ? Math.round(255 * (1 - c.faded(pt))) : 255;
+        return net.minecraft.util.FastColor.ARGB32.color(255, k, k, k);
+    }
+
     /** What the face is doing: head turn and tilt relative to the body, a stable seed for blink timers. */
     static dev.primordia.core.look.FaceInput face(net.minecraft.world.entity.Entity entity, float bodyYaw, boolean downed) {
+        if (entity instanceof dev.primordia.neoforge.remains.RemainsEntity || entity instanceof CreatureEntity c && c.fallsDead() && c.eyesShut())
+            return dev.primordia.core.look.FaceInput.NONE.withEyes(dev.primordia.core.look.Quirks.Eye.CLOSED);
         if (!(entity instanceof net.minecraft.world.entity.LivingEntity l)) return dev.primordia.core.look.FaceInput.NONE;
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         double yaw = Math.toRadians(Mth.wrapDegrees(Mth.rotLerp(pt, l.yHeadRotO, l.yHeadRot) - bodyYaw));

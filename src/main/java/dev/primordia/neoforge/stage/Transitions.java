@@ -96,7 +96,11 @@ public final class Transitions {
         // The first breath is held for a beat: the title and the stage's music wait for it (client/PoolView).
         later(p.server, dev.primordia.core.tidepool.PoolSenses.BREATH_TICKS, () -> {
             if (p.hasDisconnected() || !Stage.CREATURE.equals(Stages.current(p))) return;
-            title(p, Notify.text("stage.transitions.crawled_ashore").withStyle(ChatFormatting.GOLD), Component.literal(name + mark));
+            title(p, Notify.text(switch (Forms.get(p).born()) {
+                case WATER -> "stage.transitions.took_to_the_sea";
+                case UNDERGROUND -> "stage.transitions.went_below";
+                default -> "stage.transitions.crawled_ashore";
+            }).withStyle(ChatFormatting.GOLD), Component.literal(name + mark));
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_EMERGE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         });
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(WATCH_RANGE), c -> !c.isTame()))

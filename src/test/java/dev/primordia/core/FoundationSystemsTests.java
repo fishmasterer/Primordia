@@ -18,6 +18,7 @@ import dev.primordia.core.anim.Ebb;
 import dev.primordia.core.anim.Eased;
 import dev.primordia.core.companion.StuckLadder;
 import dev.primordia.core.companion.StuckLadder.Step;
+import dev.primordia.core.anim.LabelSpot;
 import dev.primordia.core.anim.LookFocus;
 import dev.primordia.core.anim.Settle;
 import dev.primordia.core.text.Narration;
@@ -322,6 +323,11 @@ public final class FoundationSystemsTests {
         check("its shadow can be walked out of, and its bubbles outwalked", (ApexMoves.FLOP_TICKS - 8) * walk > ApexMoves.FLOP_RADIUS + 1 && ApexMoves.BUBBLE_SPEED < walk);
         check("its tongue draws in from its full reach in time", ApexMoves.TONGUE_REACH / ApexMoves.TONGUE_PULL < ApexMoves.TONGUE_TICKS);
         check("each croak reaches further than the last", ApexMoves.croakReach(0) < ApexMoves.croakReach(1) && ApexMoves.croakReach(ApexMoves.CROAKS - 1) == ApexMoves.CROAK_REACH);
+        var reap = ApexMoves.moves(Signature.HARVEST, List.of(Kind.DOUBLE_SWIPE, Kind.SNAP, Kind.CHARGE));
+        check("Goldenreap mows, hops and snaps", reap.equals(List.of(Kind.MOW, Kind.HUSK, Kind.SCYTHE, Kind.SNAP)) && !ApexMoves.charges(Signature.HARVEST));
+        check("from afar it hops over", BossMoves.next(fight(reap, -1, 1, false, false, 7, null), k -> true).move() == Kind.HUSK);
+        check("its strikes end in time", java.util.stream.Stream.of(Kind.MOW, Kind.HUSK, Kind.STILLNESS).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("while the chaff hangs there is time to walk clear, and between two cuts to step to the other side", ApexMoves.CHAFF_TICKS * walk > MoveRules.shape(Kind.HUSK).reach() && ApexMoves.CUT_EVERY_TICKS * walk > 2);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);
@@ -639,6 +645,18 @@ public final class FoundationSystemsTests {
         f.update(LookFocus.NOTHING, gone);
         f.update(LookFocus.NOTHING, gone + LookFocus.LINGER_MS + LookFocus.FADE_MS);
         check("gone after linger and fade", f.shown() == LookFocus.NOTHING);
+
+        // Where the label stands: over the head, whole on the screen, and never on the crosshair.
+        double w = 480, h = 270, top = 3;
+        LabelSpot over = LabelSpot.over(200, 100, 80, 32, w, h, top);
+        check("the label ends where the head begins", over.x() == 200 && over.y() == 68);
+        check("a head over the top of the screen leaves it under what hangs there", LabelSpot.over(200, -50, 80, 32, w, h, 20).y() == 20);
+        check("a head at the edge keeps the label whole", LabelSpot.over(-30, 100, 80, 32, w, h, top).x() == 44 && LabelSpot.over(900, 100, 80, 32, w, h, top).x() == 436);
+        check("a small creature underfoot leaves the crosshair free", LabelSpot.over(240, 200, 80, 32, w, h, top).y() + 32 == h / 2 - LabelSpot.CROSSHAIR);
+        LabelSpot behind = LabelSpot.over(Double.NaN, Double.NaN, 80, 32, w, h, top);
+        check("one behind the camera has it at the top middle", behind.x() == w / 2 && behind.y() == top);
+        check("the lines beside it stay on the screen", LabelSpot.beside(300, 100, w) == 300 && LabelSpot.beside(470, 100, w) == 376);
+        check("they start under the label and end over the hotbar", LabelSpot.besideTop(90, 60, h) == 105 && LabelSpot.besideTop(130, 60, h) == 130 && LabelSpot.besideTop(20, 180, h) == 34);
     }
 
     // ---- tooltip wrapping ----------------------------------------------------------------------------------

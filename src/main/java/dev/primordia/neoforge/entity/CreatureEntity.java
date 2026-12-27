@@ -1367,6 +1367,7 @@ public class CreatureEntity extends TamableAnimal {
         toRecord().write(tag, registryAccess());
         if (!givenName().isEmpty()) tag.putString(TAG_GIVEN_NAME, givenName());
         if (dress() != 0) tag.putInt(TAG_DRESS, dress());
+        if (pendingRemains != null) tag.put(TAG_REMAINS, pendingRemains.save()); // the world may stop while it is dying
     }
 
     @Override
@@ -1374,6 +1375,7 @@ public class CreatureEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         entityData.set(GIVEN_NAME, tag.getString(TAG_GIVEN_NAME)); // before the record, whose design shows the name
         setDress(tag.getInt(TAG_DRESS));
+        pendingRemains = tag.contains(TAG_REMAINS) ? dev.primordia.neoforge.remains.RemainsEntity.Pending.load(tag.getCompound(TAG_REMAINS)) : null;
         applyRecord(CreatureRecord.read(tag, registryAccess()));
         // Vanilla read the health while the bond's bonus was still off, and cut it to the lower limit.
         if (tag.contains("Health", 99) && tag.getFloat("Health") > getHealth()) setHealth(tag.getFloat("Health"));
@@ -2005,6 +2007,7 @@ public class CreatureEntity extends TamableAnimal {
     private dev.primordia.core.companion.MoveRules.HitKind lastHitKind;
     /** Set at death when this body will lie as Remains once its death animation ends. Server only. */
     private dev.primordia.neoforge.remains.RemainsEntity.Pending pendingRemains;
+    private static final String TAG_REMAINS = "LeavesRemains";
 
     /** A clean kill: the last hit landed on the soft side, or on a staggered or spent body. */
     public boolean lastHitClean() {
@@ -2813,11 +2816,42 @@ public class CreatureEntity extends TamableAnimal {
         flung = null;
     }
 
-    /** The dead of a battle lie where they fell until it is over. */
+    /** The sculpted body it wears as an apex, or null. */
+    @Nullable
+    public String apexBody() { return isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null; }
+
+    /** Whether it dies as a body does ({@link dev.primordia.core.anim.DeathMotion}): not a troop, which falls in its own way, nor one that lay there already. */
+    public boolean fallsDead() { return deathTime > 0 && squadMarks() == 0 && !isDowned(); }
+
+    /** Client: how far its colour and its light have gone out of it as it dies, 0 to 1. */
+    public float faded(float pt) {
+        if (deathTime <= 0) return 0;
+        String body = apexBody();
+        double from = dev.primordia.core.anim.DeathMotion.lands(body, isApex()), to = dev.primordia.core.anim.DeathMotion.ticks(body, isApex());
+        return (float) net.minecraft.util.Mth.clamp((deathTime - 1 + pt - from) / (to - from), 0, 1);
+    }
+
+    /** Client: whether its eyes have closed for good. */
+    public boolean eyesShut() { return deathTime > 0 && dev.primordia.core.anim.DeathMotion.shut(apexBody(), isApex(), deathTime); }
+
+    /** The dead of a battle lie where they fell until it is over. Everything else dies in its own time, and its Remains lie as it fell. */
     @Override
     protected void tickDeath() {
-        if (level().isClientSide || !madeForBattle()) {
+        if (level().isClientSide) {
             super.tickDeath();
+            return;
+        }
+        if (!madeForBattle()) {
+            if (deathTime == 0) {
+                setNoGravity(false);
+                yBodyRot = getYRot(); // clients turn it the same way, so it lies in one direction for everyone
+            }
+            String body = apexBody();
+            deathTime++;
+            if (isApex()) ApexDeaths.sound(this, body, deathTime);
+            if (deathTime < dev.primordia.core.anim.DeathMotion.ticks(body, isApex()) || isRemoved()) return;
+            if (pendingRemains == null) level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
+            remove(RemovalReason.KILLED);
             return;
         }
         flies();
@@ -3369,7 +3403,10 @@ public class CreatureEntity extends TamableAnimal {
             fightsAs = squadMarks();
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
-        animator.apex(isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null);
+        String body = apexBody();
+        animator.apex(body);
+        animator.dies(fallsDead() ? deathTime : -1, isApex());
+        if (fallsDead()) yBodyRot = net.minecraft.util.Mth.rotLerp(0.3f, yBodyRot, getYRot());
         animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
         animator.talks(isDowned() ? dev.primordia.core.anim.BodyTalk.NONE : talk(), talkTicks());
         if (talk() == dev.primordia.core.anim.BodyTalk.GLOWING && tickCount % 4 == 0 && talk().inTime(talkTicks())) // for a body with nothing that glows, too
