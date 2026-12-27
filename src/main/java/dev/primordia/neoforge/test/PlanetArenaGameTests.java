@@ -323,6 +323,7 @@ public final class PlanetArenaGameTests {
         // Down to the test world's grass, 80 below: the ledge leaves out a column whose top block somebody made, and other tests build down there.
         a.fill(15, -80, -30, 30, -1, 30, Blocks.AIR);
         a.fill(15, -81, -30, 30, -81, 30, Blocks.GRASS_BLOCK);
+        a.fill(-34, -8, -12, -25, -1, 12, Blocks.AIR); // the far side too, where the shelf must build nothing
         PlanetLife.forTestsBuild(a.level(), a.mid(), PlanetArenas.Kind.SHELF);
         return a;
     }

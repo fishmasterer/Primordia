@@ -19,7 +19,7 @@ public final class BattleSim {
     public final Battle battle;
     public final java.util.List<Shot> shots = new java.util.ArrayList<>();
     private final SplittableRandom luck;
-    private final int[] ready;
+    private int[] ready;
     private final java.util.List<Fighter> all = new java.util.ArrayList<>();
     /** Nanoseconds spent in the battle's own minds. */
     public long minds, worst;
@@ -39,6 +39,10 @@ public final class BattleSim {
     }
 
     public void tick() {
+        if (all.size() != battle.armies.get(0).fighters.size() + battle.armies.get(1).fighters.size()) { // a wave has come
+            for (Army a : battle.armies) for (Fighter f : a.fighters) if (!all.contains(f)) all.add(f);
+            ready = java.util.Arrays.copyOf(ready, all.size());
+        }
         long from = System.nanoTime();
         battle.tick();
         long took = System.nanoTime() - from;
@@ -86,9 +90,9 @@ public final class BattleSim {
         if (!f.up() || !f.shoots || f.foe == null || !f.foe.up() || now < f.downUntil || now < ready[f.id]) return;
         Fighter to = f.foe;
         double d = f.off(to);
-        ready[f.id] = now + SHOT + luck.nextInt(20);
+        ready[f.id] = now + (int) ((SHOT + luck.nextInt(20)) * Skill.takes(f.tier));
         battle.loosed(f);
-        double chance = (0.8 - 0.012 * d) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
+        double chance = (1 - (0.2 + 0.012 * d) * Skill.strays(f.tier)) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
         boolean hit = luck.nextDouble() < chance;
         double off = hit ? 0 : 2.5;
         shots.add(new Shot(now, f.x, f.z, to.x + (luck.nextDouble() - 0.5) * off, to.z + (luck.nextDouble() - 0.5) * off, hit));

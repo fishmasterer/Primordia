@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.RoomTrim;
 import dev.primordia.core.voyage.ship.Rooms;
@@ -7,6 +8,7 @@ import dev.primordia.core.voyage.ship.Side;
 import dev.primordia.core.voyage.ship.Zone;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.Interiors;
+import dev.primordia.neoforge.voyage.RoomView;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -48,7 +50,11 @@ public final class RoomDress {
     private static final Direction[] FLAT = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     /** What is on one block, and the room each of its sides is seen from. */
-    private record On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms) {}
+    private record On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms, @Nullable ShelfClient.Filled niche) {
+        On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms) {
+            this(parts, rooms, null);
+        }
+    }
 
     private static final ModelProperty<On> ON = new ModelProperty<>();
 
@@ -67,7 +73,7 @@ public final class RoomDress {
             return made.computeIfAbsent(new Key(part, side), k -> {
                 BakedModel m = models.get(part.model());
                 if (m == null) return List.of();
-                int turns = turns(way(part.side()));
+                int turns = turns(RoomView.way(part.side()));
                 Direction from = side;
                 if (side != null && side.getAxis() != Direction.Axis.Y) for (int i = 0; i < turns; i++) from = from.getCounterClockWise();
                 List<BakedQuad> out = new ArrayList<>();
@@ -96,58 +102,10 @@ public final class RoomDress {
             for (BlockState s : b.getStateDefinition().getPossibleStates()) e.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(s), (k, own) -> new Dressed(own));
     }
 
-    private static Direction way(Side s) {
-        return Direction.getNearest(s.x, s.y, s.z);
-    }
-
-    private static Side side(Direction d) {
-        return switch (d) {
-            case NORTH -> Side.BACK;
-            case SOUTH -> Side.FRONT;
-            case EAST -> Side.RIGHT;
-            case WEST -> Side.LEFT;
-            case UP -> Side.UP;
-            case DOWN -> Side.DOWN;
-        };
-    }
-
     /** Quarter turns to the right from the north. */
     private static int turns(Direction d) {
         for (int i = 0; i < 4; i++) if (FLAT[i] == d) return i;
         return 0;
-    }
-
-    /** What is seen of a ship's plot, as {@link RoomTrim} asks for it. */
-    private record Round(BlockAndTintGetter level, Rooms.Corner from) implements RoomTrim.View {
-        private BlockState state(int x, int y, int z) {
-            return level.getBlockState(new BlockPos(from.x() + x, from.y() + y, from.z() + z));
-        }
-
-        @Override
-        public RoomTrim.What at(int x, int y, int z) {
-            BlockState s = state(x, y, z);
-            if (s.isAir()) return RoomTrim.What.AIR;
-            Block b = s.getBlock();
-            if (b instanceof Interiors.WallBlock) return RoomTrim.What.WALL;
-            if (b instanceof Interiors.DeckBlock) return RoomTrim.What.DECK;
-            if (b instanceof Interiors.WindowBlock) return RoomTrim.What.WINDOW;
-            if (b == Interiors.LADDER.get()) return RoomTrim.What.LADDER;
-            if (b == Interiors.DOOR.get() || b == Interiors.HATCH.get()) return RoomTrim.What.SHUT;
-            return b instanceof Interiors.PanelBlock ? RoomTrim.What.PANEL : RoomTrim.What.OPEN;
-        }
-
-        @Override
-        public Zone zone(int x, int y, int z) {
-            BlockState s = state(x, y, z);
-            return s.getBlock() instanceof Interiors.DeckBlock ? s.getValue(Interiors.DeckBlock.ZONE) : Zone.NONE;
-        }
-
-        @Override
-        public boolean shows(int x, int y, int z, Side side) {
-            BlockState s = state(x, y, z);
-            return s.getBlock() instanceof Interiors.WallBlock && way(side) == s.getValue(Interiors.PanelBlock.FACING)
-                    && (s.getValue(Interiors.WallBlock.DETAIL).live() || s.getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.BURST);
-        }
     }
 
     /** Whose inside a wall's or a window's side is. */
@@ -159,7 +117,7 @@ public final class RoomDress {
         int plot = Rooms.plotAt(pos.getX(), pos.getZ());
         if (plot == 0) return new On(List.of(), Map.of());
         Rooms.Corner from = Rooms.corner(plot);
-        Round v = new Round(level, from);
+        RoomView v = new RoomView(level, from);
         int x = pos.getX() - from.x(), y = pos.getY() - from.y(), z = pos.getZ() - from.z();
         Map<Direction, Zone> rooms = new EnumMap<>(Direction.class);
         if (s.getBlock() instanceof Interiors.DeckBlock) {
@@ -171,9 +129,16 @@ public final class RoomDress {
         }
         boolean window = s.getBlock() instanceof Interiors.WindowBlock;
         int up = window ? s.getValue(Interiors.WindowBlock.PANE) / 3 + 1 : s.is(Interiors.WALL_LOW.get()) ? RoomTrim.LOW : s.is(Interiors.WALL.get()) ? RoomTrim.MID : RoomTrim.HIGH;
-        for (Direction d : FLAT) if ((window ? RoomTrim.room(v, x, y, z, side(d), up) : RoomTrim.seen(v, x, y, z, side(d), up)) instanceof Zone in && in != Zone.NONE) rooms.put(d, in);
+        for (Direction d : FLAT) if ((window ? RoomTrim.room(v, x, y, z, RoomView.side(d), up) : RoomTrim.seen(v, x, y, z, RoomView.side(d), up)) instanceof Zone in && in != Zone.NONE) rooms.put(d, in);
         if (window) return new On(s.getValue(Interiors.STYLE) == Inside.PLAIN ? RoomTrim.window(v, x, y, z, up) : List.of(), rooms);
-        return new On(RoomTrim.wall(v, x, y, z, up, side -> style(s, way(side)) == Inside.PLAIN), rooms);
+        List<RoomTrim.Part> parts = RoomTrim.wall(v, x, y, z, up, side -> style(s, RoomView.way(side)) == Inside.PLAIN);
+        ShelfClient.Filled niche = up != RoomTrim.HIGH ? ShelfClient.at(pos) : null;
+        if (niche == null || v.shows(x, y, z, niche.side()) || !rooms.containsKey(RoomView.way(niche.side()))) return new On(parts, rooms);
+        // The niche takes the place of the panel, and of what was put up on it. The posts at the wall's ends stay.
+        List<RoomTrim.Part> all = new ArrayList<>(parts.stream().filter(p -> p.side() != niche.side() || p.model().startsWith("post_")).toList());
+        all.add(new RoomTrim.Part("niche", niche.side(), Zone.QUARTERS));
+        for (int i = 0; i < niche.worlds().size(); i++) all.add(new RoomTrim.Part("niche_stand_" + i, niche.side(), Zone.QUARTERS));
+        return new On(all, rooms, niche);
     }
 
     /** A block of the shell, with what is on it. */
@@ -197,14 +162,16 @@ public final class RoomDress {
             boolean window = s.getBlock() instanceof Interiors.WindowBlock, solid = type == null || type == RenderType.solid();
             List<BakedQuad> out = new ArrayList<>(own.size() + 8);
             // A plain wall's own face gives way to its room's panel. What is fixed to it stays, and looks as its room does.
-            boolean bare = side != null && s.getBlock() instanceof Interiors.WallBlock && on.rooms.containsKey(side) && style(s, side) == Inside.PLAIN;
+            boolean bare = side != null && s.getBlock() instanceof Interiors.WallBlock && on.rooms.containsKey(side) && (style(s, side) == Inside.PLAIN || on.niche != null && RoomView.way(on.niche.side()) == side);
             // What stands out from a deck hangs below it, and from a wall it is on its first side.
             Direction of = side != null ? side : s.getBlock() instanceof Interiors.DeckBlock ? Direction.DOWN : s.getValue(Interiors.PanelBlock.FACING);
             Zone z = window ? null : on.rooms.get(of);
-            if (!bare) for (BakedQuad q : own) {
+            boolean cut = side == null && on.niche != null && of == RoomView.way(on.niche.side()); // nothing stands out where the wall is open
+            if (!bare && !cut) for (BakedQuad q : own) {
                 out.add(z == null || z == Zone.NONE ? q : coloured(q, z));
             }
             if (solid) for (RoomTrim.Part p : on.parts) out.addAll(parts.of(p, side));
+            if (solid && side == null && on.niche != null) out.addAll(globes(on.niche));
             return out;
         }
 
@@ -221,6 +188,61 @@ public final class RoomDress {
 
     /** A corner's numbers in a face: its place in the first three, its colour in the fourth, its way in the eighth. */
     private static final int STEP = 8, COLOUR = 3, NORMAL = 7;
+
+    /** The globes of a niche. They are made once for each shelf that is told of ({@link ShelfClient}). */
+    private static List<BakedQuad> globes(ShelfClient.Filled niche) {
+        List<BakedQuad> kit = parts.of(new RoomTrim.Part("niche", Side.BACK, Zone.NONE), null);
+        return kit.isEmpty() ? List.of() : niche.faces().computeIfAbsent(kit.getFirst().getSprite(), sprite -> {
+            List<BakedQuad> out = new ArrayList<>();
+            for (int i = 0; i < niche.worlds().size(); i++) {
+                double[] m = FindShelf.middle(i);
+                for (int k = 0; k < FindShelf.SPECKS.size(); k++) {
+                    FindShelf.Speck s = FindShelf.SPECKS.get(k);
+                    double x = m[0] + (s.x() - 0.5) * FindShelf.SPECK, y = m[1] + (s.y() - 0.5) * FindShelf.SPECK, z = m[2] + (s.z() - 0.5) * FindShelf.SPECK;
+                    int rgb = niche.worlds().get(i).paint().get(k);
+                    for (Direction d : Direction.values()) if (switch (d) {
+                        case NORTH -> s.north();
+                        case EAST -> s.east();
+                        case WEST -> s.west();
+                        case UP -> s.up();
+                        case DOWN -> s.down();
+                        case SOUTH -> false;
+                    }) out.add(turned(speck(x / 16, y / 16, z / 16, FindShelf.SPECK / 16, d, rgb, sprite), turns(RoomView.way(niche.side()))));
+                }
+            }
+            return List.copyOf(out);
+        });
+    }
+
+    /** One face of a small cube, of the trim's white, in a colour of its own and the light of the strips over the boards. */
+    private static BakedQuad speck(double x, double y, double z, double wide, Direction d, int rgb, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+        int[] v = new int[4 * STEP];
+        var face = net.minecraft.client.renderer.FaceInfo.fromFacing(d);
+        float[] ends = new float[6];
+        ends[Direction.WEST.get3DDataValue()] = (float) x;
+        ends[Direction.EAST.get3DDataValue()] = (float) (x + wide);
+        ends[Direction.DOWN.get3DDataValue()] = (float) y;
+        ends[Direction.UP.get3DDataValue()] = (float) (y + wide);
+        ends[Direction.NORTH.get3DDataValue()] = (float) z;
+        ends[Direction.SOUTH.get3DDataValue()] = (float) (z + wide);
+        for (int c = 0; c < 4; c++) {
+            var at = face.getVertexInfo(c);
+            int i = c * STEP;
+            v[i] = Float.floatToRawIntBits(ends[at.xFace]);
+            v[i + 1] = Float.floatToRawIntBits(ends[at.yFace]);
+            v[i + 2] = Float.floatToRawIntBits(ends[at.zFace]);
+            v[i + COLOUR] = 0xFF000000 | (rgb & 255) << 16 | rgb & 0xFF00 | rgb >> 16 & 255;
+            v[i + 4] = Float.floatToRawIntBits(sprite.getU(WHITE[0]));
+            v[i + 5] = Float.floatToRawIntBits(sprite.getV(WHITE[1]));
+            v[i + 6] = net.minecraft.client.renderer.LightTexture.pack(LIT, 0);
+            v[i + NORMAL] = d.getStepX() * 127 & 0xFF | (d.getStepY() * 127 & 0xFF) << 8 | (d.getStepZ() * 127 & 0xFF) << 16;
+        }
+        return new BakedQuad(v, -1, d, sprite, true, false);
+    }
+
+    /** The middle of the trim's white on its picture (KIT in tools/art/make_ship_trim.py), and how bright a globe is at the least. */
+    private static final float[] WHITE = {14 / 16f, 6 / 16f};
+    private static final int LIT = 15;
 
     /** A face turned to the right about the middle of its block. */
     private static BakedQuad turned(BakedQuad q, int turns) {

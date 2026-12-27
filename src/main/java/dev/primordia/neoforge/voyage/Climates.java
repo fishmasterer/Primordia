@@ -234,6 +234,12 @@ public final class Climates {
         return out;
     }
 
+    /** A planet's water now and where it began, or nothing where it hasn't moved. */
+    public static int[] waterOf(MinecraftServer server, String planetId) {
+        var w = Voyage.Data.get(server).climates.get(planetId);
+        return w == null || w.climate == null || !w.wet || w.climate.water() == w.climate.waterStart() ? new int[0] : new int[]{w.climate.water(), w.climate.waterStart()};
+    }
+
     // ---- water ------------------------------------------------------------------------------------------------
 
     /** The y of the first block above the sea at a spot of a planet, or null for one with no sea of water. */

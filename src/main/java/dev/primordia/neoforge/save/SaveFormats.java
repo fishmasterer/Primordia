@@ -998,7 +998,7 @@ public final class SaveFormats {
     /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
     public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())
-            // v2 (captains and governors): optional {@code Duty} of each. An older world has none, so the step changes nothing: it
+            // v2 (captains and governors): optional {@code Duty} of each, and {@code SetOut} of one who leads. An older world has none, so the step changes nothing: it
             // warns an older release before it drops them.
             .step(1, tag -> tag)
             .build();
@@ -1007,8 +1007,16 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> ROAMERS = Versioned.nbt("roamers")
             .step(0, Versioned.introduced())
             .build();
+    /** The leader of each rival city (docs/leaders.md). */
+    public static final Migrations<CompoundTag> LEADERS = Versioned.nbt("leaders")
+            .step(0, Versioned.introduced())
+            .build();
     /** War and peace between rival civilizations (docs/wars.md). */
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
+            .step(0, Versioned.introduced())
+            .build();
+    /** World data {@code primordia_lord_sieges} (LordSieges): the camps of rival lords before enemy cities (docs/sieges.md, "Lords who besiege"). */
+    public static final Migrations<CompoundTag> LORD_SIEGES = Versioned.nbt("lord_sieges")
             .step(0, Versioned.introduced())
             .build();
 

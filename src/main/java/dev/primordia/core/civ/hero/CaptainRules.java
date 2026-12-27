@@ -9,8 +9,8 @@ public final class CaptainRules {
     public static final int MOST = 1;
     /** A captain goes for foes this near the spot or the road they keep, and only this near when they go with somebody. */
     public static final int KEEPS = 128, BESIDE = 40;
-    /** They fight this near. */
-    public static final int MEETS = 24;
+    /** They fight this near those they go for, and are caught this near by those they run from. */
+    public static final int MEETS = 24, CAUGHT = 12;
     /** The most troops of a player and their captains together in one battle. */
     public static final int TOGETHER = 96;
     /** The way a patrol is said to go, against what the party could walk: it always catches up. */

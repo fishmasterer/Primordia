@@ -79,6 +79,8 @@ final class DressShots {
         if (!Interiors.enter(p, ship)) throw new IllegalStateException("Not let in");
         int plot = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().plot();
         Rooms.Corner c = Rooms.corner(plot);
+        for (String world : List.of("hush", "selke", "scald", "brumal", "verdance", "loft")) dev.primordia.neoforge.voyage.Shelves.forTestsLanded(p.server, p.getUUID(), "primordia:" + world);
+        all.add(new View("shelf", c.x() + 18.6, c.y() + 6.62, c.z() + 18.6, -161, 15));
         all.add(new View("quarters", c.x() + 19.35, c.y() + 6.62, c.z() + 19.45, 144, 11));
         all.add(new View("bridge", c.x() + 18.75, c.y() + 6.62, c.z() + 41, 18, 9));
         Rooms.Shell shell = Rooms.of(l);

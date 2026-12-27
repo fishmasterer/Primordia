@@ -257,6 +257,11 @@ public final class Garrisons {
         return CaptiveRules.jail(barracks(server, town));
     }
 
+    /** How many more captives the town can hold. */
+    public static int jailRoom(MinecraftServer server, UUID town) {
+        return Math.max(0, jail(server, town) - of(server, town).jail().size());
+    }
+
     private static List<Integer> barracks(MinecraftServer server, UUID town) {
         return TownSavedData.get(server).buildings(town).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.done()).map(TownBuilding.Placed::level).toList();
     }
@@ -426,6 +431,7 @@ public final class Garrisons {
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());
         else if (unpaid[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), unpaid[0]);
+        Payroll.dawn(server, t, unpaid[0] == 0);
         prune(server);
         DawnRaids.dawn(server, t);
     }
@@ -689,6 +695,7 @@ public final class Garrisons {
 
     public static void forget(MinecraftServer server, UUID town) {
         Armies.forgetTown(server, town);
+        Payroll.forget(town);
         Muster.forget(server, town);
         Data d = Data.get(server);
         if (d.towns.remove(town) != null) d.setDirty();

@@ -13,7 +13,9 @@ public record UnseenFight(boolean won, int own, int foes) {
     /** How far luck moves the strength of whoever begins it either way. */
     public static final double LUCK = 0.15;
     /** The share of the winner's who fall in a fight between equals, and of the loser's in any. */
-    public static final double WINNERS_FALL = 0.5, LOSERS_FALL = 0.6;
+    public static final double WINNERS_FALL = 0.6, LOSERS_FALL = 0.6;
+    /** How fast fewer of the winner's fall the weaker the others were, as Bannerlord's rounds come out: a close win is dear, an easy one cheap. */
+    private static final double EASIER = 1.7;
 
     public static boolean dares(double own, double foes) {
         return own >= foes * DARES;
@@ -22,6 +24,11 @@ public record UnseenFight(boolean won, int own, int foes) {
     /** A party's strength with its morale: a tenth either way at the ends. */
     public static double strength(double own, int morale) {
         return own * (1 + (morale - RosterRules.MORALE) * 0.002);
+    }
+
+    /** The same fight as the others tell it. */
+    public UnseenFight turned() {
+        return new UnseenFight(!won, foes, own);
     }
 
     /**
@@ -35,7 +42,7 @@ public record UnseenFight(boolean won, int own, int foes) {
         double a = own * (1 - LUCK + 2 * LUCK * luck);
         boolean won = a >= foes;
         double odds = Math.max(a, foes) <= 0 ? 1 : Math.min(a, foes) / Math.max(a, foes);
-        int winners = (int) Math.floor((won ? many : foesMany) * WINNERS_FALL * odds), losers = (int) Math.ceil((won ? foesMany : many) * LOSERS_FALL);
+        int winners = (int) Math.floor((won ? many : foesMany) * WINNERS_FALL * Math.pow(odds, EASIER)), losers = (int) Math.ceil((won ? foesMany : many) * LOSERS_FALL);
         return new UnseenFight(won, won ? winners : losers, won ? losers : winners);
     }
 }

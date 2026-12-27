@@ -1488,6 +1488,12 @@ public final class SiegeGameTests {
             helper.assertTrue(Sieges.storms(one) && !Sieges.storms(guard) && Sieges.together(one, with.get(1)) && !Sieges.together(one, guard), "They fight together, as the defenders do");
             var blow = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
             helper.assertTrue(one.getAttribute(blow).getModifiers().stream().anyMatch(m -> guard.getAttribute(blow).hasModifier(m.id()) && m.amount() == dev.primordia.core.civ.war.GuardRules.SIEGE_BLOW - 1), "and their blows do as much more");
+            helper.assertTrue(with.stream().noneMatch(CreatureEntity::shouldBeSaved), "Troops who fight there are never saved");
+            // A defender is a city's own: one read from a save that nobody here made doesn't come back.
+            CreatureEntity stray = Primordia.CREATURE.get().create(f.level);
+            stray.load(guard.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            stray.setUUID(UUID.randomUUID());
+            helper.assertTrue(!f.level.addFreshEntity(stray), "and a defender out of an old save is dropped");
             float health = one.getHealth();
             one.hurt(f.level.damageSources().playerAttack(f.p), 5);
             helper.assertTrue(one.getHealth() == health, "and their leader can't hurt them");

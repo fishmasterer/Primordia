@@ -80,10 +80,12 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
+Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder`) come in six plans, none of them square. Only the plans are in: no city is built on them yet. Ask `CityShape.outside` how far off one a spot is, never a half-width.
+
 Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
 
-Rival sides go to war and make peace by themselves (`docs/wars.md`, `core/civ/rival/WarRules` and `Wars`, `neoforge/civ/war/RealmWars`, world data `primordia_realm_wars`); ask `RealmWars.atWar` whether two cities' sides are at war and tell `RealmWars.count` what one lost to the other. Lords and robbers travel the roads by themselves, each always with a purpose (`docs/roaming-parties.md`, `core/civ/roam`, `neoforge/civ/war/Roamers`, world data `primordia_roamers`). A new kind of party that travels goes there, and fights nobody sees use `core/civ/war/UnseenFight`.
+Rival sides go to war and make peace by themselves (`docs/wars.md`, `core/civ/rival/WarRules` and `Wars`, `neoforge/civ/war/RealmWars`, world data `primordia_realm_wars`); ask `RealmWars.atWar` whether two cities' sides are at war and tell `RealmWars.count` what one lost to the other. Each rival city's lord or ruler is a saved person who can fall in battle and be followed by an heir (`docs/leaders.md`, `core/civ/roam/Leader`, `neoforge/civ/war/Leaders`, world data `primordia_leaders`); ask `Leaders.of(server, city)` for name and look seeds. Lords and robbers travel the roads by themselves, each always with a purpose (`docs/roaming-parties.md`, `core/civ/roam`, `neoforge/civ/war/Roamers`, world data `primordia_roamers`). A new kind of party that travels goes there, and fights nobody sees use `core/civ/war/UnseenFight`.
 
 Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.
 Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, groups, soldiers. Pure, and it moves nobody: the game moves bodies and deals blows.

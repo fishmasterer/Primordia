@@ -53,7 +53,7 @@ public class ThrownSpear extends ThrowableItemProjectile {
     }
 
     /** Thrown on a battlefield, from as far as 24 blocks: in the arc that comes down on where {@code at} will be, give or take. */
-    public static void launchFar(LivingEntity by, LivingEntity at, double damage) {
+    public static void launchFar(LivingEntity by, LivingEntity at, double damage, double strays) {
         ThrownSpear s = new ThrownSpear(TribeTools.THROWN_SPEAR.get(), by.level());
         s.setOwner(by);
         s.damage = (float) damage;
@@ -62,7 +62,7 @@ public class ThrownSpear extends ThrowableItemProjectile {
         aim = aim.add(at.getDeltaMovement().multiply(ticks, 0, ticks));
         Vec3 to = aim.subtract(from).add(0, s.getDefaultGravity() * ticks * ticks / 2, 0);
         s.setPos(from.add(to.normalize().scale(0.2 + by.getBbWidth() * 0.5)));
-        s.shoot(to.x, to.y, to.z, SPEED, 1.5f);
+        s.shoot(to.x, to.y, to.z, SPEED, (float) (1.5 * strays));
         by.level().addFreshEntity(s);
         by.level().playSound(null, by.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.NEUTRAL, 0.7f, 1.2f);
     }

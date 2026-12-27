@@ -128,6 +128,10 @@ public final class BossPhases {
         NIGHTFALL(StageGoals.CHARGE_MAX, Kind.SNUFF, Kind.CHARGE, Kind.EMBERS),
         /** Sunmane Sovereign: blazes at whoever looks, leaps at whoever is alone, and swats them. */
         HIGH_NOON(ApexMoves.PRIDE_MAX, Kind.HIGH_NOON, Kind.PRIDE, Kind.SWAT),
+        /** Wreckback: out of its shell and at you three times, and then back for it, if you let it. */
+        ABANDON_SHIP(ApexMoves.BARREL_RANGE, Kind.ABANDON, Kind.SCUTTLE, Kind.SCUTTLE, Kind.SCUTTLE, Kind.HOMEWARD),
+        /** Screeback: a wave of rocks, and it comes rolling after them. The boulder you hid behind cracks its shell. */
+        LANDSLIDE(ApexMoves.SLIDE_REACH, Kind.LANDSLIDE, Kind.ROLL_UP, Kind.DIG),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

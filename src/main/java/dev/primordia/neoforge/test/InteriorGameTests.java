@@ -1429,4 +1429,51 @@ public class InteriorGameTests {
         Vec3 v = Vec3.atBottomCenterOf(at);
         return new AABB(v.x - body[0] / 2, v.y, v.z - body[0] / 2, v.x + body[0] / 2, v.y + body[1], v.z + body[0] / 2);
     }
+
+    /** The shelf of finds has a globe of home from the first, one more for each landing, and stands clear of what a player puts there. */
+    @GameTest(template = "floor", batch = "interiors_shelf", timeoutTicks = 200, skyAccess = true)
+    public static void theShelfFillsWithTheWorldsYouLandOn(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper, ShipmateGameTests.with(ShipToolsGameTests.dart(), "quarters", Rooms.Piece.NEST));
+        ServerPlayer p = y.p;
+        java.util.function.Supplier<dev.primordia.core.voyage.ship.FindShelf> shelf = () -> dev.primordia.neoforge.voyage.Shelves.of(p.server, p.getUUID(), record(p).plot());
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+        } catch (RuntimeException | AssertionError e) {
+            y.cleanUp();
+            throw e;
+        }
+        int[] step = {0};
+        BlockPos[] put = new BlockPos[1];
+        helper.succeedWhen(() -> {
+            var now = shelf.get();
+            if (step[0] == 0) {
+                helper.assertTrue(now.worlds().size() == 1 && now.worlds().getFirst().id().equals("home") && now.niches().size() == 1, "Home stands there: " + now.worlds().size() + " in " + now.niches().size());
+                for (String w : List.of("hush", "scald", "brumal", "loft")) dev.primordia.neoforge.voyage.Shelves.forTestsLanded(p.server, p.getUUID(), "primordia:" + w);
+                step[0] = 1;
+            }
+            now = shelf.get();
+            helper.assertTrue(now.worlds().stream().map(dev.primordia.core.voyage.ship.FindShelf.World::id).toList().equals(List.of("home", "primordia:hush", "primordia:scald", "primordia:brumal", "primordia:loft")), "The worlds in the order they were reached");
+            helper.assertTrue(now.worlds().get(1).name().equals("Hush") && !now.worlds().get(1).paint().equals(now.worlds().get(2).paint()), "Each its own");
+            var wire = io.netty.buffer.Unpooled.buffer();
+            var sent = new dev.primordia.neoforge.voyage.VoyagePayloads.Shelf(3, now);
+            dev.primordia.neoforge.voyage.VoyagePayloads.Shelf.STREAM_CODEC.encode(wire, sent);
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyagePayloads.Shelf.STREAM_CODEC.decode(wire).equals(sent) && !wire.isReadable(), "The same after the network");
+            var first = now.niches().getFirst();
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            // The upper left globe is home's, as one looks at the wall; the edge of the wall beside it is no other's.
+            var way = dev.primordia.neoforge.voyage.RoomView.way(first.side());
+            BlockPos in = new BlockPos(c.x() + first.at().x(), c.y() + first.at().y(), c.z() + first.at().z());
+            Vec3 on = Vec3.atCenterOf(in).add(Vec3.atLowerCornerOf(way.getNormal()).scale(0.5)).add(Vec3.atLowerCornerOf(way.getClockWise().getNormal()).scale(0.2)).add(0, 0.25, 0);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Shelves.slot(first.side(), new net.minecraft.world.phys.BlockHitResult(on, way, in, false)) == 0
+                    && dev.primordia.neoforge.voyage.Shelves.slot(first.side(), new net.minecraft.world.phys.BlockHitResult(on, way.getOpposite(), in, false)) == -1, "Home is the first from the left");
+            put[0] = new BlockPos(c.x() + first.at().x() + first.side().x, c.y() + first.at().y(), c.z() + first.at().z() + first.side().z);
+            helper.assertTrue(rooms(p).getBlockState(put[0]).isAir(), "Nothing before it");
+            rooms(p).setBlockAndUpdate(put[0], Blocks.CHEST.defaultBlockState());
+            boolean moved = !shelf.get().niches().contains(first);
+            rooms(p).removeBlock(put[0], false);
+            helper.assertTrue(moved, "It is never behind what a player put there");
+            helper.assertTrue(shelf.get().niches().contains(first), "And comes back");
+            y.cleanUp();
+        });
+    }
 }

@@ -1305,6 +1305,178 @@ public final class BossPhaseGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "wreckDoor", timeoutTicks = 600)
+    public static void theWreckbacksClawIsADoor(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.COAST, Kind.ANCHOR, Kind.BROADSIDE, Kind.PIN);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 3), beside = stands(a, p, boss, 3, 0);
+        BossBrainGameTests.hit(boss, foe, 5);
+        int[] on = {0};
+        double[] took = {-1, -1};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.DOOR_SHUT || boss.combatPhase() != Phase.STRIKE) return;
+            on[0]++;
+            if (on[0] == 4) took[0] = blow(boss, foe, 20);
+            if (on[0] == 16) took[1] = blow(boss, beside, 20);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(took[1] >= 0, "Not shut yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (took[0] != 0 || took[1] <= 0) helper.fail("From the front " + took[0] + ", from its side " + took[1]);
+            a.done(boss, foe, beside);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "wreckAnchor", timeoutTicks = 600)
+    public static void theWreckbacksAnchorMissesWhoeverStepsInside(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.COAST, Kind.DOOR_SHUT, Kind.BROADSIDE, Kind.PIN, Kind.SNAP);
+        ServerPlayer p = a.player(0, 0, 20);
+        double body = boss.getBbWidth() / 2;
+        CreatureEntity foe = stands(a, p, boss, 0, body + 4), inside = stands(a, p, boss, 0.8, body + 0.8), behind = stands(a, p, boss, 0, -body - 4);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.ANCHOR, foe, inside, behind);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No swing yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || w.at[1] >= 0 || w.at[2] >= 0) helper.fail("Only the one it reaches: " + w + ", " + a.where(boss));
+            a.done(boss, foe, inside, behind);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "wreckBarrel", timeoutTicks = 600)
+    public static void aBarrelHitBackStunsTheWreckback(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.COAST, Kind.ANCHOR, Kind.DOOR_SHUT);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 9);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        float[] health = {0};
+        helper.onEachTick(() -> {
+            faces(foe, boss, true);
+            boolean rolls = boss.brain().kit().barrels() > 0;
+            if (rolls && health[0] == 0) health[0] = boss.getHealth();
+            foe.swinging = rolls;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(health[0] > 0 && boss.combatPhase() == Phase.STUNNED, "Not stunned, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (boss.getHealth() >= health[0] || foe.getHealth() < full) helper.fail("It hurts the boss and not who hit it: " + health[0] + " to " + boss.getHealth() + ", " + foe.getHealth() + " of " + full);
+            a.done(boss, foe);
+        });
+    }
+
+    /** Its finisher, with one that stands between it and its shell or one that doesn't. */
+    private static void abandons(GameTestHelper helper, boolean stops) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.COAST);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 7);
+        worn(boss, foe, 0.2);
+        boolean[] seen = {false, false, false};
+        helper.onEachTick(() -> {
+            Vec3 shell = boss.brain().kit().shell();
+            if (boss.combatPhase() == Phase.STUNNED) seen[1] |= shell != null;
+            if (boss.combatKind() != Kind.HOMEWARD || shell == null) return;
+            seen[0] = true;
+            if (stops) {
+                Vec3 way = shell.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(boss.getBbWidth() / 2 + 0.6);
+                foe.moveTo(boss.getX() + way.x, boss.getY(), boss.getZ() + way.z);
+            } else foe.moveTo(boss.getX() + 12, boss.getY(), boss.getZ());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && (stops ? seen[1] : boss.brain().kit().shell() == null), "Not yet, last move " + boss.brain().lastMove() + ", " + boss.combatPhase() + ", " + a.where(boss));
+            if (!stops && seen[1]) helper.fail("Nobody was in its way");
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "wreckHome", timeoutTicks = 700)
+    public static void theWreckbackLeavesItsShellAndComesBack(GameTestHelper helper) { abandons(helper, false); }
+
+    @GameTest(template = "floor", batch = "wreckStopped", timeoutTicks = 700)
+    public static void whoeverStandsInItsWayKeepsTheWreckbackOut(GameTestHelper helper) { abandons(helper, true); }
+
+    @GameTest(template = "floor", batch = "screeRoll", timeoutTicks = 600)
+    public static void theScreebackRollsOverYouTwice(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.HILLS, Kind.SLATES, Kind.DIG, Kind.CRUNCH, Kind.SNAP, Kind.TAIL_SLAM);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 7);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float[] health = {foe.getHealth()};
+        List<Long> hits = new ArrayList<>();
+        boolean[] ball = {false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.ROLL_UP && boss.combatPhase() == Phase.STRIKE) {
+                ball[0] |= boss.isInvisible();
+                if (foe.getHealth() < health[0]) hits.add(helper.getTick());
+            }
+            health[0] = foe.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hits.size() == 2 && ball[0] && !boss.isInvisible(), "Rolled over at " + hits + ", a ball " + ball[0] + ", last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "screeCracks", timeoutTicks = 600)
+    public static void aBoulderCracksTheScreeback(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.HILLS, Kind.SLATES, Kind.DIG, Kind.CRUNCH, Kind.SNAP, Kind.TAIL_SLAM);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 9);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        boolean[] up = {false};
+        helper.onEachTick(() -> {
+            if (up[0] || boss.combatKind() != Kind.ROLL_UP) return;
+            up[0] = true;
+            a.fill(-1, 0, 6, 1, 2, 6, net.minecraft.world.level.block.Blocks.ANDESITE);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(up[0] && boss.combatPhase() == Phase.STUNNED, "Not cracked, last move " + boss.brain().lastMove() + ", " + boss.combatPhase() + ", " + a.where(boss));
+            if (boss.isInvisible() || foe.getHealth() < full) helper.fail("It lies there to be seen, and nobody is hurt behind the boulder");
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "screeSlates", timeoutTicks = 600)
+    public static void theScreebacksSlatesLeaveItsBackSoft(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.HILLS, Kind.ROLL_UP, Kind.DIG, Kind.CRUNCH, Kind.SNAP, Kind.TAIL_SLAM);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 6), behind = stands(a, p, boss, 0, -3);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.SLATES, foe);
+        double[] took = {-1, -1};
+        helper.onEachTick(() -> {
+            if (took[0] < 0 && boss.combatKind() == Kind.SLATES && boss.combatPhase() == Phase.TELL) took[0] = blow(boss, behind, 20);
+            if (w.over && took[1] < 0 && boss.combatPhase() == Phase.NONE) {
+                boss.invulnerableTime = 0;
+                took[1] = blow(boss, behind, 20);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(took[1] >= 0, "Not yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || took[1] < took[0] * 1.4) helper.fail("One meets the foe, and its back is soft after it: " + w + ", took " + took[0] + " then " + took[1]);
+            a.done(boss, foe, behind);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "screeSlide", timeoutTicks = 600)
+    public static void aBoulderStopsTheLandslide(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.HILLS);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, -6), covered = stands(a, p, boss, 0, 7);
+        a.fill(-1, 0, 5, 1, 2, 5, net.minecraft.world.level.block.Blocks.ANDESITE);
+        worn(boss, foe, 0.2);
+        var w = new HurtBy(helper, boss, Kind.LANDSLIDE, foe, covered);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "Not yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || w.at[1] >= 0) helper.fail("Only the one in the open: " + w);
+            a.done(boss, foe, covered);
+        });
+    }
+
     /** Turned with its head towards {@code at}, or away from it. */
     private static void faces(CreatureEntity c, CreatureEntity at, boolean towards) {
         float yaw = (float) MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()) + (towards ? 0 : 180);

@@ -109,9 +109,10 @@ public final class Heroes {
                 WorldCodecs.field(POINTS, "Today", Map.of()).forGetter(h -> h.today().points()),
                 WorldCodecs.field(Codec.INT, "Pay", 0).forGetter(Hero::pay),
                 WorldCodecs.field(Codec.INT, "Unpaid", 0).forGetter(Hero::unpaid),
-                WorldCodecs.unless(DUTY, "Duty", Duty.NONE).forGetter(Hero::duty)
-        ).apply(i, (id, owner, kind, name, points, perks, day, today, pay, unpaid, duty) ->
-                new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks), new Hero.Today(day, today), pay, unpaid, duty)));
+                WorldCodecs.unless(DUTY, "Duty", Duty.NONE).forGetter(Hero::duty),
+                WorldCodecs.unless(Codec.INT, "SetOut", 0).forGetter(Hero::setOut)
+        ).apply(i, (id, owner, kind, name, points, perks, day, today, pay, unpaid, duty, setOut) ->
+                new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks), new Hero.Today(day, today), pay, unpaid, duty, setOut)));
         private static final Codec<HeroBook> BOOK = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(HERO, () -> SaveBackups.unreadable(NAME)), "Heroes", List.of()).forGetter(b -> List.copyOf(b.heroes().values())),
                 WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Begun", List.of()).forGetter(b -> List.copyOf(b.begun())),
@@ -307,6 +308,14 @@ public final class Heroes {
         return CivTuning.money(base * dev.primordia.core.civ.war.SquadTuning.now().armyCost());
     }
 
+    /** What the town pays its players' hired heroes at the next dawn. */
+    public static int payroll(MinecraftServer server, Town t) {
+        int n = 0;
+        for (Hero h : book(server).heroes().values())
+            if (h.pay() != 0 && RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(t.id())).isPresent()) n += cost(h.pay());
+        return n;
+    }
+
     /** The town pays its players' hired heroes each dawn. One who gets nothing for so long leaves for good, which is no death. */
     public static void payDawn(MinecraftServer server, Town t) {
         for (Hero h : List.copyOf(book(server).heroes().values())) {
@@ -435,6 +444,11 @@ public final class Heroes {
     }
 
     // ---- away on duty -----------------------------------------------------------------------------------------------
+
+    /** A hero sets out at the head of so many. */
+    public static void setOut(MinecraftServer server, UUID id, int troops) {
+        Data.get(server).update(b -> b.change(id, h -> h.withSetOut(troops)));
+    }
 
     static void duty(MinecraftServer server, UUID id, Duty d) {
         Data.get(server).update(b -> b.change(id, h -> h.on(d)));
