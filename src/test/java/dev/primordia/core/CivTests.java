@@ -2855,7 +2855,8 @@ public final class CivTests {
         check("the second try pays more and brings less", day.got() < 2 * WorkshopRules.day(much, little, 100, 150, 0, 2_000, 5_000).got() && day.paid() > 0);
         check("a try kept from the day before is made up", WorkshopRules.day(much, little, 100, 150, 1, 2_000, 5_000).tries() == 3 && WorkshopRules.day(much, little, 100, 150, 9, 2_000, 5_000).tries() == 3);
         var dry = WorkshopRules.day(new CityGoods.Good(kind.from, 0.5, 12, 6, 100, 0.06), little, 100, 150, 0, 2_000, 5_000);
-        check("it stops when the market has nothing left to use", dry.tries() == 1 && dry.left() == 1 && dry.stop() == WorkshopRules.Stop.NOTHING_TO_USE);
+        check("it stops when the market has nothing left to use", dry.tries() == 1 && dry.left() == 0 && dry.stop() == WorkshopRules.Stop.NOTHING_TO_USE);
+        check("a failed first try leaves the second for the next day", WorkshopRules.day(good.apply(kind.from, 0.0), little, 100, 150, 0, 2_000, 5_000).left() == 1);
         check("when what it makes is too cheap", WorkshopRules.day(good.apply(kind.from, 1.5), good.apply(kind.to, 60.0), 100, 150, 0, 2_000, 5_000).stop() == WorkshopRules.Stop.TOO_CHEAP);
         check("when the keeper can't pay", WorkshopRules.day(much, little, 100, 150, 0, 2_000, 10).stop() == WorkshopRules.Stop.EMPTY_PURSE);
         check("and when it can't pay itself", WorkshopRules.day(much, little, 100, 150, 0, 1, 5_000).stop() == WorkshopRules.Stop.NO_MONEY);

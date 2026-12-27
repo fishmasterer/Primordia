@@ -89,11 +89,11 @@ It has no store and no screen of its own: all it uses and makes goes through tha
 | Honey house | sugar cane | honeycomb | 1,000 |
 | Ironworks | coal | iron | 1,000 |
 
-- **A day**: two tries at dawn, and one more if the day before stopped short. A try turns half a crate into one crate. It stops when the market has nothing to use, when the goods would bring no more than 20 over what they take, when
+- **A day**: two tries at dawn, and one more if the first try of the day before failed: a failed try is used up, and one after it is kept. A try turns half a crate into one crate. It stops when the market has nothing to use, when the goods would bring no more than 20 over what they take, when
   the keeper can't pay, or when it can't pay itself. It pays a fifth of the keeper's cut.
 - **Money**: it starts with 2,000 and costs 20 a day whether it works or not. Its owner gets a fifth of what it has over 2,000 each dawn, whether they are on or not. Under 1,000 the owner's purse pays the 20 if it can. One that can't pay is sold.
 - **Price**: tools + (4,000 x the city's level + 2,000) / 5, so 2,200 to 3,000 at level 2. It sells for half of (tools + 100 x level + what it holds). Other tools cost their price, and what it holds stays.
-- **How many**: one, and one more for each trade rank. A city has room for 4 that players own.
+- **How many**: one, and one more for each trade rank. A city has room for 4 that players own. One in each city for a player is ours: Bannerlord only has the room of the city.
 - **War** between the city and the owner's town takes it at once with all it holds: when the town besieges the city, or is at war with the town that holds it. While nobody of the owner's town is on it only stands still, so a war declared
   overnight takes nothing before anybody could sell it. That is ours, for servers. A siege by others has no rule of its own. A held city about to rise has nobody at work.
 - **Trade rank**: a fifth of the usual price of what it sells counts as profit.

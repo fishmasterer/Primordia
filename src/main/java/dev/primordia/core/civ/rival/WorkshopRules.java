@@ -38,7 +38,7 @@ public final class WorkshopRules {
 
     /** What one starts with, and what it costs a day whether it works or not. */
     public static final int CAPITAL = 2_000, COSTS = 20;
-    /** Tries a day, and one more kept from a day that stopped short; crates one takes, and crates one makes. */
+    /** Tries a day, and one more kept from a day whose first try failed; crates one takes, and crates one makes. */
     public static final int TRIES = 2;
     public static final double TAKES = 0.5, MAKES = 1;
     /** What a try has to bring over what it takes. */
@@ -88,7 +88,7 @@ public final class WorkshopRules {
     }
 
     /**
-     * A day of work at a market. It stops at the first try that can't be made, and keeps one of what is left for the next day.
+     * A day of work at a market. It stops at the first try that can't be made, which is used up, and keeps one of those after it for the next day.
      *
      * @param from    what it uses, as the market has it now, and {@code to} what it makes
      * @param kept    tries left over from the day before
@@ -102,7 +102,7 @@ public final class WorkshopRules {
             double cost = usualFrom * TAKES * from.ratioAt(-(i + 0.5) * TAKES) * cut, brings = usualTo * MAKES * to.ratioAt((i + 0.5) * MAKES) / cut;
             Stop stop = from.stock() < (i + 1) * TAKES - 1e-9 ? Stop.NOTHING_TO_USE : brings <= cost + MARGIN ? Stop.TOO_CHEAP : purse + paid - got < brings ? Stop.EMPTY_PURSE
                     : capital - paid + got < cost ? Stop.NO_MONEY : Stop.NONE;
-            if (stop != Stop.NONE) return new Day(i, Math.min(1, tries - i), paid, got, stop);
+            if (stop != Stop.NONE) return new Day(i, Math.min(1, tries - i - 1), paid, got, stop);
             paid += cost;
             got += brings;
         }
