@@ -41,7 +41,7 @@ final class BattleShots {
     /** Ticks a second while a film is taken. */
     private static final float SLOW = 5;
     /** Which of the films are of the battle screen instead, at one size of the window after another. */
-    private static final java.util.Set<Integer> HUDS = java.util.Set.of(3, 9);
+    private static final java.util.Set<Integer> HUDS = java.util.Set.of(6, 9, 13);
     /** In the second battle: when the horn sounds, when its pictures begin, and when it is enough. */
     private static final int CROWD = 100, CROWD_HORN = 160, CROWD_FROM = CROWD_HORN + 300, CROWD_LAST = CROWD_FROM + 900;
     private static boolean asked, met, crowd;
@@ -147,6 +147,8 @@ final class BattleShots {
 
     private static void fight(ServerPlayer p, int each) {
         p.setGameMode(GameType.CREATIVE);
+        p.getInventory().clearContent();
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(DevShots.wearing("mouth_beak", "quill_back", "leg_fast")));
         LOG.info("Shots: {}", Fields.fight(p, FieldLand.MEADOW, FieldForce.sample(Presets.ALL.get("hexapod").apply(UUID.randomUUID()), 0x3F6FD8, Plan.Nature.city(3, 0.8), each, 3),
                 FieldForce.sample(Presets.ALL.get("starter").apply(UUID.randomUUID()), 0xC83A32, Plan.Nature.city(3, 0.8), each, 3)));
     }

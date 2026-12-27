@@ -297,10 +297,8 @@ public final class BattleHud {
     }
 
     private static void you(Fine f, Minecraft mc) {
-        var form = ClientForms.self().orElse(null);
-        if (form == null) return;
         double y = f.h - 24;
         f.bar(9, 22, y + 6, 54, Fine.YOU, HudAnim.of("battle:you", mc.player.getHealth() / Math.max(1, mc.player.getMaxHealth())).shown());
-        f.medal(FaceStills.Who.of(form.genome), 6, y, false);
+        f.medal(ClientForms.self().map(s -> FaceStills.Who.of(s.genome)).orElse(ours), 6, y, false); // one with no body yet leads as one of their troops
     }
 }
