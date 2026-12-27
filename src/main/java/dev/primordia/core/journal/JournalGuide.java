@@ -642,7 +642,7 @@ public final class JournalGuide {
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
                     "Banners mark the edges. Stay outside them for 30 seconds and you have left the battle, which loses it. It ends when one side has nobody standing, and 10 seconds later you are back where you met.",
                     "You can't die there or lose items, and you can't change the land. If you fall you wake behind your line: you may still give orders, but not strike.",
-                    "Troops watch each other. A group struck from the side or behind, or one that loses its captain, may lose heart and run. Blows from behind also hurt far more. So hold them in front and go round.",
+                    "Troops watch each other. Each one loses heart when a friend falls or runs, most of all a captain, and takes heart when a foe does. Whoever has none left runs. Blows from behind also hurt far more. So hold them in front and go round.",
                     "Troops with shields shrug off shots from ahead. Rams and maulers break shields. Horned troops stop a charge. Runners catch those who shoot.",
                     "Many who fall are only knocked out and come home hurt. Others die. A Healer in town saves more, and your own blunt blows, from a tail club or ram horns, knock foes out.")),
             new Page("battle_orders", "Orders in a battle", List.of(

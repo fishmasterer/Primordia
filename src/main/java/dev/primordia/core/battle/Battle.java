@@ -20,18 +20,8 @@ import java.util.SplittableRandom;
 public final class Battle {
     /** Ticks a battle lasts at most. */
     public static final int LONGEST = 14_400;
-    /** What the leader's fall costs every group, a captain's its own, a group broken near by, and what the other side gains by it. */
-    private static final double LEADER = 20, CAPTAIN = 15, FEAR = 5, HEART = 10;
-    private static final double NEAR = 24;
-    /** Nerve lost for each hundredth of its health a group loses (at 1, half of those who came still stand when it breaks: BattleTests measures it), and by how much more when struck where it isn't looking. */
-    private static final double HURT = 0.75, BEHIND = 1.6;
-    /** A group breaks when one runs and no more than this share of those who came are left in their places. */
-    private static final double LEFT = 0.4;
-    /** Ticks without a blow or a shot after which a beaten army has got away, wherever its last ones are. */
-    private static final int QUIET = 1200;
-    /** Nerve a broken group has to be back at to stand again, once. */
-    private static final double RALLY = 30;
-
+    /** Ticks without a blow or a shot after which an army of which nobody holds any more has got away, wherever its last ones are. */
+    private static final int QUIET = 400;
     public final Ground ground;
     public final FieldSize size;
     final List<Army> armies = new ArrayList<>();
@@ -87,36 +77,99 @@ public final class Battle {
         }
     }
 
-    /** A group starts with more nerve than anyone's, or less, for the morale of its army. */
+    /** A group starts with more courage than anyone's, or less, for the morale of its army. Whoever joins it later does too. */
     public void hearten(Group g, double nerve) {
-        for (Fighter f : g.all) f.nerve = Math.max(1, f.nerve + nerve);
+        g.army.morale = nerve;
+        for (Fighter f : g.all) if (begun) Fear.begin(f, nerve);
+        else f.nerve += nerve;
     }
 
-    /** A group of so many of a troop, the first of them its captain if it has one. */
+    /** A group of so many of a troop, the first of them its captain if it has one. In the middle of a battle it comes in at its side's edge. */
     public Group group(Army a, Troop troop, int count, Body body, boolean captain) {
         Group g = new Group(nextGroup++, a, troop.role().group());
-        var knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
         g.body = body.wide;
         g.deep = body.deep;
+        g.standing.addAll(create(g, troop, count, body, captain));
+        if (a.mob) g.stance = Group.Stance.CHARGE;
+        a.groups.add(g);
+        minds.add(new GroupMind(this, g));
+        drills.add(new Drill(this, g));
+        if (begun) {
+            for (Fighter f : g.all) Fear.begin(f, a.odds);
+            enters(g, 0);
+        }
+        return g;
+    }
+
+    /** More of a group's own troop come in at their side's edge, and walk up to it. A group that nobody is left of forms up there again. */
+    public List<Fighter> join(Group g, Troop troop, int count, Body body) {
+        List<Fighter> come = create(g, troop, count, body, false);
+        if (!begun) {
+            for (Fighter f : come) f.nerve += g.army.morale;
+            g.standing.addAll(come);
+            return come;
+        }
+        for (Fighter f : come) Fear.begin(f, g.army.morale + g.army.odds);
+        double aside = Math.max(20 - size.half(), Math.min(size.half() - 20, g.x * g.army.home.z - g.z * g.army.home.x));
+        if (g.standing.isEmpty() && g.coming.isEmpty()) {
+            g.standing.addAll(come);
+            enters(g, aside);
+        } else {
+            double hx = g.army.home.x, hz = g.army.home.z;
+            double[][] places = Shape.LINE.places(count, g.body, g.deep, 0);
+            for (int i = 0; i < count; i++) {
+                double[] at = dry(edge(hx) + hz * (aside + places[i][0]), edge(hz) - hx * (aside + places[i][0]), hz, -hx);
+                Fighter f = come.get(i);
+                f.x = f.lastX = f.placeX = at[0] - hx * places[i][1];
+                f.z = f.lastZ = f.placeZ = at[1] - hz * places[i][1];
+                f.faceX = -hx;
+                f.faceZ = -hz;
+            }
+            g.coming.addAll(come);
+            g.comeMade = -10_000;
+        }
+        g.broken = most(g.all, 0);
+        g.army.broken = false;
+        return come;
+    }
+
+    private double edge(double along) {
+        return along * (size.half() - 12);
+    }
+
+    /** The nearest place to one, along a side, that somebody can stand on. */
+    private double[] dry(double x, double z, double sx, double sz) {
+        for (int i = 0; i < 40; i++) {
+            double by = (i % 2 == 0 ? 1 : -1) * (i + 1) / 2, ax = x + sx * by, az = z + sz * by;
+            if (Math.max(Math.abs(ax), Math.abs(az)) < size.half() - 2 && !ground.solid(ax, az) && !ground.deep(ax, az)) return new double[] {ax, az};
+        }
+        return new double[] {x, z};
+    }
+
+    /** Forms a whole group up at its side's edge. */
+    private void enters(Group g, double aside) {
+        double hx = g.army.home.x, hz = g.army.home.z;
+        double[] at = dry(edge(hx) + hz * aside, edge(hz) - hx * aside, hz, -hx);
+        drills.get(g.id).form(at[0], at[1], -hx, -hz);
+    }
+
+    /** So many new ones for a group, not in their places yet. */
+    private List<Fighter> create(Group g, Troop troop, int count, Body body, boolean captain) {
+        var knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
+        List<Fighter> made = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             boolean led = captain && i == 0;
-            Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
+            Fighter f = new Fighter(nextFighter++, g.army, troop.role(), troop.tier(), SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
                     body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
             f.group = g;
             f.knows = knows;
             f.captain = led;
             f.nerve = fear.start(f);
             g.all.add(f);
-            g.standing.add(f);
-            a.fighters.add(f);
-            g.wholeAtStart += f.whole;
+            g.army.fighters.add(f);
+            made.add(f);
         }
-        g.strengthAtStart = g.strength();
-        if (a.mob) g.stance = Group.Stance.CHARGE;
-        a.groups.add(g);
-        minds.add(new GroupMind(this, g));
-        drills.add(new Drill(this, g));
-        return g;
+        return made;
     }
 
     /** The one who leads a side: a rival leader, or a player. */
@@ -165,12 +218,14 @@ public final class Battle {
             if (armies.size() != 2) throw new IllegalStateException("A battle has two sides");
             begun = true;
             for (Army a : armies) for (Group g : a.groups) g.middle();
+            fear.begin();
         }
         now++;
         if (now % 10 == 1) for (Army a : armies) a.sight.look(now);
         for (Army a : armies) a.fire(now);
         for (Army a : armies) if (!a.mob) a.commander.tick(now);
         for (Army a : armies) for (Group g : a.groups) {
+            arrive(g);
             g.middle();
             if (a.mob) continue;
             minds.get(g.id).tick(now);
@@ -186,8 +241,22 @@ public final class Battle {
         }
         if (now % 4 == 0) fear.tick();
         apart();
-        if (now % 20 == 0) nerves();
+        if (now % 20 == 0) ends();
         edges();
+    }
+
+    /** Newcomers find their way to their group, and take their places in it once they are there. */
+    private void arrive(Group g) {
+        if (g.coming.isEmpty()) return;
+        for (Fighter f : List.copyOf(g.coming)) if (g.standing.isEmpty() || f.off(g.x, g.z) < 8 + g.wide / 2) {
+            g.coming.remove(f);
+            g.standing.add(f);
+        }
+        if (g.coming.isEmpty() || now - g.comeMade < 100 || !mayFind()) return;
+        Fighter first = g.coming.getFirst();
+        g.comeWay = ground.way(first.x, first.z, g.x, g.z, null);
+        g.comeMade = now;
+        for (Fighter f : g.coming) f.comeAt = 0;
     }
 
     /** Presses apart those who stand in one another, friend or foe. */
@@ -270,10 +339,6 @@ public final class Battle {
         if (over || !player.up() || now - player.roaredAt < ROARS) return false;
         player.roaredAt = now;
         fear.roar(player, ROAR, STEADIES);
-        for (Group g : player.army.groups) for (Fighter f : g.standing) if (f.off(player) < ROAR) {
-            gain(g, STEADIES / 3);
-            break;
-        }
         return true;
     }
 
@@ -282,16 +347,11 @@ public final class Battle {
         melee.open(by, now);
     }
 
-    /** One of a group ran by itself. */
-    void ran(Group g, double cost) {
-        lose(g, cost);
-        if (g.count() <= g.came() * LEFT && !g.broken) breaks(g); // too few by its banner for the rest to stay
-    }
-
     /** Someone was hit: for so much of its health, from the front or not. Its health is set by whoever moves the bodies. */
     public void struck(Fighter by, Fighter to, double damage, boolean shot) {
         lastBlow = now;
         to.byShot = shot;
+        to.by = by;
         if (shot) to.shotAt = now;
         if (met < 0 && !shot) met = now;
         if (!shot) melee.felt(by, to, damage, now);
@@ -301,9 +361,6 @@ public final class Battle {
         g.lastStruck = now;
         if (shot) shotAt.put(g, now);
         else g.lastHit = now;
-        // A group breaks with about half of it still standing, and sooner when it is hit where it isn't looking.
-        fear.hit(by, to, damage);
-        lose(g, 100 * (g.army.timed ? 1 : HURT) * Math.min(damage, to.whole) / g.wholeAtStart * (Blows.front(to, by.x, by.z) ? 1 : BEHIND));
     }
 
     private final java.util.Map<Group, Integer> shotAt = new java.util.HashMap<>();
@@ -328,88 +385,52 @@ public final class Battle {
         Army a = f.army;
         if (f == a.leader) {
             note(a, "leader", knockedOut ? "Leader knocked out" : "Leader down");
-            for (Group g : a.groups) lose(g, LEADER);
-            for (Group g : a.enemy.groups) gain(g, HEART);
+            fear.fell(f, f.by);
             return;
         }
         if (f.byShot) a.shotDown++;
         Group g = f.group;
         g.leaves(f);
-        fear.fell(f);
-        if (f.captain) {
-            notes.add(new Note(now, a, g, "captain", "Captain down"));
-            lose(g, CAPTAIN);
-        }
-        if (g.standing.isEmpty() && !g.broken) breaks(g);
+        g.coming.remove(f);
+        fear.fell(f, f.by);
+        if (f.captain) notes.add(new Note(now, a, g, "captain", "Captain down"));
+        ran(g);
     }
 
-    private void lose(Group g, double n) {
-        g.nerve = Math.max(0, g.nerve - n);
-        if (g.nerve <= 0 && !g.broken && !g.standing.isEmpty()) breaks(g);
-    }
-
-    private static void gain(Group g, double n) {
-        if (!g.broken) g.nerve = Math.min(100, g.nerve + n);
-    }
-
-    private void breaks(Group g) {
-        g.broken = true;
-        g.brokeAt = now;
-        g.nerve = 0;
-        notes.add(new Note(now, g.army, g, "broke", g.standing.isEmpty() ? "Wiped out" : "Broken"));
-        for (Group o : g.army.groups) if (o != g && !o.broken && o.off(g) < NEAR) lose(o, FEAR);
-        for (Group e : g.army.enemy.groups) if (e.off(g) < NEAR) gain(e, HEART / 2);
-        int gone = 0;
-        int all = 0;
-        for (Group o : g.army.groups) {
-            all += o.came();
-            if (o.broken) gone += o.came();
-        }
-        // Half its groups, counted by how many came in each: a big line isn't lost for one small group.
-        if (gone * 2 >= all) routs(g.army);
-    }
-
-    private void routs(Army a) {
-        if (a.broken) return;
-        a.broken = true;
-        note(a, "rout", "The army breaks");
-        for (Group g : a.groups) if (!g.broken) {
+    /** One fewer of a group holds: it is running once most of those who are left have run, and so is an army. */
+    void ran(Group g) {
+        if (!g.broken && most(g.all, 0)) {
             g.broken = true;
             g.brokeAt = now;
-            g.nerve = 0;
+            notes.add(new Note(now, g.army, g, "broke", g.left().isEmpty() ? "Wiped out" : "Broken"));
         }
+        Army a = g.army;
+        if (a.broken) return;
+        List<Fighter> all = new ArrayList<>();
+        for (Group o : a.groups) all.addAll(o.all);
+        if (!most(all, a.waiting)) return;
+        a.broken = true;
+        note(a, "rout", "The army breaks");
     }
 
-    /** Once a second: heart comes back out of the fight, and goes where they are far outnumbered. */
-    private void nerves() {
-        for (Army a : armies) for (Group g : a.groups) {
-            if (g.standing.isEmpty()) continue;
-            if (g.broken) {
-                if (a.broken || g.rallied || now - g.brokeAt < 200) continue;
-                double near = 1e9;
-                for (Group e : a.enemy.groups) if (e.fights()) near = Math.min(near, e.off(g));
-                if (near > 40) g.nerve += 2;
-                if (g.nerve >= RALLY) { // once: a group that breaks twice is gone
-                    g.broken = false;
-                    g.rallied = true;
-                    g.job = Job.REGROUP;
-                    g.jobSince = now;
-                    notes.add(new Note(now, a, g, "rally", "Stands again"));
-                }
-                continue;
-            }
-            if (!g.engaged(now) && now - g.lastStruck > 100) gain(g, g.led() ? 0.8 : 0.4);
-            double us = 0, them = 0;
-            for (Group o : a.groups) if (o.fights() && o.off(g) < NEAR) us += o.count();
-            for (Group o : a.enemy.groups) if (o.fights() && o.off(g) < NEAR) them += o.count();
-            if (them > us * 2) lose(g, 0.1);
+    /** Whether most of those who haven't fallen have run. */
+    private static boolean most(List<Fighter> of, int waiting) {
+        int left = waiting, ran = 0;
+        for (Fighter f : of) if (!f.fallen) {
+            left++;
+            if (f.runs) ran++;
         }
+        return ran * 2 > left || left == 0;
+    }
+
+    /** Once a second: whether it is decided. */
+    private void ends() {
         if (now > 100 && !over) {
             boolean a = left(armies.get(0)), b = left(armies.get(1));
             // Beaten, and nobody has caught up with the last of them for a while: they have got away.
-            if (a && b && armies.get(0).broken != armies.get(1).broken && now - lastBlow > QUIET) {
-                a = !armies.get(0).broken;
-                b = !a;
+            if (a && b && now - lastBlow > QUIET && !(armies.get(0).stands() && armies.get(1).stands())) {
+                a = armies.get(0).stands();
+                b = armies.get(1).stands();
             }
             if (!a || !b) {
                 over = true;
@@ -419,13 +440,14 @@ public final class Battle {
     }
 
     private static boolean left(Army a) {
+        if (a.waiting > 0) return true;
         for (Fighter f : a.fighters) if (f.up() && !f.leader()) return true;
         return false;
     }
 
     /** Whether one is on its way off the field, running or by its commander's plan. */
     static boolean leaves(Fighter f) {
-        return f.army.commander.plan() == Plan.LEAVE_TOGETHER || f.runs || (f.group == null ? f.army.broken : f.group.broken);
+        return f.army.commander.plan() == Plan.LEAVE_TOGETHER || f.runs || f.group == null && !f.army.stands();
     }
 
     /** Whoever runs, or leaves with its army, over its own edge has got away. */
@@ -433,15 +455,18 @@ public final class Battle {
         for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && leaves(f) && f.x * a.home.x + f.z * a.home.z > size.half()) {
             f.away = true;
             f.foe = null;
-            if (f.group != null) f.group.standing.remove(f);
+            if (f.group != null) {
+                f.group.standing.remove(f);
+                f.group.coming.remove(f);
+            }
         }
     }
 
     // ---- orders ------------------------------------------------------------------------------------------------
 
-    /** A player's order. It holds until {@link Order.Kind#YOUR_CALL}. A broken group hears nothing. */
+    /** A player's order. It holds until {@link Order.Kind#YOUR_CALL}. Whoever ran hears nothing. */
     public void give(Group g, Order o) {
-        if (g.broken) return;
+        if (!g.fights()) return;
         g.told = o.kind() == Order.Kind.YOUR_CALL ? null : o.target() != null && o.target().army == g.army ? new Order(o.kind(), o.x(), o.z(), o.faceX(), o.faceZ(), o.width(), o.shape(), null, o.leader(), o.shoot()) : o;
         if (g.told == null) return;
         if (!g.told.like(g.order)) g.orderSince = now;
