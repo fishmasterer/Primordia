@@ -3,11 +3,14 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.civ.war.CaptiveRules;
+import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
@@ -15,6 +18,7 @@ import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.PackCommands;
@@ -50,6 +54,7 @@ public final class PartyOrders {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         switch (m.action()) {
             case ASK -> {
+                Ransoms.leave(p);
                 open(p);
                 return;
             }
@@ -63,6 +68,11 @@ public final class PartyOrders {
             case HOME -> Armies.order(p, Party.State.HOME);
         }
         t.ifPresent(town -> Net.send(p, view(p, town, false)));
+    }
+
+    /** Shows a player the screen with a city on the other side, which buys captives ({@link Ransoms}). */
+    static void openRansom(ServerPlayer p, Town t) {
+        Net.send(p, view(p, t, true));
     }
 
     /** Shows a player their party, if they have a town that pays one. */
@@ -79,13 +89,21 @@ public final class PartyOrders {
         long day = Garrisons.day(server, t.id());
         if (steps.isEmpty()) return true;
         if (dev.primordia.neoforge.civ.field.Fields.phase(p).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(p.getUUID())) return no(p, "fighting");
-        Roster mine = Armies.of(p).map(Party::roster).orElse(Roster.NONE), town = Garrisons.of(server, t.id()).roster();
-        if (steps.stream().anyMatch(s -> !s.mine() || s.what() == PartyDraft.What.MOVE)) {
+        Roster mine = Armies.of(p).map(Party::roster).orElse(Roster.NONE);
+        Captives held = Armies.of(p).map(Party::captives).orElse(Captives.NONE);
+        Optional<RivalCity> buyer = Ransoms.buyer(p);
+        // With a city on the other side there is only what is sold to it.
+        Roster town = buyer.isPresent() ? Roster.NONE : Garrisons.of(server, t.id()).roster();
+        Captives jail = buyer.isPresent() ? Captives.NONE : Garrisons.of(server, t.id()).jail();
+        if (buyer.isPresent()) {
+            if (steps.stream().anyMatch(s -> s.what() == PartyDraft.What.MOVE || !s.mine() && s.what() != PartyDraft.What.HAND_OVER)) return no(p, "gone");
+            if (Armies.with(p).isEmpty()) return no(p, "gone");
+        } else if (steps.stream().anyMatch(s -> !s.mine() || s.what() == PartyDraft.What.MOVE || s.what() == PartyDraft.What.HAND_OVER)) {
             Optional<String> apart = Armies.apart(p, t);
             if (apart.isPresent()) return no(p, "apart." + apart.get());
             if (!dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.WAR_BANNER) || Garrisons.busy(p, t.id())) return false;
         }
-        PartyDraft draft = PartyDraft.of(mine, town);
+        PartyDraft draft = PartyDraft.of(mine, town, held, jail);
         int cost = 0, raised = 0;
         for (PartyDraft.Step s : steps) {
             if (s.what() == PartyDraft.What.RAISE) {
@@ -101,11 +119,18 @@ public final class PartyOrders {
             draft = draft.with(s, day);
         }
         if (draft.other().size() > Math.max(town.size(), Garrisons.most(server, t.id()))) return no(p, "garrison_full");
+        if (draft.party().isEmpty() && !draft.held().isEmpty()) return no(p, "unguarded");
+        if (buyer.isEmpty() && draft.jail().size() > Math.max(jail.size(), Garrisons.jail(server, t.id()))) return no(p, "jail_full");
+        if (draft.held().size() > Math.max(held.size(), CaptiveRules.party(draft.party().size()))) return no(p, "too_few_guards");
+        if (buyer.isPresent() && Ransoms.price(draft.jail(), buyer.get().id()) > Markets.purse(server, buyer.get())) return no(p, "city_poor");
         if (cost > 0 && !dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.FUND)) return false;
         if (cost > 0 && !Money.charge(server, t.id(), cost, MoneyRules.WAGES)) return no(p, "poor");
         Roster party = draft.party(), garrison = draft.other();
+        Captives kept = draft.held(), jailed = draft.jail();
         if (!garrison.equals(town)) Garrisons.change(server, t.id(), r -> garrison);
-        if (!party.equals(mine)) Armies.put(p, t, party, Armies.apart(p, t).isEmpty());
+        if (!kept.equals(held) || !party.equals(mine)) Armies.put(p, t, party, kept, buyer.isEmpty() && Armies.apart(p, t).isEmpty());
+        if (buyer.isPresent()) Ransoms.pay(p, t, buyer.get(), jailed);
+        else if (!jailed.equals(jail)) Garrisons.jail(server, t.id(), j -> jailed);
         if (raised > 0) Notify.bar(p, Notify.Tone.NEWS, "civ.party.raised", raised);
         return true;
     }
@@ -134,7 +159,9 @@ public final class PartyOrders {
         Garrisons.Garrison g = Garrisons.of(server, t.id());
         Optional<Party> party = Armies.of(p);
         Roster mine = party.map(Party::roster).orElse(Roster.NONE);
-        String apart = Armies.apart(p, t).orElse("");
+        Optional<RivalCity> buyer = Ransoms.buyer(p);
+        String apart = buyer.isPresent() ? "ransom" : Armies.apart(p, t).orElse("");
+        Captives held = party.map(Party::captives).orElse(Captives.NONE), jail = apart.isEmpty() ? g.jail() : Captives.NONE;
         Roster other = apart.isEmpty() ? g.roster() : Roster.NONE;
         Map<UUID, Genome> bodies = new LinkedHashMap<>();
         List<PartyPayload.Up> ups = new ArrayList<>();
@@ -149,6 +176,7 @@ public final class PartyOrders {
                 ups.add(new PartyPayload.Up(s.species(), from.id(), to.id(), Garrisons.price(server, t.id(), s, to), stops));
             }
         }
+        for (Captives c : List.of(held, jail)) for (Squad s : c.all().stacks()) Garrisons.look(server, s).ifPresent(b -> bodies.putIfAbsent(s.species(), b));
         Tribe tribe = TribeSavedData.get(server).get(t.id()).orElse(null);
         List<PartyPayload.Hero> heroes = new ArrayList<>(), leaders = new ArrayList<>();
         dev.primordia.neoforge.form.Forms.get(p).genome().ifPresent(b -> heroes.add(new PartyPayload.Hero(p.getUUID(), p.getGameProfile().getName(), b, 0)));
@@ -161,10 +189,10 @@ public final class PartyOrders {
         var n = new PartyPayload.Numbers(Armies.most(p, t.id()), Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),
                 party.map(Party::hungry).orElse(0), party.map(Party::spirit).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
                 Money.fund(server, t.id()), tribe == null || !apart.isEmpty() ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()),
-                Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) Heroes.gift(server, x, HeroGift.MORALE)).orElse(0));
+                Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) Heroes.gift(server, x, HeroGift.MORALE)).orElse(0), Garrisons.jail(server, t.id()), buyer.map(c -> Markets.purse(server, c)).orElse(0));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
-                ups, List.copyOf(bodies.values()), heroes, leaders);
+                ups, List.copyOf(bodies.values()), heroes, leaders, held, jail, buyer.map(RivalCity::name).orElse(""), buyer.map(RivalCity::id).orElse(new UUID(0, 0)));
     }
 
     private static void line(Troop from, Set<Troop> out) {

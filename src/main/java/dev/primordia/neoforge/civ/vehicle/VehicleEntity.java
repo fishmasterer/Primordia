@@ -150,6 +150,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Server: the besieged city whose war wagon this is, for its one sortie, and the point it drives at. */
     @Nullable private UUID sortie;
     @Nullable private Vec3 way;
+    /** Server: a copy to be tried for a minute ({@link Trials}), which is nobody's, does nothing and is never saved. */
+    private boolean trial;
 
     public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
         super(type, level);
@@ -184,7 +186,26 @@ public class VehicleEntity extends LivingEntity implements Decked {
     }
 
     public int holdSlots() {
-        return VehicleRules.holdSlots(stats.cargo());
+        return trial ? 0 : VehicleRules.holdSlots(stats.cargo());
+    }
+
+    void setTrial() {
+        trial = true;
+    }
+
+    public boolean trial() {
+        return trial;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !trial && super.shouldBeSaved();
+    }
+
+    /** Nor with the player who drives it. */
+    @Override
+    public boolean saveAsPassenger(CompoundTag tag) {
+        return !trial && super.saveAsPassenger(tag);
     }
 
     // ---- knocked out --------------------------------------------------------------------------------------------
@@ -476,6 +497,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (!isAlive()) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         ServerPlayer sp = (ServerPlayer) player;
+        if (trial) {
+            Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.trial.theirs");
+            return InteractionResult.CONSUME;
+        }
         if (player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem && Errands.pointed(sp, this)) return InteractionResult.CONSUME;
         if (!Vehicles.mayUse(sp, this)) {
             Notify.bar(sp, Notify.Tone.DANGER, "civ.vehicle_entity.this_vehicle_belongs_another");
@@ -1021,6 +1046,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
             }
             return;
         }
+        if (trial) {
+            if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Skies.second((ServerLevel) level(), this);
+            return;
+        }
         if (reload > 0) reload--;
         if (bores && getControllingPassenger() instanceof ServerPlayer p) Boring.tick((ServerLevel) level(), this, p);
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
@@ -1190,7 +1219,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (diggers() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if ((diggers() || trial) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
@@ -1238,12 +1267,12 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     @Override
     public void die(DamageSource source) {
-        if (!level().isClientSide && !isRemoved() && !dead && !knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+        if (!level().isClientSide && !isRemoved() && !dead && !trial && !knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && KnockOuts.spared((ServerLevel) level(), this)) {
             KnockOuts.knockOut((ServerLevel) level(), this);
             return;
         }
-        if (!level().isClientSide && !isRemoved() && !dead) {
+        if (!level().isClientSide && !isRemoved() && !dead && !trial) {
             // Whoever rode one that breaks up in the air comes down softly.
             if (aloft) for (Entity e : getPassengers()) if (e instanceof LivingEntity l)
                 l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1200, 0, false, false));

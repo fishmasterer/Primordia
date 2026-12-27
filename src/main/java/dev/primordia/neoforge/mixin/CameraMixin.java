@@ -2,6 +2,7 @@ package dev.primordia.neoforge.mixin;
 
 import dev.primordia.neoforge.client.BattleView;
 import dev.primordia.neoforge.client.HelmClient;
+import dev.primordia.neoforge.client.PlannerView;
 import dev.primordia.neoforge.client.PoolView;
 import dev.primordia.neoforge.client.moment.MomentPlayer;
 import net.minecraft.client.Camera;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Aboard a ship the view stands in its cockpit, or behind the whole ship. Crawling out of the sea, it rises to land height. Fallen in a battle, it follows one of the player's groups. A staged moment puts it where it likes. The camera event comes before the place is set. */
+/** Aboard a ship the view stands in its cockpit, or behind the whole ship. Crawling out of the sea, it rises to land height. Fallen in a battle, it follows one of the player's groups. The planner puts it above the town. A staged moment puts it where it likes. The camera event comes before the place is set. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
     @Shadow
@@ -30,6 +31,11 @@ public abstract class CameraMixin {
         if (at != null) setPosition(at);
         Vec3 battle = BattleView.place((Camera) (Object) this);
         if (battle != null) setPosition(battle);
+        Vec3 above = PlannerView.place();
+        if (above != null) {
+            setPosition(above);
+            this.detached = true; // the player shows, down by the Hall
+        }
         Vec3 staged = MomentPlayer.place((Camera) (Object) this, partial);
         if (staged == null) return;
         setPosition(staged);

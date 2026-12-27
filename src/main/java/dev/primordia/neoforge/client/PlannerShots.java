@@ -10,20 +10,12 @@ import net.minecraft.nbt.ListTag;
 import java.util.List;
 import java.util.UUID;
 
-/** {@code -Pshots=planner}: the planner of a made-up town, at the smallest size a screen has to fit: from the title screen, so no world is needed. */
+/** {@code -Pshots=planner}: the planner's drawn map of a made-up town ({@link TownPlanShots} has the town itself), at the smallest size a screen has to fit: from the title screen, so no world is needed. */
 final class PlannerShots {
     private PlannerShots() {}
 
-    /** A picture, how the screen is set for it, and where the pointer is on the frame. */
+    /** A picture, how the screen is set for it, and how far the pointer is from the middle of the map. */
     private record Shot(String name, Runnable set, int px, int py) {}
-
-    private static CompoundTag need(String key, int have, int need) {
-        CompoundTag c = new CompoundTag();
-        c.putString("Key", key);
-        c.putInt("Have", have);
-        c.putInt("Need", need);
-        return c;
-    }
 
     private static CompoundTag town(int rings) {
         ListTag stand = new ListTag();
@@ -45,9 +37,6 @@ final class PlannerShots {
         own.putString("Name", "Lookmere");
         own.putInt("Rings", rings);
         own.put("Buildings", stand);
-        ListTag needs = new ListTag();
-        needs.addAll(List.of(need("homes", 38, 44), need("jobs", 10, 9), need("fun", 2, 4), need("decorations", 9, 8), need("food", 3, 5), need("guards", 4, 4)));
-        own.put("Needs", needs);
         ListTag draft = new ListTag();
         TownBuilding[] next = {TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.WORKS, TownBuilding.HOUSE, TownBuilding.GARDEN, TownBuilding.PLAYHOUSE, TownBuilding.MARKET, TownBuilding.HOUSE};
         i = n = 0;
@@ -79,23 +68,22 @@ final class PlannerShots {
         out.putBoolean("May", true);
         out.putLong("Materials", 412);
         out.putLong("Money", 2350);
-        out.putBoolean("Anthem", true);
         out.put("Places", places);
         return out;
     }
 
     private static List<Shot> shots() {
         return List.of(
-                new Shot("planner-1-town", () -> open(4).show(0, null), 127, 77),
-                new Shot("planner-2-house", () -> open(4).show(0, TownBuilding.HOUSE), 149, 77),
-                new Shot("planner-3-market", () -> open(4).show(0, TownBuilding.MARKET), 66, 97),
-                new Shot("planner-4-building", () -> open(4).showBuilding(TownBuilding.MARKET), 5, 5),
-                new Shot("planner-5-list", () -> open(3).show(0, TownBuilding.WORKSHOP), 240, 100),
-                new Shot("planner-7-draft", () -> open(4).showDraft(null), 5, 5),
-                new Shot("planner-8-draft-next", () -> open(2).showDraft(TownBuilding.WORKS), 60, 40),
-                new Shot("planner-9-wards", () -> open(4).showWards(null, new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 0, 2)), 5, 5),
-                new Shot("planner-9b-wards-paint", () -> open(4).showWards(dev.primordia.core.civ.WardPlan.Purpose.CRAFT, new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 0, 2)), 40, 170),
-                new Shot("planner-6-village", () -> open(dev.primordia.core.civ.CitySize.VILLAGE.rings).show(0, TownBuilding.HOUSE), 5, 5));
+                new Shot("planner-1-town", () -> open(4).show(0, null), 29, -33),
+                new Shot("planner-2-house", () -> open(4).show(0, TownBuilding.HOUSE), 51, -33),
+                new Shot("planner-3-market", () -> open(4).show(0, TownBuilding.MARKET), -32, -13),
+                new Shot("planner-4-building", () -> open(4).showBuilding(TownBuilding.MARKET), -140, 0),
+                new Shot("planner-5-list", () -> open(3).show(0, TownBuilding.WORKSHOP), 0, 130),
+                new Shot("planner-7-draft", () -> open(4).showDraft(null), -140, 0),
+                new Shot("planner-8-draft-next", () -> open(2).showDraft(TownBuilding.WORKS), -38, -70),
+                new Shot("planner-9-wards", () -> open(4).showWards(null, new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 0, 2)), -140, 0),
+                new Shot("planner-9b-wards-paint", () -> open(4).showWards(dev.primordia.core.civ.WardPlan.Purpose.CRAFT, new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 0, 2)), -58, 60),
+                new Shot("planner-6-village", () -> open(dev.primordia.core.civ.CitySize.VILLAGE.rings).show(0, TownBuilding.HOUSE), -140, 0));
     }
 
     private static PlannerScreen open(int rings) {
@@ -117,7 +105,7 @@ final class PlannerShots {
         if (n >= all.size()) return true;
         Shot s = all.get(n);
         if ((t - 40) % 15 == 0) s.set().run();
-        if ((t - 40) % 15 == 3 && mc.screen instanceof PlannerScreen p) p.pointer = new int[]{s.px(), s.py()};
+        if ((t - 40) % 15 == 3 && mc.screen instanceof PlannerScreen p) p.pointOnMap(s.px(), s.py());
         if ((t - 40) % 15 == 12) DevShots.shot(mc, s.name());
         return false;
     }

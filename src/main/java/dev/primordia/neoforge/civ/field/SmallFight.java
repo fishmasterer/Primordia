@@ -5,6 +5,7 @@ import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.MeetingRules;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.Raids;
@@ -60,6 +61,8 @@ final class SmallFight {
     private final List<Fighter> fighters = new ArrayList<>();
     private final Map<UUID, Fighter> bodies = new HashMap<>();
     private final Map<UUID, Double> lessons = new HashMap<>();
+    /** Those of each side who were knocked out. */
+    private final Map<FieldSide, Map<FieldForce.Unit, Integer>> knocked = new EnumMap<>(FieldSide.class);
     /** Ticks since anybody fell, and since it was over. */
     private int quiet, over;
 
@@ -198,6 +201,7 @@ final class SmallFight {
     private void down(Fighter f, boolean killed) {
         f.down = true;
         quiet = 0;
+        if (!killed) knocked.computeIfAbsent(f.side, s -> new java.util.LinkedHashMap<>()).merge(f.unit, 1, Integer::sum);
         forces.get(f.side).fell(level.getServer(), f.unit, killed);
     }
 
@@ -213,8 +217,20 @@ final class SmallFight {
                 Double xp = u.squad() == null ? null : lessons.remove(u.squad());
                 if (xp != null) force.learnt(level.getServer(), u.squad(), xp, forces.get(side == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH));
             }
+        });
+        if (won != null) {
+            FieldSide lost = won == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH;
+            Map<FieldForce.Unit, Integer> all = new java.util.LinkedHashMap<>();
+            for (Fighter f : fighters) if (f.side == lost && f.down) all.merge(f.unit, 1, Integer::sum);
+            AfterBattle.won(level.getServer(), forces.get(won), down(lost, knocked.getOrDefault(lost, Map.of())), down(lost, all));
+        }
+        forces.forEach((side, force) -> {
             force.fought(level.getServer(), won == null ? Outcome.DRAWN : won == side ? Outcome.WON : Outcome.LOST);
         });
+    }
+
+    private List<Captured.Down> down(FieldSide side, Map<FieldForce.Unit, Integer> n) {
+        return n.entrySet().stream().map(e -> new Captured.Down(forces.get(side), e.getKey(), e.getValue())).toList();
     }
 
     boolean decided() {
