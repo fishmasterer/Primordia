@@ -16,10 +16,11 @@ import java.util.List;
  * @param fire   the fire the tribe sits round, or the Totem itself where there is none
  * @param huts   the huts that stand
  * @param rivals the rivals of {@link TotemTabsPayload#rivals}, in the same order; a player's tribe has no body here
+ * @param joining before founding, the ids of the creatures nearby that would join
  */
-public record CampScenePayload(BlockPos fire, List<Hut> huts, List<Rival> rivals) implements CustomPacketPayload {
+public record CampScenePayload(BlockPos fire, List<Hut> huts, List<Rival> rivals, List<Integer> joining) implements CustomPacketPayload {
     public static final Type<CampScenePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "camp_scene"));
-    public static final CampScenePayload EMPTY = new CampScenePayload(BlockPos.ZERO, List.of(), List.of());
+    public static final CampScenePayload EMPTY = new CampScenePayload(BlockPos.ZERO, List.of(), List.of(), List.of());
     private static final int MAX = 64;
 
     /** A hut that stands: its kind's id, and the middle of its top. */
@@ -46,19 +47,24 @@ public record CampScenePayload(BlockPos fire, List<Hut> huts, List<Rival> rivals
             b.writeUtf(r.dim);
             b.writeBlockPos(r.camp);
         }
+        b.writeVarInt(m.joining.size());
+        for (int id : m.joining) b.writeVarInt(id);
     }, b -> {
         BlockPos fire = b.readBlockPos();
         List<Hut> huts = new ArrayList<>();
         for (int i = b.readVarInt(); i > 0; i--) huts.add(new Hut(b.readUtf(), b.readBlockPos()));
         List<Rival> rivals = new ArrayList<>();
         for (int i = b.readVarInt(); i > 0; i--) rivals.add(new Rival(b.readLong(), b.readUtf(), b.readBlockPos()));
-        return new CampScenePayload(fire, huts, rivals);
+        List<Integer> joining = new ArrayList<>();
+        for (int i = b.readVarInt(); i > 0; i--) joining.add(b.readVarInt());
+        return new CampScenePayload(fire, huts, rivals, joining);
     });
 
     /** No more than the client reads. */
     public CampScenePayload {
         huts = List.copyOf(huts.subList(0, Math.min(MAX, huts.size())));
         rivals = List.copyOf(rivals.subList(0, Math.min(MAX, rivals.size())));
+        joining = List.copyOf(joining.subList(0, Math.min(MAX, joining.size())));
     }
 
     @Override

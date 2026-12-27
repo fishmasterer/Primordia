@@ -37,6 +37,7 @@ public final class GenomeEdits {
             Map.entry("eyes_lidded", new double[]{0.95, 22, 1, 0}),
             Map.entry("lure_light", new double[]{0.95, 0, 0, 0}),
             Map.entry("lung_sac", new double[]{0.68, 180, 0, 0}),
+            Map.entry("side_line", new double[]{0.55, 78, 1, 0}),
             Map.entry("slime_skin", new double[]{0.5, 0, 0, 0}),
             Map.entry("spikes_back", new double[]{0.5, 0, 0, 0}),
             Map.entry("detail_quills", new double[]{0.6, 0, 0, 0}),

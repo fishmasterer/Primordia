@@ -67,19 +67,27 @@ public final class WaterLifeGoal extends Goal {
             return;
         }
         BlockPos to = swimSpot(level);
-        if (to != null) c.getNavigation().moveTo(to.getX() + 0.5, to.getY() + 0.3, to.getZ() + 0.5, 0.8);
+        if (to != null) c.getNavigation().moveTo(to.getX() + 0.5, to.getY() + 0.3, to.getZ() + 0.5, dev.primordia.core.wild.SeaLife.pace(way()));
         wait = 60 + c.getRandom().nextInt(100);
+    }
+
+    private dev.primordia.core.wild.SeaLife.Way way() {
+        return c.wildMark() == null ? dev.primordia.core.wild.SeaLife.Way.SCHOOL : c.wildMark().way();
     }
 
     /** A water block near the leader (or itself) at this school's depth. */
     BlockPos swimSpot(ServerLevel level) {
         CreatureEntity lead = leader();
         BlockPos base = (lead != null ? lead : c).blockPosition();
+        // At dawn and dusk a school goes along a current, if one runs near.
+        Vec3 on = c.wildMark() == null ? null : dev.primordia.neoforge.wild.SeaCurrents.next(lead != null ? lead : c);
+        int stray = on == null ? SCHOOL_RANGE : 3;
+        if (on != null) base = BlockPos.containing(on.x, base.getY(), on.z);
         boolean surface = c.wildMark() != null && c.wildMark().context == Niche.Context.SURFACE;
         boolean night = !level.dimensionType().hasFixedTime() && level.isNight();
         for (int tries = 0; tries < 8; tries++) {
-            int x = base.getX() + c.getRandom().nextInt(2 * SCHOOL_RANGE + 1) - SCHOOL_RANGE;
-            int z = base.getZ() + c.getRandom().nextInt(2 * SCHOOL_RANGE + 1) - SCHOOL_RANGE;
+            int x = base.getX() + c.getRandom().nextInt(2 * stray + 1) - stray;
+            int z = base.getZ() + c.getRandom().nextInt(2 * stray + 1) - stray;
             if (!level.isLoaded(new BlockPos(x, base.getY(), z))) continue;
             // The water column here: top and bottom around our height.
             int top = Integer.MIN_VALUE, bottom = Integer.MAX_VALUE;
@@ -92,7 +100,7 @@ public final class WaterLifeGoal extends Goal {
             if (top == Integer.MIN_VALUE) continue;
             int y;
             if (surface) y = top - c.getRandom().nextInt(Math.min(2, top - bottom + 1)); // the top two blocks
-            else if (night) y = bottom; // settle near the bottom at night
+            else if (night || dev.primordia.core.wild.SeaLife.onTheFloor(way())) y = bottom; // settle near the bottom at night
             else y = bottom + c.getRandom().nextInt(Math.max(1, top - bottom)); // anywhere below the surface
             BlockPos to = new BlockPos(x, y, z);
             if (c.isWithinRestriction(to)) return to; // one that lives at a Nest or a camp keeps near it

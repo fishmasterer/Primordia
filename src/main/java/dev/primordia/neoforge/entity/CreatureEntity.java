@@ -615,6 +615,30 @@ public class CreatureEntity extends TamableAnimal {
     /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
     public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
 
+    /** The likeness of a creature that crews a ship, seen in its rooms ({@code voyage.AboardBodies}): never saved, and walked by the ship. Known on the server only. */
+    @Nullable private dev.primordia.neoforge.voyage.AboardBodies.Body aboard;
+
+    @Nullable public dev.primordia.neoforge.voyage.AboardBodies.Body aboard() { return aboard; }
+
+    public void setAboard(dev.primordia.neoforge.voyage.AboardBodies.Body a) {
+        aboard = a;
+        setNoAi(true);
+        setNoGravity(true);
+        setInvulnerable(true);
+        setPersistenceRequired();
+        noPhysics = true;
+        entityData.set(SETTLED, true); // slim enough for a doorway
+    }
+
+    @Override
+    public boolean isPushable() { return aboard == null && super.isPushable(); }
+
+    @Override
+    public boolean canBeLeashed() { return aboard == null && super.canBeLeashed(); }
+
+    @Override
+    public boolean startRiding(net.minecraft.world.entity.Entity on, boolean force) { return aboard == null && super.startRiding(on, force); }
+
     /** Walks a generated planet's round (see voyage.PlanetGiants): there while somebody is near, and never saved. Known on the server only. */
     private boolean roams;
 
@@ -623,7 +647,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setRoams() { roams = true; }
 
     @Override
-    public boolean shouldBeSaved() { return !roams && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return !roams && aboard == null && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
 
     /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
     @Override
@@ -832,6 +856,7 @@ public class CreatureEntity extends TamableAnimal {
     /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
     @Override
     public void travel(net.minecraft.world.phys.Vec3 input) {
+        if (!level().isClientSide) dev.primordia.neoforge.wild.SeaCurrents.carry(this);
         if (isAmphibious() && isControlledByLocalInstance() && isInWater()) {
             moveRelative(getSpeed(), input);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
@@ -1366,6 +1391,7 @@ public class CreatureEntity extends TamableAnimal {
         toRecord().write(tag, registryAccess());
         if (!givenName().isEmpty()) tag.putString(TAG_GIVEN_NAME, givenName());
         if (dress() != 0) tag.putInt(TAG_DRESS, dress());
+        if (pendingRemains != null) tag.put(TAG_REMAINS, pendingRemains.save()); // the world may stop while it is dying
     }
 
     @Override
@@ -1373,6 +1399,7 @@ public class CreatureEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         entityData.set(GIVEN_NAME, tag.getString(TAG_GIVEN_NAME)); // before the record, whose design shows the name
         setDress(tag.getInt(TAG_DRESS));
+        pendingRemains = tag.contains(TAG_REMAINS) ? dev.primordia.neoforge.remains.RemainsEntity.Pending.load(tag.getCompound(TAG_REMAINS)) : null;
         applyRecord(CreatureRecord.read(tag, registryAccess()));
         // Vanilla read the health while the bond's bonus was still off, and cut it to the lower limit.
         if (tag.contains("Health", 99) && tag.getFloat("Health") > getHealth()) setHealth(tag.getFloat("Health"));
@@ -1770,6 +1797,10 @@ public class CreatureEntity extends TamableAnimal {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
         }
+        if (aboard != null) {
+            aboard.tick(this);
+            return;
+        }
         if (!level().isClientSide && (tickCount + getId()) % 100 == 20) nameIfKept();
         if (!level().isClientSide && (tickCount + getId()) % 20 == 5) refreshBelonging();
         if (!level().isClientSide && (tickCount + getId()) % 20 == 6 && (isTame() || weapon.isPresent())) dev.primordia.neoforge.weapon.Weapons.refresh(this);
@@ -1987,6 +2018,7 @@ public class CreatureEntity extends TamableAnimal {
     private dev.primordia.core.companion.MoveRules.HitKind lastHitKind;
     /** Set at death when this body will lie as Remains once its death animation ends. Server only. */
     private dev.primordia.neoforge.remains.RemainsEntity.Pending pendingRemains;
+    private static final String TAG_REMAINS = "LeavesRemains";
 
     /** A clean kill: the last hit landed on the soft side, or on a staggered or spent body. */
     public boolean lastHitClean() {
@@ -2795,11 +2827,42 @@ public class CreatureEntity extends TamableAnimal {
         flung = null;
     }
 
-    /** The dead of a battle lie where they fell until it is over. */
+    /** The sculpted body it wears as an apex, or null. */
+    @Nullable
+    public String apexBody() { return isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null; }
+
+    /** Whether it dies as a body does ({@link dev.primordia.core.anim.DeathMotion}): not a troop, which falls in its own way, nor one that lay there already. */
+    public boolean fallsDead() { return deathTime > 0 && squadMarks() == 0 && !isDowned(); }
+
+    /** Client: how far its colour and its light have gone out of it as it dies, 0 to 1. */
+    public float faded(float pt) {
+        if (deathTime <= 0) return 0;
+        String body = apexBody();
+        double from = dev.primordia.core.anim.DeathMotion.lands(body, isApex()), to = dev.primordia.core.anim.DeathMotion.ticks(body, isApex());
+        return (float) net.minecraft.util.Mth.clamp((deathTime - 1 + pt - from) / (to - from), 0, 1);
+    }
+
+    /** Client: whether its eyes have closed for good. */
+    public boolean eyesShut() { return deathTime > 0 && dev.primordia.core.anim.DeathMotion.shut(apexBody(), isApex(), deathTime); }
+
+    /** The dead of a battle lie where they fell until it is over. Everything else dies in its own time, and its Remains lie as it fell. */
     @Override
     protected void tickDeath() {
-        if (level().isClientSide || !madeForBattle()) {
+        if (level().isClientSide) {
             super.tickDeath();
+            return;
+        }
+        if (!madeForBattle()) {
+            if (deathTime == 0) {
+                setNoGravity(false);
+                yBodyRot = getYRot(); // clients turn it the same way, so it lies in one direction for everyone
+            }
+            String body = apexBody();
+            deathTime++;
+            if (isApex()) ApexDeaths.sound(this, body, deathTime);
+            if (deathTime < dev.primordia.core.anim.DeathMotion.ticks(body, isApex()) || isRemoved()) return;
+            if (pendingRemains == null) level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
+            remove(RemovalReason.KILLED);
             return;
         }
         flies();
@@ -2990,6 +3053,7 @@ public class CreatureEntity extends TamableAnimal {
      */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        if (aboard != null) return true;
         if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
         if (recovery.applies() && BossWeakness.shrugsOff(source)) return true;
         return super.isInvulnerableTo(source);
@@ -3010,6 +3074,9 @@ public class CreatureEntity extends TamableAnimal {
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (!level().isClientSide) {
             if (closedHide.turns(source)) return false;
+            double sea = dev.primordia.neoforge.wild.FoodChains.lands(this, source.getEntity());
+            if (sea <= 0) return false; // one of a ball of fish: the bite found nothing
+            amount *= (float) sea;
             if (recovery.applies() && source.getEntity() == null && source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE))
                 amount *= (float) dev.primordia.core.companion.BossReach.FIRE_SHARE;
             double lands = packFight.braced(source);
@@ -3348,7 +3415,10 @@ public class CreatureEntity extends TamableAnimal {
             fightsAs = squadMarks();
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
-        animator.apex(isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null);
+        String body = apexBody();
+        animator.apex(body);
+        animator.dies(fallsDead() ? deathTime : -1, isApex());
+        if (fallsDead()) yBodyRot = net.minecraft.util.Mth.rotLerp(0.3f, yBodyRot, getYRot());
         animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
         animator.talks(isDowned() ? dev.primordia.core.anim.BodyTalk.NONE : talk(), talkTicks());
         if (talk() == dev.primordia.core.anim.BodyTalk.GLOWING && tickCount % 4 == 0 && talk().inTime(talkTicks())) // for a body with nothing that glows, too
@@ -3522,6 +3592,10 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (aboard != null) {
+            if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp) dev.primordia.neoforge.voyage.AboardBodies.use(sp, this);
+            return InteractionResult.CONSUME;
+        }
         // A brush, a chest, shears or a golden carrot on your own creature (Palworld audit, ideas 3 to 5).
         InteractionResult gear = dev.primordia.neoforge.nest.PackGear.use(this, player, hand, stack);
         if (gear != null) return gear;

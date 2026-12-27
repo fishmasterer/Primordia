@@ -309,8 +309,8 @@ public final class RivalCityRules {
     }
 
     /**
-     * A town's online day passing for one city: its Trade bar falls without deliveries, and for a held city its upkeep and
-     * rebellion. {@code visited} is whether a member stood there that day; {@code routeRunning} whether a Partner's
+     * A town's online day passing for one city: its Trade bar falls without deliveries, and for a held city its upkeep.
+     * Whether it then rebels is asked apart ({@link #ready}). {@code visited} is whether a member stood there that day; {@code routeRunning} whether a Partner's
      * route delivered in the last {@link #PARTNER_CUT_DAYS} days.
      */
     public static CityStanding onlineDay(CityStanding s, long onlineDay, boolean visited, boolean routeRunning) {
@@ -356,16 +356,32 @@ public final class RivalCityRules {
         delta += Math.max(0, upkeep);
         if (delta != 0) n = n.withLoyalty(s.loyalty() + delta).logged(onlineDay, delta,
                 delta > 0 ? (visited ? "your visit" : upkeepWords) : "unrest", false);
-        if (n.loyalty() < REBEL_BELOW && h.kind() == HeldKind.OCCUPIED) {
-            n = n.released(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
-        }
         return n;
     }
 
-    /** A held city that would have rebelled on {@code onlineDay} but for the garrison there: its loyalty stays where it could fall no further. */
-    public static CityStanding kept(CityStanding before, long onlineDay) {
-        CityStanding n = before.decayedTo(onlineDay);
-        return n.withLoyalty(REBEL_BELOW).logged(onlineDay, REBEL_BELOW - before.loyalty(), "its garrison keeps it", false);
+    /** The chance each day that a city ready to rebel does, and the loyalty from which its holder is warned. */
+    public static final double REBELS = 0.25;
+    public static final int RESTLESS = 35;
+
+    /** How much of its money a held city pays: all from loyalty 50, half at 25, and nothing below that. */
+    public static double pays(int loyalty) {
+        return loyalty < REBEL_BELOW ? 0 : Math.min(1, 0.5 + 0.5 * (loyalty - REBEL_BELOW) / 25);
+    }
+
+    /** Whether a held city would rebel if nobody stopped it: only one that was taken by force does. */
+    public static boolean ready(CityStanding s) {
+        return s.loyalty() < REBEL_BELOW && s.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent();
+    }
+
+    /** Whether this is the day that a city that is ready to rebel does. The same however often it is asked. */
+    public static boolean rises(java.util.UUID city, java.util.UUID town, long onlineDay) {
+        long seed = city.getMostSignificantBits() ^ Long.rotateLeft(city.getLeastSignificantBits(), 17) ^ Long.rotateLeft(town.getLeastSignificantBits(), 31) ^ onlineDay * 0x9E3779B97F4A7C15L;
+        return new java.util.Random(seed ^ 0x7265626C6C6FL).nextDouble() < REBELS;
+    }
+
+    /** The city rebels: nobody holds it, and a little of its loyalty stays in the bar that won it. */
+    public static CityStanding rebelled(CityStanding s, long onlineDay) {
+        return s.released(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
     }
 
     // ---- tribute ----------------------------------------------------------------------------------------------
@@ -391,7 +407,7 @@ public final class RivalCityRules {
     // ---- the market board -------------------------------------------------------------------------------------
 
     /** Every board rotates on this many days (win-routes 2.1). */
-    public static final int WANTS_ROTATE = 3;
+    public static final int WANTS_ROTATE = 9;
 
     /** Goods a market can want or sell. A city never wants what its land gives ({@code local}). */
     public static final List<String> GOODS = List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:sand",

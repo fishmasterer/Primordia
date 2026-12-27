@@ -52,7 +52,10 @@ Rules: `core/civ/war/HeldRules`; world side: `neoforge/civ/war/HeldCities`. Open
   held a city before garrisons were paid, or that a city has just joined of its own will, is told a day ahead what it will cost. The city's own stores feed them.
 - **Wage limit.** 200 a day for each level of the city, before the money scale, in steps of 50 up to 5000. Once the city has a governor, which is
   after its unrest, it hires one troop a dawn from each voice while the wages stay within the limit. The limit only stops hiring: nobody is sent away for it.
-- **Rebellion.** A city whose loyalty is too low doesn't rebel while one troop for every 6 citizens can fight there.
+- **Rebellion.** A city taken by force whose loyalty is under 25 rebels one day in four, as in Bannerlord. It doesn't while one troop for every 6 citizens
+  can fight there, while it is besieged, or while a member of the town that holds it is there. None of that lifts its loyalty, which can go on
+  falling to 0. The town is told once its loyalty comes down to 35.
+- **Loyalty and pay.** A held city pays all its money from loyalty 50 up, less below that, half at 25, and nothing under 25.
 
 The limit and what became of the city are kept in the holder's standing progress under `held`, so they needed no save change.
 
