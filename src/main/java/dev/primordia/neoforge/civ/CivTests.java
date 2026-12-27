@@ -131,6 +131,7 @@ public final class CivTests {
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
                 case "leaders" -> lords(p);
                 case "town_wars" -> townWars(p);
+                case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
@@ -1093,6 +1094,15 @@ public final class CivTests {
         }
         if (what.equals("townwar") || what.equals("offer")) return dev.primordia.neoforge.civ.war.TownSides.forTestsNear(p, what.equals("offer"))
                 .orElse(NO + (what.equals("offer") ? "your town is not at war with the nearest city's side" : "you have no town, no city is near, or its side is at war with your town already"));
+        if (what.equals("enough")) return dev.primordia.neoforge.civ.rival.Conquest.forTestsEnough(server) ? "The search is over" : NO + "no search is on, or it has found fewer than 30 cities. Wait a little";
+        if (what.equals("empire")) {
+            RivalCityData data = RivalCityData.get(server);
+            RivalCity near = data.all().stream().filter(c -> data.conquest(c.id())).min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (near == null) return NO + "the conquest is not open. Press Open the conquest on the Towns page first";
+            Town mine = RivalCities.townOf(server, p.getUUID()).orElse(null);
+            if (mine != null) toCity(p, mine, near);
+            return "You are before " + near.name() + ", of " + Civilizations.label(server, near);
+        }
         if (what.equals("army")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsNear(p).orElse(NO + "the nearest city's side is at war with nobody, or has no other lord to call. Press Go to war first");
         if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
@@ -1103,9 +1113,16 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
+    private static String conquest(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        byDay(p.server);
+        Spire.forTestsRaised(p.server, t.id(), true);
+        return "You lead " + t.name() + ", and its Civilization stage is over";
+    }
+
     private static String townWars(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);

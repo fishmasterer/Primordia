@@ -455,6 +455,16 @@ public final class RivalCityWorld {
         int[] shown = !c.placed() && data.conquest(c.id()) ? new int[]{0, c.size().ordinal() + 1} : data.shown(c.id());
         RivalCityLayout.Wall built = builtWall(shown);
         if (built != RivalCityLayout.Wall.PALISADE) return built;
+        if (!c.placed()) return ahead.get().computeIfAbsent(new Ahead(c.id(), shown[1]), k -> palisade(server, c, shown, built)); // asked for at every look of every lord
+        return palisade(server, c, shown, built);
+    }
+
+    /** A place not built yet, at one size. */
+    private record Ahead(UUID city, int size) {}
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<Ahead, RivalCityLayout.Wall>> ahead = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: worked out from the land of a place not built yet
+
+    private static RivalCityLayout.Wall palisade(net.minecraft.server.MinecraftServer server, RivalCity c, int[] shown, RivalCityLayout.Wall built) {
         ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(c.dim())));
         return level != null && dev.primordia.core.civ.CityBuilder.stoneWall(kit(level, c), builtSize(shown).orElseThrow()) ? RivalCityLayout.Wall.STONE : built;
     }

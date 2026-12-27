@@ -89,6 +89,11 @@ public final class RealmBench {
      * on a new world, as game tests are played in a flat one.
      */
     private static void plan(MinecraftServer server) {
+        Town had = TownSavedData.get(server).all().stream().filter(t -> dev.primordia.neoforge.civ.Spire.raised(server, t.id())).findFirst().orElse(null);
+        if (had != null) {
+            planFor(server, had);
+            return;
+        }
         String dim = server.overworld().dimension().location().toString();
         int[][] halls = {{0, 0}, {20_000, 0}};
         for (int[] at : halls) {
@@ -111,8 +116,35 @@ public final class RealmBench {
         LOG.info("RealmBench: opened ({}, {}) in {} ms with {} cities, {} castles and {} empires", open, c.stage(), ms(System.nanoTime() - began), c.count(false), c.count(true), c.empires().size());
     }
 
+    /** The same for a world that has a town whose stage is over already: an old save. Started again, it says what still stands. */
+    private static void planFor(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        stands(server, t, "found");
+        if (Conquest.state(server).stage() == dev.primordia.core.civ.rival.ConquestRules.Stage.NONE) {
+            Conquest.ask(server, t);
+            Conquest.forBenchPlan(server);
+            LOG.info("RealmBench: opened: {}", Conquest.begin(server));
+            for (RivalCity c : data.places()) Villages.forTestsSettle(server, c);
+            stands(server, t, "after opening");
+        }
+        if (ASKED.contains("/")) {
+            someone(server);
+            play(server, Integer.parseInt(ASKED.split("/")[1]));
+            stands(server, t, "after those days");
+        }
+    }
+
+    private static void stands(MinecraftServer server, Town t, String when) {
+        RivalCityData data = RivalCityData.get(server);
+        List<RivalCity> own = data.stageAtlas(t.id()).stream().map(data::get).flatMap(java.util.Optional::stream).toList();
+        LOG.info("RealmBench: {}: {} has {} cities of its own at {}, holds {} places and is {}in the conquest ({}), which has {} cities and {} castles; {} civilizations, {} tribes in all", when, t.name(), own.size(),
+                own.stream().map(c -> c.x() + "," + c.z() + (c.placed() ? "" : "?")).toList(), data.places().stream().filter(c -> RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()).count(),
+                ConquestTowns.in(server, t.id()) ? "" : "not ", Conquest.state(server).stage(), data.all().stream().filter(c -> data.conquest(c.id())).count(),
+                data.castles().stream().filter(c -> data.conquest(c.id())).count(), Civilizations.all(server).size(), Villages.state(server).villages().size());
+    }
+
     private static void run(MinecraftServer server) {
-        if (ASKED.equals("plan")) {
+        if (ASKED.startsWith("plan")) {
             plan(server);
             return;
         }

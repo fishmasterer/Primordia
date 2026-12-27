@@ -509,6 +509,11 @@ public final class JournalScenes {
                     step("Say what becomes of it.", "Mercy, pillage or devastate.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Deal with its troops.", "Captives, or guards of yours.", kin(Spot.LEFT), item("minecraft:iron_bars", Spot.MID), wild(Spot.RIGHT)),
                     step("Leave enough of them there.", "One for every 6 citizens.", kin(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+            new Scene("conquest", List.of(
+                    step("Raise the last banner.", "Space opens, and so does this.", you(Spot.LEFT), item("minecraft:yellow_banner", Spot.MID), kin(Spot.RIGHT)),
+                    step("Look for land.", "About ten minutes, at no cost.", you(Spot.LEFT), item("primordia:atlas", Spot.MID)),
+                    step("Open the conquest.", "Once in a world.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), wild(Spot.RIGHT)),
+                    step("Take every city and castle.", "What you came with stays safe.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("town_wars", List.of(
                     step("Name a town your rival.", "Both towns must be Open.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
                     step("Declare war a full day later.", "For tribute, or for one city.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),
