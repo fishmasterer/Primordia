@@ -19,7 +19,7 @@ public final class RoamRules {
 
     // ---- how many ---------------------------------------------------------------------------------------------------
 
-    /** The most parties out in a world, lords of one civilization, and bands. */
+    /** The most parties out in a world besides caravans, lords of one civilization, and bands. */
     public static final int MOST = 10, EACH = 2, BANDS = 2;
     /** A party thinks again this often, and one party at most sets out each time. */
     public static final int LOOK = 10 * 20;
@@ -53,10 +53,11 @@ public final class RoamRules {
         return BAND_LEAST + (int) Math.floorMod((seed * 0x9E3779B97F4A7C15L) >>> 40, (long) (BAND_MOST - BAND_LEAST + 1));
     }
 
-    /** Whether another lord of a civilization, or another band, may set out while these are on the roads. */
+    /** Whether another lord of a civilization, another band or another caravan may set out while these are on the roads. */
     public static boolean room(Collection<Roamer> out, Roamer.Kind kind, Collection<UUID> civilization) {
-        if (out.size() >= MOST) return false;
-        if (kind == Roamer.Kind.BAND) return out.stream().filter(r -> !r.lord()).count() < BANDS;
+        if (kind == Roamer.Kind.CARAVAN) return out.stream().filter(Roamer::caravan).count() < CaravanRules.MOST;
+        if (out.stream().filter(r -> !r.caravan()).count() >= MOST) return false;
+        if (kind == Roamer.Kind.BAND) return out.stream().filter(Roamer::band).count() < BANDS;
         return out.stream().filter(r -> r.lord() && civilization.contains(r.city())).count() < EACH;
     }
 

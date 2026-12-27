@@ -2,6 +2,7 @@ package dev.primordia.neoforge.wild;
 
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.wild.FoodChain;
+import dev.primordia.core.wild.SeaLife;
 import dev.primordia.core.wild.spawn.HerdRhythm;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.social.Social;
@@ -41,6 +42,12 @@ public final class FoodChains {
         @Nullable LivingEntity threat;
         @Nullable Vec3 fleeTo;
         long panicUntil;
+        /** Its place in the ball of a frightened school, of how many, and when that formed; {@code fleeTo} is the middle. */
+        int ballPlace, ballSize;
+        long ballSince;
+
+        /** Whether it circles in a ball with its school. */
+        public boolean balled() { return threat != null && ballSize > 0; }
 
         /** The animal it is chasing, if any. */
         @Nullable public LivingEntity prey() { return prey; }
@@ -62,9 +69,9 @@ public final class FoodChains {
         public void crownNow() { if (leadsFrom > 0) leadsFrom = 1; }
     }
 
-    /** Wildlife the spawner made that lives free on land: the only creatures that hunt or are hunted. */
+    /** Wildlife the spawner made that lives free, on land or in the sea: the only creatures that hunt or are hunted. */
     public static boolean inChain(CreatureEntity c) {
-        return c.isAlive() && c.wildMark() != null && HerdRhythmGoal.livesFree(c) && !c.isAquatic() && !c.isDowned()
+        return c.isAlive() && c.wildMark() != null && HerdRhythmGoal.livesFree(c) && !c.isDowned()
                 && c.genome().isPresent();
     }
 
@@ -109,6 +116,32 @@ public final class FoodChains {
         }
     }
 
+    /** Nothing eats a drifter. */
+    static boolean stings(CreatureEntity c) { return way(c) == SeaLife.Way.DRIFT; }
+
+    /** How it lives, if it is of the sea; {@code SCHOOL} for anything else. */
+    public static SeaLife.Way way(CreatureEntity c) { return c.isAquatic() ? c.wildMark().way() : SeaLife.Way.SCHOOL; }
+
+    /**
+     * What a blow from {@code by} does to a frightened sea creature, as a share: a bite at one in a ball often finds nothing,
+     * and a sheller closes at the first touch.
+     */
+    public static double lands(CreatureEntity c, net.minecraft.world.entity.Entity by) {
+        if (!c.isAquatic() || !(by instanceof LivingEntity l)) return 1;
+        if (way(c) == SeaLife.Way.CREEP) {
+            boolean closed = c.foodChain().threat != null;
+            spook(c, l);
+            return closed ? SeaLife.CLOSED : 1;
+        }
+        return c.foodChain().balled() && by instanceof CreatureEntity h && inChain(h) && c.getRandom().nextDouble() < SeaLife.MISSES ? 0 : 1;
+    }
+
+    /** A drifter stings a player that touches it. */
+    private static void sting(CreatureEntity c) {
+        for (var p : c.level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, c.getBoundingBox().inflate(0.15), p -> p.isAlive() && !p.isCreative() && !p.isSpectator()))
+            if (dev.primordia.neoforge.util.Ticks.every(c, SeaLife.STING_TICKS)) p.hurt(c.damageSources().sting(c), SeaLife.STING);
+    }
+
     /** Makes a hunter hungry now (game tests and the debug command). */
     public static void starve(CreatureEntity c) {
         c.foodChain().satedUntil = 1;
@@ -141,7 +174,7 @@ public final class FoodChains {
         int pack = pack(hunter).size();
         AABB box = hunter.getBoundingBox().inflate(FoodChain.SCAN_RANGE, 8, FoodChain.SCAN_RANGE);
         List<CreatureEntity> around = hunter.level().getEntitiesOfClass(CreatureEntity.class, box,
-                m -> m != hunter && inChain(m) && hunter.elements().hunts(m) && !sameHerd(hunter, m) && !species.equals(Social.species(m))
+                m -> m != hunter && inChain(m) && !stings(m) && hunter.elements().hunts(m) && !sameHerd(hunter, m) && !species.equals(Social.species(m))
                         && FoodChain.takesOn(hunter.getMaxHealth(), pack, m.getMaxHealth()));
         LivingEntity best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
@@ -265,8 +298,18 @@ public final class FoodChains {
                 if (m.getTarget() == null) m.setTarget(hunter);
                 continue;
             }
+            boolean was = s.balled();
             s.threat = hunter;
             s.panicUntil = now + FoodChain.PANIC_TICKS;
+            s.ballSize = 0;
+            if (m.isAquatic() && way(m) != SeaLife.Way.CREEP && !(way(m) == SeaLife.Way.HIDE && HerdFleeGoal.cover(m) != null) && herd.size() > 2) {
+                s.ballPlace = herd.indexOf(m);
+                s.ballSize = herd.size();
+                if (!was) s.ballSince = now;
+                s.fleeTo = new Vec3(x / herd.size(), herd.stream().mapToDouble(CreatureEntity::getY).average().orElse(m.getY()), z / herd.size());
+                s.lastCall = now;
+                continue;
+            }
             // Each keeps its place in the herd as it runs, so they neither pile onto one block nor scatter.
             s.fleeTo = new Vec3(to[0] + (m.getX() - x / herd.size()), m.getY(), to[1] + (m.getZ() - z / herd.size()));
             s.lastCall = now;
@@ -278,6 +321,7 @@ public final class FoodChains {
         State s = c.foodChain();
         s.threat = from;
         s.fleeTo = null;
+        s.ballSize = 0;
         s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS / 2;
     }
 
@@ -299,12 +343,17 @@ public final class FoodChains {
         s.prey = null;
         s.threat = by;
         s.fleeTo = null;
+        s.ballSize = 0;
         s.panicUntil = now + dev.primordia.core.companion.PackTactics.ROUT_TICKS;
         c.setTarget(null);
         c.setLastHurtByMob(null);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CALL);
+        if (by instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.social.Memories.ranFrom(c, p);
         return true;
     }
+
+    /** Whether it is running from something now. */
+    public static boolean panics(CreatureEntity c) { return c.foodChain().panicUntil > c.level().getGameTime(); }
 
     /** Ends this creature's fright now (someone it trusts settled it). */
     public static void settle(CreatureEntity c) {
@@ -324,6 +373,7 @@ public final class FoodChains {
     public static void tick(CreatureEntity c) {
         State s = c.foodChain();
         long now = c.level().getGameTime();
+        if (stings(c)) sting(c);
         if (s.threat != null && (now >= s.panicUntil || !s.threat.isAlive())) {
             s.threat = null;
             s.fleeTo = null;

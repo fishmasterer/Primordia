@@ -7,14 +7,10 @@ public final class MireFx {
     private MireFx() {}
 
     /** How long each goes on after its moment, ticks. */
-    public static final int POP_TICKS = 26, LAND_TICKS = 70, WAVE_TICKS = 16, LETS_GO_TICKS = 5;
-    /** Blocks over the ground that the lowest pieces lie, and between one layer and the next. */
-    private static final double LOW = 0.02, LAYER = 0.006;
+    public static final int POP_TICKS = 26, WAVE_TICKS = 16, LETS_GO_TICKS = 5;
+    private static final double LOW = EarthFx.LOW, LAYER = EarthFx.LAYER;
 
-    private static double ease(double u) {
-        u = Math.max(0, Math.min(1, u));
-        return 1 - (1 - u) * (1 - u);
-    }
+    private static double ease(double u) { return EarthFx.ease(u); }
 
     // ---- the tongue -----------------------------------------------------------------------------------------
 
@@ -132,72 +128,18 @@ public final class MireFx {
     public static void shadow(FxPen pen, double x, double y, double z, double r, double yaw, double u, double age) {
         double size = 2 * r * (0.62 + 0.38 * u);
         pen.lying(FxSheet.MIRE_SHADOW, 0, x, y + LOW, z, size, size, yaw, FxPen.alpha(0.45 + 0.55 * u));
-        edge(pen, x, y, z, r, 0.7 + 0.3 * Math.sin(age * 0.8));
+        EarthFx.edge(pen, x, y, z, r, 0.7 + 0.3 * Math.sin(age * 0.8));
         // A ring draws in on it, the quicker the nearer it is.
         double in = age % 8 / 8;
-        ripple(pen, x, y + LAYER, z, r * (1.55 - 0.5 * in), 0.7, 0.85 * Math.sin(Math.PI * in));
-    }
-
-    /** Where a blow will reach: a pale ripple that stays. */
-    private static void edge(FxPen pen, double x, double y, double z, double r, double strong) {
-        pen.band(FxSheet.MUD_RIPPLE, 0, x, z, r - 0.62, y + LOW + 2 * LAYER, r + 0.35, y + LOW + 2 * LAYER, times(r), 0, FxPen.tint(1, 0.95, 0.85, strong));
-    }
-
-    private static void ripple(FxPen pen, double x, double y, double z, double r, double wide, double strong) {
-        if (r - wide * 0.65 > 0.05) pen.band(FxSheet.MUD_RIPPLE, 0, x, z, r - wide * 0.65, y + LOW + LAYER, r + wide * 0.35, y + LOW + LAYER, times(r), r, FxPen.alpha(strong));
-    }
-
-    /** So often round a ring that its pixels stay about square. */
-    private static int times(double r) { return Math.max(1, (int) Math.round(2 * Math.PI * r / 4)); }
-
-    /** Mud where it leapt from, or, {@code mud} blocks wide, where it came down. */
-    public static void splash(FxPen pen, double x, double y, double z, double r, double mud, double age, int seed) {
-        Random n = new Random(seed * 17L + 3);
-        double big = Math.min(1, r / 2.4);
-        double fade = Math.min(1, (LAND_TICKS - age) / 22);
-        for (int i = 0; i < 9; i++) { // what it lands in is thrown flat all round
-            double a = i * 0.7 + n.nextDouble() * 0.5, far = r * (0.25 + 0.75 * n.nextDouble()), size = (0.9 + 0.9 * n.nextDouble()) * big;
-            pen.lying(FxSheet.MUD_SPLAT, i % 4, x + Math.sin(a * 1.6) * far, y + LOW + LAYER * (1 + i % 4), z + Math.cos(a * 1.6) * far, size, size, a * 3, FxPen.alpha(fade * Math.min(1, age / 2)));
-        }
-        for (int i = 0; i < 3; i++) {
-            double u = (age - 1 - 5 * i) / 17;
-            if (u > 0 && u < 1) ripple(pen, x, y + LAYER * i, z, r * 0.6 + (mud - r * 0.6) * ease(u), 1.1 - 0.4 * u, (1 - u) * 1.3);
-        }
-        for (int i = 0; i < (int) (12 * big); i++) {
-            double a = i * 2 * Math.PI / 12 + n.nextDouble() * 0.4, u = (age - 1 - 2 * n.nextDouble()) / 20, far = r * 0.75 + (mud - r * 0.55) * ease(u) * (0.6 + 0.5 * n.nextDouble());
-            double size = 1.3 + n.nextDouble();
-            if (u > 0 && u < 1) pen.facing(FxSheet.MUD_MIST, u * 8, x + Math.sin(a) * far, y + 0.4 + 0.5 * u, z + Math.cos(a) * far, size, size, a, FxPen.tint(0.85, 0.75, 0.68, 0.7));
-        }
-        crown(pen, x, y, z, r * 0.72, 1.1 * big, 2.9 * big, age / 17, 0);
-        crown(pen, x, y, z, r * 0.4, 0.7 * big, 1.9 * big, (age - 2) / 15, 1.3);
-        int drops = (int) (46 * big);
-        for (int i = 0; i < drops; i++) {
-            double a = n.nextDouble() * 2 * Math.PI, out = (0.05 + 0.13 * n.nextDouble()) * (0.6 + 0.4 * mud / 5), up = 0.2 + 0.27 * n.nextDouble(), size = 0.2 + 0.26 * n.nextDouble();
-            double lands = up / 0.028, t = Math.min(age, lands), far = r * 0.7 + out * t;
-            double px = x + Math.sin(a) * far, pz = z + Math.cos(a) * far;
-            if (age < lands) {
-                double v = up - 0.056 * t, long_ = 1 + Math.min(0.8, Math.abs(v) * 2.2);
-                pen.facing(FxSheet.MUD_BLOB, (i + age * 0.4) % 4, px, y + up * t - 0.028 * t * t + 0.05, pz, size, size * long_, 0, FxPen.alpha(1));
-            } else {
-                double since = age - lands, s = size * 2.3 * Math.min(1, 0.4 + since * 0.3);
-                pen.lying(FxSheet.MUD_SPLAT, i % 4, px, y + LOW + LAYER * (2 + i % 5), pz, s, s, a * 5, FxPen.alpha(fade));
-            }
-        }
-    }
-
-    /** A sheet of mud thrown up in a ring and out, {@code u} of the way through. */
-    private static void crown(FxPen pen, double x, double y, double z, double r, double out, double high, double u, double turn) {
-        if (u < 0 || u >= 1) return;
-        double low = r + out * 0.55 * ease(u);
-        pen.band(FxSheet.MUD_CROWN, u * 9, x, z, low, y, low + out * (0.35 + 0.65 * u) * high / 2.2, y + high, Math.max(1, (int) Math.round(low * 0.95)), turn, FxPen.alpha(1));
+        EarthFx.ripple(pen, x, y + LAYER, z, r * (1.55 - 0.5 * in), 0.7, 0.85 * Math.sin(Math.PI * in));
     }
 
     // ---- the croak ------------------------------------------------------------------------------------------
 
     /** How far the next croak reaches, while it draws breath: the mud there shivers. */
     public static void croakEdge(FxPen pen, double x, double y, double z, double r, double age) {
-        edge(pen, x, y, z, r + 0.05 * Math.sin(age * 2.6), 0.65 + 0.35 * Math.sin(age * 1.1));
-        for (int i = 1; i <= 2; i++) ripple(pen, x, y, z, r * (i / 3.0) + 0.25 * Math.sin(age * 0.5 + i), 0.55, 0.35);
+        EarthFx.edge(pen, x, y, z, r + 0.05 * Math.sin(age * 2.6), 0.65 + 0.35 * Math.sin(age * 1.1));
+        for (int i = 1; i <= 2; i++) EarthFx.ripple(pen, x, y, z, r * (i / 3.0) + 0.25 * Math.sin(age * 0.5 + i), 0.55, 0.35);
     }
 
     /** A croak goes out through the mud from {@code r0} to {@code r1}: one wave with a curling lip, and ripples running after it. */
@@ -205,17 +147,17 @@ public final class MireFx {
         double u = age / WAVE_TICKS;
         if (u >= 1) return;
         double gone = ease(Math.min(1, u * 1.35)), r = r0 + (r1 - r0) * gone, high = (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.85))) * (1 - 0.75 * u * u), fade = Math.min(1, (1 - u) * 3);
-        for (int i = 1; i <= 4; i++) ripple(pen, x, y + LAYER * (i % 2), z, r - i * 0.85, 0.85, fade * (1 - i * 0.17));
-        pen.band(FxSheet.MUD_WAVE, age * 0.9 % 6, x, z, r - 0.35, y, r - 0.1, y + high * 0.72, times(r), 0.5, FxPen.tint(0.8, 0.8, 0.8, fade));
-        pen.band(FxSheet.MUD_WAVE, (age * 0.9 + 3) % 6, x, z, r, y, r + 0.28, y + high, times(r), 0, FxPen.alpha(fade));
+        for (int i = 1; i <= 4; i++) EarthFx.ripple(pen, x, y + LAYER * (i % 2), z, r - i * 0.85, 0.85, fade * (1 - i * 0.17));
+        pen.band(FxSheet.WAVE, age * 0.9 % 6, x, z, r - 0.35, y, r - 0.1, y + high * 0.72, EarthFx.times(r), 0.5, FxPen.tint(0.8, 0.8, 0.8, fade));
+        pen.band(FxSheet.WAVE, (age * 0.9 + 3) % 6, x, z, r, y, r + 0.28, y + high, EarthFx.times(r), 0, FxPen.alpha(fade));
         Random n = new Random(seed * 13L + 5);
         for (int i = 0; i < r1 * 5; i++) { // mud jumps as it passes, and falls back
             double a = n.nextDouble() * 2 * Math.PI, at = r0 + (r1 - r0) * n.nextDouble(), when = WAVE_TICKS / 1.35 * (1 - Math.sqrt(Math.max(0, 1 - (at - r0) / (r1 - r0)))), t = age - when, up = 0.14 + 0.13 * n.nextDouble();
             double h = up * t - 0.028 * t * t;
-            if (t > 0 && h > 0) pen.facing(FxSheet.MUD_BLOB, (i + age * 0.5) % 4, x + Math.sin(a) * at, y + h + 0.1, z + Math.cos(a) * at, 0.24, 0.32, 0, FxPen.alpha(1));
+            if (t > 0 && h > 0) pen.facing(FxSheet.BLOB, (i + age * 0.5) % 4, x + Math.sin(a) * at, y + h + 0.1, z + Math.cos(a) * at, 0.24, 0.32, 0, FxPen.alpha(1));
         }
         // The sound itself, a pale ring through the air at the height of its throat.
         double s = Math.min(1, u * 1.8);
-        if (s < 1) pen.band(FxSheet.MUD_RIPPLE, 0, x, z, 1 + r * 0.8 * s, y + 1.0 + 0.3 * s, 1.35 + r * 0.8 * s, y + 1.35 + 0.5 * s, times(1 + r * 0.8), 0, FxPen.tint(0.95, 1, 0.75, 0.55 * (1 - s)));
+        if (s < 1) pen.band(FxSheet.RIPPLE, 0, x, z, 1 + r * 0.8 * s, y + 1.0 + 0.3 * s, 1.35 + r * 0.8 * s, y + 1.35 + 0.5 * s, EarthFx.times(1 + r * 0.8), 0, FxPen.tint(0.95, 1, 0.75, 0.55 * (1 - s)));
     }
 }

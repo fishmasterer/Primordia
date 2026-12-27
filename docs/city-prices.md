@@ -12,21 +12,22 @@ A crate is 16 of one item. A market deals in the 18 goods of `RivalCityRules.GOO
 
 | People | Needs, of each good | Uses a day | Makes a day: speciality, from its land, other, wanted | Keeper's purse |
 | --- | --- | --- | --- | --- |
-| 12 (level 1) | 6 crates | 3 | 4.8, 3.9, 3, 1.8 | 600 |
-| 24 (level 2) | 9 | 4.5 | 7.2, 5.9, 4.5, 2.7 | 1,200 |
-| 24 (level 3) | 9 | 4.5 | 7.2, 5.9, 4.5, 2.7 | 1,800 |
-| 40 (level 4) | 13 | 6.5 | 10.4, 8.5, 6.5, 3.9 | 2,400 |
+| 12 (level 1) | 6 crates | 0.84 | 1.34, 1.09, 0.84, 0.50 | 600 |
+| 24 (level 2) | 9 | 1.26 | 2.02, 1.64, 1.26, 0.76 | 1,200 |
+| 24 (level 3) | 9 | 1.26 | 2.02, 1.64, 1.26, 0.76 | 1,800 |
+| 40 (level 4) | 13 | 1.82 | 2.91, 2.37, 1.82, 1.09 | 2,400 |
 
-- A city needs 3 crates of each good and one more for every 4 people, and uses half of that a day. It uses less of what is scarce and
-  more of what is plentiful, so left alone its stock settles at what it makes against what it uses: 1.6 times its need of its
-  speciality, 1.3 times of what its land gives, all of the rest, and 0.6 of what it wants. "Other" goods come with passing traders.
-- A gap closes by half each day, so three quarters of what a town sells is used up in 2 days.
+- A city needs 3 crates of each good and one more for every 4 people, and uses 14% of that a day at the usual price: less of what is dear and
+  more of what is cheap. So left alone its stock settles at 3.1 times its need of its speciality, 1.9 times of what its land gives, all
+  of the rest, and 0.3 of what it wants. "Other" goods come with passing traders.
+- **Supply** is what the city is used to having. Each day it goes 15% of the way to the stock. The price looks mostly at the supply, so a
+  glut comes on slowly and fades slowly: a store that is doubled in one go brings the price to 0.86 at once, to 0.73 on day 8, and to 0.93 after 40 days.
 - A besieged city gets nothing in, and only uses.
 - It is the city's own stock: every town and caravan shares it.
 
 ## Price
 
-**Usual price x need / stock, never under 0.3 or over 3 times the usual one**, times the difficulty's share. Usual prices run from 60 for
+**Usual price x (need / (0.714 x supply + 0.286 x stock)) to the power 0.6, never under 0.1 or over 10 times the usual one**, as in Bannerlord, times the difficulty's share. Usual prices run from 60 for
 cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market doesn't deal in.
 
 | Price, of the usual one | The keeper says | Trade bar |
@@ -37,8 +38,9 @@ cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market do
 | under 2.2 | "We need this." | 6 |
 | 2.2 or more | "Name your price." | 8 |
 
-- Each crate is paid at the price halfway between before it and after it, one after the other. The keeper adds a fifth when it sells, half that in a
-  city the town holds and nothing in a Partner. So a crate sold straight back never makes money.
+- Each crate is paid at the price halfway between before it and after it, one after the other. The keeper keeps 6% each way: it asks 1.06 times
+  the price and pays the price divided by 1.06. A city the town holds takes the same, and a
+  Partner takes nothing, which is ours. So a crate sold straight back never makes money.
 - Trouble raises what a city needs: food by 1.6 times after a lost fight, with under 2 days of food or at a festival, and by 2.5 with no food at
   all; timber, stone, metal, sand, clay, glass and coal by 1.6 at war; everything by 2.5 under another town's siege. The town that lays a siege never gets
   its prices.
@@ -54,7 +56,7 @@ sum out again, and refuses it if the prices have moved.
 - **Weapons** the player has and nobody wears are under the goods. A market pays a quarter of what one is worth (`MarketRules.WEAPON`), the same in every
   city, out of the same purse. It never has them on sale. They count for no route, Trade bar or trade rank. The one picked is shown next to what the
   player fights with.
-- The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, and each morning closes half the gap to a full one,
+- The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, and each morning closes a quarter of the gap to a full one,
   and what towns buy adds to it. All towns share it.
 - A crate sold also counts as a delivery on an open route, as long as the route carries more that day: it fills the Trade bar and fills
   contracts, but the town's fund gets nothing for it.
@@ -67,10 +69,10 @@ same, with what pays most first.
 
 ## Caravans
 
-Each day a Merchant city trades, its caravan takes up to 3 crates of whatever makes the most where it goes, out of its own stock, and its partner sends one back. They
-arrive before dusk. Beat the trader of a caravan on the road and its crates lie there: they never arrive, so the city that waited stays short and pays more.
-Every town that knows that city hears of it, and a player who did it costs their town 10 with the city that sent it and 5 with the other. A caravan whose city is besieged
-meanwhile turns back.
+Goods travel by caravans that choose their own road: "Caravans" in [roaming-parties.md](roaming-parties.md). They sell where a good is dear and buy where it is cheap, at the same
+prices and out of the same purse as everybody, and carry gluts off. In a sum over five cities, five caravans bring a wanted good from 2.1 to 1.4 times its usual price.
+Cities of the sea, the air and the deep send none: there a Merchant city and its partner send each other up to 3 crates a day of whatever makes the most, which arrive before dusk.
+The same goes for every city while `roamingParties` is off.
 
 ## Knowing prices
 
@@ -81,10 +83,13 @@ good to carry from one met city to another.
 ## Pace
 
 `TradePriceSim` (in the core tests) sells crates day by day under these prices and the ones before cities had prices. With all three wants in turn a
-neutral city's bar fills in 17, 9 and 6 days on a trail, road and rail, the same as before. With one want alone it takes 17, 10 and 9 (20, 16 and 12 before). The fund gets
-about a quarter less than from flat prices: 5,600 in 24 days on a road, where it was 7,200.
-A trader who carries leather from where it is made to where it is wanted, of the same size, makes about 100 to 240 on the first trip. Carrying that one
-good between the same two cities every day pays about a third of that a trip, and going round three goods, one a day, about three quarters.
+neutral city's bar fills in 24 days or more, 9 and 6 days on a trail, road and rail. With one want alone it takes over 24, 13 and 10. The fund gets 4,500 in 24 days on a road,
+where flat prices gave 7,200.
+A trader who carries leather from where it is made to where it is wanted, of the same size, makes about 400 to 1,480 on the first trip. The same trip every day soon pays
+next to nothing, and every third day about 15 to 80: a trader does best going round many cities and goods.
+
+A city's wants last 9 days (`RivalCityRules.WANTS_ROTATE`). Bannerlord has no wants that change, so this number is ours. It was 3: with a stock that moves this slowly a want was over
+before the city ran short of it, its price stayed at 1.08 of the usual one, and a road took 14 days to fill the bar.
 
 ## Trade rank
 
@@ -104,12 +109,12 @@ The Market shows the rank under the player's name; point at it for what it gives
   so the next ones sold are measured against what those cost.
 - It belongs to the player, not the town. Only trades on the Market screen count, not crates handed over or carried by crews.
 - What rank 3 and 4 add is paid on top, not from the keeper's purse, together with a hero's selling talent, 12% at most, and never for goods bought in the same city that day.
-- **Pace**, from the sums of `TradePriceSim`: carrying goods between cities of level 2, one city a day, makes about 45 a day, and eight crates from home count for about 125. Both together take about 3, 15, 35 and 70 days.
+- **Pace**, from the sums of `TradePriceSim`: carrying goods between cities of level 2, one city a day, makes about 110 a day, and eight crates from home count for about 35. Both together take about 2, 7, 26 and 80 days.
 
 ## Saving
 
-World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, land goods, day, purse and what towns bought there; the
-caravans on the road; the prices each player has seen; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, supply (optional: without it the supply starts at the stock), land goods, day, purse and what towns bought there; the
+caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries; the prices each player has seen; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 

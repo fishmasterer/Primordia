@@ -414,7 +414,8 @@ public final class RivalActs {
         RivalCity p = partner.get();
         RivalCities.payStock(server, c.id(), Resource.WEALTH, RivalActRules.routeWealth(c.citizens()));
         RivalCities.payStock(server, p.id(), Resource.WEALTH, RivalActRules.routeWealth(p.citizens()));
-        // Its caravan carries what makes the most there, out of its own stock, and the partner's brings something back.
+        // On dry land goods go by the caravans that choose their road ({@link Caravans}). Elsewhere each sends the other what makes the most there.
+        if (Caravans.serves(server, c) && Caravans.serves(server, p)) return;
         Markets.send(server, c, p);
         Markets.send(server, p, c);
     }
