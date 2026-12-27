@@ -521,6 +521,10 @@ public final class GarrisonGameTests {
         helper.assertTrue(bodies.stream().allMatch(c -> c.isRemoved()) && ids.stream().allMatch(id -> level.getEntity(id) == null), "None of them is in the world");
         helper.assertTrue(Armies.units(server, army).size() == 1 && Armies.number(server, army) == 6 && at.squad(0).members().size() == 6, "They are six on the march, and still their town's");
         helper.assertTrue(Garrisons.defence(server, at.town).strength() < before, "The town is weaker without them");
+        helper.assertTrue(Garrisons.party(server, at.town).fit() == 0, "Nor can they be sent on a raid from home: " + Garrisons.party(server, at.town).fit());
+        double learnt = at.squad(0).squad().xp();
+        Garrisons.raid(server, at.town, 5);
+        helper.assertTrue(at.squad(0).members().size() == 6 && at.squad(0).squad().xp() == learnt, "A raid from home neither teaches nor hurts them");
         helper.assertTrue(!Garrisons.act(at.p, at.town.id(), "stand_down|" + s.id() + "|") && !Garrisons.act(at.p, at.town.id(), "march|" + s.id() + "|"), "A squad that is out can't be changed");
         helper.assertTrue(Armies.forTestsReads(server), "All of it is read as it was written");
         SaveCorpusWriter.snapshot(server);

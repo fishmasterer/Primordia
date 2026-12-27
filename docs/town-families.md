@@ -41,7 +41,7 @@ Rules: `core/civ/family/FamilyForce`; the world side is `neoforge/civ/rival/Fami
 
 **A raid.** On the Atlas, **Raid its families** on a free city's card shows your squads against its garrison (as far as you know
 it, `docs/city-sheet.md`), what it costs, and gives the order. A Marshal, steward or the leader may; a city under treaty
-takes the leader or the Marshal. All squads set out at the town's next dawn and are back at once; until then the order can be
+takes the leader or the Marshal. All squads at home, not those on the march with a player, set out at the town's next dawn and are back at once; until then the order can be
 called off. Nobody sees the fight, and chance has no part in it:
 
 | Your squads, in Guards | You get |

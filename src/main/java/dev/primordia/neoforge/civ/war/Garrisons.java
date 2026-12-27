@@ -668,11 +668,11 @@ public final class Garrisons {
         return won;
     }
 
-    /** What the town could send out: the members of its squads who are fit, and what they are worth in Guards. */
+    /** What the town could send out: the members of its squads at home who are fit, and what they are worth in Guards. */
     public record Party(int fit, double strength) {}
 
     public static Party party(MinecraftServer server, Town t) {
-        List<Squad> squads = of(server, t.id()).plain();
+        List<Squad> squads = Armies.atHome(server, t.id()).stream().map(TownSquad::squad).toList(); // whoever marches with a player isn't here to be sent
         long day = day(server, t.id());
         return new Party(SquadRules.fit(squads, day), SquadRules.strength(squads, day));
     }
