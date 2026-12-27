@@ -132,6 +132,15 @@ public final class EditorMood {
                 act, act == Personality.Act.NONE ? 0 : Math.min(1, actAt / act.seconds), actBlend, seed);
     }
 
+    /** How a creature can be asked to hold itself for a picture. */
+    public enum Posed { STAND, STRIDE, CHEER, REAR, REST }
+
+    /** The life layer of a held pose: no grazing or other idles of its own, which would move it out of the pose. */
+    public static Life posed(Posed p, long seed) {
+        return new Life(0, 0, 0, p == Posed.CHEER ? 1 : 0, p == Posed.REST ? 1 : 0, 0, 1, 1, false, p == Posed.REAR ? 1 : 0,
+                MoveRules.Pose.REAR_BACK, 0, 0, Personality.Act.NONE, 0, 0, seed);
+    }
+
     /** The bite's swing, 0..1 while the jaws snap (the mesher's attack progress), else 0. */
     public double attack() {
         if (!bite.playing() || bite.at < BITE_TELL || bite.at >= BITE_TELL + BITE_SNAP) return 0;
