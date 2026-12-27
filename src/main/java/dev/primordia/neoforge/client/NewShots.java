@@ -4,9 +4,13 @@ import com.mojang.logging.LogUtils;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -30,7 +34,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * {@code -Pshots=new}: on flat land, the biggest body walked through a door and up a ladder with the game's own keys, then all of
+ * {@code -Pshots=new}: on flat land, a parked ship and its ramp, the biggest body walked through a door and up a ladder with the game's own keys, then all of
  * {@code party}, {@code people} and {@code market}. {@code -Pshots=valley}: a new world as whoever made it first sees it. Both log
  * which of the mod's sounds were played, and how often.
  */
@@ -41,6 +45,8 @@ final class NewShots {
     private static final Logger LOG = LogUtils.getLogger();
     private static final TreeMap<String, Integer> HEARD = new TreeMap<>();
     private static final int Y = -60, HIGH = 5;
+    /** {@code SHOT_ONLY=ramp}: only the parked ship. */
+    private static final boolean ONLY_RAMP = "ramp".equals(System.getenv("SHOT_ONLY"));
     private static int part, from;
 
     @SubscribeEvent
@@ -54,9 +60,10 @@ final class NewShots {
     static void tick(Minecraft mc, int tick) {
         int t = tick - from;
         switch (part) {
-            case 0 -> { if (doors(mc, t)) next(tick); }
-            case 1 -> { if (PartyShots.run(mc, t)) next(tick); }
-            case 2 -> {
+            case 0 -> { if (ramp(mc, t)) { if (ONLY_RAMP) mc.stop(); next(tick); } }
+            case 1 -> { if (doors(mc, t)) next(tick); }
+            case 2 -> { if (PartyShots.run(mc, t)) next(tick); }
+            case 3 -> {
                 if (t == 0) {
                     mc.setScreen(null);
                     mc.getWindow().setWindowed(1708, 960);
@@ -74,6 +81,69 @@ final class NewShots {
         LOG.info("Shots: new, part {} done, sounds {}", part, HEARD);
         part++;
         from = tick + 1;
+    }
+
+    // ---- a parked ship -------------------------------------------------------------------------------------------------
+
+    private static ShipEntity ship;
+    private static net.minecraft.world.phys.Vec3 stood;
+    private static float ramp;
+    private static int moved, opened, shut;
+
+    /** A ship comes down and stands. The log says whether it stirs and how often its ramp turns round, and then the player walks up it. */
+    private static boolean ramp(Minecraft mc, int t) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return false;
+        var me = mc.player.getUUID();
+        if (t == 20) server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            ShipTools.forTestsShip(p, p.serverLevel(), new BlockPos(100, Y + 4, 100), ShipLayout.starter(Hull.DART));
+            CivShotsWorld.view(p, 112, Y + 4, 112, 100, Y + 1, 100);
+        });
+        if (t == 100) for (var e : mc.level.entitiesForRendering()) if (e instanceof ShipEntity s) {
+            ship = s;
+            stood = s.position();
+            ramp = s.ramp(1);
+        }
+        if (ship == null) {
+            if (t == 101) LOG.warn("Shots: ramp: no ship");
+            return t > 101;
+        }
+        if (t > 100 && t <= 300) {
+            if (!ship.position().equals(stood)) moved++;
+            float now = ship.ramp(1);
+            if (now < ramp) opened++;
+            if (now > ramp) shut++;
+            stood = ship.position();
+            ramp = now;
+        }
+        if (t == 200) DevShots.shot(mc, "ramp-1-parked");
+        if (t == 300) {
+            LOG.info("Shots: parked ship: stirred on {} of 200 ticks, its ramp opened on {} and shut on {}, now {} (0 is down), landed {}, {}", moved, opened, shut, ramp, ship.landed(), ship.lies());
+            var r = ship.model().ramps().getFirst();
+            double far = ship.lies().getFirst().reach() + 2;
+            double[] foot = r.spot(far, 0.5);
+            net.minecraft.world.phys.Vec3 at = ship.position().add(foot[0], 0, foot[2]);
+            float yaw = (float) Math.toDegrees(Math.atan2(r.out()[0], -r.out()[2]));
+            server.execute(() -> {
+                ServerPlayer p = server.getPlayerList().getPlayer(me);
+                p.setGameMode(GameType.SURVIVAL);
+                p.teleportTo(p.serverLevel(), at.x, at.y, at.z, yaw, 10);
+            });
+        }
+        if (t == 330) DevShots.shot(mc, "ramp-2-before-it");
+        if (t == 335) mc.options.keyUp.setDown(true);
+        if (t > 335 && t < 380 && t % 5 == 0) LOG.info("Shots: on the ramp: {} over the ground, {} from the ship", mc.player.getY() - Y, mc.player.position().distanceTo(ship.position()));
+        if (t == 347) DevShots.shot(mc, "ramp-3-on-it");
+        if (t == 380) {
+            mc.options.keyUp.setDown(false);
+            DevShots.shot(mc, "ramp-4-up");
+        }
+        if (t == 390) server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            p.serverLevel().getAllEntities().forEach(e -> { if (e instanceof ShipEntity) e.discard(); });
+        });
+        return t >= 400;
     }
 
     // ---- a door and a ladder -------------------------------------------------------------------------------------------
