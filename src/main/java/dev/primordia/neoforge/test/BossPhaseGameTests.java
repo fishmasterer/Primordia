@@ -217,6 +217,51 @@ public final class BossPhaseGameTests {
         signs(helper, ApexDesigns.BADLANDS, 8, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE);
     }
 
+    @GameTest(template = "floor", batch = "ravagerDust", timeoutTicks = 600)
+    public static void theRavagerChargesOutOfItsDust(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.BADLANDS);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 8);
+        foe.setOnGround(true);
+        helper.runAfterDelay(165, () -> BossBrainGameTests.hit(boss, foe, 5)); // once it could charge
+        var w = new Watch(helper, boss);
+        helper.succeedWhen(() -> {
+            var made = w.over().stream().map(m -> m.kind).toList();
+            int dust = made.indexOf(Kind.DUST_KICK);
+            helper.assertTrue(dust >= 0 && made.size() > dust + 1, "So far " + made + ", " + a.where(boss));
+            if (made.get(dust + 1) != Kind.CHARGE) helper.fail("No charge out of the dust: " + made);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "ravagerFurrow", timeoutTicks = 600)
+    public static void theRavagersFurrowReachesFarAhead(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.BADLANDS);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 7), aside = BossBrainGameTests.ally(a, a.player(0, 0, 21), 4, 7);
+        foe.setOnGround(true);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float[] health = {0, 0};
+        boolean[] hit = {false, false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.FURROW) return;
+            if (boss.combatPhase() == Phase.TELL) {
+                health[0] = foe.getHealth();
+                health[1] = aside.getHealth();
+            } else {
+                hit[0] |= foe.getHealth() < health[0];
+                hit[1] |= aside.getHealth() < health[1];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[0], "No furrow has landed, " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(!hit[1], "It caught someone four blocks to the side");
+            a.done(boss, foe, aside);
+        });
+    }
+
     @GameTest(template = "floor", batch = "signStalker", timeoutTicks = 600)
     public static void theStalkerThrowsQuillsThenPounces(GameTestHelper helper) {
         signs(helper, ApexDesigns.JUNGLE, 7, Kind.QUILL_FAN, Kind.POUNCE);

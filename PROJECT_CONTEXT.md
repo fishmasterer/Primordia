@@ -168,6 +168,8 @@ recap card at each stage change.
   over. All its moves start in `neoforge/entity/BossBrain`, by the ordered checks in `core/companion/BossMoves`; other
   creatures' moves still go off by themselves (`PartMoves`, `CreatureMoves`, the pounce and the charge). New sources
   of healing or getting someone up call `BossThreat.healed` / `gotUp`.
+- Moves only one apex has (`core/companion/ApexMoves`, `neoforge/entity/ApexKit`): the Ravager's furrow, club whirl and dust kick,
+  and the rubble a pillar of its lair drops when it charges into it. A new one is a `Kind` at the end of the list, with its shape in `MoveRules`.
 - Boss hide (`core/companion/BossHide`, `neoforge/entity/BossWeakness`): wild giants and apexes take 30% on an armoured
   side and nothing at all from shots there, 50% from shots on a plain side, and 150% from everything while spent or
   stunned. The Ravager, Colossus, Ribwalker and giants have hides of their own (`BossHide.Body`). Anything that hurts

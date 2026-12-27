@@ -1,0 +1,204 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.core.companion.ApexMoves;
+import dev.primordia.core.companion.ArenaRules;
+import dev.primordia.core.companion.BossPhases;
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Server side: the moves only one apex has (rules in {@link ApexMoves}). {@link PartMoves} winds them up like any other
+ * and hands the strike over here. Not saved.
+ */
+final class ApexKit {
+    /** Blocks above its feet the furrow's line is checked: it runs over a single step and stops at anything taller. */
+    private static final double FURROW_OVER = 1.5;
+
+    private final CreatureEntity boss;
+    /** How far the furrow has run past its tusks, or negative for none; where it started and how far the way is clear. */
+    private double furrow = -1, clear;
+    private Vec3 from = Vec3.ZERO;
+    /** Whom it has passed. */
+    private final Set<LivingEntity> ploughed = new HashSet<>();
+    /** Where the last kicked-up cloud hangs, and for how much longer. */
+    private Vec3 cloud = Vec3.ZERO;
+    private int dust;
+
+    ApexKit(CreatureEntity boss) { this.boss = boss; }
+
+    /** Runs the strike of {@code k} if that is one of these. */
+    boolean strikes(Kind k) {
+        switch (k) {
+            case FURROW -> {
+                furrow = 0;
+                from = boss.position();
+                clear = clearWay();
+                ploughed.clear();
+                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.5f);
+            }
+            case DUST_KICK -> {
+                cloud = boss.position();
+                dust = ApexMoves.DUST_TICKS;
+                boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.8f);
+                boss.combat().strikeDone();
+            }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    /** Every server tick. */
+    void tick() {
+        if (!(boss.level() instanceof ServerLevel level)) return;
+        if (dust > 0) billow(level);
+        CombatState combat = boss.combat();
+        if (furrow >= 0) {
+            if (combat.phase() == Phase.STRIKE && combat.kind() == Kind.FURROW) plough(level);
+            else furrow = -1; // knocked down meanwhile
+        }
+        if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
+    }
+
+    // ---- the furrow -----------------------------------------------------------------------------------------
+
+    private Vec3 ahead(double blocks) {
+        double yaw = Math.toRadians(boss.combat().lockedYaw());
+        return new Vec3(-Math.sin(yaw) * blocks, 0, Math.cos(yaw) * blocks);
+    }
+
+    /** How far past its tusks the furrow can run before a wall stops it. */
+    private double clearWay() {
+        double body = boss.getBbWidth() / 2;
+        Vec3 eye = boss.position().add(0, FURROW_OVER, 0);
+        var hit = boss.level().clip(new ClipContext(eye, eye.add(ahead(body + ApexMoves.FURROW_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+        return hit.getType() == HitResult.Type.MISS ? ApexMoves.FURROW_REACH : Math.max(0, hit.getLocation().distanceTo(eye) - body);
+    }
+
+    private void plough(ServerLevel level) {
+        furrow = Math.min(furrow + ApexMoves.FURROW_SPEED, clear);
+        double front = boss.getBbWidth() / 2 + furrow;
+        // It passes each of them once, whether they slipped it or not.
+        boss.partMoves().area(Kind.FURROW, e -> e.position().subtract(from).horizontalDistance() - e.getBbWidth() / 2 > front || !ploughed.add(e));
+        Vec3 at = from.add(ahead(front));
+        level.sendParticles(clay(), at.x, at.y + 0.3, at.z, 22, 0.5, 0.4, 0.5, 0.15);
+        if (boss.tickCount % 3 == 0) level.playSound(null, at.x, at.y, at.z, PrimordiaSounds.STOMP.get(), boss.getSoundSource(), 0.4f, 1.5f);
+        if (furrow < clear) return;
+        furrow = -1;
+        boss.combat().strikeDone();
+    }
+
+    // ---- the cloud ------------------------------------------------------------------------------------------
+
+    private void billow(ServerLevel level) {
+        dust--;
+        // Dense for as long as it hides anything, then thinning out.
+        int puffs = dust > 15 ? 7 : 2;
+        double r = ApexMoves.DUST_RADIUS * 0.45;
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, cloud.x, cloud.y + 1.2, cloud.z, puffs, r, 0.8, r, 0.004);
+        if (dust % 2 == 0) level.sendParticles(clay(), cloud.x, cloud.y + 1.2, cloud.z, 10, r, 0.9, r, 0.05);
+    }
+
+    // ---- warnings -------------------------------------------------------------------------------------------
+
+    /** Marks on the ground where the move will land. */
+    private void tellMarks(ServerLevel level, Kind k) {
+        double body = boss.getBbWidth() / 2;
+        if (k == Kind.FURROW) {
+            double far = body + clearWay();
+            for (double s = body + 0.5; s <= far; s += 1) {
+                Vec3 p = boss.position().add(ahead(s));
+                level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 0.1, p.z, 1, 0.1, 0, 0.1, 0.005);
+            }
+            Vec3 tusks = boss.position().add(ahead(body));
+            level.sendParticles(clay(), tusks.x, tusks.y + 0.1, tusks.z, 6, 0.3, 0.05, 0.3, 0.05);
+        } else if (k == Kind.WHIRL) {
+            double r = body + MoveRules.shape(k).reach();
+            for (int i = 0; i < 20; i++) {
+                double a = i * Math.PI / 10;
+                level.sendParticles(ParticleTypes.CLOUD, boss.getX() + Math.cos(a) * r, boss.getY() + 0.1, boss.getZ() + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
+            }
+        } else if (k == Kind.DUST_KICK) {
+            Vec3 heels = boss.position().add(ahead(-body));
+            level.sendParticles(clay(), heels.x, heels.y + 0.1, heels.z, 8, 0.4, 0.1, 0.4, 0.1);
+        }
+    }
+
+    /** Bits of the ground it stands on. */
+    private BlockParticleOption clay() {
+        BlockState ground = boss.getBlockStateOn();
+        return new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.COARSE_DIRT.defaultBlockState() : ground);
+    }
+
+    // ---- rockfall -------------------------------------------------------------------------------------------
+
+    /**
+     * It ran head first into something along ({@code fx}, {@code fz}). A whole pillar of its own lair loses its top layer,
+     * which comes down beside it. Blocks are moved and never made, only in its ring, and never on claimed land.
+     */
+    void crashed(double fx, double fz) {
+        if (boss.phase().signature() != BossPhases.Signature.CHARGES || !boss.isApex() || !(boss.level() instanceof ServerLevel level)) return;
+        BlockPos middle = boss.bossUnstick().ring().centre();
+        if (middle == null || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+        double x = boss.getX() + fx * (boss.getBbWidth() / 2 + 0.5), z = boss.getZ() + fz * (boss.getBbWidth() / 2 + 0.5);
+        for (int[] p : ArenaRules.PILLARS) {
+            BlockPos low = middle.offset(p[0], 0, p[1]);
+            if (new AABB(low).expandTowards(1, 0, 1).inflate(1).contains(x, low.getY() + 0.5, z)) {
+                topple(level, low);
+                return;
+            }
+        }
+    }
+
+    private void topple(ServerLevel level, BlockPos low) {
+        BlockState stone = level.getBlockState(low);
+        if (!whole(level, low, stone)) return;
+        for (int side = 0; side < ApexMoves.SIDES; side++) {
+            int[][] heap = ApexMoves.rubble(side);
+            if (!lies(level, low, heap)) continue;
+            for (int i = 0; i < heap.length; i++) {
+                level.setBlockAndUpdate(low.offset(i % 2, ArenaRules.PILLAR_HEIGHT - 1, i / 2), Blocks.AIR.defaultBlockState());
+                BlockPos at = low.offset(heap[i][0], heap[i][1], heap[i][2]);
+                level.setBlockAndUpdate(at, stone);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, stone), at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 25, 0.5, 0.6, 0.5, 0.1);
+            }
+            level.playSound(null, low, PrimordiaSounds.STOMP.get(), boss.getSoundSource(), 1.2f, 0.6f);
+            return;
+        }
+    }
+
+    /** Whether the pillar still stands as it was built: a player may have mined it or put something in it. */
+    private static boolean whole(ServerLevel level, BlockPos low, BlockState stone) {
+        if (!stone.is(Blocks.RED_TERRACOTTA) || Claims.ownerAt(level.getServer(), level.dimension(), low).isPresent()) return false;
+        for (BlockPos p : BlockPos.betweenClosed(low, low.offset(1, ArenaRules.PILLAR_HEIGHT - 1, 1))) if (level.getBlockState(p) != stone) return false;
+        return true;
+    }
+
+    /** Whether the heap has room and firm ground, with nobody under it. */
+    private static boolean lies(ServerLevel level, BlockPos low, int[][] heap) {
+        for (int[] h : heap) {
+            BlockPos at = low.offset(h[0], h[1], h[2]);
+            if (!level.getBlockState(at).canBeReplaced() || !level.getFluidState(at).isEmpty() || Claims.ownerAt(level.getServer(), level.dimension(), at).isPresent()) return false;
+            if (h[1] == 0 && !level.getBlockState(at.below()).isCollisionShapeFullBlock(level, at.below())) return false;
+            if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(at)).isEmpty()) return false;
+        }
+        return true;
+    }
+}

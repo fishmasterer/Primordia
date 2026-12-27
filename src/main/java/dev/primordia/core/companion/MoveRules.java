@@ -150,7 +150,13 @@ public final class MoveRules {
         /** Shock arm: a stunning jab. */
         STUN_JAB(Weight.HEAVY, Pose.SWIPE),
         /** Shock horn: a wide sweep that stuns whatever it touches. */
-        STUN_SWEEP(Weight.HEAVY, Pose.HEAD_LOW);
+        STUN_SWEEP(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Redcrag Ravager ({@link ApexMoves}): its tusks plough a line of broken clay that runs at you. Step sideways. */
+        FURROW(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Redcrag Ravager: front feet planted, its tail club goes all the way round. Back off or brace. */
+        WHIRL(Weight.HEAVY, Pose.TAIL_HIGH),
+        /** Redcrag Ravager: its back legs throw up a cloud that hides it, and a charge comes out. Harms nobody. */
+        DUST_KICK(Weight.LIGHT, Pose.HEAD_LOW);
 
         public final Weight weight;
         public final Pose pose;
@@ -221,6 +227,9 @@ public final class MoveRules {
             case HAMMER -> new Shape(Area.CONE, 70, 1.7, 2.0, 1.6, 0.1, true);
             case STUN_JAB -> new Shape(Area.CONE, 60, 1.7, 1.6, 0.2, 0, false);
             case STUN_SWEEP -> new Shape(Area.CONE, 150, 2.2, 1.2, 0.6, 0, false);
+            case FURROW -> new Shape(Area.LINE, 0, ApexMoves.FURROW_REACH, 1.3, 0.5, 0.4, true, false);
+            case WHIRL -> new Shape(Area.RING, 360, 2.4, 1.4, 1.5, 0.2, false);
+            case DUST_KICK -> new Shape(Area.REAR_ARC, 180, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -232,7 +241,7 @@ public final class MoveRules {
     /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
     public static boolean wide(Kind k) {
         return switch (k) {
-            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP -> true;
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL -> true;
             default -> false;
         };
     }
@@ -263,7 +272,7 @@ public final class MoveRules {
             case CONE -> inCone(yawDeg, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
             case REAR_ARC -> inCone(yawDeg + 180, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
             case RING -> targetOnGround || dy < STOMP_JUMP_CLEARANCE;
-            case LINE -> onLine(yawDeg, dx, dz, attackerRadius + s.reach() + 1, attackerRadius + targetRadius);
+            case LINE -> onLine(yawDeg, dx, dz, attackerRadius + s.reach() + 1, (k == Kind.FURROW ? ApexMoves.FURROW_HALF_WIDTH : attackerRadius) + targetRadius);
         };
     }
 
@@ -291,7 +300,7 @@ public final class MoveRules {
 
     /** Part moves made from melee range (the charge is made from further off). */
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
-            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP);
+            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;
