@@ -121,6 +121,8 @@ public final class DevShots {
     static final boolean TRIBE = "tribe".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=journal}: every word of the Journal, some with a group open, at three sizes, then poked at random ({@link JournalShots}). */
     static final boolean JOURNAL = "journal".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=hud}: the Creature stage's displays and the look-at label, at four sizes ({@link HudShots}). */
+    static final boolean HUD = "hud".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=siege}: the siege screen ({@link SiegeShots}). */
     static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
@@ -276,6 +278,10 @@ public final class DevShots {
         }
         if (PARTY || SIEGE) {
             if (SIEGE ? SiegeShots.run(mc, tick) : PartyShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (HUD) {
+            if (HudShots.run(mc, tick)) mc.stop();
             return;
         }
         if (TRIBE) {

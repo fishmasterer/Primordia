@@ -283,7 +283,9 @@ public final class DriftFood {
         Forms.sync(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
         if (step >= TidePoolRules.STEPS) {
+            boolean sink = p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD && SinkCave.dig(p, p.blockPosition()).isPresent();
             Notify.event(p, "tidepool", "tidepool.drift_food.re_full_grown_swim");
+            Notify.news(p, Notify.Tone.NEWS, sink ? "tidepool.way_out.others_sink" : "tidepool.way_out.others");
         } else {
             String parts = String.join(", ", SwimParts.newAt(step).stream().map(Progression::prettyPart).toList());
             Notify.news(p, Notify.Tone.NEWS, "tidepool.drift_food.grew_growth", step, TidePoolRules.STEPS, (parts.isEmpty() ? "." : ". New swim parts: " + parts + "."));

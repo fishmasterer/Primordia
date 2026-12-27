@@ -123,10 +123,12 @@ public final class JournalGuide {
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
                     "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
-            new Page("tidepool_ashore", "Crawl ashore", List.of(
+            new Page("tidepool_ashore", "Leave the pool", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
                     "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.",
-                    "To see the sea again later, open your Nest and choose New Generation. You hatch as a Spawnling of your own species, keep your DNA and level, and crawl back ashore into your body. Your pack waits in the Nest.")),
+                    "The sea keeps you too. Hold [key:sneak] on the seabed where it is 14 blocks deep: you stay a swimmer, with your fins and your mouth, and breathe water for good.",
+                    "In some pools a lit hole opens at the bottom once you are full grown. Follow it to a cave, and hold [key:sneak] on dry rock there. You get legs, Antennae and a Lure light, and see in the dark.",
+                    "To change later, open your Nest and choose New Generation. You hatch as a Spawnling of your own species and keep your DNA and level. The way you leave this time decides where your species lives. Your pack waits in the Nest.")),
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
@@ -648,10 +650,10 @@ public final class JournalGuide {
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison, and 12 of your party fight beside you at a time. If an assault fails, those you beat are missing next time. The walls and gates stay as worn as they are.",
-                    "Or starve them out. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left some give up each dawn, and after two dawns it opens its gates.",
-                    "The garrison comes out for your banner when it is half as strong again as your camp. Send some troops away to draw it out, then meet it in the field. On its last day of food it may try anyway.",
-                    "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. A worn wall carries fewer guards, and a worn gate falls sooner.",
-                    "Lift siege on the siege screen calls it all off. The walls and gates are mended by the next siege, but the troops you beat are gone until the city has hired others.",
+                    "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
+                    "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while friends of the city fight you. Send some troops away to draw it out, then meet it in the field.",
+                    "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. When the walls are down to nothing they break open beside that gate, and everyone can walk in there.",
+                    "Lift siege on the siege screen calls it all off. The breach is closed at once, but the walls take 25 days to mend all the way. The troops you beat are gone until the city has hired others.",
                     "Try this: look at How to take it on the siege screen. It says how each way looks for the party you have with you.")),
             new Page("city_taken", "A city you took", List.of(
                     "When you take a city you say what becomes of it. Mercy takes nothing. Pillage takes a fifth of its goods and its market keeper's money, but costs loyalty. Devastate takes twice as much, costs more, and the city drops a level.",
@@ -677,7 +679,7 @@ public final class JournalGuide {
                     "Some deeds mark the town's name with every city. Only the leader or the Envoy breaks a pact or a promise. Only the leader or the Marshal besieges a city under treaty. You are asked twice.",
                     "Try this: make the player who likes battles your Marshal, and the one who trades your Treasurer.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
-                    "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. Work on an order stops while nobody of your town is near.",
+                    "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. They are built one after another, faster with more troops in the camp.",
                     "A ram breaks a gate, and a catapult hits engines, then gates. Carry a ladder to a plain stretch of wall and raise it; stand at its top, or a guard pushes it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
                     "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out. Its crew mends it in a minute, but not during the assault.",
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. Before the assault the crews shoot only at vehicles and at what your camp builds, which sets the work back. Knock out what you can with catapults.",

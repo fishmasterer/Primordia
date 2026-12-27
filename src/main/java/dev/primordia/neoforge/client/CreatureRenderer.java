@@ -104,6 +104,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      */
     @Override
     protected boolean shouldShowName(CreatureEntity e) {
+        if (LookCard.names(e)) return false; // its label is over its head already
         return super.shouldShowName(e) || FriendTags.job(e) != null && net.minecraft.client.Minecraft.renderNames() && !e.isVehicle();
     }
 

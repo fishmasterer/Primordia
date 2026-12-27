@@ -43,6 +43,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
 import dev.primordia.core.civ.war.AssaultRules;
+import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.DawnRaidRules;
@@ -2792,7 +2793,14 @@ public final class CivTests {
         int stones = 0;
         for (; walls < 1; stones++) walls = dev.primordia.core.civ.war.BlockadeRules.struckWalls(walls, true);
         check("a catapult needs 20 stones for a stone wall, one a minute", stones == 20 && dev.primordia.core.civ.war.BlockadeRules.stones(0, 20 * 60 * 20) == 20 && dev.primordia.core.civ.war.BlockadeRules.stones(1180, 1200) == 1 && dev.primordia.core.civ.war.BlockadeRules.stones(1200, 1220) == 0);
-        check("nobody stands on a wall that is gone", dev.primordia.core.civ.war.BlockadeRules.onWall(6, 0) == 6 && dev.primordia.core.civ.war.BlockadeRules.onWall(6, 0.5) == 3 && dev.primordia.core.civ.war.BlockadeRules.onWall(6, 1) == 0);
+        check("a worn wall mends 4% a day", BlockadeRules.mended(1, 0) == 1 && Math.abs(BlockadeRules.mended(1, 10) - 0.6) < 1e-9 && BlockadeRules.mended(0.1, 3) == 0);
+        for (SiegeRules.Gate by : SiegeRules.Gate.values()) for (int side : new int[]{-1, 1}) for (boolean stone : new boolean[]{false, true}) for (int k = -AssaultRules.BREACH_HALF; k <= AssaultRules.BREACH_HALF; k++) {
+            int[] o = AssaultRules.breach(by, 38, side);
+            int x = o[0] + (by.dx == 0 ? k : by.dx), z = o[1] + (by.dz == 0 ? k : by.dz);
+            check("a breach is in a plain stretch of the wall", AssaultRules.ladderAt(x, z, 38, stone).isEmpty());
+        }
+        for (int out = -1; out < 10; out++) check("anybody can walk over a breach's rubble", Math.abs(AssaultRules.rubble(out, 0) - AssaultRules.rubble(out + 1, 0)) <= 1);
+        check("four times the troops build twice as fast, and one alone at half the pace", AssaultRules.pace(9) == 1 && AssaultRules.pace(36) == 2 && AssaultRules.pace(1) == 0.5 && AssaultRules.pace(0) == 0.5);
         check("a camp shuts a city in when somebody is there half of the day", dev.primordia.core.civ.war.BlockadeRules.shutIn(12000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(11000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(0, 0));
         RivalCity shut = city(2, RivalTrait.MERCHANT).withLastDay(10), waits = RivalCityRules.catchUp(shut, 20, true), lives = RivalCityRules.catchUp(shut, 20);
         check("nothing comes into a city that is shut in, and it builds nothing", waits.amount(Resource.FOOD) == 0 && waits.citizens() == shut.citizens() && waits.buildings().equals(shut.buildings())
@@ -2800,17 +2808,14 @@ public final class CivTests {
         java.util.function.IntFunction<List<Integer>> holds = level -> java.util.stream.LongStream.of(0, 500, 1000).mapToObj(food -> dev.primordia.core.civ.war.BlockadeRules.store(
                 city(level, RivalTrait.MERCHANT).withStock(Stockpile.EMPTY.add(Resource.FOOD, food)))).toList();
         check("a village has food for 4 days as a siege begins, and a great city for 4 to 8: " + holds.apply(5), holds.apply(1).equals(List.of(4, 4, 4)) && holds.apply(5).equals(List.of(4, 6, 8)));
-        check("with its store empty a tenth of a garrison falls out each dawn, and at the second it gives up", dev.primordia.core.civ.war.BlockadeRules.fallOut(30) == 3 && dev.primordia.core.civ.war.BlockadeRules.fallOut(4) == 1 && dev.primordia.core.civ.war.BlockadeRules.fallOut(0) == 0 && !dev.primordia.core.civ.war.BlockadeRules.givesUp(1, 5) && dev.primordia.core.civ.war.BlockadeRules.givesUp(2, 5)
-                && dev.primordia.core.civ.war.BlockadeRules.givesUp(1, 0) && !dev.primordia.core.civ.war.BlockadeRules.givesUp(0, 0) && dev.primordia.core.civ.war.BlockadeRules.days(3, 0) == 5 && dev.primordia.core.civ.war.BlockadeRules.days(0, 1) == 1);
-        check("a garrison comes out when it is half as strong again as the camp, and never against its equals", dev.primordia.core.civ.war.BlockadeRules.sally(12, 18, 12, 5, RivalTrait.MERCHANT, false) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 17, 12, 5, RivalTrait.MERCHANT, false) == 0
-                && dev.primordia.core.civ.war.BlockadeRules.sally(12, 15, 12, 5, RivalTrait.MARTIAL, false) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(3, 30, 1, 5, RivalTrait.MARTIAL, false) == 0);
-        for (long city : new long[] {1, 77, -5_000_000_000L}) {
-            long yes = java.util.stream.LongStream.range(0, 2000).filter(day -> dev.primordia.core.civ.war.BlockadeRules.tries(city, day) < 0.5).count();
-            long turns = java.util.stream.LongStream.range(0, 2000).filter(day -> dev.primordia.core.civ.war.BlockadeRules.tries(city, day) < 0.5 != dev.primordia.core.civ.war.BlockadeRules.tries(city, day + 1) < 0.5).count();
-            check("a last try is made on half of the days, and not on the same ones in a row: " + yes + ", " + turns, yes > 900 && yes < 1100 && turns > 900 && turns < 1100);
-        }
-        check("less is enough while friends fight the camp, and hunger makes it try its luck", dev.primordia.core.civ.war.BlockadeRules.sally(12, 15, 12, 5, RivalTrait.MERCHANT, true) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 14, 12, 5, RivalTrait.MERCHANT, true) == 0
-                && dev.primordia.core.civ.war.BlockadeRules.sally(12, 12, 120, 1, RivalTrait.MERCHANT, false) == 0.5 && dev.primordia.core.civ.war.BlockadeRules.goes(12) == 10);
+        check("with its store empty a tenth of a garrison falls out each dawn", BlockadeRules.fallOut(30) == 3 && BlockadeRules.fallOut(4) == 1 && BlockadeRules.fallOut(0) == 0);
+        RivalCity weak = shut.mustered();
+        int fit = weak.guards(10);
+        weak = weak.withHurt(2, 10 + BlockadeRules.LAID_LOW, 10);
+        check("hunger lays troops low until there is food: " + fit, weak.guards(15) == fit - 2 && weak.fed(12).guards(12) == fit);
+        check("nobody mends without food", shut.mustered().withHurt(2, 12, 10).guards(12) == fit && shut.mustered().withHurt(2, 12, 10).starving(40, 11).guards(12) == fit - 2);
+        check("a garrison comes out when it is more than twice as strong as the camp, whatever else", BlockadeRules.sally(12, 25, 12, false) && !BlockadeRules.sally(12, 24, 12, false) && !BlockadeRules.sally(0, 25, 12, false));
+        check("half as strong again is enough while friends fight the camp", BlockadeRules.sally(12, 19, 12, true) && !BlockadeRules.sally(12, 18, 12, true));
         check("the outlook goes from hopeless to easy", dev.primordia.core.civ.war.BlockadeRules.outlook(1, 30) == 0 && dev.primordia.core.civ.war.BlockadeRules.outlook(20, 20) == 2 && dev.primordia.core.civ.war.BlockadeRules.outlook(90, 20) == 4);
         check("half of a wave's beaten guards get up once the square has been empty 30 seconds", AssaultRules.getUp(5) == 3 && AssaultRules.getUp(1) == 1 && AssaultRules.getUp(0) == 0
                 && !AssaultRules.away(580) && AssaultRules.away(600));
@@ -3107,7 +3112,7 @@ public final class CivTests {
     static void campWork() {
         check("ladders are 10 materials and a minute", CampWork.LADDERS.materials() == 10 && CampWork.LADDERS.ticks() == 1200 && CampWork.LADDERS.items().isEmpty()
                 && CampWork.LADDERS.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).isEmpty());
-        check("a ram takes 3 minutes, a tower 5, a catapult 4", CampWork.RAM.ticks() == 3600 && CampWork.TOWER.ticks() == 6000 && CampWork.CATAPULT.ticks() == 4800);
+        check("a ram takes 3 minutes, a tower and a catapult 4, as 12 to 16 in Bannerlord", CampWork.RAM.ticks() == 3600 && CampWork.TOWER.ticks() == 4800 && CampWork.CATAPULT.ticks() == 4800);
         for (CampWork w : CampWork.values()) {
             check(w.id + " is found by its id", CampWork.of(w.id).orElse(null) == w);
             w.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).ifPresent(d -> {

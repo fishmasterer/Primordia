@@ -964,7 +964,7 @@ Take a city by force: camp, assault, square, chief.
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
 - [ ] Use the War Banner, press Build and order Ladders.
-  - **Should happen:** A frame grows on a plot of the camp. It takes a minute, or press Camp ready.
+  - **Should happen:** A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
