@@ -117,6 +117,7 @@ public final class EarlyPeoples {
         Made made = new Made(server);
         if (!Data.get(server).get().placed()) placeLand(server, made);
         if (!Data.get(server).get().low()) placeLow(server, made);
+        MeetingStones.place(server);
     }
 
     private static void placeLow(MinecraftServer server, Made made) {

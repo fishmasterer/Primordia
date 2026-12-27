@@ -3,10 +3,12 @@ package dev.primordia.neoforge.civ.field;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.battle.Ground;
 import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.FieldPlaces;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
@@ -83,6 +85,8 @@ public final class Fields {
         final String dim;
         final int x, z;
         final FieldSize size;
+        /** How many troops may stand on it at once, both sides together. */
+        int places;
         final CompletableFuture<FieldPlan> making;
         /** Everyone in it, and their side: those still to arrive too. */
         final Map<UUID, FieldSide> sides = new LinkedHashMap<>();
@@ -179,11 +183,16 @@ public final class Fields {
             FieldBook book = FieldBook.get(p.server);
             Optional<FieldBook.Field> known = land == null ? book.find(dim, x, z) : Optional.empty();
             // Reading the land and judging plans take a good part of a second, so neither is done on the server thread.
-            FieldSize size = forces.isEmpty() ? FieldSize.SMALL : FieldSize.of(forces.values().stream().mapToInt(FieldForce::count).sum());
+            int all = forces.values().stream().mapToInt(FieldForce::count).sum();
+            // What a battle doesn't fill others may have.
+            int places = all == 0 ? 0 : FieldPlaces.free(PrimordiaConfig.get(PrimordiaConfig.FIELD_PLACES), stands.get().stream().filter(s -> s.decided == 0).mapToInt(s -> s.places).sum());
+            if (all > 0 && places == 0) return Answer.NO_ROOM;
+            FieldSize size = forces.isEmpty() ? FieldSize.SMALL : FieldSize.of(Math.min(all, places));
             here = new Stand(dim, x, z, size, CompletableFuture.supplyAsync(() -> FieldPlan.of(known.map(FieldBook.Field::place).orElseGet(() -> {
                 var there = FieldReader.read(level, x, z);
                 return land == null ? there : new dev.primordia.core.field.FieldPlace(land, there.hills(), there.water(), there.woods(), there.seed());
             })), Util.backgroundExecutor()));
+            here.places = Math.min(all, places);
             here.forces.putAll(forces);
             stands.get().add(here);
         }
@@ -323,7 +332,7 @@ public final class Fields {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p != null) leaders.putIfAbsent(side, p);
         });
-        s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders);
+        s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders, s.places);
     }
 
     /** A tick of the fighting, or of the time after it, when everyone looks round for as long as they like. False when it is time to go home. */

@@ -1,5 +1,6 @@
 package dev.primordia.core.civ.vehicle;
 
+import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.voyage.ship.ShipLayout;
 
 import java.util.ArrayList;
@@ -116,11 +117,25 @@ public final class AirRules {
 
     // ---- shut skies -------------------------------------------------------------------------------------------
 
-    /** A square of sky it may not fly in, at any height: {@code reach} blocks each way of a city's middle. */
-    public record Shut(double x, double z, double reach) {
-        double off(double px, double pz) {
-            return Math.max(Math.abs(px - x), Math.abs(pz - z));
+    /** A box of sky it may not fly in, at any height: {@code reach} blocks each way of its middle along x, {@code reachZ} along z. */
+    public record Shut(double x, double z, double reach, double reachZ) {
+        public Shut(double x, double z, double reach) {
+            this(x, z, reach, reach);
         }
+
+        /** How far outside it a spot is, along the nearer axis; negative inside. */
+        double off(double px, double pz) {
+            return Math.max(Math.abs(px - x) - reach, Math.abs(pz - z) - reachZ);
+        }
+
+        public Shut grown(double by) {
+            return new Shut(x, z, reach + by, reachZ + by);
+        }
+    }
+
+    /** The sky over a city's own ground, a box for each part of it, and {@code margin} blocks round it. */
+    public static List<Shut> over(double x, double z, List<CityShape.Rect> ground, double margin) {
+        return ground.stream().map(r -> new Shut(x + (r.x0() + r.x1()) / 2.0, z + (r.z0() + r.z1()) / 2.0, (r.x1() - r.x0()) / 2.0 + margin, (r.z1() - r.z0()) / 2.0 + margin)).toList();
     }
 
     /** The sky of a city: inside its wall for anyone it isn't, and as far as {@link #BY_WALL} outside but for who besieges it. */
@@ -129,14 +144,14 @@ public final class AirRules {
     }
 
     public static boolean shut(List<Shut> all, double x, double z) {
-        return all.stream().anyMatch(s -> s.off(x, z) < s.reach());
+        return all.stream().anyMatch(s -> s.off(x, z) < 0);
     }
 
     /** Whether a move goes into a shut sky, or further into one it is in already. It may always go out. */
     public static boolean trespasses(List<Shut> all, double x, double z, double toX, double toZ, double slack) {
         for (Shut s : all) {
             double was = s.off(x, z), is = s.off(toX, toZ);
-            if (is < s.reach() - slack && is < was - 1e-3) return true;
+            if (is < -slack && is < was - 1e-3) return true;
         }
         return false;
     }
@@ -146,10 +161,10 @@ public final class AirRules {
         double[] by = {byX, byZ};
         for (Shut s : all) {
             if (!trespasses(List.of(s), x, z, x + by[0], z + by[1], 0)) continue;
-            double dx = x - s.x(), dz = z - s.z(), hold = Math.min(s.reach(), s.off(x, z));
+            double dx = x - s.x(), dz = z - s.z(), in = Math.min(0, s.off(x, z));
             // The side it is on keeps it out: that way it goes no nearer.
-            if (Math.abs(dx) >= Math.abs(dz)) by[0] = Math.copySign(Math.max(Math.abs(dx + by[0]), hold), dx) - dx;
-            else by[1] = Math.copySign(Math.max(Math.abs(dz + by[1]), hold), dz) - dz;
+            if (Math.abs(dx) - s.reach() >= Math.abs(dz) - s.reachZ()) by[0] = Math.copySign(Math.max(Math.abs(dx + by[0]), s.reach() + in), dx) - dx;
+            else by[1] = Math.copySign(Math.max(Math.abs(dz + by[1]), s.reachZ() + in), dz) - dz;
         }
         return trespasses(all, x, z, x + by[0], z + by[1], 0) ? new double[2] : by;
     }
@@ -157,7 +172,10 @@ public final class AirRules {
     /** A line for the pilot's game; empty for none. */
     public static String encode(List<Shut> all) {
         StringBuilder out = new StringBuilder();
-        for (Shut s : all) out.append(out.isEmpty() ? "" : ";").append(s.x()).append(',').append(s.z()).append(',').append(s.reach());
+        for (Shut s : all) {
+            out.append(out.isEmpty() ? "" : ";").append(s.x()).append(',').append(s.z()).append(',').append(s.reach());
+            if (s.reachZ() != s.reach()) out.append(',').append(s.reachZ());
+        }
         return out.toString();
     }
 
@@ -166,7 +184,8 @@ public final class AirRules {
         if (!line.isEmpty()) for (String one : line.split(";")) {
             String[] n = one.split(",");
             try {
-                out.add(new Shut(Double.parseDouble(n[0]), Double.parseDouble(n[1]), Double.parseDouble(n[2])));
+                double reach = Double.parseDouble(n[2]);
+                out.add(new Shut(Double.parseDouble(n[0]), Double.parseDouble(n[1]), reach, n.length > 3 ? Double.parseDouble(n[3]) : reach));
             } catch (RuntimeException bad) {
                 // One that can't be read is left to the server.
             }

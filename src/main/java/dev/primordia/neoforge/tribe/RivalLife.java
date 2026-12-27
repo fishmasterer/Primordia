@@ -153,7 +153,7 @@ public final class RivalLife {
         /** Whether this is a camp member with nothing more pressing to do. */
         private boolean free() {
             if (!c.isAlive() || c.getTarget() != null || c.isBaby() || c.isDowned() || !(c.level() instanceof ServerLevel)) return false;
-            if (!RivalCamps.rivalOf(c).isPresent() || RivalRaids.isRaider(c)) return false;
+            if (!RivalCamps.rivalOf(c).isPresent() || RivalRaids.isRaider(c) || MeetingStones.isEnvoy(c)) return false;
             if (c.recovery().fighting()) return false; // a chief in a champion's fight
             return !RivalCamps.running(c.getServer(), RivalCamps.rivalOf(c).get());
         }

@@ -61,7 +61,7 @@ public final class RivalMinds {
     }
 
     /** A town set Peaceful is only gone for by a city that dislikes it for something it did: neither for being neutral nor for its size. */
-    static boolean spared(MinecraftServer server, RivalCity c, Town t) {
+    public static boolean spared(MinecraftServer server, RivalCity c, Town t) {
         return Diplomacy.mode(server, t.id()) == TownDiplomacy.Mode.PEACEFUL && grievance(server, c, t) >= 0;
     }
 
@@ -191,7 +191,7 @@ public final class RivalMinds {
         Set<UUID> not = new HashSet<>();
         for (Optional<Found> f = choose(server, c, Leaning.HAWK, not); f.isPresent(); f = choose(server, c, Leaning.HAWK, not)) {
             for (Place p : f.get().places()) {
-                if (!p.open()) continue;
+                if (!p.open() || p.town() != null && dev.primordia.neoforge.civ.war.TownSides.barred(server, c, p.town())) continue; // players are raided only in a war
                 if (p.city() == null) {
                     if (!TownRaids.summon(server, p.town(), c)) continue; // one is coming already, or the last was too lately
                 } else RivalActs.raidCity(server, c, p.city(), byRoad);

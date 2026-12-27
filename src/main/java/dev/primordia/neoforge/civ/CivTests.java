@@ -97,7 +97,7 @@ public final class CivTests {
         try {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
-                case "contest" -> contest(p);
+                case "colosseum" -> colosseum(p);
                 case "diamond" -> diamond(p);
                 case "tails" -> tails(p);
                 case "jaws" -> jaws(p);
@@ -129,6 +129,7 @@ public final class CivTests {
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
                 case "leaders" -> lords(p);
+                case "town_wars" -> townWars(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
@@ -330,6 +331,7 @@ public final class CivTests {
         stock(server, t);
         t = data.get(t.id()).orElseThrow();
         TownWallLayer.finish(server, t);
+        TownDressLayer.finish(server, t);
         return t;
     }
 
@@ -517,12 +519,24 @@ public final class CivTests {
         return "Your tribe is ready, and you carry a Town Hall";
     }
 
-    private static String contest(ServerPlayer p) {
+    /** By the keeper of a city's colosseum, with a hero and what a fighter of a town would wear. */
+    private static String colosseum(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        byDay(p.server);
+        RivalCity c = city(p.server, t, true, CitySize.CITY);
+        relation(p.server, t, c, 50);
         claws(p);
-        if (!dev.primordia.neoforge.contest.Championships.announceNow(p)) throw new Refused("you need a tribe of your own");
-        var totem = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).ledBy(p.getUUID()).map(dev.primordia.neoforge.tribe.Tribes::totemPos).orElseThrow();
-        if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) to(p, dev.primordia.neoforge.tribe.Tribes.levelOf(p.server, dev.primordia.neoforge.tribe.Tribes.ledBy(p).orElseThrow()), totem.offset(0, 0, 3));
-        return "A championship is open. Use your Totem";
+        toCity(p, t, c);
+        ServerLevel level = p.serverLevel();
+        c = RivalCityData.get(p.server).get(c.id()).orElseThrow();
+        var arena = dev.primordia.neoforge.civ.rival.Colosseums.buildNow(level, c).orElseThrow(() -> new Refused("no ground by this city takes a colosseum. Try again in another world"));
+        dev.primordia.neoforge.contest.ColosseumFights.openNow(p.server, c);
+        int[] by = arena.spot().building().gate();
+        double[] mid = arena.spot().building().middle();
+        to(p, level, arena.at(by[0] + (int) Math.signum(by[0] - mid[0]) * 3, 1, by[1] + (int) Math.signum(by[1] - mid[1]) * 3));
+        dev.primordia.neoforge.civ.hero.HeroTools.make(p);
+        dev.primordia.neoforge.money.Money.earn(p, 500, dev.primordia.core.money.MoneyRules.GAMES);
+        return "At the colosseum of " + c.name() + ". Its keeper stands by the gate";
     }
 
     private static String diamond(ServerPlayer p) {
@@ -850,13 +864,19 @@ public final class CivTests {
         return "You are in " + c.name() + " with " + (orders.isEmpty() ? "2 won weapons" : "3 won weapons, one of which the city ordered,") + " and 4 crates of " + new ItemStack(want).getHoverName().getString();
     }
 
+    /** A capital whose ruler can be bargained with: it stands somewhere, nobody holds it, and it doesn't keep to itself. */
+    private static boolean dealsAt(MinecraftServer server, Town t, RivalCity x) {
+        return x.placed() && x.dim().equals(t.hall().dim()) && x.trait() != dev.primordia.core.civ.rival.RivalTrait.HERMIT
+                && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty();
+    }
+
     /** By the bell of a capital that makes a trade agreement when it is asked. */
     private static String tradeAgreement(ServerPlayer p) {
         String at = bargain(p);
         MinecraftServer server = p.server;
         Town t = anyTown(p);
         RivalCityData data = RivalCityData.get(server);
-        RivalCity c = data.all().stream().filter(x -> x.dim().equals(t.hall().dim()) && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty()).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
+        RivalCity c = data.all().stream().filter(x -> dealsAt(server, t, x)).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
         dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
         // As rich as the town, which is what a ruler looks at most.
         for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id())) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
@@ -872,7 +892,7 @@ public final class CivTests {
         Town t = anyTown(p);
         dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 12_000);
         RivalCityData data = RivalCityData.get(server);
-        RivalCity c = data.all().stream().filter(x -> x.dim().equals(t.hall().dim()) && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty()).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
+        RivalCity c = data.all().stream().filter(x -> dealsAt(server, t, x)).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
         int price = dev.primordia.neoforge.civ.rival.Bargains.forTestsLook(p, c, t).promises().stream().filter(x -> x.kind() == dev.primordia.neoforge.network.BargainPayload.Kind.CITY).mapToInt(dev.primordia.neoforge.network.BargainPayload.Promise::price).min()
                 .orElseThrow(() -> new Refused("the ruler near you has no city to sell. Try Start as a new player"));
         Money.earnFund(server, t.id(), price, MoneyRules.DEBUG);
@@ -888,26 +908,42 @@ public final class CivTests {
         Civilizations.ensure(server, ring);
         List<RivalCity> free = ring.stream().filter(c -> c.dim().equals(t.hall().dim()) && RivalCities.holder(server, c.id()).isEmpty())
                 .sorted(Comparator.comparingDouble(c -> c.distanceTo(t.hall().x(), t.hall().z()))).toList();
-        RivalCity c = free.stream().filter(x -> Civilizations.isSeat(server, x.id()) && x.trait() != dev.primordia.core.civ.rival.RivalTrait.HERMIT)
-                .flatMap(x -> built(server, t, x, CitySize.CITY).stream()).findFirst().orElseThrow(() -> new Refused("no capital found ground to stand on. Try Start as a new player"));
-        // The nearest capital of another side trades with it, and a city besides is one to fight. Both must stand somewhere.
+        // A ruler may be at peace with everyone in reach, or have dealt with this town in an earlier setup: then the next capital is asked.
+        String why = "no capital found ground to stand on";
+        for (RivalCity x : free) {
+            if (!Civilizations.isSeat(server, x.id()) || x.trait() == dev.primordia.core.civ.rival.RivalTrait.HERMIT) continue;
+            Optional<RivalCity> c = built(server, t, x, CitySize.CITY);
+            if (c.isEmpty()) continue;
+            Optional<RivalCity> enemy = dealings(p, t, c.get(), free);
+            if (enemy.isPresent()) return bargain(p, t, c.get(), enemy.get());
+            why = c.get().name() + " has no war and no end to trade to offer now";
+        }
+        throw new Refused(why + ". Try Start as a new player");
+    }
+
+    /** Has a capital trade with the nearest other civilization, and meets cities until there is one it could fight. That civilization's, or empty if it can offer nothing. */
+    private static Optional<RivalCity> dealings(ServerPlayer p, Town t, RivalCity c, List<RivalCity> free) {
+        MinecraftServer server = p.server;
         // A city that is a whole civilization by itself isn't together with anyone, itself included.
         List<RivalCity> others = free.stream().filter(x -> !x.id().equals(c.id()) && !Civilizations.together(server, x.id(), c.id())).sorted(Comparator.comparingDouble(x -> x.distanceTo(c.x(), c.z()))).toList();
-        RivalCity enemy = others.stream().filter(x -> Civilizations.isSeat(server, x.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst()
-                .orElseThrow(() -> new Refused("no other civilization is near. Try Start as a new player"));
+        Optional<RivalCity> enemy = others.stream().filter(x -> Civilizations.isSeat(server, x.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst();
+        if (enemy.isEmpty()) return enemy;
         relation(server, t, c, 40);
         meet(server, t, c);
-        meet(server, t, enemy);
-        RivalCities.addRelation(server, enemy.id(), t.id(), -40 - RivalCities.relation(server, enemy, t), "debug");
-        dev.primordia.neoforge.civ.rival.Bargains.forTestsTrade(server, c, enemy);
-        Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
+        meet(server, t, enemy.get());
+        RivalCities.addRelation(server, enemy.get().id(), t.id(), -40 - RivalCities.relation(server, enemy.get(), t), "debug");
+        dev.primordia.neoforge.civ.rival.Bargains.forTestsTrade(server, c, enemy.get());
         // The nearest may be out of the capital's reach, or its friend: the next is met until there is one it could fight.
         for (RivalCity x : others) {
-            if (dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) break;
-            if (!x.id().equals(enemy.id())) built(server, t, x, x.size()).ifPresent(o -> meet(server, t, o));
+            if (dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) return enemy;
+            if (!x.id().equals(enemy.get().id())) built(server, t, x, x.size()).ifPresent(o -> meet(server, t, o));
         }
+        return enemy.filter(x -> dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t));
+    }
+
+    private static String bargain(ServerPlayer p, Town t, RivalCity c, RivalCity enemy) {
+        Money.earnFund(p.server, t.id(), MONEY, MoneyRules.DEBUG);
         toCity(p, t, c);
-        if (!dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) throw new Refused(c.name() + " has no war and no end to trade to offer now. Try Start as a new player");
         give(p, net.minecraft.world.item.Items.OAK_LOG, 4 * TradeRoute.CRATE);
         give(p, net.minecraft.world.item.Items.WHEAT, 4 * TradeRoute.CRATE);
         return "You are in " + c.name() + ", which trades with your enemy " + enemy.name();
@@ -953,7 +989,7 @@ public final class CivTests {
         RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try Start as a new player"));
         RivalCity o = built(server, t, two.get(1), CitySize.TOWN).orElseThrow(() -> new Refused("its other city found no ground to stand on. Try Start as a new player"));
         // Outside the capital, on the way to its other city: where its lord sets out.
-        double far = Math.max(1, Math.hypot(o.x() - c.x(), o.z() - c.z())), out = RivalCityLayout.footprint(c.size()) + 30;
+        double far = Math.max(1, Math.hypot(o.x() - c.x(), o.z() - c.z())), out = c.ground().wayOut(o.x() - c.x(), o.z() - c.z(), c.size()) + 30;
         to(p, Towns.levelOf(server, t), BlockPos.containing(c.x() + (o.x() - c.x()) / far * out, 0, c.z() + (o.z() - c.z()) / far * out));
         p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(o.x(), p.getEyeY(), o.z()));
         return dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, true)
@@ -1028,6 +1064,8 @@ public final class CivTests {
             return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
                     .orElse(NO + "that city has no leader");
         }
+        if (what.equals("townwar") || what.equals("offer")) return dev.primordia.neoforge.civ.war.TownSides.forTestsNear(p, what.equals("offer"))
+                .orElse(NO + (what.equals("offer") ? "your town is not at war with the nearest city's side" : "you have no town, no city is near, or its side is at war with your town already"));
         if (what.equals("army")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsNear(p).orElse(NO + "the nearest city's side is at war with nobody, or has no other lord to call. Press Go to war first");
         if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
@@ -1038,7 +1076,20 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer");
+
+    /** A town whose leader stands in a city it has met, with nothing agreed between them. */
+    private static String townWars(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCity first = pair(server, t).get(0);
+        RivalCity c = built(server, t, first, CitySize.TOWN).orElseThrow(() -> new Refused("the city found no ground to stand on. Try Start as a new player"));
+        meet(server, t, c);
+        relation(server, t, c, 0);
+        toCity(p, t, c);
+        return "You lead " + t.name() + " and are in " + c.name() + ", of " + Civilizations.label(server, c) + ". Nothing is agreed between you";
+    }
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;

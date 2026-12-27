@@ -232,7 +232,8 @@ public final class JournalGuide {
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
-                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.")),
+                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.",
+                    "You can live below as well. Any body can found a tribe in a cave. On the sea floor you need Gill slits: your kin swim, a warm vent is your fire and huts are of coral and shell. A town can't stand there yet, so move up first.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem's Work page, kin choose their own jobs, or you set how many do each. The kin best suited to each job takes it; see Jobs.",
@@ -246,7 +247,7 @@ public final class JournalGuide {
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
-                    "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
+                    "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food. A crafted Hut Stake does the same on foot.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
@@ -412,6 +413,13 @@ public final class JournalGuide {
                     "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
                     "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
+            new Page("colosseum", "The colosseum", List.of(
+                    "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate.",
+                    "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",
+                    "Sixteen enter and fight in four rounds. Sides of up to four are drawn anew each round, half of them go on, and the last round is one against one. Up to three of your heroes who are beside you enter too.",
+                    "You fight in your own body with your own weapons. Nobody dies: whoever is nearly beaten yields, and their side can still win the round for them. You have one try.",
+                    "You can bet up to 150 on yourself before each round. The bets are paid only if you win it all, and early ones pay more. The champion also gains Influence with the city.",
+                    "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat.")),
             new Page("war_map", "The war map", List.of(
                     "Use the Hall, press Your town, then War map. It is your Atlas with War chosen: each side's borders, the cities you have met, the lords and armies your town can see, and red banners where a siege or raid is due.",
                     "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
@@ -620,10 +628,10 @@ public final class JournalGuide {
                     "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Security halves that at best. Last until dawn or beat them all to win. No raid can take your town.")),
             new Page("squads", "Your troops", List.of(
                     "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
-                    "The troops at home are your garrison: 24 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 20 citizens. Hire others abroad: see Recruiting.",
-                    "Your town's fund pays them each dawn, and each eats one food a day from its store. Unpaid, a garrison loses 5 or more a day. Hungry, some fall ill each day.",
+                    "The troops at home are your garrison: 50 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 7 citizens. Hire others abroad: see Recruiting.",
+                    "Your town's fund pays them each dawn, and every 20 of them eat one food a day from its store. Unpaid, a garrison loses 5 or more a day. Hungry, some fall ill each day.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
-                    "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",
+                    "A companion who lives in your town can lead the garrison, which makes it learn faster. On the Party screen, Choose a companion to drill them picks one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
             new Page("heroes", "Heroes", List.of(
                     "A hero is one of your kin or a companion with a name and skills of their own. They follow you, never a troop's orders. You can have 1 of your kin and 3 companions.",
@@ -648,15 +656,15 @@ public final class JournalGuide {
                     "They are that place's own species, with its land's troops. Press Troops, or right-click a recruit, to see what they become and whom they are good against.")),
             new Page("squad_upgrades", "Better troops", List.of(
                     "A stack earns experience from every blow it lands, won or lost, from drill at the Barracks and from weapons you give it. Drill teaches Levies the most, and nothing above tier III. Click a stack at home or in camp, then its +.",
-                    "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
+                    "A troop's number is its tier, from I to VI. The name over them on the Party screen says how many are ready. Click them, then the button that says what they become. The town's fund pays.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
                     "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop. 15 mend each day at home and 5 on the road.")),
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
-                    "A party holds 16 troops, or 24 with a Marshal in your town. You may take more, but morale falls and a quarter of those too many leave each day. Your companions come along and don't count.",
+                    "A party holds 30 troops, 25 more for each level of your town above the first, and 20 more with a Marshal. You may take more, but morale falls and a quarter of those too many leave each day. Your companions come along and don't count.",
                     "A banner bearer and up to 7 more walk behind you for all of them. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
-                    "They pack food for 3 days from the town's store as they leave, and each of them eats one a day. Wages still come from the town's fund.",
+                    "They pack food for 3 days from the town's store as they leave, and every 20 of them eat one a day. Wages still come from the town's fund.",
                     "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),
             new Page("meeting", "Meeting an army", List.of(
@@ -670,14 +678,14 @@ public final class JournalGuide {
                     "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
-                    "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
+                    "Captives eat as troops do, one food a day for every 20, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
                     "Any city or village buys captives. Speak to its governor with them beside you. It pays a quarter of what recruiting them costs. The money goes to your town's fund. A city can only spend so much a day.")),
             new Page("won_field", "A won field", List.of(
                     "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
                     "Press Choose. First come the captives. Click one for its price in a city. The arrow on its row takes it along or lets it go free. Take all picks the best you can guard.",
                     "Then come the spoils: weapons, food and the goods their city is known for. Each troop who isn't hurt or dead carries one load: a weapon, 8 food or one of a good. The rest is left behind.",
-                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, press Shape weapon, then Yours. A companion can wear it too. Or salvage it there, or sell it at any market.",
+                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, then Made parts. A companion can wear it too. Or salvage it there, or sell it at any market.",
                     "Go home without choosing, and your troops carry the best that fits.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
@@ -1003,6 +1011,13 @@ public final class JournalGuide {
                     "The villages stay small until a town finds them. Then they grow into cities like any other. You can't set up a Totem right beside one, and you are told if you nest there.",
                     "Two more live out of sight, if your world has room for them: one on the sea floor, one in the caves. Pass near above and you hear their drums, and which way they are.",
                     "The sea tribe's camp lies under one great shell, round a vent whose bubbles you can breathe. The cave tribe lives in a hall with a carved face, at the end of a dug way.")),
+            new Page("meeting_stones", "Meeting Stones", List.of(
+                    "The tribes of the sea floor and the caves come up to trade. Each has a ring of Meeting Stones on dry land near its camp, so you needn't dive or dig to meet them.",
+                    "By day one of the tribe waits in the pool. Right-click it, or the carved stone, to trade. The stone also tells you which way the camp lies. By night nobody comes.",
+                    "The sea can't make fire. Its people want glass, charcoal, iron, bricks and cooked beef, and give an Air Sac, a Kelp Wrap, nautilus shells, prismarine and sea pickles.",
+                    "The caves grow no wood, wool or hide. Their people want string, leather, sticks, wheat and ladders, and give a Glow Jar, amethyst, copper, glow berries and iron.",
+                    "An Air Sac lets you breathe under water for 3 minutes. A Kelp Wrap keeps a body with only gills wet for 3 minutes, and any water wets it again. A Glow Jar lights the Dark round you while you hold it, and you can set it down.",
+                    "What they have to swap is the same for everybody and comes back each day. Nobody trades with a player who struck one of the tribe's people, until they forget it.")),
             new Page("handy", "Handy tools and blocks", List.of(
                     "Use a compass on a sign and it becomes a Way Sign: how far and which way your Nest, Totem and town lie, then rival camps and cities you have met. Use the compass again to bring it up to date.",
                     "Craft a Seam Pick from an iron ingot, a stick and any planet mineral. Tap stone with it to learn where the nearest mineral seam lies within 32 blocks. Hold a map in your other hand to mark it there.",
@@ -1091,7 +1106,7 @@ public final class JournalGuide {
                     new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
-                    new Group("world", "home_finds", "low_finds", "free_peoples", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "camp_rooms"),
@@ -1105,7 +1120,7 @@ public final class JournalGuide {
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
-                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field"),
+                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field", "colosseum"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars"),
                     new Group("end", "spire", "grand_acts")),

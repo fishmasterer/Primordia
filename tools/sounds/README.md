@@ -10,6 +10,8 @@ Primordia plays only its own sound events (`primordia:*`), defined in `src/main/
 - `calls.py` holds the seven land mouths' voices, `strikes.py` bites and blows, `battle.py` armies: horns, calls, crowds and the noise of a melee,
   `places.py` the world's background beds and far-off lives, `opening.py` the ship opening, `sleep.py` the long sleep, `dsp.py` what they share.
   `synth.py` renders them all, on every processor core.
+- `apexes.py` and `apex_beasts.py` make each apex's own voice, warnings and blows, no two of them in the same way. `core/voice/ApexVoice.java`
+  says when each is heard; the warnings (`light`, `heavy`) are never used for anything else, because players dodge by them.
 - `sounds/music/*.ogg` are Sky's own tracks, streamed: `menu` on the menus, `journal` in the creature journal, `editor` in
   the creature editor, `space1` and `space2` in turn in space (`PrimordiaMusic`). They are not made by `synth.py`.
 - `pool.py` renders what a Spawnling hears and the Tide Pool's music: six 32-second loops that start together, one more

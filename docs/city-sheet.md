@@ -28,15 +28,16 @@ Rules: `core/civ/rival/CitySheet`, `Garrisons` and `Voice`, tested by `./gradlew
 
 `RivalCity.roster().garrison()` is a list of squads (`docs/squads.md`) of the city's own species, and they are who they are. The dead and
 the captured are gone, the hurt are in their squad, and `RivalCity.guards` counts those at home who can fight. `RivalCity.guardsAtMost`,
-worked out from the city's size, says only how many it has room for.
+25, 50, 90, 140 or 200 by the city's level, says only how many it has room for. In a save from before those sizes each city that no town holds is as full
+as it was, of that half (`RivalCity.regarrisoned`).
 
 At dawn (`Garrisons.dawn`, `neoforge/civ/war/CityTroops`):
 
-- **It hires.** Each of its voices gives it one recruit (`A_VOICE`), the least trained first, while there is room. So a city gets 4 a dawn
-  and a village 2. They are the same people a player could have hired there that day (`docs/squads.md`), so a city that has bled has fewer to offer.
+- **It hires.** Each of its voices gives it one recruit (`A_VOICE`), the least trained first, while there is room: up to 4 a dawn in a city
+  a town holds, 2 in a village. One nobody holds takes one a dawn (`A_DAWN`), up to half of its room (`RivalCity.resting`, 12 to 100), which is also what it is founded with, for its lords bring it others (`docs/sieges.md`). They are the same people a player could have hired there that day (`docs/squads.md`), so a city that has bled has fewer to offer.
   Nobody joins while it has less than a day's food in store, so a city that is robbed stays weak, nor on the day it lost a raid or a siege, nor the next (`SHAKEN`). In a city a town holds, each voice's first place is left for the holder.
 - **It trains.** Those at home drill 100 experience a day until they have the rank the city trains to (`Garrisons.rank`): Levies in a village,
-  Guards from level 2, the first eight Veterans from level 4. A Martial city is one rank better, but only one of level 5 has Elites. A Levy is a Guard in
+  Guards from level 2, the first 40 Veterans from level 4. A Martial city is one rank better, but only one of level 5 has Elites. A Levy is a Guard in
   3 dawns, and a Guard a Veteran in about 6.
 - **It shrinks.** With more than it has room for, one leaves a dawn.
 

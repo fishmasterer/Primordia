@@ -6,56 +6,64 @@ import dev.primordia.core.civ.sheet.SheetRow;
 import dev.primordia.core.civ.sheet.SheetRow.Cause;
 import dev.primordia.core.civ.sheet.SheetRow.Kind;
 import dev.primordia.core.civ.sheet.StandingWork;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.civ.HallDoors;
 import dev.primordia.neoforge.civ.SheetTags;
 import dev.primordia.neoforge.civ.SheetTags.Shown;
 import dev.primordia.neoforge.civ.TownSheets;
-import dev.primordia.neoforge.client.ui.FocusCard;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.OpenTownHallPayload;
 import dev.primordia.neoforge.network.TownHallActionPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
-import java.util.function.Supplier;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * The sheet of a town or a city (docs/town-sheet.md), laid out as a Bannerlord settlement: its five numbers on the left, each with what the next day
- * does to it, and on the right why the one that is picked moves. The arrows by its name go to the cities the town holds. In the player's
- * own town the right side starts with what needs them, and the tiles below open the fund, the day's money and what the town grows by.
+ * The sheet of a town or a city (docs/town-sheet.md). The player's own town is seen from above, and each of its five numbers hangs over the place
+ * it belongs to: the Houses, the Granary, the Hall, a Guard Post and the Barracks. A click on one says why it moves and what can be done about it.
+ * Its governor and marshal stand in front, what needs the player is at the top left and the money at the top right. A city is too far off to be
+ * seen, so its numbers are a list. The arrows by the name go to the cities the town holds.
  */
-public final class TownSheetScreen extends Screen {
-    private static final Theme T = Theme.CIV;
-    private static final int GOOD = 0xFF3E7A2E, BAD = PartyKit.BAD;
-    private static final int HERO = 21, ROW = 25, TILE = 24, FOOT = 26, LINE = 9, DOOR = 13, GAP = 2;
-    /** What else can be picked beside a row's kind: what makes the day's money, the town itself, and its new name. */
-    private static final String MONEY = "money", TOWN = "town", RENAME = "rename";
+public final class TownSheetScreen extends PlaceScreen {
+    /** What else can be chosen beside a row's kind. */
+    private static final String MONEY = "money", TOWN = "town", RENAME = "rename", WORK = "work", GOVERNOR = "governor", MARSHAL = "marshal", FOCUS = "focus";
+    private static final int LINE = 13, NEEDS = 4;
+    /** The least part of the window's height that the governor and the marshal have, and the most they are enlarged for it. */
+    private static final double SEEN = 0.12, ENLARGED = 2;
 
     private TownSheets.Show data;
     private List<Shown> rows;
-    /** What the right side is about: a {@link Kind}, one of the words above, or "" for what needs the player. */
+    /** What the lines at the bottom are about: a {@link Kind}, one of the words above, or "" for nothing yet. */
     private String picked = "";
     @Nullable private final Screen parent;
     @Nullable private EditBox name;
-    @Nullable private FocusCard governor;
-
-    private record Hover(Tidepool.Rect at, Supplier<List<String>> lines) {}
-
-    /** What says more about itself under the mouse: what is drawn, and the widgets, which stay until they are made anew. */
-    private final List<Hover> hovers = new ArrayList<>(), widgetHovers = new ArrayList<>();
 
     private TownSheetScreen(TownSheets.Show data, @Nullable Screen parent) {
         super(Component.translatable("primordia.ui.sheet.title"));
@@ -65,7 +73,10 @@ public final class TownSheetScreen extends Screen {
     }
 
     private void take(TownSheets.Show msg) {
+        if (data != null && !data.sheet().getCompound("Sites").equals(msg.sheet().getCompound("Sites")) && msg.sheet().contains("Sites")) look = null; // something was built, or taken down
         data = msg;
+        bodies.clear();
+        for (String who : new String[]{GOVERNOR, MARSHAL}) SheetTags.body(person(who)).ifPresent(b -> bodies.put(who, b));
         rows = SheetTags.rows(msg.sheet());
         msg.hall().ifPresent(h -> TownTabs.at(h.pos()));
     }
@@ -129,141 +140,404 @@ public final class TownSheetScreen extends Screen {
         rebuildWidgets();
     }
 
-    // ---- where things are --------------------------------------------------------------------------------------------
+    // ---- the town ----------------------------------------------------------------------------------------------------
 
-    private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, 400, 230);
+    /** Where the view of the town stands, the way to it from the middle, and how far off the governor and the marshal are. */
+    private record Look(CampShots.Shot shot, double[] dir, double out) {}
+
+    @Nullable private Look look;
+    /** The bodies of the governor and the marshal. */
+    private final Map<String, Genome> bodies = new HashMap<>();
+    /** Over which spot each number hangs. */
+    private final Map<Kind, Vec3> sites = new EnumMap<>(Kind.class);
+
+    /** Where a number's building is, if it has one and this game can see it. */
+    private Optional<BlockPos> site(Kind k) {
+        CompoundTag all = sheet().getCompound("Sites");
+        return all.contains(k.name()) ? Optional.of(BlockPos.of(all.getLong(k.name()))).filter(minecraft.level::hasChunkAt) : Optional.empty();
     }
 
-    private Tidepool.Rect left() {
-        Tidepool.Rect f = frame();
-        return new Tidepool.Rect(f.x() + 9, f.y() + 20, (f.w() - 24) * 12 / 25, f.bottom() - FOOT - TILE - 4 - f.y() - 20);
-    }
-
-    private Tidepool.Rect right() {
-        Tidepool.Rect f = frame(), l = left();
-        return new Tidepool.Rect(l.right() + 6, l.y(), f.right() - 9 - l.right() - 6, l.h());
-    }
-
-    /** What the right side has below the causes: the builders of a town, or what a city it holds works for. */
-    private Tidepool.Rect below() {
-        Tidepool.Rect r = right();
-        int h = sheet().getString("Kind").equals("rival") || picked.equals(TOWN) || picked.equals(RENAME) ? 0 : own() ? 48 : 40;
-        return new Tidepool.Rect(r.x(), r.bottom() - h, r.w(), h);
-    }
-
-    private Tidepool.Rect why() {
-        Tidepool.Rect r = right(), b = below();
-        return new Tidepool.Rect(r.x(), r.y(), r.w(), r.h() - (b.h() == 0 ? 0 : b.h() + 3));
-    }
-
-    private int heroes() {
-        return sheet().contains("Governor") ? HERO + 2 : 0;
-    }
-
-    /** The left or the right half of what is over the numbers. */
-    private Tidepool.Rect half(boolean right) {
-        Tidepool.Rect l = left();
-        int w = (l.w() - 3) / 2;
-        return new Tidepool.Rect(right ? l.right() - w : l.x(), l.y(), w, HERO);
-    }
-
-    private int rowH() {
-        return Math.max(ROW, (left().h() - heroes()) / 5);
-    }
-
-    private Tidepool.Rect rowAt(int i) {
-        Tidepool.Rect l = left();
-        int h = Math.min(ROW + 4, rowH());
-        return new Tidepool.Rect(l.x(), l.y() + heroes() + i * h, l.w(), h - 2);
-    }
-
-    private Tidepool.Rect tile(int i) {
-        Tidepool.Rect f = frame();
-        int w = (f.w() - 18) / 3;
-        return new Tidepool.Rect(f.x() + 9 + i * w, f.bottom() - FOOT - TILE - 1, w - (i == 2 ? 0 : 3), TILE);
-    }
-
-    // ---- widgets -----------------------------------------------------------------------------------------------------
-
-    @Override
-    protected void init() {
-        this.font = Tidepool.font();
-        widgetHovers.clear();
-        name = null;
-        governor = null;
-        Tidepool.Rect f = frame();
-        int by = f.bottom() - 22, bw = Math.min(56, f.w() / 6);
-        button(Tidepool.tr("sheet.done"), f.right() - 9 - bw, by, bw, 17, this::onClose).primary();
-        arrows(f);
-        if (sheet().contains("Governor") && data.hall().isPresent()) {
-            CompoundTag who = sheet().getCompound("Governor");
-            governor = new FocusCard(half(!own()), Component.literal(Tidepool.tr("sheet.hero.governor")), () -> HeroPickScreen.askGovernor(who.getUUID("Place")));
-            governor.active = who.getBoolean("May") && who.getBoolean("Heroes");
-            addRenderableWidget(governor);
-        }
-        for (int i = 0; i < rows.size(); i++) {
-            Shown s = rows.get(i);
-            add(rowAt(i), Tidepool.tr("sheet.row." + s.row().kind().id()), () -> pick(s.row().kind().name()));
-        }
-        if (own()) {
-            button(Tidepool.tr("sheet.plan"), f.right() - 9 - 2 * bw - GAP, by, bw, 17, () -> TownTabs.go(HallDoors.PLANNER));
-            if (hall().offers() > 0) button(Tidepool.tr("town.offers", hall().offers()), f.x() + 9, by, 80, 17, () -> TownTabs.go(HallDoors.OFFERS)).primary();
-            add(tile(0), Tidepool.tr("sheet.fund"), () -> MoneyScreen.askFund(this));
-            add(tile(1), Tidepool.tr("sheet.day"), () -> pick(MONEY));
-            add(tile(2), Tidepool.tr("sheet.grow"), () -> pick(TOWN));
-            work();
-        } else if (sheet().contains("Focus") && data.hall().isPresent()) {
-            Tidepool.Rect b = below();
-            button(Tidepool.tr("sheet.focus.next"), b.right() - 53, b.y() + 3, 50, DOOR, () -> send(TownHallActionPayload.FOCUS, sheet().getString("Id")));
-        }
-        if (picked.isEmpty() && own()) needs();
-        else if (picked.equals(TOWN) && own()) town();
-        else if (picked.equals(RENAME) && own()) rename();
-        else doors(links());
-    }
-
-    private TidepoolButton button(String label, int x, int y, int w, int h, Runnable press) {
-        TidepoolButton b = TidepoolButton.of(Component.literal(Tidepool.fit(font, label, w - 4)), z -> press.run(), x, y, w, h).theme(T);
-        return addRenderableWidget(b);
-    }
-
-    private void add(Tidepool.Rect r, String label, Runnable press) {
-        addRenderableWidget(new FocusCard(r, Component.literal(label), press));
-    }
-
-    /** Left and right of its name, while there is another place to go to. */
-    private void arrows(Tidepool.Rect f) {
-        List<CompoundTag> all = sheet().getList("Places", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).toList();
-        if (all.size() < 2 || data.hall().isEmpty()) return;
-        int at = 0, half = font.width(Tidepool.title(plate())) / 2 + 18;
-        for (int i = 0; i < all.size(); i++) if (all.get(i).getString("Id").equals(sheet().getString("Id"))) at = i;
-        for (int by : new int[]{-1, 1}) {
-            CompoundTag to = all.get(Math.floorMod(at + by, all.size()));
-            int x = by < 0 ? f.cx() - half - 14 : f.cx() + half;
-            button(by < 0 ? "\u2190" : "\u2192", x, f.y() + 1, 14, 14, () -> send(TownHallActionPayload.SHEET, to.getString("Id")));
-            widgetHovers.add(new Hover(new Tidepool.Rect(x, f.y() + 1, 14, 14), () -> List.of(to.getString("Name"))));
-        }
-    }
-
-    /** A small button that opens something, and what it says. */
-    private record Door(String label, List<String> says, boolean open, Runnable press) {
-        static Door to(String page) {
-            return new Door(TownTabs.pageLabel(page), List.of(Tidepool.tr("sheet.door." + page).split("\\|")), true, () -> TownTabs.go(page));
-        }
-    }
-
-    /** Where the number that is picked can be changed. */
-    private List<Door> links() {
-        if (!own() || kind() == null) return List.of();
-        return switch (kind()) {
-            case PEOPLE -> List.of(Door.to(HallDoors.CITIZENS), Door.to(HallDoors.JOBS), Door.to(HallDoors.PLAYERS));
-            case FOOD -> List.of(Door.to(HallDoors.GOODS), Door.to(HallDoors.ITEMS), Door.to(HallDoors.JOBS));
-            case LOYALTY -> loyalty();
-            case SECURITY -> List.of(Door.to(HallDoors.JOBS), Door.to(HallDoors.ARMY), Door.to(HallDoors.WAR_MAP));
-            case MILITIA -> List.of(Door.to(HallDoors.ARMY), Door.to(HallDoors.WAR_MAP));
+    /** What a number without a building of its own hangs over: a spot on the square, each its own. */
+    private static double[] aside(Kind k) {
+        return switch (k) {
+            case PEOPLE -> new double[]{-2, -10};
+            case FOOD -> new double[]{-7, -6};
+            case LOYALTY -> new double[]{0, 0};
+            case SECURITY -> new double[]{2, 10};
+            case MILITIA -> new double[]{-7, 6};
         };
     }
+
+    private Look find() {
+        double[] middle = foot();
+        double reach = 12;
+        List<Vec3> see = new ArrayList<>();
+        for (Kind k : Kind.values()) {
+            Optional<BlockPos> at = site(k);
+            if (at.isEmpty()) continue;
+            reach = Math.max(reach, Math.hypot(at.get().getX() - middle[0], at.get().getZ() - middle[2]) + 5);
+            see.add(over(at.get()));
+        }
+        for (int x = -6; x <= 6; x += 4) for (int z = -6; z <= 6; z += 4) see.add(CampView.floor(new double[]{middle[0] + x, middle[1], middle[2] + z}).add(0, 0.8, 0));
+        double[] first = CampShots.dir(0, 0, 0, 0, minecraft.player.getYRot());
+        Look best = null;
+        double most = Double.NEGATIVE_INFINITY;
+        for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) for (double lift : CampShots.STREET_LIFTS) {
+            double[] dir = CampShots.turned(first, eighths);
+            CampShots.Shot s = CampShots.lifted(CampShots.over(middle, dir, reach), lift);
+            double good = CampView.shows(s, see) - CampShots.trouble(eighths, lift, 0), high = s.eye()[1] - middle[1];
+            if (good <= most) continue;
+            most = good;
+            best = new Look(s, dir, Math.hypot(s.eye()[0] - middle[0], s.eye()[2] - middle[2]) - 0.62 * high);
+        }
+        return best;
+    }
+
+    /** Just over the roof of whatever stands there. */
+    private Vec3 over(BlockPos at) {
+        return new Vec3(at.getX() + 0.5, Math.max(at.getY() + 2, minecraft.level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ())) + 0.8, at.getZ() + 0.5);
+    }
+
+    @Override
+    BlockPos place() { return data.hall().map(OpenTownHallPayload::pos).orElseGet(() -> minecraft.player.blockPosition()); }
+
+    @Override
+    Set<UUID> people() { return Set.of(); }
+
+    @Override
+    void gather() {
+        if (!own()) return; // whatever was in view before stays behind the list
+        if (look == null) {
+            look = find();
+            sites.clear();
+            for (Kind k : Kind.values()) {
+                double[] by = aside(k);
+                sites.put(k, site(k).map(this::over).orElseGet(() -> k == Kind.LOYALTY ? over(place()) : CampView.floor(CampShots.spot(foot(), look.dir(), by[0], by[1])).add(0, 2, 0)));
+            }
+        }
+        CampView.to(look.shot());
+        List<CampView.Stands> cast = new ArrayList<>();
+        List<Standing> now = new ArrayList<>();
+        double[] eye = look.shot().eye();
+        for (String who : new String[]{GOVERNOR, MARSHAL}) {
+            CreatureEntity c = made("sheet:" + who, bodies.get(who));
+            if (c == null) continue;
+            double[] spot = CampShots.spot(foot(), look.dir(), look.out(), 0);
+            double far = Math.hypot(eye[1] - spot[1], Math.hypot(eye[0] - spot[0], eye[2] - spot[2])), side = far * 0.16;
+            Vec3 feet = CampView.free(CampShots.spot(foot(), look.dir(), look.out(), who.equals(GOVERNOR) ? -side : side), look.dir());
+            double wants = SEEN * 2 * far * Math.tan(Math.toRadians(look.shot().fov() / 2)) / Math.max(0.5, size(c));
+            stand(cast, now, who, c, feet, eye, c.getScale() * c.getAgeScale() * (float) Math.clamp(wants, 1, ENLARGED));
+        }
+        cast(cast, now, new HashSet<>(), eye);
+        CampView.ghost(List.of());
+    }
+
+    // ---- what can be chosen ------------------------------------------------------------------------------------------
+
+    private CompoundTag person(String who) { return sheet().getCompound(who.equals(GOVERNOR) ? "Governor" : "Marshal"); }
+
+    @Override
+    int tiles() { return 0; }
+
+    @Override
+    Theme theme() { return Theme.CIV; }
+
+    @Override
+    List<String> ids() { return rows.stream().map(r -> r.row().kind().name()).toList(); }
+
+    @Override
+    String chosen() { return picked; }
+
+    @Override
+    void press(String id) { pick(id); }
+
+    @Override
+    void step(int by) {
+        List<String> all = ids();
+        if (all.isEmpty()) return;
+        int at = all.indexOf(picked);
+        picked = all.get(Math.floorMod(at < 0 ? by > 0 ? 0 : -1 : at + by, all.size()));
+        rebuildWidgets();
+    }
+
+    @Override
+    boolean typing() { return name != null && name.isFocused(); }
+
+    @Override
+    public void onClose() {
+        if (minecraft != null) minecraft.setScreen(parent);
+    }
+
+    // ---- the lines at the bottom -------------------------------------------------------------------------------------
+
+    /** A few words, and a number after them in its own colour; what the mouse over them says. {@code alone} for a sentence, in as many lines as it needs. */
+    private record Bit(String text, int colour, String number, int numberColour, List<String> tip, boolean alone) {
+        static Bit of(String text, int colour) { return new Bit(text, colour, "", 0, List.of(), true); }
+
+        int wide() { return Tidepool.font().width(text + number); }
+    }
+
+    private record Put(Bit bit, double x, double y) {}
+
+    private final List<Put> puts = new ArrayList<>();
+    /** How far up the row of words, and the lines about what is chosen, begin. */
+    private double wordsAt, textAt;
+    private String heading = "", value = "";
+
+    @Override
+    double wordsY() { return wordsAt; }
+
+    @Override
+    double factsY() { return textAt; }
+
+    @Override
+    void buttons() {
+        name = null;
+        List<Bit> bits = new ArrayList<>();
+        List<FinePress> doors = new ArrayList<>(), acts = new ArrayList<>();
+        heading = value = "";
+        about(bits, doors, acts);
+        boolean narrow = w < 560 || !doors.isEmpty() || picked.equals(RENAME);
+        double wide = acts.stream().mapToInt(b -> b.wide() + 9).sum(), room = narrow || acts.isEmpty() ? w - 2 * EDGE : w - 2 * EDGE - wide - 9;
+        // Laid out from the bottom up, so that the words are as low as they can be.
+        double bottom = h - 9;
+        if (!acts.isEmpty()) {
+            double x = w - EDGE;
+            for (FinePress b : acts.reversed()) {
+                x -= addRenderableWidget(b).wide();
+                b.at(x, bottom - 11 - (b.bone() ? 3 : 0));
+                x -= 9;
+            }
+            if (narrow) bottom -= 19;
+        }
+        List<List<FinePress>> lines = flow(doors, w - 2 * EDGE);
+        bottom -= lines.size() * LINE;
+        for (int i = 0; i < lines.size(); i++) {
+            double x = EDGE;
+            for (FinePress b : lines.get(i)) x += addRenderableWidget(b).at(x, bottom + i * LINE).wide() + 13;
+        }
+        puts.clear();
+        double x = 0, y = 0;
+        List<Bit> split = new ArrayList<>();
+        for (Bit b : bits) {
+            if (!b.alone()) split.add(b);
+            else for (var l : font.getSplitter().splitLines(b.text(), (int) room, Style.EMPTY)) split.add(Bit.of(l.getString().strip(), b.colour()));
+        }
+        for (Bit b : split) {
+            if (x > 0 && (b.alone() || x + b.wide() > room)) {
+                x = 0;
+                y += 11;
+            }
+            puts.add(new Put(b, x, y));
+            x += b.wide() + 10;
+            if (b.alone()) x = room;
+        }
+        double high = (heading.isEmpty() ? 0 : 12) + (bits.isEmpty() ? 0 : y + 11) + (picked.equals(RENAME) ? 16 : 0);
+        textAt = bottom - Math.max(high, narrow ? 0 : 23);
+        wordsAt = textAt - 17;
+        if (picked.equals(RENAME)) typeName();
+        pages();
+        top();
+    }
+
+    /** Words in as many lines as they need. */
+    private static List<List<FinePress>> flow(List<FinePress> all, double room) {
+        List<List<FinePress>> out = new ArrayList<>();
+        double x = 0;
+        for (FinePress b : all) {
+            if (out.isEmpty() || x + b.wide() > room) {
+                out.add(new ArrayList<>());
+                x = 0;
+            }
+            out.getLast().add(b);
+            x += b.wide() + 13;
+        }
+        return out;
+    }
+
+    /** The town's other pages, and the way out. */
+    private void pages() {
+        double x = w - EDGE;
+        List<FinePress> right = new ArrayList<>(List.of(FinePress.word(Tidepool.tr("sheet.done"), this::onClose)));
+        if (own()) right.add(FinePress.word(Tidepool.tr("sheet.plan"), () -> TownTabs.go(HallDoors.PLANNER)));
+        for (FinePress b : right) {
+            x -= addRenderableWidget(b).wide();
+            b.at(x, wordsY());
+            x -= 13;
+        }
+        if (!own()) return;
+        List<FinePress> row = new ArrayList<>();
+        for (String page : List.of(HallDoors.CITIZENS, HallDoors.JOBS, HallDoors.GOODS, HallDoors.ARMY, HallDoors.WAR_MAP)) row.add(door(page));
+        row.add(word(Tidepool.tr("sheet.grow"), TOWN));
+        words(row, x);
+    }
+
+    private FinePress word(String text, String to) { return FinePress.word(text, () -> pick(to)).on(() -> picked.equals(to)); }
+
+    private static FinePress door(String page) { return tip(FinePress.word(TownTabs.pageLabel(page), () -> TownTabs.go(page)), says(Tidepool.tr("sheet.door." + page))); }
+
+    private static Component says(String lines) { return Component.literal(lines.replace('|', '\n')); }
+
+    /** Where the number that is chosen can be changed, the likeliest last and in gold. */
+    private static FinePress go(Kind k, String page, boolean gold) {
+        String text = Tidepool.tr("sheet.go." + k.id() + "." + page);
+        return tip(gold ? FinePress.gold(text, () -> TownTabs.go(page)) : FinePress.plaque(text, () -> TownTabs.go(page)), says(Tidepool.tr("sheet.door." + page)));
+    }
+
+    /** Everything about what is chosen: what is said, words that open more, and the buttons. */
+    private void about(List<Bit> bits, List<FinePress> doors, List<FinePress> acts) {
+        Kind k = kind();
+        if (k != null) row().ifPresent(s -> number(s, bits));
+        if (k != null && own()) switch (k) {
+            case PEOPLE -> acts.addAll(List.of(go(k, HallDoors.JOBS, false), go(k, HallDoors.CITIZENS, true)));
+            case FOOD -> acts.addAll(List.of(go(k, HallDoors.JOBS, false), go(k, HallDoors.GOODS, true)));
+            case LOYALTY -> {
+                List<Door> all = loyalty();
+                for (Door d : all.reversed()) {
+                    FinePress b = tip(d == all.getFirst() ? FinePress.gold(d.label(), d.press()) : FinePress.plaque(d.label(), d.press()), says(String.join("|", d.says())));
+                    b.active = d.open();
+                    acts.add(b);
+                }
+            }
+            case SECURITY -> acts.addAll(List.of(go(k, HallDoors.ARMY, false), go(k, HallDoors.JOBS, true)));
+            case MILITIA -> acts.add(go(k, HallDoors.ARMY, true));
+        }
+        switch (picked) {
+            case "" -> bits.add(Bit.of(Tidepool.tr("sheet.pick"), SOFT));
+            case MONEY -> {
+                heading = Tidepool.tr("sheet.day");
+                value = signed(change());
+                for (Cause c : SheetTags.causes(sheet(), "Money")) bits.add(cause(c));
+                note(bits, Tidepool.tr("sheet.note.money"));
+            }
+            case WORK -> work(bits, doors);
+            case TOWN -> town(bits, doors, acts);
+            case RENAME -> {
+                heading = Tidepool.tr("town.rename");
+                acts.add(FinePress.word(Tidepool.tr("party.cancel"), () -> pick(TOWN)));
+                acts.add(FinePress.gold(Tidepool.tr("town.rename"), () -> send(TownHallActionPayload.RENAME, name.getValue())));
+            }
+            case GOVERNOR -> {
+                CompoundTag who = person(GOVERNOR);
+                List<String> all = governor(who);
+                heading = all.getFirst();
+                value = Tidepool.tr("sheet.hero.governor");
+                for (String s : all.subList(1, all.size())) bits.add(new Bit(s.startsWith("+ ") || s.startsWith("- ") ? s.substring(2) : s, s.startsWith("+ ") ? GOOD : s.startsWith("- ") ? BAD : SOFT, "", 0, List.of(), false));
+                if (data.hall().isEmpty()) return;
+                FinePress b = FinePress.gold(Tidepool.tr("sheet.governor.choose"), () -> HeroPickScreen.askGovernor(who.getUUID("Place")));
+                b.active = who.getBoolean("May") && who.getBoolean("Heroes");
+                acts.add(b);
+            }
+            case MARSHAL -> {
+                heading = name(person(MARSHAL));
+                value = Tidepool.tr("sheet.hero.marshal");
+                note(bits, Tidepool.tr("sheet.marshal.tip").replace('|', ' '));
+                acts.add(FinePress.gold(TownTabs.pageLabel(HallDoors.ARMY), () -> TownTabs.go(HallDoors.ARMY)));
+            }
+            case FOCUS -> {
+                boolean has = sheet().contains("Focus");
+                heading = has ? Tidepool.tr("sheet.focus", sheet().getString("Focus")) : Tidepool.tr("sheet.focus.none");
+                String does = sheet().getString("Does");
+                note(bits, has && !does.isEmpty() ? Character.toUpperCase(does.charAt(0)) + does.substring(1) + "." : Tidepool.tr("sheet.focus.how"));
+                if (has && data.hall().isPresent()) acts.add(FinePress.gold(Tidepool.tr("sheet.focus.next"), () -> send(TownHallActionPayload.FOCUS, sheet().getString("Id"))));
+            }
+            default -> {}
+        }
+    }
+
+    private static void note(List<Bit> to, String text) { to.add(Bit.of(text, SOFT)); }
+
+    private Bit cause(Cause c) {
+        // A line of the town's mood says under the mouse what makes it, with the town's own numbers.
+        List<String> tip = own() && c.key().startsWith(MOOD_LINE) && c.args().size() == 2
+                ? List.of(Tidepool.tr("town.mood.tip." + c.key().substring(MOOD_LINE.length()), c.args().toArray()).split("\\|")) : List.of();
+        return new Bit(words(c) + (c.n() == 0 ? "" : " "), SOFT, c.n() == 0 ? "" : signed(c.n()), c.n() > 0 ? GOOD : BAD, tip, false);
+    }
+
+    /** Why a number moves. */
+    private void number(Shown s, List<Bit> bits) {
+        SheetRow row = s.row();
+        heading = Tidepool.tr("sheet.row." + row.kind().id());
+        if (!s.word().isEmpty()) {
+            value = Tidepool.tr("sheet.rough." + s.word());
+            note(bits, Tidepool.tr("sheet.rough"));
+            return;
+        }
+        // A number that moves part of the way each day is explained by where it is heading.
+        value = number(s) + ". " + Tidepool.tr("sheet.sub." + s.sub(), s.subN()) + (row.heads() ? ". " + Tidepool.tr("sheet.heading", Tidepool.number((int) Math.round(row.heading()))) : "");
+        for (Cause c : row.causes()) bits.add(cause(c));
+        String note = s.note().isEmpty() ? "" : Tidepool.tr("sheet.note." + s.note(), s.noteN());
+        if (row.kind() == Kind.LOYALTY && own()) {
+            var m = hall().mood();
+            String unrest = m.unrest().isEmpty() ? "" : Tidepool.tr("town.mood." + m.unrest(), Tidepool.tr("town.mood.want." + m.cause()));
+            note = !unrest.isEmpty() ? unrest : m.partying() ? Tidepool.tr("town.mood.partying") : Tidepool.tr("town.mood.pay", m.pay()) + ". " + note;
+        }
+        if (!note.isEmpty()) note(bits, note);
+    }
+
+    private static String number(Shown s) {
+        String n = Tidepool.number((int) Math.round(s.row().value()));
+        return s.row().kind() == Kind.PEOPLE ? Tidepool.tr("sheet.of", n, Tidepool.number((int) s.most())) : n;
+    }
+
+    /** What is going up, and what the builders do with nothing to build. */
+    private void work(List<Bit> bits, List<FinePress> doors) {
+        int idle = sheet().getInt("Idle"), more = Math.max(0, sheet().getInt("Rising") - 1) + sheet().getInt("Planned"), builders = sheet().getInt("Builders");
+        StandingWork now = StandingWork.byId(sheet().getString("Work"));
+        if (sheet().contains("Building")) {
+            heading = Tidepool.tr("sheet.building", sheet().getString("Building"));
+            value = Math.round(sheet().getDouble("Progress") * 100) + "%";
+            bits.add(Bit.of(sheet().getString("Effect"), SOFT));
+            if (!sheet().getString("Waits").isEmpty()) bits.add(Bit.of(Tidepool.tr("sheet.waits"), BAD));
+            if (more > 0) bits.add(Bit.of(Tidepool.tr("sheet.after", more), SOFT));
+        } else {
+            heading = Tidepool.tr("sheet.idle.now");
+            if (idle > 0) value = "+" + now.gives(idle);
+            bits.add(Bit.of(builders == 0 ? Tidepool.tr("sheet.idle.nobody") : Tidepool.tr("sheet.gives." + now.id(), Math.min(StandingWork.HANDS, idle)), builders == 0 ? BAD : SOFT));
+        }
+        note(bits, Tidepool.tr("sheet.idle.tip"));
+        for (StandingWork k : StandingWork.values()) {
+            String tip = Tidepool.tr("sheet.work." + k.id() + ".tip", k.each, StandingWork.HANDS) + (may() ? "" : "|" + Tidepool.tr("sheet.work.rank"));
+            FinePress b = tip(FinePress.word(Tidepool.tr("sheet.work." + k.id()), () -> send(TownHallActionPayload.WORK, k.id())).on(() -> k == now), says(tip));
+            b.active = may();
+            doors.add(b);
+        }
+    }
+
+    /** The town itself: its bell, what it grows by, and all of it that is no number. */
+    private void town(List<Bit> bits, List<FinePress> doors, List<FinePress> acts) {
+        var all = hall();
+        heading = all.checks().isEmpty() ? Tidepool.tr("town.top_level") : Tidepool.tr("sheet.bell", all.level() + 1);
+        for (var c : all.checks()) bits.add(new Bit(c.label(), c.met() ? GOOD : BAD, "", 0, List.of(), false));
+        if (!all.nextSize().isEmpty()) note(bits, all.growth().isEmpty() ? all.nextSize() : Tidepool.tr("sheet.next", all.nextSize(), all.growth().stream().map(OpenTownHallPayload.Check::label).collect(Collectors.joining(", "))));
+        for (String line : all.city().split("\n")) {
+            String[] f = line.split("\t", 3);
+            if (f.length == 3) bits.add(new Bit(f[1], WHITE, "", 0, List.of((f[2].startsWith("@") ? Tidepool.tr("town.tip." + f[2].substring(1)) : f[2]).split("\\|")), false));
+        }
+        bits.add(new Bit(all.style(), WHITE, "", 0, List.of(Tidepool.tr("town.style_tip"), all.perk()), false));
+        if (!all.checks().isEmpty()) {
+            FinePress ring = FinePress.gold(Tidepool.tr("sheet.ring"), () -> send(TownHallActionPayload.RING, ""));
+            ring.active = all.checks().stream().allMatch(OpenTownHallPayload.Check::met);
+            acts.add(ring);
+        }
+        doors.add(door(HallDoors.LOOK));
+        FinePress rename = tip(word(Tidepool.tr("town.rename"), RENAME), says(Tidepool.tr("sheet.door.rename"))), plan = tip(FinePress.word(Tidepool.tr("town.take_blueprint"), () -> send(TownHallActionPayload.BLUEPRINT, "")), says(Tidepool.tr("sheet.door.blueprint")));
+        rename.active = sheet().getBoolean("Leads");
+        plan.active = may();
+        doors.addAll(List.of(rename, plan));
+        for (String page : List.of(HallDoors.PLAYERS, HallDoors.ITEMS, HallDoors.VEHICLES, HallDoors.TOWNS, HallDoors.TRIBE, HallDoors.NEST, HallDoors.CREATURES, HallDoors.NESTS)) doors.add(door(page));
+    }
+
+    private void typeName() {
+        double unit = 1 / Fine.from(1);
+        name = addRenderableWidget(new EditBox(font, (int) (EDGE * unit), (int) ((textAt + 13) * unit), (int) (Math.min(170, w / 2) * unit), 16, Component.literal(Tidepool.tr("town.name"))));
+        name.setMaxLength(TownRules.MAX_NAME);
+        name.setValue(hall().name());
+        setInitialFocus(name);
+    }
+
+    /** Something that can be done about loyalty, and what it says. */
+    private record Door(String label, List<String> says, boolean open, Runnable press) {}
 
     private List<Door> loyalty() {
         var m = hall().mood();
@@ -278,183 +552,164 @@ public final class TownSheetScreen extends Screen {
         return out;
     }
 
-    /** Doors in rows of three along the foot of the card on the right. */
-    private void doors(List<Door> all) {
-        Tidepool.Rect r = why();
-        int across = Math.max(1, Math.min(3, all.size())), w = (r.w() - 8 - (across - 1) * GAP) / across, lines = (all.size() + 2) / 3;
-        for (int i = 0; i < all.size(); i++) {
-            Door d = all.get(i);
-            int x = r.x() + 4 + i % 3 * (w + GAP), y = r.bottom() - 3 - (lines - i / 3) * (DOOR + GAP) + GAP;
-            button(d.label(), x, y, w, DOOR, d.press()).active = d.open();
-            widgetHovers.add(new Hover(new Tidepool.Rect(x, y, w, DOOR), d::says));
-        }
+    // ---- the lines at the top ----------------------------------------------------------------------------------------
+
+    private String title() { return Tidepool.fitTitle(font, sheet().getString("Name"), (int) (w * 0.5)); }
+
+    /** How far down the lines on each side of the top go, and how far in, so that the numbers keep off them. */
+    private double leftDown, rightDown, leftIn, rightIn;
+
+    private FinePress left(FinePress b) {
+        addRenderableWidget(b).at(EDGE, leftDown);
+        leftIn = Math.max(leftIn, EDGE + b.wide());
+        leftDown += LINE;
+        return b;
     }
 
-    /** What the builders do with nothing to build. */
-    private void work() {
-        Tidepool.Rect b = below();
-        if (b.h() == 0) return;
-        StandingWork[] all = StandingWork.values();
-        int w = (b.w() - 8 - (all.length - 1) * GAP) / all.length;
-        for (int i = 0; i < all.length; i++) {
-            StandingWork k = all[i];
-            int x = b.x() + 4 + i * (w + GAP), y = b.bottom() - DOOR - 3;
-            var button = button(Tidepool.tr("sheet.work." + k.id()), x, y, w, DOOR, () -> send(TownHallActionPayload.WORK, k.id()));
-            button.active = may();
-            button.primary(sheet().getString("Work").equals(k.id()));
-            widgetHovers.add(new Hover(new Tidepool.Rect(x, y, w, DOOR), () -> {
-                List<String> says = new ArrayList<>(List.of(Tidepool.tr("sheet.work." + k.id() + ".tip", k.each, StandingWork.HANDS).split("\\|")));
-                if (!may()) says.add("- " + Tidepool.tr("sheet.work.rank"));
-                return says;
-            }));
-        }
+    private void right(FinePress b) {
+        addRenderableWidget(b).at(w - EDGE - b.wide(), rightDown);
+        rightIn = Math.max(rightIn, EDGE + b.wide());
+        rightDown += LINE;
     }
 
-    private static final int NEED = 11;
+    private void top() {
+        double x = EDGE + font.width(Tidepool.title(title())) + 10;
+        List<CompoundTag> all = sheet().getList("Places", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).toList();
+        if (all.size() > 1 && data.hall().isPresent()) {
+            int at = 0;
+            for (int i = 0; i < all.size(); i++) if (all.get(i).getString("Id").equals(sheet().getString("Id"))) at = i;
+            for (int by : new int[]{-1, 1}) {
+                CompoundTag to = all.get(Math.floorMod(at + by, all.size()));
+                FinePress b = tip(FinePress.word(by < 0 ? "<" : ">", () -> send(TownHallActionPayload.SHEET, to.getString("Id"))), Component.literal(to.getString("Name")));
+                x += addRenderableWidget(b).at(x, titleY()).wide() + 9;
+            }
+        }
+        leftIn = x;
+        leftDown = titleY() + 15 + LINE;
+        rightDown = titleY();
+        rightIn = 0;
+        if (own()) {
+            if (hall().offers() > 0) left(FinePress.word(Tidepool.tr("town.offers", hall().offers()), () -> TownTabs.go(HallDoors.OFFERS)));
+            for (Need n : todo()) {
+                String fit = Tidepool.fit(font, n.says(), (int) (w - 2 * EDGE - 110));
+                FinePress b = left(FinePress.word(fit, () -> {
+                    if (n.page().equals(HallDoors.OVERVIEW)) pick(TOWN);
+                    else if (n.page().equals(HallDoors.MOOD)) pick(Kind.LOYALTY.name());
+                    else TownTabs.go(n.page());
+                }));
+                if (!fit.equals(n.says())) tip(b, Component.literal(n.says()));
+            }
+            right(tip(FinePress.word(Tidepool.tr("sheet.fund") + " " + Tidepool.money(sheet().getInt("Fund")), () -> MoneyScreen.askFund(this)), says(Tidepool.tr("sheet.fund.tip"))));
+            right(tip(word(signed(change()) + " " + Tidepool.tr("sheet.a_day"), MONEY), says(Tidepool.tr("sheet.day.tip"))));
+            right(word(sheet().contains("Building") ? Tidepool.tr("sheet.building", sheet().getString("Building")) : Tidepool.tr("sheet.idle.now"), WORK));
+            for (String who : new String[]{GOVERNOR, MARSHAL}) if (!person(who).contains("Body")) right(word(Tidepool.tr(who.equals(GOVERNOR) ? "sheet.no_governor" : "sheet.no_marshal"), who));
+            return;
+        }
+        // A city: its five numbers are a list, as it is too far off to be seen.
+        leftDown += LINE;
+        if (sheet().contains("Held")) leftDown += LINE;
+        leftDown += 4;
+        for (Shown s : rows) left(word(s.word().isEmpty() ? Tidepool.tr("sheet.row." + s.row().kind().id()) + " " + number(s) : Tidepool.tr("sheet.row." + s.row().kind().id()), s.row().kind().name()));
+        if (sheet().contains("Governor")) {
+            String who = person(GOVERNOR).getString("Name");
+            rightDown += sheet().contains("Pays") ? LINE : 0;
+            right(word(who.isEmpty() ? Tidepool.tr("sheet.no_governor") : Tidepool.tr("sheet.hero.governor") + " " + who, GOVERNOR));
+            right(word(sheet().contains("Focus") ? Tidepool.tr("sheet.focus", sheet().getString("Focus")) : Tidepool.tr("sheet.focus.none"), FOCUS));
+        }
+    }
 
     /** Something that needs the player: the page that settles it, and what it says. */
     private record Need(String page, String says) {}
 
-    /** What needs the player, the most pressing first, as many as fit. A welcome goes once its page has been opened. */
+    /** What needs the player, the most pressing first. A welcome goes once its page has been opened. */
     private List<Need> todo() {
         List<Need> out = new ArrayList<>();
-        int most = Math.max(1, (why().h() - 17) / NEED);
         for (String line : hall().needs()) {
             String[] f = line.split("\\|", 3);
             if (f.length < 3 || f[1].startsWith("town.needs.welcome.") && TownTabs.seen(f[0])) continue;
             out.add(new Need(f[0], f[2].isEmpty() ? Tidepool.tr(f[1]) : Tidepool.tr(f[1], f[2])));
-            if (out.size() == most) break;
+            if (out.size() == NEEDS) break;
         }
         return out;
-    }
-
-    private Tidepool.Rect needAt(int i) {
-        Tidepool.Rect r = why();
-        return new Tidepool.Rect(r.x() + 3, r.y() + 15 + i * NEED, r.w() - 6, NEED);
-    }
-
-    private void needs() {
-        List<Need> all = todo();
-        for (int i = 0; i < all.size(); i++) {
-            Need n = all.get(i);
-            add(needAt(i), n.says(), () -> {
-                if (n.page().equals(HallDoors.OVERVIEW)) pick(TOWN);
-                else if (n.page().equals(HallDoors.MOOD)) pick(Kind.LOYALTY.name());
-                else TownTabs.go(n.page());
-            });
-            widgetHovers.add(new Hover(needAt(i), () -> List.of(n.says())));
-        }
-    }
-
-    /** The town itself: its bell, and all of it that is no number. */
-    private void town() {
-        Tidepool.Rect r = why();
-        if (!hall().checks().isEmpty())
-            button(Tidepool.tr("sheet.ring"), r.right() - 49, r.y() + 3, 46, DOOR, () -> send(TownHallActionPayload.RING, "")).primary().active = hall().checks().stream().allMatch(OpenTownHallPayload.Check::met);
-        List<Door> all = new ArrayList<>(List.of(Door.to(HallDoors.LOOK),
-                new Door(Tidepool.tr("town.rename"), List.of(Tidepool.tr("sheet.door.rename").split("\\|")), sheet().getBoolean("Leads"), () -> pick(RENAME)),
-                new Door(Tidepool.tr("town.take_blueprint"), List.of(Tidepool.tr("sheet.door.blueprint").split("\\|")), may(), () -> send(TownHallActionPayload.BLUEPRINT, "")),
-                Door.to(HallDoors.VEHICLES), Door.to(HallDoors.TOWNS), Door.to(HallDoors.TRIBE), Door.to(HallDoors.NEST), Door.to(HallDoors.CREATURES), Door.to(HallDoors.NESTS), Door.to(HallDoors.WAR_MAP)));
-        doors(all);
-    }
-
-    private void rename() {
-        Tidepool.Rect r = why();
-        name = addRenderableWidget(new EditBox(font, r.x() + 7, r.y() + 20, r.w() - 14, 16, Component.literal(Tidepool.tr("town.name"))));
-        name.setMaxLength(TownRules.MAX_NAME);
-        name.setValue(hall().name());
-        button(Tidepool.tr("town.rename"), r.x() + 6, r.y() + 42, 70, 17, () -> send(TownHallActionPayload.RENAME, name.getValue())).primary();
-        setInitialFocus(name);
     }
 
     // ---- drawing -----------------------------------------------------------------------------------------------------
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
+    boolean words(double x, double y, double wide) { return false; } // the numbers are kept off the page's words where they are placed
 
     @Override
-    public void onClose() {
-        if (minecraft != null) minecraft.setScreen(parent);
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Tidepool.scrim(g, width, height);
-    }
-
-    private String plate() {
-        return Tidepool.fitTitle(font, sheet().getString("Name"), frame().w() - 110);
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
-        Tidepool.Rect f = frame();
-        T.panel(g, f);
-        T.titlePlate(g, font, plate(), f.cx(), f.y() + 4);
-        hovers.clear();
-        heroes(g, mouseX, mouseY);
-        for (int i = 0; i < rows.size(); i++) row(g, rowAt(i), rows.get(i), mouseX, mouseY);
-        Tidepool.Rect why = why();
-        T.card(g, why.x(), why.y(), why.w(), why.h());
-        if (picked.equals(RENAME)) T.heading(g, font, Tidepool.tr("town.rename"), why.x() + 5, why.y() + 4, why.w() - 10);
-        else if (picked.equals(TOWN)) town(g, why);
-        else if (picked.equals(MONEY)) causes(g, why, Tidepool.tr("sheet.why.money"), change(), " " + Tidepool.tr("sheet.a_day"), SheetTags.causes(sheet(), "Money"), Tidepool.tr("sheet.note.money"));
-        else if (picked.isEmpty()) needs(g, why, mouseX, mouseY);
-        else row().ifPresent(s -> why(g, why, s));
-        if (own()) builders(g);
-        else if (below().h() > 0) focus(g);
-        tiles(g, mouseX, mouseY);
-        for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        for (Hover h : widgetHovers) if (h.at().contains(mouseX, mouseY)) {
-            tip(g, h, mouseX, mouseY);
-            return;
-        }
-        for (Hover h : hovers) if (h.at().contains(mouseX, mouseY)) {
-            tip(g, h, mouseX, mouseY);
-            return;
-        }
-    }
-
-    private void tip(GuiGraphics g, Hover h, int mx, int my) {
-        List<String> out = new ArrayList<>();
-        for (String s : h.lines().get())
-            for (var l : font.getSplitter().splitLines(s, 200, net.minecraft.network.chat.Style.EMPTY)) out.add(l.getString());
-        T.tooltip(g, font, out, mx, my, width, height);
-    }
-
-    /** Who runs the place: the town's leader and whoever leads its garrison, or how a city is held. */
-    private void heroes(GuiGraphics g, int mx, int my) {
-        if (!sheet().contains("Governor")) return;
-        Tidepool.Rect at = half(!own());
-        CompoundTag who = sheet().getCompound("Governor");
-        hero(g, at, who, "governor", () -> governor(who));
-        if (governor != null && governor.lit(mx, my)) g.renderOutline(at.x(), at.y(), at.w(), at.h(), 0xFFFFE7A3);
+    void draw(Fine f, float pt, @Nullable String hot) {
+        if (!own()) f.box(0, 0, w, h, 0xA0120B08);
+        f.say(Tidepool.title(title()), EDGE, titleY(), WHITE, 0);
+        double y = titleY() + 15;
         if (own()) {
-            CompoundTag marshal = sheet().getCompound("Marshal");
-            hero(g, half(true), marshal, "marshal", () -> List.of((name(marshal) + "|" + Tidepool.tr("sheet.marshal.tip")).split("\\|")));
-            return;
+            line(f, Tidepool.tr("sheet.size", hall().size(), hall().level()), EDGE, y, w * 0.5, SOFT);
+            for (Standing s : standing) {
+                body(s, s.id());
+                tag(s.feet().add(0, s.tall() + 0.2, 0), name(person(s.id())), WHITE, Tidepool.tr("sheet.hero." + s.id()), SOFT, picked.equals(s.id()), s.id());
+            }
+            for (Shown s : rows) hang(s);
+        } else city(f, y);
+        if (!heading.isEmpty()) {
+            f.say(Component.literal(heading), EDGE, textAt, GOLD, 0);
+            line(f, value, EDGE + font.width(heading) + 8, textAt, w - 2 * EDGE - font.width(heading) - 8, WHITE);
         }
-        Tidepool.Rect l = half(false);
-        T.card(g, l.x(), l.y(), l.w(), HERO);
-        String held = Tidepool.tr("sheet.held", sheet().getString("Held")), note = sheet().getString("Trouble"), says = note.isEmpty() ? Tidepool.tr("sheet.held.quiet") : note;
-        g.drawString(font, Tidepool.fit(font, held, l.w() - 10), l.x() + 5, l.y() + 2, T.head(), false);
-        g.drawString(font, Tidepool.fit(font, says, l.w() - 10), l.x() + 5, l.y() + 11, note.isEmpty() ? T.cardMuted() : BAD, false);
-        hovers.add(new Hover(l, () -> List.of(held, says)));
+        double from = textAt + (heading.isEmpty() ? 0 : 12);
+        for (Put p : puts) {
+            Bit b = p.bit();
+            double x = EDGE + p.x(), at = from + p.y();
+            f.say(Component.literal(b.text()), x, at, b.colour(), 0);
+            if (!b.number().isEmpty()) f.say(Component.literal(b.number()), x + font.width(b.text()), at, b.numberColour(), 0);
+            if (!b.tip().isEmpty() && mx >= x && mx < x + b.wide() && my >= at - 1 && my < at + 10) tip = b.tip();
+        }
+    }
+
+    /** What stands at the top about a city, and what the next day does to each number of its list. */
+    private void city(Fine f, double y) {
+        line(f, Tidepool.tr("sheet.size", sheet().getString("Size"), sheet().getInt("Level")), EDGE, y, w * 0.5, SOFT);
+        line(f, Tidepool.tr("sheet.city.ways") + ": " + sheet().getString("Ways"), EDGE, y += LINE, w * 0.5, SOFT);
+        if (sheet().contains("Held")) {
+            String trouble = sheet().getString("Trouble");
+            line(f, Tidepool.tr("sheet.held", sheet().getString("Held")) + ". " + (trouble.isEmpty() ? Tidepool.tr("sheet.held.quiet") : trouble), EDGE, y += LINE, w - 2 * EDGE, trouble.isEmpty() ? SOFT : BAD);
+        }
+        if (sheet().contains("Pays")) f.say(Component.literal(Tidepool.tr("sheet.city.pays") + " " + Tidepool.money(sheet().getInt("Pays"))), w - EDGE, titleY(), WHITE, 1);
+        y += LINE + 4;
+        double x = EDGE + rows.stream().mapToInt(s -> font.width(Tidepool.tr("sheet.row." + s.row().kind().id()) + " " + number(s))).max().orElse(0) + 12;
+        for (Shown s : rows) {
+            boolean rough = !s.word().isEmpty();
+            String says = rough ? Tidepool.tr("sheet.rough." + s.word()) : under(s);
+            f.say(Component.literal(says), x, y, rough ? SOFT : moves(s), 0);
+            y += LINE;
+        }
+    }
+
+    /** What the next day does to a number, or how it stands when nothing moves it. */
+    private static String under(Shown s) {
+        double n = s.row().change();
+        return Math.abs(n) < 0.05 ? Tidepool.tr("sheet.sub." + s.sub(), s.subN()) : Tidepool.tr("sheet.at_dawn", signed(n));
+    }
+
+    private static int moves(Shown s) {
+        double n = s.row().change();
+        return n < -0.05 || colour(s) == BAD ? BAD : n > 0.05 ? GOOD : SOFT;
+    }
+
+    /** A number over its place in the town. One whose place is out of the picture, or under the words at the top, stays beside them. */
+    private void hang(Shown s) {
+        Vec3 at = sites.get(s.row().kind());
+        double[] on = at == null ? null : on(at);
+        if (on == null) return;
+        String id = s.row().kind().name(), line = Tidepool.tr("sheet.row." + s.row().kind().id()) + " " + number(s), under = under(s);
+        double half = Math.max(font.width(line), font.width(under)) / 2.0 + 6, x = Math.clamp(on[0] * w, EDGE + half, w - EDGE - half), y = Math.clamp(on[1] * h, 50, Math.max(50, low() - 30));
+        if (x - half < leftIn + 4) y = Math.max(y, leftDown + 26);
+        if (x + half > w - rightIn - 4) y = Math.max(y, rightDown + 26);
+        tagAt(x, y, line, WHITE, under, moves(s), picked.equals(id), id);
+        if (site(s.row().kind()).isPresent() || s.row().kind() == Kind.LOYALTY) thing(at.add(0, -3, 0), 5, id);
     }
 
     private static String name(CompoundTag who) {
         return who.getString("Name").isEmpty() ? Tidepool.tr("sheet.nobody") : who.getString("Name");
-    }
-
-    private void hero(GuiGraphics g, Tidepool.Rect r, CompoundTag who, String role, Supplier<List<String>> tip) {
-        String does = Tidepool.tr("sheet.hero." + role);
-        var body = SheetTags.body(who);
-        if (body.isPresent()) PartyKit.hero(g, font, r, name(who), does, body.get(), sheet().getInt("Colour"));
-        else PartyKit.hero(g, font, r, name(who), does);
-        hovers.add(new Hover(r, tip));
     }
 
     /** What the hero who governs gives the place, and what a click does. */
@@ -470,45 +725,13 @@ public final class TownSheetScreen extends Screen {
         return out;
     }
 
-    private static String icon(Kind k) {
-        return switch (k) {
-            case PEOPLE -> "role_idle";
-            case FOOD -> "food";
-            case LOYALTY -> "heart_social";
-            case SECURITY -> "lock";
-            case MILITIA -> "role_guard";
-        };
-    }
-
     private static int colour(Shown s) {
         double part = s.most() <= 0 ? 1 : s.row().value() / s.most();
         return switch (s.row().kind()) {
-            case LOYALTY, SECURITY -> part < 0.35 ? BAD : part < 0.5 ? 0xFFC98A2B : GOOD;
+            case LOYALTY, SECURITY -> part < 0.35 ? BAD : part < 0.5 ? GOLD : GOOD;
             case FOOD -> s.subN() < 1 ? BAD : GOOD;
-            default -> PartyKit.NAVY;
+            default -> SOFT;
         };
-    }
-
-    private void row(GuiGraphics g, Tidepool.Rect r, Shown s, int mx, int my) {
-        SheetRow row = s.row();
-        if (row.kind().name().equals(picked) || r.contains(mx, my)) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
-        else T.card(g, r.x(), r.y(), r.w(), r.h());
-        String called = Tidepool.tr("sheet.row." + row.kind().id());
-        int y = r.y() + 3;
-        Tidepool.icon(g, icon(row.kind()), r.x() + 4, y - 1);
-        g.drawString(font, called, r.x() + 16, y, T.head(), false);
-        if (!s.word().isEmpty()) { // only seen from outside
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("sheet.rough." + s.word()), r.w() - 21), r.x() + 16, y + 10, T.cardText(), false);
-            return;
-        }
-        String change = signed(row.change()), value = Tidepool.number((int) Math.round(row.value())) + (row.kind() == Kind.PEOPLE ? "/" + Tidepool.number((int) s.most()) : "");
-        int right = r.right() - 5, gap = font.width("+000") + 2;
-        Tidepool.right(g, font, change, right, y, row.change() > 0 ? GOOD : row.change() < 0 ? BAD : T.cardMuted(), false);
-        Tidepool.right(g, font, value, right - gap, y, T.cardHead(), false);
-        int from = r.x() + 16 + font.width(Tidepool.tr("sheet.row.security")) + 6, to = right - gap - font.width("000/000") - 4;
-        if (s.most() > 0 && to - from > 24) T.bar(g, from, y + 2, to - from, row.value() / s.most(), colour(s));
-        boolean poor = row.change() < 0 || s.sub().equals("security.few");
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("sheet.sub." + s.sub(), s.subN()), r.w() - 21), r.x() + 16, y + 10, poor ? BAD : T.cardMuted(), false);
     }
 
     /** A change as it is shown: whole, or with one digit behind the point where it is less than one. */
@@ -519,71 +742,6 @@ public final class TownSheetScreen extends Screen {
         return (n > 0 ? "+" : "-") + s;
     }
 
-    // ---- the right side ----------------------------------------------------------------------------------------------
-
-    private void why(GuiGraphics g, Tidepool.Rect r, Shown s) {
-        SheetRow row = s.row();
-        String kind = row.kind().id();
-        if (!s.word().isEmpty()) {
-            T.heading(g, font, Tidepool.tr("sheet.row." + kind), r.x() + 5, r.y() + 4, r.w() - 10);
-            wrap(g, Tidepool.tr("sheet.rough"), r.x() + 5, r.y() + 18, r.w() - 10, T.cardText(), r.bottom() - 4);
-            return;
-        }
-        String note = s.note().isEmpty() ? "" : Tidepool.tr("sheet.note." + s.note(), s.noteN());
-        if (row.kind() == Kind.LOYALTY && own()) {
-            var m = hall().mood();
-            String unrest = m.unrest().isEmpty() ? "" : Tidepool.tr("town.mood." + m.unrest(), Tidepool.tr("town.mood.want." + m.cause()));
-            note = !unrest.isEmpty() ? unrest : m.partying() ? Tidepool.tr("town.mood.partying") : Tidepool.tr("town.mood.pay", m.pay()) + ". " + note;
-        }
-        // A number that moves part of the way each day is explained by where it is heading.
-        if (row.heads()) causes(g, r, Tidepool.tr("sheet.heads." + kind), 0, Tidepool.number((int) Math.round(row.heading())), row.causes(), note);
-        else if (row.kind() == Kind.MILITIA || row.kind() == Kind.SECURITY || row.kind() == Kind.LOYALTY && sheet().getString("Kind").equals("rival"))
-            causes(g, r, Tidepool.tr("sheet.made." + kind), 0, Tidepool.number((int) Math.round(row.value())), row.causes(), note);
-        else causes(g, r, Tidepool.tr("sheet.why." + kind), row.change(), " " + Tidepool.tr("sheet.a_day"), row.causes(), note);
-    }
-
-    /** What makes a number: a line each with its share, and what to know about it. What finds no room is under the mouse. */
-    private void causes(GuiGraphics g, Tidepool.Rect r, String title, double change, String total, List<Cause> causes, String note) {
-        int x = r.x() + 5, w = r.w() - 10, right = r.right() - 5, y = r.y() + 4;
-        String sum = total.startsWith(" ") ? signed(change) + total : total;
-        Tidepool.right(g, font, sum, right, y, change > 0 ? GOOD : change < 0 ? BAD : T.cardHead(), false);
-        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, title, w - font.width(sum) - 5)), x, y, T.head(), false);
-        y += 12;
-        boolean doors = !links().isEmpty();
-        int bottom = r.bottom() - 4 - (doors ? DOOR + 2 : 0);
-        var said = note.isEmpty() ? List.<net.minecraft.util.FormattedCharSequence>of() : font.split(Component.literal(note), w);
-        int space = Math.max(1, (bottom - y - Math.min(2, said.size()) * LINE - (said.isEmpty() ? 0 : 3)) / LINE), show = causes.size() <= space ? causes.size() : space - 1;
-        for (int i = 0; i < show; i++, y += LINE) {
-            Cause c = causes.get(i);
-            String n = c.n() == 0 ? "" : signed(c.n());
-            Tidepool.right(g, font, n, right, y, c.n() > 0 ? GOOD : BAD, false);
-            g.drawString(font, Tidepool.fit(font, words(c), w - font.width(n) - 4), x, y, T.cardText(), false);
-            // A line of the town's mood says under the mouse what makes it, with the town's own numbers.
-            if (own() && c.key().startsWith(MOOD_LINE) && c.args().size() == 2)
-                hovers.add(new Hover(new Tidepool.Rect(x, y - 1, w, LINE), () -> List.of(Tidepool.tr("town.mood.tip." + c.key().substring(MOOD_LINE.length()), c.args().toArray()).split("\\|"))));
-        }
-        if (show < causes.size()) {
-            g.drawString(font, Tidepool.tr("sheet.more", causes.size() - show), x, y, T.cardMuted(), false);
-            y += LINE;
-        }
-        if (!said.isEmpty()) {
-            g.fill(x, y + 1, right, y + 2, 0x55604A28);
-            y += 4;
-            for (var line : said) {
-                if (y + 7 <= bottom + 1) g.drawString(font, line, x, y, T.cardMuted(), false);
-                y += LINE;
-            }
-        }
-        // Under the mouse only when something found no room: said twice it is in the way.
-        boolean all = show == causes.size() && y - LINE + 7 <= bottom + 1 && causes.stream().allMatch(c -> font.width(words(c)) <= w - font.width(c.n() == 0 ? "" : signed(c.n())) - 4);
-        if (!all) hovers.add(new Hover(new Tidepool.Rect(r.x(), r.y(), r.w(), bottom - r.y()), () -> {
-            List<String> out = new ArrayList<>(List.of(title));
-            for (Cause c : causes) out.add((c.n() == 0 ? "" : signed(c.n()) + " ") + words(c));
-            if (!note.isEmpty()) out.add(note);
-            return out;
-        }));
-    }
-
     private static final String MOOD_LINE = "loyalty.";
 
     private static String words(Cause c) {
@@ -591,158 +749,14 @@ public final class TownSheetScreen extends Screen {
         return mood.isEmpty() ? Tidepool.tr("sheet.cause." + c.key(), c.args().toArray()) : Tidepool.tr("town.mood.row." + mood);
     }
 
-    private void needs(GuiGraphics g, Tidepool.Rect r, int mx, int my) {
-        T.heading(g, font, Tidepool.tr("town.needs"), r.x() + 5, r.y() + 4, r.w() - 10);
-        List<Need> all = todo();
-        for (int i = 0; i < all.size(); i++) {
-            Tidepool.Rect at = needAt(i);
-            g.drawString(font, Tidepool.fit(font, "\u2022 " + all.get(i).says(), at.w() - 4), at.x() + 2, at.y() + 1, at.contains(mx, my) ? T.head() : T.cardText(), false);
-        }
-        if (all.isEmpty()) wrap(g, Tidepool.tr("sheet.needs.none"), r.x() + 5, r.y() + 17, r.w() - 10, T.cardMuted(), r.bottom() - 4);
-    }
-
-    /** What the bell and the next size ask for, and everything else there is to know, an icon each. */
-    private void town(GuiGraphics g, Tidepool.Rect r) {
-        var h = hall();
-        int x = r.x() + 5, w = r.w() - 10, y = r.y() + 5, bottom = r.bottom() - 3 - 3 * (DOOR + GAP) - 2;
-        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, h.checks().isEmpty() ? Tidepool.tr("town.top_level") : Tidepool.tr("sheet.bell", h.level() + 1), w - 48)), x, y, T.head(), false);
-        y += 13;
-        for (var c : h.checks()) {
-            if (y + LINE > bottom) break;
-            g.drawString(font, Tidepool.fit(font, c.label(), w), x, y, c.met() ? GOOD : BAD, false);
-            y += LINE;
-        }
-        if (!h.nextSize().isEmpty() && y + LINE <= bottom) {
-            String needs = h.growth().isEmpty() ? h.nextSize() : Tidepool.tr("sheet.next", h.nextSize(), String.join(", ", h.growth().stream().map(OpenTownHallPayload.Check::label).toList()));
-            for (var l : font.split(Component.literal(needs), w).stream().limit(2).toList()) {
-                if (y + LINE > bottom) break;
-                g.drawString(font, l, x, y, T.cardText(), false);
-                y += LINE;
-            }
-            hovers.add(new Hover(new Tidepool.Rect(x, y - 2 * LINE, w, 2 * LINE), () -> List.of(needs)));
-        }
-        stats(g, x, y + 3, w, bottom);
-    }
-
-    /** One thing to know about the town: its icon, a word or two, and its tooltip. */
-    private record Stat(String icon, String label, List<String> tip) {}
-
-    private void stats(GuiGraphics g, int x, int y, int w, int bottom) {
-        List<Stat> all = new ArrayList<>();
-        for (String line : hall().city().split("\n")) {
-            String[] f = line.split("\t", 3);
-            if (f.length < 3) continue;
-            all.add(new Stat(f[0], f[1], List.of((f[2].startsWith("@") ? Tidepool.tr("town.tip." + f[2].substring(1)) : f[2]).split("\\|"))));
-        }
-        all.add(new Stat("path_middle", hall().style(), List.of(Tidepool.tr("town.style_tip"), hall().perk())));
-        int at = x;
-        for (int i = 0; i < all.size(); i++) {
-            Stat s = all.get(i);
-            int sw = 11 + font.width(s.label());
-            if (at > x && at + sw > x + w) {
-                at = x;
-                y += 10;
-            }
-            boolean last = y + 20 > bottom && i < all.size() - 1 && at + sw + 6 + 11 + font.width(all.get(i + 1).label()) > x + w;
-            if (y + 9 > bottom) return;
-            if (last) { // no room for another row: the rest is under the mouse
-                List<String> rest = new ArrayList<>(List.of(Tidepool.tr("town.stats_more")));
-                for (Stat o : all.subList(i, all.size())) rest.add(o.label());
-                g.drawString(font, "+" + (all.size() - i), at, y, T.cardMuted(), false);
-                hovers.add(new Hover(new Tidepool.Rect(at, y - 1, 20, 10), () -> rest));
-                return;
-            }
-            Tidepool.icon(g, s.icon(), at, y - 1);
-            g.drawString(font, Tidepool.fit(font, s.label(), x + w - at - 11), at + 11, y, T.cardText(), false);
-            hovers.add(new Hover(new Tidepool.Rect(at, y - 1, sw, 10), s::tip));
-            at += sw + 6;
-        }
-    }
-
-    /** What is going up, or what the builders do instead. */
-    private void builders(GuiGraphics g) {
-        Tidepool.Rect b = below();
-        if (b.h() == 0) return;
-        T.card(g, b.x(), b.y(), b.w(), b.h());
-        int x = b.x() + 5, w = b.w() - 10, y = b.y() + 4, idle = sheet().getInt("Idle"), more = Math.max(0, sheet().getInt("Rising") - 1) + sheet().getInt("Planned");
-        StandingWork work = StandingWork.byId(sheet().getString("Work"));
-        String then = Tidepool.tr("sheet.idle", Tidepool.tr("sheet.work." + work.id()));
-        if (sheet().contains("Building")) {
-            double done = sheet().getDouble("Progress");
-            String part = Math.round(done * 100) + "%";
-            Tidepool.right(g, font, part, b.right() - 5, y, T.cardHead(), false);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("sheet.building", sheet().getString("Building")), w - font.width(part) - 4), x, y, T.head(), false);
-            T.bar(g, x, y + 10, w, done, PartyKit.ADDED);
-            g.drawString(font, Tidepool.fit(font, then, w), x, y + 18, T.cardMuted(), false);
-            String waits = sheet().getString("Waits");
-            hovers.add(new Hover(new Tidepool.Rect(b.x(), b.y(), b.w(), 26), () -> {
-                List<String> out = new ArrayList<>(List.of(sheet().getString("Building"), sheet().getString("Effect")));
-                if (!waits.isEmpty()) out.add("- " + Tidepool.tr("sheet.waits"));
-                if (more > 0) out.add(Tidepool.tr("sheet.after", more));
-                out.add(Tidepool.tr("sheet.idle.tip"));
-                return out;
-            }));
-            return;
-        }
-        String gives = idle == 0 ? "" : "+" + work.gives(idle);
-        Tidepool.right(g, font, gives, b.right() - 5, y, GOOD, false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("sheet.idle.now"), w - font.width(gives) - 4), x, y, T.head(), false);
-        int builders = sheet().getInt("Builders");
-        g.drawString(font, Tidepool.fit(font, builders == 0 ? Tidepool.tr("sheet.idle.nobody") : Tidepool.tr("sheet.gives." + work.id(), Math.min(StandingWork.HANDS, idle)), w), x, y + 11,
-                builders == 0 ? BAD : T.cardMuted(), false);
-        hovers.add(new Hover(new Tidepool.Rect(b.x(), b.y(), b.w(), 26), () -> List.of(Tidepool.tr("sheet.idle.now"), Tidepool.tr("sheet.idle.tip"))));
-    }
-
-    /** What a city the town holds was told to work for. */
-    private void focus(GuiGraphics g) {
-        Tidepool.Rect b = below();
-        T.card(g, b.x(), b.y(), b.w(), b.h());
-        int x = b.x() + 5, w = b.w() - 10;
-        boolean has = sheet().contains("Focus");
-        g.drawString(font, Tidepool.fit(font, has ? Tidepool.tr("sheet.focus", sheet().getString("Focus")) : Tidepool.tr("sheet.focus.none"), w - (has ? 50 : 0)), x, b.y() + 5, T.head(), false);
-        String does = sheet().getString("Does"), says = has && !does.isEmpty() ? Character.toUpperCase(does.charAt(0)) + does.substring(1) + "." : Tidepool.tr("sheet.focus.how");
-        wrap(g, says, x, b.y() + 18, w, T.cardMuted(), b.bottom() - 2);
-        hovers.add(new Hover(b, () -> List.of(says)));
-    }
-
-    // ---- the tiles ---------------------------------------------------------------------------------------------------
-
     /** What the day's money adds up to. */
     private double change() {
         return SheetTags.causes(sheet(), "Money").stream().mapToDouble(Cause::n).sum();
     }
 
-    private void tiles(GuiGraphics g, int mx, int my) {
-        if (own()) {
-            double day = change();
-            tile(g, 0, Tidepool.tr("sheet.fund"), Tidepool.money(sheet().getInt("Fund")), T.text(), mx, my, true, "sheet.fund.tip");
-            tile(g, 1, Tidepool.tr("sheet.day"), signed(day), day < 0 ? BAD : T.text(), mx, my, true, "sheet.day.tip");
-            tile(g, 2, Tidepool.tr("sheet.grow"), Tidepool.tr("sheet.size", hall().size(), hall().level()), T.text(), mx, my, true, "sheet.grow.tip");
-            return;
-        }
-        tile(g, 0, Tidepool.tr("sheet.city.size"), Tidepool.tr("sheet.size", sheet().getString("Size"), sheet().getInt("Level")), T.text(), mx, my, false, "sheet.city.size.tip");
-        tile(g, 1, Tidepool.tr("sheet.city.ways"), sheet().getString("Ways"), T.text(), mx, my, false, "sheet.city.ways.tip");
-        if (sheet().contains("Pays")) tile(g, 2, Tidepool.tr("sheet.city.pays"), Tidepool.money(sheet().getInt("Pays")), T.text(), mx, my, false, "sheet.city.pays.tip");
-    }
-
-    private void tile(GuiGraphics g, int i, String label, String value, int colour, int mx, int my, boolean opens, String tip) {
-        Tidepool.Rect r = tile(i);
-        PartyKit.stat(g, font, r.x(), r.y(), r.w() + 2, label, value, colour);
-        if (opens && (r.contains(mx, my) || i == 1 && picked.equals(MONEY) || i == 2 && picked.equals(TOWN))) g.renderOutline(r.x(), r.y(), r.w(), r.h(), PartyKit.BRASS);
-        hovers.add(new Hover(r, () -> List.of(Tidepool.tr(tip).split("\\|"))));
-    }
-
-    private void wrap(GuiGraphics g, String text, int x, int y, int w, int colour, int bottom) {
-        for (var line : font.split(Component.literal(text), w)) {
-            if (y + 8 > bottom) return;
-            g.drawString(font, line, x, y, colour, false);
-            y += LINE;
-        }
-    }
-
     // ---- for pictures ------------------------------------------------------------------------------------------------
 
-    /** Picks a row or a tile as a click would. */
+    /** Chooses a number or a word as a click would. */
     static void show(String what) {
         if (Minecraft.getInstance().screen instanceof TownSheetScreen s) {
             s.picked = what;

@@ -15,6 +15,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue MAX_TEAM_SIZE;
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
+    public static final ModConfigSpec.IntValue FIELD_PLACES;
     public static final ModConfigSpec.DoubleValue WILD_DENSITY;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> WILD_BUCKET_ODDS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
@@ -37,7 +38,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
     public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_PENS, VEHICLE_FARMING, VEHICLE_SAWS, VEHICLE_TRAWLING, VEHICLE_PAVING, VEHICLE_BUNKS, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
-    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS, LEADERS_FALL;
+    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS, LEADERS_FALL, TOWN_WARS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
@@ -111,6 +112,9 @@ public final class PrimordiaConfig {
         WILD_PLAYER_DESIGNS = b.comment("Share of natural wild herds that are players' own designs (species at the creature stage or later).",
                 "0 turns it off. At most 0.75, so built-in wild species always remain.")
                 .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);
+        FIELD_PLACES = b.comment("Most troops on one battlefield at once, both armies together. The rest wait, and come in as others fall.",
+                        "All battlefields of a server together never hold more than 400.")
+                .defineInRange("battlefieldTroops", dev.primordia.core.field.FieldPlaces.USUAL, dev.primordia.core.field.FieldPlaces.LEAST, dev.primordia.core.field.FieldPlaces.MOST);
         WILD_DENSITY = b.comment("How much wildlife Primordia's spawner keeps around each player: scales the herd caps.",
                 "1 is normal, 0 turns wild spawning off, up to 3.").defineInRange("wildDensity", 1.0, 0.0, 3.0);
         WILD_BUCKET_ODDS = b.comment("Chance, in percent, of a new herd coming from each rarity bucket: common, uncommon, rare, very rare.")
@@ -163,7 +167,7 @@ public final class PrimordiaConfig {
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
                 "Town Halls, buildings, chests, land and home cities can never be taken. Players can only hurt each other if the server allows PvP.",
-                "Off by default: towns then compete by trade, festivals, the Games and loyalty only.",
+                "Off by default: towns then compete by trade, festivals and loyalty only.",
                 "Kept so older configs still work: prefer hostility. True here turns it on whatever hostility says.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily money and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its money or work, and nobody protests.").define("townMoods", true);
@@ -208,6 +212,8 @@ public final class PrimordiaConfig {
                 "Off: none set out, and those on the road stay where they are, unseen.").define("roamingParties", true);
         REALM_WARS = b.comment("Rival civilizations go to war with a neighbour when what they could win outweighs what they risk, and make peace when it no longer does.",
                 "Their lords then go for each other and raid the other's cities. Off: none begins, and those under way stand still. Needs roamingParties.").define("realmWars", true);
+        TOWN_WARS = b.comment("A town of players, with its allies, is a side in those wars: rivals may declare war on it while one of its players is on,",
+                "its leader may declare war at a chief's, and rivals raid a town or its cities only in a war. Off: towns stand outside the wars, and are raided as before. Needs realmWars.").define("townWars", true);
         LEADERS_FALL = b.comment("A rival lord or ruler who goes down in battle may die of it, about 1 time in 70, and somebody else then leads their city.",
                 "Off: no leader ever dies. Nobody dies of age either way.").define("leadersFallInBattle", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",

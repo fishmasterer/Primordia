@@ -25,6 +25,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
@@ -34,7 +35,9 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -50,7 +53,22 @@ public final class CampView {
     public interface Shown {}
 
     /** Somebody standing in the picture: whose body, where its feet are, which way it looks and how large it is. */
-    public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale) {}
+    public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale, @Nullable Walk walk) {
+        public Stands(CreatureEntity body, Vec3 at, float yaw, float scale) { this(body, at, yaw, scale, null); }
+
+        Stands going(Walk walk) { return new Stands(body, at, yaw, scale, walk); }
+    }
+
+    /** On the way to where it stands: from where, since when and for how long, in milliseconds. */
+    public record Walk(Vec3 from, long since, long takes) {
+        /** For somebody who goes at a brisk pace, but is never long about it. */
+        static Walk now(Vec3 from, Vec3 to) { return new Walk(from, Util.getMillis(), (long) Mth.clamp(from.distanceTo(to) / PACE * 1000, 250, 2200)); }
+
+        double gone() { return Mth.clamp((Util.getMillis() - since) / (double) takes, 0, 1); }
+    }
+
+    /** How fast somebody walks to another place in the picture, in blocks a second, and how many steps that is for a body one block large. */
+    private static final double PACE = 6, STEPS = 1.1;
 
     /** Something more in the picture, drawn after those who stand in it. The pose is the camera's. */
     public interface More { void draw(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers); }
@@ -65,6 +83,8 @@ public final class CampView {
     private static Set<Integer> left = Set.of();
     private static List<GhostBlocks.Ghost> ghost = List.of();
     @Nullable private static More more;
+    /** Whether the Totem's crossbeam is left out, for a page that is about the ground behind it. */
+    private static boolean noBeam;
 
     /** Whether the view is in the camp. */
     public static boolean on() {
@@ -88,7 +108,18 @@ public final class CampView {
         cast = List.of();
         left = Set.of();
         ghost = List.of();
+        ghostTint = 0xFFFFFF;
         more = null;
+        noBeam = false;
+        pointed = null;
+        HELD.clear();
+        LIT.clear();
+    }
+
+    /** The view ends with the last screen of it. A screen is told that it closes while it is still the one shown, so it can't end the view itself. */
+    @SubscribeEvent
+    public static void over(ClientTickEvent.Post e) {
+        if (eye != null && !(Minecraft.getInstance().screen instanceof Shown)) end();
     }
 
     /** Moves to a shot. The first one is reached from the player's own eyes. */
@@ -121,15 +152,36 @@ public final class CampView {
     public static void cast(List<Stands> who, Set<Integer> without) {
         cast = List.copyOf(who);
         left = Set.copyOf(without);
+        for (Stands s : who) HELD.remove(s.body()); // it stands somewhere else now
     }
 
     /** A building shown see-through. */
-    public static void ghost(List<GhostBlocks.Ghost> blocks) { ghost = blocks; }
+    public static void ghost(List<GhostBlocks.Ghost> blocks) { ghost(blocks, 0xFFFFFF); }
+
+    /** A building shown see-through in a colour. */
+    static void ghost(List<GhostBlocks.Ghost> blocks, int tint) {
+        ghost = blocks;
+        ghostTint = tint;
+    }
+
+    private static int ghostTint = 0xFFFFFF;
+
+    static void withoutBeam(boolean on) { noBeam = on; }
+
+    static boolean noBeam() { return noBeam && on(); }
+
+    /** Goes straight to a shot, as while the ground is dragged. */
+    static void jump(CampShots.Shot s) {
+        eye = fromEye = vec(s.eye());
+        at = fromAt = vec(s.at());
+        fov = fromFov = s.fov();
+        since = 0;
+    }
 
     public static void more(@Nullable More what) { more = what; }
 
     /** Whether a real creature is left out of the picture. */
-    static boolean without(Entity e) { return on() && (left.contains(e.getId()) || inTheWay(e)); }
+    static boolean without(Entity e) { return on() && (left.contains(e.getId()) || inTheWay(e) || e instanceof CreatureEntity c && HELD.containsKey(c)); }
 
     /** Whether somebody stands large between the viewer and what is looked at. */
     private static boolean inTheWay(Entity e) {
@@ -147,6 +199,81 @@ public final class CampView {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void animal(RenderLivingEvent.Pre<?, ?> e) {
         if (without(e.getEntity())) e.setCanceled(true);
+    }
+
+    /** Whether somebody isn't in the picture at all, and not only drawn elsewhere. */
+    static boolean hidden(CreatureEntity c) { return !HELD.containsKey(c) && without(c); }
+
+    // ---- who is pointed at -----------------------------------------------------------------------------------------------
+
+    /** Somebody out in the camp who stopped to look at the viewer: where, and since when it has been let go again, or 0. */
+    private static final class Held {
+        Vec3 at;
+        float yaw;
+        long let;
+    }
+
+    /** How fast somebody catches up with where they really are, in blocks a second, and the longest that takes, in milliseconds. */
+    private static final double CATCH_UP = 6;
+    private static final long LONGEST = 900;
+
+    @Nullable private static CreatureEntity pointed;
+    private static final Map<CreatureEntity, Held> HELD = new HashMap<>();
+    /** How brightly each is lit for being pointed at, 0 to 1. */
+    private static final Map<CreatureEntity, Double> LIT = new HashMap<>();
+    private static long drawn;
+
+    /**
+     * Who the mouse is over, or null. They brighten, and somebody who was walking about stands still and looks at the viewer. That is only so in
+     * this picture: the real one goes on with its work, and the picture catches up with it afterwards.
+     */
+    static void point(@Nullable CreatureEntity who) {
+        if (who == pointed) return;
+        Held was = pointed == null ? null : HELD.get(pointed);
+        if (was != null) was.let = Util.getMillis();
+        pointed = who;
+        if (who == null) return;
+        LIT.putIfAbsent(who, 0.0);
+        if (left.contains(who.getId()) || cast.stream().anyMatch(s -> s.body() == who)) return; // it stands still already
+        Vec3 now = where(who, partial());
+        Held h = HELD.computeIfAbsent(who, z -> new Held());
+        h.yaw = h.at == null ? who.yBodyRot : h.yaw;
+        h.at = now;
+        h.let = 0;
+    }
+
+    private static float partial() { return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false); }
+
+    /** Where somebody is in the picture. */
+    static Vec3 where(CreatureEntity c, float pt) {
+        Held h = HELD.get(c);
+        Vec3 real = c.getPosition(pt);
+        return h == null ? real : h.let == 0 ? h.at : h.at.lerp(real, caughtUp(h, real));
+    }
+
+    private static double caughtUp(Held h, Vec3 real) {
+        return Ease.soft(0, (long) Mth.clamp(h.at.distanceTo(real) / CATCH_UP * 1000, 150, LONGEST), Util.getMillis() - h.let);
+    }
+
+    private static void drawHeld(Minecraft mc, Vec3 cam, PoseStack pose, MultiBufferSource buffers) {
+        long now = Util.getMillis(), gone = Math.min(100, now - drawn);
+        drawn = now;
+        LIT.replaceAll((c, lit) -> lit + ((c == pointed ? 1 : 0) - lit) * Math.min(1, gone / 90.0));
+        LIT.entrySet().removeIf(e -> e.getKey() != pointed && e.getValue() < 0.01);
+        HELD.keySet().removeIf(Entity::isRemoved);
+        float pt = partial();
+        for (var it = HELD.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            CreatureEntity c = e.getKey();
+            Held h = e.getValue();
+            Vec3 at = where(c, pt);
+            float to = h.let != 0 ? Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot) : (float) CampShots.facing(new double[]{at.x, at.y, at.z}, new double[]{cam.x, cam.y, cam.z});
+            h.yaw = Mth.rotLerp(Math.min(1, gone / 140f), h.yaw, to);
+            TroopLooks.Look look = TroopLooks.of(c);
+            float scale = c.getScale() * c.getAgeScale() * (look == null ? 1 : (float) look.body().size());
+            stand(mc, new Stands(c, at, h.yaw, scale), h.let == 0 ? null : c.motion(pt), cam, pose, buffers);
+            if (h.let != 0 && caughtUp(h, c.getPosition(pt)) >= 1) it.remove();
+        }
     }
 
     /** The shot if nothing is in its way, or as much nearer as it must be; {@link #shows} says how good that is. */
@@ -236,6 +363,15 @@ public final class CampView {
         return new double[]{(1 + right / wide) / 2, (1 - up / tall) / 2};
     }
 
+    /** How much of the screen's height a block is at a spot, or 0 behind the viewer. */
+    static double perBlock(Vec3 spot) {
+        if (eye == null) return 0;
+        double k = gone();
+        Vec3 from = fromEye.lerp(eye, k), look = fromAt.lerp(at, k).subtract(from).normalize();
+        double ahead = spot.subtract(from).dot(look);
+        return ahead < 0.05 ? 0 : 1 / (2 * Math.tan(Math.toRadians(Mth.lerp(k, fromFov, fov)) / 2) * ahead);
+    }
+
     /** How far the view has come to where it goes, 0 to 1. At once for players who turned the game's own screen effects off. */
     static double gone() {
         if (Minecraft.getInstance().options.screenEffectScale().get() <= 0) return 1;
@@ -298,13 +434,28 @@ public final class CampView {
         Vec3 cam = e.getCamera().getPosition();
         PoseStack pose = e.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        for (Stands s : cast) stand(mc, s, cam, pose, buffers);
+        drawHeld(mc, cam, pose, buffers);
+        for (Stands s : cast) {
+            if (s.walk() == null || s.walk().gone() >= 1) stand(mc, s, null, cam, pose, buffers);
+            else walk(mc, s, cam, pose, buffers);
+        }
         if (more != null) more.draw(pose, cam, buffers);
         buffers.endBatch();
-        if (!ghost.isEmpty()) GhostBlocks.render(pose, cam, ghost, 0.6f);
+        if (!ghost.isEmpty()) GhostBlocks.render(pose, cam, ghost, 0.6f, ghostTint);
     }
 
-    private static void stand(Minecraft mc, Stands s, Vec3 cam, PoseStack pose, MultiBufferSource buffers) {
+    private static void walk(Minecraft mc, Stands s, Vec3 cam, PoseStack pose, MultiBufferSource buffers) {
+        double k = s.walk().gone();
+        Vec3 from = s.walk().from(), at = from.lerp(s.at(), k);
+        float along = (float) CampShots.facing(new double[]{from.x, from.y, from.z}, new double[]{s.at().x, s.at().y, s.at().z});
+        // It turns to the viewer over its last steps.
+        float yaw = Mth.rotLerp((float) Mth.clamp((k - 0.8) / 0.2, 0, 1), along, s.yaw());
+        double phase = from.distanceTo(at) * STEPS / Math.max(0.6, PlaceScreen.size(s.body()) * s.scale() / Math.max(0.1f, s.body().getScale()));
+        stand(mc, new Stands(s.body(), at, yaw, s.scale()), new CreatureRig.Motion(phase, Util.getMillis() / 1000.0, 0, Mth.clamp((1 - k) * 6, 0, 1)), cam, pose, buffers);
+    }
+
+    /** @param moves how it moves, or null to stand and breathe */
+    private static void stand(Minecraft mc, Stands s, @Nullable CreatureRig.Motion moves, Vec3 cam, PoseStack pose, MultiBufferSource buffers) {
         TroopLooks.Look look = TroopLooks.of(s.body());
         if (look == null || look.rig() == null) return;
         CreatureEntity c = s.body();
@@ -316,9 +467,10 @@ public final class CampView {
         pose.pushPose();
         try {
             pose.translate(s.at().x - cam.x, s.at().y - cam.y, s.at().z - cam.z);
-            double time = Util.getMillis() / 1000.0 + (c.getUUID().hashCode() & 1023) / 100.0; // not all in one breath
-            CreatureRenderer.renderBody(c, look.genome(), look.rig(), new CreatureRig.Motion(0, time, 0, 0), 0, 0, s.yaw(), false, s.scale(), s.at().x, s.at().y, s.at().z,
-                    cam, false, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(s.at().add(0, 0.5, 0))), OverlayTexture.NO_OVERLAY);
+            double time = Util.getMillis() / 1000.0 + ((c.getUUID().hashCode() ^ s.at().hashCode()) & 1023) / 100.0; // not all in one breath
+            float lit = LIT.getOrDefault(c, 0.0).floatValue(); // paler and a little larger under the mouse
+            CreatureRenderer.renderBody(c, look.genome(), look.rig(), moves != null ? moves : new CreatureRig.Motion(0, time, 0, 0), 0, 0, s.yaw(), false, s.scale() * (1 + 0.04f * lit), s.at().x, s.at().y, s.at().z,
+                    cam, false, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(s.at().add(0, 0.5, 0))), OverlayTexture.pack(OverlayTexture.u(0.2f * lit), OverlayTexture.v(false)));
         } finally {
             pose.popPose();
             c.yHeadRot = head;

@@ -30,12 +30,13 @@ import java.util.UUID;
  * @param founded       the trait it was founded with, whose look it stands in
  * @param roster        its garrison and its four voices; null raises them afresh, the same every time
  * @param dwelling      where its people live and it stands
+ * @param ground        the plan it is laid on, and how that is turned
  */
 public record RivalCity(UUID id, String name, UUID species, int colour, RivalTrait trait, String dim, int x, int y, int z,
                         int ringLevel, int level, int citizens, List<TownBuilding> buildings, Stockpile stock,
                         int guardBonus, long lastDefeatDay,
                         List<String> wants, String speciality, long wantsDay, long lastDay, boolean met, RivalTrait founded,
-                        CityRoster roster, Dwelling dwelling) {
+                        CityRoster roster, Dwelling dwelling, CityGround ground) {
     public static final int UNPLACED = Integer.MIN_VALUE;
 
     /** A city as it is founded: built in its own trait's look. */
@@ -44,25 +45,41 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
                      int guardBonus, long lastDefeatDay,
                      List<String> wants, String speciality, long wantsDay, long lastDay, boolean met) {
         this(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, trait, null, Dwelling.LAND);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, trait, null, Dwelling.LAND, CityGround.SQUARE);
     }
 
     /** The same city at home somewhere else. Only before it is built. */
     public RivalCity living(Dwelling where) {
         return placed() ? this : new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, where);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, where, ground);
+    }
+
+    /** The same city laid on a plan. Only before it is built: a city that stands keeps its ground for good. */
+    public RivalCity on(CityGround g) {
+        return placed() ? this : withGround(g);
+    }
+
+    /** With what its plan's open edge turned out to be. */
+    public RivalCity seenOpen(boolean open) {
+        return ground.open() != CityGround.Open.UNSEEN ? this : withGround(ground.seen(open));
+    }
+
+    private RivalCity withGround(CityGround g) {
+        return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, g);
     }
 
     public RivalCity {
         founded = founded == null ? trait : founded;
         dwelling = dwelling == null ? Dwelling.LAND : dwelling;
+        ground = ground == null ? CityGround.SQUARE : ground;
         buildings = List.copyOf(buildings);
         wants = List.copyOf(wants);
         stock = stock == null ? Stockpile.EMPTY : stock;
         level = Math.max(1, Math.min(dev.primordia.core.civ.TownLevel.MAX, level));
         citizens = Math.max(1, citizens);
         guardBonus = Math.max(0, guardBonus);
-        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, guardsAtMost(citizens, buildings.size(), guardBonus)),
+        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, resting(level, guardBonus)),
                 Voice.cast(id.getMostSignificantBits()));
     }
 
@@ -110,13 +127,30 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return roster.home(today);
     }
 
-    /** The most troops its garrison has room for. Research 11.3: 2 + strength / 2, plus {@link #guardBonus}. */
+    /** The most troops its garrison has room for, by its level, plus {@link #guardBonus}. As in Bannerlord these are hundreds in a great city. */
     public int guardsAtMost() {
-        return guardsAtMost(citizens, buildings.size(), guardBonus);
+        return guardsAtMost(level, guardBonus);
     }
 
-    private static int guardsAtMost(int citizens, int buildings, int bonus) {
-        return 2 + strength(citizens, buildings) / 2 + bonus;
+    /** The garrison it is founded with and fills by itself: half of its room. More is only what its lords leave there, so that others can still take it. */
+    public int resting() {
+        return resting(level, guardBonus);
+    }
+
+    private static int resting(int level, int bonus) {
+        return guardsAtMost(level, 0) / 2 + bonus;
+    }
+
+    private static final int[] GUARDS = {25, 50, 90, 140, 200};
+
+    private static int guardsAtMost(int level, int bonus) {
+        return GUARDS[Math.max(1, Math.min(GUARDS.length, level)) - 1] + bonus;
+    }
+
+    /** A city from before December 2026, when a garrison was 5 to 10: as full as it was then, of what it fills by itself now ({@link #resting}). */
+    public RivalCity regarrisoned() {
+        int was = 2 + strength() / 2 + guardBonus, have = roster.size();
+        return have == 0 ? this : withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, Math.max(have, (int) Math.round(resting() * Math.min(1.0, (double) have / was))))));
     }
 
     /** How many live here, families and all ({@link CityRoutine#PEOPLE}): what players are told and see. {@link #citizens} is what the rules reckon by. */
@@ -134,6 +168,16 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return Math.sqrt(dx * dx + dz * dz);
     }
 
+    /** How far past the edge of the city a spot is, along the nearer axis; negative inside it. */
+    public double beyond(double px, double pz) {
+        return ground.beyond(px - x, pz - z, size());
+    }
+
+    /** The farthest the city reaches along an axis from its bell stone. */
+    public int reach() {
+        return ground.reach(size());
+    }
+
     public long amount(Resource r) {
         return stock.amount(r);
     }
@@ -142,12 +186,12 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     public RivalCity withRoster(CityRoster r) {
         return r.equals(roster) ? this : new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, r, dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, r, dwelling, ground);
     }
 
     /** With its garrison at its full size and trained at once, as when it was founded. What happens in the world goes by {@link Garrisons#dawn}. */
     public RivalCity mustered() {
-        return withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, guardsAtMost())));
+        return withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, resting())));
     }
 
     public RivalCity withGarrison(List<dev.primordia.core.civ.war.Squad> squads) {
@@ -161,7 +205,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
     /** The city with its own people's species (a city that shared its species with another gets its own); its guards are raised anew from them. */
     public RivalCity withSpecies(UUID newSpecies) {
         return new RivalCity(id, name, newSpecies, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, new CityRoster(List.of(), roster.voices()), dwelling).mustered();
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, new CityRoster(List.of(), roster.voices()), dwelling, ground).mustered();
     }
 
     /**
@@ -170,17 +214,17 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
      */
     public RivalCity withTrait(RivalTrait t) {
         return new RivalCity(id, name, species, colour, t, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, ground);
     }
 
     public RivalCity withStock(Stockpile s) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, s,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, ground);
     }
 
     public RivalCity grown(int newLevel, int newCitizens, List<TownBuilding> newBuildings, Stockpile s) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, newLevel, newCitizens, newBuildings, s,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, ground);
     }
 
     public RivalCity withBuilding(TownBuilding b, Stockpile s) {
@@ -191,7 +235,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     private RivalCity withDefeat(int bonus, long defeatDay) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                bonus, defeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling);
+                bonus, defeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, ground);
     }
 
     /** With room for more troops. */
@@ -221,29 +265,29 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     public RivalCity withWants(List<String> w, String spec, long day) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, w, spec, day, lastDay, met, founded, roster, dwelling);
+                guardBonus, lastDefeatDay, w, spec, day, lastDay, met, founded, roster, dwelling, ground);
     }
 
     public RivalCity withLastDay(long day) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, day, met, founded, roster.healed(day), dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, day, met, founded, roster.healed(day), dwelling, ground);
     }
 
     /** The same city with room to grow as one of ring level {@code ring} does; never less room than it had. */
     public RivalCity inRing(int ring) {
         if (ring <= ringLevel) return this;
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ring, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, ground);
     }
 
     public RivalCity metNow() {
         if (met) return this;
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, true, founded, roster, dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, true, founded, roster, dwelling, ground);
     }
 
     public RivalCity at(int nx, int ny, int nz) {
         return new RivalCity(id, name, species, colour, trait, dim, nx, ny, nz, ringLevel, level, citizens, buildings, stock,
-                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling);
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, ground);
     }
 }

@@ -5,24 +5,24 @@ one species. A player's garrison and party are each a `Roster` of stacks. A riva
 eight, with the same `Squad`.
 
 Troops are numbers, not citizens: nobody in a stack has a name, a House, a job or a place in the town's head count. Whoever has a name,
-a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The screens keep them apart: names are navy cards, stacks are cream rows (`client/PartyKit`).
+a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The Party screen has them stand by the way between the two sides, and lists keep them apart as navy cards and cream rows (`client/PartyKit`).
 
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
 the `squads` section of `civ_tuning.json` (`SquadTuning`). Prices and experience follow Bannerlord's figures; drill, the
 strengths, a Levy's wage and price and what weak foes teach are ours. Wages and prices rise by tier by Bannerlord's steps, so from tier III a troop costs more than it is
 worth in a fight (`docs/battle-ai.md`): what it saves is room and food. None is playtested.
-**Army cost.** `army_cost` in the same section multiplies wages, recruit prices and better parts, and so whatever follows them. It is 3: without it an army was
-nothing beside a Works that earns 400 a day for each House by it (`docs/town-income.md`). Food and experience don't follow it. A recruit costs 75, 187.5, 375, 750, 1,500 and 2,250 by tier. Better parts
+**Army cost.** `army_cost` in the same section multiplies wages, recruit prices and better parts, and so whatever follows them. It is 1. It was 3 while a party was 16 at most: parties of 30 to 170
+cost enough by themselves beside a Works that earns 400 a day for each House by it (`docs/town-income.md`): 100 Levies are 500 a day, 100 Veterans 1,250. Food and experience don't follow it. A recruit costs 25, 62.5, 125, 250, 500 and 750 by tier. Better parts
 cost half of the difference between two tiers.
 
 | Tier | Rank | Strength | Wage a day, each | Better parts, each | Experience to the next, each |
 | --- | --- | --- | --- | --- | --- |
-| I | Levy | 0.6 | 15 | | 300 |
-| II | Guard | 1 | 22.5 | 56.25 | 550 |
-| III | Veteran | 1.5 | 37.5 | 93.75 | 900 |
-| IV | Elite | 2.25 | 60 | 187.5 | 1,300 |
-| V | Champion | 3.2 | 90 | 375 | 1,700 |
-| VI | Paragon | 4.5 | 127.5 | 375 | |
+| I | Levy | 0.6 | 5 | | 300 |
+| II | Guard | 1 | 7.5 | 18.75 | 550 |
+| III | Veteran | 1.5 | 12.5 | 31.25 | 900 |
+| IV | Elite | 2.25 | 20 | 62.5 | 1,300 |
+| V | Champion | 3.2 | 30 | 125 | 1,700 |
+| VI | Paragon | 4.5 | 42.5 | 125 | |
 
 - **Experience.** A stack has one pool of points (`Squad.xp`), the only thing about its learning that is saved. Every blow that lands
   teaches the stack that struck it, won or lost: 0.4 x (its own power + 0.5) x (the foe's power + 0.5) x the hundredths of its health it took, and a hundred
@@ -64,11 +64,11 @@ cost half of the difference between two tiers.
 
 `neoforge/civ/war/Garrisons`, saved in `primordia_garrisons`: one `Roster` for each town.
 
-- **Room** is 24 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
+- **Room** is 50 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
 - **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing. One a day for
-  every 20 citizens, at least one (`RosterRules.calls`).
+  every 7 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
-- **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. It has
+- **Dawn** (`Garrisons.dawn`): food (one for every 20, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. It has
   morale of its own (`Garrison.spirit`), as a party does. When any of it isn't paid, 5 more leave each dawn. The day
   before the fund can't pay all wages of the next dawn, with what comes in first, the town says so once (`Payroll`). Hungry, a tenth of the healthy fall ill and nobody mends.
 - **Those who stand there** (`Muster`) are made from the numbers while the town is loaded and never saved: 8 to 16 by the number of Guard Posts, up
@@ -99,15 +99,15 @@ cost half of the difference between two tiers.
 `neoforge/civ/war/Armies`, saved in `primordia_armies`; `core/civ/war/Party` and `PartyRules`.
 
 - **A party is a record** with a `Roster` of its own. Troops are in it or in the garrison, never in both.
-- **Size.** 16, or 24 with a Marshal in the town. More may come along: morale falls by the square root of how many are over, and a quarter of those, one at least, leave each dawn.
-- **Food.** It packs 3 days' food from the store as it sets out, and each of them eats one a day.
+- **Size.** 30 in a town of level 1, 25 more for each level above that, and 20 more with a Marshal in the town; with a hero who leads, 170 at most. More may come along: morale falls by the square root of how many are over, and a quarter of those, one at least, leave each dawn.
+- **Food.** It packs 3 days' food from the store as it sets out, and every 20 of them eat one a day.
 - **Morale** (`RosterRules.reasons`) begins at 50, by Bannerlord's sums. Recent events (`Party.spirit`) add to it, and a tenth of them wears off each dawn:
   a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, more against the odds, and a fifth more at a town that is raided or raids), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
   While unpaid it is 20 lower, for a part of their wages a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
   Kinds of food don't count yet. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.
-- **Pace.** As fast as the slowest troop, a third faster while its leader is ahead. With no player near, the record walks a straight
+- **Pace.** As fast as the slowest troop, and slower the more there are (100 troops: 15% slower; `PartyRules.crowd`), a third faster while its leader is ahead. With no player near, the record walks a straight
   line. It never changes dimension: it waits for its leader. Within 64 blocks it is with them (`Armies.with`).
 - **Orders** on the Party screen, or the order wheel off the town's land: follow, camp, go home.
 - **Leader gone.** It waits 5 minutes for a leader who left the game, then goes home.
@@ -120,7 +120,7 @@ cost half of the difference between two tiers.
 
 - **Who offers.** A city's four voices, a village's chief and captain, a tribe's chief. Their offers are kept by `Voice.Role`'s names. Until the
   voices have an opinion of their own, each stands with a town as the city does.
-- **Places.** Three each. The first is open unless the city is hostile (-50), the second at 10, the third at 30. Each morning the best troops move to the last.
+- **Places.** Three each, and three of a troop wait in each (`Offers.BAND`): they are hired together. The first is open unless the city is hostile (-50), the second at 10, the third at 30. Each morning the best troops move to the last.
   Everybody is offered the same troops, so whoever comes first has them. The place's own garrison takes from them too (`docs/city-sheet.md`), so a city
   that has just lost troops has little to offer.
 - **Dawn.** One new recruit for each who has a place free, one in ten of a rare line. After 3 days unhired a troop is a tier better, up to III, or IV
@@ -134,19 +134,27 @@ cost half of the difference between two tiers.
 
 ## A troop's page
 
-`client/TroopScreen`, from the ? of a picked row on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It shows the
+`client/TroopScreen`, from About them on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It shows the
 tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, traits, and the groups it does more to and that do more to it (`SquadRules.edge`).
 
 ## The Party screen
 
 `client/PartyScreen`, opened by its key, the action wheel or a troop of the column; `PartyPayload`, `PartyActionPayload`, `PartyOrders`.
 
+- It is a place, a `PlaceScreen` as the Totem's and the Nest's pages are (`docs/tribe-screens.md`): the town's yard, with the garrison on the left and
+  the party on the right. `PartyPayload.Yard` says what they stand before, the first Barracks or else the Hall, and `client/MusterYard` finds the
+  first flat, dry and open ground there. In a held city, beside a captain and on the road it is where the player is.
+- **Who stands there** (`core/civ/war/YardRanks`, `YardTests`): three kinds of a side at once, the best in front, and up to four with a name by the way
+  between the sides. More have further pages. A kind has 8 bodies at most, and the number over it is how many there are. Large bodies are drawn two blocks large.
+- A click on a troop, its name, or the wheel chooses a kind. The buttons at the bottom are for it, and do it to 1, 5 or all. Those who change sides
+  walk across (`CampView.Walk`). With all of a kind gone the next on that side is chosen, never the same kind on the other side.
+- Recruit a citizen says why it isn't possible: no Barracks, no room, nobody left today, or changes that aren't settled.
 - The garrison is on the left while the player and the party are within 96 blocks of the Hall. Away from it the left side is the party's orders.
 - In a city the town holds the left side is that city's garrison, with its wage limit (`docs/city-sheet.md`).
 - It is no page of the Hall's menu. The lines under "Needs you" that are about troops open it.
 - What the player changes is a `PartyDraft`: a list of steps, each a move, a raise or a dismissal. Done sends the steps, and the server
   does them again from what is true there. Nothing is trusted but the steps, and either all of them count or none.
-- The + of a picked row gives those troops crafted weapons to learn from (`ArmScreen`, `docs/weapon-parts.md`), at home or in camp.
+- Give weapons gives the chosen troops crafted weapons to learn from (`ArmScreen`, `docs/weapon-parts.md`), at home or in camp.
 - Leaders and stewards may move the garrison (`WAR_BANNER`) and spend the fund (`FUND`).
 
 ## Old worlds
@@ -159,7 +167,7 @@ Citizens who served in none stay as they are.
 
 `neoforge/civ/war/RivalArmies`; `core/civ/rival/CityArmy`, kept by its city in `primordia_rival_cities`.
 
-- **Raids walk.** On the day of a raid the city sends some of its garrison, up to 24, about as many as the raid needs. It sets out
+- **Raids walk.** On the day of a raid the city sends some of its garrison, about as many as the raid needs. It sets out
   early enough to be there by dusk. The raid begins at dusk, or in the night, once it stands outside the town, with no more
   raiders than it has left. From another dimension a raid comes as it did before.
 - **The city misses them.** Those who are out don't count in `RivalCity.guards`. With two squads or more, one stays. A hurt soldier serves

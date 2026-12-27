@@ -154,7 +154,7 @@ final class CombatState {
         if (tempo != MoveRules.Tempo.TAME && aimedAt instanceof net.minecraft.server.level.ServerPlayer p)
             dev.primordia.neoforge.progress.Prompts.windUp(p, MoveRules.shape(k).blockable());
         dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT
-                ? dev.primordia.core.voice.Voice.Utterance.GROWL : dev.primordia.core.voice.Voice.Utterance.ROAR);
+                ? dev.primordia.core.voice.Voice.Utterance.WARN_LIGHT : dev.primordia.core.voice.Voice.Utterance.WARN_HEAVY);
     }
 
     /** Ticks left of its phase. */

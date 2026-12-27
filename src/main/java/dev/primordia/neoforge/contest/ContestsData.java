@@ -19,7 +19,7 @@ import java.util.Map;
 public final class ContestsData extends WorldStore<Contests> {
     public static final String NAME = "primordia_contests";
 
-    private static final Codec<Fighter> FIGHTER = RecordCodecBuilder.create(i -> i.group(
+    static final Codec<Fighter> FIGHTER = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("Name").forGetter(Fighter::name),
             WorldCodecs.field(Codec.STRING, "From", "").forGetter(Fighter::from),
             WorldCodecs.UUID.fieldOf("Species").forGetter(Fighter::species),

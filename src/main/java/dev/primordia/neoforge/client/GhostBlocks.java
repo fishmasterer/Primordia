@@ -39,12 +39,15 @@ public final class GhostBlocks {
      * Draws the ghost blocks. The pose must already be in camera space (as the world-render event gives it); this
      * translates by the camera itself and ends its own batches.
      */
-    public static void render(PoseStack pose, Vec3 cam, List<Ghost> ghosts, float alpha) {
+    public static void render(PoseStack pose, Vec3 cam, List<Ghost> ghosts, float alpha) { render(pose, cam, ghosts, alpha, 0xFFFFFF); }
+
+    /** @param colour what the whole building is tinted with, white for none */
+    public static void render(PoseStack pose, Vec3 cam, List<Ghost> ghosts, float alpha, int colour) {
         if (ghosts.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         BlockRenderDispatcher blocks = mc.getBlockRenderer();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer faces = new Faded(buffers.getBuffer(Sheets.translucentCullBlockSheet()), alpha);
+        VertexConsumer faces = new Faded(buffers.getBuffer(Sheets.translucentCullBlockSheet()), alpha, colour);
         boolean outlines = false;
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
@@ -76,8 +79,8 @@ public final class GhostBlocks {
         pose.popPose();
     }
 
-    /** Passes vertices through with their alpha scaled, so a solid model draws see-through. */
-    private record Faded(VertexConsumer to, float alpha) implements VertexConsumer {
+    /** Passes vertices through with their alpha scaled and their colour tinted, so a solid model draws see-through. */
+    private record Faded(VertexConsumer to, float alpha, int colour) implements VertexConsumer {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             to.addVertex(x, y, z);
@@ -86,7 +89,7 @@ public final class GhostBlocks {
 
         @Override
         public VertexConsumer setColor(int r, int g, int b, int a) {
-            to.setColor(r, g, b, Math.round(a * alpha));
+            to.setColor(r * (colour >> 16 & 255) / 255, g * (colour >> 8 & 255) / 255, b * (colour & 255) / 255, Math.round(a * alpha));
             return this;
         }
 

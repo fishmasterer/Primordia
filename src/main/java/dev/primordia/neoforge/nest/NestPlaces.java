@@ -48,8 +48,15 @@ public final class NestPlaces {
     /** Water from the Nest up. Its own block counts when there is water on it, as an old Nest keeps an air pocket. */
     private static int water(Level level, BlockPos pos) {
         int n = 0;
-        while (n < NestPlace.REEF_DEPTH && level.getFluidState(pos.above(n + 1)).is(FluidTags.WATER)) n++;
+        while (n < NestPlace.REEF_DEPTH && under(level, pos.above(n + 1))) n++;
         return n == 0 ? 0 : n + 1;
+    }
+
+    /** In the water, or part of a Totem on the Nest with water beside it: a camp in the sea is still in the sea. */
+    private static boolean under(Level level, BlockPos p) {
+        if (!(level.getBlockState(p).getBlock() instanceof dev.primordia.neoforge.tribe.TotemBlock)) return level.getFluidState(p).is(FluidTags.WATER);
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getFluidState(p.relative(d)).is(FluidTags.WATER)) return true;
+        return false;
     }
 
     private static boolean sky(Level level, BlockPos pos) {

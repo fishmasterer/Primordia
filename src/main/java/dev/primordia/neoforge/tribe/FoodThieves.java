@@ -119,7 +119,7 @@ public final class FoodThieves {
     /** A thief from {@code rival} sets out for the tribe's food from the side its camp lies, or null if it can't appear there. */
     private static CreatureEntity send(MinecraftServer server, Tribe t, RivalTribe rival) {
         ServerLevel level = Tribes.levelOf(server, t);
-        if (level == null || !level.isLoaded(Tribes.totemPos(t)) || !Tribes.totemStands(level, t)) return null;
+        if (level == null || !level.isLoaded(Tribes.totemPos(t)) || !Tribes.totemStands(level, t) || SeaCamp.at(level, t)) return null; // it can't dive
         Optional<Genome> body = SpeciesRegistry.get(server).find(rival.species()).map(s -> s.body());
         double toward = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x());
         if (body.isEmpty() || !level.isLoaded(out(t, toward, ThiefRules.SPAWN_DISTANCE))) return null;

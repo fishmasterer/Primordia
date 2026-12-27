@@ -39,7 +39,7 @@ import java.util.Map;
  * @param armyCost        how many times Bannerlord's figures an army costs here, where a Works earns hundreds a day: wages, recruits and upgrades
  */
 public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double levyWage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double militiaShare, double militiaStrength, double eats, double levyPrice, double guardPrice, double veteranPrice, double elitePrice, double championPrice, double paragonPrice, double fieldHealth, double fieldShots, double fieldShotHurts, double fieldPlayerHurts, double fieldHurtsPlayer, int fieldWaitsHeld, int fieldWaitsAdvance, double armyCost) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 5, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.1, 0.5, 1, 25, 62.5, 125, 250, 500, 750, 2.5, 1.5, 1.4, 1.5, 0.65, 14, 7, 3);
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 5, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.1, 0.5, 0.05, 25, 62.5, 125, 250, 500, 750, 2.5, 1.5, 1.4, 1.5, 0.65, 14, 7, 1);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */

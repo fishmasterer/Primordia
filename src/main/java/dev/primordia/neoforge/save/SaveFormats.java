@@ -205,6 +205,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
+    public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
     public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
             .step(0, Versioned.introduced())
@@ -358,6 +363,16 @@ public final class SaveFormats {
 
     /** World data {@code primordia_weapons} (WeaponsData): every player's weapons, what they know of carving, and the chiefs whose weapon is won. */
     public static final Migrations<CompoundTag> WEAPONS = Versioned.nbt("weapons")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_colosseums} (Colosseums): where each rival city's colosseum stands outside its wall, and how much of it is built. */
+    public static final Migrations<CompoundTag> COLOSSEUMS = Versioned.nbt("colosseums")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_championships} (ChampionshipsData): the championship each city holds, how many each player has won, and when they were last paid for practice. */
+    public static final Migrations<CompoundTag> CHAMPIONSHIPS = Versioned.nbt("championships")
             .step(0, Versioned.introduced())
             .build();
 
@@ -788,6 +803,9 @@ public final class SaveFormats {
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
             .step(6, SaveFormats::squadsAreWhoTheyAre)
+            // v8 (big cities): a city laid on a plan has a {@code Ground}. One without is the square city every city was, so the
+            // step changes nothing: it warns an older release, which would build a square city into the middle of a big one.
+            .step(7, tag -> tag)
             .build();
 
     /**
@@ -1025,6 +1043,11 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_town_sides} (TownSides): what is remembered of the wars players' towns are in (docs/town-wars.md). */
+    public static final Migrations<CompoundTag> TOWN_SIDES = Versioned.nbt("town_sides")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_lord_armies} (LordArmies): the armies rival lords have gathered (docs/lord-armies.md). */
     public static final Migrations<CompoundTag> LORD_ARMIES = Versioned.nbt("lord_armies")
             .step(0, Versioned.introduced())

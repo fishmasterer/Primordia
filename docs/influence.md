@@ -58,5 +58,5 @@ to yours, needs no garrison, resists pushback at double strength and pays the lo
 
 ## Not built yet
 
-Gatecrashers and Victory festivals (they need rival-city raids, from the Force route), the Games and Fair festivals,
+Gatecrashers and Victory festivals (they need rival-city raids, from the Force route),
 banner-mast invitations (vehicles), and Kindred cities building in your palette.

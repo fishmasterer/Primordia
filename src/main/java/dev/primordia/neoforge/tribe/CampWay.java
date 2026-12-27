@@ -78,6 +78,7 @@ public final class CampWay {
         Map<BlockPos, BlockPos> next = new LinkedHashMap<>();
         Map<BlockPos, Integer> left = new HashMap<>();
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        boolean wet = CampGround.wet(level, totem);
         for (BlockPos p : CampGround.look(level, totem, 2).spots()) {
             if (Math.max(Math.abs(p.getX() - totem.getX()), Math.abs(p.getZ() - totem.getZ())) > 1) continue;
             next.put(p, p);
@@ -91,7 +92,7 @@ public final class CampWay {
                 if (Math.abs(side.getX() - totem.getX()) > RADIUS || Math.abs(side.getZ() - totem.getZ()) > RADIUS || !level.isLoaded(side)) continue;
                 for (int dy = -1; dy <= CampGround.MAX_DROP; dy++) {
                     BlockPos from = side.above(dy);
-                    if (next.containsKey(from) || !CampGround.standable(level, from) || !steps(level, from, at, dy)) continue;
+                    if (next.containsKey(from) || !CampGround.standable(level, from, wet) || !steps(level, from, at, dy, wet)) continue;
                     next.put(from, at);
                     left.put(from, left.get(at) + 1);
                     open.add(from);
@@ -102,9 +103,9 @@ public final class CampWay {
     }
 
     /** Room to go from {@code from} into the column of {@code to}, {@code drop} blocks lower. */
-    private static boolean steps(ServerLevel level, BlockPos from, BlockPos to, int drop) {
-        if (drop < 0) return CampGround.clear(level, from.above(2));
-        for (int y = 2; y <= drop + 1; y++) if (!CampGround.clear(level, to.above(y))) return false;
+    private static boolean steps(ServerLevel level, BlockPos from, BlockPos to, int drop, boolean wet) {
+        if (drop < 0) return CampGround.clear(level, from.above(2), wet);
+        for (int y = 2; y <= drop + 1; y++) if (!CampGround.clear(level, to.above(y), wet)) return false;
         return true;
     }
 
@@ -118,8 +119,9 @@ public final class CampWay {
         return n >= OUTSIDE;
     }
 
+    /** Nothing solid over it: under the open sky, or in the open sea. */
     private static boolean sky(ServerLevel level, BlockPos p) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) <= p.getY();
+        return level.getHeight(level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) <= p.getY();
     }
 
     /**

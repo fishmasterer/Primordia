@@ -26,6 +26,7 @@ public final class CityTroops {
         TroopTypes.Fit fit = Garrisons.fit(body, Recruits.land(server, c));
         RivalCity known = c.withGarrison(c.roster().garrison().stream().map(s -> RivalArmies.trooped(server, c, s)).toList());
         int room = HeldCities.hires(server, known, dev.primordia.core.civ.rival.Garrisons.room(known));
+        if (dev.primordia.neoforge.civ.rival.RivalCities.holder(server, c.id()).isEmpty()) room = Math.max(0, Math.min(known.resting() - known.roster().size(), days * dev.primordia.core.civ.rival.Garrisons.A_DAWN));
         return known.withGarrison(dev.primordia.core.civ.rival.Garrisons.dawn(known, days,
                 Recruits.give(server, known, room, (besieged || c.amount(dev.primordia.core.sim.Resource.FOOD) < RivalCityRules.upkeep(c) ? 0 : dev.primordia.core.civ.rival.Garrisons.hiring(known, days)) * dev.primordia.core.civ.rival.Garrisons.A_VOICE), fit::next));
     }

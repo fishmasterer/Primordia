@@ -442,7 +442,7 @@ public final class Claims {
         // couldn't hit guards; only their companions could).
         if (e.getEntity() instanceof ServerPlayer p && target instanceof Animal
                 && !dev.primordia.neoforge.civ.war.Sieges.fightable(p.server, target, p)
-                && !dev.primordia.neoforge.civ.influence.Games.isGuest(target) && !dev.primordia.neoforge.contest.Championships.isFighter(target)
+                && !dev.primordia.neoforge.civ.influence.FestivalGuests.isGuest(target) && !dev.primordia.neoforge.contest.Championships.isFighter(target)
                 && denied(p, target.level().dimension(), target.blockPosition(), ClaimAction.HURT_ANIMALS)) {
             e.setCanceled(true);
         }
@@ -463,7 +463,7 @@ public final class Claims {
      * nor raiders and robbers, whoever's land they are on, nor a besieged city's defenders.
      */
     public static boolean sheltered(ServerPlayer p, Entity target) {
-        if (!(target instanceof Animal a) || a.getTarget() == p || dev.primordia.neoforge.civ.influence.Games.isGuest(target) || dev.primordia.neoforge.contest.Championships.isFighter(target)) return false;
+        if (!(target instanceof Animal a) || a.getTarget() == p || dev.primordia.neoforge.civ.influence.FestivalGuests.isGuest(target) || dev.primordia.neoforge.contest.Championships.isFighter(target)) return false;
         var d = target.getPersistentData();
         if (d.getBoolean(dev.primordia.neoforge.civ.war.TownRaids.TAG) || d.getBoolean(dev.primordia.neoforge.civ.rival.Robbery.TAG)
                 || target.getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG) && !dev.primordia.neoforge.civ.CityFolk.is(target)) return false;

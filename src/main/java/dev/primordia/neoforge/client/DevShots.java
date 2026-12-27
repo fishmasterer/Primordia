@@ -1125,17 +1125,72 @@ public final class DevShots {
                 sp.teleportTo(sp.serverLevel(), 0.5, -46, 18, java.util.Set.of(), 180, 40);
             });
             case 400 -> shot(mc, "huts-3-stake-with-suggested-spots");
+            // The Totem's pages: pointing at the ground and at kin.
             case 410 -> onServer.accept(sp -> {
+                dev.primordia.neoforge.tribe.TribeHuts.progress(server, hutTribe).ifPresent(h -> dev.primordia.neoforge.tribe.TribeHuts.cancel(sp, hutTribe, h.order()));
+                sp.getInventory().clearContent();
+                dev.primordia.neoforge.stage.SkipToTribe.prepare(sp);
+                dev.primordia.neoforge.data.Evolution.set(sp, dev.primordia.neoforge.data.Evolution.get(sp).addDna(2000));
+                sp.teleportTo(sp.serverLevel(), 0.5, -60, 5.5, java.util.Set.of(), 180, 10);
+                for (int i = 0; i < 6; i++) {
+                    dev.primordia.neoforge.tribe.Tribes.storeFood(server, hutTribe, 300);
+                    dev.primordia.neoforge.tribe.Tribes.hatchPaid(sp, hutTribe);
+                }
+                for (var e : sp.serverLevel().getAllEntities()) if (e instanceof dev.primordia.neoforge.entity.CreatureEntity k) k.setAge(0);
+            });
+            case 500 -> {
+                mc.getWindow().setWindowed(1280, 720);
+                mc.options.guiScale().set(2);
+                mc.resizeDisplay();
+            }
+            case 520 -> onServer.accept(sp -> {
                 if (sp.serverLevel().getBlockEntity(new net.minecraft.core.BlockPos(0, -60, 0)) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be)
                     dev.primordia.neoforge.tribe.Tribes.openScreen(sp, be);
             });
-            case 430 -> {
+            case 540 -> {
                 mc.options.hideGui = false;
+                PlaceScreen.pointer = new double[]{0.5, 0.75};
                 if (mc.screen instanceof CampScreen camp) camp.show(dev.primordia.core.tribe.CampShots.Page.HUTS);
             }
-            case 470 -> shot(mc, "huts-4-huts-tab-styles");
-            case 480 -> mc.stop();
+            case 990 -> shot(mc, "huts-9-one-kin");
+            case 1000 -> {
+                PlaceScreen.pointer = null;
+                mc.stop();
+            }
+            default -> { if (tick > 580 && mc.screen instanceof PlaceScreen) pointing(mc); }
+        }
+    }
+
+    /** The mouse over the Huts page, then over kin at work and by the fire. A frame every other tick, with where the mouse is in the log. */
+    private static void pointing(Minecraft mc) {
+        var kin = new java.util.ArrayList<dev.primordia.neoforge.entity.CreatureEntity>();
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.primordia.neoforge.entity.CreatureEntity k) kin.add(k);
+        kin.sort(java.util.Comparator.comparingInt(net.minecraft.world.entity.Entity::getId));
+        var free = new net.minecraft.world.phys.Vec3(3.5, -60, 7.5);
+        var camp = mc.screen instanceof CampScreen c ? c : null;
+        double[] to = tick < 640 ? CampView.on(free) : tick < 690 ? CampView.on(new net.minecraft.world.phys.Vec3(-7.5, -59, -0.5)) : tick < 770 ? CampView.on(free)
+                : tick < 860 && !kin.isEmpty() ? CampView.on(CampView.where(kin.get(kin.size() - 1), 1).add(0, 0.5, 0)) : tick < 930 && camp != null && camp.standing.size() > 2 ? CampView.on(camp.standing.get(2).feet().add(0, 0.5, 0)) : null;
+        if (to != null && PlaceScreen.pointer != null) for (int i = 0; i < 2; i++) PlaceScreen.pointer[i] += (to[i] - PlaceScreen.pointer[i]) * 0.2;
+        double[] at = PlaceScreen.pointer;
+        switch (tick) {
+            case 635 -> shot(mc, "huts-4-place-that-fits");
+            case 685 -> shot(mc, "huts-5-a-den-in-the-way");
+            case 735 -> mc.screen.mouseScrolled(at[0] * mc.screen.width, at[1] * mc.screen.height, 0, 1);
+            case 750 -> {
+                mc.screen.mouseClicked(at[0] * mc.screen.width, at[1] * mc.screen.height, 0);
+                mc.screen.mouseReleased(at[0] * mc.screen.width, at[1] * mc.screen.height, 0);
+            }
+            case 768 -> shot(mc, "huts-6-being-built");
+            case 770 -> { if (camp != null) camp.show(dev.primordia.core.tribe.CampShots.Page.WORK); }
+            case 840 -> shot(mc, "huts-7-a-kin-at-work-pointed-at");
+            case 860 -> { if (camp != null) camp.show(dev.primordia.core.tribe.CampShots.Page.KIN); }
+            case 925 -> shot(mc, "huts-8-a-kin-by-the-fire-pointed-at");
+            case 930 -> { if (camp != null) camp.meetFirst(); }
             default -> { }
+        }
+        if (tick % 2 == 0 && tick < 930) {
+            com.mojang.logging.LogUtils.getLogger().info("Pointing: frame {} at {} {}", tick, at[0], at[1]);
+            shot(mc, "pointing-" + tick);
         }
     }
 

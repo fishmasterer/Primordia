@@ -3380,7 +3380,7 @@ public final class TownGameTests {
         UUID merchant = besiege.apply(0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
         int base = dev.primordia.core.civ.war.SiegeRules.defending(data.get(merchant).orElseThrow().guards(dev.primordia.neoforge.clock.WorldClock.day(server)), 0);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) == base + 2
-                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth");
+                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth: " + (dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) - base) + " for what leaves " + data.get(merchant).orElseThrow().amount(W));
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "No offer before half meter");
         for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
         SiegeGameTests.fight(server, merchant);
@@ -3538,6 +3538,8 @@ public final class TownGameTests {
         try {
             // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
             dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, martial.id(), town.id()); // players are raided only in a war
+            dev.primordia.neoforge.civ.war.TownSides.forTestsAway(server, town.id(), 0);
             boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
             dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
             helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
@@ -3568,6 +3570,7 @@ public final class TownGameTests {
             helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
         } finally {
             dev.primordia.neoforge.PrimordiaConfig.RIVAL_AIMS.set(true);
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, java.util.Set.of(town.id(), martial.id()));
         }
         cleanUp(helper, tribe);
         helper.succeed();

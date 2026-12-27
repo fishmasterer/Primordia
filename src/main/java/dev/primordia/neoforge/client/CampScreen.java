@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.core.tribe.CampShots.Page;
@@ -23,16 +24,21 @@ import dev.primordia.neoforge.network.TotemTabsPayload.Rival;
 import dev.primordia.neoforge.network.TotemTabsPayload.Role;
 import dev.primordia.neoforge.network.TotemTabsPayload.Worker;
 import dev.primordia.neoforge.species.ClientGenomes;
+import dev.primordia.neoforge.tribe.CampGround;
 import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.work.Blueprints;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -68,7 +74,7 @@ public class CampScreen extends SceneScreen {
     /** The hut last looked at, and the style of each, are kept while the game runs. */
     private static String hut = HutKind.DEN.id();
     private static final Map<String, Integer> STYLE = new HashMap<>();
-    private int turns, spot;
+    private int turns;
     private boolean renaming, disbanding, howTo;
     @Nullable private EditBox name;
 
@@ -115,19 +121,17 @@ public class CampScreen extends SceneScreen {
 
     /** The best view of this page: from the fire's side and low if that shows enough, else from further round or higher up. */
     private Look look() {
-        BlockPos at = page == Page.HUTS && tabs().building().isEmpty() ? chosenSpot() : null;
-        String key = page + (at == null ? "" : at.toShortString()) + (page == Page.KIN ? "#" + shownKin().size() : "");
+        String key = page + (page == Page.KIN ? "#" + shownKin().size() : "");
         Look was = looks.get(key);
         if (was != null) return was;
         BlockPos t = totem.pos(), lit = scene.fire().closerThan(t, 24) ? scene.fire() : t;
         double[] first = CampShots.dir(t.getX(), t.getZ(), lit.getX(), lit.getZ(), minecraft.player.getYRot());
-        double reach = at == null ? reach() : Math.max(8, Math.sqrt(at.distSqr(t)) * 0.6 + 5), best = Double.NEGATIVE_INFINITY;
+        double reach = reach(), best = Double.NEGATIVE_INFINITY;
         for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) {
             double[] dir = CampShots.turned(first, eighths), foot = foot();
-            if (at != null) foot = new double[]{foot[0] + (at.getX() + 0.5 - foot[0]) * 0.6, foot[1], foot[2] + (at.getZ() + 0.5 - foot[2]) * 0.6};
             for (double out : page == Page.KIN ? new double[]{0, 4, 7} : new double[]{0}) {
                 double[] fire = fire(dir), middle = {fire[0] + dir[0] * out, fire[1], fire[2] + dir[1] * out};
-                List<Vec3> see = seen(dir, middle, at);
+                List<Vec3> see = seen(dir, middle);
                 CampShots.Shot low = CampShots.shot(page, foot, middle, dir, size(), reach);
                 for (double lift : CampShots.LIFTS) {
                     CampShots.Shot whole = CampShots.lifted(low, lift);
@@ -146,7 +150,7 @@ public class CampScreen extends SceneScreen {
     }
 
     /** What a page is there to show, as spots that should be in sight. A spot inside something counts as hidden. */
-    private List<Vec3> seen(double[] dir, double[] middle, @Nullable BlockPos hut) {
+    private List<Vec3> seen(double[] dir, double[] middle) {
         List<Vec3> out = new ArrayList<>();
         Vec3 pole = Vec3.atBottomCenterOf(totem.pos());
         double tall = Math.clamp(size(), 0.8, 3);
@@ -162,8 +166,6 @@ public class CampScreen extends SceneScreen {
             default -> {
                 out.add(pole.add(dir[0] * 0.8, 1.6, dir[1] * 0.8));
                 for (int x = -6; x <= 6; x += 4) for (int z = -6; z <= 6; z += 4) out.add(floor(new double[]{pole.x + x, pole.y, pole.z + z}).add(0, 0.8, 0));
-                // The spot for the new hut matters as much as all the rest.
-                if (hut != null) for (int i = 0; i < 16; i++) out.add(Vec3.atBottomCenterOf(hut).add(i % 4 - 1.5, 1.2 + i / 8, (i / 4) % 2 * 2 - 1));
             }
         }
         return out;
@@ -202,7 +204,7 @@ public class CampScreen extends SceneScreen {
     @Override
     void gather() {
         Look look = look();
-        CampView.to(look.shot());
+        CampView.to(page == Page.HUTS ? moved(look.shot()) : look.shot());
         double[] dir = look.dir(), fire = look.middle(), eye = look.shot().eye();
         List<CampView.Stands> cast = new ArrayList<>();
         List<Standing> now = new ArrayList<>();
@@ -225,12 +227,17 @@ public class CampScreen extends SceneScreen {
             }
         }
         cast(cast, now, out, eye);
-        CampView.ghost(page == Page.HUTS ? ghost() : List.of());
+        CampView.withoutBeam(page == Page.HUTS); // it would hang right before the ground this page is about
+        CampView.more(placing() ? this::plot : null);
+        showGhost();
     }
 
     // ---- a hut where it would go -----------------------------------------------------------------------------------------
 
-    private static int styleOf(Hut q) { return Math.floorMod(STYLE.getOrDefault(q.hut(), 0), Math.max(1, q.styles().size())); }
+    private int styleOf(Hut q) {
+        if (CampGround.wet(minecraft.level, totem.pos())) return HutKind.REEF;
+        return Math.floorMod(STYLE.getOrDefault(q.hut(), 0), Math.max(1, q.styles().size()));
+    }
 
     @Nullable
     private Hut hut() {
@@ -239,7 +246,7 @@ public class CampScreen extends SceneScreen {
     }
 
     @Nullable
-    private static Blueprint blueprint(@Nullable Hut q) {
+    private Blueprint blueprint(@Nullable Hut q) {
         return q == null ? null : HutKind.parse(q.hut()).flatMap(k -> Blueprints.get(k.style(styleOf(q)).blueprint())).orElse(null);
     }
 
@@ -262,22 +269,194 @@ public class CampScreen extends SceneScreen {
         return spots = TribeHuts.suggestions(minecraft.level, totem.pos(), bp, turns, taken);
     }
 
+    /** The block the mouse was last over, or null before it was over any. */
+    @Nullable private BlockPos pointed;
+    /** How far the ground was dragged. */
+    private double panX, panZ;
+    /** A click on the ground that is held: where it began, where the mouse is, and whether it became a drag. */
+    private boolean held, dragged;
+    private double heldX, heldY;
+    /** The place that was sent to the server, until it answers; and one it said no to. */
+    @Nullable private BlockPos asked, refused;
+
+    /** The furthest the view goes from the Totem, in blocks. */
+    private static final double FAR = 28;
+
+    /** Whether a place for a hut is being chosen. */
+    private boolean placing() { return page == Page.HUTS && totem.chief() && tabs().building().isEmpty() && blueprint(hut()) != null; }
+
+    /** Where the hut would go: under the mouse, or before that at the first place the tribe would pick. */
     @Nullable
-    private BlockPos chosenSpot() { return spots().isEmpty() ? null : spots().get(Math.floorMod(spot, spots().size())); }
+    private BlockPos chosenSpot() {
+        if (pointed != null) return TribeHuts.under(minecraft.level, blueprint(hut()), pointed, turns);
+        return spots().isEmpty() ? null : spots().get(0);
+    }
+
+    /** The view with the ground dragged, never lower than the land it stands over. */
+    private CampShots.Shot moved(CampShots.Shot s) {
+        if (panX == 0 && panZ == 0) return s;
+        double[] e = s.eye(), a = s.at();
+        double x = e[0] + panX, z = e[2] + panZ, y = e[1];
+        BlockPos below = BlockPos.containing(x, y, z);
+        if (!CampGround.covered(minecraft.level, totem.pos()) && minecraft.level.hasChunkAt(below))
+            y = Math.max(y, minecraft.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, below.getX(), below.getZ()) + 4);
+        return new CampShots.Shot(new double[]{x, y, z}, new double[]{a[0] + panX, a[1], a[2] + panZ}, s.fov());
+    }
+
+    /** Whether the mouse is over the ground and not over the words along the bottom. */
+    private boolean overGround() { return my > 4 && my < Math.min(wordsY(), factsY()) - 3; }
+
+    /** The hut goes where the mouse points. */
+    private void aim() {
+        if (!placing() || dragged || asked != null || !overGround() || CampView.gone() < 1) return;
+        double[] eye = moved(look().shot()).eye(), ray = CampShots.ray(moved(look().shot()), mx / w, my / h, w / h);
+        Vec3 from = new Vec3(eye[0], eye[1], eye[2]);
+        var hit = minecraft.level.clip(new net.minecraft.world.level.ClipContext(from, from.add(new Vec3(ray[0], ray[1], ray[2]).scale(120)),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, minecraft.player));
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || hit.getBlockPos().equals(pointed)) return;
+        pointed = hit.getBlockPos();
+        refused = null;
+        showGhost();
+    }
 
     private List<GhostBlocks.Ghost> ghosts = List.of();
     private String ghostsFor = "";
+    @Nullable private TribeHuts.Trouble trouble;
+    private static final int NO = 0xFF7A66;
 
-    private List<GhostBlocks.Ghost> ghost() {
-        BlockPos at = chosenSpot();
+    private void showGhost() {
+        BlockPos at = placing() ? chosenSpot() : null;
+        if (at == null) {
+            CampView.ghost(List.of());
+            return;
+        }
         Hut q = hut();
-        if (at == null || !tabs().building().isEmpty()) return List.of();
-        String key = spotsFor + at;
+        Blueprint bp = blueprint(q);
+        trouble = TribeHuts.trouble(minecraft.level, bp, at, turns, this::ours).orElse(null);
+        String key = q.hut() + "#" + styleOf(q) + "#" + turns + at;
         if (!key.equals(ghostsFor)) {
             ghostsFor = key;
-            ghosts = HutStakePreview.ghosts(blueprint(q), at, turns, minecraft, false);
+            ghosts = HutStakePreview.ghosts(bp, at, turns, minecraft, false);
         }
-        return ghosts;
+        CampView.ghost(ghosts, fits(at) ? 0xFFFFFF : NO);
+    }
+
+    private boolean fits(BlockPos at) { return trouble == null && !at.equals(refused); }
+
+    /** Whether a block is on the tribe's land, as far as this game knows. */
+    private boolean ours(BlockPos p) {
+        BlockPos t = totem.pos();
+        int out = ClientTribes.totemAt(t).map(l -> l.reach() / 16 - 1).orElse(1);
+        return Math.abs((p.getX() >> 4) - (t.getX() >> 4)) <= out && Math.abs((p.getZ() >> 4) - (t.getZ() >> 4)) <= out;
+    }
+
+    /** The edge of the hut's floor, gold where it fits and red where not, and a red box round everything built that is in its way. */
+    private void plot(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers) {
+        BlockPos at = placing() ? chosenSpot() : null;
+        if (at == null) return;
+        var lines = buffers.getBuffer(RenderType.lines());
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        AABB floor = null;
+        for (BlockPos p : TribeHuts.footprint(blueprint(hut()), at, turns)) {
+            floor = floor == null ? new AABB(p) : floor.minmax(new AABB(p));
+            if (!TribeHuts.clearable(minecraft.level.getBlockState(p))) LevelRenderer.renderLineBox(pose, lines, new AABB(p).inflate(0.02), 1, 0.3f, 0.2f, 1);
+        }
+        boolean ok = fits(at);
+        if (floor != null) LevelRenderer.renderLineBox(pose, lines, floor.setMaxY(at.getY() + 0.08).setMinY(at.getY() + 0.02), 1, ok ? 0.82f : 0.3f, ok ? 0.25f : 0.2f, 1);
+        pose.popPose();
+        buffers.endBatch(RenderType.lines());
+    }
+
+    private void turn(int by) {
+        turns = Blueprint.orientation((turns & Blueprint.MIRROR) | Math.floorMod(Blueprint.quarterTurns(turns) + by, 4));
+        refused = null;
+        showGhost();
+    }
+
+    /** Has the hut built where it is shown. */
+    private void build() {
+        BlockPos at = placing() ? chosenSpot() : null;
+        Hut q = hut();
+        if (at == null || asked != null || !fits(at) || !q.refusal().isEmpty()) return;
+        Tidepool.click();
+        asked = at;
+        send(TotemActionPayload.BUILD_HUT, q.hut() + "#" + styleOf(q) + "#" + turns + "#" + at.getX() + "#" + at.getY() + "#" + at.getZ());
+    }
+
+    @Override
+    void told(OpenTotemPayload msg) {
+        if (asked != null && tabs().building().isEmpty()) refused = asked; // the server knows of something this game doesn't
+        asked = null;
+        super.told(msg);
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        if (super.mouseClicked(x, y, button)) return true;
+        if (!placing() || !overGround()) return false;
+        held = true;
+        dragged = false;
+        heldX = mx;
+        heldY = my;
+        return true;
+    }
+
+    /** How far the mouse goes before a click is a drag, in fine pixels. */
+    private static final double SLIP = 4;
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (!held) return super.mouseDragged(x, y, button, dx, dy);
+        double nx = Fine.from(x), ny = Fine.from(y);
+        if (!dragged && Math.hypot(nx - heldX, ny - heldY) < SLIP || CampView.gone() < 1) return true;
+        dragged = true;
+        CampShots.Shot s = moved(look().shot());
+        double[] by = CampShots.dragged(s, heldX / w, heldY / h, nx / w, ny / h, w / h);
+        panX = Math.clamp(panX + by[0], -FAR, FAR);
+        panZ = Math.clamp(panZ + by[1], -FAR, FAR);
+        heldX = nx;
+        heldY = ny;
+        CampView.jump(moved(look().shot()));
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        if (!held) return super.mouseReleased(x, y, button);
+        held = false;
+        boolean put = !dragged && button == 0;
+        dragged = false;
+        if (put) {
+            aim();
+            build();
+        }
+        return true;
+    }
+
+    private double rolled;
+    private long turnedAt;
+
+    /** Over the ground the wheel turns the hut, a quarter for each notch; a controller's stick no faster than can be followed. */
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (!placing() || !overGround()) return super.mouseScrolled(x, y, dx, dy);
+        rolled += dy;
+        long now = net.minecraft.Util.getMillis();
+        if (Math.abs(rolled) < 1 || now - turnedAt < 120) return true;
+        turn(rolled < 0 ? 1 : -1);
+        rolled = 0;
+        turnedAt = now;
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_R && placing() && !typing()) {
+            turn(1);
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 
     /** What stands for a hut on the shelf. */
@@ -425,18 +604,9 @@ public class CampScreen extends SceneScreen {
         }
         List<FinePress> high = new ArrayList<>();
         if (q.styles().size() > 1) high.add(FinePress.word(tr("style", q.styles().get(styleOf(q)).name()), () -> { STYLE.put(q.hut(), styleOf(q) + 1); rebuildWidgets(); }));
-        high.add(FinePress.word(tr("turn"), () -> { turns = Blueprint.orientation((turns & Blueprint.MIRROR) | (Blueprint.quarterTurns(turns) + 1) % 4); rebuildWidgets(); }));
-        high.add(FinePress.word(tr("flip"), () -> { turns = Blueprint.orientation(turns ^ Blueprint.MIRROR); rebuildWidgets(); }));
-        if (spots().size() > 1) high.add(FinePress.word(tr("elsewhere"), () -> { spot++; rebuildWidgets(); }));
-        FinePress carry = tip(FinePress.word(tr("carry"), () -> send(TotemActionPayload.PLAN_HUT, q.hut() + "#" + styleOf(q))), Component.literal(tr("carry_tip")));
-        FinePress build = FinePress.gold(tr("build_here"), () -> {
-            BlockPos at = chosenSpot();
-            if (at != null) send(TotemActionPayload.BUILD_HUT, q.hut() + "#" + styleOf(q) + "#" + turns + "#" + at.getX() + "#" + at.getY() + "#" + at.getZ());
-        });
-        carry.active = q.refusal().isEmpty();
-        build.active = q.refusal().isEmpty() && chosenSpot() != null;
+        high.add(FinePress.word(tr("turn"), () -> turn(1)));
+        high.add(FinePress.word(tr("flip"), () -> { turns = Blueprint.orientation(turns ^ Blueprint.MIRROR); refused = null; showGhost(); }));
         end(0, high);
-        end(1, carry, build);
     }
 
     private void rivalButtons() {
@@ -495,7 +665,7 @@ public class CampScreen extends SceneScreen {
         switch (page) {
             case KIN -> kin = UUID.fromString(id);
             case RIVALS -> rival = id;
-            case HUTS -> { hut = id; spot = turns = 0; }
+            case HUTS -> { hut = id; turns = 0; }
             case WORK -> job = id;
             default -> { return; }
         }
@@ -540,6 +710,7 @@ public class CampScreen extends SceneScreen {
     @Override
     void press(String id) {
         if (page == Page.WORK && id.startsWith("kin:")) giveJob(UUID.fromString(id.substring(4)));
+        else if (page == Page.CAMP && id.startsWith("kin:")) meet(totem, UUID.fromString(id.substring(4)));
         else choose(id);
     }
 
@@ -560,7 +731,7 @@ public class CampScreen extends SceneScreen {
     @Override
     void draw(Fine f, float pt, @Nullable String hot) {
         switch (page) {
-            case CAMP -> drawCamp(f);
+            case CAMP -> drawCamp(f, pt, hot);
             case KIN -> drawKin(f, hot);
             case WORK -> drawWork(f, pt, hot);
             case HUTS -> drawHuts(f);
@@ -568,7 +739,14 @@ public class CampScreen extends SceneScreen {
         }
     }
 
-    private void drawCamp(Fine f) {
+    private void drawCamp(Fine f, float pt, @Nullable String hot) {
+        if (!renaming) for (Worker k : tabs().workers()) {
+            CreatureEntity c = bodies().get(k.id());
+            if (c == null) continue;
+            String id = "kin:" + k.id();
+            body(c, pt, id);
+            if (id.equals(hot)) tag(CampView.where(c, pt).add(0, c.getBbHeight() + 0.5, 0), k.name(), WHITE, TotemScreen.activityText(k), k.reason().isEmpty() ? SOFT : BAD, false, id);
+        }
         double y = head(f, totem.name());
         int eats = Math.max(1, TribeRules.upkeep(totem.population())), days = totem.food() / eats;
         y = fact(f, "heart_social", tr("kin_room", totem.population(), totem.cap()), y, WHITE);
@@ -641,6 +819,7 @@ public class CampScreen extends SceneScreen {
             Worker k = tabs().workers().stream().filter(q -> q.id().toString().equals(s.id())).findFirst().orElse(null);
             if (k == null) continue;
             boolean on = k.id().equals(kin);
+            body(s, s.id());
             Vec3 at = s.feet().add(0, s.tall() + 0.45, 0);
             tag(at, k.name(), on ? GOLD : k.health() < k.maxHealth() * 0.5f ? BAD : WHITE, on || s.id().equals(hot) ? TotemScreen.activityText(k) : "", k.reason().isEmpty() ? SOFT : BAD, on, s.id());
         }
@@ -669,7 +848,8 @@ public class CampScreen extends SceneScreen {
             boolean in = r != null && k.job().equals(r.role()), over = ("kin:" + k.id()).equals(hot);
             String does = TotemScreen.activityText(k);
             int colour = k.reason().isEmpty() ? SOFT : BAD;
-            Vec3 at = c.getPosition(pt).add(0, c.getBbHeight() + 0.5, 0);
+            Vec3 at = CampView.where(c, pt).add(0, c.getBbHeight() + 0.5, 0);
+            body(c, pt, "kin:" + k.id());
             if (in || over) tag(at, k.name() + (k.pinned() ? " \u2691" : ""), in ? GOLD : WHITE, does, colour, in, "kin:" + k.id());
             else tag(at, does, colour, "", 0, false, "kin:" + k.id());
         }
@@ -677,13 +857,15 @@ public class CampScreen extends SceneScreen {
         if (r == null) return;
         String title = TotemScreen.jobName(r.role()) + (r.mastery() > 0 ? " " + "\u2605".repeat(r.mastery()) : "") + (r.unlocked() ? "  " + tr("of", r.count(), r.target()) : "");
         String today = r.today() > 0 ? TotemScreen.today(r) : "";
-        facts(f, title + (today.isEmpty() ? "" : "  " + today), GOLD, !r.unlocked() ? r.hint() : Character.toUpperCase(TotemScreen.does(r.role()).charAt(0)) + TotemScreen.does(r.role()).substring(1) + (tabs().command() ? " " + tr("click_kin") : ""), SOFT);
+        facts(f, title + (today.isEmpty() ? "" : "  " + today), GOLD, !r.unlocked() ? r.hint() : (tabs().command() ? tr("click_kin") + " " : "") + Character.toUpperCase(TotemScreen.does(r.role()).charAt(0)) + TotemScreen.does(r.role()).substring(1), SOFT);
     }
 
     private void drawHuts(Fine f) {
         double y = head(f, tr("page.huts"));
         line(f, tabs().building().isEmpty() ? tr("huts_stand", scene.huts().size()) : tabs().building(), EDGE, y, headRoom(), tabs().building().isEmpty() ? SOFT : GOLD);
-        if (!tabs().camp().isEmpty()) line(f, tabs().camp(), EDGE, y + 12, headRoom(), SOFT);
+        if (!tabs().camp().isEmpty()) line(f, tabs().camp(), EDGE, y += 12, headRoom(), SOFT);
+        aim();
+        if (placing()) line(f, tr("place_how"), EDGE, y + 12, headRoom(), SOFT);
         Hut q = hut();
         for (var s : scene.huts()) {
             HutKind kind = HutKind.parse(s.kind()).orElse(null);
@@ -692,8 +874,12 @@ public class CampScreen extends SceneScreen {
             tag(Vec3.atBottomCenterOf(s.top()).add(0, 0.6, 0), kind.title(), WHITE, under, SOFT, false, kind.id());
         }
         Blueprint bp = blueprint(q);
-        BlockPos at = tabs().building().isEmpty() ? chosenSpot() : null;
-        if (at != null && bp != null) tag(Vec3.atBottomCenterOf(at).add(0, bp.sizeY() + 0.6, 0), tr("here", q.title()), GOLD, "", 0, true, "");
+        BlockPos at = placing() ? chosenSpot() : null;
+        if (at != null) {
+            boolean ok = fits(at) && q.refusal().isEmpty();
+            String says = !q.refusal().isEmpty() ? q.refusal() : trouble != null ? tr("trouble." + trouble.id()) : at.equals(refused) ? tr("trouble.other") : tr(TribeHuts.onHallGround(totem.pos(), bp, at, turns) ? "fits_hall" : "fits");
+            tag(Vec3.atBottomCenterOf(at).add(0, bp.sizeY() + 0.6, 0), tr("here", q.title()), ok ? GOLD : BAD, says, ok ? GOOD : BAD, true, "");
+        }
         for (int i = 0; i < tabs().huts().size(); i++) {
             Hut t = tabs().huts().get(i);
             if (!tile(f, i, t == q, t.hut())) continue;
@@ -728,8 +914,10 @@ public class CampScreen extends SceneScreen {
             for (String s : lines) f.say(Component.literal(s), EDGE, y += 11 + (y < 30 ? 4 : 0), WHITE, 0);
         }
         Rival r = rival();
-        for (Standing s : standing) for (Rival q : tabs().rivals()) if (q.name().equals(s.id()) && (!howTo || q == r))
+        for (Standing s : standing) for (Rival q : tabs().rivals()) if (q.name().equals(s.id()) && (!howTo || q == r)) {
+            body(s, q.name());
             tag(s.feet().add(0, s.tall() + 0.6, 0), q.name(), q == r ? GOLD : WHITE, mood(q), Reputation.band(q.won() ? 100 : q.meter()).colour, q == r, q.name());
+        }
         for (int i = 0; i < tabs().rivals().size(); i++) {
             Rival q = tabs().rivals().get(i);
             if (!tile(f, i, q == r, q.name())) continue;

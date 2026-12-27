@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.civ.war.RealmWars;
+import dev.primordia.neoforge.civ.war.TownSides;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownStyle;
@@ -115,6 +117,11 @@ public final class RivalAimGameTests {
             RivalActs.Data.get(server).forget(hawk.id());
             TownRaids.forTestsSummon = true; // the test world is Peaceful
             try {
+                RivalActs.act(server, hawk, today + 3);
+                helper.assertTrue(food(helper, one) == 100 && food(helper, two) == 100, "Disliked, but not at war: players' cities are raided only in a war");
+                RivalActs.Data.get(server).forget(hawk.id());
+                dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, hawk.id(), t.id());
+                dev.primordia.neoforge.civ.war.TownSides.forTestsAway(server, t.id(), 0);
                 helper.assertTrue(RivalActs.act(server, hawk, today + 3), "It acts again after 3 days");
             } finally {
                 TownRaids.forTestsSummon = false;
@@ -130,6 +137,7 @@ public final class RivalAimGameTests {
             var back = RivalActs.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
             helper.assertTrue(back.lastTarget(hawk.id()).equals(acts.lastTarget(hawk.id())), "Whom it went for is saved");
         } finally {
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, java.util.Set.of(t.id()));
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -292,5 +300,70 @@ public final class RivalAimGameTests {
             helper.assertTrue(food(helper, free) == 80 && !RivalRoads.forTestsOut(RoadParties.Kind.RAID, hawk.id()), "Raiders who arrive carry off a fifth: " + food(helper, free));
             cleanUp(helper, t);
         }).thenSucceed();
+    }
+
+    /** A town of players is a side in the wars: declared on while it may be, with a day's warning, standing still while they are away. */
+    @GameTest(template = "floor", batch = "rival_aims_town_war")
+    public static void playersAreASideInAWar(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        long today = WorldClock.day(server);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)).offset(AWAY + 150, 0, 9000);
+        Town t = new Town(UUID.randomUUID(), p.getUUID(), "Wheelby", new Town.Hall(helper.getLevel().dimension().location().toString(), hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, today - 10);
+        TownSavedData.get(server).put(t);
+        java.util.Set<UUID> all = new java.util.HashSet<>(List.of(t.id()));
+        try {
+            var strong = city(helper, t, "Ironwatch", RivalTrait.MARTIAL, AWAY, 9000, UUID.randomUUID(), 40, 900);
+            var one = city(helper, t, "Oldmoor", RivalTrait.BUILDER, AWAY + 250, 9000, UUID.randomUUID(), 12, 100);
+            all.add(strong.id());
+            all.add(one.id());
+            RivalCities.join(server, one.id(), t.id(), HeldKind.JOINED, 60);
+            UUID us = TownSides.id(server, t.id()), them = RealmWars.side(server, strong.id());
+            helper.assertTrue(us.equals(t.id()) && RealmWars.side(server, one.id()).equals(us) && RealmWars.side(server, t.id()).equals(us), "A town and the city it holds are one side");
+            var side = TownSides.of(server, us).orElseThrow();
+            helper.assertTrue(side.towns().size() == 1 && side.held().size() == 1 && RealmWars.name(server, us).equals("Wheelby"), "Named by its town: " + side);
+            TownRaids.forTestsSummon = true; // the test world is Peaceful
+            TownSides.forTestsAway(server, t.id(), 0);
+            RivalCities.addRelation(server, strong.id(), t.id(), 10 - RivalCities.relation(server, strong, t), "test");
+            RealmWars.forTestsDawn(server, java.util.Set.of(strong.id()), t.id(), () -> 0);
+            helper.assertTrue(RealmWars.state(server).war(us, them).isEmpty(), "A Peaceful town that did nothing is spared");
+            RivalCities.addRelation(server, strong.id(), t.id(), -80, "test");
+            double[] weighed = RealmWars.forTestsWeigh(server, strong.id(), t.id()).orElseThrow();
+            helper.assertTrue(weighed[0] >= weighed[1] && weighed[4] == 2 + dev.primordia.core.civ.rival.WarRules.city(one.level()), "It is worth a war to them, for a town's land and its city's: " + java.util.Arrays.toString(weighed));
+            TownSides.forTestsAway(server, t.id(), dev.primordia.core.civ.rival.TownWarRules.AWAY);
+            RealmWars.forTestsDawn(server, java.util.Set.of(strong.id()), t.id(), () -> 0);
+            helper.assertTrue(RealmWars.state(server).war(us, them).isEmpty(), "Nobody declares war on a town with nobody there");
+            TownSides.forTestsAway(server, t.id(), 0);
+            RealmWars.forTestsDawn(server, java.util.Set.of(strong.id()), t.id(), () -> 0);
+            var war = RealmWars.state(server).war(us, them).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No war: " + java.util.Arrays.toString(weighed)));
+            helper.assertTrue(war.a().equals(them) && war.began() == today + 1 && !RealmWars.atWar(server, strong.id(), t.id()) && TownSides.barred(server, strong, t), "Disliked and there: war, but nothing moves until tomorrow: " + war);
+            // The day has come.
+            RealmWars.forTestsForget(server, all);
+            RealmWars.forTestsWar(server, strong.id(), t.id());
+            helper.assertTrue(RealmWars.atWar(server, strong.id(), t.id()) && RealmWars.atWar(server, strong.id(), one.id()) && !TownSides.barred(server, strong, t), "Then it goes on, for the town and its city");
+            TownSides.forTestsAway(server, t.id(), dev.primordia.core.civ.rival.TownWarRules.AWAY);
+            helper.assertTrue(!RealmWars.atWar(server, strong.id(), t.id()) && TownSides.barred(server, strong, t) && RealmWars.state(server).war(us, them).isPresent(), "It stands still once all have been away 10 minutes");
+            TownSides.forTestsNote(server, us, them, WorldClock.now(server), -1, -1);
+            helper.assertTrue(RealmWars.atWar(server, strong.id(), t.id()), "Not in the day after they declared it themselves");
+            TownSides.forTestsNote(server, us, them, -1, -1, -1);
+            TownSides.forTestsAway(server, t.id(), 0);
+            // Peace: asked for too early it is refused, offered it is the leader's to take.
+            helper.assertTrue(TownSides.ask(p, strong, t).equals(java.util.Optional.of(false)) && TownSides.askRefusal(p, strong, t).isPresent() && TownSides.ask(p, strong, t).isEmpty(), "Winning, they say no, and the town can't ask again at once");
+            ServerPlayer other = TestPlayers.mock(helper);
+            TownSides.forTestsNote(server, us, them, -1, today, today);
+            helper.assertTrue(TownSides.offered(server, strong, t) && !TownSides.answer(other, strong, t, true) && TownSides.forTestsReadsBack(server), "An offer waits for the leader, and is kept as written");
+            helper.assertTrue(TownSides.answer(p, strong, t, true) && RealmWars.state(server).war(us, them).isEmpty() && RealmWars.state(server).truce(us, them, today), "The leader takes it: peace, and a truce");
+            helper.assertTrue(TownSides.declareRefusal(p, strong, t).isPresent() && !TownSides.declare(p, strong, t), "Under the truce the town can't declare war");
+            RealmWars.forTestsForget(server, all);
+            helper.assertTrue(TownSides.declareRefusal(other, strong, t).isPresent() && TownSides.declare(p, strong, t), "Only its leader declares war");
+            war = RealmWars.state(server).war(us, them).orElseThrow();
+            helper.assertTrue(war.a().equals(us) && war.began() == today && TownSides.forTestsNoteOf(server, us, them).orElseThrow().declared() >= 0 && RealmWars.atWar(server, strong.id(), t.id()), "It begins at once: " + war);
+        } finally {
+            TownRaids.forTestsSummon = false;
+            RealmWars.forTestsForget(server, all);
+            TownSides.forTestsForget(server, all);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
     }
 }

@@ -26,6 +26,9 @@ public final class Garrisons {
     /** Recruits each of a city's voices gives its garrison at a dawn, while it has room. */
     public static final int A_VOICE = 1;
 
+    /** Recruits a city that no town holds takes at a dawn, all its voices together: its lords bring it others (docs/sieges.md). */
+    public static final int A_DAWN = 1;
+
     /** Nobody joins on the day it lost a raid or a siege, nor for so many days after. */
     public static final int SHAKEN = 1;
 
@@ -34,9 +37,12 @@ public final class Garrisons {
         return c.lastDefeatDay() < 0 ? days : (int) Math.max(0, Math.min(days, c.lastDay() - c.lastDefeatDay() - SHAKEN));
     }
 
-    /** The rank a city of this level trains its {@code nth} eight to: Levies in a village, Guards from level 2, the first eight Veterans from level 4; a Martial city is one better, but only one of level 5 has Elites. */
+    /** So many of a city's eights are its best: 40 troops. */
+    static final int BEST = 5;
+
+    /** The rank a city of this level trains its {@code nth} eight to: Levies in a village, Guards from level 2, the {@link #BEST} first Veterans from level 4; a Martial city is one better, but only one of level 5 has Elites. */
     public static Squad.Rank rank(int level, RivalTrait trait, int nth) {
-        int r = level < 2 ? 0 : level < 4 || nth > 0 ? 1 : 2;
+        int r = level < 2 ? 0 : level < 4 || nth >= BEST ? 1 : 2;
         return Squad.Rank.values()[Math.min(level >= 5 ? 3 : 2, r + (trait == RivalTrait.MARTIAL ? 1 : 0))];
     }
 
@@ -87,7 +93,7 @@ public final class Garrisons {
             if (room-- <= 0) break;
             join(c, now, Squad.trained(newId(c, now), Squad.Rank.at(t.tier()), Optional.of(t), 1, c.species(), new Claimant(Claimant.CITY, c.id())));
         }
-        now.sort(java.util.Comparator.comparing(Squad::rank).reversed()); // the best eight are the first; those alike stay in order
+        now.sort(java.util.Comparator.comparing(Squad::rank).reversed()); // the best are the first; those alike stay in order
         int before = 0;
         List<Squad> up = new ArrayList<>();
         for (Squad s : List.copyOf(now)) {

@@ -30,7 +30,7 @@ import java.util.UUID;
 /**
  * Rivalry between players' tribes (rival multiplayer design, step 9). A chief who uses another player tribe's Totem
  * meets that tribe; gifts and Barter Stump sales already move the two tribes' meter. At {@link TribeRivalryRules#FRIEND_MIN}
- * the chiefs can become friends (allied). A chief can challenge another at their Totem: a bout by the Games rules
+ * the chiefs can become friends (allied). A chief can challenge another at their Totem: a friendly bout
  * between the two chiefs, where blows only wear a fighter down and nobody is hurt; the loser's tribe gives a tenth of
  * its food. When both tribes found towns, their meter and friendship carry over to the towns ({@link #carryOver}).
  */

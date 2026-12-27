@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** A small list over whatever was open: what a hero could do, or who could govern a place. The server says what is in it ({@link HeroPickPayload}). */
-public final class HeroPickScreen extends Screen {
+public final class HeroPickScreen extends Screen implements CampView.Shown {
     private static final Theme T = Theme.CIV;
     private static final int W = 236, H = 184, ROW = 26;
 
@@ -56,6 +56,10 @@ public final class HeroPickScreen extends Screen {
     public void onClose() {
         minecraft.setScreen(under);
     }
+
+    /** The place it was opened from goes on behind it. */
+    @Override
+    public void tick() { PlaceScreen.behind(under); }
 
     @Override
     public boolean isPauseScreen() {

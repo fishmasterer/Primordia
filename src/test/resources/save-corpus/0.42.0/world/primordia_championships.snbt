@@ -1,0 +1,117 @@
+{
+    Bets: {
+        7b1c2f0e-52a4-4d0b-8a0e-1f9d3c4b5a69: 150
+    },
+    DataVersion: 1,
+    Day: 41L,
+    Open: {
+        540df4a1-1de3-4a0a-8e55-0c2f5a7bb910: {
+            City: [I; 1410200737, 501434890, -1907028945, 1518057744],
+            Day: 38L,
+            Lords: 3,
+            Prize: {
+                Design: "fangs.96/ridge_brow.101/broad_jaw.105/disc_hinge.97",
+                Quality: "fine"
+            },
+            Rivals: [
+                {
+                    From: "Redcrag",
+                    Grade: 6,
+                    Name: "Kerrak",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 5,
+                    Name: "Ooli",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 5,
+                    Name: "Vessa",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 4,
+                    Name: "Drat",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 4,
+                    Name: "Heez",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 3,
+                    Name: "Zaiz",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 3,
+                    Name: "Kroup",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 3,
+                    Name: "Lashia",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 3,
+                    Name: "Vap",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 3,
+                    Name: "Driwo",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 2,
+                    Name: "Shiash",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 2,
+                    Name: "Brouhal",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 2,
+                    Name: "Vewak",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 2,
+                    Name: "Keesh",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                },
+                {
+                    From: "Redcrag",
+                    Grade: 1,
+                    Name: "Ziapu",
+                    Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                }
+            ],
+            Seed: 1579736263054388606L
+        }
+    },
+    Practised: {
+        7b1c2f0e-52a4-4d0b-8a0e-1f9d3c4b5a69: 40L
+    },
+    Won: {
+        7b1c2f0e-52a4-4d0b-8a0e-1f9d3c4b5a69: 2
+    }
+}

@@ -17,6 +17,12 @@ public final class CampPreviewExport {
             for (var e : CampPlan.turned(CampPlan.low(home, CampPlan.colour(k.ordinal()), 7 + k.ordinal(), k), 2).entrySet())
                 System.out.println(e.getKey().x() + " " + e.getKey().y() + " " + e.getKey().z() + " " + e.getValue());
         }
+        for (Dwelling home : new Dwelling[]{Dwelling.WATER, Dwelling.UNDERGROUND}) if (a.length > 0 && a[0].equals("low")) {
+            System.out.println("# stones-" + home.id() + "\n! " + Integer.toHexString(CampPlan.paint(0)) + " " + Integer.toHexString(CampPlan.accent(0)));
+            Map<CampPlan.Pos, String> plan = CampPlan.stones(home, CampPlan.colour(0));
+            for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) plan.putIfAbsent(new CampPlan.Pos(x, 0, z), "minecraft:grass_block");
+            for (var e : plan.entrySet()) System.out.println(e.getKey().x() + " " + e.getKey().y() + " " + e.getKey().z() + " " + e.getValue());
+        }
         if (a.length > 0 && a[0].equals("low")) return;
         for (String land : a.length == 0 ? new String[]{"plains"} : a)
             for (RivalKind k : RivalKind.values()) {

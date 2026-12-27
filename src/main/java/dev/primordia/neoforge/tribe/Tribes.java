@@ -71,6 +71,7 @@ public final class Tribes {
         WorldClock.every(HATCH_CHECK, Tribes::milestones);
         WorldClock.every(LATE_JOIN_CHECK, Tribes::lateCompanions);
         TribeHud.register();
+        SeaCamp.register();
         TribeRivalry.register();
         NightProwlers.register();
         DuskRitual.register();
@@ -170,7 +171,7 @@ public final class Tribes {
         boolean done = Stages.allows(p, StageRules.Feature.TRIBE_COMMAND);
         MinecraftServer server = p.server;
         Optional<NestBlockEntity> nest = usableNestNear(p, level, pos, TribeRules.NEST_RANGE);
-        return new Founding.Site(done, leadsTribe(p), nest.isPresent(), nest.filter(n -> n.place() == dev.primordia.core.dwell.Dwelling.WATER).isPresent(),
+        return new Founding.Site(done, leadsTribe(p), nest.isPresent(), nest.filter(n -> n.place() == dev.primordia.core.dwell.Dwelling.WATER).isPresent() && !SeaCamp.may(p),
                 dev.primordia.neoforge.civ.rival.EarlyCities.tooNear(level, pos).isPresent(),
                 c -> Claims.map(server).ownerAt(c).or(() -> reservedBy(server, c)),
                 owner -> !Claimant.SETTLEMENT.equals(owner.kind()) && friendly(server, p.getUUID(), owner),
@@ -204,7 +205,7 @@ public final class Tribes {
             case OTHER_WORLD -> "A Totem can only stand on your home planet, in the Overworld.";
             case HAS_TRIBE -> "You already lead a tribe.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
-            case SEABED -> "A tribe can't be founded on the seabed yet. Found it at a Nest on land or in a cave.";
+            case SEABED -> "You and all your kin must breathe under water to live here. Add Gill slits at your Nest, or raise your Totem on land or in a cave.";
             case NEAR_CITY -> "A village is too close. Settle at least " + EarlyPeoplesRules.TOTEM_FROM_CITY + " blocks from it, so your tribe has room to become a town.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
             case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";
@@ -341,6 +342,14 @@ public final class Tribes {
         return Optional.of(tribe);
     }
 
+    /** The tribe's land lies round {@code pos} from now on, and no longer where its Totem stood. */
+    static void moveLand(ServerPlayer p, Tribe t, BlockPos pos) {
+        Claimant land = new Claimant(Claimant.SETTLEMENT, t.id());
+        String dim = p.serverLevel().dimension().location().toString();
+        Claims.releaseAll(p.server, land);
+        for (ChunkRef c : TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), t.claimRadius())) Claims.claim(p.server, c, land, 0, p.getUUID());
+    }
+
     /** A new chief's own instrument, by diet, unless it already carries one of that kind: the way of music is open from the start. */
     static void firstInstrument(ServerPlayer p, Diet diet) {
         var kind = dev.primordia.core.tribe.MusicRules.first(diet);
@@ -374,7 +383,7 @@ public final class Tribes {
         if (level.getBlockEntity(pos.below()) instanceof NestBlockEntity camp && camp.isOwner(p)) {
             for (UUID id : List.copyOf(camp.residents().keySet())) {
                 if (room <= 0) break;
-                if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive() || c.groupOwner().isPresent()) continue;
+                if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive() || c.groupOwner().isPresent() || !SeaCamp.lives(level, tribe, c)) continue;
                 String was = camp.residents().get(id).working();
                 c.setOrder(dev.primordia.core.companion.Order.FOLLOW); // leaves the Nest's list: it lives at the camp as a member now
                 camp.removeResident(id);
@@ -386,12 +395,13 @@ public final class Tribes {
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(pos).inflate(TribeRules.COMPANION_RANGE),
                 c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID()))) {
             if (room <= 0) break;
+            if (!SeaCamp.lives(level, tribe, c)) continue;
             Ownership.assign(c, owner);
             tribe = TribeRoles.arrive(p.server, tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers()), c, "");
             room--;
         }
         var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
-        while (room > 0 && nest.isPresent() && storage.newest(p.getUUID()) != null) {
+        while (room > 0 && !SeaCamp.at(level, tribe) && nest.isPresent() && storage.newest(p.getUUID()) != null) {
             CreatureEntity c = dev.primordia.neoforge.nest.CreatureStorage.release(p, storage.newest(p.getUUID()), level, nest.get().getBlockPos());
             if (c == null) break;
             Ownership.assign(c, owner);
@@ -412,6 +422,7 @@ public final class Tribes {
         if (m.isEmpty() || m.get().kind() != TribeMember.Kind.COMPANION) return false;
         TribeSavedData.get(p.server).put(t.get().leave(c.getUUID()));
         Ownership.assign(c, Owner.player(p.getUUID()));
+        c.setReefHome(false);
         c.tame(p);
         return true;
     }
@@ -437,6 +448,8 @@ public final class Tribes {
         TribeSavedData data = TribeSavedData.get(chief.server);
         Optional<Tribe> t = data.ledBy(chief.getUUID());
         if (t.isEmpty()) return false;
+        ServerLevel camp = levelOf(chief.server, t.get());
+        if (camp != null && camp.isLoaded(totemPos(t.get())) && !SeaCamp.lives(camp, t.get(), c)) return false; // it would drown there
         Tribe after = t.get().join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers(chief.server, t.get().id()));
         if (after == t.get()) return false;
         Ownership.assign(c, Owner.settlement(t.get().id()));
@@ -462,6 +475,7 @@ public final class Tribes {
             for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(totemPos(t)).inflate(TribeRules.COMPANION_RANGE),
                     c -> c.isAlive() && !c.isDowned() && c.isTame() && c.groupOwner().isEmpty() && c.order().inPack()
                             && t.chief().equals(c.getOwnerUUID()) && !c.isVehicle())) {
+                if (!SeaCamp.lives(level, t, c)) continue;
                 if (!adopt(chief, c)) break;
                 Notify.bar(chief, Notify.Tone.NOTE, "tribe.tribes.companion_joins", c.getName().getString());
             }
@@ -638,16 +652,18 @@ public final class Tribes {
         // fully grown). Feeding speeds it up; hatchlings don't take a role until grown (TribeRoles.recheck).
         c.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
         // The first free spot around the Totem's foot, so a kin never hatches inside a block.
-        boolean placed = false;
+        boolean placed = false, sea = SeaCamp.at(level, t);
         for (int tries = 0; tries < 16 && !placed; tries++) {
             int r = 1 + tries / 8;
             c.moveTo(at.getX() + 0.5 + level.random.nextInt(2 * r + 1) - r, at.getY(), at.getZ() + 0.5 + level.random.nextInt(2 * r + 1) - r,
                     level.random.nextFloat() * 360, 0);
-            for (int d = 1; d <= 2 * upDown && !CampGround.standable(level, c.blockPosition()); d++)
+            for (int d = 1; d <= 2 * upDown && !CampGround.standable(level, c.blockPosition(), sea); d++)
                 c.setPos(c.getX(), at.getY() + (d % 2 == 0 ? -d / 2 : (d + 1) / 2), c.getZ());
-            placed = level.noCollision(c) && !level.getBlockState(c.blockPosition()).liquid() && (upDown == 0 || CampGround.standable(level, c.blockPosition()));
+            placed = level.noCollision(c) && (sea || !level.getBlockState(c.blockPosition()).liquid()) && (upDown == 0 || CampGround.standable(level, c.blockPosition(), sea));
         }
         if (!placed) return null;
+        if (sea && !c.elements().canLiveAt(dev.primordia.core.dwell.Dwelling.WATER)) c.setDwelling(dev.primordia.core.dwell.Dwelling.WATER); // whatever its chief looks like by now, it is born there
+        c.setReefHome(sea);
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
         TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
@@ -1020,7 +1036,12 @@ public final class Tribes {
         }
         BlockPos origin = new BlockPos(n[2], n[3], n[4]);
         if (!origin.closerThan(p.blockPosition(), 48) || !p.serverLevel().isLoaded(origin)) return false;
-        return TribeHuts.stake(p, new TribeHuts.Stake(at[0], tribe, dev.primordia.core.work.Blueprint.orientation(n[1]), n[0]), origin).isPresent();
+        TribeHuts.Stake stake = new TribeHuts.Stake(at[0], tribe, dev.primordia.core.work.Blueprint.orientation(n[1]), n[0]);
+        var t = TribeSavedData.get(p.server).get(tribe);
+        if (t.isPresent()) stake = stake.in(SeaCamp.at(p.serverLevel(), t.get()));
+        var bp = stake.blueprint();
+        if (bp.isEmpty() || t.isEmpty() || TribeHuts.trouble(p.serverLevel(), bp.get(), origin, stake.turns(), c -> TribeHuts.inClaim(p.server, t.get(), p.serverLevel(), c)).isPresent()) return false;
+        return TribeHuts.stake(p, stake, origin).isPresent();
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
@@ -1164,17 +1185,6 @@ public final class Tribes {
             case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
                     .filter(t -> t.chief().equals(p.getUUID()))
                     .ifPresent(t -> { if (text.equals("kin")) TribeUpgradeData.trainKin(p); else if (text.startsWith("mastery:")) TribeUpgradeData.master(p, text.substring(8)); });
-            case dev.primordia.neoforge.network.TotemActionPayload.PLAN_HUT -> {
-                // "den#1": the hut and the style picked on its card.
-                int hash = text.indexOf('#');
-                int style = 0;
-                if (hash >= 0) try { style = Integer.parseInt(text.substring(hash + 1)); } catch (NumberFormatException ignored) {}
-                String hut = hash >= 0 ? text.substring(0, hash) : text;
-                int chosen = style;
-                totem.tribe().ifPresent(id -> TribeHuts.plan(p, id, hut, chosen));
-                p.closeContainer(); // the Hut Stake is in hand: go and place it
-                return;
-            }
             case dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT -> totem.tribe().ifPresent(id -> buildHut(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.CANCEL_HUT -> totem.tribe().ifPresent(id ->
                     TribeHuts.progress(p.server, id).ifPresent(h -> TribeHuts.cancel(p, id, h.order())));
