@@ -342,7 +342,7 @@ public final class PartyScreen extends Screen {
     }
 
     private List<RosterRules.Reason> reasons() {
-        return RosterRules.reasons(draft.party(), view.numbers().most(), view.numbers().hungry(), view.numbers().spirit());
+        return RosterRules.reasons(draft.party(), view.numbers().most(), view.numbers().hungry(), view.numbers().spirit(), view.numbers().heroMorale());
     }
 
     /** What the party carries, once it is packed from the store beside it. */
@@ -454,6 +454,7 @@ public final class PartyScreen extends Screen {
             if (mine) {
                 out.add("+" + RosterRules.PARTY + " " + Tidepool.tr("party.size.base"));
                 out.add((view.numbers().marshal() ? "+" + RosterRules.MARSHAL : "\u00a77+0") + " " + Tidepool.tr("party.size.marshal", RosterRules.MARSHAL));
+                if (view.numbers().heroTroops() > 0) out.add("+" + view.numbers().heroTroops() + " " + Tidepool.tr("party.size.heroes"));
             } else out.add(Tidepool.tr("party.garrison.size.why", RosterRules.GARRISON));
             if (size > most) out.add("\u00a7c" + Tidepool.tr(mine ? "party.size.over" : "party.garrison.over"));
             return out;

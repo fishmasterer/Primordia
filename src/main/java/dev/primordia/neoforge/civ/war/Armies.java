@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Party.State;
 import dev.primordia.core.civ.war.PartyRules;
@@ -14,6 +16,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -164,13 +167,22 @@ public final class Armies {
         return RosterRules.party(0, marshal(server, town));
     }
 
+    /** The same for a player's own, with the heroes beside them. */
+    public static int most(ServerPlayer p, UUID town) {
+        return HeroRules.troops(most(p.server, town), Heroes.with(p));
+    }
+
+    private static int most(MinecraftServer server, Party p) {
+        return HeroRules.troops(most(server, p.town()), Heroes.with(server, p));
+    }
+
     static boolean marshal(MinecraftServer server, UUID town) {
         return dev.primordia.neoforge.civ.Roles.Data.get(server).offices(town).containsKey(dev.primordia.core.civ.TownRoles.Office.MARSHAL);
     }
 
     /** What makes up a party's morale. */
     public static List<RosterRules.Reason> morale(MinecraftServer server, Party p) {
-        return RosterRules.reasons(p.roster(), most(server, p.town()), p.hungry(), p.spirit());
+        return RosterRules.reasons(p.roster(), most(server, p), p.hungry(), p.spirit(), (int) Heroes.gift(server, p, HeroGift.MORALE));
     }
 
     // ---- setting out and coming home --------------------------------------------------------------------------------
@@ -228,11 +240,13 @@ public final class Armies {
     /** Dawn of a town's online day for those of its troops who are out: they are paid, eat, mend, and some leave a party that is hungry or too big. */
     static void dawn(MinecraftServer server, Town t, java.util.function.UnaryOperator<Squad> pay) {
         long day = Garrisons.day(server, t.id());
-        int most = most(server, t.id());
         for (Party p : all(server)) {
             if (!p.town().equals(t.id())) continue;
             int eats = RosterRules.eats(p.roster().size()), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
-            Roster r = p.roster().each(s -> RosterRules.mended(RosterRules.leaves(s, hungry), day, healer(server, p)));
+            int most = most(server, p);
+            double mends = Heroes.gift(server, p, HeroGift.MEND);
+            Heroes.partyDawn(server, p, before - p.roster().fit(day));
+            Roster r = p.roster().each(s -> RosterRules.mended(RosterRules.leaves(s, hungry), day, healer(server, p), mends));
             r = RosterRules.crowded(r, most, day).left();
             int left = before - r.size();
             Data.get(server).put(p.with(r.each(pay)).withFood(p.food() - eats, hungry).withSpirit(RosterRules.wornOff(p.spirit())));
@@ -333,7 +347,7 @@ public final class Armies {
     }
 
     private static double pace(MinecraftServer server, Party p) {
-        return PartyRules.pace(p.roster().stacks());
+        return PartyRules.pace(p.roster().stacks()) * (1 + Heroes.gift(server, p, HeroGift.PACE));
     }
 
     /** Where a party is going, or null while it stays: one in another dimension than its leader waits, and so does one whose leader is in a battle. */
@@ -379,7 +393,7 @@ public final class Armies {
             Town t = p == null ? null : TownSavedData.get(server).get(p.town()).orElse(null);
             if (t == null || creature.isRemoved()) return;
             Vec3 to = heads(p, t, server.getPlayerList().getPlayer(p.leader().id()));
-            double walk = CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            double hurry = 1 + Heroes.gift(server, p, HeroGift.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
             this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8));
             if (trail.isEmpty() || trail.peekFirst().distanceToSqr(creature.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(creature.position());
@@ -390,7 +404,7 @@ public final class Armies {
                 if (w.creature().isRemoved()) continue;
                 double a = Math.PI * 2 * i / column.size();
                 Vec3 at = p.state() == State.CAMP ? creature.position().add(Math.cos(a) * RING, 0, Math.sin(a) * RING) : way.get(Math.min(way.size() - 1, i + 1));
-                double own = CompanionRules.catchUp(w.creature().getAttributeValue(Attributes.MOVEMENT_SPEED));
+                double own = hurry * CompanionRules.catchUp(w.creature().getAttributeValue(Attributes.MOVEMENT_SPEED));
                 w.walk().to(at, true, w.creature().position().distanceTo(at) > 4 ? own * 1.15 : Math.max(1, own * 0.8), 1);
             }
         }
@@ -556,7 +570,7 @@ public final class Armies {
     /** What one of its stacks has learnt, in {@link SquadRules#lesson}'s measure. */
     public static void learnt(MinecraftServer server, Party army, UUID stack, double xp) {
         change(server, army, p -> p.with(p.roster().change(stack, s -> {
-            Squad now = SquadRules.learnt(s, xp);
+            Squad now = SquadRules.learnt(s, xp * (1 + Heroes.gift(server, p, HeroGift.LEARN)));
             TownSavedData.get(server).get(p.town()).ifPresent(t -> Garrisons.tellReady(server, t, s, now));
             return now;
         })));
@@ -578,6 +592,7 @@ public final class Armies {
         }, left);
         if (how != Outcome.DRAWN) p = p.withSpirit(RosterRules.spirit(p.spirit(), how == Outcome.WON));
         Data.get(server).put(p);
+        if (how == Outcome.WON) Heroes.won(server, p);
         if (how == Outcome.LOST) sendHome(server, p);
     }
 
