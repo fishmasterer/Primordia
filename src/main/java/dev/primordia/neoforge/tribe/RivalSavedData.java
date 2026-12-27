@@ -262,6 +262,7 @@ public final class RivalSavedData extends SavedData {
         c.putLong("LostDay", m.lostDay());
         c.putBoolean("Pact", m.pact());
         c.putLong("SongDay", m.songDay());
+        c.putInt("Songs", m.songs());
         c.putInt("Visits", m.visits());
         if (m.owed() > 0) c.putInt("Owed", m.owed());
         return c;
@@ -269,7 +270,7 @@ public final class RivalSavedData extends SavedData {
 
     private static RivalTribe.Meeting readMeeting(CompoundTag c) {
         return new RivalTribe.Meeting(c.getBoolean("Met"), day(c, "MetDay"), c.getInt("Loads"), day(c, "LoadDay"), day(c, "LostDay"),
-                c.getBoolean("Pact"), day(c, "SongDay"), c.getInt("Visits"), c.getInt("Owed"));
+                c.getBoolean("Pact"), day(c, "SongDay"), c.getInt("Visits"), c.getInt("Owed"), c.getInt("Songs"));
     }
 
     private static long day(CompoundTag c, String key) { return c.contains(key) ? c.getLong(key) : -1; }

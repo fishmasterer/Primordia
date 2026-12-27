@@ -271,6 +271,21 @@ A crafted weapon for your tail, used with the Heavy move.
 - [ ] Stand with your back to an animal and press the Heavy move key.
   - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
 
+### Jaw weapons
+
+Crafted jaws for your plain blow, which hold on to what they bite.
+
+**Set it up:** A tribe, a body with arms and a mouth, a won pair of jaws, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Jaws. Pick teeth, a brow, a jaw bone and a hinge.
+  - **Should happen:** The jaws change as you pick. They bite harder than claws, and less often.
+- [ ] Press Try it.
+  - **Should happen:** Your creature bites the post.
+- [ ] Open Yours and wear a pair of claws, then wear the won jaws.
+  - **Should happen:** The claws come off, because both are for your plain blow. Your creature has the new jaws in the world too.
+- [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
+  - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.
@@ -300,6 +315,21 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
+### Caravans that choose their road
+
+A city's caravan sells where goods are dear, buys where they are cheap, and picks its next city by that.
+
+**Set it up:** A town that has met two cities. You stand outside one by day, and its caravan has just set out before you. The cities take a while to build the first time.
+
+- [ ] Look at the cart before you, and at the names over its crew.
+  - **Should happen:** They say which city it is from and which it is going to.
+- [ ] Walk beside it for a while.
+  - **Should happen:** It drives towards the city it named, and doesn't turn round.
+- [ ] Press Robbers here, a little ahead of it.
+  - **Should happen:** If they are more than its guards they go for it, and the caravan is gone. Otherwise they let it by.
+- [ ] Press Caravan here, then hit the cart until it breaks.
+  - **Should happen:** Its crates lie on the road. Its city holds it against you.
 
 ### Raids at dawn
 
@@ -872,7 +902,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Scroll down your own list, click a weapon and press its arrow. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.
-  - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
+  - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the chief, by the bell, then pick News.
