@@ -69,6 +69,16 @@ public final class BattleHud {
     private static double share = -1;
     private static long drawnAt;
 
+    /** Nanoseconds spent drawing, and in how many frames, while pictures are taken. */
+    private static long spent, frames;
+
+    /** Milliseconds a frame of it took since this was last asked. */
+    static String cost() {
+        String ms = String.format(Locale.ROOT, "%.3f", spent / 1e6 / Math.max(1, frames));
+        spent = frames = 0;
+        return ms;
+    }
+
     private record Blow(int from, long lands, boolean step) {}
 
     /** A group's pennant, which glides after it and fades in and out. */
@@ -185,7 +195,7 @@ public final class BattleHud {
     private static void draw(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (!on() || mc.options.hideGui || mc.player == null) return;
-        long now = Util.getMillis();
+        long now = Util.getMillis(), began = System.nanoTime();
         double passed = Math.min(250, now - drawnAt);
         drawnAt = now;
         try (Fine f = Fine.open(g)) {
@@ -194,6 +204,10 @@ public final class BattleHud {
             top(f, now, passed);
             // The order cards take the bottom while they are up.
             if (BattleOrdersClient.cardsFrom(g.guiWidth()) > 136 * f.unit) you(f, mc);
+        }
+        if (BattleOrdersClient.pictures) {
+            spent += System.nanoTime() - began;
+            frames++;
         }
     }
 
