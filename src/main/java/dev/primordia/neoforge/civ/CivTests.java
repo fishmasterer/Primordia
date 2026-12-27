@@ -108,6 +108,7 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
+                case "party" -> party(p);
                 case "raid" -> raid(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
@@ -608,8 +609,16 @@ public final class CivTests {
         return Optional.empty();
     }
 
+    private static String party(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
+        toHall(p, t);
+        return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
     private static String raid(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS, TownBuilding.WATCHTOWER);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         give(p, Primordia.BONE_WHISTLE.get(), 1);
         return dev.primordia.neoforge.debug.TestTools.raid(p, "town");

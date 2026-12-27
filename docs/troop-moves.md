@@ -22,23 +22,39 @@ it a **kit** (`FightStyle.Kit`): how it stands and guards, its blows, its shots,
 | Trunk | holds it out, very still, and is thrown back |
 | Vents | bows until they point at the foe, and shakes |
 
-A troop with more than one of these takes them in turn, and every other blow is to the other side. One with no such part fights by its
-role. Each tier moves a little bigger, and the rare lines with a mantle bigger again.
+The tables give the plainest move of each part. Each has three to eight (`FightBlow`), such as a horn's thrust, sweep, hook, stab
+down and lance, or a club's whirl, low sweep, slam, overhead, uppercut and backward thrust. The great ones are known from tier 4, and to
+the rare lines. One with no such part fights by its role.
+
+Whatever its part, every troop can also stomp with its front feet, kick with its hind legs and barge with its shoulder
+(`FightStyle.BODILY`), about half as often as each blow of its own part. A part that has its own stamp or barge keeps that one.
+
+## Every troop its own way
+
+Two of the same troop side by side seldom do the same thing. `FightMoves` picks, from each one's own seed:
+
+- the blow, never the same twice running, its side, its force, and how much of the warning goes to drawing back;
+- how it stands, guards, fidgets, takes a hit, cheers and falls (`FightGestures`).
+
+Short-legged bodies strike from below more often and long-legged ones rear up more often. The land a troop comes from lends it a
+bearing, a tempo and a favourite cheer (`FightAccent`). Each tier moves a little bigger, and the rare lines with a mantle bigger again.
 
 ## Timing
 
-The fight has the timing, never the animation. `FieldBattle` tells how long a blow is warned of (`Phase.TELL`); 62% of that is drawing
-back, the rest is the blow, and the pose of the hit is reached in the tick it lands. Nothing here changes when a blow can be dodged.
+The fight has the timing, never the animation. `FieldBattle` tells how long a blow is warned of (`Phase.TELL`); 50 to 72% of that is
+drawing back, the rest is the blow, and the pose of the hit is reached in the tick it lands. Nothing here changes when a blow can be dodged.
 A shot is drawn back for 10 ticks before it flies, taken from the wait since the last one. `Phase.GUARD` is shown while a troop is on
 its guard, and is sent again as `FightMoves.JOLT` or `JOLT_AGAIN` when it takes a blow.
 
 ## Where it is
 
 - `FightPose`: a pose, as numbers that are shares of the body's size, so that every species does the same thing.
-- `FightStyle`: the poses. **To add a part**, add a style with its six poses and name the part in `marks`.
+- `FightStyle`: the poses. **To add a part**, add a style with how it stands, guards and charges and its blows, and name the part
+  in `marks`. **To add a blow**, add it to its style. No two blows of one troop may look alike.
 - `FightMoves`: plays them, on each client, from the synced phase. `CreatureRig` moves body and legs, `CreatureLook` head and tail,
-  `TroopMotion` the bones of the parts, and the renderer turns the whole body (`CreatureRig.spin`).
+  `TroopMotion` the bones of the parts, and the renderer turns the whole body (`CreatureRig.spin`, `keel`).
 - Far off, one shared drawing for each key (`MeshLod.fightframe`) stands for everyone who looks alike.
 
 `./gradlew troopMoveTests` checks the timing, and that on every kind of body no part covers an eye, sinks into the ground or comes
-loose. `./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul"` draws the moves.
+loose, and that neighbours differ. `./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul"` draws the moves,
+and `"blows out.png 60 3:2:1 great_maul"` each attack of one troop.

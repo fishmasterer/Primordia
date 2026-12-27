@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -46,7 +46,7 @@ public final class JournalGuide {
                     "[key:journal] opens this journal. [key:stance] turns the social stance on and off, and calls a mate in the Tide Pool. Tap [key:evade] to step aside from a blow, or hold it to brace.",
                     "[key:ability1], [key:ability2] and [key:ability3] use your body's moves, and [key:ability4] turns shooting on. In the social stance they are your displays. [key:heavy] is a heavier blow, and [key:style] your play-style ability.",
                     "Hold [key:orders] for the order wheel: your pack, your kin, your guards or your army. Out of a fight you need a Bone Whistle in your hand. In a fight you don't, and a tap sends everyone at what you look at.",
-                    "[key:team] opens the team menu. To sneak and use something means to hold [key:sneak] and right-click it.",
+                    "[key:team] opens the team menu, and in a town [key:party] your party. To sneak and use something means to hold [key:sneak] and right-click it.",
                     "Ships have keys of their own: Flying your ship and The galaxy map and warps say which.",
                     "You can change every key under Options, Controls, Primordia. If one does nothing, look for it in red there: something else is on the same key. With the Controlify mod they all work on a controller.")),
             new Page("screen", "What is on your screen", List.of(
@@ -105,12 +105,12 @@ public final class JournalGuide {
                     "Are there armies out in the world? Yes. A city that means to raid you sends its army on foot the same day. You can see its banner bearer on the way. See Meeting an army.",
                     "What happens while I'm away? Nothing, while nobody from your town is on. Raids wait until one of you is back.")),
             new Page("ask_army", "Armies and battles", List.of(
-                    "How do I lead an army? Build a Barracks and wait for a squad to fill. Then use your Hall, open the Army page and press March. See Leading an army.",
-                    "How do I start a battle? March, then walk up to a hostile army or let it come to you, and choose Fight. To just try one, use the test menu: see Trying things out.",
+                    "How do I lead an army? Build a Barracks, press [key:party] near your Hall and recruit. Then move troops to your party and press Done. See Your party.",
+                    "How do I start a battle? Set out with troops, then walk up to a hostile army or let it come to you, and choose Fight. To just try one, use the test menu: see Trying things out.",
                     "Will I die in a battle? No, and you keep your items. If you fall you wake behind your line and can still give orders. Your troops can be lost for good, though.",
                     "Can I give my troops weapons? No. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
                     "What if I don't know how to command? Do nothing: your captains lead their groups themselves. Or press [key:orders] once to call everyone to you.",
-                    "Are my companions troops? No. Companions follow you and are never in a squad, but one can lead it. Troops are citizens of your town.")),
+                    "Are my companions troops? No. Companions and kin have names and follow you. Troops fight for a wage and are counted in stacks. A companion can lead your garrison.")),
             new Page("ask_space", "Ships and planets", List.of(
                     "How do I get a ship? Finish the Unity Spire, or win by alliance, and a star falls beside it. Craft a Launch Pad from its Star Core and use it. See Launch Pad and your ship.",
                     "How do I leave my world? Climb to y 320, above the clouds. You come out in space, and the strip at the top points to each planet.",
@@ -384,7 +384,7 @@ public final class JournalGuide {
                     "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a family may ask to come home with you: sneak-use it to agree.")),
             new Page("city_sheet", "The city sheet", List.of(
                     "Every city runs on the same few numbers. Point at a city you have met on your Atlas to see them on its card. Your own Hall's mark shows yours.",
-                    "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight, in squads. Militia is the citizens who join when it is under siege.",
+                    "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight. Militia is the citizens who join when it is under siege.",
                     "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
             new Page("civilizations", "Rival civilizations", List.of(
@@ -547,26 +547,26 @@ public final class JournalGuide {
                     "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.",
                     "On the day of a raid the city's army walks to your town, to be there by dusk. Meet and beat it on the way and there is no raid: see Meeting an army.",
                     "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they win and carry off a fifth of your goods and food, and some money. Last until dawn or beat them all and you win. No raid can take your town.")),
-            new Page("squads", "Your army", List.of(
-                    "A finished Barracks raises a squad: up to eight citizens who train and fight together. At dawn one joins each squad with room, from your families. At most a quarter of the town serves.",
-                    "The Hall's Army page lists your squads and what each costs a day. Wages come from the town's fund. A squad that goes unpaid for 3 days stands down.",
-                    "On the Army page, Call up lets you pick whose families serve and in which squad. A creature you befriended can lead a squad: a good leader drills it faster, and is never lost.",
-                    "Squads stand at your Guard Posts first, and those left over patrol. They carry no weapons: their bodies are their weapons. While a raid lasts, some grown citizens arm and stand before the Hall too: your militia.",
-                    "Hold [key:orders] with your Bone Whistle: your first four squads each have a place on the wheel, with orders of their own like Close up and Spread out.",
-                    "Try this: build a Barracks, wait for dawn, then give the squad a leader on the Army page. To take squads out into the world, see Leading an army.")),
+            new Page("squads", "Your troops", List.of(
+                    "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
+                    "The troops at home are your garrison. A Barracks holds 24 for each of its levels. To recruit, go to your Hall, press [key:party] and choose Recruit a citizen: it costs one citizen and no money.",
+                    "Your town's fund pays them each dawn, and each eats one food a day from its store. After 2 days without pay or food, some leave each dawn.",
+                    "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
+                    "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",
+                    "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
             new Page("squad_upgrades", "Better troops", List.of(
-                    "A squad earns experience from every blow it lands, won or lost, and from drill at the Barracks. Drill teaches Levies the most, and nothing above the third rank. A stronger foe teaches more.",
-                    "There are six ranks: Levy, Guard, Veteran, Elite, Champion and Paragon. With enough experience, open Upgrade on the Army page, pay for better parts, and the whole squad goes up.",
-                    "Where the line forks you pick one way, and that is for good. The bodies in a squad decide which lines it can start on. Every land has troops of its own.",
-                    "Elite and above need a level 3 Barracks, and some steps need a body part you have found. Upgrade lists what is still missing. Wages rise with each rank.",
-                    "Those who fall are hurt for 2 days, or 1 with a Healer. If a raid is lost, a quarter of the fallen are gone for good. Try this: open Upgrade early and see what each fork leads to.")),
-            new Page("march", "Leading an army", List.of(
-                    "On the Hall's Army page press March and pick up to 3 squads. You must be within 96 blocks of the Hall. The troops leave the town, and one banner bearer walks behind you for all of them. The number on its flag is how many march.",
-                    "The army is as fast as its slowest troop, and hurries to catch up when you run ahead. It counts as with you within 64 blocks. It won't follow you through a portal or to space: it waits.",
-                    "Hold [key:orders] off your town's land to order it: Follow me, Hold to camp where it stands, or Back to posts to go home. If you leave the game it waits 5 minutes, then goes home by itself.",
-                    "Troops on the march don't guard the town, drill or change squads. They still draw their wages and heal. So leave somebody at home when a raid is due.",
-                    "An army is for meeting other armies in the open. To take a city you still lay siege: see Laying siege.",
-                    "Try this: march with one squad, walk a little way out, hold [key:orders] and choose Back to posts.")),
+                    "A stack earns experience from every blow it lands, won or lost, and from drill at the Barracks. Drill teaches Levies the most, and nothing above tier III. A stronger foe teaches more.",
+                    "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
+                    "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
+                    "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
+                    "Those who fall are hurt, shown by a red drop. At home all are well the next day. On the road one in five mends each day. If a fight is lost, a quarter of the fallen are gone for good.")),
+            new Page("march", "Your party", List.of(
+                    "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
+                    "A party holds 16 troops, or 24 with a Marshal in your town. You may take more, but morale falls and one leaves each day. Your companions come along and don't count.",
+                    "A banner bearer and up to 7 more walk behind you for all of them. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
+                    "They pack food for 3 days from the town's store as they leave, and each of them eats one a day. Wages still come from the town's fund.",
+                    "Morale goes from 0 to 100. A win raises it. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Point at it to see why it is what it is.",
+                    "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),
             new Page("meeting", "Meeting an army", List.of(
                     "Rival armies walk the world. A city that means to raid you sends one on the day of the raid. While your own army is with you, you are told of a hostile one within 96 blocks. Look for its banner bearer.",
                     "Come within 40 blocks and its bearer speaks. Choose Fight, Tell them to go home, or Turn away. If you say nothing for 30 seconds, an army as strong as yours attacks.",

@@ -91,6 +91,7 @@ public final class WhistleOrders {
             if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && !c.isDowned()
                     && c.distanceTo(p) <= WhistleRules.RANGE) out.add(c);
         }
+        for (CreatureEntity c : Muster.standing(t.id()).keySet()) if (c.level() == level && !c.isDowned() && c.distanceTo(p) <= WhistleRules.RANGE) out.add(c);
         out.sort(Comparator.comparingDouble(c -> c.distanceToSqr(p)));
         return out;
     }
@@ -124,8 +125,8 @@ public final class WhistleOrders {
         }
         List<CreatureEntity> near = guardsNear(p, t.get());
         if (troops.isPresent()) {
-            java.util.Set<UUID> who = Garrisons.ordered(p.server, t.get().id(), troops.get());
-            near.removeIf(c -> !who.contains(c.getUUID()));
+            Map<CreatureEntity, dev.primordia.core.civ.war.Squad> standing = Muster.standing(t.get().id());
+            near.removeIf(c -> Optional.ofNullable(standing.get(c)).flatMap(dev.primordia.core.civ.war.Squad::troop).filter(x -> x.role().group() == troops.get()).isEmpty());
         }
         // At home all of them obey; past the town's land only a war party goes, whatever it is made of.
         int n = troops.isPresent() && home(p, t.get(), order == Order.MOVE || order == Order.CHARGE ? lookedAt(p) : p.blockPosition()) ? near.size()

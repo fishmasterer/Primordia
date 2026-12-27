@@ -149,8 +149,8 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.townPeople = msg);
     }
 
-    public static void townArmy(dev.primordia.neoforge.network.TownArmyPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> TownArmyPage.view = msg);
+    public static void party(dev.primordia.neoforge.network.PartyPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> PartyScreen.got(msg));
     }
 
     public static void townCrews(dev.primordia.neoforge.network.TownCrewsPayload msg, IPayloadContext ctx) {

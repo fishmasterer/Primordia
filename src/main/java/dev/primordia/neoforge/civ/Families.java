@@ -136,6 +136,11 @@ public final class Families {
         return RivalCityData.get(server).get(city).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body());
     }
 
+    /** The body of the family who live in a House, or empty for one from nowhere. */
+    public static Optional<Genome> bodyOf(MinecraftServer server, UUID town, String home) {
+        return Optional.ofNullable(Households.of(server, town).homes().get(home)).flatMap(Family::city).flatMap(c -> body(server, c));
+    }
+
     static int met(MinecraftServer server, Town t, Family f, CityPlan.Plot plot) {
         return f.met(Households.street(server, t, plot, f.trade()));
     }

@@ -129,8 +129,8 @@ final class ElementsShots {
                 fill(level, x - 5, Y, -5, x + 5, Y + 5, 13, Blocks.AIR);
             }
             case "gills", "no-gills", "waits-ashore" -> {
-                fill(level, x - 12, Y - 4, -12, x + 12, Y - 1, 12, Blocks.SAND);
-                fill(level, x - 12, Y, -12, x + 12, Y + 5, 12, Blocks.SAND);
+                fill(level, x - 12, Y - 4, -12, x + 12, Y - 1, 12, Blocks.STONE);
+                fill(level, x - 12, Y, -12, x + 12, Y + 5, 12, Blocks.STONE);
                 fill(level, x - 11, Y, -11, x + 11, Y + 5, 6, Blocks.WATER);
             }
             case "echo" -> fill(level, x - 8, Y, 5, x + 8, Y + 6, 6, Blocks.STONE);

@@ -287,8 +287,7 @@ public final class Planner {
             case FOOD -> out.add(need("food", r.have(), r.need()));
             default -> {}
         }
-        int guards = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(t.id())
-                .map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(dev.primordia.core.sim.Roles.GUARD)).count()).orElse(0);
+        int guards = dev.primordia.neoforge.civ.war.Garrisons.guards(server, t.id());
         out.add(need("guards", guards, dev.primordia.neoforge.civ.war.GuardPosts.cap(server, t)));
         return out;
     }

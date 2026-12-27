@@ -36,7 +36,7 @@ public final class TestGuides {
 
     private static final String TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War", BODY = "Your body";
     /** The release being worked on. */
-    private static final String NEXT = "0.39.0";
+    private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
 
     /** The release after it. */
     private static final String ELEMENTS = "0.41.0";
@@ -55,7 +55,7 @@ public final class TestGuides {
             new Guide("elements", "Sea, land and deep", BODY, ELEMENTS, "Water, dry land, the dark and the sun are hard on a body that isn't made for them. Parts make it at home.",
                     "A level 3 Nest with creatures, the parts for sea, land and caves, and 1,000 DNA. Stand near deep water for the first steps.",
                     List.of(step("Dive in Survival with no fins or gills, and wait.", "Your bubbles last 30 seconds, then you begin to drown."),
-                            step("Use the Nest, add Gill slits and save. Look at the line under the body's numbers, then dive again.", "The line says At home in: Land, Sea. You stay under for as long as you like, and walk about on land as before."),
+                            step("Use the Nest, add Gill slits and save. Read the line under the body's numbers, then dive again.", "It says At home in: Land, Sea (small window: point at the last number). You stay under for good, and walk on land as before."),
                             step("Call a companion out of the Nest, swim out over deep water with it and stay there for a minute.", "It turns back, and a message says it waits for you ashore. Whistle it round to follow and it comes in after you."),
                             step("Press Born to the sea, take off the gills if you have them, and stand on dry land.", "A row of drops over your hunger bar dries up in 30 seconds, then it hurts. Feet in water fill it in 3 seconds."),
                             step("Press Born to land and shut yourself in without a light.", "The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.")),
@@ -171,6 +171,14 @@ public final class TestGuides {
                             step("Beat the chief, then hold the bell rope for 5 seconds.", "The city joins your town as Occupied.")),
                     List.of(new Shortcut("Camp ready", "test town camp", "The assault can be sounded now"), GOD, new Shortcut("Heal all", "test heal", "You and your companions"),
                             new Shortcut("To my banner", "test go banner", "Takes you back to your siege camp"), new Shortcut("Call it off", "test clear", "Ends every raid and removes what the menu spawned"))),
+            new Guide("party", "Your troops and party", WAR, ARMIES, "Troops at home and on the road are stacks on one screen, as in Bannerlord.",
+                    "A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.",
+                    List.of(step("Press the Party key (O).", "The garrison is on the left and your party on the right. You and your companions are navy cards, troops are cream rows."),
+                            step("Click the arrow on a row, then try it with Shift and Ctrl held.", "One, five or all of them move across, and the numbers at the bottom change."),
+                            step("Click a gold arrow, then press Done.", "One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you."),
+                            step("Walk 100 blocks away and use one of those troops.", "The Party screen opens with orders on the left: follow, camp or go home."),
+                            step("Press Next dawn.", "The party has eaten, and wages have left the town's fund.")),
+                    List.of(HALL, DAWN, STOCK)),
             new Guide("raid", "Town raids", WAR, NEXT, "A rival city raids your town by night.",
                     "A town with a Barracks and a Watchtower. Night falls and a raid starts.",
                     List.of(step("Stay near your Hall.", "Raiders come from outside the wall, and a bar shows how the raid goes."),

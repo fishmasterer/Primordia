@@ -227,7 +227,7 @@ public final class GuardPosts {
 
     /** How many of a town's posts on {@code land} have a guard: posts are manned in order, one guard each. */
     public static int manned(MinecraftServer server, Town t, Claimant land) {
-        int guards = TribeSavedData.get(server).get(t.id()).map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(Roles.GUARD)).count()).orElse(0);
+        int guards = Garrisons.guards(server, t.id());
         List<Post> posts = Data.get(server).of(t.id());
         int n = 0;
         for (int i = 0; i < Math.min(guards, posts.size()); i++) {
@@ -322,17 +322,17 @@ public final class GuardPosts {
         return Data.get(c.getServer()).townAt(post(c.level(), c.work.post().get()));
     }
 
-    /** The town a creature fights for: that of its post, or of its squad or the militia while it stands guard without one. */
+    /** The town a creature fights for: that of its post, or of its garrison or the militia while it stands guard without one. */
     public static Optional<UUID> townOf(CreatureEntity c) {
         if (c.work.job() != Job.GUARD || c.getServer() == null) return Optional.empty();
         Optional<UUID> post = townOfPost(c);
         if (post.isPresent()) return post;
         return c.groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT).map(dev.primordia.core.ownership.Owner::id)
-                .filter(town -> Garrisons.militia(town, c.getUUID()) || Garrisons.squadOf(c.getServer(), town, c.getUUID()).isPresent());
+                .filter(town -> Garrisons.militia(town, c.getUUID()) || Muster.stack(town, c.getUUID()).isPresent());
     }
 
     /**
-     * A town's guard goes down instead of dying: one in a squad, its leader and the militia always, any other on its post the
+     * A town's guard goes down instead of dying: one of the garrison, its leader and the militia always, any other on its post the
      * first time each night (it gets up once).
      */
     public static boolean goesDown(CreatureEntity c) {
@@ -375,8 +375,8 @@ public final class GuardPosts {
     }
 
     /**
-     * Puts the town's guards on its posts, squads before the rest, those who shoot first on the high ones. Whoever is
-     * left over stands by the Totem, or before the Hall while the alarm lasts, as the militia does. Sets each one's kit, and
+     * Puts the town's guards on its posts, the garrison before the rest, those who shoot first on the high ones. Whoever of the
+     * garrison is left over stands before the Barracks, and any other guard by the Totem; while the alarm lasts all of them stand before the Hall, as the militia does. Sets each one's kit, and
      * watches for those who went down.
      */
     static void man(ServerLevel level, Town t, Tribe tribe, List<Post> posts) {
@@ -385,31 +385,33 @@ public final class GuardPosts {
         for (TribeMember m : tribe.members()) {
             boolean armed = Garrisons.militia(t.id(), m.id());
             if (!armed && !m.role().equals(Roles.GUARD) || !(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive()) continue;
-            if (!armed && Garrisons.hurt(server, t.id(), m.id())) disarm(c);
-            else (armed ? militia : Garrisons.squadOf(server, t.id(), m.id()).isPresent() ? guards : alone).add(c);
+            (armed ? militia : alone).add(c);
         }
+        Map<CreatureEntity, dev.primordia.core.civ.war.Squad> troops = Muster.standing(t.id());
+        troops.keySet().stream().filter(c -> !Muster.fallen(t.id(), c.getUUID())).forEach(guards::add);
         guards.addAll(alone);
         String dim = level.dimension().location().toString();
         List<Post> here = new ArrayList<>();
         for (Post p : posts) if (p.dim().equals(dim) && level.isLoaded(p.pos()) && level.getBlockState(p.pos()).is(GUARD_POST.get())) here.add(p);
-        BlockPos rest = alarmed(server, t.id()) ? TownRaids.hall(t) : new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
+        boolean alarm = alarmed(server, t.id());
+        BlockPos rest = alarm ? TownRaids.hall(t) : new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
         handBack(level, t, tribe, here);
         String land = Garrisons.land(server, t);
         List<Integer> where = GuardRules.places(here.stream().map(p -> high(level, p.pos(), t.id()) && !engineAt(level, p.pos())).toList(),
-                guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().troop()).or(() -> plain(c, land))
+                guards.stream().map(c -> Optional.ofNullable(troops.get(c)).flatMap(dev.primordia.core.civ.war.Squad::troop).or(() -> plain(c, land))
                         .map(x -> x.role().kit() == GuardRules.Kit.WATCHER).orElse(false)).toList());
         int colour = Garrisons.colour(server, t);
         for (int i = 0; i < guards.size(); i++) {
             CreatureEntity c = guards.get(i);
             Post at = where.get(i) < 0 ? null : here.get(where.get(i));
-            post(c, at == null ? rest : at.pos());
-            Optional<dev.primordia.core.civ.war.Squad> squad = Garrisons.squadOf(server, t.id(), c.getUUID()).map(dev.primordia.core.civ.war.TownSquad::squad);
+            post(c, at != null ? at.pos() : troops.containsKey(c) && !alarm ? Muster.rest(server, t, i) : rest);
+            Optional<dev.primordia.core.civ.war.Squad> squad = Optional.ofNullable(troops.get(c));
             // At an engine it serves the engine; anywhere else it fights as what it is, wherever its post.
             boolean engine = at != null && engineAt(level, at.pos());
             Optional<Troop> troop = squad.isPresent() ? squad.get().troop() : plain(c, land);
             if (engine || troop.isEmpty()) kit(c, engine ? GuardRules.Kit.WATCHER : GuardRules.Kit.BRAWLER, squad.map(s -> s.rank().body()).orElse(1.0));
             else kit(c, troop.get(), squad.isPresent() ? 1 : 1 / dev.primordia.core.civ.war.Squad.Rank.LEVY.body());
-            tend(server, t, c, squad.isPresent());
+            tend(server, t, c, squad.map(dev.primordia.core.civ.war.Squad::id).orElse(null));
             if (at != null) TownEngines.work(level, t, at, c);
         }
         for (CreatureEntity c : militia) {
@@ -428,17 +430,17 @@ public final class GuardPosts {
         if (c.work.job() != Job.GUARD || c.work.post().filter(want::equals).isEmpty()) c.work.set(c, Job.GUARD, want);
     }
 
-    /** Keeps a guard's gear counting by our numbers, and one that went down there until it gets up, once a night; in a squad the next fall takes it out for days. */
-    private static void tend(MinecraftServer server, Town t, CreatureEntity c, boolean squad) {
+    /** Keeps a guard's gear counting by our numbers, and one that went down there until it gets up, once a night; one of the garrison is out of the fight the next time. */
+    private static void tend(MinecraftServer server, Town t, CreatureEntity c, @org.jetbrains.annotations.Nullable UUID stack) {
         if (dev.primordia.neoforge.vanilla.GuardGearing.geared(c)) dev.primordia.neoforge.vanilla.GuardGearing.refresh(c);
         if (c.isDowned() && !gettingUp.get().containsKey(c.getUUID())) {
             if (recovered.get().add(c.getUUID())) gettingUp.get().put(c.getUUID(), server.overworld().getGameTime() + GuardRules.RECOVER_TICKS);
-            else if (squad || Garrisons.leads(server, t.id(), c.getUUID())) Garrisons.fell(t.id(), c.getUUID());
+            else if (stack != null) Muster.fell(t.id(), c.getUUID(), stack);
         }
-        if (gettingUp.get().containsKey(c.getUUID()) || c.isDowned() && Garrisons.fallen(t.id(), c.getUUID())) c.holdDown(PERIOD * 2);
+        if (gettingUp.get().containsKey(c.getUUID()) || c.isDowned() && (Muster.fallen(t.id(), c.getUUID()) || Garrisons.leads(server, t.id(), c.getUUID()) && alarmed(server, t.id()))) c.holdDown(PERIOD * 2);
     }
 
-    /** It lays down its arms: a citizen again, or out with a wound. */
+    /** It lays down its arms: a citizen again. */
     static void disarm(CreatureEntity c) {
         kit(c, (GuardRules.Kit) null, 1);
         gettingUp.get().remove(c.getUUID());

@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -40,6 +40,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
                 && (s.crippled() || !ShipClient.deeds().philosophy().isEmpty())
                 || mc.player != null && !mc.player.isPassenger() && GearClient.helper()
                 || mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.stats().voice() > 0) entries.add(Action.SHIP_POWER);
+        if (mc.player != null && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())) entries.add(Action.PARTY);
         entries.add(Action.TEAM);
         entries.add(Action.CAMERA);
         if (DeepClient.atHelm() || BattleOrdersClient.on()) entries.add(Action.MAP);
@@ -94,6 +95,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case HEAVY -> Tidepool.glyph(g, "ability_heavy", x, y);
             case EVADE -> Tidepool.glyph(g, "ability_dash", x, y);
             case SHIP_POWER -> Tidepool.glyph(g, "display_glow", x, y);
+            case PARTY -> g.renderItem(new ItemStack(Items.WHITE_BANNER), x, y);
             case TEAM -> Tidepool.glyph(g, "team", x, y);
         }
     }
@@ -169,6 +171,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case HEAVY -> PlayerFormClient.useHeavy();
             case EVADE -> { if (Minecraft.getInstance().player != null) EvadeClient.step(Minecraft.getInstance().player); }
             case SHIP_POWER -> PlayerFormClient.useShipPower();
+            case PARTY -> PartyScreen.ask();
             case TEAM -> PlayerFormClient.openTeam();
             case CAMERA -> cycleCamera();
             case MAP -> {
