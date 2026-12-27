@@ -100,6 +100,7 @@ public final class CampLand {
             if (!totem.camp.placed.isEmpty()) takeAway(level, totem, totem.camp.placed.iterator().nextLong());
             return;
         }
+        stores(server, level, t);
         boolean covered = CampGround.covered(level, Tribes.totemPos(t));
         Dressed d = plan(server, level, t, totem);
         boolean raid = RivalRaids.raidOn(t.id()).isPresent();
@@ -274,6 +275,29 @@ public final class CampLand {
         return true;
     }
 
+    /** How full the tribe's baskets are, 0 to 3. */
+    private static int fill(MinecraftServer server, Tribe t) {
+        int cap = Tribes.foodCap(server, t);
+        return t.food() <= 0 || cap <= 0 ? 0 : Math.min(3, 1 + t.food() * 3 / cap);
+    }
+
+    /**
+     * Huts show what the tribe has: the Larder's baskets fill and empty with its food, and the Armoury's wall holds the
+     * weapons it has made. Neither state is named in a blueprint, so builders don't put it back.
+     */
+    private static void stores(MinecraftServer server, ServerLevel level, Tribe t) {
+        var board = WorkData.get(server).board();
+        var work = TribeRoles.work(server, t);
+        for (HutPlan h : work.huts()) {
+            if (!h.kind().id().equals("larder") && !h.kind().id().equals("armoury")) continue;
+            for (BlockPos p : board.get(h.order()).filter(o -> !HutRooms.isRoom(o)).map(TribeHuts::hutBlocks).orElse(List.of())) {
+                if (!level.isLoaded(p)) continue;
+                BlockState s = level.getBlockState(p), next = HutBlocks.showing(s, fill(server, t), work.weapons());
+                if (next != s) level.setBlock(p, next, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
     // ---- things -------------------------------------------------------------------------------------------------------
 
     private static void things(MinecraftServer server, ServerLevel level, Tribe t, TotemBlockEntity totem, Dressed d, boolean bright) {
@@ -281,7 +305,7 @@ public final class CampLand {
         TotemBlockEntity.Camp camp = totem.camp;
         Map<Long, CampDress.Thing> want = new HashMap<>();
         for (CampDress.Thing g : d.plan.things()) want.put(flat(o.getX() + g.x(), o.getZ() + g.z()), g);
-        int cap = Tribes.foodCap(server, t), fill = t.food() <= 0 || cap <= 0 ? 0 : Math.min(3, 1 + t.food() * 3 / cap);
+        int fill = fill(server, t);
         for (long at : camp.placed.toLongArray()) {
             BlockPos p = BlockPos.of(at);
             if (!level.isLoaded(p)) continue;

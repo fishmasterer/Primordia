@@ -92,6 +92,7 @@ public final class PrimordiaClient {
         event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint),
                 dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get(), dev.primordia.neoforge.tribe.TribePaint.PENNANT.get());
         event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint), dev.primordia.neoforge.tribe.CampBlocks.things());
+        event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint), dev.primordia.neoforge.tribe.HutBlocks.tinted());
         event.register((state, level, pos, tint) -> level == null || pos == null ? net.minecraft.world.level.GrassColor.getDefaultColor()
                 : net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), dev.primordia.neoforge.tribe.CampBlocks.TRODDEN.get());
         // A carved head: 0 the colour of the rival it was won from, 1 its eyes, 3 and 4 its own tribe's crest over the top one.

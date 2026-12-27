@@ -1,0 +1,64 @@
+{
+ "variants": {
+  "facing=north,look=thatch": {
+   "model": "primordia:block/camp/hut_roof_thatch"
+  },
+  "facing=north,look=moss": {
+   "model": "primordia:block/camp/hut_roof_moss"
+  },
+  "facing=north,look=hide": {
+   "model": "primordia:block/camp/hut_roof_hide"
+  },
+  "facing=north,look=bark": {
+   "model": "primordia:block/camp/hut_roof_bark"
+  },
+  "facing=east,look=thatch": {
+   "model": "primordia:block/camp/hut_roof_thatch",
+   "y": 90
+  },
+  "facing=east,look=moss": {
+   "model": "primordia:block/camp/hut_roof_moss",
+   "y": 90
+  },
+  "facing=east,look=hide": {
+   "model": "primordia:block/camp/hut_roof_hide",
+   "y": 90
+  },
+  "facing=east,look=bark": {
+   "model": "primordia:block/camp/hut_roof_bark",
+   "y": 90
+  },
+  "facing=south,look=thatch": {
+   "model": "primordia:block/camp/hut_roof_thatch",
+   "y": 180
+  },
+  "facing=south,look=moss": {
+   "model": "primordia:block/camp/hut_roof_moss",
+   "y": 180
+  },
+  "facing=south,look=hide": {
+   "model": "primordia:block/camp/hut_roof_hide",
+   "y": 180
+  },
+  "facing=south,look=bark": {
+   "model": "primordia:block/camp/hut_roof_bark",
+   "y": 180
+  },
+  "facing=west,look=thatch": {
+   "model": "primordia:block/camp/hut_roof_thatch",
+   "y": 270
+  },
+  "facing=west,look=moss": {
+   "model": "primordia:block/camp/hut_roof_moss",
+   "y": 270
+  },
+  "facing=west,look=hide": {
+   "model": "primordia:block/camp/hut_roof_hide",
+   "y": 270
+  },
+  "facing=west,look=bark": {
+   "model": "primordia:block/camp/hut_roof_bark",
+   "y": 270
+  }
+ }
+}

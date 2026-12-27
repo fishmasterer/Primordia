@@ -714,4 +714,5 @@ def main():
     raid_torch()
 
 
-main()
+if __name__ == '__main__':
+    main()

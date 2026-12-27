@@ -1,11 +1,16 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutPlan;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.tribe.CampBlocks;
@@ -14,10 +19,15 @@ import dev.primordia.neoforge.tribe.CampLand;
 import dev.primordia.neoforge.tribe.TotemBlock;
 import dev.primordia.neoforge.tribe.TotemBlockEntity;
 import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.TribeWorkData;
+import dev.primordia.neoforge.work.Blueprints;
+import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -182,6 +192,73 @@ public final class CampLookGameTests {
             helper.assertTrue(c.at(0, 6, 0).is(CampBlocks.TOTEM_HEAD.get()), "Five rivals, five heads");
             c.level.destroyBlock(c.totem, false);
             helper.assertTrue(c.at(0, 2, 0).isAir(), "The heads go with the Totem");
+        });
+        helper.succeed();
+    }
+
+    /** Each sculpted hut is whole: its blocks exist, it goes up turned and flipped, and planks pay for every part. */
+    @GameTest(template = "floor", batch = "camp_look")
+    public static void theSculptedHutsGoUp(GameTestHelper helper) {
+        List<String> ids = new ArrayList<>(List.of("primordia:armoury"));
+        for (HutKind k : HutKind.values()) if (k.blueprint().endsWith("_camp")) ids.add(k.blueprint());
+        helper.assertTrue(ids.size() == 7, "Seven huts are sculpted, the Pen being the eighth: " + ids);
+        for (String id : ids) {
+            Blueprint bp = Blueprints.get(id).orElse(null);
+            helper.assertTrue(bp != null, id + " loads");
+            for (int turns = 0; turns < 8; turns++) for (var p : Building.steps(bp, turns)) {
+                if (p.isAir()) continue;
+                BlockState s = Building.stateOf(p.block()).orElse(null);
+                helper.assertTrue(s != null, id + " names a block that isn't there: " + p.block());
+                helper.assertTrue(Building.costOf(s) != Items.AIR, "Nothing pays for " + p.block() + " in " + id);
+                helper.assertTrue(p.block().equals(Blueprint.blockId(p.block())) || Blueprint.states(p.block()).keySet().stream().allMatch(n -> s.getProperties().stream().anyMatch(q -> q.getName().equals(n))),
+                        id + " names a state that isn't there: " + p.block());
+            }
+        }
+        for (HutKind k : HutKind.values()) {
+            // A standing hut keeps the blueprint it was built from, so the old ones must stay.
+            helper.assertTrue(Blueprints.get("primordia:" + k.id()).isPresent(), "Huts built before still have their plan: " + k.id());
+            var first = Blueprints.get(k.blueprint()).orElseThrow();
+            for (var st : k.styles()) {
+                var bp = Blueprints.get(st.blueprint()).orElseThrow();
+                helper.assertTrue(bp.sizeX() == first.sizeX() && bp.sizeZ() == first.sizeZ(), st.blueprint() + " covers the same ground as " + k.blueprint());
+            }
+        }
+        helper.succeed();
+    }
+
+    /** The Larder's baskets fill with the tribe's food and empty again, and stay part of the hut as builders see it. */
+    @GameTest(template = "floor", batch = "camp_look")
+    public static void theLarderShowsTheFood(GameTestHelper helper) {
+        camp(helper, c -> {
+            var server = c.level.getServer();
+            var board = WorkData.get(server).board();
+            BlockPos at = c.totem.offset(-7, 0, -7);
+            WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(c.tribe.id()), HutKind.LARDER.blueprint(), c.level.dimension().location().toString(), at.getX(), at.getY(), at.getZ(), 0, true);
+            var steps = Building.steps(Blueprints.get(o.blueprint()).orElseThrow(), 0);
+            List<BlockPos> baskets = new ArrayList<>();
+            for (var p : steps) {
+                BlockPos pos = Building.posOf(o, p);
+                BlockState s = p.isAir() ? Blocks.AIR.defaultBlockState() : Building.stateOf(p.block()).orElseThrow();
+                c.level.setBlock(pos, s, Block.UPDATE_CLIENTS);
+                if (s.getBlock() instanceof CampBlocks.Basket) baskets.add(pos);
+            }
+            helper.assertTrue(!baskets.isEmpty(), "The Larder has baskets");
+            board.add(o, 0);
+            try {
+                TribeWorkData data = TribeWorkData.get(server);
+                data.put(data.of(c.tribe).withHut(new HutPlan(HutKind.LARDER, o.id(), true, false)));
+                c.sweep(1);
+                int some = c.level.getBlockState(baskets.get(0)).getValue(CampBlocks.Basket.FILL);
+                helper.assertTrue(some > 0, "A hundred food shows");
+                for (var p : steps) helper.assertTrue(Building.matches(c.level, Building.posOf(o, p), p.block()), "Builders see nothing to mend at " + p);
+                Tribe hungry = c.tribe.spendFood(c.tribe.food());
+                CampLand.forTestsSweep(server, hungry, 1);
+                helper.assertTrue(baskets.stream().allMatch(b -> c.level.getBlockState(b).getValue(CampBlocks.Basket.FILL) == 0), "No food, empty baskets");
+            } finally {
+                o.cancel();
+                TribeWorkData data = TribeWorkData.get(server);
+                data.put(data.of(c.tribe).withoutHut(o.id()));
+            }
         });
         helper.succeed();
     }

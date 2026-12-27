@@ -25,6 +25,18 @@
   "primordia:training_dummy",
   "primordia:camp_stump",
   "primordia:firepit",
-  "primordia:totem_head"
+  "primordia:totem_head",
+  "primordia:hut_roof",
+  "primordia:hut_roof_corner",
+  "primordia:hut_roof_top",
+  "primordia:hut_peak",
+  "primordia:hut_post",
+  "primordia:hut_wall",
+  "primordia:hut_emblem",
+  "primordia:hut_hanging",
+  "primordia:hut_drum",
+  "primordia:weapon_wall",
+  "primordia:hut_smoker",
+  "primordia:hut_brazier"
  ]
 }

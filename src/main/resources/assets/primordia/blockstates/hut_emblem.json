@@ -1,0 +1,94 @@
+{
+ "variants": {
+  "facing=north,kind=den": {
+   "model": "primordia:block/camp/hut_emblem_den"
+  },
+  "facing=north,kind=larder": {
+   "model": "primordia:block/camp/hut_emblem_larder"
+  },
+  "facing=north,kind=watch": {
+   "model": "primordia:block/camp/hut_emblem_watch"
+  },
+  "facing=north,kind=mender": {
+   "model": "primordia:block/camp/hut_emblem_mender"
+  },
+  "facing=north,kind=drums": {
+   "model": "primordia:block/camp/hut_emblem_drums"
+  },
+  "facing=north,kind=armoury": {
+   "model": "primordia:block/camp/hut_emblem_armoury"
+  },
+  "facing=east,kind=den": {
+   "model": "primordia:block/camp/hut_emblem_den",
+   "y": 90
+  },
+  "facing=east,kind=larder": {
+   "model": "primordia:block/camp/hut_emblem_larder",
+   "y": 90
+  },
+  "facing=east,kind=watch": {
+   "model": "primordia:block/camp/hut_emblem_watch",
+   "y": 90
+  },
+  "facing=east,kind=mender": {
+   "model": "primordia:block/camp/hut_emblem_mender",
+   "y": 90
+  },
+  "facing=east,kind=drums": {
+   "model": "primordia:block/camp/hut_emblem_drums",
+   "y": 90
+  },
+  "facing=east,kind=armoury": {
+   "model": "primordia:block/camp/hut_emblem_armoury",
+   "y": 90
+  },
+  "facing=south,kind=den": {
+   "model": "primordia:block/camp/hut_emblem_den",
+   "y": 180
+  },
+  "facing=south,kind=larder": {
+   "model": "primordia:block/camp/hut_emblem_larder",
+   "y": 180
+  },
+  "facing=south,kind=watch": {
+   "model": "primordia:block/camp/hut_emblem_watch",
+   "y": 180
+  },
+  "facing=south,kind=mender": {
+   "model": "primordia:block/camp/hut_emblem_mender",
+   "y": 180
+  },
+  "facing=south,kind=drums": {
+   "model": "primordia:block/camp/hut_emblem_drums",
+   "y": 180
+  },
+  "facing=south,kind=armoury": {
+   "model": "primordia:block/camp/hut_emblem_armoury",
+   "y": 180
+  },
+  "facing=west,kind=den": {
+   "model": "primordia:block/camp/hut_emblem_den",
+   "y": 270
+  },
+  "facing=west,kind=larder": {
+   "model": "primordia:block/camp/hut_emblem_larder",
+   "y": 270
+  },
+  "facing=west,kind=watch": {
+   "model": "primordia:block/camp/hut_emblem_watch",
+   "y": 270
+  },
+  "facing=west,kind=mender": {
+   "model": "primordia:block/camp/hut_emblem_mender",
+   "y": 270
+  },
+  "facing=west,kind=drums": {
+   "model": "primordia:block/camp/hut_emblem_drums",
+   "y": 270
+  },
+  "facing=west,kind=armoury": {
+   "model": "primordia:block/camp/hut_emblem_armoury",
+   "y": 270
+  }
+ }
+}

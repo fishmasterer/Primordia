@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,look=0": {
+   "model": "primordia:block/camp/hut_drum_0"
+  },
+  "facing=north,look=1": {
+   "model": "primordia:block/camp/hut_drum_1"
+  },
+  "facing=north,look=2": {
+   "model": "primordia:block/camp/hut_drum_2"
+  },
+  "facing=east,look=0": {
+   "model": "primordia:block/camp/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=1": {
+   "model": "primordia:block/camp/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=2": {
+   "model": "primordia:block/camp/hut_drum_2",
+   "y": 90
+  },
+  "facing=south,look=0": {
+   "model": "primordia:block/camp/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=1": {
+   "model": "primordia:block/camp/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=2": {
+   "model": "primordia:block/camp/hut_drum_2",
+   "y": 180
+  },
+  "facing=west,look=0": {
+   "model": "primordia:block/camp/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=1": {
+   "model": "primordia:block/camp/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=2": {
+   "model": "primordia:block/camp/hut_drum_2",
+   "y": 270
+  }
+ }
+}

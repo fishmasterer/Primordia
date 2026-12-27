@@ -86,8 +86,11 @@ public enum HutKind {
         };
     }
 
-    /** The blueprint id of the first style: {@code primordia:<id>}. */
-    public String blueprint() { return "primordia:" + id; }
+    /**
+     * The blueprint id of the first style. The huts sculpted in Dec 2026 are {@code primordia:<id>_camp}; huts put up
+     * before then keep their own ({@code primordia:<id>}), and take the new look when the chief moves them.
+     */
+    public String blueprint() { return "primordia:" + id + (rack() || instrument().isPresent() ? "" : "_camp"); }
 
     /** A look a hut can be built in: its blueprint and the name the Huts tab shows. */
     public record Style(String blueprint, String name) {}
@@ -98,15 +101,15 @@ public enum HutKind {
      */
     public List<Style> styles() {
         return switch (this) {
-            case DEN -> List.of(new Style("primordia:den", "Round"), new Style("primordia:den_lodge", "Lodge"),
+            case DEN -> List.of(new Style(blueprint(), "Painted hides"), new Style("primordia:den_lodge", "Lodge"),
                     new Style("primordia:den_dome", "Hay dome"));
-            case LARDER -> List.of(new Style("primordia:larder", "Open store"), new Style("primordia:larder_cellar", "Stone cellar"),
+            case LARDER -> List.of(new Style(blueprint(), "Baskets"), new Style("primordia:larder_cellar", "Stone cellar"),
                     new Style("primordia:larder_racks", "Drying racks"));
-            case WATCH_POST -> List.of(new Style("primordia:watch_post", "Crow's nest"), new Style("primordia:watch_post_stilts", "Stilts"),
+            case WATCH_POST -> List.of(new Style(blueprint(), "Beacon"), new Style("primordia:watch_post_stilts", "Stilts"),
                     new Style("primordia:watch_post_stone", "Stone tower"));
-            case MENDER -> List.of(new Style("primordia:mender", "Wool lodge"), new Style("primordia:mender_moss", "Moss hollow"),
+            case MENDER -> List.of(new Style(blueprint(), "Moss roof"), new Style("primordia:mender_moss", "Moss hollow"),
                     new Style("primordia:mender_stone", "Stone hut"));
-            case DRUM_CIRCLE -> List.of(new Style("primordia:drum_circle", "Fire ring"), new Style("primordia:drum_circle_stones", "Standing stones"),
+            case DRUM_CIRCLE -> List.of(new Style(blueprint(), "Great drum"), new Style("primordia:drum_circle_stones", "Standing stones"),
                     new Style("primordia:drum_circle_logs", "Log seats"));
             case RACK_CLUB, RACK_AXE, RACK_SPEAR -> List.of(new Style(blueprint(), "Rack"));
             case STAND_DRUM, STAND_FLUTE, STAND_HORN -> List.of(new Style(blueprint(), "Stand"));

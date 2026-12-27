@@ -1,0 +1,94 @@
+{
+ "variants": {
+  "facing=north,kind=club,made=true": {
+   "model": "primordia:block/camp/weapon_wall_club"
+  },
+  "facing=north,kind=club,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none"
+  },
+  "facing=north,kind=axe,made=true": {
+   "model": "primordia:block/camp/weapon_wall_axe"
+  },
+  "facing=north,kind=axe,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none"
+  },
+  "facing=north,kind=spear,made=true": {
+   "model": "primordia:block/camp/weapon_wall_spear"
+  },
+  "facing=north,kind=spear,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none"
+  },
+  "facing=east,kind=club,made=true": {
+   "model": "primordia:block/camp/weapon_wall_club",
+   "y": 90
+  },
+  "facing=east,kind=club,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=true": {
+   "model": "primordia:block/camp/weapon_wall_axe",
+   "y": 90
+  },
+  "facing=east,kind=axe,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=true": {
+   "model": "primordia:block/camp/weapon_wall_spear",
+   "y": 90
+  },
+  "facing=east,kind=spear,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 90
+  },
+  "facing=south,kind=club,made=true": {
+   "model": "primordia:block/camp/weapon_wall_club",
+   "y": 180
+  },
+  "facing=south,kind=club,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=true": {
+   "model": "primordia:block/camp/weapon_wall_axe",
+   "y": 180
+  },
+  "facing=south,kind=axe,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=true": {
+   "model": "primordia:block/camp/weapon_wall_spear",
+   "y": 180
+  },
+  "facing=south,kind=spear,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 180
+  },
+  "facing=west,kind=club,made=true": {
+   "model": "primordia:block/camp/weapon_wall_club",
+   "y": 270
+  },
+  "facing=west,kind=club,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=true": {
+   "model": "primordia:block/camp/weapon_wall_axe",
+   "y": 270
+  },
+  "facing=west,kind=axe,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=true": {
+   "model": "primordia:block/camp/weapon_wall_spear",
+   "y": 270
+  },
+  "facing=west,kind=spear,made=false": {
+   "model": "primordia:block/camp/weapon_wall_none",
+   "y": 270
+  }
+ }
+}

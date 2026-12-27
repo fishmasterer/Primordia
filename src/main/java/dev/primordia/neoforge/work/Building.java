@@ -129,7 +129,11 @@ public final class Building {
 
     /** The item a block costs; air for blocks with no item (paid for free). */
     public static Item costOf(BlockState state) {
-        return state.getBlock().asItem();
+        Item item = state.getBlock().asItem();
+        if (item != Items.AIR) return item;
+        // A part of a sculpted hut has no item: it is made on the spot, from planks.
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), paid = dev.primordia.core.tribe.HutRules.paidWith(id);
+        return paid.equals(id) ? Items.AIR : BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(paid));
     }
 
     public static String itemId(Item item) {

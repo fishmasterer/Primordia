@@ -96,9 +96,10 @@ public final class CampBlocks {
     public static final DeferredItem<Item> RAID_TORCH = ITEMS.registerSimpleItem("raid_torch", new Item.Properties().stacksTo(1));
 
     public static void register(IEventBus modBus) {
+        HutBlocks.init();
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener((BlockEntityTypeAddBlocksEvent e) -> e.modify(BlockEntityType.CAMPFIRE, FIREPIT.get()));
+        modBus.addListener((BlockEntityTypeAddBlocksEvent e) -> e.modify(BlockEntityType.CAMPFIRE, FIREPIT.get(), HutBlocks.BRAZIER.get()));
         CampLand.register();
     }
 

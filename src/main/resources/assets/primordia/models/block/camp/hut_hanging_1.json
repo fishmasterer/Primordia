@@ -1,0 +1,901 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/hide",
+  "fish": "primordia:block/camp/fish",
+  "rope": "primordia:block/camp/rope",
+  "wood": "primordia:block/camp/wood"
+ },
+ "elements": [
+  {
+   "from": [
+    -0.5,
+    14.4,
+    7.2
+   ],
+   "to": [
+    16.5,
+    15.8,
+    8.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      4.4,
+      16
+     ],
+     "rotation": 90
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      4.4,
+      16
+     ],
+     "rotation": 90
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      5,
+      3,
+      6.6,
+      4.4
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      5,
+      3,
+      6.6,
+      4.4
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      4.6,
+      16
+     ],
+     "rotation": 90
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      4.6,
+      16
+     ],
+     "rotation": 90
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    10.905,
+    7.8
+   ],
+   "to": [
+    2.4,
+    14.4,
+    8.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rope",
+     "uv": [
+      10,
+      6,
+      10.4,
+      9.49
+     ]
+    },
+    "south": {
+     "texture": "#rope",
+     "uv": [
+      10,
+      6,
+      10.4,
+      9.49
+     ]
+    },
+    "east": {
+     "texture": "#rope",
+     "uv": [
+      10,
+      6,
+      10.4,
+      9.49
+     ]
+    },
+    "west": {
+     "texture": "#rope",
+     "uv": [
+      10,
+      6,
+      10.4,
+      9.49
+     ]
+    },
+    "up": {
+     "texture": "#rope",
+     "uv": [
+      10,
+      6,
+      10.4,
+      6.4
+     ]
+    },
+    "down": {
+     "texture": "#rope",
+     "uv": [
+      10,
+      6,
+      10.4,
+      6.4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    1.3,
+    9.705,
+    7.6
+   ],
+   "to": [
+    3.2,
+    10.905,
+    8.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      9,
+      1.9,
+      10.2
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      9,
+      1.9,
+      10.2
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      15,
+      9,
+      15.8,
+      10.2
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      15,
+      9,
+      15.8,
+      10.2
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      9,
+      1.9,
+      9.8
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      9,
+      1.9,
+      9.8
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    4.905,
+    7.3
+   ],
+   "to": [
+    3.5,
+    9.705,
+    8.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      6,
+      0,
+      8.5,
+      4.8
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      6,
+      0,
+      8.5,
+      4.8
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      0,
+      6.4,
+      4.8
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      0,
+      6.4,
+      4.8
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      6,
+      12,
+      8.5,
+      13.4
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      6,
+      12,
+      8.5,
+      13.4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    5.8,
+    9.331,
+    7.8
+   ],
+   "to": [
+    6.2,
+    14.4,
+    8.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rope",
+     "uv": [
+      9,
+      4,
+      9.4,
+      9.07
+     ]
+    },
+    "south": {
+     "texture": "#rope",
+     "uv": [
+      9,
+      4,
+      9.4,
+      9.07
+     ]
+    },
+    "east": {
+     "texture": "#rope",
+     "uv": [
+      9,
+      4,
+      9.4,
+      9.07
+     ]
+    },
+    "west": {
+     "texture": "#rope",
+     "uv": [
+      9,
+      4,
+      9.4,
+      9.07
+     ]
+    },
+    "up": {
+     "texture": "#rope",
+     "uv": [
+      9,
+      15,
+      9.4,
+      15.4
+     ]
+    },
+    "down": {
+     "texture": "#rope",
+     "uv": [
+      9,
+      15,
+      9.4,
+      15.4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    5.1,
+    8.131,
+    7.6
+   ],
+   "to": [
+    7.0,
+    9.331,
+    8.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      3,
+      1.9,
+      4.2
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      3,
+      1.9,
+      4.2
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      14,
+      3,
+      14.8,
+      4.2
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      14,
+      3,
+      14.8,
+      4.2
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      2,
+      1.9,
+      2.8
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      2,
+      1.9,
+      2.8
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    4.8,
+    3.331,
+    7.3
+   ],
+   "to": [
+    7.3,
+    8.131,
+    8.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      7,
+      9,
+      9.5,
+      13.8
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      7,
+      9,
+      9.5,
+      13.8
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      9,
+      6.4,
+      13.8
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      9,
+      6.4,
+      13.8
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      7,
+      6,
+      9.5,
+      7.4
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      7,
+      6,
+      9.5,
+      7.4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    9.6,
+    9.495,
+    7.8
+   ],
+   "to": [
+    10.0,
+    14.4,
+    8.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rope",
+     "uv": [
+      8,
+      0,
+      8.4,
+      4.9
+     ]
+    },
+    "south": {
+     "texture": "#rope",
+     "uv": [
+      8,
+      0,
+      8.4,
+      4.9
+     ]
+    },
+    "east": {
+     "texture": "#rope",
+     "uv": [
+      8,
+      0,
+      8.4,
+      4.9
+     ]
+    },
+    "west": {
+     "texture": "#rope",
+     "uv": [
+      8,
+      0,
+      8.4,
+      4.9
+     ]
+    },
+    "up": {
+     "texture": "#rope",
+     "uv": [
+      8,
+      8,
+      8.4,
+      8.4
+     ]
+    },
+    "down": {
+     "texture": "#rope",
+     "uv": [
+      8,
+      8,
+      8.4,
+      8.4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    8.9,
+    8.295,
+    7.6
+   ],
+   "to": [
+    10.8,
+    9.495,
+    8.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      12,
+      1.9,
+      13.2
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      12,
+      1.9,
+      13.2
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      13,
+      12,
+      13.8,
+      13.2
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      13,
+      12,
+      13.8,
+      13.2
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      11,
+      1.9,
+      11.8
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      11,
+      1.9,
+      11.8
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    8.6,
+    3.495,
+    7.3
+   ],
+   "to": [
+    11.1,
+    8.295,
+    8.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      8,
+      6,
+      10.5,
+      10.8
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      8,
+      6,
+      10.5,
+      10.8
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      6,
+      6.4,
+      10.8
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      6,
+      6.4,
+      10.8
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      8,
+      0,
+      10.5,
+      1.4
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      8,
+      0,
+      10.5,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    13.4,
+    9.963,
+    7.8
+   ],
+   "to": [
+    13.8,
+    14.4,
+    8.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rope",
+     "uv": [
+      7,
+      9,
+      7.4,
+      13.44
+     ]
+    },
+    "south": {
+     "texture": "#rope",
+     "uv": [
+      7,
+      9,
+      7.4,
+      13.44
+     ]
+    },
+    "east": {
+     "texture": "#rope",
+     "uv": [
+      7,
+      9,
+      7.4,
+      13.44
+     ]
+    },
+    "west": {
+     "texture": "#rope",
+     "uv": [
+      7,
+      9,
+      7.4,
+      13.44
+     ]
+    },
+    "up": {
+     "texture": "#rope",
+     "uv": [
+      7,
+      1,
+      7.4,
+      1.4
+     ]
+    },
+    "down": {
+     "texture": "#rope",
+     "uv": [
+      7,
+      1,
+      7.4,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    12.7,
+    8.763,
+    7.6
+   ],
+   "to": [
+    14.6,
+    9.963,
+    8.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      6,
+      1.9,
+      7.2
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      6,
+      1.9,
+      7.2
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      12,
+      6,
+      12.8,
+      7.2
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      12,
+      6,
+      12.8,
+      7.2
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      4,
+      1.9,
+      4.8
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      0,
+      4,
+      1.9,
+      4.8
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    12.4,
+    3.963,
+    7.3
+   ],
+   "to": [
+    14.9,
+    8.763,
+    8.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#fish",
+     "uv": [
+      9,
+      3,
+      11.5,
+      7.8
+     ]
+    },
+    "south": {
+     "texture": "#fish",
+     "uv": [
+      9,
+      3,
+      11.5,
+      7.8
+     ]
+    },
+    "east": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      3,
+      6.4,
+      7.8
+     ]
+    },
+    "west": {
+     "texture": "#fish",
+     "uv": [
+      5,
+      3,
+      6.4,
+      7.8
+     ]
+    },
+    "up": {
+     "texture": "#fish",
+     "uv": [
+      9,
+      9,
+      11.5,
+      10.4
+     ]
+    },
+    "down": {
+     "texture": "#fish",
+     "uv": [
+      9,
+      9,
+      11.5,
+      10.4
+     ]
+    }
+   }
+  }
+ ]
+}

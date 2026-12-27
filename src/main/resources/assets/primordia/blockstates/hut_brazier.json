@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=true": {
+   "model": "primordia:block/camp/hut_brazier"
+  },
+  "lit=false": {
+   "model": "primordia:block/camp/hut_brazier_out"
+  }
+ }
+}

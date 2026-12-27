@@ -29,3 +29,27 @@ here changes food, DNA, work or fights.
 
 The blocks are in `neoforge/tribe/CampBlocks`. The things can be walked through, have no item and drop nothing. Models,
 pictures and block states are made by `python3 tools/art/make_camp.py`; `CampDressPreview` prints a plan at each stage.
+
+## The huts
+
+Each hut shows what it is for from a distance: its own roof, and a carved emblem over the front.
+
+| Hut | Roof | What shows its use |
+|---|---|---|
+| Den | painted hides | horned mask, straw beds behind a flap |
+| Larder | thatch | carved fish, open front, baskets that fill and empty with the tribe's food |
+| Watch Post | small thatch on stilts | carved eye, two beacon fires that are seen from far off, the tribe's flags |
+| Mender's Hut | moss | bowl of herbs, pale hides with a painted hand, herbs hung to dry |
+| Drum Circle | a ring of thatch open to the sky | great drum, flutes and tusk horn round the fire |
+| Armoury | bark | club and axe crossed, a wall where each weapon hangs once the tribe has made it |
+| Smoke Rack | none | fish and hides over a smoker, with a smoke of its own |
+
+- Roofs, posts, walls and emblems wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
+- They are the first style of each hut, `<hut>_camp`. The other two styles are as they were. **Huts put up before keep the
+  blueprint they were built from** (`den`, `larder`...), so those files must stay; moving a hut gives it the new look.
+- Costs, limits, beds, footprints and what a hut does have not changed. The Watch Post has the same two fires, and its
+  lookout shoots from the same height. No part is an item or drops anything; where parts have to be paid for, it is in
+  oak planks.
+- Baskets and the weapon wall change by themselves (`CampLand.stores`). Blueprints leave those two states out, so that
+  builders don't take a full basket for a broken one.
+- Art, models and blueprints come from `python3 tools/art/make_huts.py`, run after `make_camp.py`.

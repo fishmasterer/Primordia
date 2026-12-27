@@ -1,0 +1,56 @@
+{
+  "name": "Mender's Hut",
+  "palette": {
+    ".": "minecraft:air",
+    "1": "primordia:hut_roof_corner[facing=north,look=moss]",
+    "2": "primordia:hut_roof_corner[facing=east,look=moss]",
+    "3": "primordia:hut_roof_corner[facing=south,look=moss]",
+    "4": "primordia:hut_roof_corner[facing=west,look=moss]",
+    "G": "primordia:hut_emblem[facing=north,kind=mender]",
+    "L": "primordia:hut_post",
+    "M": "primordia:straw_bed",
+    "Q": "primordia:hut_wall[facing=north,look=3]",
+    "R": "primordia:hut_wall[facing=east,look=3]",
+    "S": "primordia:hut_wall[facing=south,look=3]",
+    "U": "primordia:hut_wall[facing=west,look=3]",
+    "^": "primordia:hut_peak[look=moss]",
+    "e": "primordia:hut_roof[facing=east,look=moss]",
+    "f": "primordia:hut_hanging[facing=north,look=0]",
+    "g": "primordia:hut_hanging[facing=east,look=0]",
+    "h": "primordia:hut_hanging[facing=west,look=0]",
+    "n": "primordia:hut_roof[facing=north,look=moss]",
+    "s": "primordia:hut_roof[facing=south,look=moss]",
+    "t": "primordia:hut_wall[facing=south,look=1]",
+    "w": "primordia:hut_roof[facing=west,look=moss]"
+  },
+  "layers": [
+    [
+      "LQ.QL",
+      "U...R",
+      "UM.MR",
+      "UM.MR",
+      "LSSSL"
+    ],
+    [
+      "Lf.fL",
+      "h...g",
+      "h...g",
+      "h...g",
+      "LtttL"
+    ],
+    [
+      "4nnn1",
+      "w...e",
+      "w...e",
+      "w...e",
+      "3sss2"
+    ],
+    [
+      "  G  ",
+      " 4n1 ",
+      " w^e ",
+      " 3s2 ",
+      "     "
+    ]
+  ]
+}

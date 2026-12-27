@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "look=thatch": {
+   "model": "primordia:block/camp/hut_peak_thatch"
+  },
+  "look=moss": {
+   "model": "primordia:block/camp/hut_peak_moss"
+  },
+  "look=hide": {
+   "model": "primordia:block/camp/hut_peak_hide"
+  },
+  "look=bark": {
+   "model": "primordia:block/camp/hut_peak_bark"
+  }
+ }
+}

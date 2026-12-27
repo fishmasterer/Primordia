@@ -1,0 +1,83 @@
+{
+  "name": "Watch Post",
+  "palette": {
+    ".": "minecraft:air",
+    "1": "primordia:hut_roof_corner[facing=north,look=thatch]",
+    "2": "primordia:hut_roof_corner[facing=east,look=thatch]",
+    "3": "primordia:hut_roof_corner[facing=south,look=thatch]",
+    "4": "primordia:hut_roof_corner[facing=west,look=thatch]",
+    "A": "minecraft:ladder[facing=north]",
+    "G": "primordia:hut_emblem[facing=north,kind=watch]",
+    "L": "primordia:hut_post",
+    "N": "primordia:tribe_pennant",
+    "P": "minecraft:oak_planks",
+    "Q": "primordia:hut_wall[facing=north,look=2]",
+    "R": "primordia:hut_wall[facing=east,look=2]",
+    "S": "primordia:hut_wall[facing=south,look=2]",
+    "U": "primordia:hut_wall[facing=west,look=2]",
+    "V": "primordia:hut_brazier[lit=true]",
+    "^": "primordia:hut_peak[look=thatch]",
+    "e": "primordia:hut_roof[facing=east,look=thatch]",
+    "n": "primordia:hut_roof[facing=north,look=thatch]",
+    "s": "primordia:hut_roof[facing=south,look=thatch]",
+    "w": "primordia:hut_roof[facing=west,look=thatch]"
+  },
+  "layers": [
+    [
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
+    ],
+    [
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
+    ],
+    [
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
+    ],
+    [
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
+    ],
+    [
+      "PPPPP",
+      "PLAPP",
+      "PPPPP",
+      "PPPLP",
+      "PPPPP"
+    ],
+    [
+      "QQQQQ",
+      "U...R",
+      "U...R",
+      "U...R",
+      "SSSSS"
+    ],
+    [
+      "VLGLN",
+      ".....",
+      ".....",
+      ".L.L.",
+      "N...V"
+    ],
+    [
+      "     ",
+      ".4n1.",
+      ".w^e.",
+      ".3s2.",
+      "     "
+    ]
+  ]
+}
