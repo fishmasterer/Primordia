@@ -267,6 +267,7 @@ final class DressPainter {
             }
             if (a.on == Region.CHEST && flank && mod(a.w + a.v * 0.5, 4) < 2 && a.w < a.longs * 0.6) return Dress.OCHRE;
         }
+        if (dress.noble()) return -1;
         if (a.on == Region.TAIL) return a.side != 'B' && dress.job() != Dress.Job.PLAIN && mod(a.w, 6) < 2 && a.w > a.longs * 0.45 ? p : -1;
         return switch (dress.job()) {
             case GATHERER -> { // seeds sown in rows along the flank
@@ -400,6 +401,7 @@ final class DressPainter {
             }
             default -> { }
         }
+        if (dress.noble()) return -1;
         // Wraps round the shins of all who work.
         if (a.on == Region.LEG && dress.job() != Dress.Job.PLAIN && a.tall > 4 && a.down() > 0.3 && a.down() < 0.8 && mod(a.v + a.w * 0.4, 3) < 1.9) return Ramp.tone(dress.job() == Dress.Job.HEALER ? wool : leather, 1.8 + (mod(a.v + a.w * 0.4, 3) < 0.9 ? 0.8 : 0));
         return -1;

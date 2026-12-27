@@ -65,6 +65,8 @@ public final class Storm {
         boolean captainDown;
         /** Ticks no besieger has been in the square, and ticks none of the wave on their feet have been. */
         int away, astray;
+        /** How many it began with in the world, how many still wait to join it, and how many who fell were carried off. */
+        int began, waits, gone;
 
         Wave(int number, double done) {
             this.number = number;
@@ -244,8 +246,9 @@ public final class Storm {
                 Sieges.tell(server, t, Notify.text("civ.storm.captain_down", e.getName()).withStyle(ChatFormatting.GOLD));
             }
         }
-        s.meter = AssaultRules.meter(w.number, w.done, w.members.size() - up.size(), w.members.size());
-        if (!up.isEmpty()) return;
+        s.meter = AssaultRules.meter(w.number, w.done, w.gone + w.members.size() - up.size(), w.gone + w.waits + w.members.size());
+        Reserves.join(level, c, g, n, w, up.size());
+        if (!up.isEmpty() || w.waits > 0 || !standing(level, w).isEmpty()) return;
         if (w.number < AssaultRules.WAVES) {
             begin(server, level, s, c, t, g, n, w.number + 1);
             return;
@@ -290,11 +293,13 @@ public final class Storm {
             for (CreatureEntity e : up) CityGuards.charge(level, e);
         }
         for (CreatureEntity e : up) w.members.add(e.getUUID());
+        w.began = Math.max(1, up.size());
+        w.waits = n.reserves.forWave(number);
         Sieges.Data.get(server).setDirty();
         if (up.isEmpty()) return;
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 3, 0.8f);
-        Sieges.tell(server, t, (w.captain == null ? Notify.text("civ.storm.wave", number, AssaultRules.WAVES, up.size(), c.name())
-                : Notify.text("civ.storm.wave_led", number, AssaultRules.WAVES, up.size(), level.getEntity(w.captain).getName())).withStyle(ChatFormatting.RED));
+        Sieges.tell(server, t, (w.captain == null ? Notify.text("civ.storm.wave", number, AssaultRules.WAVES, up.size() + w.waits, c.name())
+                : Notify.text("civ.storm.wave_led", number, AssaultRules.WAVES, up.size() + w.waits, level.getEntity(w.captain).getName())).withStyle(ChatFormatting.RED));
     }
 
     /** A large body's blows count for more on a captain, and an Aggressive tribe's town's on the whole wave (its Tribe mark). */
@@ -323,7 +328,7 @@ public final class Storm {
         if (g.walled() && !s.wayIn()) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, time);
         if (g.innerWall(c) && !Sieges.anyOpen(n.innerOpen)) return gate("inner gate", n.inner, true, time);
         if (n.wave == null) return new Bar("go to the square" + time, s.meter);
-        StringBuilder b = new StringBuilder("wave " + n.wave.number + " of " + AssaultRules.WAVES + ", " + standing(level, n.wave).size() + " still up");
+        StringBuilder b = new StringBuilder("wave " + n.wave.number + " of " + AssaultRules.WAVES + ", " + (standing(level, n.wave).size() + n.wave.waits) + " still up");
         if (!n.inSquare) b.append(n.strongPoint ? " (your vehicle holds the square)" : " (back to the square)");
         return new Bar(b + time, s.meter);
     }
@@ -369,6 +374,12 @@ public final class Storm {
     public static int forTestsWave(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);
         return n == null || n.wave == null ? 0 : n.wave.number;
+    }
+
+    /** How many of the garrison still wait to step in. */
+    public static int forTestsReserve(UUID city) {
+        Sieges.Night n = Sieges.nights().get(city);
+        return n == null ? 0 : n.reserves.left() + (n.wave == null ? 0 : n.wave.waits);
     }
 
     public static List<UUID> forTestsMembers(UUID city) {

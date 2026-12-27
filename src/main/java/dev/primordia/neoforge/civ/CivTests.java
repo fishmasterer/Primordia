@@ -1073,7 +1073,7 @@ public final class CivTests {
         relation(server, t, c, 50);
         Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
         toCity(p, t, c);
-        return "You are in " + c.name() + ". Its chief stands by its Hall";
+        return "You are in " + c.name() + ". Its governor stands by its Hall";
     }
 
     private static String raid(ServerPlayer p) {

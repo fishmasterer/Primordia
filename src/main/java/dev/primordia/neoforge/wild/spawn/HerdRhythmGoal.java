@@ -168,6 +168,7 @@ public final class HerdRhythmGoal extends Goal {
             }
             return;
         }
+        if (dev.primordia.neoforge.wild.DeepLives.forage(c, lead)) return;
         if (--wait > 0 || !c.getNavigation().isDone()) return;
         if (lead != null && lead != c && c.distanceToSqr(lead) > 12 * 12) {
             c.getNavigation().moveTo(lead, 0.9);

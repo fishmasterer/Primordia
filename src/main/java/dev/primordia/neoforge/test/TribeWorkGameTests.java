@@ -1001,6 +1001,54 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** A trader at a rival's camp is seen to set its load down before it turns for home. */
+    @GameTest(template = "floor", batch = "tribe_trader_gives", timeoutTicks = 300)
+    public static void aTraderSetsItsLoadDown(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        long was = helper.getLevel().getDayTime(), day = was - Math.floorMod(was, 24_000L) + 1_000;
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity trader = kin.get(0);
+        t = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), 500, List.of(new TribeMember(trader.getUUID(), TribeMember.Kind.KIN, Roles.TRADER, 1)),
+                0, 1, 0, t.freeHatched(), t.nextFreeHatch(), 0, 0, 1);
+        TribeSavedData.get(server).put(t);
+        UUID tid = t.id();
+        dev.primordia.neoforge.tribe.TraderWalk.forTestsSend(t, trader, UUID.randomUUID(), trader.blockPosition().east(2));
+        boolean[] seen = new boolean[2];
+        helper.onEachTick(() -> {
+            helper.getLevel().setDayTime(day);
+            seen[0] |= trader.activity() == dev.primordia.core.anim.Activity.GIVE;
+            seen[1] |= !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, trader.getBoundingBox().inflate(3)).isEmpty();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0], "It holds its load out, not " + trader.activity() + " " + dev.primordia.neoforge.job.Activities.of(trader.getUUID()));
+            helper.assertTrue(seen[1], "and sets it down");
+            helper.assertTrue(trader.activity() != dev.primordia.core.anim.Activity.GIVE && !dev.primordia.neoforge.tribe.Rivals.forTestsTraderAway(trader.getUUID()), "then it is done");
+            helper.getLevel().setDayTime(was);
+            cleanUp(helper, TribeSavedData.get(server).get(tid).orElseThrow());
+        });
+    }
+
+    /** One of a road crew digs at its road head, with a breather now and then. */
+    @GameTest(template = "floor", batch = "tribe_road_digs", timeoutTicks = 400)
+    public static void aRoadCrewDigs(GameTestHelper helper) {
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity c = kin.get(0);
+        TribeSavedData.get(helper.getLevel().getServer()).remove(t.id()); // no tribe's goals: only the crew's
+        BlockPos head = c.blockPosition().east(2);
+        boolean[] seen = new boolean[2];
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 5 == 0) dev.primordia.neoforge.civ.road.RoadLayer.dig(c, head);
+            if (c.activity() == dev.primordia.core.anim.Activity.PAVE) seen[0] = true;
+            else if (seen[0]) seen[1] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && seen[1], "It digs and rests: " + seen[0] + ", " + seen[1]);
+            unclaim(helper, t);
+        });
+    }
+
     /**
      * Playtest 0.25.8: "the traders should ask the player for the items to send to the tribes". The chief hands a
      * Trader the load a rival asks for and it counts; the camp's fires don't burn its members; and a rival's member
