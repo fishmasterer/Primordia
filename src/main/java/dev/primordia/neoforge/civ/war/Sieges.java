@@ -85,7 +85,8 @@ import java.util.UUID;
  * sounds the assault itself, and {@link Storm} says how gates and the square are taken. In a war between towns the old
  * rules hold (civilization-win-routes.md section 4), as follows. At dusk the city's gates shut and its garrison takes the
  * wall, the gates and the square. Break a gate (on foot, with a ram, or at the winch), hold the square until the meter fills, beat the chief by the bell and hold the bell rope: the city joins as
- * Occupied. Dawn ends the night; half the meter is kept while the banner stands. Nobody dies: city folk go down.
+ * Occupied. Dawn ends the night; half the meter is kept while the banner stands. City folk go down, and in a siege of a rival city some of its troops are
+ * dead when it is over ({@link CityTroops}). {@link Blockade} is what the camp does between assaults, {@link HeldCities} what comes after a win.
  */
 public final class Sieges {
     private Sieges() {}
@@ -1420,7 +1421,7 @@ public final class Sieges {
         return n != null && victim.getUUID().equals(n.chief) && s.get().phase == SiegeRules.Phase.CAPTAIN;
     }
 
-    /** City folk go down instead of dying while their city is besieged: nobody dies in a siege (4.2). */
+    /** City folk go down instead of dying while their city is besieged; who of the garrison is dead is said afterwards. */
     public static boolean goesDown(CreatureEntity c) {
         if (c.getServer() == null) return false;
         Optional<UUID> city = RivalCityWorld.cityOf(c);

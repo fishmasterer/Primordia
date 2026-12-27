@@ -107,6 +107,7 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
+                case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
@@ -703,6 +704,19 @@ public final class CivTests {
             return "Your War Banner stands before " + c.name() + ". Use it to run the camp";
         }
         throw new Refused(c.name() + " has water before all its gates");
+    }
+
+    private static String cityTaken(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        mySiege(server, t).ifPresent(s -> Sieges.forTestsForget(server, s.city));
+        RivalCity c = city(server, t, false, CitySize.TOWN);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsCaptives(p, t, c); // a party of 16
+        toCity(p, t, c);
+        Sieges.forTestsDeclared(server, c.id(), t.id(), Towns.levelOf(server, t).dimension().location().toString(), p.blockPosition());
+        Sieges.forTestsWin(Towns.levelOf(server, t), c.id());
+        return c.name() + " is yours. Say what becomes of it";
     }
 
     private static Optional<Sieges.Siege> mySiege(MinecraftServer server, Town t) {

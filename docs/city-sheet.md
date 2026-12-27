@@ -43,6 +43,18 @@ At dawn (`Garrisons.dawn`, `neoforge/civ/war/CityTroops`):
 A new city is founded with all its places filled (`RivalCity.mustered`). The hurt serve again after 2 days, or the next day after a siege. Captives sold to their own
 city join its garrison again. What a choice after a win does to Order belongs in the holder's standing progress, as a lean does. Clamp a lean when it is written.
 
+### The garrison of a city you hold
+
+Rules: `core/civ/war/HeldRules`; world side: `neoforge/civ/war/HeldCities`. Open the Party screen in the city to see it.
+
+- **It is yours.** Leaders and stewards move troops between it and their party. It is the garrison that defends the city.
+- **Wages** come from the town's fund at the town's own dawn, as for the troops at home. Without pay for 2 days they leave. The city's own stores feed them.
+- **Wage limit.** 200 a day for each level of the city, before the money scale, in steps of 50 up to 5000. Once the city has a governor, which is
+  after its unrest, it hires one troop a dawn from each voice while the wages stay within the limit. The limit only stops hiring: nobody is sent away for it.
+- **Rebellion.** A city whose loyalty is too low doesn't rebel while one troop for every 6 citizens can fight there.
+
+The limit and what became of the city are kept in the holder's standing progress under `held`, so they needed no save change.
+
 ## Voices
 
 Four people speak for each city: its chief, market keeper, captain and speaker. Each has two tempers, on two of the three marks

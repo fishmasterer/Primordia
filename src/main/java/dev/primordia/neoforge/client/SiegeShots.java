@@ -26,6 +26,7 @@ final class SiegeShots {
 
     /** One frame of the run. Returns whether it is over. */
     static boolean run(Minecraft mc, int tick) {
+        if (tick == 20) PartyShots.bodies(mc);
         mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         mc.getToasts().clear();
         switch (tick) {
@@ -43,8 +44,22 @@ final class SiegeShots {
             case 150 -> DevShots.shot(mc, "siege-4-small");
             case 152 -> SiegeCampScreen.forShots(siege(), true);
             case 170 -> DevShots.shot(mc, "siege-5-build-small");
+            case 175 -> CityTakenScreen.open(new dev.primordia.neoforge.network.CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140)));
+            case 195 -> DevShots.shot(mc, "siege-6-taken-small");
+            case 197 -> {
+                PartyShots.size(mc, 1600, 960, 4);
+                CityTakenScreen.open(new dev.primordia.neoforge.network.CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140)));
+            }
+            case 220 -> DevShots.shot(mc, "siege-7-taken");
+            case 222 -> PartyScreen.forShots(PartyShots.held(true));
+            case 245 -> DevShots.shot(mc, "siege-8-party-taken");
+            case 247 -> {
+                PartyShots.size(mc, 1280, 960, 4);
+                PartyScreen.forShots(PartyShots.held(false));
+            }
+            case 270 -> DevShots.shot(mc, "siege-9-party-held-small");
             default -> {}
         }
-        return tick > 180;
+        return tick > 280;
     }
 }

@@ -30,12 +30,25 @@ final class PartyShots {
 
     private static volatile List<Genome> bodies;
 
-    /** One client tick in the world. True once all of them are taken. */
-    static boolean run(Minecraft mc, int tick) {
-        if (tick == 20) mc.getSingleplayerServer().execute(() -> {
+    /** Works out the species the made-up troops are of. */
+    static void bodies(Minecraft mc) {
+        mc.getSingleplayerServer().execute(() -> {
             ServerLevel level = mc.getSingleplayerServer().overworld();
             bodies = List.of(people(level, Biomes.DESERT, 11), people(level, Biomes.SWAMP, 5), people(level, Biomes.SAVANNA, 23), people(level, Biomes.DESERT, 42), people(level, Biomes.DESERT, 77));
         });
+    }
+
+    /** The Party screen in a city the town holds: just taken, or some days later. */
+    static PartyPayload held(boolean beaten) {
+        Roster city = new Roster(List.of(stack(2, "grass_levy", 9, 3, 0.2), stack(2, Troop.byId("grass_levy").orElseThrow().next().getFirst().id(), 5, 1, 0.4)));
+        PartyPayload m = party("", true);
+        return new PartyPayload(true, m.town(), "", m.party(), city, m.state(), m.numbers(), true, true, m.steps(), m.bodies(), m.heroes(), List.of(), m.held(), Captives.NONE, "", new UUID(0, 0),
+                new PartyPayload.Post("Frostgate", beaten, 600, beaten ? 7 : 16));
+    }
+
+    /** One client tick in the world. True once all of them are taken. */
+    static boolean run(Minecraft mc, int tick) {
+        if (tick == 20) bodies(mc);
         mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         mc.getToasts().clear();
         switch (tick) {
