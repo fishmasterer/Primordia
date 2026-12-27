@@ -7792,6 +7792,7 @@
   "primordia.msg.civ.vehicles.own.theirs": "This vehicle is a player's own. Only their town and team can use it.",
   "primordia.msg.civ.vehicles.own.guard": "This vehicle is a player's own. Only a town at war with theirs can hurt it.",
   "primordia.msg.civ.vehicles.own.wreck": "This wreck is a player's own.",
+  "primordia.msg.civ.vehicles.own.moved": "%s stood on somebody else's land and was moved off it, to %s, %s.",
   "primordia.msg.civ.vehicles.own.off": "This server lets nobody have vehicles of their own.",
   "primordia.msg.civ.vehicles.own.stage": "You can use a Field Workshop once you reach the Civilization stage.",
   "primordia.msg.civ.vehicles.own.unarmed": "A vehicle of your own can't carry weapons. A town's Vehicle Workshop builds those.",

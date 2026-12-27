@@ -1136,7 +1136,7 @@ public final class VehicleGameTests {
         return v;
     }
 
-    @GameTest(template = "floor", batch = "vehicle_build", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "vehicle_own", timeoutTicks = 200)
     public static void aFieldWorkshopBuildsAPlayersOwn(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
@@ -1178,12 +1178,16 @@ public final class VehicleGameTests {
             helper.assertTrue(Vehicles.view(p, at).fleet().vehicles() == 2 && Vehicles.fleet(server, t.id()).vehicles() == 0, "Not in the town's count");
             helper.assertTrue(Vehicles.payUpkeep(server, t, data, TownSavedData.get(server), 1), "Nor its upkeep");
             cleanUp(helper, t);
+            helper.getLevel().getEntitiesOfClass(VehicleEntity.class, new AABB(at).inflate(70, 12, 70)).forEach(VehicleEntity::discard);
+            helper.assertTrue(Vehicles.startBuild(p, be, p.getUUID(), cart).isEmpty(), "Another, now that both are gone");
+            helper.setBlock(YARD, net.minecraft.world.level.block.Blocks.AIR);
+            int planks = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3)).stream().filter(e -> e.getItem().is(net.minecraft.tags.ItemTags.PLANKS)).mapToInt(e -> e.getItem().getCount()).sum();
+            helper.assertTrue(planks == VehicleRules.cost(cart).get("#minecraft:planks") && data.fleet(p.getUUID()).isEmpty() && data.count(p.getUUID(), false) + data.count(p.getUUID(), true) == 0, "A broken Workshop gives back what the build cost: " + planks);
             noYard(helper);
-            helper.assertTrue(data.fleet(p.getUUID()).isEmpty(), "Gone ones leave the list");
         }).thenSucceed();
     }
 
-    @GameTest(template = "floor", batch = "vehicle_build", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "vehicle_own_use", timeoutTicks = 200)
     public static void whoMayUseAndHurtAPlayersOwnVehicle(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var server = level.getServer();
@@ -1204,6 +1208,16 @@ public final class VehicleGameTests {
             dev.primordia.neoforge.stage.Stages.markCompleted(mate, dev.primordia.core.stage.Stage.CIVILIZATION);
             helper.assertTrue(!Vehicles.sell(mate, at, p.getUUID(), v.getUUID(), v.design()) && Vehicles.view(mate, at).mine().isEmpty() && Vehicles.view(p, at).mine().size() == 1, "But only the owner changes or scraps it");
             helper.assertTrue(!v.hurt(hits.playerAttack(q), 2) && !v.hurt(hits.playerAttack(mate), 2) && !v.hurt(hits.lava(), 4), "With no town nobody else hurts it");
+            UUID somewhere = UUID.randomUUID();
+            int wait = dev.primordia.core.civ.vehicle.WreckRules.IN_THE_WAY + 1;
+            v.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(YARD.getX() + 0.5, YARD.getY(), YARD.getZ() - 25)));
+            Vehicles.forTestsStands(v, somewhere, wait);
+            helper.assertTrue(v.distanceToSqr(at.getCenter()) > 400, "It stays on others' land while its owner is by");
+            var here = p.position();
+            p.moveTo(here.add(0, 0, 200));
+            Vehicles.forTestsStands(v, somewhere, wait);
+            p.moveTo(here);
+            helper.assertTrue(v.distanceToSqr(at.getCenter()) < 150 && v.hold().countItem(Items.WHEAT) == 12, "Else it is towed home, with its cargo: " + v.position());
             v.invulnerableTime = 0;
             helper.assertTrue(v.hurt(hits.playerAttack(p), 2), "Its owner may");
             a = town(helper, p, false);

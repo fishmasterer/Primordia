@@ -48,11 +48,7 @@ public final class Wrecks {
             ItemStack s = v.hold().removeItemNoUpdate(i);
             if (!s.isEmpty()) out.add(s);
         }
-        VehicleRules.wreck(v.design()).forEach((key, n) -> {
-            Item item = Vehicles.representative(key);
-            if (item == Items.AIR) return;
-            for (int left = n; left > 0; left -= item.getDefaultMaxStackSize()) out.add(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
-        });
+        out.addAll(Vehicles.stacks(VehicleRules.wreck(v.design())));
         return out;
     }
 
@@ -135,7 +131,7 @@ public final class Wrecks {
 
     /** Whether a place is the town's or nobody's: a pad that another town has since taken is no home, and nor are the chests by it. */
     private static boolean ours(MinecraftServer server, GlobalPos at, UUID town) {
-        return Claims.ownerAt(server, at.dimension(), at.pos()).map(land -> Owners.land(server, town, land)).orElse(true);
+        return Owners.free(server, town, at);
     }
 
     /** Takes what is in a wreck to the chests by its home pad, and sets down there what they have no room for, where it stays until somebody takes it. */

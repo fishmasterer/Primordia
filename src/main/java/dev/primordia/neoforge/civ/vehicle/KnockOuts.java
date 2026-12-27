@@ -44,9 +44,15 @@ public final class KnockOuts {
         return v.sortie() != null || v.town() != null && in(level.getServer(), level, v.town(), v.position(), false);
     }
 
-    /** Whether a vehicle is in the middle of a fight of its town's. */
+    /** Whether a vehicle is in the middle of a fight of its town's, or of the town its owner lives in. */
     static boolean fighting(ServerLevel level, VehicleEntity v) {
-        return v.town() != null && in(level.getServer(), level, v.town(), v.position(), true);
+        return embattled(level, v, true);
+    }
+
+    /** Whether a siege or a raid of its town, or of the town its owner lives in, is on where it is; with {@code now}, one that is being fought. */
+    static boolean embattled(ServerLevel level, VehicleEntity v, boolean now) {
+        UUID side = v.keeper() == null ? null : Owners.side(level.getServer(), v.keeper());
+        return side != null && in(level.getServer(), level, side, v.position(), now);
     }
 
     private static boolean in(MinecraftServer server, ServerLevel level, UUID town, Vec3 at, boolean fighting) {
