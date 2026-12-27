@@ -628,7 +628,7 @@ public final class RivalTests {
         drum = drum.trialFailed(5, false).rival();
         check("without drums it needs a breather", !drum.trialOpen(5));
         check("a Mender's Hut doubles the healer", dev.primordia.core.tribe.TribeCombatRules.healAmount(true) == 2 * dev.primordia.core.tribe.TribeCombatRules.healAmount(false));
-        check("five hut kinds, three weapon racks, three instrument stands and the Smoke Rack, all but the Den optional extras", dev.primordia.core.tribe.HutKind.values().length == 12
+        check("seven huts to plan, all but the Den optional extras, and six old racks and stands", dev.primordia.core.tribe.HutKind.values().length == 13
                 && dev.primordia.core.tribe.HutKind.MENDER.limit() == 1 && dev.primordia.core.tribe.HutKind.DRUM_CIRCLE.styles().size() == 3);
         check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);
@@ -681,13 +681,13 @@ public final class RivalTests {
         for (Diet d : Diet.values()) {
             Set<dev.primordia.core.tribe.HutKind> seen = new HashSet<>();
             for (long s = -20; s < 20; s++) seen.add(dev.primordia.core.tribe.RivalSpoils.hut(d, s, all).orElseThrow());
-            check("spoils: a " + d + " rival has three or four huts to give, never a Den", seen.size() >= 3 && !seen.contains(dev.primordia.core.tribe.HutKind.DEN));
+            check("spoils: a " + d + " rival has two to four huts to give, never a Den", seen.size() >= 2 && !seen.contains(dev.primordia.core.tribe.HutKind.DEN));
         }
         var first = dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, all).orElseThrow();
-        check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.RACK_AXE
-                && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.RACK_SPEAR);
+        check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.ARMOURY
+                && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.WATCH_POST);
         check("spoils: with its own all built, any other but the Den", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0,
-                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.STAND_HORN).orElseThrow() == dev.primordia.core.tribe.HutKind.STAND_HORN);
+                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.SMOKE_RACK).orElseThrow() == dev.primordia.core.tribe.HutKind.SMOKE_RACK);
         check("spoils: nothing left but Dens is food", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0, k -> k == dev.primordia.core.tribe.HutKind.DEN).isEmpty());
         check("spoils: four rivals make a set", java.util.stream.IntStream.range(0, 4).map(dev.primordia.core.tribe.RivalSpoils::piece).distinct().count() == 4
                 && dev.primordia.core.tribe.RivalSpoils.piece(4) == 0);

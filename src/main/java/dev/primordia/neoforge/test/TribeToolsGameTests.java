@@ -72,8 +72,8 @@ public final class TribeToolsGameTests {
     }
 
     /**
-     * An old tribe's Watch Post gives it a spear rack on load (save v3), and its hunter takes the spear and hits exactly
-     * as hard as the Watch Post's spear made it hit before: its skill and the old spear bonus.
+     * An old tribe's Watch Post gives it a spear rack on load (save v3), and its hunter takes the spear and hits by its
+     * skill and what the spear adds in the hand.
      */
     @GameTest(template = "floor", batch = "tribe_tools")
     public static void oldTribeKeepsItsSpear(GameTestHelper helper) {
@@ -111,10 +111,207 @@ public final class TribeToolsGameTests {
         TribeRoles.recheck(server, t);
         double skill = TribeRoles.skill(hunter, Roles.HUNTER);
         helper.assertTrue(TribeTools.held(hunter).orElseThrow() == Weapon.SPEAR, "takes the spear: " + hunter.tribeTool());
-        double before = (skill - 1.0) * TribeCombatRules.ATTACK_PER_SKILL + TribeCombatRules.SPEAR_ATTACK;
-        helper.assertTrue(Math.abs(roleAttack(hunter) - before) < 1e-6, "hits as before: " + roleAttack(hunter) + " vs " + before);
+        double due = (skill - 1.0) * TribeCombatRules.ATTACK_PER_SKILL + Weapon.SPEAR.attack;
+        helper.assertTrue(Math.abs(roleAttack(hunter) - due) < 1e-6, "hits by its skill and spear: " + roleAttack(hunter) + " vs " + due);
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
+    }
+
+    /**
+     * Tribe work v3 -> v4: the first standing rack becomes the Armoury and the first standing stand the Drum Circle, each with
+     * the work order it had; the rest stay, and so does one still being raised. Whom the racks armed becomes what each job takes.
+     */
+    @GameTest(template = "floor", batch = "tribe_tools")
+    public static void oldRacksBecomeOneArmoury(GameTestHelper helper) {
+        String[][] kinds = {{"den", "done"}, {"rack_spear", ""}, {"rack_club", "done"}, {"rack_axe", "done"}, {"stand_flute", "repair"}, {"stand_horn", "done"}};
+        ListTag huts = new ListTag();
+        for (int i = 0; i < kinds.length; i++) {
+            CompoundTag h = new CompoundTag();
+            h.putString("Kind", kinds[i][0]);
+            h.putUUID("Order", new UUID(20, i));
+            h.putBoolean("Done", kinds[i][1].equals("done"));
+            if (kinds[i][1].equals("repair")) h.putBoolean("Repair", true);
+            huts.add(h);
+        }
+        CompoundTag w = new CompoundTag(), gear = new CompoundTag(), arms = new CompoundTag(), targets = new CompoundTag();
+        w.putUUID("Tribe", new UUID(7, 10));
+        w.put("Huts", huts);
+        targets.putInt("fisher", 2);
+        targets.putInt("gatherer", 1);
+        w.put("Targets", targets);
+        arms.putString("club", "hunters");
+        gear.put("Arms", arms);
+        gear.putBoolean("Staff", true);
+        gear.putInt("Smoked", 12);
+        w.put("Gear", gear);
+        ListTag list = new ListTag();
+        list.add(w);
+        CompoundTag v3 = new CompoundTag();
+        v3.putInt(Versioned.TAG, 3);
+        v3.put("Work", list);
+        CompoundTag up = Versioned.upgrade(v3, SaveFormats.TRIBE_WORK).getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        var after = up.getList("Huts", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        List<String> now = new java.util.ArrayList<>();
+        for (int i = 0; i < after.size(); i++) {
+            helper.assertTrue(after.getCompound(i).getUUID("Order").equals(new UUID(20, i)), "every hut keeps its work order: " + after);
+            now.add(after.getCompound(i).getString("Kind"));
+        }
+        helper.assertTrue(now.equals(List.of("den", "rack_spear", "armoury", "rack_axe", "stand_flute", "drum_circle")), "one Armoury and one Drum Circle, the rest as they were: " + now);
+        var g = TribeWorkData.readGear(up.getCompound("Gear"));
+        helper.assertTrue(g.pick(Roles.HUNTER) == Weapon.CLUB && g.pick(Roles.GUARD) == Weapon.AXE, "hunters keep the clubs that were theirs, guards the axes: " + g.jobs());
+        helper.assertTrue(g.staff() && g.smoked() == 12, "and nothing else in the gear changes");
+        helper.assertTrue(up.getCompound("Targets").getInt("fisher") == 2, "the counts wait for the tribe itself, as a town keeps its fishers");
+        var hung = g.withDesign(dev.primordia.core.weapon.Design.FIRST);
+        helper.assertTrue(TribeWorkData.readGear(TribeWorkData.writeGearForTests(hung)).equals(hung), "picks and designs save and load");
+        helper.succeed();
+    }
+
+    /** One more kin of the tribe, in this job, with a Watch Post, a Mender's Hut and an Armoury standing on paper. */
+    private static CreatureEntity more(GameTestHelper helper, UUID tribe, String role, BlockPos at) {
+        var server = helper.getLevel().getServer();
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), at);
+        c.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        Ownership.assign(c, Owner.settlement(tribe));
+        Tribe t = TribeSavedData.get(server).get(tribe).orElseThrow();
+        TribeSavedData.get(server).put(t.join(c.getUUID(), TribeMember.Kind.KIN, 12).withRole(c.getUUID(), role));
+        TribeWorkData d = TribeWorkData.get(server);
+        d.put(d.of(t).withPin(c.getUUID(), role));
+        return c;
+    }
+
+    private static void huts(GameTestHelper helper, Tribe t, dev.primordia.core.tribe.HutKind... kinds) {
+        TribeWorkData d = TribeWorkData.get(helper.getLevel().getServer());
+        var w = d.of(t);
+        for (var k : kinds) w = w.withHut(new dev.primordia.core.tribe.HutPlan(k, UUID.randomUUID(), true));
+        d.put(w);
+    }
+
+    private static net.minecraft.world.entity.monster.Zombie foe(GameTestHelper helper, double x, double z) {
+        var foe = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.world.phys.Vec3(x, 1, z));
+        foe.setNoAi(true);
+        foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+        foe.setHealth(200);
+        foe.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+        return foe;
+    }
+
+    private static float bite(CreatureEntity c, net.minecraft.world.entity.LivingEntity foe) {
+        foe.invulnerableTime = 0;
+        float had = foe.getHealth();
+        c.doHurtTarget(foe);
+        return had - foe.getHealth();
+    }
+
+    /** Each weapon in a kin's hands: the club's third hit stuns, the axe goes on into a second foe, the set spear hits twice as hard and stops its foe. */
+    @GameTest(template = "floor", batch = "tribe_tools")
+    public static void eachWeaponDoesItsOwn(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        dev.primordia.neoforge.tribe.KinFight.reset();
+        List<CreatureEntity> kin = new java.util.ArrayList<>();
+        Tribe t = tribe(helper, kin);
+        CreatureEntity c = kin.get(0);
+        c.setNoAi(true);
+        c.getRandom().setSeed(1);
+        huts(helper, t, dev.primordia.core.tribe.HutKind.ARMOURY);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(TribeTools.held(c).orElseThrow() == Weapon.SPEAR, "a hunter takes the spear from the Armoury: " + c.tribeTool());
+        var first = foe(helper, 3.5, 4.5);
+        var second = foe(helper, 4.5, 4.5);
+        var behind = foe(helper, 3.5, 1.5);
+        float plain = bite(c, first);
+        helper.assertTrue(plain > 0 && second.getHealth() == 200, "a spear hits one: " + plain);
+        first.invulnerableTime = 0;
+        float had = first.getHealth();
+        dev.primordia.neoforge.tribe.KinFight.forTestsBrace(c, first);
+        float braced = had - first.getHealth();
+        helper.assertTrue(braced > plain * 1.6f, "set against a charge it hits about twice as hard: " + braced + " against " + plain);
+        helper.assertTrue(first.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "and stops it");
+        first.removeAllEffects();
+
+        TribeWorkData d = TribeWorkData.get(server);
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        d.put(d.of(now).withGear(d.of(now).gear().withPick(Roles.HUNTER, Weapon.CLUB)));
+        TribeRoles.recheck(server, now);
+        for (int i = 1; i <= 3; i++) {
+            helper.assertFalse(first.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "no stun before the third blow, now " + i);
+            bite(c, first);
+        }
+        helper.assertTrue(first.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "the club's third blow stuns");
+
+        d.put(d.of(now).withGear(d.of(now).gear().withPick(Roles.HUNTER, Weapon.AXE)));
+        TribeRoles.recheck(server, now);
+        second.setHealth(200);
+        behind.setHealth(200);
+        float axe = bite(c, first), swept = 200 - second.getHealth();
+        helper.assertTrue(swept > 0 && swept < axe, "the axe goes on into the second foe for less: " + swept + " of " + axe);
+        helper.assertTrue(behind.getHealth() == 200, "never into one behind");
+        for (var z : List.of(first, second, behind)) z.discard();
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** Under Defend a guard with its shield takes less from the front than from behind, and draws the foe off its friends. */
+    @GameTest(template = "floor", batch = "tribe_tools")
+    public static void guardsHoldTheLine(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new java.util.ArrayList<>();
+        Tribe t = tribe(helper, kin);
+        huts(helper, t, dev.primordia.core.tribe.HutKind.WATCH_POST);
+        CreatureEntity guard = more(helper, t.id(), Roles.GUARD, new BlockPos(3, 1, 1));
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(TribeRoles.roleOf(t, guard.getUUID()).equals(Roles.GUARD), "a guard: " + t.members());
+        guard.setNoAi(true);
+        guard.setYRot(0);
+        guard.yBodyRot = 0; // looking south, along +z
+        var front = foe(helper, 3.5, 3.5);
+        float open = taken(guard, front);
+        TribeRoles.setOrder(server, t, TribeOrder.DEFEND);
+        guard.yBodyRot = 0;
+        float held = taken(guard, front);
+        guard.yBodyRot = 180;
+        float back = taken(guard, front);
+        helper.assertTrue(held < open * 0.75f && back > held * 1.3f, "from the front " + held + ", from behind " + back + ", without the order " + open);
+        front.setTarget(kin.get(0));
+        dev.primordia.neoforge.tribe.KinFight.forTestsDraw(server, t);
+        helper.assertTrue(front.getTarget() == guard, "the foe turns on the guard: " + front.getTarget());
+        var one = dev.primordia.neoforge.tribe.KinFight.line(helper.getLevel(), t, guard.getUUID());
+        helper.assertTrue(one.at().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(dev.primordia.neoforge.tribe.Tribes.totemPos(t))) < 6, "the line stands before the Totem: " + one);
+        front.discard();
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    private static float taken(CreatureEntity c, net.minecraft.world.entity.LivingEntity from) {
+        c.invulnerableTime = 0;
+        c.setHealth(c.getMaxHealth());
+        c.hurt(from.damageSources().mobAttack(from), 4);
+        return c.getMaxHealth() - c.getHealth();
+    }
+
+    /** A healer picks a fallen kin up, carries it to the Totem when the tribe has no Mender's Hut standing, and it stands again. */
+    @GameTest(template = "floor", batch = "tribe_tools", timeoutTicks = 500)
+    public static void healersCarryTheFallen(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        dev.primordia.neoforge.tribe.Healers.reset();
+        List<CreatureEntity> kin = new java.util.ArrayList<>();
+        Tribe t = tribe(helper, kin);
+        huts(helper, t, dev.primordia.core.tribe.HutKind.MENDER);
+        CreatureEntity healer = more(helper, t.id(), dev.primordia.core.job.JobCatalogue.HEALER, new BlockPos(2, 1, 4)), fallen = kin.get(0);
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        fallen.hurt(helper.getLevel().damageSources().generic(), 1000);
+        fallen.invulnerableTime = 0;
+        if (!fallen.isDowned()) fallen.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(fallen.isDowned() && fallen.isAlive(), "a kin falls");
+        boolean[] carried = new boolean[1];
+        helper.onEachTick(() -> carried[0] |= fallen.getVehicle() == healer);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(carried[0], "The healer picks it up: at " + helper.relativeVec(healer.position()) + ", the fallen at " + helper.relativeVec(fallen.position()));
+            helper.assertTrue(dev.primordia.neoforge.tribe.Healers.forTestsMending(fallen) && !fallen.isPassenger() && fallen.isDowned(), "and lays it down to mend");
+            dev.primordia.neoforge.tribe.Healers.forTestsMended(fallen);
+            helper.assertTrue(!fallen.isDowned() && Math.abs(fallen.getHealth() / fallen.getMaxHealth() - 0.2f) < 0.05f, "It stands again with a fifth of its health: " + fallen.getHealth());
+            TribeSavedData.get(server).remove(t.id());
+        });
     }
 
     /** Under the alarm a member out of a fighting job takes a weapon too; standing down puts it back. */

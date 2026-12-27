@@ -439,8 +439,22 @@ public class CreatureEntity extends TamableAnimal {
     /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
     public void showWeapon(@Nullable dev.primordia.core.weapon.Weapon w) {
         weapon = Optional.ofNullable(w);
-        String design = w == null ? "" : w.design().code();
+        String design = w == null ? kinDesign : w.design().code();
         if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
+    }
+
+    /** The look of the weapon its tribe's Armoury gave it, a design's code or ""; set again at each look at its job. */
+    private String kinDesign = "";
+
+    public void setKinDesign(String design) {
+        if (design.equals(kinDesign)) return;
+        kinDesign = design;
+        showWeapon(weapon.orElse(null));
+    }
+
+    /** Stops it where it stands, open, for {@code ticks}. */
+    public void stunned(int ticks) {
+        if (!isDowned()) combat.stun(ticks);
     }
 
     /** For a weapon that is there to be seen and changes nothing about how it fights. */

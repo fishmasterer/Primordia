@@ -70,8 +70,8 @@ public enum HutKind {
     /** Whether it is one of the three weapon racks. */
     public boolean rack() { return this == RACK_CLUB || this == RACK_AXE || this == RACK_SPEAR; }
 
-    /** Whether it is a small hut (a rack, a stand or the Smoke Rack). */
-    public boolean small() { return rack() || instrument().isPresent() || this == SMOKE_RACK; }
+    /** Whether it is a small hut (the Armoury, the Smoke Rack, an old rack or stand): furniture where a camp lives in rooms. */
+    public boolean small() { return rack() || instrument().isPresent() || this == SMOKE_RACK || this == ARMOURY; }
 
     /** The instrument this stand holds, if it is one of the three instrument stands. */
     public Optional<MusicRules.Instrument> instrument() {

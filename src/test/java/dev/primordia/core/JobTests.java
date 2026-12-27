@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.job.Activity;
 import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.job.JobFold;
 import dev.primordia.core.job.JobDef;
 import dev.primordia.core.job.Ladder;
 import dev.primordia.core.job.Ladder.Option;
@@ -37,6 +38,27 @@ public final class JobTests {
         day();
         System.out.println("Job tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The six jobs of a tribe: what it had under the three folded ones carries over. */
+    static void fold() {
+        check("fold: fishers gather, haulers build, scouts guard, the rest stay", JobFold.of(JobCatalogue.FISHER).equals(Roles.GATHERER)
+                && JobFold.of(JobCatalogue.HAULER).equals(Roles.BUILDER) && JobFold.of(JobCatalogue.SCOUT).equals(Roles.GUARD) && JobFold.of(Roles.TRADER).equals(Roles.TRADER));
+        check("fold: a hauler that can't build gathers, but a builder is left alone", JobFold.of(JobCatalogue.HAULER, false).equals(Roles.GATHERER)
+                && JobFold.of(JobCatalogue.SCOUT, false).equals(Roles.GUARD) && JobFold.of(Roles.BUILDER, false).equals(Roles.BUILDER));
+        var counts = Map.of(Roles.GATHERER, 3, JobCatalogue.FISHER, 2, JobCatalogue.HAULER, 1, Roles.TRADER, 1);
+        check("fold: no pair of hands is lost", JobFold.counts(counts).equals(Map.of(Roles.GATHERER, 5, Roles.BUILDER, 1, Roles.TRADER, 1)));
+        check("fold: twice is once", JobFold.counts(JobFold.counts(counts)).equals(JobFold.counts(counts)));
+        var learnt = JobFold.learnt(Map.of(Roles.GATHERER, 100L, JobCatalogue.FISHER, 50L));
+        check("fold: what was learnt counts for the new job, and the old entry waits for a town", learnt.equals(Map.of(Roles.GATHERER, 150L, JobCatalogue.FISHER, 50L)));
+        var ranks = JobFold.ranks(Map.of(Roles.GUARD, 1, JobCatalogue.SCOUT, 3));
+        check("fold: the better rank holds", ranks.equals(Map.of(Roles.GUARD, 3, JobCatalogue.SCOUT, 3)) && JobFold.ranks(ranks).equals(ranks));
+        java.util.UUID m = new java.util.UUID(3, 3);
+        var work = new dev.primordia.core.tribe.TribeWork(new java.util.UUID(1, 2), counts, null, List.of(), "").withChiefTarget(JobCatalogue.FISHER, 2).withPin(m, JobCatalogue.SCOUT);
+        var after = work.folded();
+        check("fold: a tribe's work keeps its hands, pins and Auto, and lets go of a hold on a job that is gone",
+                after.target(Roles.GATHERER) == 5 && after.targets().keySet().stream().noneMatch(JobFold.INTO::containsKey) && after.locked().isEmpty()
+                        && after.pins().equals(work.pins()) && after.auto() == work.auto() && after.folded() == after);
     }
 
     static void catalogue() {
@@ -91,7 +113,9 @@ public final class JobTests {
                 !none.unlocked(Roles.HUNTER) && !none.unlocked(Roles.GUARD) && !none.unlocked(Roles.TRADER)
                         && all.unlocked(Roles.HUNTER) && all.unlocked(Roles.GUARD) && all.unlocked(Roles.TRADER));
         check("omnivores hunt", new RoleAssignment.Unlocks(Diet.OMNIVORE, 0, 0).unlocked(Roles.HUNTER));
-        check("the hauler and scout need no hut", none.unlocked(JobCatalogue.HAULER) && none.unlocked(JobCatalogue.SCOUT));
+        var town = new RoleAssignment.Unlocks(Diet.OMNIVORE, Map.of(dev.primordia.core.job.JobDef.TOWN, 1));
+        check("the hauler, scout and fisher are a town's", JobFold.INTO.keySet().stream().allMatch(j -> !all.unlocked(j) && town.unlocked(j) && all.hint(j).equals("Found a town")));
+        fold();
         check("locked rows say how to unlock them", none.hint(Roles.GUARD).equals("Build a Watch Post")
                 && none.hint(Roles.TRADER).equals("Build a Larder") && none.hint(Roles.HUNTER).equals("Needs a meat-eating tribe")
                 && none.hint(Roles.GATHERER).isEmpty());
@@ -224,8 +248,9 @@ public final class JobTests {
                 && locked.values().stream().mapToInt(Integer::intValue).sum() == 8);
         var tiny = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(1, 4, 2, true, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
         check("a lone member feeds the tribe", tiny.get(Roles.GATHERER) == 1);
-        var big = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(10, 4, 0, false, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
-        check("a big fed tribe spares a hauler and a scout", big.get(JobCatalogue.HAULER) == 1 && big.get(JobCatalogue.SCOUT) == 1
+        var bigTown = new RoleAssignment.Unlocks(Diet.HERBIVORE, Map.of("watch_post", 1, "larder", 1, dev.primordia.core.job.JobDef.TOWN, 1));
+        var big = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(10, 4, 0, false, Diet.HERBIVORE), bigTown, Map.of(), java.util.Set.of());
+        check("a big fed town spares a hauler and a scout", big.get(JobCatalogue.HAULER) == 1 && big.get(JobCatalogue.SCOUT) == 1
                 && big.values().stream().mapToInt(Integer::intValue).sum() == 10);
         check("a hungry one spares neither", hungry.get(JobCatalogue.HAULER) == 0 && hungry.get(JobCatalogue.SCOUT) == 0);
         var order = new dev.primordia.core.tribe.TribeWork(new java.util.UUID(1, 1), Map.of(), null, List.of(), "");

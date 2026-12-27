@@ -35,9 +35,14 @@ public final class JobFold {
         return gather(counts, Integer::sum);
     }
 
-    /** Time spent at each job, or days served in it: what was learnt at a folded job counts toward its new one, which keeps the old entry too. */
+    /** Ticks spent at each job: what was learnt at a folded job counts toward its new one, which keeps the old entry too. */
     public static Map<String, Long> learnt(Map<String, Long> by) {
         return keep(by, Long::sum);
+    }
+
+    /** The same for whole days served. */
+    public static Map<String, Integer> served(Map<String, Integer> days) {
+        return keep(days, Integer::sum);
     }
 
     /** Ranks bought for each job: the better of the two, with the old entry kept for the town to come. */
