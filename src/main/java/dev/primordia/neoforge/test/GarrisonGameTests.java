@@ -341,7 +341,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** Troops are paid from the town's fund and eat from its store. After two days without either, one in ten leaves each dawn. */
+    /** Troops are paid from the town's fund and eat from its store. Unpaid, five leave each dawn; hungry, a tenth fall ill. */
     @GameTest(template = "floor", batch = "garrison_pay", timeoutTicks = 100)
     public static void unpaidAndHungryTroopsLeave(GameTestHelper helper) {
         Place at = place(helper, "Paywall", 0, 10);
@@ -355,17 +355,14 @@ public final class GarrisonGameTests {
         Garrisons.dawn(server, at.town);
         helper.assertTrue(Money.fund(server, at.town.id()) == 1 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == food - 24, "24 are paid, and eat one each");
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && Garrisons.unpaid(server, at.town.id()) == 24, "Nothing is taken when it isn't enough, and the Hall says so");
+        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && Garrisons.unpaid(server, at.town.id()) == 19, "Nothing is taken when it isn't enough, and the Hall says so");
+        helper.assertTrue(at.garrison().roster().size() == 19 && at.garrison().spirit() == -6, "and five of them leave: " + at.garrison());
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 24, "Two days without pay");
-        Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 21, "On the third three of them leave: " + at.garrison().roster().size());
+        helper.assertTrue(at.garrison().roster().size() == 14, "and five more: " + at.garrison().roster().size());
         at.fund(100_000);
         dev.primordia.neoforge.tribe.Tribes.takeFood(server, at.town.id(), Integer.MAX_VALUE);
         for (int i = 0; i < 2; i++) Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 21 && at.garrison().hungry() == 2, "Two days without food");
-        Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 18, "and on the third three more: " + at.garrison().roster().size());
+        helper.assertTrue(at.garrison().roster().size() == 14 && at.garrison().hungry() == 2 && at.garrison().roster().fit(at.day()) < 14, "Two days without food make some ill, and nobody leaves for it: " + at.garrison());
         Garrisons.forget(server, at.town.id());
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
@@ -773,15 +770,15 @@ public final class GarrisonGameTests {
         Party now = Armies.of(at.p).orElseThrow();
         helper.assertTrue(now.roster().size() == 13 && Armies.number(server, now) == 8 && now.roster().stack(stack).orElseThrow().xp() == 50, "Five are hurt, one is gone, and they learnt, with no ending needed: " + now);
         Armies.fought(server, now, Armies.Outcome.WON);
-        helper.assertTrue(RosterRules.morale(Armies.morale(server, Armies.of(at.p).orElseThrow())) == 60, "Winning lifts them");
+        helper.assertTrue(RosterRules.morale(Armies.morale(server, Armies.of(at.p).orElseThrow())) == 50, "A win nobody bled for changes nothing");
 
-        // Two dawns on the road: they are paid and eat, and one in five of the hurt mends each time.
+        // Two dawns on the road: they are paid and eat, and up to five of the hurt mend each time.
         for (int i = 0; i < 2; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
-        helper.assertTrue(Armies.number(server, now) == 10 && now.food() == 16 && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "Two are well again and food is left for a day: " + now);
+        helper.assertTrue(Armies.number(server, now) == 13 && now.food() == 16 && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "All are well again and food is left for a day: " + now);
         for (int i = 0; i < 4; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
-        helper.assertTrue(now.hungry() == 3 && now.roster().size() < 13 && RosterRules.morale(Armies.morale(server, now)) < 20, "Starved, some leave and the rest lose heart: " + now);
+        helper.assertTrue(now.hungry() == 3 && Armies.number(server, now) < 13 && RosterRules.morale(Armies.morale(server, now)) < 20, "Starved, many are ill and all lose heart: " + now);
 
         // Its leader is far ahead: it follows at its own pace. Told to camp, it stays.
         Party behind = now.at(at.p.getX() + 1000, at.p.getZ());

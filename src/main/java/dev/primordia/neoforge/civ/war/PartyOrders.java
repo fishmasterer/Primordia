@@ -9,6 +9,7 @@ import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -146,7 +147,7 @@ public final class PartyOrders {
             // Whoever is left there is paid for: the limit is never below what the player has just settled on.
             int wages = HeldCities.wages(garrison.stacks());
             if (wages > HeldCities.limit(server, post, t.id())) HeldCities.limit(server, post, t.id(), HeldRules.covering(wages));
-        } else if (!garrison.equals(town)) Garrisons.change(server, t.id(), r -> garrison);
+        } else if (!garrison.equals(town)) Garrisons.change(server, t.id(), r -> RosterRules.beds(garrison, Garrisons.day(server, t.id()), new java.util.Random(server.overworld().getRandom().nextLong())));
         if (!kept.equals(held) || !party.equals(mine)) Armies.put(p, t, party, kept, buyer.isEmpty() && Armies.apart(p, t).isEmpty());
         if (buyer.isPresent()) Ransoms.pay(p, t, buyer.get(), jailed);
         else if (post == null && !jailed.equals(jail)) Garrisons.jail(server, t.id(), j -> jailed);
@@ -212,7 +213,7 @@ public final class PartyOrders {
         if (post == null) Garrisons.leader(server, t.id()).flatMap(id -> Tribes.level(server, t.id()).map(l -> l.getEntity(id))).filter(CreatureEntity.class::isInstance)
                 .flatMap(c -> hero((CreatureEntity) c)).ifPresent(leaders::add);
         var n = new PartyPayload.Numbers(Armies.most(p, t.id()), post != null ? HeldCities.most(post) : Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),
-                party.map(Party::hungry).orElse(0), party.map(Party::spirit).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
+                party.map(Party::hungry).orElse(0), party.map(x -> (int) Math.round(x.spirit())).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
                 Money.fund(server, t.id()), tribe == null || !apart.isEmpty() || post != null ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()),
                 Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) Heroes.gift(server, x, HeroGift.MORALE)).orElse(0), post != null ? 0 : Garrisons.jail(server, t.id()), buyer.map(c -> Markets.purse(server, c)).orElse(0));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,

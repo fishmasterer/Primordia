@@ -53,8 +53,8 @@ cost half of the difference between two tiers.
   maulers, braces, pincers and elites with pincers behind a shield. The Hills have guards, maulers, rams, quill shooters at 24 blocks
   and elites that shoot and brace. Every land now has its own troops; the common ones serve only where no land is known.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
-- **Wounds.** Whoever falls dies by the chance of its tier, won or lost (`docs/knock-outs.md`). The rest are hurt: at home all are well by the next
-  dawn, on the road one in five of a stack mends each dawn, and one more with a healer.
+- **Wounds.** Whoever falls dies by the chance of its tier, won or lost (`docs/knock-outs.md`). The rest are hurt: at home 15 mend each
+  dawn (`RosterRules.beds`), on the road 5 whatever the party's size, 10 with a healer in the town. None while they are hungry.
 - **Captives** are beaten foes a party or a Jail holds beside its troops, never among them: `docs/captives.md`.
 - **Militia** are citizens, not troops: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
 - **Days** are whatever the owner counts by: a town's online days, a rival city's server days.
@@ -68,8 +68,8 @@ cost half of the difference between two tiers.
 - **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing. One a day for
   every 20 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
-- **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. After 2
-  days without pay or food one in ten of each stack leaves each dawn (`RosterRules.leaves`).
+- **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. It has
+  morale of its own (`Garrison.spirit`), as a party does. When any of it isn't paid, 5 more leave each dawn. Hungry, a tenth of the healthy fall ill and nobody mends.
 - **Those who stand there** (`Muster`) are made from the numbers while the town is loaded and never saved: 8 to 16 by the number of Guard Posts, up
   to 24 while the alarm lasts. When one falls another takes its place while the garrison has any.
 - **At its post** (`GuardPosts.man`): troops take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop
@@ -98,10 +98,12 @@ cost half of the difference between two tiers.
 `neoforge/civ/war/Armies`, saved in `primordia_armies`; `core/civ/war/Party` and `PartyRules`.
 
 - **A party is a record** with a `Roster` of its own. Troops are in it or in the garrison, never in both.
-- **Size.** 16, or 24 with a Marshal in the town. More may come along: each one over takes 1 from morale, and one leaves each dawn.
+- **Size.** 16, or 24 with a Marshal in the town. More may come along: morale falls by the square root of how many are over, and a quarter of those, one at least, leave each dawn.
 - **Food.** It packs 3 days' food from the store as it sets out, and each of them eats one a day.
-- **Morale** (`RosterRules.reasons`) begins at 50. A win gives 10 and a loss takes 20, which wears off by 5 a day. Each day unpaid takes 10,
-  each day hungry 15. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
+- **Morale** (`RosterRules.reasons`) begins at 50, by Bannerlord's sums. Recent events (`Party.spirit`) add to it, and a tenth of them wears off each dawn:
+  a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, far more against the odds), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
+  While unpaid it is 20 lower, for a part of them a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
+  Kinds of food don't count yet. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.
 - **Pace.** As fast as the slowest troop, a third faster while its leader is ahead. With no player near, the record walks a straight

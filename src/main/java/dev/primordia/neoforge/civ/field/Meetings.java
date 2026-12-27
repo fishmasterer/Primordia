@@ -404,7 +404,7 @@ public final class Meetings {
         public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {}
 
         @Override
-        public void fought(MinecraftServer server, Armies.Outcome how) {
+        public void fought(MinecraftServer server, Armies.Outcome how, double pride) {
             RivalArmies.fought(server, army, how);
         }
     }

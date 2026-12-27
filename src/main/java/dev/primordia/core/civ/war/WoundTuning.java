@@ -19,6 +19,11 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
     public static final WoundTuning USUAL = new WoundTuning(6, 5, 0.02, 0.01, 100, 0.1);
     private static volatile WoundTuning now = USUAL;
 
+    /** The level a troop of this rank counts as. */
+    public double level(int rank) {
+        return firstLevel + levelStep * (Math.max(1, rank) - 1);
+    }
+
     /**
      * The chance that a troop which would have died does.
      *
@@ -26,8 +31,7 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
      * @param healer whether its party has a healer
      */
     public double dies(int rank, boolean healer) {
-        double level = firstLevel + levelStep * (Math.max(1, rank) - 1);
-        return 1 / (1 + perLevel * level + (healer ? perSkill * healerSkill : 0));
+        return 1 / (1 + perLevel * level(rank) + (healer ? perSkill * healerSkill : 0));
     }
 
     /** The same for one of a garrison or a city's own, who have no healer with them, win or lose. {@code seen} is whether anybody was there to see the fight. */

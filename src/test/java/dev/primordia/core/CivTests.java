@@ -2982,9 +2982,21 @@ public final class CivTests {
         check("a party is 16, 8 more a rank and 8 with a Marshal", RosterRules.party(0, false) == 16 && RosterRules.party(5, true) == 64 && RosterRules.party(9, true) == 64);
         check("a garrison is 24 for each level of each Barracks", RosterRules.garrison(List.of(1, 3)) == 96 && RosterRules.garrison(List.of()) == 0);
         check("each eats one a day", RosterRules.eats(24) == 24 && RosterRules.eats(1) == 1 && RosterRules.eats(0) == 0 && RosterRules.days(80, 24) == 3);
-        check("after two days without, one in ten leaves", RosterRules.leaves(ten, 2) == ten && RosterRules.leaves(ten, 3).size() == 9 && RosterRules.leaves(ten.withSize(1), 3).size() == 0);
-        check("one of the worst leaves a party that is too big", RosterRules.crowded(raised, 9, 5).left().size() == 9 && RosterRules.crowded(raised, 9, 5).left().stacks().get(1).size() == 2 && RosterRules.crowded(raised, 10, 5).left() == raised);
-        check("one in five of the hurt mends on the road", RosterRules.mended(RosterRules.marching(ten, 5), 5, false).fit(5) == RosterRules.marching(ten, 5).fit(5) + 1 && RosterRules.marching(ten, 5).fit(99) == 8 && RosterRules.resting(ten, 5).fit(6) == 10);
+        var luck = new java.util.Random(5);
+        Roster big = Roster.NONE.with(of.apply(1000).withHurt(java.util.Collections.nCopies(100, 9L)));
+        check("nobody leaves with morale of 10, and under it the weakest soonest", RosterRules.disheartened(big, 10, luck) == big || RosterRules.disheartened(big, 10, luck).equals(big));
+        check("the chances are Bannerlord's: 13, 25, 43 and 57 in a hundred of tier I, 6, 11, 21 and 30 of tier VI", List.of(5, 0, -10, -20).stream().map(m -> Math.round(100 * RosterRules.leaves(6, m))).toList().equals(List.of(13L, 25L, 43L, 57L))
+                && List.of(5, 0, -10, -20).stream().map(m -> Math.round(100 * RosterRules.leaves(31, m))).toList().equals(List.of(6L, 11L, 21L, 30L)));
+        check("and never more than a middling troop's chance takes: " + RosterRules.disheartened(big, 0, luck).size(), RosterRules.disheartened(big, 0, luck).size() == 851);
+        check("the hurt leave first", RosterRules.disheartened(big, 0, luck).fit(5) == 851 && RosterRules.gone(big, 60).fit(5) == 900 && RosterRules.gone(big, 5000).isEmpty());
+        check("a quarter of those too many leave, and one at least", RosterRules.crowded(16, 16) == 0 && RosterRules.crowded(17, 16) == 1 && RosterRules.crowded(28, 16) == 3);
+        check("from the last stack on", RosterRules.gone(raised, 1).stacks().get(0).size() == 8 && RosterRules.gone(raised, 1).stacks().get(1).size() == 1 && RosterRules.gone(raised, 4).size() == 6);
+        Roster ill = Roster.NONE.with(RosterRules.marching(of.apply(40).withHurt(java.util.Collections.nCopies(40, 9L)), 5));
+        check("five mend a day on the road whatever the size, ten with a healer", RosterRules.mended(ill, 5, RosterRules.mends(false, 0), luck).fit(5) == 5 && RosterRules.mended(ill, 5, RosterRules.mends(true, 0), luck).fit(5) == 10
+                && RosterRules.mended(ill, 5, 99, luck).fit(5) == 40 && RosterRules.marching(ten, 5).fit(99) == 8);
+        Roster beds = RosterRules.beds(ill, 5, luck);
+        check("and fifteen at home", beds.fit(5) == 0 && beds.fit(6) == 15 && beds.fit(7) == 30 && beds.fit(8) == 40);
+        check("hunger makes a quarter of the healthy ill, and nobody leaves or mends", RosterRules.starved(big, 0.25, RosterRules.ROAD).fit(5) == 675 && RosterRules.starved(big, 0.25, RosterRules.ROAD).size() == 1000);
         check("every land shows its twenty troops, five rows deep", TroopTree.lands().size() == 10 && TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().size() == 20 && TroopTree.of(l).depth() == 5));
         check("no two of a tier share a place", TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().entrySet().stream().map(e -> e.getKey().tier() + " " + e.getValue()).distinct().count() == 20));
         Troop pike = Troop.byId("hornguard").orElseThrow(), shot = Troop.all().stream().filter(t -> t.role().id().equals("sniper")).findFirst().orElseThrow();
@@ -3008,8 +3020,14 @@ public final class CivTests {
         check("a recruit's price rises by Bannerlord's steps, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(75.0, 187.5, 375.0, 750.0, 1500.0, 2250.0).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
 
         var why = RosterRules.reasons(r, 8, 1, 20);
-        check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 15 - 2 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0);
-        check("fights change it for a while", RosterRules.spirit(25, true) == 30 && RosterRules.spirit(-20, false) == -30 && RosterRules.wornOff(3) == 0 && RosterRules.wornOff(-30) == -25);
+        check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 30 - 1 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0 && RosterRules.sum(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == -10);
+        check("a lost fight takes 20, and a tenth wears off each dawn", RosterRules.spirit(5, RosterRules.LOST) == -15 && RosterRules.spirit(-95, RosterRules.LOST) == -100 && Math.abs(RosterRules.dawn(-20, 0, 0, 0) + 18) < 1e-9);
+        check("a won one adds a little, and more against the odds", Math.abs(RosterRules.won(10.56, 10.56) - 1.6) < 0.01 && RosterRules.won(100, 1) < 0.6 && RosterRules.won(10, 80) > 10);
+        double events = 0;
+        List<Long> unpaidDays = new java.util.ArrayList<>();
+        for (int d = 0; d < 10; d++) { events = RosterRules.dawn(events, d == 0 ? 0 : 1, 1, 0); unpaidDays.add(Math.round(50 - RosterRules.UNPAID + events)); }
+        check("without pay morale is 24 the first day, 19 the third and under 10 the tenth: " + unpaidDays, unpaidDays.get(0) == 24 && unpaidDays.get(2) == 19 && unpaidDays.get(9) == 9);
+        check("hunger adds up from the second day", RosterRules.dawn(0, 0, 0, 1) == 0 && RosterRules.dawn(0, 0, 0, 2) == -5);
 
         var draft = PartyDraft.of(Roster.NONE, r);
         var took = draft.with(new PartyDraft.Step(PartyDraft.What.MOVE, false, kin, low.id(), "", 5), 5).with(new PartyDraft.Step(PartyDraft.What.DISMISS, true, kin, low.id(), "", 1), 5);

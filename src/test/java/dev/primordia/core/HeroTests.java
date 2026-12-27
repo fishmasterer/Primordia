@@ -125,8 +125,7 @@ final class HeroTests {
     }
 
     private static void mending() {
-        Squad s = Squad.levies(new UUID(9, 1), 20, new UUID(9, 2), new Claimant(Claimant.SETTLEMENT, new UUID(9, 3))).withHurt(java.util.Collections.nCopies(12, 10L));
-        int plain = RosterRules.mended(s, 1, false).fit(1), helped = RosterRules.mended(s, 1, false, 0.5).fit(1);
-        check("a hero who heals mends more of the hurt: " + plain + " and " + helped, plain > 8 && helped > plain && helped <= 20);
+        int plain = RosterRules.mends(false, 0), helped = RosterRules.mends(false, 0.5);
+        check("a hero who heals mends more of the hurt: " + plain + " and " + helped, plain == 5 && helped == 8);
     }
 }
