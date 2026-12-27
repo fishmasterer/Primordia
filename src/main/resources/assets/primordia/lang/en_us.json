@@ -5570,6 +5570,8 @@
   "primordia.msg.civ.war.declared": "%s has gone to war with %s.",
   "primordia.msg.civ.war.peace": "%s has made peace with %s.",
   "primordia.msg.civ.war.beat": "%s beat %s on the road.",
+  "primordia.msg.civ.war.tribe_raided": "%s raided the %s, a tribe of %s.",
+  "primordia.msg.civ.war.tribe_held": "The %s of %s beat off %s, who came to raid them.",
   "primordia.msg.civ.roam.carried_off": "Robbers carried off %s's caravan to %s: %s crates of %s. That city goes without today.",
   "primordia.msg.civ.roam.scattered": "%s scattered robbers from %s.",
   "primordia.msg.civ.roam.beat_off": "%s beat off %s's raiders at %s.",
