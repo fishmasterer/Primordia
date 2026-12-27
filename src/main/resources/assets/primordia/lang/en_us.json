@@ -11296,6 +11296,8 @@
   "primordia.msg.civ.storm.rank": "Only the leader of %s, a steward or its Marshal can do that.",
   "primordia.msg.civ.storm.sounded": "The assault on %s begins. Its bell rings and its gates close. You have %s minutes.",
   "primordia.msg.civ.siege.gate_down": "The %s gate of %s is down. It will stand open when you attack.",
+  "primordia.msg.civ.sieges.gate_shut": "The defenders have shut the %s gate of %s again.",
+  "primordia.msg.civ.storm.troops_run": "Too many of your troops have fallen. The rest run and are out of this assault.",
   "primordia.msg.civ.siege.walls_down": "The walls of %s break open beside the %s gate. Your party can go in there when you attack.",
   "primordia.msg.civ.siege.hungry": "Nothing got into %s yesterday. Days of food it has left: %s.",
   "primordia.msg.civ.siege.starving": "%s has nothing left to eat. %s more of its troops are too weak to fight.",

@@ -66,10 +66,12 @@ final class CityGuards {
     static final class Duty {
         final UUID city;
         final Sieges.Geo geo;
-        final SiegeRules.Gate gate;
+        SiegeRules.Gate gate;
         GuardRules.Line line;
         BlockPos post;
         boolean charge, fellBack, sally;
+        /** Goes for whoever is at the way in it holds, to take it back ({@link LaneGuards}). */
+        boolean retakes;
         /** Come from an ally: no part of the city's own first wave. */
         boolean relief;
         /** Where it stood before it was sent to a ladder's top, or null. */
@@ -376,6 +378,7 @@ final class CityGuards {
         Duty d = duties.get().get(e.getUUID());
         if (d == null) return;
         d.charge = d.fellBack = true;
+        d.retakes = false;
         d.sally = false;
         d.home = null;
         d.line = GuardRules.Line.SQUARE;
@@ -414,6 +417,43 @@ final class CityGuards {
         e.setCustomNameVisible(true);
         e.setGlowingTag(true);
         return Optional.of(e);
+    }
+
+    // ---- the ways in ------------------------------------------------------------------------------------------------
+
+    /** Those on their feet who hold the ways in: the gates' guards who have not fallen back, nor been called to the square. */
+    static List<CreatureEntity> atWays(ServerLevel level, Sieges.Night n) {
+        return onDuty(level, n, GuardRules.Line.GATE);
+    }
+
+    /** The guards on the walls who are no engine's crew. */
+    static List<CreatureEntity> shooters(ServerLevel level, Sieges.Night n) {
+        return onDuty(level, n, GuardRules.Line.WALL);
+    }
+
+    private static List<CreatureEntity> onDuty(ServerLevel level, Sieges.Night n, GuardRules.Line line) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (CreatureEntity e : standing(level, n)) {
+            Duty d = duties.get().get(e.getUUID());
+            if (d != null && d.line == line && !d.engine && !d.sally && !d.charge && !d.fellBack && !d.relief && !e.isPassenger()) out.add(e);
+        }
+        return out;
+    }
+
+    /** One from the wall fights on foot from now on. */
+    static void comeDown(ServerLevel level, CreatureEntity e) {
+        Duty d = duties.get().get(e.getUUID());
+        d.line = GuardRules.Line.GATE;
+        d.home = null;
+        if (GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER) arm(e, GuardRules.Kit.BRAWLER);
+    }
+
+    /** Holds a way in from here, or goes for whoever has taken it. */
+    static void hold(CreatureEntity e, SiegeRules.Gate side, BlockPos post, boolean retakes) {
+        Duty d = duties.get().get(e.getUUID());
+        d.gate = side;
+        d.post = post;
+        d.retakes = retakes;
     }
 
     // ---- ladders ----------------------------------------------------------------------------------------------------
@@ -559,7 +599,7 @@ final class CityGuards {
     }
 
     private static boolean holds(CreatureEntity e, Duty d) {
-        return d.sally || !d.charge && GuardPosts.kitOf(e).orElse(GuardRules.Kit.BRAWLER) != GuardRules.Kit.BRAWLER;
+        return d.sally || !d.charge && !d.retakes && GuardPosts.kitOf(e).orElse(GuardRules.Kit.BRAWLER) != GuardRules.Kit.BRAWLER;
     }
 
     /** Whether it gets out of the way of a wind-up, or braces for it: a guard on the ground, not up on the wall or at an engine. */
@@ -771,6 +811,7 @@ final class CityGuards {
             if (!d.sally && !d.engine && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
                 d.fellBack = true;
                 d.line = GuardRules.fallBack(d.line);
+                d.retakes = false;
                 d.post = postOn(level, d, d.line);
                 if (GuardPosts.kitOf(c).orElse(null) == GuardRules.Kit.WATCHER) arm(c, GuardRules.Kit.BRAWLER); // off the wall
             }
