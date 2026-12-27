@@ -60,3 +60,10 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 | Held the camp | A guard who is alive at the camp when raiders are beaten off |
 | Master | Five days of practice at one job |
 | Beat a raider, beat a chief | It strikes the last blow |
+
+## Kin at work
+
+Four kinds of work have a move of their own (`WorkMoves`), so that a job can be told from afar: fishing (with a second one for the catch), harvesting, hammering and hewing.
+A move is a loop of poses laid over the walk. It lands on one tick, when the client throws up the splash or the bits (`WorkFx`). A tool is tipped by the pose (`TOOL`), and one in a hand is aimed the way the body faces (`AIM`).
+The server only sets the `Activity` (`CreatureEntity.workAt`). Every other job still has the small nod of `Activity.WORK`.
+`KinWorkFilm` in the tests draws them with no game running, and `./gradlew workMoveTests` checks that they loop and never snap.

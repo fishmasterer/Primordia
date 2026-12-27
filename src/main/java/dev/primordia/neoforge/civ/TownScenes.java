@@ -121,6 +121,12 @@ public final class TownScenes {
     private static final int STEP_TICKS = 5, LOOK = 20, TRIES = 12;
     /** An actor this near its place is in it. */
     private static final double THERE = 1.7;
+    /** A path can end this far short of the place, a block off each way; from there an actor is walked on by {@link #settle}. */
+    private static final double PATH_SHORT = 2.5;
+    /** How near its place an actor is walked. */
+    private static final double SETTLED = 0.4;
+    /** Ticks the actors have to settle round a prop before the scene begins with them only clear of it. */
+    private static final int SETTLE = 100;
     /** Towns and cities whose middle is this near a player are looked at. */
     private static final int REACH = 96;
 
@@ -213,6 +219,7 @@ public final class TownScenes {
     public static void register() {
         ContentPipeline.register(ContentType.of("scenes", CODEC, REGISTRY));
         WorldClock.every(STEP_TICKS, TownScenes::step);
+        WorldClock.every(1, TownScenes::settle);
         WorldClock.every(LOOK, TownScenes::look);
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
             if (e.getHand() == InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer p) {
@@ -591,7 +598,7 @@ public final class TownScenes {
         for (CreatureEntity c : p.cast) if (!may(p, c)) return false;
         if (p.tick < 0) {
             boolean there = true;
-            for (int i = 0; i < p.cast.size(); i++) there &= walk(p.cast.get(i), p.spots.get(i), p.fire == null ? 1.0 : 1.4) && clear(p, p.cast.get(i));
+            for (int i = 0; i < p.cast.size(); i++) there &= walk(p.cast.get(i), p.spots.get(i), p.fire == null ? 1.0 : 1.4) && clear(p, i);
             if (!there) return (p.walked += STEP_TICKS) < Scenes.GIVE_UP; // somebody can't get there: everyone goes back
             p.tick = 0;
             Capture taken = p.scene.when().after().equals("captured") ? captures.get().get(p.site.id) : null;
@@ -615,21 +622,38 @@ public final class TownScenes {
         return p.site.tribe.isEmpty() || TribeSavedData.get(p.site.level.getServer()).get(p.site.id).filter(t -> TribeDay.inScene(c, t)).isPresent();
     }
 
+    /** Every tick: whoever is near its place but not on it, or was shoved off it, takes the last step. A wanted position only lasts a tick. */
+    private static void settle(MinecraftServer server) {
+        if (playing.get().isEmpty()) return;
+        for (List<Playing> l : playing.get().values())
+            for (Playing p : l)
+                for (int i = 0; i < p.cast.size(); i++) {
+                    CreatureEntity c = p.cast.get(i);
+                    Vec3 to = p.spots.get(i);
+                    if (!c.isRemoved() && c.getNavigation().isDone() && off(c, to) <= PATH_SHORT && off(c, to) > SETTLED) c.getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.6);
+                }
+    }
+
+    private static double off(CreatureEntity c, Vec3 to) {
+        return Math.hypot(c.getX() - to.x, c.getZ() - to.z);
+    }
+
     private static boolean walk(CreatureEntity c, Vec3 to, double speed) {
         if (RivalCityWorld.cityOf(c).isPresent()) c.restrictTo(BlockPos.containing(to), 1); // townsfolk stroll about in between
-        double off = Math.hypot(c.getX() - to.x, c.getZ() - to.z);
-        if (off <= THERE) {
+        if (off(c, to) <= THERE) {
             c.getNavigation().stop();
-            if (off > 0.4) c.getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.6); // a path ends a step short: the last of it on foot
-            return true;
+            return true; // the last step is settle()'s
         }
         if (c.getNavigation().isDone()) c.getNavigation().moveTo(to.x, to.y, to.z, speed);
         return false;
     }
 
-    /** Whether this actor stands beside the scene's prop, not in it. */
-    private static boolean clear(Playing p, CreatureEntity c) {
-        return p.scene.prop().isEmpty() || Math.hypot(c.getX() - p.at.getX() - 0.5, c.getZ() - p.at.getZ() - 0.5) >= Scenes.PROP / 2 + c.getBbWidth() / 2;
+    /** Whether this actor stands beside the scene's prop, not in it: in its place, or after a while of trying anywhere clear of the prop. */
+    private static boolean clear(Playing p, int i) {
+        if (p.scene.prop().isEmpty()) return true;
+        CreatureEntity c = p.cast.get(i);
+        return Math.hypot(c.getX() - p.at.getX() - 0.5, c.getZ() - p.at.getZ() - 0.5) >= Scenes.PROP / 2 + c.getBbWidth() / 2
+                && (p.walked >= SETTLE || off(c, p.spots.get(i)) <= SETTLED + 0.1);
     }
 
     /** What the scene is about, set down in the middle. It is only shown, so a full block is made small enough to be a thing they brought along. */
@@ -699,7 +723,7 @@ public final class TownScenes {
             Activity a = Activity.NONE;
             switch (move) {
                 case "dance" -> a = Activity.CELEBRATE;
-                case "work" -> a = Activity.WORK;
+                case "work" -> a = p.holds(i).equals("tribe_mallet") ? Activity.HAMMER : Activity.WORK;
                 case "sit" -> a = Activity.REST;
                 case "cheer" -> { if (fresh || p.tick % 60 == 0) c.celebrate(); if (beat) Voices.say(c, Voice.Utterance.HAPPY); }
                 case "eat" -> { if (fresh || p.tick % 40 == 0) c.playEat(); }
@@ -739,7 +763,7 @@ public final class TownScenes {
             to = p.scene.when().attitude().equals("hostile") ? c.getEyePosition().scale(2).subtract(at) : at;
         } else if (move.equals("look_out")) to = c.getEyePosition().add((c.getX() - p.at.getX() - 0.5) * 4, 3, (c.getZ() - p.at.getZ() - 0.5) * 4);
         c.getLookControl().setLookAt(to.x, to.y, to.z, 30, 30);
-        if (c.getNavigation().isDone()) {
+        if (c.getNavigation().isDone() && off(c, p.spots.get(i)) <= SETTLED) { // still stepping into place, it faces where it goes
             float yaw = (float) Math.toDegrees(Math.atan2(to.z - c.getZ(), to.x - c.getX())) - 90;
             c.setYRot(yaw);
             c.setYBodyRot(yaw);

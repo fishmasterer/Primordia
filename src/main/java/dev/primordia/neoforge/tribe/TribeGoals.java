@@ -414,8 +414,7 @@ public final class TribeGoals {
                 c.setActivity(dev.primordia.core.anim.Activity.NONE);
                 return;
             }
-            c.getLookControl().setLookAt(Vec3.atCenterOf(target));
-            c.setActivity(dev.primordia.core.anim.Activity.WORK); // the chop-and-peck at the crop
+            c.workAt(Vec3.atCenterOf(target), dev.primordia.core.anim.Activity.HARVEST);
             report(c, foraging ? dev.primordia.core.job.Tasks.FORAGE : dev.primordia.core.job.Tasks.HARVEST, "");
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);

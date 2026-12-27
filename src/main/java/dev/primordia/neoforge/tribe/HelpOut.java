@@ -243,8 +243,7 @@ public final class HelpOut {
                 work = 0;
                 return;
             }
-            c.getLookControl().setLookAt(Vec3.atCenterOf(forage));
-            c.setActivity(dev.primordia.core.anim.Activity.WORK);
+            c.workAt(Vec3.atCenterOf(forage), dev.primordia.core.anim.Activity.HARVEST);
             if (++work < dev.primordia.neoforge.civ.Moods.pace(c, dev.primordia.core.job.DayRoutine.faster(TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS * TribeWorkRules.FORAGE_SLOWDOWN, 1.0)))) return;
             work = 0;
             TribeGoals.USED.get().computeIfAbsent(t.get().id(), k -> new java.util.HashMap<>()).put(forage.asLong(), level.getGameTime());
