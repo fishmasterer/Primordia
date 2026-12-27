@@ -1,0 +1,160 @@
+package dev.primordia.core.weapon;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+import java.util.random.RandomGenerator;
+
+/**
+ * One player's weapons and what they know of carving. Never changed in place: each act gives the book after it, so what is paid out
+ * and the weapon that goes are always one step.
+ *
+ * @param points  learned so far of each piece that isn't free ({@link CarvingRules#needed})
+ * @param designs saved to make later, newest last
+ */
+public record WeaponBook(Map<Piece, Double> points, double skill, double stamina, List<Weapon> weapons, List<Design> designs) {
+    public static final WeaponBook EMPTY = new WeaponBook(Map.of(), CarvingRules.FIRST_SKILL, CarvingRules.maxStamina(CarvingRules.FIRST_SKILL), List.of(), List.of());
+    public static final int MOST_DESIGNS = 24;
+
+    public WeaponBook {
+        points = points.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(points));
+        weapons = List.copyOf(weapons);
+        designs = List.copyOf(designs);
+    }
+
+    // ---- what is known ------------------------------------------------------------------------------------------
+
+    public boolean knows(Piece p) { return points.getOrDefault(p, 0.0) >= CarvingRules.needed(p); }
+
+    /** 0 to 1. */
+    public double learned(Piece p) { return knows(p) ? 1 : points.getOrDefault(p, 0.0) / CarvingRules.needed(p); }
+
+    public Set<Piece> known() {
+        Set<Piece> out = EnumSet.noneOf(Piece.class);
+        for (Piece p : Piece.values()) if (knows(p)) out.add(p);
+        return out;
+    }
+
+    /**
+     * After learning {@code gained} points: they go to a piece of {@code from} it doesn't know, the blade first, and what is left over, or all of
+     * it when it knows them all, to one of the lowest tier it hasn't finished. Nothing over {@code openTier} is learned yet.
+     */
+    private WeaponBook learn(double gained, Design from, int openTier, RandomGenerator random) {
+        Map<Piece, Double> now = new EnumMap<>(Piece.class);
+        now.putAll(points);
+        double left = gained;
+        while (left > 1e-9) {
+            Piece p = next(now, from, openTier, random);
+            if (p == null) break;
+            double had = now.getOrDefault(p, 0.0), takes = Math.min(left, CarvingRules.needed(p) - had);
+            now.put(p, takes < left ? CarvingRules.needed(p) : had + takes);
+            left -= takes;
+        }
+        return new WeaponBook(now, CarvingRules.skillAfter(skill, gained), stamina, weapons, designs);
+    }
+
+    private static Piece next(Map<Piece, Double> points, Design from, int openTier, RandomGenerator random) {
+        List<Piece> open = Arrays.stream(Piece.values()).filter(p -> p.tier <= openTier && points.getOrDefault(p, 0.0) < CarvingRules.needed(p)).toList();
+        for (Piece p : from.pieces()) if (open.contains(p)) return p;
+        int lowest = open.stream().mapToInt(p -> p.tier).min().orElse(0);
+        List<Piece> of = open.stream().filter(p -> p.tier == lowest).toList();
+        // One already begun is finished first, so points don't spread over many pieces nobody can use.
+        List<Piece> begun = of.stream().filter(p -> points.getOrDefault(p, 0.0) > 0).toList();
+        return of.isEmpty() ? null : CarvingRules.pick(begun.isEmpty() ? of : begun, random);
+    }
+
+    // ---- making and taking apart --------------------------------------------------------------------------------
+
+    /** Why something can't be done, or {@link #NONE}. The game checks the materials. */
+    public enum Bar { NONE, UNKNOWN_PIECE, TIER_CLOSED, TIRED, GONE, WORN }
+
+    /** The book after, and what came of it: the weapon made, or the one taken apart. */
+    public record Done(WeaponBook book, Weapon weapon) {}
+
+    public Bar canMake(Design d, int openTier) {
+        if (d.topTier() > openTier) return Bar.TIER_CLOSED;
+        if (!known().containsAll(d.pieces())) return Bar.UNKNOWN_PIECE;
+        return stamina < CarvingRules.makeStamina(d) ? Bar.TIRED : Bar.NONE;
+    }
+
+    /** Only after {@link #canMake}. */
+    public Done make(UUID id, Design d, String maker, int openTier, RandomGenerator random) {
+        if (canMake(d, openTier) != Bar.NONE) throw new IllegalStateException("Can't make " + d.code());
+        Weapon w = new Weapon(id, d, Quality.roll(skill, d, random), maker, false, Optional.empty());
+        return new Done(tired(CarvingRules.makeStamina(d)).learn(CarvingRules.pointsFromMaking(d), d, openTier, random).with(w), w);
+    }
+
+    public Bar canSalvage(UUID id) {
+        Weapon w = weapon(id).orElse(null);
+        if (w == null) return Bar.GONE;
+        if (w.wearer().isPresent()) return Bar.WORN;
+        return stamina < CarvingRules.SALVAGE_STAMINA ? Bar.TIRED : Bar.NONE;
+    }
+
+    /** Only after {@link #canSalvage}. */
+    public Done salvage(UUID id, int openTier, RandomGenerator random) {
+        if (canSalvage(id) != Bar.NONE) throw new IllegalStateException("Can't take apart " + id);
+        Weapon w = weapon(id).orElseThrow();
+        return new Done(without(id).tired(CarvingRules.SALVAGE_STAMINA).learn(CarvingRules.pointsFromSalvage(w), w.design(), openTier, random), w);
+    }
+
+    private WeaponBook tired(double by) { return withStamina(stamina - by); }
+
+    public WeaponBook rested(long ticks) {
+        return stamina >= CarvingRules.maxStamina(skill) ? this : withStamina(stamina + CarvingRules.rest(skill, ticks));
+    }
+
+    private WeaponBook withStamina(double to) {
+        return new WeaponBook(points, skill, Math.max(0, Math.min(CarvingRules.maxStamina(skill), to)), weapons, designs);
+    }
+
+    // ---- the weapons --------------------------------------------------------------------------------------------
+
+    public Optional<Weapon> weapon(UUID id) { return weapons.stream().filter(w -> w.id().equals(id)).findFirst(); }
+
+    public Optional<Weapon> wornBy(UUID who) { return weapons.stream().filter(w -> w.wearer().filter(who::equals).isPresent()).findFirst(); }
+
+    /** With one more, or this one in place of the same weapon as it was. */
+    public WeaponBook with(Weapon w) {
+        List<Weapon> now = new ArrayList<>(without(w.id()).weapons);
+        now.add(w);
+        return withWeapons(now);
+    }
+
+    public WeaponBook without(UUID id) { return withWeapons(weapons.stream().filter(w -> !w.id().equals(id)).toList()); }
+
+    /** {@code who} wears this one now, and nothing else. A weapon someone else wore comes off them. */
+    public WeaponBook wear(UUID id, UUID who) {
+        if (weapon(id).isEmpty()) return this;
+        return each(w -> w.id().equals(id) ? w.wornBy(who) : w.wearer().filter(who::equals).isPresent() ? w.wornBy(null) : w);
+    }
+
+    /** Whatever {@code who} wore is only kept now. */
+    public WeaponBook takeOff(UUID who) {
+        return wornBy(who).isEmpty() ? this : each(w -> w.wearer().filter(who::equals).isPresent() ? w.wornBy(null) : w);
+    }
+
+    private WeaponBook each(UnaryOperator<Weapon> change) { return withWeapons(weapons.stream().map(change).toList()); }
+
+    private WeaponBook withWeapons(List<Weapon> now) { return new WeaponBook(points, skill, stamina, now, designs); }
+
+    // ---- designs ------------------------------------------------------------------------------------------------
+
+    /** Saved last, once. The oldest goes when there are too many. */
+    public WeaponBook keep(Design d) {
+        List<Design> now = new ArrayList<>(designs);
+        now.remove(d);
+        now.add(d);
+        return new WeaponBook(points, skill, stamina, weapons, now.subList(Math.max(0, now.size() - MOST_DESIGNS), now.size()));
+    }
+
+    public WeaponBook forget(Design d) { return new WeaponBook(points, skill, stamina, weapons, designs.stream().filter(x -> !x.equals(d)).toList()); }
+}
