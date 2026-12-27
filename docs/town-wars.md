@@ -126,3 +126,5 @@ Bannerlord, so it is fought as a raid on the town with the lord's own troops.
   target): only with at least twice the strength that stands guard in it. He stops 90 blocks from the Hall on his own side, the town is
   told who stands there and with how many, and he falls on it at night with a member home. Afterwards he goes home with whoever is
   left. A lord who walks with bodies near players and his raiders in the town are two things for now.
+
+The ruler of a side, the lord of its seat, does more than raid: he camps a day and his assault can take the town. See `docs/held-towns.md`.

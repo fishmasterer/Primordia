@@ -505,7 +505,10 @@ public final class RivalAimGameTests {
             helper.assertTrue(wants.stream().anyMatch(w -> w.goal() == dev.primordia.core.civ.roam.Roamer.Goal.RAID && w.target().equals(t.id())) && out.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.RAID, t.id()),
                     "A lord at war weighs the town, and with nobody on guard goes for it: " + out.purpose());
             dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
-            helper.assertTrue(TownRaids.lordAt(t.id(), out.id()) && !TownRaids.forTestsRaiders(t.id()).isEmpty(), "Before the town, he falls on it");
+            helper.assertTrue(!TownRaids.lordAt(t.id(), out.id()) && !TownRaids.lordCamped(server, out.id()), "The lord of a seat is its ruler, who comes to take the town: he camps a day before it first");
+            TownRaids.forTestsCamped(server, out.id(), dev.primordia.core.civ.war.HeldTownRules.CAMPS);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            helper.assertTrue(TownRaids.lordAt(t.id(), out.id()) && !TownRaids.forTestsRaiders(t.id()).isEmpty(), "Then he falls on it");
             for (var r : TownRaids.forTestsRaiders(t.id())) r.kill();
             for (int i = 0; i < 8 && TownRaids.raidOn(t.id()).isPresent(); i++) {
                 TownRaids.forTestsStep(server, t.id(), true);
@@ -519,6 +522,90 @@ public final class RivalAimGameTests {
             TownRaids.forTestsSummon = false;
             dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
             TownRaids.forTestsForget(server, t.id());
+            RealmWars.forTestsForget(server, all);
+            TownSides.forTestsForget(server, all);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+    /** A ruler's siege takes a town of players for real: nothing built is touched, and it comes back retaken, bought, at a peace or when the time is up. */
+    @GameTest(template = "floor", batch = "rival_aims_held_town")
+    public static void aRulerTakesATownAndItComesBack(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        Town t = town(helper, p.getUUID(), 0);
+        java.util.Set<UUID> all = new java.util.HashSet<>(List.of(t.id()));
+        BlockPos h = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+        try {
+            var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+            UUID folk = UUID.randomUUID();
+            dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(p.getUUID(), folk, body, body, body.name(), "TRIBAL");
+            var home = city(helper, t, "Tollgard", RivalTrait.MARTIAL, 250, 0, folk, 40, 900);
+            all.add(home.id());
+            UUID lord = UUID.randomUUID(), us = TownSides.id(server, t.id()), them = RealmWars.side(server, home.id());
+            TownRaids.forTestsSummon = true; // the test world is Peaceful
+            TownSides.forTestsAway(server, t.id(), 0);
+            while (towns.onlineDays(t.id()) < dev.primordia.core.civ.rival.TownWarRules.YOUNG) towns.tickOnlineDay(t.id());
+            RealmWars.forTestsWar(server, home.id(), t.id());
+            p.moveTo(h.getX() + 30.5, h.getY(), h.getZ() + 0.5);
+            int fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+            var raid = TownRaids.lord(server, t, home, lord, "Garron", 30, true).orElseThrow();
+            TownRaids.forTestsRaiders(t.id()).get(0).moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 1.5);
+            raid.meter = 0.5;
+            p.moveTo(h.getX() + 1.5, h.getY(), h.getZ() + 0.5);
+            TownRaids.forTestsStep(server, t.id(), true);
+            helper.assertTrue(raid.meter == 0 && !dev.primordia.neoforge.civ.war.HeldTowns.is(server, t.id()), "Whoever steps back into the square starts their hold again: " + raid.meter);
+            p.moveTo(h.getX() + 30.5, h.getY(), h.getZ() + 0.5);
+            raid.meter = 0.9999;
+            TownRaids.forTestsStep(server, t.id(), true);
+            var now = dev.primordia.neoforge.civ.war.HeldTowns.held(server, t.id()).orElseThrow();
+            var result = TownRaids.lordResult(lord).orElseThrow();
+            helper.assertTrue(TownRaids.raidOn(t.id()).isEmpty() && now.holder().equals(them) && now.city().equals(home.id()) && now.troops() >= 1 && result.killed() == now.troops() && dev.primordia.neoforge.civ.war.HeldTowns.forTestsReadsBack(server),
+                    "The square held to the full with its people there: the town is the ruler's to hold, and his troops stay: " + now);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund, "Nothing is carried off at the taking");
+            // What its people can't do, and what it costs.
+            helper.assertTrue(!dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.BUILD) && dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.FUND)
+                    && dev.primordia.neoforge.civ.war.HeldTowns.refusal(server, t).isPresent(), "Nothing is built there, but the fund is still theirs to spend");
+            helper.assertTrue(!TownRaids.lordMay(server, t, home), "No lord comes to a town that is held");
+            int purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, home);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.HeldTowns.income(server, t.id(), 40) && dev.primordia.neoforge.civ.rival.Markets.purse(server, home) == purse + 40, "What the town earns by itself goes to its holder");
+            // Bought back.
+            int price = dev.primordia.neoforge.civ.war.HeldTowns.price(server, t);
+            ServerPlayer other = TestPlayers.mock(helper);
+            dev.primordia.neoforge.money.Money.earnFund(server, t.id(), price, dev.primordia.core.money.MoneyRules.DEBUG);
+            purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, home);
+            helper.assertTrue(price > 0 && dev.primordia.neoforge.civ.war.HeldTowns.sells(server, home, t) && !dev.primordia.neoforge.civ.war.HeldTowns.buyBack(other, home, t) && dev.primordia.neoforge.civ.war.HeldTowns.buyBack(p, home, t) && !dev.primordia.neoforge.civ.war.HeldTowns.is(server, t.id())
+                    && dev.primordia.neoforge.civ.rival.Markets.purse(server, home) == purse + price && dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.BUILD), "Bought back by one who may spend the fund, and theirs as it was: " + price);
+            // Retaken at the square: every one of those who hold it, before dawn.
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsPut(server, new dev.primordia.core.civ.war.HeldTown(t.id(), them, home.id(), towns.onlineDays(t.id()), 24));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.HeldTowns.retakeRefusal(other, t).isPresent() && dev.primordia.neoforge.civ.war.HeldTowns.retake(p, t), "Its own Marshal or leader calls it");
+            var out = TownRaids.forTestsRaiders(t.id());
+            helper.assertTrue(out.size() == dev.primordia.core.civ.war.LordRaidRules.WAVE && out.stream().allMatch(r -> r.distanceToSqr(h.getX(), r.getY(), h.getZ()) <= 24 * 24), "Those who hold it come out about the square: " + out.size());
+            for (var r : out) r.kill();
+            TownRaids.forTestsStep(server, t.id(), false);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.HeldTowns.held(server, t.id()).map(x -> x.troops() == 24 - dev.primordia.core.civ.war.LordRaidRules.WAVE).orElse(false) && TownRaids.raidOn(t.id()).isEmpty(), "Dawn comes first: still held, but those who fell are gone: " + dev.primordia.neoforge.civ.war.HeldTowns.held(server, t.id()));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.HeldTowns.retake(p, t), "The next night");
+            for (int i = 0; i < 6 && TownRaids.raidOn(t.id()).isPresent(); i++) {
+                for (var r : TownRaids.forTestsRaiders(t.id())) if (r.isAlive()) r.kill();
+                TownRaids.forTestsStep(server, t.id(), true);
+            }
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.HeldTowns.is(server, t.id()), "All of them down: the town is free");
+            // The time runs out, and a peace gives it back.
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsPut(server, new dev.primordia.core.civ.war.HeldTown(t.id(), them, home.id(), towns.onlineDays(t.id()), 10));
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsSettle(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.HeldTowns.is(server, t.id()), "In the war it stays held");
+            for (int i = 0; i < dev.primordia.core.civ.war.HeldTownRules.DAYS; i++) towns.tickOnlineDay(t.id());
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsSettle(server);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.HeldTowns.is(server, t.id()), "After 20 days played it comes back by itself");
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsPut(server, new dev.primordia.core.civ.war.HeldTown(t.id(), them, home.id(), towns.onlineDays(t.id()), 10));
+            RealmWars.forTestsPeace(server, home.id(), t.id());
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsSettle(server);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.HeldTowns.is(server, t.id()), "Any peace gives it back");
+        } finally {
+            TownRaids.forTestsSummon = false;
+            TownRaids.forTestsForget(server, t.id());
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsForget(server, all);
             RealmWars.forTestsForget(server, all);
             TownSides.forTestsForget(server, all);
             cleanUp(helper, t);

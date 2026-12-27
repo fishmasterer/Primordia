@@ -288,6 +288,7 @@ public final class RealmWars {
         }
         TownSides.newDay(server);
         CityCaptives.settle(server, true);
+        HeldTowns.settle(server, true);
         WarPayments.dawn(server);
     }
 
@@ -326,6 +327,7 @@ public final class RealmWars {
         Data.get(server).update(s -> s.peace(a, b, WorldClock.day(server)));
         if (was) told(server, view(server).sides(), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
         CityCaptives.settle(server, false); // a peace sends home whoever was held
+        HeldTowns.settle(server, false); // and gives back a town that was
     }
 
     /** Whether a side grants the peace players ask it for. */
