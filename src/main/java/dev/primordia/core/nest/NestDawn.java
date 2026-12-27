@@ -51,8 +51,10 @@ public final class NestDawn {
         }
     }
 
-    /** One worker that was fed: its role and how good it is at it. */
-    public record Worker(String role, int pips) {}
+    /** One worker that was fed: its role, how good it is at it, and how much of a day's work it gets done where it is ({@link NestPlace#speed}). */
+    public record Worker(String role, int pips, double share) {
+        public Worker(String role, int pips) { this(role, pips, 1); }
+    }
 
     /** How much of a day nobody was near for, given the working ticks the Nest was watched. */
     public static double share(int watched) {
@@ -63,7 +65,7 @@ public final class NestDawn {
     public static Map<String, Integer> made(List<Worker> workers, Land land, double share, double speed) {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (String role : EARNERS) {
-            int pips = workers.stream().filter(w -> w.role().equals(role)).mapToInt(Worker::pips).sum();
+            double pips = workers.stream().filter(w -> w.role().equals(role)).mapToDouble(w -> w.pips() * w.share()).sum();
             int units = (int) Math.round(pips * UNITS_PER_PIP * Math.max(0, share) * speed);
             if (units <= 0) continue;
             Map<String, Integer> gives = land.of(role);

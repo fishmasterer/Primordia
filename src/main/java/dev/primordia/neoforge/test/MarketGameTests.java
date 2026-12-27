@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityGoods;
+import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -21,6 +22,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.MarketPayload;
 import dev.primordia.neoforge.network.MarketTradePayload;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,6 +40,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** The Market in the world: a trade of several goods, the keeper's purse, prices seen, and caravans that carry real stock. */
@@ -96,6 +99,25 @@ public final class MarketGameTests {
         MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(CLAY, Integer.MAX_VALUE), 0, 0));
         helper.assertTrue(Money.balance(p) == purse && p.getInventory().countItem(Items.WHEAT) == 32, "A trade that can't be is refused");
 
+        // A weapon nobody wears is sold for good, once, together with goods. One that is worn stays.
+        var kept = Weapons.win(server, p.getUUID(), 2, "Redcrag");
+        var worn = Weapons.win(server, p.getUUID(), 1, "Redcrag");
+        Weapons.forTest(server, p.getUUID(), b -> b.wear(worn.id(), p.getUUID()));
+        int pays = MarketRules.weapon(kept.design(), kept.quality());
+        MarketTradePayload crate = MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(CLAY, 1));
+        MarketTradePayload arms = new MarketTradePayload(keeper.getId(), crate.crates(), Set.of(kept.id()), pays, crate.costs());
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(kept.id()), pays + 1, 0));
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(worn.id()), MarketRules.weapon(worn.design(), worn.quality()), 0));
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(UUID.randomUUID()), 0, 0));
+        helper.assertTrue(Money.balance(p) == purse && Weapons.book(server, p.getUUID()).weapons().size() == 2, "A wrong price, a worn weapon and one that isn't there are refused");
+        keeps = Markets.purse(server, city);
+        MarketDesk.trade(p, arms);
+        helper.assertTrue(Money.balance(p) == purse + pays - crate.costs() && Markets.purse(server, city) == keeps - pays + crate.costs(), "The weapon pays for the clay");
+        helper.assertTrue(Weapons.book(server, p.getUUID()).weapon(kept.id()).isEmpty() && Weapons.book(server, p.getUUID()).weapon(worn.id()).isPresent() && p.getInventory().countItem(Items.CLAY_BALL) == 64, "And is gone");
+        purse = Money.balance(p);
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(kept.id()), pays, 0));
+        helper.assertTrue(Money.balance(p) == purse, "It is sold once");
+
         // A keeper with nothing left to spend buys nothing, and has a quarter of a purse the next day.
         Markets.forTestsPurse(server, city, 10);
         MarketDesk.trade(p, MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(WHEAT, -1)));
@@ -135,8 +157,8 @@ public final class MarketGameTests {
         var buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         MarketPayload.STREAM_CODEC.encode(buf, look);
         helper.assertTrue(MarketPayload.STREAM_CODEC.decode(buf).equals(look) && buf.readableBytes() == 0, "The screen's numbers arrive whole");
-        MarketTradePayload.STREAM_CODEC.encode(buf, offer);
-        helper.assertTrue(MarketTradePayload.STREAM_CODEC.decode(buf).equals(offer) && buf.readableBytes() == 0, "And so does a trade");
+        MarketTradePayload.STREAM_CODEC.encode(buf, arms);
+        helper.assertTrue(MarketTradePayload.STREAM_CODEC.decode(buf).equals(arms) && buf.readableBytes() == 0, "And so does a trade");
         keeper.discard();
         TownGameTests.cleanUp(helper, tribe);
         helper.succeed();

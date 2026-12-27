@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/hut_post",
+ "textures": {
+  "particle": "minecraft:block/crimson_stem",
+  "bark": "minecraft:block/crimson_stem",
+  "log_end": "minecraft:block/crimson_stem_top"
+ }
+}

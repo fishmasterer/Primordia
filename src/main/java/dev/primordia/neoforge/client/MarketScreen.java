@@ -1,13 +1,20 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.rival.CityGoods;
+import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.weapon.Weapon;
+import dev.primordia.core.weapon.WeaponStats;
+import dev.primordia.neoforge.client.editor.WeaponDrawing;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.MarketPayload;
 import dev.primordia.neoforge.network.MarketTradePayload;
@@ -22,8 +29,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * A rival city's market (approved drawing {@code civ-screens/trade}): what is on sale on the left, what you have at hand on the
@@ -39,6 +49,9 @@ public class MarketScreen extends Screen {
     private MarketPayload market;
     /** Crates in the trade: above 0 bought, below 0 sold. */
     private final Map<String, Integer> deal = new LinkedHashMap<>();
+    /** Your weapons in the trade. The city takes them and has none to sell. */
+    private final Set<UUID> arms = new LinkedHashSet<>();
+    private final WeaponDrawing art = new WeaponDrawing();
     private final int[] scroll = new int[2];
     private String picked = "";
     /** Whether the good was picked from your own list, so its price is what the city pays. */
@@ -60,6 +73,7 @@ public class MarketScreen extends Screen {
         if (mc.screen instanceof MarketScreen s && s.market.entity() == msg.entity()) {
             s.market = msg;
             s.deal.clear();
+            s.arms.clear();
             s.refresh();
         } else mc.setScreen(new MarketScreen(msg));
     }
@@ -76,7 +90,7 @@ public class MarketScreen extends Screen {
         int by = y + h - 28, bx = right(), bw = compact ? 41 : 46;
         trade = button(Tidepool.tr("market.trade"), b -> send(), bx - bw, by, bw).primary();
         button(Tidepool.tr("market.cancel"), b -> onClose(), bx - bw * 2 - 2, by, bw);
-        button(Tidepool.tr("market.reset"), b -> { deal.clear(); refresh(); }, bx - bw * 3 - 4, by, bw);
+        button(Tidepool.tr("market.reset"), b -> { deal.clear(); arms.clear(); refresh(); }, bx - bw * 3 - 4, by, bw);
         stepButton = button("", b -> { step = (step + 1) % STEPS.length; refresh(); }, bx - bw * 3 - 28, by, 22);
         refresh();
     }
@@ -109,6 +123,32 @@ public class MarketScreen extends Screen {
         return out;
     }
 
+    /** Weapons nobody wears, dearest first: yours, or those of them in the trade. */
+    private List<Weapon> weapons(boolean mine) {
+        return ClientWeapons.book().weapons().stream().filter(w -> w.wearer().isEmpty() && arms.contains(w.id()) != mine).sorted(java.util.Comparator.comparingInt(w -> -price(w))).toList();
+    }
+
+    private static int price(Weapon w) { return MarketRules.weapon(w.design(), w.quality()); }
+
+    /** How many rows a list has: the goods, then the weapons. */
+    private int size(boolean mine) { return list(mine).size() + weapons(mine).size(); }
+
+    private void move(Weapon w, boolean mine) {
+        if (mine) arms.add(w.id());
+        else arms.remove(w.id());
+        pick(w);
+        refresh();
+    }
+
+    private void pick(Weapon w) {
+        picked = w.id().toString();
+        pickedMine = !arms.contains(w.id());
+    }
+
+    private Weapon weapon(String id) {
+        return ClientWeapons.book().weapons().stream().filter(w -> w.wearer().isEmpty() && w.id().toString().equals(id)).findFirst().orElse(null);
+    }
+
     /** Puts crates in the trade, from the city to you or, from your list, the other way. */
     private void move(MarketPayload.Row r, boolean mine) {
         int n = inDeal(r) + (mine ? -STEPS[step] : STEPS[step]);
@@ -133,6 +173,7 @@ public class MarketScreen extends Screen {
     private int gets() {
         int sum = 0;
         for (MarketPayload.Row r : market.rows()) if (inDeal(r) < 0) sum += good(r).paysFor(-inDeal(r));
+        for (Weapon w : weapons(false)) sum += price(w);
         return sum;
     }
 
@@ -151,10 +192,12 @@ public class MarketScreen extends Screen {
 
     private void refresh() {
         if (trade == null) return;
-        trade.active = !deal.isEmpty() && trouble().isEmpty();
+        trade.active = !nothing() && trouble().isEmpty();
         stepButton.setMessage(Component.literal("+" + STEPS[step]));
-        for (int side = 0; side < 2; side++) scroll[side] = Math.max(0, Math.min(scroll[side], list(side == 1).size() - ROWS));
-        if (row(picked) == null) for (boolean mine : new boolean[]{false, true}) if (row(picked) == null && !list(mine).isEmpty()) pick(list(mine).get(0), mine);
+        for (int side = 0; side < 2; side++) scroll[side] = Math.max(0, Math.min(scroll[side], size(side == 1) - ROWS));
+        if (row(picked) != null || weapon(picked) != null) return;
+        for (boolean mine : new boolean[]{false, true}) if (row(picked) == null && !list(mine).isEmpty()) pick(list(mine).get(0), mine);
+        if (row(picked) == null && !weapons(true).isEmpty()) pick(weapons(true).get(0));
     }
 
     private MarketPayload.Row row(String item) {
@@ -162,9 +205,11 @@ public class MarketScreen extends Screen {
         return null;
     }
 
+    private boolean nothing() { return deal.isEmpty() && weapons(false).isEmpty(); }
+
     private void send() {
-        if (deal.isEmpty() || !trouble().isEmpty()) return;
-        PacketDistributor.sendToServer(new MarketTradePayload(market.entity(), new LinkedHashMap<>(deal), gets(), costs()));
+        if (nothing() || !trouble().isEmpty()) return;
+        PacketDistributor.sendToServer(new MarketTradePayload(market.entity(), new LinkedHashMap<>(deal), weapons(false).stream().map(Weapon::id).collect(java.util.stream.Collectors.toSet()), gets(), costs()));
     }
 
     // ---- input ------------------------------------------------------------------------------------------------------
@@ -175,9 +220,14 @@ public class MarketScreen extends Screen {
         for (boolean mine : new boolean[]{false, true}) {
             int i = rowAt(mx, my, mine);
             List<MarketPayload.Row> rows = list(mine);
-            if (i < 0 || i >= rows.size()) continue;
+            if (i < 0 || i >= size(mine)) continue;
             Tidepool.click();
-            if (mx >= left(mine) + cw - 18) move(rows.get(i), mine);
+            boolean arrow = mx >= left(mine) + cw - 18;
+            if (i >= rows.size()) {
+                Weapon w = weapons(mine).get(i - rows.size());
+                if (arrow) move(w, mine);
+                else pick(w);
+            } else if (arrow) move(rows.get(i), mine);
             else pick(rows.get(i), mine);
             return true;
         }
@@ -194,9 +244,12 @@ public class MarketScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         int side = mx >= left(true) ? 1 : 0;
-        scroll[side] = Math.max(0, Math.min(list(side == 1).size() - ROWS, scroll[side] - (int) Math.signum(dy)));
+        scroll[side] = Math.max(0, Math.min(size(side == 1) - ROWS, scroll[side] - (int) Math.signum(dy)));
         return true;
     }
+
+    @Override
+    public void removed() { art.close(); }
 
     @Override
     public boolean isPauseScreen() { return false; }
@@ -213,6 +266,7 @@ public class MarketScreen extends Screen {
         renderBackground(g, mx, my, pt);
         T.panel(g, x, y, w, h);
         T.titlePlate(g, font, getTitle().getString(), x + w / 2, y + 2);
+        art.frame(g, body());
         side(g, false, mx, my);
         side(g, true, mx, my);
         detail(g);
@@ -242,8 +296,9 @@ public class MarketScreen extends Screen {
     private void side(GuiGraphics g, boolean mine, int mx, int my) {
         int lx = left(mine), ly = top();
         List<MarketPayload.Row> rows = list(mine);
-        int from = scroll[mine ? 1 : 0];
-        String shown = rows.size() > ROWS ? (from + 1) + "-" + Math.min(rows.size(), from + ROWS) + " / " + rows.size() : mine ? "" : Tidepool.tr("market.each");
+        List<Weapon> weapons = weapons(mine);
+        int from = scroll[mine ? 1 : 0], all = rows.size() + weapons.size();
+        String shown = all > ROWS ? (from + 1) + "-" + Math.min(all, from + ROWS) + " / " + all : mine ? "" : Tidepool.tr("market.each");
         heading(g, Tidepool.tr(mine ? "market.yours" : "market.on_sale"), shown, lx, ly);
 
         Genome face = null;
@@ -264,14 +319,67 @@ public class MarketScreen extends Screen {
             } else say(g, spends, tx, ly + 20, brokeKeeper ? BAD : MUTED, tw);
         }
 
-        if (rows.isEmpty()) {
+        if (all == 0) {
             int ty = ly + 44;
             for (var line : font.split(Component.literal(Tidepool.tr(mine ? "market.none_yours" : "market.none_on_sale")), cw - 12)) {
                 g.drawString(font, line, lx + 6, ty, MUTED, false);
                 ty += 10;
             }
         }
-        for (int i = from; i < Math.min(rows.size(), from + ROWS); i++) good(g, rows.get(i), mine, lx, ly + 36 + (i - from) * ROW, mx, my);
+        for (int i = from; i < Math.min(all, from + ROWS); i++) {
+            int ry = ly + 36 + (i - from) * ROW;
+            if (i < rows.size()) good(g, rows.get(i), mine, lx, ry, mx, my);
+            else weapon(g, weapons.get(i - rows.size()), mine, lx, ry, mx, my);
+        }
+    }
+
+    private Genome body() {
+        return WeaponDrawing.holder(ClientForms.self().map(f -> f.genome).stream());
+    }
+
+    private void weapon(GuiGraphics g, Weapon w, boolean mine, int lx, int ry, int mx, int my) {
+        if (w.id().toString().equals(picked)) T.cardSelected(g, lx, ry, cw, 18);
+        else T.card(g, lx, ry, cw, 18);
+        if (!mine) box(g, lx, ry, cw, 18, TEAL);
+        well(g, lx + 2, ry + 1, 18, 16);
+        g.flush(); // the picture is drawn at once, and the well under it has to be there
+        art.whole(g, body(), w.design(), lx + 11, ry + 9, 15);
+        int ax = lx + cw - 15, px = lx + cw - 19;
+        T.button(g, ax, ry + 3, 12, 12, mx >= ax - 3 && mx < lx + cw && my >= ry && my < ry + 18 ? 1 : 0, false);
+        arrow(g, mine ? LEFT : RIGHT, ax + 3, ry + 6, TEXT);
+        String price = Tidepool.number(price(w));
+        Tidepool.right(g, font, price, px, ry + 6, mine ? TEXT : MUTED, false);
+        say(g, WeaponDrawing.title(w), lx + 23, ry + 6, NAVY, px - font.width(price) - 4 - lx - 23);
+    }
+
+    /** The weapon picked, next to what you fight with now. */
+    private void detail(GuiGraphics g, Weapon w, int lx, int dy, int dw) {
+        well(g, lx + 4, dy + 5, 24, 24);
+        g.flush();
+        art.whole(g, body(), w.design(), lx + 16, dy + 17, 22);
+        int gx = lx + dw - (compact ? 128 : 186), each = (lx + dw - 4 - gx) / 3;
+        var name = font.split(Component.literal(WeaponDrawing.title(w)), gx - lx - 36);
+        for (int i = 0; i < Math.min(2, name.size()); i++) g.drawString(font, name.get(i), lx + 32, dy + 5 + i * 9, NAVY, false);
+        say(g, Tidepool.tr("market.weapon.pays", Tidepool.number(price(w))), lx + 32, dy + 23, TEXT, gx - lx - 34);
+        Genome own = ClientForms.self().map(f -> f.genome).orElse(null);
+        if (own == null) return;
+        WeaponStats is = w.stats(), was = ClientWeapons.book().wornBy(Minecraft.getInstance().player.getUUID()).map(Weapon::stats).orElse(null);
+        double raw = StatCalculator.profile(own, PartDataLoader.INSTANCE).stats().attack() - 1;
+        say(g, Tidepool.tr(was == null ? "market.weapon.bare" : "market.weapon.yours"), gx, dy + 5, MUTED, lx + dw - 4 - gx);
+        compare(g, "damage", was == null ? 1 + CombatRules.playerBodyAttack(raw) : was.blow(raw), is.blow(raw), gx, dy + 14, each);
+        compare(g, "reach", was == null ? 0 : was.reach(), is.reach(), gx + each, dy + 14, each);
+        compare(g, "speed", was == null ? 2 : was.rate(), is.rate(), gx + each * 2, dy + 14, each);
+    }
+
+    private void compare(GuiGraphics g, String key, double was, double is, int tx, int ty, int room) {
+        String a = String.format(java.util.Locale.ROOT, "%.1f", was), b = String.format(java.util.Locale.ROOT, "%.1f", is);
+        say(g, Tidepool.tr("won." + key), tx, ty, MUTED, room - 3);
+        boolean same = a.equals(b);
+        g.drawString(font, a, tx, ty + 9, TEXT, false);
+        if (same) return;
+        int at = tx + font.width(a) + 2;
+        arrow(g, RIGHT, at, ty + 10, TEXT);
+        g.drawString(font, b, at + 8, ty + 9, is > was ? GOOD : BAD, false);
     }
 
     private void good(GuiGraphics g, MarketPayload.Row r, boolean mine, int lx, int ry, int mx, int my) {
@@ -304,6 +412,8 @@ public class MarketScreen extends Screen {
         MarketPayload.Row r = row(picked);
         int lx = x + 9, dy = top() + 137, dw = right() - lx;
         T.card(g, lx, dy, dw, 34);
+        Weapon w = weapon(picked);
+        if (w != null) detail(g, w, lx, dy, dw);
         if (r == null) return;
         CityGoods.Good c = good(r);
         int n = inDeal(r);
@@ -365,7 +475,7 @@ public class MarketScreen extends Screen {
     private void foot(GuiGraphics g) {
         int lx = x + 9, bot = y + h, end = stepButton.getX() - 2, room = end - lx;
         g.fill(lx, bot - 35, right(), bot - 34, RULE);
-        int sells = crates(true), buys = crates(false), gets = gets(), costs = costs(), after = market.purse() + gets - costs;
+        int sells = crates(true) + weapons(false).size(), buys = crates(false), gets = gets(), costs = costs(), after = market.purse() + gets - costs;
         if (compact) {
             int half = room / 2;
             stat(g, lx, bot - 31, half, gets >= costs ? Tidepool.tr("market.you_get") : Tidepool.tr("market.you_pay"), Tidepool.number(Math.abs(gets - costs)), gets > costs ? GOOD : TEXT);
@@ -447,5 +557,9 @@ public class MarketScreen extends Screen {
     /** Puts the first goods of each list in the trade (screenshots). */
     void forShots() {
         for (boolean mine : new boolean[]{true, false}) list(mine).stream().filter(r -> inDeal(r) == 0).findFirst().ifPresent(r -> { for (int i = 0; i < 2; i++) move(r, mine); });
+        List<Weapon> mine = weapons(true);
+        if (mine.isEmpty()) return;
+        scroll[1] = 99;
+        move(mine.get(0), true);
     }
 }

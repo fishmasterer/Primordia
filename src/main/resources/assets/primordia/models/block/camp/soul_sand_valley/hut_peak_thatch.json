@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_peak_thatch",
+ "textures": {
+  "particle": "minecraft:block/soul_soil",
+  "thatch": "minecraft:block/soul_soil",
+  "bark": "minecraft:block/bone_block_side",
+  "log_end": "minecraft:block/bone_block_top"
+ }
+}

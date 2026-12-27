@@ -1,6 +1,8 @@
 package dev.primordia.core;
 
 import dev.primordia.core.nest.MigrationRules;
+import dev.primordia.core.nest.NestLevels;
+import dev.primordia.core.nest.NestPlace;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.wild.HerdNestRules;
@@ -22,8 +24,32 @@ public final class NestTests {
         rewardsFitTheDnaBudget();
         herdNestsFollowTheCatalogue();
         nestLevelsFollowTheTable();
+        aNestStandsInALayer();
         System.out.println("Nest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** A home in any layer: what makes a Reef Nest and a Den, where none may stand, what they cost and who sees to work. */
+    static void aNestStandsInALayer() {
+        var land = dev.primordia.core.dwell.Dwelling.LAND;
+        var water = dev.primordia.core.dwell.Dwelling.WATER;
+        var rock = dev.primordia.core.dwell.Dwelling.UNDERGROUND;
+        check("a Nest under open sky is on land", NestPlace.of(0, true, 0) == land);
+        check("three deep is wet feet, four a reef", NestPlace.of(3, true, 0) == land && NestPlace.of(4, true, 0) == water);
+        check("a flooded cave is a reef too", NestPlace.of(4, false, 20) == water);
+        check("dark and under four of rock is a Den", NestPlace.of(0, false, 4) == rock);
+        check("a thin roof or a window is no Den", NestPlace.of(0, false, 3) == land && NestPlace.of(0, true, 9) == land);
+        check("no Reef Nest by a monument, and only that one minds", !NestPlace.refusal(water, true, false).isEmpty() && NestPlace.refusal(land, true, false).isEmpty());
+        check("no Den in the deep dark", !NestPlace.refusal(rock, false, true).isEmpty() && NestPlace.refusal(rock, false, false).isEmpty());
+        check("in an unlit Den who can't see works at half speed", NestPlace.speed(rock, false, 0) == 0.5 && NestPlace.speed(rock, true, 0) == 1
+                && NestPlace.speed(rock, false, NestPlace.LIT) == 1 && NestPlace.speed(land, false, 0) == 1 && NestPlace.speed(water, false, 0) == 1);
+        for (int level = 2; level <= NestLevels.MAX; level++) {
+            check("level " + level + " costs something in every layer", !NestLevels.items(level, water).isEmpty() && !NestLevels.items(level, rock).isEmpty());
+            var under = new java.util.ArrayList<>(NestLevels.items(level, water));
+            under.addAll(NestLevels.items(level, rock));
+            check("level " + level + " asks for no wood under water or rock", under.stream().noneMatch(c -> c.item().contains("log")));
+            check("level " + level + " on land costs what it did", NestLevels.items(level).equals(NestLevels.items(level, land)));
+        }
     }
 
     /** Nest levels design, step 2: residents 2 to 6, radius 16 to 48, one Nest level per evolution level. */

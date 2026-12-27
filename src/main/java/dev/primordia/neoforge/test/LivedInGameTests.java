@@ -282,7 +282,8 @@ public class LivedInGameTests {
             Map<Rooms.Spot, ShipLayout.Placed> owners = Moves.owners(one, h.shell, Map.of());
             BlockPos chest = null, torch = null;
             Direction out = null;
-            for (Rooms.Spot s : h.shell.all(Rooms.Piece.FREE)) {
+            // In a set order: a shell's own differs from one start of the game to the next, and some places by a wall are a way through once the room is turned.
+            for (Rooms.Spot s : h.shell.all(Rooms.Piece.FREE).stream().sorted(java.util.Comparator.comparingInt(Rooms.Spot::y).thenComparingInt(Rooms.Spot::x).thenComparingInt(Rooms.Spot::z)).toList()) {
                 if (Math.floorMod(s.y(), Rooms.UP) != 1 || !was.equals(owners.get(s)) || Math.floorMod(s.x(), 5) == 0 || Math.floorMod(s.z(), 5) == 0) continue;
                 BlockPos at = h.at(s);
                 for (Direction d : Direction.Plane.HORIZONTAL) {

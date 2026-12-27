@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_peak_bark",
+ "textures": {
+  "particle": "minecraft:block/nether_bricks",
+  "bark_roof": "minecraft:block/nether_bricks",
+  "bark": "minecraft:block/polished_basalt_side",
+  "log_end": "minecraft:block/polished_basalt_top"
+ }
+}

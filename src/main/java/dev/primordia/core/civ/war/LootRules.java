@@ -11,6 +11,9 @@ public final class LootRules {
     /** The food each of them had left. */
     public static final int FOOD = 2;
 
+    /** Of the good their city is known for, how many each had along. */
+    public static final double GOODS = 0.5;
+
     /** What is found on the fallen, by how many of each tier there are, before the money scale. */
     public static double money(Map<Integer, Integer> fallen) {
         double all = 0;
@@ -20,5 +23,9 @@ public final class LootRules {
 
     public static int food(int fallen) {
         return Math.max(0, fallen) * FOOD;
+    }
+
+    public static int goods(int fallen) {
+        return (int) Math.round(Math.max(0, fallen) * GOODS);
     }
 }

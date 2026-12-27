@@ -148,6 +148,20 @@ public final class CampWay {
     }
 
     /**
+     * Where whoever comes for a Den appears: as {@link #arrival} where its caves lead out under the sky, else on a floor
+     * deep in them, nearest to {@code dist} blocks off on that side, never within half of it. Empty for a Den nobody can
+     * walk to.
+     */
+    public static Optional<BlockPos> deepArrival(ServerLevel level, BlockPos den, double angle, double dist, Collection<BlockPos> taken) {
+        Way way = way(level, den);
+        BlockPos out = arrival(level, den, angle, dist, taken);
+        if (way.on(out).isPresent()) return Optional.of(out);
+        double x = den.getX() + Math.cos(angle) * dist, z = den.getZ() + Math.sin(angle) * dist;
+        return way.next().keySet().stream().filter(p -> Math.hypot(p.getX() - den.getX(), p.getZ() - den.getZ()) >= dist / 2)
+                .min(java.util.Comparator.comparingDouble(p -> Math.hypot(p.getX() - x, p.getZ() - z) + (taken.contains(p) ? 50 : 0)));
+    }
+
+    /**
      * The mouth of a camp under cover: the first spot under the rock or roof on the shortest way in from outside. Empty
      * for a camp in the open or with no way in.
      */
