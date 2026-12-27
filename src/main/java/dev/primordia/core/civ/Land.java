@@ -39,7 +39,10 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
         /** Round trees and kitchen gardens. */ LEAFY,
         /** Palms, round pools. */ PALMS,
         /** Firs, frozen ponds and woodpiles, and snow on whatever the sky sees. */ FIRS,
-        /** Mangroves on their roots and lily ponds, all on piles over the marsh ({@link LandShapes#DECK}). */ MARSH
+        /** Mangroves on their roots and lily ponds, all on piles over the marsh ({@link LandShapes#DECK}). */ MARSH,
+        /** Firs, boulders and berries, and sod on every roof. */ SOD,
+        /** Flat-topped acacias, and thatch on every roof. */ THATCH,
+        /** Giants over the houses, bamboo, bridges over the avenues, and roofs gone green. */ JUNGLE
     }
 
     private static final CityKit.Mix WILD_FOOTING = mix("cobbled_deepslate", 3, "mossy_cobblestone", 4, "cobblestone", 2);
@@ -49,7 +52,7 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
                     "spruce", "spruce_planks", CityKit.RoofShape.GABLE, false, mix("coarse_dirt", 3, "gravel", 3, "podzol", 2, "cobblestone", 1), true,
                     mix("cobblestone", 5, "stone_bricks", 2, "mossy_cobblestone", 3), WILD_FOOTING, "chiseled_stone_bricks", "mossy_cobblestone",
                     "mossy_cobblestone", null, "mossy_cobblestone", true, "spruce_leaves", "spruce_log", List.of("fern", "short_grass", "poppy"),
-                    mix("podzol", 3, "grass_block", 2, "coarse_dirt", 1), Growth.LEAFY),
+                    mix("podzol", 3, "grass_block", 2, "coarse_dirt", 1), Growth.SOD),
             new Land("snow", mix("cobbled_deepslate", 3, "cobblestone", 4, "stone", 2), mix("spruce_planks", 3, "stripped_spruce_log", 2, "dark_oak_planks", 1),
                     "spruce", "spruce_planks", CityKit.RoofShape.STEEP, true, mix("snow_block", 5, "gravel", 2, "cobblestone", 2), false,
                     mix("stone_bricks", 6, "polished_andesite", 2, "andesite", 2, "packed_ice", 1), CityKit.MARTIAL_DARK, "polished_deepslate", null, null,
@@ -60,10 +63,10 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
                     mix("red_sandstone", 5, "cut_red_sandstone", 3), "chiseled_sandstone", "sandstone", "sandstone", "cut_sandstone", "cut_sandstone", false,
                     "jungle_leaves", "jungle_log", List.of("dead_bush", "cactus"), CityKit.one("sand"), Growth.PALMS),
             new Land("savanna", mix("mud_bricks", 4, "packed_mud", 3), mix("packed_mud", 5, "mud_bricks", 2, "terracotta", 1),
-                    "mud_brick", "hay_block", CityKit.RoofShape.GABLE, false, mix("coarse_dirt", 4, "packed_mud", 3, "dirt_path", 2, "red_sand", 1), true,
+                    "mud_brick", "hay_block", CityKit.RoofShape.HIP, false, mix("coarse_dirt", 4, "packed_mud", 3, "dirt_path", 2, "red_sand", 1), true,
                     mix("mud_bricks", 5, "packed_mud", 3, "terracotta", 1), mix("granite", 4, "polished_granite", 2, "terracotta", 2), "terracotta",
                     "mud_brick", "mud_brick", "mud_bricks", "mud_bricks", false, "acacia_leaves", "acacia_log", List.of("dead_bush", "dandelion", "short_grass"),
-                    mix("grass_block", 3, "coarse_dirt", 2), Growth.LEAFY),
+                    mix("grass_block", 3, "coarse_dirt", 2), Growth.THATCH),
             new Land("swamp", mix("mangrove_planks", 4, "stripped_mangrove_log", 1), mix("bamboo_planks", 5, "bamboo_mosaic", 1),
                     "mud_brick", "mud_bricks", CityKit.RoofShape.HIP, true, mix("mangrove_planks", 5, "spruce_planks", 2), true,
                     mix("mossy_stone_bricks", 4, "mud_bricks", 4, "mossy_cobblestone", 2), mix("mud_bricks", 5, "packed_mud", 2), "mossy_stone_bricks",
@@ -73,17 +76,32 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
                     "jungle", "jungle_planks", CityKit.RoofShape.HIP, true, mix("mossy_cobblestone", 4, "cobblestone", 2, "moss_block", 2, "podzol", 2), true,
                     mix("mossy_stone_bricks", 5, "stone_bricks", 2, "mossy_cobblestone", 3), WILD_FOOTING, "chiseled_stone_bricks", "mossy_cobblestone",
                     "mossy_cobblestone", null, "mossy_cobblestone", true, "jungle_leaves", "jungle_log", List.of("fern", "blue_orchid", "allium"),
-                    mix("grass_block", 3, "podzol", 2, "moss_block", 1), Growth.LEAFY));
+                    mix("grass_block", 3, "podzol", 2, "moss_block", 1), Growth.JUNGLE));
 
     /**
-     * The lands towns and cities build for. The others wait for their own shapes (sod, thatch, canopies):
-     * nothing names them yet, so what they build may still change.
+     * The lands towns and cities build for: all of them now. One that comes later stays out until its shapes are final;
+     * nothing names it till then, so what it builds may still change.
      */
-    public static final Set<String> SHIPPED = Set.of("desert", "snow", "swamp");
+    public static final Set<String> SHIPPED = Set.of("taiga", "snow", "desert", "savanna", "swamp", "jungle");
 
     /** Whether its cities stand on a deck over the marsh. */
     public boolean marsh() {
         return growth == Growth.MARSH;
+    }
+
+    /** Whether something grows or lies over its roofs ({@link LandShapes#cover}). */
+    boolean covered() {
+        return growth == Growth.SOD || growth == Growth.THATCH || growth == Growth.JUNGLE;
+    }
+
+    /**
+     * What its city walls are built of on every look, where that isn't the masonry of its Hall: a mossy foot, then stakes
+     * of bark in the taiga and poles of bamboo in the jungle, with a band of logs every fifth course. Null for the masonry.
+     */
+    CityKit.Mix wall() {
+        CityKit.Mix stakes = growth == Growth.SOD ? mix("spruce_wood", 7, "spruce_log[axis=y]", 3) : growth == Growth.JUNGLE ? CityKit.one("bamboo_block[axis=y]") : null;
+        String band = growth == Growth.SOD ? "stripped_spruce_wood" : "jungle_wood";
+        return stakes == null ? null : (x, y, z) -> y <= 3 ? footing.at(x, y, z) : y % 5 == 0 ? band : stakes.at(x, y, z);
     }
 
     /** Whether its towns have a stone wall, having no timber for a palisade. */

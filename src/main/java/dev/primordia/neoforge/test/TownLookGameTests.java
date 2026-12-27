@@ -260,6 +260,41 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    /** Each pass of a palisade's first four puts up one gatehouse, roof and all; then the wall between them, a few columns at a time, till it is done. */
+    @GameTest(template = "floor", batch = "town_look_gates", timeoutTicks = 400)
+    public static void gatehousesGoUpWhole(GameTestHelper helper) {
+        Place at = place(helper, 15200, dev.primordia.core.civ.TownWall.farthest(CitySize.TOWN) + 2);
+        TownSavedData data = TownSavedData.get(at.server());
+        List<TownBuilding> kinds = List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.TEMPLE, TownBuilding.TEMPLE, TownBuilding.WORKSHOP);
+        for (int i = 0; i < kinds.size(); i++)
+            data.addBuilding(at.town.id(), new TownBuilding.Placed(kinds.get(i), new CityPlan.Plot(CityPlan.Quarter.values()[i % 4], 2, 2 + i / 4), UUID.randomUUID(), true));
+        at.people(CitySize.TOWN.citizens);
+        Town town = at.at(CitySize.TOWN.level);
+        helper.assertTrue(Towns.size(at.server(), town) == CitySize.TOWN, "A Town: " + Towns.sizeState(at.server(), town));
+        CityKit kit = dev.primordia.core.civ.TownWall.kit(TownBuildings.palette(at.server(), town, at.level, at.hall));
+        var columns = dev.primordia.core.civ.TownWall.columns(dev.primordia.core.civ.TownWall.plan(kit, CitySize.TOWN, (x, z) -> 0));
+        var gates = dev.primordia.core.civ.TownWall.gates(columns, kit, CitySize.TOWN);
+        for (int pass = 1; pass <= 4; pass++) {
+            TownWallLayer.layFor(at.server(), town, dev.primordia.core.civ.TownWall.COLUMNS_PER_PASS);
+            int whole = 0, bare = 0;
+            for (var g : gates) {
+                long up = g.stream().filter(c -> stands(at, c)).count();
+                if (up == g.size()) whole++;
+                else if (g.stream().flatMap(c -> c.spots().stream()).filter(s -> s.y() > 5).allMatch(s -> at.state(s.x(), s.y(), s.z()).isAir())) bare++;
+            }
+            helper.assertTrue(whole == pass && bare == 4 - pass, "After pass " + pass + " " + whole + " gates stand and " + bare + " are not begun");
+        }
+        int n = TownWallLayer.layFor(at.server(), town, dev.primordia.core.civ.TownWall.COLUMNS_PER_PASS);
+        helper.assertTrue(n == dev.primordia.core.civ.TownWall.COLUMNS_PER_PASS, "Then a few columns at a time: " + n);
+        TownWallLayer.finish(at.server(), town);
+        helper.assertTrue(TownWallLayer.layFor(at.server(), town, 1000) == 0 && columns.stream().allMatch(c -> stands(at, c)), "The Test menu's wall is whole");
+        done(helper, at);
+    }
+
+    private static boolean stands(Place at, dev.primordia.core.civ.TownWall.Column c) {
+        return c.spots().stream().allMatch(s -> Building.matches(at.level, at.hall.offset(s.x(), s.y() - 1, s.z()), s.block()));
+    }
+
     /**
      * A City with all a Great City asks for takes the land round it and grows: its new wall goes up while the old one
      * still stands, then the old one comes down and its ground can be built on. It never shrinks back.
@@ -553,6 +588,21 @@ public final class TownLookGameTests {
     @GameTest(template = "floor", batch = "town_look_land_swamp", timeoutTicks = 200)
     public static void aCityInTheMarshDoesTooOnADeck(GameTestHelper helper) {
         landCity(helper, 25200, net.minecraft.world.level.biome.Biomes.SWAMP, "swamp");
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_taiga", timeoutTicks = 200)
+    public static void aCityInTheTaigaDoesTooUnderSod(GameTestHelper helper) {
+        landCity(helper, 27600, net.minecraft.world.level.biome.Biomes.TAIGA, "taiga");
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_savanna", timeoutTicks = 200)
+    public static void aCityInTheSavannaDoesTooUnderThatch(GameTestHelper helper) {
+        landCity(helper, 28800, net.minecraft.world.level.biome.Biomes.SAVANNA, "savanna");
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_jungle", timeoutTicks = 200)
+    public static void aCityInTheJungleDoesTooUnderMoss(GameTestHelper helper) {
+        landCity(helper, 30000, net.minecraft.world.level.biome.Biomes.JUNGLE, "jungle");
     }
 
     @GameTest(template = "floor", batch = "town_look_land_deck", timeoutTicks = 200)

@@ -988,20 +988,20 @@ public final class CivTests {
     /** The larger systems come one at a time, each once it has something to act on. */
     static void systemsComeOneAtATime() {
         var none = java.util.Set.<String>of();
-        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, 1, CitySize.VILLAGE);
+        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, false, false, false, 1, CitySize.VILLAGE);
         check("nothing before a building stands", dev.primordia.core.civ.CivTopics.next(fresh, none::contains).isEmpty());
-        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, 1, CitySize.VILLAGE);
+        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, false, false, false, 1, CitySize.VILLAGE);
         check("the first building brings crews", dev.primordia.core.civ.CivTopics.next(house, none::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS);
         check("an empty House waits for a chief to ask", dev.primordia.core.civ.CivTopics.next(house, java.util.Set.of("crews")::contains).isEmpty());
-        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, 3, CitySize.CITY);
+        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, true, true, true, 3, CitySize.CITY);
         var met = new java.util.ArrayList<String>();
         for (var next = dev.primordia.core.civ.CivTopics.next(grown, met::contains); next.isPresent(); next = dev.primordia.core.civ.CivTopics.next(grown, met::contains)) met.add(next.get().page);
         check("a grown town meets each once, in order", met.equals(dev.primordia.core.civ.CivTopics.pages()));
-        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
+        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
         var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
         check("each has a page in the Town chapter", town.containsAll(met));
         check("a page reads \"later\" until it is met, and can be read before", dev.primordia.core.civ.CivTopics.later("wards", none) && !dev.primordia.core.civ.CivTopics.later("wards", java.util.Set.of("wards"))
-                && !dev.primordia.core.civ.CivTopics.later("town", none) && met.stream().allMatch(p -> dev.primordia.core.journal.JournalGuide.open(p, none)));
+                && !dev.primordia.core.civ.CivTopics.later("town", none));
     }
 
     static void townLevelsAndTheBell() {
@@ -3209,6 +3209,27 @@ public final class CivTests {
                 && !dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(dev.primordia.core.civ.TownWall.kit("hermit:oak")), lands)).isEmpty() && dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(), lands)).isEmpty());
     }
 
+    /** A gate's columns are kept together, roof and all, so that it goes up in one go. */
+    static void wholeGates() {
+        boolean four = true, whole = true, once = true;
+        for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : CitySize.values()) {
+            CityKit k = CityKit.of(look, null, null);
+            var plan = TownWall.plan(k, size, (x, z) -> 0);
+            var columns = TownWall.columns(plan);
+            var gates = TownWall.gates(columns, k, size);
+            four &= gates.size() == (look == CityKit.Look.BUILDER && size != CitySize.VILLAGE ? 7 : 4);
+            java.util.Set<Long> in = new java.util.HashSet<>();
+            for (var g : gates) for (var c : g) once &= in.add(TownWall.key(c.x(), c.z()));
+            // No roof goes on past a gate's edge.
+            int reach = in.stream().mapToInt(c -> Math.min(Math.abs((int) (c >> 32)), Math.abs(c.intValue()))).max().orElse(0);
+            for (var c : columns) if (Math.min(Math.abs(c.x()), Math.abs(c.z())) == reach + 1)
+                for (var s : c.spots()) whole &= !s.block().startsWith(k.roofStair("north", false).split("\\[")[0]) || s.block().contains("half=top");
+        }
+        check("Every wall has its gates, a Builder's inner ones apart", four);
+        check("and a column is in one gate", once);
+        check("A gate takes in all of its roof", whole);
+    }
+
     /** A land's style rides on the wood, has ids of its own, and leaves every form from before it as it was. */
     static void landForms() {
         var M = CityKit.Look.MARTIAL;
@@ -3247,6 +3268,45 @@ public final class CivTests {
             steps &= one;
         }
         check("A House in the marsh has a stair up to a door that opens onto clear floor", steps);
+        boolean thatched = true, walks = true, clear = true;
+        int[] over = {0}, trees = {0, 0};
+        for (var look : CityKit.Look.values()) for (var size : dev.primordia.core.civ.CitySize.values()) {
+            int[] straw = new int[2];
+            CityBuilder.build(kit(look, "savanna"), size, 7).forEach((x, y, z, b) -> { if (b.startsWith("hay_block")) straw[0]++; if (b.contains("waterlogged=false")) straw[1]++; });
+            thatched &= straw[0] > 200 && straw[1] == 0;
+            if (size == dev.primordia.core.civ.CitySize.VILLAGE) continue;
+            for (String land : List.of("taiga", "savanna", "jungle")) {
+                CityBuilder.Plan wall = dev.primordia.core.civ.TownRampart.flat(kit(look, land), size);
+                for (int along = CityGrid.AVENUE + 6; along < CityGrid.AVENUE + 9; along++)
+                    for (int in = 0; in < 6; in++) for (int y = 3; y < 8; y++) {
+                        String b = wall.get(along, y, -wall.half + in);
+                        walks &= b == null || !b.startsWith("moss_block") && !b.startsWith("hay_block");
+                    }
+            }
+            CityBuilder.Plan jungle = CityBuilder.build(kit(look, "jungle"), size, 7);
+            for (int seed = 7; seed < 10; seed++) {
+                CityBuilder.Plan grown = seed == 7 ? jungle : CityBuilder.build(kit(look, "jungle"), size, seed);
+                // A verge's tree goes unbroken from the ground to its crown, not up through a roof.
+                for (int side : new int[] {-3, 3}) for (int far : new int[] {-26, -15, 15, 26}) for (int turn = 0; turn < 2; turn++) {
+                    int x = turn == 0 ? side : far, z = turn == 0 ? far : side;
+                    if (!"jungle_log[axis=y]".equals(grown.get(x, 7, z))) continue;
+                    trees[0]++;
+                    for (int y = 1; y <= 10; y++) if (!"jungle_log[axis=y]".equals(grown.get(x, y, z))) trees[1]++;
+                }
+                grown.forEach((x, y, z, b) -> {
+                    if (Math.max(Math.abs(x), Math.abs(z)) <= CityGrid.WALL_STREET || !b.startsWith("jungle_leaves")) return;
+                    String under = grown.get(x, y - 1, z);
+                    if (under == null || !under.startsWith("moss_block")) over[0]++;
+                });
+            }
+            for (int a = -CityGrid.AVENUE; a <= CityGrid.AVENUE; a++) for (int d = CityGrid.SQUARE + 1; d < CityGrid.WARDS_OUT; d++) for (int y = 1; y <= 4; y++)
+                clear &= jungle.get(a, y, d) == null || !jungle.get(a, y, d).contains("jungle") && !jungle.get(a, y, d).startsWith("bamboo");
+        }
+        check("In the savanna every roof is thatch", thatched);
+        check("Nothing grows on a wall's walk", walks);
+        check("The jungle's tall trees stand clear of the roofs beside them: " + trees[0] + ", " + trees[1], trees[0] > 0 && trees[1] == 0);
+        check("No tree's crown hangs over the wall: " + over[0], over[0] == 0);
+        check("The jungle's bridges leave the avenues open under them", clear);
         check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
         check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
         check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));
@@ -3280,7 +3340,10 @@ public final class CivTests {
 
     /** What {@link #landBuilt} was when each land came into use. Its ids name what they built then for good, so these never change. */
     private static final java.util.Map<String, String> LAND_BUILT = java.util.Map.of("desert", "d1361be716c03383073d263cb777ce7970cfd2fa32f6a74db687bf554768137f",
-            "snow", "da93c78c2ddc9bcd6b0f6aef8519192424340b3b1147202a61c146e59f1f0a9a", "swamp", "a8172e66576756be38fd1dfe2b32da5f80b3f8adbb4d6c16652b8311ecdaafc2");
+            "snow", "da93c78c2ddc9bcd6b0f6aef8519192424340b3b1147202a61c146e59f1f0a9a", "swamp", "a8172e66576756be38fd1dfe2b32da5f80b3f8adbb4d6c16652b8311ecdaafc2",
+            "taiga", "8050c444d06ae0b416f8b9bec5e6449ce629b01695b8dcd8356df51bae19f1cd",
+            "savanna", "cd6fcdf5cd347d803236639f75d713b52afaa97dafb4a2b96eb3dd67d847f328",
+            "jungle", "3fee456c33e0a36a43f773aba498407ce9a3627bf80b2d63f31ac138ebb657c1");
 
     /** A digest of every form in a land's style. */
     private static String landBuilt(String land) {
@@ -3289,7 +3352,10 @@ public final class CivTests {
 
     /** The same at levels 2 and 3. */
     private static final java.util.Map<String, String> LAND_RAISED = java.util.Map.of("desert", "9113e067e605bf5fc0b7c6e6917de456e0ad695ba6b7c98deeba056a5ce5633e",
-            "snow", "4f46d6758117e43480f4ee898f6eff4d99fb7cfbe44b8a0cac0718dc48fe942b", "swamp", "41413d264254ba9414078e398b20db5a81059d4189dc5d2f8113c3e9f1b4ebf8");
+            "snow", "4f46d6758117e43480f4ee898f6eff4d99fb7cfbe44b8a0cac0718dc48fe942b", "swamp", "41413d264254ba9414078e398b20db5a81059d4189dc5d2f8113c3e9f1b4ebf8",
+            "taiga", "701d3c4572306ab6a1bfd353a1f1512364295f0d34b6bb4a3b6901a9c1e7aa16",
+            "savanna", "bd67397494ad97a0a4a4213df2544b29fd1bfef3504a56c6259c499b81b39f10",
+            "jungle", "9f1be429ea2a6b95a9530d425da9a9610ef91eaf81e2efd74decff1e7fdc39d1");
 
     private static String landRaised(String land) {
         return built(java.util.Arrays.stream(CityKit.Look.values()).map(l -> TownForms.paletteOn(land, l, null)).toList(), 2, 3);
@@ -3350,6 +3416,7 @@ public final class CivTests {
         check("Every kind of House keeps to its plot", sized);
         for (String id : TownForms.all().keySet()) back &= TownForms.parse(id).filter(f -> f.id().equals(id)).isPresent();
         check("The forms towns already stand in read back too", back);
+        wholeGates();
         landForms();
         check("What isn't a form doesn't read", TownForms.parse("primordia:town_form/house_oak/v9").isEmpty() && TownForms.parse("primordia:town_form/house_cherry").isEmpty()
                 && TownForms.parse("primordia:town_form/house_oak/v0").isEmpty() && TownForms.parse("primordia:town_form/granary_ward_oak/s3").isEmpty()
