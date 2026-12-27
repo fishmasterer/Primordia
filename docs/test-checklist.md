@@ -243,7 +243,7 @@ Win five tribes by music, trade or force.
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.
 
-**Set it up:** A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you.
+**Set it up:** A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you. The cities take a while to build the first time.
 
 - [ ] Look at the party before you.
   - **Should happen:** A banner bearer leads a short column. The name above says who it is and what they are doing, such as keeping a road.

@@ -177,7 +177,7 @@ public final class TestGuides {
                             step("Close it, use the Hall, then open Realm and War map.", "The same map.")),
                     List.of(new Shortcut("Open the war map", "test town war_map", "Opens the War page of the Atlas"), HALL)),
             new Guide("lords", "Lords and robbers on the roads", WAR, "0.42.0", "Every city's lord is out for a reason, and so are the robbers who wait for its traders.",
-                    "A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you.",
+                    "A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you. The cities take a while to build the first time.",
                     List.of(step("Look at the party before you.", "A banner bearer leads a short column. The name above says who it is and what they are doing, such as keeping a road."),
                             step("Right-click the bearer.", "A line above your hotbar says who leads, how many they are and what they are about."),
                             step("Walk beside them for a while.", "They keep to their way towards the city they named, and go round your town's land."),
