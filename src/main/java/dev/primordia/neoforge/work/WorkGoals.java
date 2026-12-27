@@ -336,6 +336,7 @@ public final class WorkGoals {
 
         @Override
         public void tick() {
+            if (c.lifting()) return;
             ServerLevel level = (ServerLevel) c.level();
             BlockPos post = post();
             int carried = c.work.carriedCount();
@@ -388,6 +389,7 @@ public final class WorkGoals {
             else item.setItem(st);
             c.work.carry(taken);
             c.take(item, n);
+            c.lift();
             item = null;
         }
 
@@ -420,7 +422,7 @@ public final class WorkGoals {
             }
             // Whatever didn't fit stays carried; the gatherer goes on collecting only once the chests have room.
             idle = 0;
-            c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            c.lift();
         }
     }
 

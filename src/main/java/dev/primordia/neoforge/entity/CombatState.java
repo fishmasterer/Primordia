@@ -187,6 +187,12 @@ final class CombatState {
         hold(lockedYaw);
     }
 
+    /** While it strikes: heads this way from now on. */
+    void heads(float yaw) {
+        lockedYaw = yaw;
+        hold(yaw);
+    }
+
     /** Its head glints at the one it aims at. */
     void glint() {
         if (!ally && takesSlots(aimedAt)) Glints.flash(c, kind, lockedYaw);

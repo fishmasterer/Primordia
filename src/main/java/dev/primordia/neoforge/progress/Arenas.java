@@ -48,6 +48,7 @@ public final class Arenas {
             case PLAINS -> Blocks.HAY_BLOCK.defaultBlockState();
             case SWAMP -> Blocks.PACKED_MUD.defaultBlockState();
             case DESERT -> Blocks.CUT_SANDSTONE.defaultBlockState();
+            case SAVANNA -> Blocks.SMOOTH_SANDSTONE.defaultBlockState();
             case BADLANDS -> Blocks.RED_TERRACOTTA.defaultBlockState();
             case REEF -> Blocks.BRAIN_CORAL_BLOCK.defaultBlockState();
             case CAVES -> Blocks.DRIPSTONE_BLOCK.defaultBlockState();
@@ -62,8 +63,8 @@ public final class Arenas {
             case SWAMP -> Blocks.MUD.defaultBlockState();
             case SNOWY -> Blocks.SNOW_BLOCK.defaultBlockState();
             case DESERT, REEF -> Blocks.SAND.defaultBlockState();
-            case BADLANDS -> Blocks.COARSE_DIRT.defaultBlockState();
             case CAVES -> Blocks.STONE.defaultBlockState();
+            case SAVANNA, BADLANDS -> Blocks.COARSE_DIRT.defaultBlockState();
         };
     }
 
@@ -107,6 +108,7 @@ public final class Arenas {
                 ferns(level, floor, kept, earth);
             }
             case FOREST -> pillars(level, floor, kept, ArenaRules.TRUNK_HEIGHT, Blocks.OAK_LOG.defaultBlockState());
+            case SAVANNA -> pillars(level, floor, kept, ArenaRules.TRUNK_HEIGHT, Blocks.ACACIA_LOG.defaultBlockState());
             case SNOWY -> {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.ridge(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.RIDGE_HEIGHT, stone);

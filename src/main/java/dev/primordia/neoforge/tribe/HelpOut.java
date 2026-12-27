@@ -204,6 +204,7 @@ public final class HelpOut {
 
         @Override
         public void tick() {
+            if (c.lifting()) return;
             Optional<Tribe> t = TribeGoals.tribe(c);
             if (t.isEmpty()) return;
             // Home with a load: items to the stores, food to the Totem.
@@ -232,7 +233,7 @@ public final class HelpOut {
                 }
                 load.add(drop.getItem().copy());
                 drop.discard();
-                c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                c.lift();
                 drop = load.size() < stacks() ? next(t.get()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
                 return;
             }

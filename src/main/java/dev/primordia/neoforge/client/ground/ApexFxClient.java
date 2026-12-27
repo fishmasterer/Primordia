@@ -6,7 +6,6 @@ import dev.primordia.core.fx.ApexFx;
 import dev.primordia.core.fx.DeathFx;
 import dev.primordia.core.fx.Dye;
 import dev.primordia.core.fx.FxPen;
-import dev.primordia.core.fx.FxSheet;
 import dev.primordia.core.fx.MireFx;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -145,58 +144,62 @@ public final class ApexFxClient {
         for (Entity a : world.entitiesForRendering()) if (a instanceof CreatureEntity c && c.deathTime > 0 && c.isApex() && c.fallsDead()) dies(c);
     }
 
-    /** One texture, by what it is drawn on. */
-    private record Sheet(FxSheet sheet, ResourceLocation file) {}
-
     /** The world's pieces of one frame, by what they are drawn from. */
     private static final class Pen extends FxPen {
         record Piece(float[] p, float u0, float v0, float u1, float v1, int argb, int light) {}
 
-        /** In the order the sheets are drawn. */
-        final Map<Sheet, List<Piece>> ground = new java.util.TreeMap<>(ORDER), air = new java.util.TreeMap<>(ORDER);
-        int light, shade;
+        int light;
+        /** By the block they are cut from. */
+        final Map<String, List<Piece>> blocks = new HashMap<>();
+        private final ClientLevel level;
+        private final Vec3 cam;
+        private final Map<Long, Ground> known = new HashMap<>();
+
+        Pen(ClientLevel level, Vec3 cam) {
+            this.level = level;
+            this.cam = cam;
+            wx = cam.x;
+            wz = cam.z;
+        }
 
         @Override
-        protected void quad(FxSheet sheet, Dye dye, float[] p, float u0, float v0, float u1, float v1, int argb, boolean onGround) {
-            boolean bright = dye != null && dye.bright() && sheet.dyes.contains(dye);
-            if (onGround && !bright) argb = argb & 0xFF000000 | (argb >> 16 & 255) * shade / 255 << 16 | (argb >> 8 & 255) * shade / 255 << 8 | (argb & 255) * shade / 255;
-            (onGround ? ground : air).computeIfAbsent(sheet(sheet, dye), k -> new ArrayList<>()).add(new Piece(p, u0, v0, u1, v1, argb, bright ? LightTexture.FULL_BRIGHT : light));
+        protected void side(String block, float[] p, float u0, float v0, float u1, float v1, int argb, boolean bright) {
+            blocks.computeIfAbsent(block, k -> new ArrayList<>()).add(new Piece(p, u0, v0, u1, v1, argb, bright ? LightTexture.FULL_BRIGHT : light));
+        }
+
+        /** The block one would stand on there, or the top of the water, up to so many blocks over or under it; none where something stands in the way. */
+        @Override
+        protected Ground ground(int column, int row, double y) {
+            int from = Mth.floor(y + cam.y + 0.1);
+            return known.computeIfAbsent(BlockPos.asLong(column, from, row), k -> {
+                BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+                for (int up = GROUND_NEAR; up >= -GROUND_NEAR; up--) {
+                    var state = level.getBlockState(at.set(column, from + up, row));
+                    var water = state.getFluidState();
+                    if (up < GROUND_NEAR && !water.isEmpty() && level.getFluidState(at.above()).isEmpty()) return new Ground(at.getY() + water.getOwnHeight() - cam.y - y, WATER);
+                    if (!state.isCollisionShapeFullBlock(level, at)) continue;
+                    if (up == GROUND_NEAR) return null;
+                    return new Ground(at.getY() + 1 - cam.y - y, Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state).contents().name().toString());
+                }
+                return null;
+            });
         }
     }
-
-    private static final java.util.Comparator<Sheet> ORDER = java.util.Comparator.comparing(Sheet::sheet).thenComparing(Sheet::file);
-    private static final Map<String, Sheet> SHEETS = new HashMap<>();
-
-    private static Sheet sheet(FxSheet sheet, Dye dye) {
-        return SHEETS.computeIfAbsent(sheet.file(dye), f -> new Sheet(sheet, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/fx/" + f + ".png")));
-    }
-
-    private static Pen pen;
 
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
-        boolean ground = e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
-        if (!ground && e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
-        if (SHOWN.isEmpty() || mc.level == null || mc.level != world) {
-            pen = null;
-            return;
-        }
-        if (ground) pen = laidOut(mc.level, e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
-        if (pen == null) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || SHOWN.isEmpty() || mc.level == null || mc.level != world) return;
+        var buffers = mc.renderBuffers().bufferSource();
         // Minecraft's own Darkness hides what makes the moves and never the signs of them, or nobody could step aside.
         float fog = RenderSystem.getShaderFogStart(), fogEnds = RenderSystem.getShaderFogEnd();
         if (inTheDark(mc)) {
             RenderSystem.setShaderFogStart(Float.MAX_VALUE / 2);
             RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
         }
-        // What lies on the ground first; the rest once the water is there, or it would be drawn over them.
-        var buffers = mc.renderBuffers().bufferSource();
-        (ground ? pen.ground : pen.air).forEach((sheet, all) -> put(buffers, ground ? RenderType.entityShadow(sheet.file)
-                : (sheet.sheet.soft ? GroundTypes.SOFT : GroundTypes.FIRM).apply(sheet.file), all));
+        laidOut(mc.level, e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false)).blocks.forEach((block, all) -> put(buffers, RenderType.entityCutout(texture(block)), all));
         RenderSystem.setShaderFogStart(fog);
         RenderSystem.setShaderFogEnd(fogEnds);
-        if (!ground) pen = null;
     }
 
     private static boolean inTheDark(Minecraft mc) { return mc.player != null && mc.player.hasEffect(MobEffects.DARKNESS); }
@@ -204,22 +207,28 @@ public final class ApexFxClient {
     private static void put(MultiBufferSource.BufferSource buffers, RenderType type, List<Pen.Piece> all) {
         VertexConsumer vc = buffers.getBuffer(type);
         for (Pen.Piece q : all) for (int i = 0; i < 4; i++)
-            vc.addVertex(q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]).setColor(q.argb).setUv(i == 0 || i == 3 ? q.u0 : q.u1, i < 2 ? q.v0 : q.v1)
+            vc.addVertex(q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]).setColor(q.argb).setUv(i < 2 ? q.u0 : q.u1, i == 0 || i == 3 ? q.v0 : q.v1)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(q.light).setNormal(0, 1, 0);
         buffers.endBatch(type);
     }
 
+    /** How far over and under an effect the ground may be that it moves, blocks. */
+    private static final int GROUND_NEAR = 2;
+    /** What the top of water is lifted as. */
+    private static final String WATER = "minecraft:block/blue_ice";
+
+    /** The file of a block's texture, which may be another mod's. */
+    private static ResourceLocation texture(String block) { return ResourceLocation.parse(block).withPath(p -> "textures/" + p + ".png"); }
+
     private static Pen laidOut(ClientLevel level, Camera camera, float partial) {
-        Pen pen = new Pen();
+        Pen pen = new Pen(level, camera.getPosition());
         var left = camera.getLeftVector();
         var up = camera.getUpVector();
         pen.view(-left.x(), -left.y(), -left.z(), up.x(), up.y(), up.z());
         Vec3 cam = camera.getPosition();
         for (Shown s : SHOWN) {
             BlockPos on = BlockPos.containing(s.at.x, s.at.y + 0.5, s.at.z);
-            boolean lit = inTheDark(Minecraft.getInstance());
-            pen.light = lit ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, on);
-            pen.shade = lit ? 255 : Prints.shaded(level, on, 0xFFFFFF) & 255;
+            pen.light = inTheDark(Minecraft.getInstance()) ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, on);
             Vec3 at = s.was.lerp(s.at, partial).subtract(cam);
             double age = s.age + partial;
             s.what.draw(pen, s.dye, at.x, at.y, at.z, s.what == ApexFx.TONGUE ? tongue(level, s, at, age, cam, partial) : s.v, age, s.id, s.open);

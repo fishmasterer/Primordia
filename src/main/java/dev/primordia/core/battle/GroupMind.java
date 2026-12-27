@@ -3,21 +3,28 @@ package dev.primordia.core.battle;
 import dev.primordia.core.civ.war.Troop;
 
 /**
- * What a group does by itself: every second it scores the {@link Job}s its army's plan has for it by what is round it, does the best, and
- * turns that into an {@link Order}, the same as a player would give. A group with a captain also takes openings its plan didn't foresee.
+ * What a group does by itself: twice a second it weighs the {@link Job}s its army's plan offers it, does the best, and turns that into an
+ * {@link Order}, the same as a player would give. The sums are Mount & Blade II: Bannerlord's, in our own words (docs/battle-ai.md).
  */
 final class GroupMind {
-    /** What the job it is at counts for beside a new one, and ticks it stays at one unless there is danger. */
-    private static final double KEEP = 0.15;
-    private static final int SETTLE = 60;
+    /** Ticks between two looks. */
+    private static final int LOOK = 10;
+    /** Nothing else is worth as much: what everyone does when all go forward, or runs for home. */
+    private static final double ABOVE_ALL = 9;
+    /** What leaving its place for a friend, or after whoever runs, is worth. They are ours: just enough to beat a job it has settled in. */
+    private static final double FRIEND = 1.3;
+    /** Blocks from its foe within which the line has to be before riders go in. */
+    private static final double BACKED = 45;
+    /** Riders on guard ride at a foe within so many blocks of their post, turn back so many from it, and are on guard again so near to it. */
+    private static final double GUARD_COMES = 36, GUARD_LEAVES = 43, GUARD_POST = 20;
 
     private final Battle battle;
     private final Group g;
     private final Army army;
-    // What it sees, worked out once a second.
+    // What it sees, worked out at each look.
     private Group near, nearFast, prey, broken;
-    private double gap, fastGap, odds;
-    private boolean shotAt, led, line, met;
+    private double gap, fastGap, fastWas = 1e9;
+    private boolean shotAt, line, met, braces, out;
 
     GroupMind(Battle battle, Group g) {
         this.battle = battle;
@@ -26,7 +33,7 @@ final class GroupMind {
     }
 
     void tick(int now) {
-        if (g.standing.isEmpty() || now % 20 != g.id % 20) return;
+        if (g.standing.isEmpty() || now % LOOK != g.id % LOOK) return;
         if (g.broken) {
             g.job = Job.RUN;
             give(Order.of(Order.Kind.RETREAT, null, null), now);
@@ -38,23 +45,31 @@ final class GroupMind {
             return;
         }
         Job best = g.job;
-        double most = -1;
+        double most = 0;
         for (Job j : Job.values()) {
-            double s = score(j, now);
-            if (s <= 0) continue;
-            if (j == g.job) s += KEEP;
+            double s = weight(j, now) * (j == g.job ? keeps(now) : 1);
             if (s > most) {
                 most = s;
                 best = j;
             }
         }
-        boolean danger = best == Job.PULL_BACK || best == Job.REGROUP || best == Job.CHARGE || best == Job.HELP || best == Job.SHOOT_BEHIND;
-        if (best != g.job && (now - g.jobSince >= SETTLE || danger || g.job == Job.HOLD)) {
+        if (best != g.job) {
             g.job = best;
             g.jobSince = now;
             g.round = 0;
         }
         give(order(now), now);
+    }
+
+    /** How many times its weight the job it is at counts: most just after a change, so it doesn't dither. */
+    private double keeps(int now) {
+        BattleTuning t = BattleTuning.now();
+        return line(now - g.jobSince, 100, t.jobKeepsNew(), 200, t.jobKeeps());
+    }
+
+    /** From one value to another as something goes from here to there, and no further. */
+    static double line(double at, double from, double first, double to, double last) {
+        return first + (last - first) * Math.max(0, Math.min(1, (at - from) / (to - from)));
     }
 
     private void give(Order o, int now) {
@@ -66,11 +81,10 @@ final class GroupMind {
     private void look(int now) {
         near = nearFast = prey = broken = null;
         gap = fastGap = 1e9;
-        led = g.led();
         line = army.line(g);
         met = army.commander.met;
         shotAt = now - g.lastStruck < 200 && battle.shotAt(g);
-        double best = -1e9, runs = 60, them = 0, us = 0;
+        double best = -1e9, runs = 60;
         for (Group e : army.enemy.groups) {
             if (!army.sight.knows(e, now)) continue;
             Sight.Seen s = army.sight.of(e);
@@ -82,7 +96,6 @@ final class GroupMind {
                 }
                 continue;
             }
-            if (d < (g.fast() ? 36 : 26)) them += s.strength;
             if (d < gap) {
                 gap = d;
                 near = e;
@@ -97,11 +110,25 @@ final class GroupMind {
                 prey = e;
             }
         }
-        for (Group o : army.groups) if (o.fights() && o.off(g) < 26) us += o.strength();
-        odds = them == 0 ? 9 : us / them;
         // In shape, whoever is in front is whom it fights.
         if (near != null && !g.fast() && gap < 12) prey = near;
         g.foe = prey;
+        // Riders who come at a line are met standing.
+        double time = nearFast == null ? 1e9 : fastGap / top(nearFast);
+        braces = g.foot() && nearFast != null && nearFast.type != Troop.Group.RUNNING_SHOTS && time < (braces ? 8 : 6) && (braces || fastGap < fastWas - 0.5) && comes(nearFast);
+        fastWas = fastGap;
+    }
+
+    /** Blocks a second at a run. */
+    private static double top(Group e) {
+        return e.speed() * Commander.TOP * 20;
+    }
+
+    /** Whether an enemy group faces this one, more or less. */
+    private boolean comes(Group e) {
+        Sight.Seen s = army.sight.of(e);
+        double dx = g.x - s.x(), dz = g.z - s.z();
+        return dx * s.faceX() + dz * s.faceZ() > 0.5 * Math.hypot(dx, dz);
     }
 
     /** How good it would be against a group, as both stand. */
@@ -146,98 +173,112 @@ final class GroupMind {
         return n;
     }
 
-    /** Whether some of its own side has the enemy's line busy. */
-    private boolean busy(Group e) {
-        return e.engaged(battle.now()) && battle.now() - e.lastBlow < 60;
+    /** Which of its own side an enemy group has nearest. */
+    private Group facing(Group e) {
+        Group best = g;
+        for (Group o : army.groups) if (o.fights() && away(o, e) < away(best, e)) best = o;
+        return best;
     }
 
-    private double score(Job j, int now) {
-        Plan plan = army.commander.plan();
-        boolean wears = plan == Plan.WEAR_THEM_DOWN && !army.commander.joined; // its second stage is as any attack's
-        boolean waits = plan.waits(), reserve = army.commander.reserve == g, leaving = plan == Plan.LEAVE_TOGETHER, shoots = g.range() > 0;
-        boolean spent = g.shooters() && !shoots; // out of shots: they fight as anyone
+    // ---- what each job is worth --------------------------------------------------------------------------------
+
+    /** The job's own weight, or 0 where its plan doesn't offer it to this sort of group at this stage. */
+    private double weight(Job j, int now) {
+        Commander c = army.commander;
+        Plan plan = c.plan();
+        boolean joined = c.joined, forward = plan == Plan.ALL_FORWARD, leaving = plan == Plan.LEAVE_TOGETHER, waits = plan.waits(), stands = plan == Plan.RING || plan == Plan.HOLD_THE_CROSSING;
+        boolean shots = g.shotsOnFoot(), circles = g.type == Troop.Group.RUNNING_SHOTS, rides = g.riders();
+        if (forward) return j == Job.CHARGE && prey != null || j == Job.CHASE && prey == null && broken != null ? ABOVE_ALL : j == Job.WALK_UP ? 1 : 0;
+        double time = near == null ? 1e9 : gap / top(near);
         return switch (j) {
-            case HOLD -> line && (waits || leaving || wears) ? 1 : !g.fast() && !shoots && !reserve && (waits || leaving || wears) ? 0.9 : 0;
-            case WALK_UP -> waits || leaving || g.fast() || shoots || reserve || wears ? 0 : plan == Plan.ALL_FORWARD && gap < 45 ? 0.6 : 0.95;
-            case HELP -> !line || plan == Plan.ALL_FORWARD || plan == Plan.RING || leaving || pressing(now, waits ? 24 : 34) == null ? 0 : 1.2;
-            case CHARGE -> charge(waits, leaving, plan, reserve, shoots, now);
-            case SCREEN -> !shoots || g.fast() || plan == Plan.WEAR_THEM_DOWN ? 0 : gap < (g.type == Troop.Group.SKIRMISHERS ? 13 : 17) || met || plan == Plan.RING || leaving ? 0 : near == null || gap > 60 ? 0.6 : 0.95;
-            case SHOOT_BEHIND -> !shoots || g.fast() ? 0 : plan == Plan.WEAR_THEM_DOWN ? gap < 13 ? 1.2 : 0 : gap < 15 && !met ? 1.3 : 0.8;
-            case SKIRMISH -> shoots && !g.fast() && plan == Plan.WEAR_THEM_DOWN ? 1 : 0;
-            case HARRY -> shoots && g.fast() && prey != null && (met || gap > 9 && prey.off(army.commander.frontX, army.commander.frontZ) < 45) ? leaving ? 0.8 : 1 : 0;
-            case GUARD_SIDE -> !g.fast() ? 0 : plan == Plan.TAKE_THE_HILL || waits || leaving ? 0.9 : 0.7;
-            case GO_ROUND -> !g.fast() || shoots || prey == null || leaving ? 0 : g.job == Job.GO_ROUND && g.round < 3 ? 1.05
-                    : army.commander.joined && hammer() && plan != Plan.ALL_FORWARD && plan != Plan.RING && plan != Plan.HOLD_THE_CROSSING ? 1 : 0;
-            case VANGUARD -> plan == Plan.TAKE_THE_HILL && g.fast() && !g.engaged(now) && lineOff() > 22 && army.commander.gap > 60 && !(near != null && gap < 25 && odds < 0.9) ? 1.1 : 0;
-            case RESERVE -> reserve || spent && !line && gap > 14 ? 0.85 : 0;
-            case PULL_BACK -> pullBack(shoots, now);
-            case REGROUP -> now - g.lastStruck > 80 && gap > 20 && (g.nerve < 40 || g.job == Job.REGROUP && g.nerve < 62) ? 1.45 : 0;
-            case CHASE -> broken == null || gap < 24 || line && !army.enemyMostlyBroken() ? 0 : g.fast() ? 1.25 : shoots ? 0 : army.enemyMostlyBroken() ? 1 : 0.4;
-            case RUN -> leaving && army.commander.nearHome ? 9 : 0;
+            case HOLD -> g.foot() && (waits || leaving) ? 1 : 0.01;
+            case WALK_UP -> (g.foot() || rides && plan == Plan.RIDERS_FIRST && !joined) && !waits && !leaving ? 1 : 0;
+            case CHARGE -> prey == null ? 0 : Math.max(charge(false), !stands && !leaving && (g.foot() && (joined || waits) || rides && joined && backed()) ? charge(true) : 0);
+            case SCREEN -> shots && !leaving && (!joined || stands || plan == Plan.WEAR_THEM_DOWN) && plan != Plan.RING ? shoots() * trust(now) * line(time, 4, 0.5, 8, 1.2) : 0;
+            case SHOOT_BEHIND -> shots && waits && !joined && c.over ? ABOVE_ALL : shots ? shoots() * (plan == Plan.RING ? 1 : trust(now) * squarely() * line(time, 4, 1.2, 8, 0.5)) : 0;
+            case SKIRMISH -> shots && !leaving && plan != Plan.HOLD_THE_CROSSING && (joined || plan == Plan.PUSH_TOGETHER || plan == Plan.RIDERS_FIRST || plan == Plan.RING) ? shoots() : 0;
+            case HARRY -> circles && g.range() > 0 && prey != null ? 1 : 0;
+            case GUARD_SIDE -> rides && !(plan == Plan.RIDERS_FIRST && !joined) && !(joined && !stands && !leaving && backed()) ? 1.2 : circles ? 0.5 : 0;
+            case GO_ROUND -> !rides || !joined || stands || leaving || prey == null ? 0 : g.job == Job.GO_ROUND && g.round < 3 || facing(prey) != g && behind(prey) ? 1.2 : 0;
+            case VANGUARD -> rides && plan == Plan.RIDERS_FIRST && !joined ? 1.2 : 0;
+            case PULL_BACK -> pullBack() * (leaving && !g.foot() ? 1.5 : 1);
+            case RESERVE -> 0.04;
+            case HELP -> line && !stands && !leaving && pressing(now, waits ? 24 : 34) != null ? FRIEND : 0;
+            case CHASE -> broken == null || gap < 24 || line && !army.enemyMostlyBroken() ? 0 : g.fast() || army.enemyMostlyBroken() && g.range() == 0 ? FRIEND : 0;
+            case RUN -> leaving && c.nearHome ? ABOVE_ALL : 0;
+            case REGROUP -> 0; // only for those who stand again after they broke
         };
     }
 
-    /** How far the line is from the ground it is going to. */
-    private double lineOff() {
+    /** How much of a group of shooters it still is: all of one while half have something left to shoot. */
+    private double shoots() {
+        int have = 0;
+        for (Fighter f : g.standing) if (f.range() > 0) have++;
+        return line(have / (double) g.count(), 0, 0.1, 0.5, 1);
+    }
+
+    /** What the shooters' line is worth to them: less once it leaves them, and less when it is being hit. */
+    private double trust(int now) {
         Group m = army.commander.middle();
-        return m == null ? 0 : m.off(army.commander.frontX, army.commander.frontZ);
+        if (m == null || !m.foot()) return 0.5;
+        return (m.job == Job.CHARGE || m.job == Job.RUN || m.job == Job.PULL_BACK ? 0.5 : 1) * (now - m.lastHit < 60 ? 0.8 : 1);
     }
 
-    /** Its side's strength beside theirs round an enemy group, were it there too: riders who go into the thick of them alone don't come back. */
-    private double oddsAt(Group e, double reach) {
-        double us = g.strength(), them = 0;
-        for (Group o : army.groups) if (o != g && o.fights() && !o.shooters() && away(o, e) < reach + 8) us += o.strength();
-        for (Group o : army.enemy.groups) if (o.fights() && army.sight.knows(o, battle.now()) && away(o, e) < reach) them += o.strength() * (o.shooters() ? 0.6 : 1);
-        return us / Math.max(0.1, them);
+    /** How squarely the line stands between them and the enemy. */
+    private double squarely() {
+        if (near == null) return 1.1;
+        Commander c = army.commander;
+        double dx = x(near) - c.frontX, dz = z(near) - c.frontZ, d = Math.max(1, Math.hypot(dx, dz));
+        return line((dx * c.faceX + dz * c.faceZ) / d, -1, 0.5, 1, 1.1);
     }
 
-    /** Whether it is one of those that go round: no more than a third of the army, or the anvil is too thin to hold. */
-    private boolean hammer() {
-        double all = army.strength(), gone = g.strength();
-        for (Group o : army.groups) if (o != g && o.fights() && o.job == Job.GO_ROUND) gone += o.strength();
-        return gone <= all * 0.34;
-    }
-
-    /** How far the middle of its own line is from an enemy. */
-    private double lineTo(Group e) {
+    /** Whether its own line is near enough to come in behind it. */
+    private boolean backed() {
         Group m = army.commander.middle();
-        return m == null || m == g ? 0 : away(m, e);
+        return met || prey == null || m == null || m == g || !m.foot() || away(m, prey) < BACKED;
     }
 
-    private double charge(boolean waits, boolean leaving, Plan plan, boolean reserve, boolean shoots, int now) {
-        if (prey == null) return 0;
-        double d = away(g, prey);
-        boolean open = behind(prey) || busy(prey) || prey.shooters() && prey.type != Troop.Group.RUNNING_SHOTS;
-        if (shoots) // cornered, or no use where they are: they have teeth too
-            return gap < 5 && !friendsBehind() || met && gap < 24 && now - Math.max(g.lastLoosed, battle.metAt()) > 100 && !(prey.fast() && g.fast()) ? 1.4 : 0;
-        if (g.fast()) {
-            if (g.job == Job.CHARGE && g.foe != null && g.foe.fights() && (g.engaged(now) || now < g.clearUntil + 40)) return odds > 0.5 ? 1.2 : 0;
-            // First, but not alone: when the line is near enough to come in behind them.
-            if (plan == Plan.RIDERS_FIRST && lineTo(prey) < 48 || plan == Plan.ALL_FORWARD && (met || lineTo(prey) < 45)) return 1.1;
-            // Riders of theirs that come for the side it guards, or an opening within a gallop.
-            if (nearFast != null && fastGap < 42 && nearFast.type != Troop.Group.RUNNING_SHOTS && Math.hypot(x(nearFast) - g.postX, z(nearFast) - g.postZ) < 48 && oddsAt(nearFast, 24) > 0.9) {
-                prey = g.foe = nearFast;
-                return g.job == Job.GO_ROUND && fastGap > 20 ? 0 : 1.15;
-            }
-            // The line is in it: whoever holds it is held too, and their side is open.
-            Group held = met && !leaving && g.job != Job.GO_ROUND ? pressing(now, 70) : null;
-            if (held != null && oddsAt(held, 24) > 0.6) {
-                prey = g.foe = held;
-                return 1.12;
-            }
-            return led && open && d < 38 && oddsAt(prey, 24) > 0.8 && !leaving && g.job != Job.GO_ROUND ? 1.05 : 0;
+    /** What going for its foe is worth. One that was sent in goes by the moment alone; one that wasn't asks whether it is strong enough there too. */
+    private double charge(boolean sent) {
+        double d = Math.max(0, away(g, prey) - 3), time = d / top(g);
+        boolean fast = g.fast();
+        double w = sent ? fast ? time < 4 ? line(time, 0, 0.8, 4, 1.2) : line(time, 4, 1.2, 10, 0.8) : line(time, 4, 1, 10, 0.8)
+                : fast ? time < 4 ? line(time, 0, 0.1, 4, 1.4) : line(time, 4, 1.4, 10, 0.1) : line(time, 4, 1, 10, 0.1);
+        if (time < 4) {
+            double slope = (battle.ground.height(g.x, g.z) - battle.ground.height(x(prey), z(prey))) / Math.max(1, d);
+            w *= line(slope, -0.58, 0.9, 0.58, 1.1);
+            if (time > 1.5) w *= 1.2;
+            if (facing(prey) != g) w *= 1.2;
         }
-        if (plan == Plan.ALL_FORWARD) return d < 45 ? 1.1 : 0.9;
-        if (plan == Plan.RING || leaving) return 0;
-        Group at = pressing(now, reserve ? 60 : 36);
-        if (at != null && !line) {
-            prey = g.foe = at;
-            return 1.2;
+        w *= (fast ? 1.5 : 1) * (prey.fast() && !fast ? 0.5 : 1);
+        return sent ? w : w * localStrength() * (fast && !backed() ? 0.3 : 1);
+    }
+
+    /** What a group is worth hand to hand. */
+    private static double bite(Group o, int count) {
+        return count * o.worth() * (o.shooters() ? 0.5 : 1);
+    }
+
+    /** Its side's strength against its foe there, beside how the whole battle goes: who is losing is less choosy. */
+    private double localStrength() {
+        double us = 1 + bite(g, g.count()), them = 1 + bite(prey, army.sight.of(prey).count()), reach = 4;
+        for (Group o : army.groups) if (o != g && o.fights() && o.foe == prey && away(o, prey) / top(o) < reach) us += bite(o, o.count());
+        for (Group e : army.enemy.groups) if (e != prey && e.fights() && army.sight.knows(e, battle.now()) && away(g, e) / top(e) < reach) {
+            boolean held = false;
+            for (Group o : army.groups) held |= o != g && o.fights() && o.foe == e && away(o, e) < 12;
+            if (!held) them += bite(e, army.sight.of(e).count());
         }
-        if (reserve) return met && now - battle.metAt() > 500 || gap < 10 ? 1.2 : 0;
-        if (g.has(Troop.Trait.SHOCK) && !line) return d < 20 && (met || gap < 9 || open) && (!waits || met && d < 14) ? 1.15 : 0;
-        // The line leaves its shape only to finish what is as good as won.
-        return met && gap < 12 && (odds > (waits ? 4 : 2.2) || g.has(Troop.Trait.SHOCK) && !waits) ? 1.3 : 0;
+        double r = us / them / Math.max(0.2, Math.min(3, army.commander.balance));
+        return Math.max(0.1, Math.min(1.25, r > 1 ? 1 + (r - 1) / 3 : r));
+    }
+
+    /** Back from a foe that has this one nearest and is too strong for it, if it can be got away from. */
+    private double pullBack() {
+        if (near == null || facing(near) != g || top(near) > top(g) + 2 || army.enemyMostlyBroken()) return 0;
+        double us = 1 + bite(g, g.count()), them = 1 + bite(near, army.sight.of(near).count());
+        for (Group o : army.groups) if (o != g && o.fights() && o.foe == near && away(o, near) / top(o) < 4) us += bite(o, o.count());
+        for (Group e : army.enemy.groups) if (e != near && e.fights() && army.sight.knows(e, battle.now()) && away(g, e) / top(e) < 4 && facing(e) == g) them += bite(e, army.sight.of(e).count());
+        return Math.max(0.1, Math.min(1.21, them / us * army.commander.balance / 3)) * line(gap / top(near), 4, 1, 10, 0.1);
     }
 
     /** Whom to fall on because they press a friend near by, when nobody else is coming for these: no group is left to fight alone while its neighbours look on. */
@@ -258,23 +299,11 @@ final class GroupMind {
         return best;
     }
 
-    private double pullBack(boolean shoots, int now) {
-        if (g.job == Job.PULL_BACK && now - g.jobSince < 100) return 1.35;
-        if (now - g.jobSince < 100 || !led || g.army.enemyMostlyBroken()) return 0;
-        if (g.fast()) return g.engaged(now) && odds < 0.7 && friendsBehind() ? 1.3 : 0;
-        if (shoots) return 0;
-        return g.engaged(now) && odds < 0.4 && g.nerve > 25 && friendsBehind() && army.commander.plan() != Plan.ALL_FORWARD ? 1.25 : 0;
-    }
-
-    private boolean friendsBehind() {
-        for (Group o : army.groups) if (o != g && o.fights() && !o.shooters() && o.off(g) < 45 && (near == null || away(o, near) > gap - 6)) return true;
-        return false;
-    }
-
     // ---- what the job comes to ---------------------------------------------------------------------------------
 
     private Order order(int now) {
         Commander c = army.commander;
+        if (braces && g.job == Job.CHARGE && !g.engaged(now)) return new Order(Order.Kind.HOLD, 0, 0, x(nearFast) - g.x, z(nearFast) - g.z, 0, standing(), null, null, true);
         return switch (g.job) {
             case HOLD -> Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, standing());
             case WALK_UP -> prey != null && gap < 13 && line ? Order.of(Order.Kind.ADVANCE, standing(), prey) : Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, walking());
@@ -282,7 +311,8 @@ final class GroupMind {
                 Group e = pressing(now, 34);
                 yield Order.of(Order.Kind.ADVANCE, standing(), e == null ? prey : e);
             }
-            case CHARGE -> Order.of(Order.Kind.CHARGE, g.fast() || g.has(Troop.Trait.SHOCK) ? Shape.WEDGE : Shape.LINE, prey);
+            // A line that goes in keeps its shape: out of it each fights alone, and good troops lose what they are good for. Shock troops leave it for the last few steps.
+            case CHARGE -> g.foot() && army.commander.plan() != Plan.ALL_FORWARD && (!g.has(Troop.Trait.SHOCK) || gap > 6 && !line) ? Order.of(Order.Kind.ADVANCE, standing(), prey) : Order.of(Order.Kind.CHARGE, g.fast() || g.has(Troop.Trait.SHOCK) ? Shape.WEDGE : Shape.LINE, prey);
             case SCREEN -> {
                 // Out before the line, as far as their reach asks, and never past what the line can cover.
                 double ahead = near == null ? 9 : Math.max(6, Math.min(16, gap - g.range() * 0.8 + (g.x - c.frontX) * c.faceX + (g.z - c.frontZ) * c.faceZ));
@@ -307,15 +337,35 @@ final class GroupMind {
                 if (Math.max(Math.abs(x), Math.abs(z)) > most || battle.ground.deep(x, z)) g.side = g.side >= 0 ? -1 : 1;
                 yield Order.goTo(Math.max(-most, Math.min(most, x)), Math.max(-most, Math.min(most, z)), x(prey) - x, z(prey) - z, Shape.LOOSE);
             }
-            case GUARD_SIDE -> Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE);
+            case GUARD_SIDE -> {
+                Group e = guards();
+                yield e == null ? Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE) : Order.of(Order.Kind.CHARGE, Shape.WEDGE, e);
+            }
             case GO_ROUND -> Order.of(g.side >= 0 ? Order.Kind.GO_ROUND_LEFT : Order.Kind.GO_ROUND_RIGHT, Shape.WEDGE, roundFor());
-            case VANGUARD -> Order.goTo(c.frontX, c.frontZ, c.faceX, c.faceZ, Shape.LINE);
+            case VANGUARD -> { // all of them in one body before the line
+                double all = 0, before = 0;
+                for (Group o : army.groups) if (o.riders() && o.fights()) {
+                    double w = Shape.LINE.width(o.count(), o.body) + 3;
+                    if (o == g) before = all + w / 2;
+                    all += w;
+                }
+                double left = all / 2 - before;
+                yield Order.goTo(c.frontX + c.faceX * 20 + c.faceZ * left, c.frontZ + c.faceZ * 20 - c.faceX * left, c.faceX, c.faceZ, Shape.LINE);
+            }
             case RESERVE -> Order.of(Order.Kind.RESERVE, Shape.LINE, null);
             case PULL_BACK -> Order.of(Order.Kind.FALL_BACK, Shape.LINE, near);
-            case REGROUP -> Order.goTo(c.frontX - c.faceX * 22, c.frontZ - c.faceZ * 22, c.faceX, c.faceZ, Shape.LINE);
+            case REGROUP -> Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE);
             case CHASE -> Order.of(Order.Kind.CHARGE, Shape.LINE, broken);
             case RUN -> Order.of(Order.Kind.RETREAT, null, null);
         };
+    }
+
+    /** Whom riders who guard a side ride at: whoever comes nearest, once it is close to their post, until that takes them too far from it. */
+    private Group guards() {
+        if (!g.riders()) return null;
+        double off = g.off(g.postX, g.postZ);
+        out = near != null && off <= (out ? GUARD_LEAVES : GUARD_POST) && Math.hypot(x(near) - g.postX, z(near) - g.postZ) < (out ? GUARD_LEAVES : GUARD_COMES);
+        return out ? near : null;
     }
 
     /** Whose back it goes for: their shooters if they have any that stand, or the line that is held. It keeps its mind on the way. */

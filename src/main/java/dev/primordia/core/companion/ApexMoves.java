@@ -47,6 +47,7 @@ import java.util.Set;
  * <p>Goldenreap: {@link Kind#SCYTHE}, {@link Kind#MOW} and {@link Kind#HUSK}, and {@link Kind#STILLNESS} at the end.
  *
  * <p>Nightbellow: {@link Kind#RAKE} and {@link Kind#EMBERS}, which are stones off the roof here, and {@link Kind#SNUFF} at the end.
+ * <p>Sunmane Sovereign: {@link Kind#SWAT}, {@link Kind#PRIDE} and {@link Kind#GRASS_FIRE}, and {@link Kind#HIGH_NOON} at the end.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -291,6 +292,37 @@ public final class ApexMoves {
     /** So often in a row it may find what people laid in its way: then it stays above ground until it has struck someone. */
     public static final int HEAVE_DENIED = 2;
     public static final double HEAVE_SPEED = 0.6, HEAVE_MIN = 4;
+    // ---- Sunmane Sovereign ----------------------------------------------------------------------------------
+
+    /** Ticks from its first paw to its second, and how far that one throws, blocks. */
+    public static final int SWAT_GAP_TICKS = 13;
+    public static final double SWAT_THROWS = 5;
+    /** Its leap: how near and far, how high, how long it is in the air, how wide it lands, and how far from the rest is alone. */
+    public static final double PRIDE_MIN = 4, PRIDE_MAX = 15, PRIDE_HEIGHT = 3, PRIDE_RADIUS = 2.4, PRIDE_ALONE = 4;
+    public static final int PRIDE_TICKS = 16;
+    /** Its run through the grass: blocks a tick, for how long, how far off whom it runs round, and how long, how wide and how hard what it lit burns. */
+    public static final double FIRE_SPEED = 0.62, FIRE_MIN = 4, FIRE_MAX = 6, FIRE_HALF_WIDTH = 0.8, FIRE_BURNS = 0.25;
+    public static final int FIRE_TICKS = 34, FIRE_LASTS = 120;
+    /** Its blaze: how far it dazzles, how much of the way towards it counts as looking (a cosine), and for how long. */
+    public static final double NOON_REACH = 24, NOON_LOOKS = 0.4;
+    public static final int DAZZLE_TICKS = 70;
+
+    /**
+     * Which of these stands furthest from the nearest other, or -1 if each has one within {@link #PRIDE_ALONE} or there is only one.
+     * @param at x and z of each
+     */
+    public static int alone(double[][] at) {
+        int most = -1;
+        double far = PRIDE_ALONE;
+        for (int i = 0; i < at.length && at.length > 1; i++) {
+            double near = Double.MAX_VALUE;
+            for (int j = 0; j < at.length; j++) if (j != i) near = Math.min(near, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]));
+            if (near <= far) continue;
+            far = near;
+            most = i;
+        }
+        return most;
+    }
 
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
     private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
@@ -309,7 +341,8 @@ public final class ApexMoves {
             NOT_HART = EnumSet.of(Kind.CHARGE, Kind.GORE_SWEEP, Kind.ROAR),
             NOT_MIREMOTHER = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
             NOT_NIGHTBELLOW = EnumSet.of(Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.POUNCE, Kind.LUNGE, Kind.STOMP),
-            NOT_GOLDENREAP = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR);
+            NOT_GOLDENREAP = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR),
+            NOT_SOVEREIGN = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.POUNCE, Kind.ROAR);
 
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
@@ -331,6 +364,7 @@ public final class ApexMoves {
             case DEEP_CROAK -> with(body, NOT_MIREMOTHER, Kind.TONGUE, Kind.FLOP, Kind.BUBBLES);
             case HARVEST -> with(body, NOT_GOLDENREAP, Kind.MOW, Kind.HUSK, Kind.SCYTHE);
             case NIGHTFALL -> with(body, NOT_NIGHTBELLOW, Kind.RAKE, Kind.EMBERS);
+            case HIGH_NOON -> with(body, NOT_SOVEREIGN, Kind.SWAT, Kind.PRIDE, Kind.GRASS_FIRE);
             default -> body;
         };
     }
@@ -344,13 +378,13 @@ public final class ApexMoves {
     /** Whether an apex has the charge its rank gives it. */
     public static boolean charges(Signature apex) {
         return switch (apex) {
-            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE, OLD_GROWTH, DEEP_CROAK, HARVEST -> false;
+            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE, OLD_GROWTH, DEEP_CROAK, HARVEST, HIGH_NOON -> false;
             default -> true;
         };
     }
 
     /** Whether one of these does nobody any harm by itself. */
-    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE || k == Kind.SINKHOLE || k == Kind.OLD_GROWTH || k == Kind.SNUFF; }
+    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE || k == Kind.SINKHOLE || k == Kind.OLD_GROWTH || k == Kind.SNUFF || k == Kind.HIGH_NOON; }
 
     /** A strike of this move that has not reported back after this long counts as over, ticks. Only the giant's long way under the ground gets more than a leap does. */
     public static int strikeLimit(Kind k) { return Math.max(MoveRules.LEAP_TIMEOUT_TICKS, lasts(k) + 5); }
@@ -393,6 +427,9 @@ public final class ApexMoves {
             case MOW -> (CUTS - 1) * CUT_EVERY_TICKS;
             case HUSK -> HOP_TICKS + CHAFF_TICKS;
             case STILLNESS -> STILL_TICKS;
+            case SWAT -> SWAT_GAP_TICKS;
+            case PRIDE -> PRIDE_TICKS;
+            case GRASS_FIRE -> FIRE_TICKS;
             case CROAK -> CROAKS * CROAK_EVERY_TICKS;
             default -> 1;
         };
@@ -404,10 +441,11 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK -> 200;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK, PRIDE -> 200;
             case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP -> 160;
-            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS, MOW -> 120;
+            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS, MOW, SWAT -> 120;
             case SCYTHE -> 60;
+            case GRASS_FIRE -> 320;
             case SHROUD -> 300;
             case HUG, DEATH_ROLL, LURE -> 260;
             case QUENCH -> 400;

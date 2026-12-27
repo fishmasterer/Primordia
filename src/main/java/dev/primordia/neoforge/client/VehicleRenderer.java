@@ -70,9 +70,38 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
             ShipClient.ShipRenderer.now = v.rig.at(partial);
             drawFrame(v.design().frame().layout(), pose, buffers, light, overlay);
             ShipClient.ShipRenderer.now = dev.primordia.core.voyage.ship.ShipAnim.Moment.STILL;
+            penned(v, partial, pose, buffers, light);
         } else drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm, v.sails() ? 1 - v.furled(partial) : 1), pose, buffers, light, overlay, t);
         pose.popPose();
         super.render(v, yaw, partial, pose, buffers, light);
+    }
+
+    /** Those in its pen, standing in it. They are made here from what the server sent, and are in no world. */
+    private void penned(VehicleEntity v, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        var sent = v.seenPenned();
+        if (v.pennedOf != sent) {
+            v.pennedOf = sent;
+            java.util.List<net.minecraft.world.entity.Entity> in = new java.util.ArrayList<>();
+            for (var t : sent.getList("In", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                net.minecraft.world.entity.EntityType.create((net.minecraft.nbt.CompoundTag) t, v.level()).ifPresent(e -> {
+                    e.setYRot(0);
+                    e.yRotO = 0;
+                    if (e instanceof net.minecraft.world.entity.LivingEntity l) l.yBodyRot = l.yBodyRotO = l.yHeadRot = l.yHeadRotO = 0;
+                    in.add(e);
+                });
+            v.pennedSeen = in;
+        }
+        for (int i = 0; i < Math.min(v.pennedSeen.size(), v.stalls().size()); i++) {
+            var e = v.pennedSeen.get(i);
+            double[] at = v.stalls().get(i);
+            float size = Math.min(1, 1.1f / Math.max(0.1f, e.getBbWidth()));
+            e.tickCount = v.tickCount + i * 37;
+            pose.pushPose();
+            pose.translate(at[0] / v.size(), at[1] / v.size(), at[2] / v.size()); // the pose is a cell to a unit
+            pose.scale(size / (float) v.size(), size / (float) v.size(), size / (float) v.size());
+            entityRenderDispatcher.getRenderer(e).render(e, 0, partial, pose, buffers, light);
+            pose.popPose();
+        }
     }
 
     /** Tips a pose that faces its way as its body lies, about {@code middle} over where the pose is. */

@@ -54,6 +54,7 @@ public final class ApexKit {
     private final MireMoves mire;
     private final ReapMoves reap;
     private final BellowMoves bellow;
+    private final SunMoves sun;
 
     ApexKit(CreatureEntity boss) {
         this.boss = boss;
@@ -72,7 +73,11 @@ public final class ApexKit {
         mire = new MireMoves(boss);
         reap = new ReapMoves(boss);
         bellow = new BellowMoves(boss);
+        sun = new SunMoves(boss);
     }
+
+    /** Whether a blaze at this spot dazzles {@code e}: near enough, looking its way, and nothing between them. */
+    public static boolean dazzles(ServerLevel level, LivingEntity e, Vec3 blaze) { return SunMoves.dazzles(level, e, blaze); }
 
     public static void register() { HartMoves.register(); }
 
@@ -96,7 +101,7 @@ public final class ApexKit {
             default -> {
                 return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k) || stillwarden.strikes(k) || undertow.strikes(k)
                         || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k)
-                        || dunesting.strikes(k) || hart.strikes(k) || mire.strikes(k) || reap.strikes(k) || bellow.strikes(k);
+                        || dunesting.strikes(k) || hart.strikes(k) || mire.strikes(k) || reap.strikes(k) || bellow.strikes(k) || sun.strikes(k);
             }
         }
         return true;
@@ -125,6 +130,7 @@ public final class ApexKit {
         mire.tick(level);
         reap.tick(level);
         bellow.tick();
+        sun.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(combat.kind());
     }
 

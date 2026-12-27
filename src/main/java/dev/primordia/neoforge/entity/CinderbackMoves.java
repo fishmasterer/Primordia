@@ -1,20 +1,16 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.ApexMoves;
-import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
-import dev.primordia.core.fx.ApexFx;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,26 +19,24 @@ import java.util.List;
 
 /**
  * Server side: Cinderback's own moves ({@link ApexMoves}): rocks out of its vents, a line that stays hot, its shell dropped
- * flat, and rings of fire. The fire burns whoever stands in it and never a block. The Nightbellow's rocks are cold: it shakes
- * them out of the roof. Not saved.
+ * flat, and rings of fire. The fire burns whoever stands in it and never a block. The Nightbellow's
+ * rocks are cold: it shakes them out of the roof. Not saved.
  */
 final class CinderbackMoves {
     /** A rock on its way down, or a piece of the hot line. */
     private static final class Spot {
         final Vec3 at;
-        /** Which of the marks that are there at once it has. */
-        final int mark;
         int left;
 
-        Spot(Vec3 at, int left, int mark) {
+        Spot(Vec3 at, int left) {
             this.at = at;
             this.left = left;
-            this.mark = mark;
         }
     }
 
     private final CreatureEntity boss;
-    private final List<Spot> rocks = new ArrayList<>(), line = new ArrayList<>();
+    private final List<Spot> rocks = new ArrayList<>();
+    private final BurningGround line;
     /** Rocks still to be coughed up, and ticks until the next. */
     private int toCome, untilNext;
     private final March march;
@@ -51,13 +45,12 @@ final class CinderbackMoves {
 
     CinderbackMoves(CreatureEntity boss) {
         this.boss = boss;
+        line = new BurningGround(boss, ApexMoves.HOT_HALF_WIDTH, ApexMoves.HOT_TICKS, ApexMoves.HOT_EVERY_TICKS, ApexMoves.HOT);
         march = new March(boss, Kind.LAVA_TRAIL, ApexMoves.TRAIL_SPEED, ApexMoves.TRAIL_TICKS);
     }
 
     /** Whether its rocks are stones off a roof, and no fire. */
     private boolean cold() { return boss.phase().signature() == BossPhases.Signature.NIGHTFALL; }
-
-    private ParticleOptions dust(Vec3 at) { return new BlockParticleOption(ParticleTypes.BLOCK, (at.y < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState()); }
 
     boolean strikes(Kind k) {
         switch (k) {
@@ -71,11 +64,9 @@ final class CinderbackMoves {
             case SHELL_DROP -> {
                 boss.partMoves().area(Kind.SHELL_DROP);
                 boss.playSound(PrimordiaSounds.STOMP.get(), 1.5f, 0.5f);
-                if (boss.level() instanceof ServerLevel level) {
-                    double r = boss.getBbWidth() / 2 + MoveRules.shape(Kind.SHELL_DROP).reach();
-                    ring(level, r, 40, true);
-                    ring(level, r * 0.6, 24, true);
-                }
+                double body = boss.getBbWidth() / 2, r = body + MoveRules.shape(Kind.SHELL_DROP).reach();
+                ApexShow.once(boss, ApexFx.SPLASH, Dye.MAGMA, boss.position(), body, r * 0.8);
+                ApexShow.once(boss, ApexFx.WAVE, Dye.ASH, boss.position(), body, r, 7, 0, 0, 1.3);
                 boss.combat().strikeDone();
             }
             case ERUPT -> {
@@ -94,29 +85,27 @@ final class CinderbackMoves {
         rocks.removeIf(r -> falls(level, r));
         if (march.on()) {
             march.tick(e -> true);
-            line.add(new Spot(StalkerMoves.ground(level, boss.position()), ApexMoves.HOT_TICKS, 0));
+            line.lights(level, boss.position());
         }
-        burns(level);
+        line.tick(level);
         if (burst >= 0) {
             if (combat.phase() != Phase.STRIKE || combat.kind() != Kind.ERUPT) burst = -1;
             else if (--untilBurst <= 0) burst();
         }
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         switch (combat.kind()) {
-            case EMBERS, LAVA_TRAIL -> level.sendParticles(cold() ? dust(boss.position()) : ParticleTypes.LAVA, boss.getX(), boss.getY(0.9), boss.getZ(), 4, 0.5, 0.1, 0.5, 0);
-            case SHELL_DROP -> ring(level, boss.getBbWidth() / 2 + MoveRules.shape(Kind.SHELL_DROP).reach(), 20, false);
+            case EMBERS, LAVA_TRAIL -> {
+                if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, cold() ? Dye.DUST : Dye.MAGMA, boss.position().add(0, boss.getBbHeight() * 0.85, 0), 0.8);
+            }
+            case SHELL_DROP -> ApexShow.lasts(boss, 0, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + MoveRules.shape(Kind.SHELL_DROP).reach(), 0, 0, 0);
             case ERUPT -> {
-                for (double r : ApexMoves.ERUPT_RINGS) for (int s = -1; s <= 1; s += 2) ring(level, r + s * ApexMoves.ERUPT_HALF_WIDTH, (int) (r * 5), false);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, boss.getX(), boss.getY(0.9), boss.getZ(), 6, 0.5, 0.2, 0.5, 0.02);
+                for (int i = 0; i < ApexMoves.ERUPT_RINGS.length; i++) {
+                    double r = ApexMoves.ERUPT_RINGS[i];
+                    ApexShow.lasts(boss, i, ApexFx.REACH, Dye.MAGMA, boss.position(), r + ApexMoves.ERUPT_HALF_WIDTH, 0, 0, r - ApexMoves.ERUPT_HALF_WIDTH);
+                    ApexShow.lasts(boss, 4 + i, ApexFx.FLAMES, Dye.FIRE, boss.position(), r, 0, 0, 0.35);
+                }
             }
             default -> {}
-        }
-    }
-
-    private void ring(ServerLevel level, double r, int n, boolean bursts) {
-        for (int i = 0; i < n; i++) {
-            double a = i * Math.PI * 2 / n, x = boss.getX() + Math.cos(a) * r, z = boss.getZ() + Math.sin(a) * r;
-            level.sendParticles(bursts ? ParticleTypes.LAVA : ParticleTypes.SMALL_FLAME, x, boss.getY() + 0.1, z, 1, 0, 0, 0, 0);
         }
     }
 
@@ -132,50 +121,22 @@ final class CinderbackMoves {
             return;
         }
         double a = boss.getRandom().nextDouble() * Math.PI * 2, far = straight ? 0 : ApexMoves.EMBER_SCATTER * (0.5 + 0.5 * boss.getRandom().nextDouble());
-        rocks.add(new Spot(StalkerMoves.ground(level, t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), ApexMoves.EMBER_FALLS_TICKS, toCome));
-        if (!cold()) level.sendParticles(ParticleTypes.LAVA, boss.getX(), boss.getY() + boss.getBbHeight(), boss.getZ(), 8, 0.3, 0.2, 0.3, 0);
+        Spot rock = new Spot(StalkerMoves.ground(level, t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), ApexMoves.EMBER_FALLS_TICKS);
+        rocks.add(rock);
+        ApexShow.once(boss, ApexFx.EMBER, cold() ? Dye.DUST : Dye.FIRE, rock.at, ApexMoves.EMBER_RADIUS, ApexMoves.EMBER_FALLS_TICKS);
+        if (!cold()) ApexShow.once(boss, ApexFx.BURST, Dye.MAGMA, boss.position().add(0, boss.getBbHeight() * 0.9, 0), 1);
         boss.playSound(PrimordiaSounds.SWING.get(), 0.9f, 0.5f);
     }
 
     /** @return whether it is down */
     private boolean falls(ServerLevel level, Spot r) {
         double wide = ApexMoves.EMBER_RADIUS;
-        ParticleOptions grit = cold() ? dust(r.at) : null;
-        if (--r.left > 0) {
-            // The stones' marks are the drawn ones, which show in the dark that comes with the roar.
-            if (grit != null && r.left % 2 == 0) ApexShow.lasts(boss, 3 + r.mark, ApexFx.TARGET, ApexShow.ground(level, r.at), r.at, wide, ApexMoves.EMBER_FALLS_TICKS);
-            else if (grit == null) for (int i = 0; i < 6; i++) {
-                double a = i * Math.PI / 3 + r.left * 0.25;
-                level.sendParticles(grit != null ? grit : ParticleTypes.SMALL_FLAME, r.at.x + Math.cos(a) * wide, r.at.y + 0.1, r.at.z + Math.sin(a) * wide, 1, 0, 0, 0, 0);
-            }
-            if (r.left < 9) level.sendParticles(grit != null ? grit : ParticleTypes.FLAME, r.at.x, r.at.y + r.left * 1.1, r.at.z, grit != null ? 16 : 6, 0.2, 0.3, 0.2, 0.01);
-            else if (grit != null) level.sendParticles(grit, r.at.x, r.at.y + ArenaRules.HALL_LOW, r.at.z, 2, 0.4, 0.1, 0.4, 0); // it trickles first
-            return false;
-        }
-        for (LivingEntity e : ApexHits.spot(boss, Kind.EMBERS, r.at, wide)) if (grit == null) e.igniteForTicks(ApexMoves.BURN_TICKS);
-        level.sendParticles(grit != null ? grit : ParticleTypes.LAVA, r.at.x, r.at.y + 0.2, r.at.z, 10, 0.5, 0.1, 0.5, 0);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, r.at.x, r.at.y + 0.3, r.at.z, 6, 0.4, 0.2, 0.4, 0.02);
+        if (--r.left > 0) return false;
+        for (LivingEntity e : ApexHits.spot(boss, Kind.EMBERS, r.at, wide)) if (!cold()) e.igniteForTicks(ApexMoves.BURN_TICKS);
+        ApexShow.once(boss, ApexFx.SPLASH, cold() ? Dye.DUST : Dye.MAGMA, r.at, wide * 0.7, wide * 1.8);
+        if (!cold()) ApexShow.once(boss, ApexFx.PATCH, Dye.FIRE, r.at, wide * 0.6, 30);
         level.playSound(null, r.at.x, r.at.y, r.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 0.7f);
         return true;
-    }
-
-    // ---- the hot line ---------------------------------------------------------------------------------------
-
-    private void burns(ServerLevel level) {
-        if (line.isEmpty()) return;
-        line.removeIf(p -> --p.left <= 0);
-        AABB all = null;
-        for (Spot p : line) {
-            if ((boss.tickCount + p.left) % 6 == 0) level.sendParticles(ParticleTypes.FLAME, p.at.x, p.at.y + 0.1, p.at.z, 3, ApexMoves.HOT_HALF_WIDTH * 0.5, 0, ApexMoves.HOT_HALF_WIDTH * 0.5, 0.005);
-            AABB one = new AABB(p.at, p.at).inflate(ApexMoves.HOT_HALF_WIDTH + 1, 0.6, ApexMoves.HOT_HALF_WIDTH + 1);
-            all = all == null ? one : all.minmax(one);
-        }
-        if (all == null || boss.tickCount % ApexMoves.HOT_EVERY_TICKS != 0) return;
-        float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * ApexMoves.HOT);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, all, boss.partMoves()::isFoe)) {
-            if (line.stream().noneMatch(p -> ApexHits.near(e, p.at, ApexMoves.HOT_HALF_WIDTH) && Math.abs(e.getY() - p.at.y) < 0.6)) continue;
-            if (e.hurt(boss.damageSources().mobAttack(boss), damage)) e.igniteForTicks(ApexMoves.BURN_TICKS / 2);
-        }
     }
 
     // ---- the eruption ---------------------------------------------------------------------------------------
@@ -187,13 +148,7 @@ final class CinderbackMoves {
             return Math.abs(d - r) <= ApexMoves.ERUPT_HALF_WIDTH + e.getBbWidth() / 2;
         }).forEach(e -> e.igniteForTicks(ApexMoves.BURN_TICKS));
         boss.playSound(PrimordiaSounds.STOMP.get(), 1.6f, 0.5f + 0.15f * burst);
-        if (boss.level() instanceof ServerLevel level) {
-            ring(level, r, (int) (r * 6), true);
-            for (int i = 0; i < r * 5; i++) {
-                double a = i * Math.PI * 2 / (r * 5);
-                level.sendParticles(ParticleTypes.FLAME, boss.getX() + Math.cos(a) * r, boss.getY() + 0.6, boss.getZ() + Math.sin(a) * r, 4, 0.3, 0.5, 0.3, 0.03);
-            }
-        }
+        ApexShow.once(boss, ApexFx.FIRE_RING, Dye.FIRE, boss.position(), r, ApexMoves.ERUPT_HALF_WIDTH, 2.4);
         if (burst < ApexMoves.ERUPT_RINGS.length) {
             untilBurst = ApexMoves.ERUPT_GAP_TICKS;
             return;
