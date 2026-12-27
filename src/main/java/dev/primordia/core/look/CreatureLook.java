@@ -401,7 +401,32 @@ public final class CreatureLook {
             CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
             look.mesh(parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, FaceInput.NONE);
         }
+        look.lift = look.lift(parts, rig);
         return look;
+    }
+
+    private double lift;
+
+    /**
+     * How much higher than its spine alone asks for this body stands, so that all of it shows: heads, tails and parts underneath
+     * are bigger than the spine knows of. For {@link CreatureRig#pose(CreatureRig.Motion, CreatureRig.GroundHeight, double)}.
+     * One with no legs lies right on its lowest box, and this may be below 0; one that stands is only ever raised.
+     */
+    public double lift() { return lift; }
+
+    private double lift(PartLookup parts, CreatureRig rig) {
+        CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
+        BodyMesher.Built all = BodyMesher.built(genome, parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, this, FaceInput.NONE);
+        double low = Double.MAX_VALUE;
+        for (int i = 0; i < all.boxes().size(); i++) {
+            int of = i < all.owners().size() ? all.owners().get(i) : -1;
+            // Feet are on the ground already.
+            if (of >= 0 && of < genome.parts().size() && parts.get(genome.parts().get(of).partId()).filter(d -> d.slot().is(PartSlot.LEG)).isPresent()) continue;
+            OrientedBox b = all.boxes().get(i);
+            low = Math.min(low, b.center().y() - Math.abs(b.ax().y()) * b.hx() - Math.abs(b.ay().y()) * b.hy() - Math.abs(b.az().y()) * b.hz());
+        }
+        if (low == Double.MAX_VALUE) return 0;
+        return rig.plan().legs().isEmpty() ? -low : Math.max(0, -low);
     }
 
     /**

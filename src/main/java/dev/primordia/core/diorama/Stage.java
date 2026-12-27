@@ -21,6 +21,12 @@ public final class Stage {
         return height * Math.max(-0.4, Math.min(1.2, 0.30 - (pitch - 18) * 0.007));
     }
 
+    /** How far over the sea floor a body with no legs hangs in the water, and how far it rises and sinks there, in blocks. */
+    public static final double AFLOAT = 0.3, DRIFT = 0.04;
+
+    /** How high over the sea floor it is at a moment. */
+    public static double afloat(double time) { return AFLOAT + DRIFT * Math.sin(time * 1.1); }
+
     /** Which way the shadow's light comes from over the ground, for a viewer whose right and near sides are these ground directions. */
     public static Vec3 sun(Vec3 right, Vec3 toward) {
         Vec3 s = StageLight.SUN;
