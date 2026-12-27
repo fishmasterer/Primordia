@@ -515,7 +515,7 @@ public final class Fields {
         Stand s = stand(p.getUUID());
         if (order.say() == FieldCommand.Say.HORN) soundHorn(p);
         else if (s != null && s.decided > 0) {
-            if (s.decided > LULL && (order.say() == FieldCommand.Say.RETREAT || order.say() == FieldCommand.Say.FALL_BACK)) leave(p);
+            if (s.decided > LULL && (order.say() == FieldCommand.Say.RETREAT || order.say() == FieldCommand.Say.FALL_BACK) && !AfterBattle.show(p)) leave(p);
         } else battle(p).ifPresent(b -> b.order(p, order));
     }
 

@@ -13,6 +13,7 @@ import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -263,6 +264,28 @@ public final class Weapons {
         p.getInventory().clearOrCountMatchingItems(s -> s.is(item), n, p.inventoryMenu.getCraftSlots());
     }
 
+    // ---- the market -----------------------------------------------------------------------------------------
+
+    /** What a market pays for these weapons of a player's, or empty when one of them isn't theirs to sell: gone, or on somebody. */
+    public static Optional<Integer> price(ServerPlayer p, java.util.Set<UUID> weapons) {
+        WeaponBook b = book(p.server, p.getUUID());
+        int sum = 0;
+        for (UUID id : weapons) {
+            Weapon w = b.weapon(id).filter(x -> x.wearer().isEmpty()).orElse(null);
+            if (w == null) return Optional.empty();
+            sum += MarketRules.weapon(w.design(), w.quality());
+        }
+        return Optional.of(sum);
+    }
+
+    /** They are gone for good. Only after {@link #price}, and whoever calls it pays. */
+    public static void sold(ServerPlayer p, java.util.Set<UUID> weapons) {
+        change(p.server, p.getUUID(), b -> {
+            for (UUID id : weapons) b = b.without(id);
+            return b;
+        }, "", null);
+    }
+
     // ---- prizes ---------------------------------------------------------------------------------------------
 
     /** A weapon taken from a foe goes to {@code player}, here or not. */
@@ -280,6 +303,14 @@ public final class Weapons {
         change(server, player, b -> b.won(w, p == null ? d.topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), "won", w.id());
         if (p != null) Notify.event(p, "tribe", book(server, player).weapon(w.id()).isPresent() ? "weapon.won" : "weapon.won_full", w.title(), from);
         return w;
+    }
+
+    /** One brought home from a won field. It is only kept: like any other it is put on at a Nest. */
+    public static void take(MinecraftServer server, UUID player, CarvingRules.Prize prize, String from) {
+        Weapon w = new Weapon(UUID.randomUUID(), prize.design(), prize.quality(), from, true, Optional.empty());
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        change(server, player, b -> b.won(w, p == null ? prize.design().topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), "won", w.id());
+        if (p != null && book(server, player).weapon(w.id()).isEmpty()) Notify.event(p, "tribe", "weapon.won_full", w.title(), from);
     }
 
     /** The first time a rival tribe's chief falls, their weapon goes to whoever leads the tribe that beat them. */

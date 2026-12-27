@@ -38,9 +38,9 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
 - **A raid beaten off** gives the tribe's chief one of tier I.
 - **A rival chief** beaten for the first time gives one of tier II, once for each rival (`Armoury.chiefs`).
 - **A championship** gives the one weapon it has on show (`docs/championships.md`).
-- **A battle** (not wired up yet): `CarvingRules.spoils(beaten, fits, known, random)` takes the tier of each troop beaten and gives designs with qualities,
-  one for each 8 and 6 at most. Troops of tier I and II leave tier I, III and IV leave II, V and VI leave III. It changes no book: the after-battle
-  screen deals them out by share, gives each with `Weapons.win(server, player, design, quality, from)`, and draws them with `WeaponDrawing`.
+- **A battle** (`docs/loot.md`): `CarvingRules.spoils(beaten, fits, known, random)` takes the tier of each troop beaten and gives designs with qualities,
+  one for each 8 and 6 at most. Troops of tier I and II leave tier I, III and IV leave II, V and VI leave III. It changes no book: the leader
+  chooses from them on the won field, and `Weapons.take` gives each. A market buys them (`Weapons.sold`).
 
 Three prizes in four are of a family the winner's body can wear. A prize has pieces the winner doesn't know yet, so that taking it apart teaches something.
 

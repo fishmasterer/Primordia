@@ -655,7 +655,8 @@ public final class CivTests {
         toCity(p, t, c);
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.wants().get(0)));
         give(p, want, 4 * TradeRoute.CRATE);
-        return "You are in " + c.name() + " with 4 crates of " + new ItemStack(want).getHoverName().getString();
+        for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), tier, "Redcrag");
+        return "You are in " + c.name() + " with 2 won weapons and 4 crates of " + new ItemStack(want).getHoverName().getString();
     }
 
     private static String bargain(ServerPlayer p) {

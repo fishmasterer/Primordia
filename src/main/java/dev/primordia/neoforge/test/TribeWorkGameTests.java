@@ -404,6 +404,34 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** The Kin page tells the chief about one of their own, gives it a job for good and takes that back; it tells a stranger nothing. */
+    @GameTest(template = "floor", batch = "tribe_work")
+    public static void theKinPageTellsAndGivesAJob(GameTestHelper helper) {
+        ServerPlayer chief = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 3, kin);
+        TribeRoles.recheck(server, t);
+        var id = kin.get(0).getUUID();
+        TribeRoles.forTestsPractice(kin.get(0), Roles.BUILDER, 3 * 24_000L);
+        var job = dev.primordia.neoforge.network.KinActionPayload.Action.JOB;
+        dev.primordia.neoforge.tribe.KinPage.act(stranger, new dev.primordia.neoforge.network.KinActionPayload(job, id, Roles.BUILDER));
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinPage.page(stranger, id).isEmpty() && TribeWorkData.get(server).of(t).pins().isEmpty(), "nothing for a stranger");
+        dev.primordia.neoforge.tribe.KinPage.act(chief, new dev.primordia.neoforge.network.KinActionPayload(job, id, Roles.BUILDER));
+        var page = dev.primordia.neoforge.tribe.KinPage.page(chief, id).orElseThrow();
+        helper.assertTrue(page.job().equals(Roles.BUILDER) && page.pinned() && page.marks() == 2 && page.days() == 2, "a skilled builder by order: " + page);
+        helper.assertTrue(page.entity() == kin.get(0).getId() && !page.knack().isEmpty() && page.jobs().contains(Roles.BUILDER), "seen in the camp, with a knack: " + page);
+        helper.assertTrue(!page.canPack() && !page.canHero(), "kin live at the camp, and heroes come with a town");
+        helper.assertTrue(!page.after().equals(id) && dev.primordia.neoforge.tribe.KinPage.page(chief, page.after()).orElseThrow().before().equals(id), "the next one's page leads back");
+        dev.primordia.neoforge.tribe.KinPage.act(chief, new dev.primordia.neoforge.network.KinActionPayload(job, id, ""));
+        helper.assertFalse(dev.primordia.neoforge.tribe.KinPage.page(chief, id).orElseThrow().pinned(), "and it chooses again");
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.KinPagePayload.STREAM_CODEC.encode(buf, page);
+        helper.assertTrue(dev.primordia.neoforge.network.KinPagePayload.STREAM_CODEC.decode(buf).equals(page), "the page is the same after the network");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     /** Job system step 2: Auto sets the counts, the chief's count locks a job, pins hold, and every change applies at once. */
     @GameTest(template = "floor", batch = "tribe_work")
     public static void autoPinsAndJobOrderApplyAtOnce(GameTestHelper helper) {

@@ -395,6 +395,21 @@ public final class Meetings {
         }
 
         @Override
+        public Optional<Squad> squad(UUID squad) {
+            return Optional.ofNullable(squads.get(squad)).map(s -> new Squad(s.id(), s.rank(), s.troop(), s.size(), s.hurt(), body.id(), s.home(), s.xp(), s.unpaid()));
+        }
+
+        @Override
+        public String goods(MinecraftServer server) {
+            return RivalArmies.get(server, army).flatMap(a -> city(server, a)).map(RivalCity::speciality).orElse("");
+        }
+
+        @Override
+        public String from(MinecraftServer server) {
+            return RivalArmies.get(server, army).flatMap(a -> city(server, a)).map(RivalCity::name).orElse("");
+        }
+
+        @Override
         public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
             return RivalArmies.get(server, army).flatMap(a -> RivalArmies.captured(server, a.city(), squad, n));
         }

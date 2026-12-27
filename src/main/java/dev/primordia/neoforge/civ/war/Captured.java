@@ -10,12 +10,10 @@ import dev.primordia.neoforge.civ.field.FieldLedger;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 
@@ -29,26 +27,60 @@ public final class Captured {
     /** So many of a unit who lie knocked out as a fight ends, and whose they are. */
     public record Down(FieldForce force, FieldForce.Unit unit, int n) {}
 
-    /** A fight is won: half of the other side's knocked out go along with the party that won it, as far as it can guard them. Returns those who were taken. */
-    public static Captives won(MinecraftServer server, FieldForce won, Collection<Down> foes) {
-        if (!(won.ledger() instanceof FieldLedger.Own own)) return Captives.NONE;
+    /**
+     * Those a won fight leaves in the hands of the party that won it.
+     *
+     * @param who  the stacks they are of, with how many were caught of each, and {@code like} one of each as a captive
+     * @param room how many of them the party can guard, and {@code held} how many of each it holds now
+     */
+    public record Caught(UUID party, List<Down> who, List<Squad> like, int room, List<Integer> held) {
+        public static final Caught NONE = new Caught(new UUID(0, 0), List.of(), List.of(), 0, List.of());
+
+        public boolean isEmpty() {
+            return who.isEmpty();
+        }
+    }
+
+    /** A fight is won: half of the other side's knocked out are caught, and the best of them go along as far as the party can guard them. */
+    public static Caught won(MinecraftServer server, FieldForce won, Collection<Down> foes) {
+        if (!(won.ledger() instanceof FieldLedger.Own own)) return Caught.NONE;
         Party p = Armies.get(server, own.party().id()).orElse(null);
         List<Down> down = foes.stream().filter(d -> d.n() > 0 && d.unit().squad() != null && d.force().ledger() != null).toList();
-        if (p == null || down.isEmpty()) return Captives.NONE;
-        int room = Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size());
-        List<Integer> take = CaptiveRules.taken(down.stream().map(Down::n).toList(), down.stream().map(d -> d.unit().troop().tier()).toList(), room, luck(server));
-        Captives got = Captives.NONE;
-        for (int i = 0; i < take.size(); i++) {
-            if (take.get(i) == 0) continue;
-            Optional<Squad> s = down.get(i).force().ledger().captured(server, down.get(i).unit().squad(), take.get(i));
-            if (s.isPresent()) got = got.with(s.get());
+        if (p == null || down.isEmpty()) return Caught.NONE;
+        List<Integer> caught = CaptiveRules.caught(down.stream().map(Down::n).toList(), luck(server));
+        List<Down> who = new ArrayList<>();
+        List<Squad> like = new ArrayList<>();
+        for (int i = 0; i < caught.size(); i++) {
+            Down d = down.get(i);
+            Squad s = caught.get(i) == 0 ? null : d.force().ledger().squad(d.unit().squad()).orElse(null);
+            if (s == null) continue;
+            who.add(new Down(d.force(), d.unit(), caught.get(i)));
+            like.add(CaptiveRules.captive(s));
         }
-        ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
-        if (!got.isEmpty()) Armies.hold(server, p.id(), got);
-        if (leader == null) return got;
-        if (!got.isEmpty()) Notify.event(leader, "town", "civ.captives.taken", got.size());
-        else if (room == 0) Notify.event(leader, "town", "civ.captives.no_guards");
-        return got;
+        int room = Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size());
+        Caught none = new Caught(p.id(), List.copyOf(who), List.copyOf(like), room, who.stream().map(d -> 0).toList());
+        return choose(server, none, CaptiveRules.best(who.stream().map(Down::n).toList(), who.stream().map(d -> d.unit().troop().tier()).toList(), room));
+    }
+
+    /** Has the party hold so many of each stack that was caught, and lets go of the others. What can't be is left as it is. Returns who it holds now. */
+    public static Caught choose(MinecraftServer server, Caught c, List<Integer> want) {
+        if (want.size() != c.who.size() || want.stream().mapToInt(i -> i).sum() > c.room || Armies.get(server, c.party).isEmpty()) return c;
+        List<Integer> held = new ArrayList<>(c.held);
+        List<Squad> like = new ArrayList<>(c.like);
+        for (int i = 0; i < want.size(); i++) if (want.get(i) < 0 || want.get(i) > c.who.get(i).n()) return c;
+        for (int i = 0; i < want.size(); i++) if (want.get(i) < held.get(i)) {
+            Armies.release(server, c.party, like.get(i), held.get(i) - want.get(i));
+            held.set(i, want.get(i));
+        }
+        for (int i = 0; i < want.size(); i++) if (want.get(i) > held.get(i)) {
+            Down d = c.who.get(i);
+            Squad s = d.force().ledger().captured(server, d.unit().squad(), want.get(i) - held.get(i)).orElse(null);
+            if (s == null || s.size() == 0) continue; // home again by now
+            Armies.hold(server, c.party, Captives.NONE.with(s));
+            held.set(i, held.get(i) + s.size());
+            like.set(i, s);
+        }
+        return new Caught(c.party, c.who, List.copyOf(like), c.room, List.copyOf(held));
     }
 
     /** A raid is beaten off: half of those who fell go to the town's Jail, as far as it has room. */
