@@ -48,7 +48,7 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
     }
 
     /** Markings of the face and of the back, a keepsake worn, the shade of the hide, and the size. */
-    static final int MARKS = 7, BACKS = 4, KEEPSAKES = 4, SHADES = 4, SIZES = 5;
+    static final int MARKS = 7, BACKS = 4, KEEPSAKES = 4, SHADES = 4, SIZES = 5, FACES = MARKS * BACKS * KEEPSAKES * SHADES * SIZES, BUILDS = 3;
 
     /** The face someone is born with, never 0: from their id, so it needs no saving and is the same wherever they are drawn. */
     public static int face(UUID who) {
@@ -56,6 +56,36 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
         h = (h ^ h >>> 31) * 0x94D049BB133111EBL;
         return 1 + (int) Long.remainderUnsigned(h ^ h >>> 29, MARKS * BACKS * KEEPSAKES * SHADES * SIZES);
     }
+
+    /**
+     * How a lord or ruler looks who was born with this number, never 0: a {@link #face} like any kin's, where the keepsake is what
+     * they have on their head or a scar instead, and a build. It is worked out, so whoever they are only has to keep the number.
+     */
+    public static int leader(long born) {
+        long h = (born ^ born >>> 32) * 0x9E3779B97F4A7C15L;
+        h = (h ^ h >>> 31) * 0x94D049BB133111EBL;
+        return 1 + (int) Long.remainderUnsigned(h ^ h >>> 29, FACES * BUILDS);
+    }
+
+    /** How the heir of someone looks: the hide and the markings of the back come down to them, and all the rest is their own. */
+    public static int heir(long born, long parent) {
+        int own = leader(born) - 1, of = leader(parent) - 1, backs = MARKS, shades = MARKS * BACKS * KEEPSAKES;
+        own += (of / backs % BACKS - own / backs % BACKS) * backs;
+        own += (of / shades % SHADES - own / shades % SHADES) * shades;
+        return own + 1;
+    }
+
+    /** How a leader looks, by the number they were born with and that of whoever led before them: 0 if they are no family. */
+    public static int leader(long born, long parent) { return parent == 0 ? leader(born) : heir(born, parent); }
+
+    /** A leader's build: 0 as their kind's, 1 heavy, 2 lean. */
+    int build() { return face == 0 || !noble() ? 0 : (face - 1) / FACES; }
+
+    /** Whether a leader has a scar over an eye. */
+    boolean scar() { return noble() && face != 0 && trait(2) == 1; }
+
+    /** Which horns a leader grew: 0 for none, 1 short, 2 long. */
+    int horns() { return noble() && face != 0 ? Math.max(0, trait(2) - 1) : 0; }
 
     /** One of a face's traits: 0 for the marking of the face, 1 of the back, 2 the keepsake, 3 the shade, 4 the size. */
     int trait(int which) {
@@ -100,10 +130,16 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
                 | (tribe >> 19 & 31) << 10 | (tribe >> 11 & 31) << 5 | tribe >> 3 & 31;
     }
 
+    /** A lord or a ruler as one number for the network, with who they are ({@link #leader}) in the bits that they have no use for. */
+    public static int pack(Job job, int cloth, int leader) { return pack(job, 0, false, cloth) | (leader & 31) << 15 | (leader >> 5 & 255) << 24; }
+
     /** What {@link #pack} made, on a creature with this hide. */
     public static Dress unpack(int bits, int hide) {
         int job = bits >> 20 & 15, r = bits >> 10 & 31, g = bits >> 5 & 31, b = bits & 31;
         if (job == 0 || job >= Job.values().length) return NONE;
-        return of(Job.values()[job], bits >> 18 & 3, (bits >> 17 & 1) != 0, (r << 3 | r >> 2) << 16 | (g << 3 | g >> 2) << 8 | b << 3 | b >> 2, hide);
+        Job is = Job.values()[job];
+        int cloth = (r << 3 | r >> 2) << 16 | (g << 3 | g >> 2) << 8 | b << 3 | b >> 2;
+        if (is == Job.LORD || is == Job.RULER) return of(is, 0, false, cloth, hide).with(bits >> 15 & 31 | (bits >>> 24) << 5);
+        return of(is, bits >> 18 & 3, (bits >> 17 & 1) != 0, cloth, hide);
     }
 }
