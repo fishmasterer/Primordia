@@ -16,6 +16,7 @@ import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
+import dev.primordia.core.civ.vehicle.Comfort;
 import dev.primordia.core.civ.vehicle.Work;
 import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
@@ -532,6 +533,13 @@ public final class VehicleFrameTests {
         ShipLayout farm = VehicleStarter.FARM_WAGON.layout(VehicleLooks.DEFAULT), stock = VehicleStarter.STOCK_WAGON.layout(VehicleLooks.DEFAULT);
         check("a farm wagon reaps and sows, and taps no post", Work.of(farm).equals(EnumSet.of(Work.REAP, Work.SOW)) && Work.together(Work.of(farm)) && !FrameStats.taps(farm)
                 && FrameStats.of(farm).purpose() == FrameStats.Purpose.HARVESTER && FrameStats.of(farm).cargo() >= 9);
+        ShipLayout road = VehicleStarter.ROAD_WAGON.layout(VehicleLooks.DEFAULT), van = VehicleStarter.CARAVAN.layout(VehicleLooks.DEFAULT);
+        check("a road wagon paves and carries plenty", Work.of(road).equals(EnumSet.of(Work.PAVE)) && FrameStats.of(road).cargo() >= 27 && !FrameStats.taps(road));
+        check("a caravan has all the comforts", Comfort.of(van).equals(EnumSet.allOf(Comfort.class)) && Comfort.of(road).isEmpty() && FrameStats.of(van).cargo() >= 8);
+        var bunks = FrameStats.bunks(van);
+        check("a bunk has 2 places, one over the other", bunks.size() == Comfort.SLEEPERS && bunks.get(0)[0] == bunks.get(1)[0] && bunks.get(1)[1] - bunks.get(0)[1] > 0.8 && FrameStats.bunks(road).isEmpty());
+        check("its cabin is closed, and a bench is not", FrameStats.seats(van).stream().allMatch(FrameStats.Place::closed) && FrameStats.seats(road).stream().noneMatch(FrameStats.Place::closed));
+        check("a paver and a reaper don't go together", !Work.together(EnumSet.of(Work.PAVE, Work.REAP)));
         check("a saw and a pen don't go together", !Work.together(EnumSet.of(Work.SAW, Work.PEN)) && !Work.together(EnumSet.of(Work.REAP, Work.SOW, Work.SAW)) && Work.together(EnumSet.of(Work.PEN)));
         var stalls = FrameStats.stalls(stock);
         check("a pen has 4 places, over its wagon's middle and apart", stalls.size() == Work.PEN_ROOM && Math.abs(stalls.stream().mapToDouble(s -> s[0]).sum()) < 1e-6

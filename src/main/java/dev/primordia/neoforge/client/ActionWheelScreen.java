@@ -20,14 +20,17 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK, SLEEP, COOK, CRAFT }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
     private int hovered = -1;
+    /** The key that is held for it. */
+    private final net.minecraft.client.KeyMapping held;
 
     public ActionWheelScreen() {
         super(Component.translatable("key.primordia.actions"));
+        held = PlayerFormClient.ACTIONS;
         var mc = Minecraft.getInstance();
         // In a ship's seat the wheel has the ship's own keys instead of what a body does on foot.
         boolean aboard = ShipPowerClient.aboard(), formed = ClientForms.self().isPresent() && !aboard;
@@ -45,12 +48,40 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         entries.add(Action.CAMERA);
         if (DeepClient.atHelm() || BattleOrdersClient.on()) entries.add(Action.MAP);
         if (WalkClient.on()) entries.add(Action.DARK);
+        if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v) entries.addAll(comforts(v));
         if (!aboard) return;
         if (ShipPowerClient.pilot()) entries.add(Action.CUT);
         else entries.add(Action.SEAT); // the owner has the helm and stays there
         entries.add(Action.INSIDE);
         if (ShipPowerClient.pilot()) entries.add(Action.DOCK);
         if (BeltClient.crewing()) entries.add(Action.BELT);
+    }
+
+    /** The small wheel of what a rider can do aboard a vehicle, on its own key. */
+    private ActionWheelScreen(List<Action> only) {
+        super(Component.translatable("key.primordia.ship_power"));
+        held = PlayerFormClient.SHIP_POWER;
+        entries.addAll(only);
+    }
+
+    private static List<Action> comforts(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
+        List<Action> out = new ArrayList<>();
+        for (var ask : dev.primordia.neoforge.civ.vehicle.Aboard.Ask.values()) if (v.comforts().contains(ask.by)) out.add(Action.valueOf(ask.name()));
+        return out;
+    }
+
+    /** The power key aboard a vehicle with a bunk or a galley: does the one thing there is to do, or opens the wheel. False with neither. */
+    static boolean aboard(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
+        List<Action> all = comforts(v);
+        if (all.isEmpty()) return false;
+        if (v.stats().voice() > 0) all.add(0, Action.SHIP_POWER);
+        if (all.size() == 1) run(all.get(0));
+        else Minecraft.getInstance().setScreen(new ActionWheelScreen(all));
+        return true;
+    }
+
+    private static void ask(dev.primordia.neoforge.civ.vehicle.Aboard.Ask what) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.civ.vehicle.Aboard.Asked(what.ordinal()));
     }
 
     @Override
@@ -96,6 +127,9 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case EVADE -> Tidepool.glyph(g, "ability_dash", x, y);
             case SHIP_POWER -> Tidepool.glyph(g, "display_glow", x, y);
             case PARTY -> g.renderItem(new ItemStack(Items.WHITE_BANNER), x, y);
+            case SLEEP -> g.renderItem(new ItemStack(Items.RED_BED), x, y);
+            case COOK -> g.renderItem(new ItemStack(Items.FURNACE), x, y);
+            case CRAFT -> g.renderItem(new ItemStack(Items.CRAFTING_TABLE), x, y);
             case TEAM -> Tidepool.glyph(g, "team", x, y);
         }
     }
@@ -137,7 +171,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (PlayerFormClient.ACTIONS.matches(keyCode, scanCode)) {
+        if (held.matches(keyCode, scanCode)) {
             padConfirm();
             return true;
         }
@@ -170,7 +204,14 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case STYLE -> PlayerFormClient.useStyleAbility();
             case HEAVY -> PlayerFormClient.useHeavy();
             case EVADE -> { if (Minecraft.getInstance().player != null) EvadeClient.step(Minecraft.getInstance().player); }
-            case SHIP_POWER -> PlayerFormClient.useShipPower();
+            case SHIP_POWER -> {
+                var me = Minecraft.getInstance().player;
+                if (me != null && me.isPassenger()) PlayerFormClient.useVoice();
+                else PlayerFormClient.useShipPower();
+            }
+            case SLEEP -> ask(dev.primordia.neoforge.civ.vehicle.Aboard.Ask.SLEEP);
+            case COOK -> ask(dev.primordia.neoforge.civ.vehicle.Aboard.Ask.COOK);
+            case CRAFT -> ask(dev.primordia.neoforge.civ.vehicle.Aboard.Ask.CRAFT);
             case PARTY -> PartyScreen.ask();
             case TEAM -> PlayerFormClient.openTeam();
             case CAMERA -> cycleCamera();

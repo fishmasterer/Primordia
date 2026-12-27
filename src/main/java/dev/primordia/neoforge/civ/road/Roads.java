@@ -60,6 +60,7 @@ public final class Roads {
     static void register() {
         WorldClock.everyPlayer(20, Roads::flagStep);
         WorldClock.every(100, RoadLayer::pass);
+        WorldClock.every(5, RoadLayer::pave);
         WorldClock.every(20, RoadCaravans::tick);
         WorldClock.every(100, Outposts::pass);
         Shaping.register();

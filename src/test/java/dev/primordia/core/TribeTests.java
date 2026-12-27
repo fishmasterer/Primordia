@@ -807,7 +807,7 @@ public final class TribeTests {
     static void kinDress() {
         boolean same = true, seen = true;
         for (var j : dev.primordia.core.look.Dress.Job.values())
-            for (int skill = 0; skill <= 3; skill++) {
+            if (j.compareTo(dev.primordia.core.look.Dress.Job.LORD) < 0) for (int skill = 0; skill <= 3; skill++) {
                 var d = dev.primordia.core.look.Dress.unpack(dev.primordia.core.look.Dress.pack(j, skill, skill == 2, 0xF9801D), 0x5E7C16);
                 same &= j == dev.primordia.core.look.Dress.Job.NONE ? !d.on() : d.job() == j && d.skill() == skill && d.war() == (skill == 2) && Math.abs((d.cloth() >> 16) - 0xF9) < 8;
             }
@@ -859,6 +859,19 @@ public final class TribeTests {
         check("a cloak fits every body" + (off.isEmpty() ? "" : ": not " + off), off.isEmpty());
         var d = dev.primordia.core.look.Dress.unpack(dev.primordia.core.look.Dress.pack(dev.primordia.core.look.Dress.Job.RULER, 0, false, 0xFFFFFF), 0);
         check("a ruler's dress comes over the network whole", d.job() == dev.primordia.core.look.Dress.Job.RULER && d.noble() && d.cloth() == 0xFFFFFF);
+        var looks = new java.util.HashSet<Integer>();
+        boolean whole = true, kept = true;
+        for (long who = 0; who < 200; who++) {
+            int look = dev.primordia.core.look.Dress.leader(who), heir = dev.primordia.core.look.Dress.heir(who + 1000, who);
+            looks.add(look);
+            var is = dev.primordia.core.look.Dress.unpack(dev.primordia.core.look.Dress.pack(dev.primordia.core.look.Dress.Job.LORD, 0x3C6FB5, look), 0);
+            whole &= is.face() == look && is.job() == dev.primordia.core.look.Dress.Job.LORD && is.skill() == 0 && !is.war() && is.cloth() == 0x396BB5;
+            int of = look - 1, own = heir - 1;
+            kept &= heir > 0 && of / 7 % 4 == own / 7 % 4 && of / 112 % 4 == own / 112 % 4;
+        }
+        check("lords look different: " + looks.size() + " of 200", looks.size() > 180);
+        check("who a lord is comes over the network whole", whole);
+        check("an heir has the hide and the back of who came before, and is no copy", kept && dev.primordia.core.look.Dress.heir(5, 4) != dev.primordia.core.look.Dress.leader(4));
         check("a cloak hides what is carried", dev.primordia.core.look.KinWear.wears(dev.primordia.core.look.Dress.Job.RULER, "tribe_chief_staff"));
     }
 

@@ -42,7 +42,7 @@ public final class KinWorkFilm {
         Activity[] works = all.toArray(new Activity[0]);
         String[] jobs = new String[works.length], tools = new String[works.length];
         for (int i = 0; i < works.length; i++) {
-            jobs[i] = switch (works[i]) { case FISH, HARVEST, POUR -> "gatherer"; case HEAL, KINDLE -> "healer"; case DRILL -> "guard"; default -> "builder"; };
+            jobs[i] = switch (works[i]) { case FISH, HARVEST, POUR -> "gatherer"; case HEAL, KINDLE -> "healer"; case DRILL -> "guard"; case GIVE -> "trader"; default -> "builder"; };
             tools[i] = switch (works[i]) { case FISH -> "tribe_fishing_spear"; case HAMMER, HEW -> "tribe_mallet"; case HEAL, KINDLE -> "tribe_healer_staff"; case DRILL -> "tribe_spear"; default -> ""; };
         }
         String[] who = a[2].split(",");
@@ -76,6 +76,7 @@ public final class KinWorkFilm {
                 // Every other round of fishing ends with a catch.
                 int round = 2 * WorkMoves.length(Activity.FISH), into = tick % (round + WorkMoves.CATCH_TICKS);
                 if (now == Activity.FISH && into >= round) now = Activity.CATCH;
+                if (now == Activity.GIVE && tick % (WorkMoves.GIVE_TICKS + 14) >= WorkMoves.GIVE_TICKS) now = Activity.NONE;
                 if (f % 2 == 0) anim[i].tick(rig[i].plan(), g[i].spineLength(), RigAnimator.Move.walking(0, 0, 0, true, 0),
                         new RigAnimator.Cues(0, now, false, false, 1, false, false, true));
                 CreatureRig.Motion m = anim[i].motion(pt);
@@ -112,6 +113,11 @@ public final class KinWorkFilm {
                     Vec3 p = !fish ? at.at() : KinWear.tip(at.at(), KinWear.grip(at, m), KinWear.toolSize(g[i].maxRadius()));
                     double q = 0.375 * KinWear.toolSize(g[i].maxRadius());
                     r.quad(c, new Vec3[]{p.add(new Vec3(0, q, -q)), p.add(new Vec3(0, q, q)), p.add(new Vec3(0, -q, q)), p.add(new Vec3(0, -q, -q))}, WHOLE, fish ? cod : sheaf, 0, 1, false);
+                }
+                if (now == Activity.GIVE) { // the load, in hand and then on the ground
+                    double h = 0.17;
+                    Vec3 p = anim[i].toiled() <= WorkMoves.GIVEN ? at.at() : new Vec3(0, h, spot);
+                    r.box(c, new OrientedBox(p, new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), h, h, h, OrientedBox.Paint.BASE), null, 0x8A6238, false);
                 }
                 for (Bit b : bits.get(i)) {
                     double t = tick + pt - b.born;

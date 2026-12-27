@@ -48,7 +48,7 @@ public enum VehicleStarter {
             "rail_truck 2 0 1; rail_truck 2 0 3; panel_timber 2 1 1-2; nose_timber 2 1 4; flat_bed 1 1 1; flat_bed 3 1 1; " +
             "small_crate 1 2 1; small_crate 3 2 1; tap_rig 2 2 1; wheelhouse_timber 2 2 2; boiler 2 1 3; twin_stack 2 2 3; " +
             "beacon_gilded 2 2 4; bell 2 1 0 2; bunting 1 1 2; bunting 3 1 2"),
-    BORING_WAGON("Boring wagon", "Digs tunnels to spice caves",
+    BORING_WAGON("Boring wagon", "Digs tunnels, and lays rails in them",
             "flat_bed 2 0 1-2; boiler 2 0 3; iron_frame 2 0 4; light_track 3 0 1; light_track 1 0 1 0f; light_track 3 0 3; " +
             "light_track 1 0 3 0f; crate 2 1 1; cab_timber 2 1 2; bench 2 1 3; bore_head 1 0 5; twin_stack 2 2 2; beacon_gilded 2 1 4"),
     FARM_WAGON("Farm wagon", "Reaps and sows a field",
@@ -61,6 +61,12 @@ public enum VehicleStarter {
     LOGGING_WAGON("Logging wagon", "Fells trees and plants more",
             "flat_bed 1-3 0 1-2; low_timber 1-3 0 3; iron_wheel 4 0 1; iron_wheel 0 0 1 0f; iron_wheel 4 0 3; iron_wheel 0 0 3 0f; boiler 2 0 0; " +
             "twin_stack 2 1 0; saw 2 0 4; bench 2 1 3; crate 1 1 1; crate 3 1 1; railing 1 1 3 3; railing 3 1 3 1; post_lamp_copper 1 1 2; post_lamp_copper 3 1 2"),
+    ROAD_WAGON("Road wagon", "Lays a road as it goes",
+            "flat_bed 1-3 0 1-2; low_timber 1-3 0 3; iron_wheel 4 0 1; iron_wheel 0 0 1 0f; iron_wheel 4 0 3; iron_wheel 0 0 3 0f; boiler 2 0 0; " +
+            "twin_stack 2 1 0; paver 1 0 4; bench 2 1 3; crate 1 1 1; crate 3 1 1; crate 2 1 1; post_lamp_copper 1 1 3; post_lamp_copper 3 1 3; beacon_gilded 2 1 2"),
+    CARAVAN("Caravan", "Sleep, cook and craft on the way",
+            "low_timber 1-2 0 1-4; low_timber 3 0 1; low_timber 3 0 3-4; flat_bed 3 0 2; iron_wheel 4 0 1; iron_wheel 0 0 1 0f; iron_wheel 4 0 4; iron_wheel 0 0 4 0f; boiler 2 0 0; twin_stack 2 1 0; " +
+            "bunk 1 1 1; galley 3 1 1; glasshouse_iron 2 1 4; small_crate 3 1 2; railing 1 1 3 3; railing 3 1 3 1; post_lamp_gilded 1 1 4; post_lamp_gilded 3 1 4; step_ladder 2 0 5"),
     TRAWLER("Trawler", "Fills its net with fish as it sails",
             "hull 1-3 0 1-4; stern 1 0 0; stern 3 0 0; hull 2 0 0; hull 2 0 5; round_bow 1 0 5; round_bow 3 0 5; high_bow 2 0 6; trawl_net 2 1 0; " +
             "striped_sail 2 1 3; bench 2 1 4; flat_bed 2 1 1; crate 2 2 1; boiler 2 1 2; leaf_oars 4 0 3; leaf_oars 0 0 3 0f; post_lamp_gilded 1 1 4; post_lamp_gilded 3 1 4"),
