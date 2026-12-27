@@ -132,6 +132,11 @@ cost half of the difference between two tiers.
   a day. A city never does. That takes 15 from the standing
   with it, and 5 from that with the city its civilization is ruled from.
 
+**On the screen** (`RecruitsScreen`, a `TroopYardScreen` like the Party screen). They stand on the first open ground round the player (`MusterYard`): up to three who offer
+troops at the back with their recruits beside them, a city's governor in front on the left, the player in front on the right (`core/civ/war/SquareRanks`, `./gradlew yardTests`).
+One body stands for three troops. A click chooses, a second click or the button takes them along, and they walk over. After Hire they stay there with the player until the
+screen closes. Those whose place is locked or empty aren't there: the name over who offers them says when there is more. Creatures who really are on that ground are left out of the picture.
+
 ## A troop's page
 
 `client/TroopScreen`, from About them on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It shows the
