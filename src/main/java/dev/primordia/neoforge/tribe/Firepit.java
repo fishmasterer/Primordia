@@ -74,10 +74,21 @@ public final class Firepit {
         return true;
     }
 
-    /** Sets a campfire beside the Totem on open ground, the first free spot two to three blocks out. */
-    static BlockPos build(ServerLevel level, Tribe t) {
+    /** The fire a tribe is founded at: the campfire by its Totem, or a new one toward {@code side}, burning. */
+    static void first(ServerLevel level, Tribe t, Direction side) {
+        TribeLife.forgetHearth(t);
+        BlockPos at = TribeLife.hearth(level, t);
+        if (!(level.getBlockState(at).getBlock() instanceof CampfireBlock)) at = build(level, t, side);
+        TribeLife.light(level, at);
+    }
+
+    static BlockPos build(ServerLevel level, Tribe t) { return build(level, t, null); }
+
+    /** Sets a campfire beside the Totem on open ground: well before it toward {@code side} if there is one, or the first free spot two to three blocks out. */
+    private static BlockPos build(ServerLevel level, Tribe t, @javax.annotation.Nullable Direction side) {
         BlockPos totem = Tribes.totemPos(t);
         List<BlockPos> spots = new java.util.ArrayList<>();
+        if (side != null) for (int r = CampLand.FIRE_OUT; r >= 2; r--) spots.add(totem.relative(side, r));
         CampLand.front(level, t).ifPresent(d -> spots.add(totem.relative(d, CampLand.FIRE_OUT))); // before the pole, where the camp's paths meet
         for (int r = 2; r <= 3; r++) for (Direction d : Direction.Plane.HORIZONTAL) spots.add(totem.relative(d, r));
         for (BlockPos p : spots) {

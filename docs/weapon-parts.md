@@ -1,25 +1,28 @@
 # Weapons made of pieces
 
-Weapons for a creature's arms and tail, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
+Weapons for a creature's arms, mouth and tail, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
 other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, the Tribe championship, and
-of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails. Jaws and shooters come next.
+of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails and jaws. Shooters come next.
 
 ## The rules (`core/weapon`, no Minecraft)
 
 | Class | Holds |
 | --- | --- |
-| `Piece` | 36 pieces for each `Family` (claws, tails): 12 blades (cut, pierce, blunt), 8 knuckles, 8 bones, 8 spurs ("no spur" is one). A tail's are called tip, collar, tail and root. Nine of tier I of each are known from the start |
+| `Piece` | 36 pieces for each `Family` (claws, tails, jaws): 12 blades (cut, pierce, blunt), 8 knuckles, 8 bones, 8 spurs ("no spur" is one). A tail's are called tip, collar, tail and root, and those of jaws teeth, brow, jaw bone and hinge. Nine of tier I of each are known from the start |
 | `Design` | One of each, all of one family, and their sizes, 90 to 110%. `code()` is how it is saved and sent, `parse` refuses anything else |
 | `TailStats` | What a tail makes of the tail slam: damage, recharge, reach, arc, push. `Heft` is what both kinds share |
-| `WeaponStats` | What claws do: kind, blows a second, reach, damage, seconds before a dodge |
+| `WeaponStats` | What claws and jaws do: kind, blows a second, reach, damage, seconds before a dodge |
 | `Quality` | Poor to Legendary, with the odds for a carving skill and a design |
 | `CarvingRules` | Costs, stamina, what is learned and what a prize is |
 | `WeaponBook` | One player's weapons, designs, learned pieces, skill and stamina. Every change is a method that returns a new book |
 | `Armoury` | Every player's book, and the rival chiefs who have paid a weapon already |
 
-- Claws count only with an **empty main hand**. They set the plain blow's rate, reach and kind. The body's other moves stay as they are.
-- A weapon is on one body: the player's, or one of their own companions'. A player wears one for each way of attacking (`Piece.Way`: claws for the
-  plain blow, a tail for the Heavy key), a companion one in all. Claws need arms, and a tail any part that gives the tail slam (`Weapons.fits`).
+- Claws and jaws count only with an **empty main hand**. They set the plain blow's rate, reach and kind. The body's other moves stay as they are.
+- A weapon is on one body: the player's, or one of their own companions'. A player wears one for each way of attacking (`Piece.Way`: claws or jaws
+  for the plain blow, a tail for the Heavy key), a companion one in all. Claws need arms, jaws a mouth that doesn't shoot, and a tail any part that gives the tail slam (`Weapons.fits`).
+- **Jaws** bite slower and harder than claws and come to as much over time, with no extra reach. A full bite, one made when the blow is ready, holds what it
+  hits for half a second (`Stuns.hold`), a companion's every time. Another player is held only in a war, for a quarter of a second. Holds, the slow of a
+  piercing tail and that of a stun share one wait of 10 s on whoever is hit, and giants, champions and bosses shrug all of them off.
 - **A tail** changes only the tail slam, whatever is in the hand. Damage over time stays within 1.15 of the plain slam's and the ground it covers
   within 1.3, over every combination. Cut sweeps widest, Pierce ignores a fifth of armour and slows for 1.5 s, and Blunt pushes and knocks out one
   troop a slam. A companion's only pushes. For someone whose mouth is still warm from shooting a slam costs a quarter of full heat, is refused

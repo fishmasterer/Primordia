@@ -205,6 +205,8 @@ public final class CaptainGameTests {
         Armies.forTestsTick(server);
         helper.assertTrue(at.party().isPresent() && RivalArmies.number(server, raid.id()) < there, "They fight whoever comes there: " + RivalArmies.number(server, raid.id()) + " of " + there);
         helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0 && at.party().orElseThrow().roster().stacks().getFirst().xp() > 0, "and learn from it, all of them");
+        Armies.fought(server, at.party().orElseThrow(), Armies.Outcome.WON);
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinStories.of(server, at.id()).deeds().stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.WON_BATTLE), "A battle won is told of them");
 
         RivalCity strong = at.foes(200);
         RivalArmies.Army host = at.send(strong, x - 10, z);
@@ -239,6 +241,9 @@ public final class CaptainGameTests {
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, town).asked()), "nor the town, unless they live in it");
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) == 0 && Heroes.income(server, at.town, city.id()) == 0, "Nothing before");
         helper.assertTrue(Duties.give(at.p, at.id(), there) && Heroes.governorOf(server, at.town, city.id()).orElseThrow().id().equals(at.id()), "They govern it");
+        var told = dev.primordia.neoforge.civ.hero.HeroDesk.view(at.p, at.id()).orElseThrow().story();
+        helper.assertTrue(told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.GOVERNED && d.about().equals(city.name()))
+                && told.stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.BECAME_HERO), "and their page tells of it: " + told);
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) > 0 && Heroes.income(server, at.town, city.id()) > 0, "It has something of it");
         helper.assertTrue(Heroes.loyalty(server, at.town, town) == 0 && Heroes.income(server, at.town, town) == 0, "and nowhere else");
         helper.assertTrue(at.hero.isRemoved(), "They are away there");

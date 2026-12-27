@@ -190,7 +190,13 @@ public final class SiegeCamp {
         List<Plot> plots = new ArrayList<>();
         int firing = storm ? Blockade.catapults(p.serverLevel(), s) : 0;
         for (UUID id : s.party) if (p.serverLevel().getEntity(id) instanceof VehicleEntity v) plots.add(new Plot(v.design().name(), v.design().encode(), 0, 0, firing > 0 && !v.knockedOut() && v.stats().catapult()));
-        for (Build b : s.builds) plots.add(new Plot(b.name(), b.design() == null ? "" : b.design().encode(), b.ready() ? 0 : (int) Math.max(0, b.done() - WorldClock.now(p.server)), b.whole(), false));
+        double pace = storm ? pace(p.serverLevel(), s) : 1;
+        double before = storm ? AssaultRules.wait(0, s.camp) : 0;
+        for (Build b : s.builds) {
+            double left = b.ready() ? 0 : Math.max(0, b.done() - WorldClock.now(p.server)) / pace;
+            plots.add(new Plot(b.name(), b.design() == null ? "" : b.design().encode(), left <= 0 ? 0 : (int) Math.round(before + left), (int) Math.round(b.whole() / pace), false));
+            if (storm) before += left; // one after another
+        }
         var places = CityEngines.places(s, c, Sieges.Geo.of(p.server, c));
         int out = (int) places.stream().filter(x -> s.engine(x.key()).out()).count();
         List<String> book = java.util.stream.Stream.concat(VehicleSavedData.get(p.server).garage(p.getUUID()).stream(), VehicleSavedData.get(p.server).shelf(s.town).stream())
@@ -199,7 +205,7 @@ public final class SiegeCamp {
         String wait = !storm ? "" : t == null || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER) ? "rank"
                 : Storm.refusal(p.serverLevel(), s).isPresent() ? "wait" : "";
         int stock = (int) Math.min(Integer.MAX_VALUE, dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledger(s.town).amount(dev.primordia.core.sim.Resource.MATERIALS));
-        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, AssaultRules.wait(0, s.camp), state(p, s, c));
+        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, AssaultRules.wait(0, s.camp), (int) Math.round(100 * pace), state(p, s, c));
     }
 
     /** Who holds a besieged city: a town, or the city its civilization is ruled from; "" for one that answers to nobody. */
@@ -218,8 +224,8 @@ public final class SiegeCamp {
         double besiegers = Blockade.besiegers(level, s);
         Party party = Armies.with(p).orElse(null);
         int troops = party == null ? 0 : party.roster().size(), held = party == null ? 0 : party.captives().size();
-        return new State((int) Math.max(1, today - s.declaredDay + 1), g.walled(), share(1 - s.walls), share(1 - s.gates[Blockade.gate(s, g).ordinal()]), s.food, s.holds, BlockadeRules.days(s.food, s.empty),
-                inside, GuardRules.militia(inside), BlockadeRules.outlook(besiegers, CityTroops.strength(p.server, c)), share(Blockade.chance(level, s, c)),
+        return new State((int) Math.max(1, today - s.declaredDay + 1), g.walled(), s.walls >= 1 ? 0 : Math.max(1, share(1 - s.walls)), share(1 - s.gates[Blockade.gate(s, g).ordinal()]), s.food, s.holds,
+                inside, GuardRules.militia(inside), BlockadeRules.outlook(besiegers, CityTroops.strength(p.server, c)), Blockade.comesOut(level, s, c),
                 troops, party == null ? 0 : Armies.most(p, s.town), party == null ? 0 : troops - party.roster().fit(Garrisons.day(p.server, s.town)), party == null ? 0 : RosterRules.days(party.food(), troops + held),
                 party == null ? 0 : RosterRules.morale(Armies.morale(p.server, party)));
     }
@@ -329,9 +335,12 @@ public final class SiegeCamp {
      */
     static void tick(ServerLevel level, Sieges.Siege s) {
         if (s.builds.isEmpty()) return;
-        boolean storm = Storm.on(level.getServer(), s), loaded = level.isLoaded(s.banner), manned = loaded && manned(level, s);
+        boolean storm = Storm.on(level.getServer(), s), loaded = level.isLoaded(s.banner), manned = loaded && (storm ? kept(level, s) : manned(level, s));
         long now = WorldClock.now(level.getServer());
-        if (!manned) for (Build b : List.copyOf(s.builds)) if (b.work() != null && !b.ready()) put(level, s, b.with(b.done() + Sieges.SECOND));
+        // As in Bannerlord: first the camp itself, then one thing after another, and the faster the more hands there are.
+        Build turn = !storm || !manned || AssaultRules.wait(0, s.camp) > 0 ? null : s.builds.stream().filter(b -> !b.ready()).findFirst().orElse(null);
+        if (storm) for (Build b : List.copyOf(s.builds)) if (!b.ready()) put(level, s, b.with(b.done() + Sieges.SECOND - (b == turn ? Math.round(Sieges.SECOND * pace(level, s)) : 0)));
+        if (!storm && !manned) for (Build b : List.copyOf(s.builds)) if (b.work() != null && !b.ready()) put(level, s, b.with(b.done() + Sieges.SECOND));
         if (!loaded) return;
         for (Build b : List.copyOf(s.builds)) {
             if (!b.ready() && now >= b.done()) {
@@ -340,7 +349,7 @@ public final class SiegeCamp {
             }
             BlockPos at = spot(level, s, b.plot());
             if (storm) CampFrames.show(level, s.city, b.plot(), at, b.ready() ? CampFrames.RACK : (int) (CampFrames.STEPS * AssaultRules.built(b.done(), now, b.whole())));
-            if (b.ready() || b.work() != null && !manned) continue;
+            if (b.ready() || (storm ? turn == null || b.plot() != turn.plot() : b.work() != null && !manned)) continue;
             level.sendParticles(ParticleTypes.CRIT, at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 5, 0.7, 0.4, 0.7, 0.05);
             if (now / Sieges.SECOND % 3 == 0) level.playSound(null, at, PrimordiaSounds.VEHICLE_REFIT.get(), SoundSource.BLOCKS, 0.4f, 1f);
         }
@@ -364,6 +373,14 @@ public final class SiegeCamp {
     static boolean kept(ServerLevel level, Sieges.Siege s) {
         return level.isLoaded(s.banner) && manned(level, s) || Armies.all(level.getServer()).stream().anyMatch(a -> a.town().equals(s.town)
                 && Armies.number(level.getServer(), a) > 0 && Armies.within(a, s.dim, s.banner.getX(), s.banner.getZ(), SiegeTuning.now().campRange()));
+    }
+
+    /** How fast the camp works: by the besiegers' troops there who are fit, and its players. */
+    static double pace(ServerLevel level, Sieges.Siege s) {
+        MinecraftServer server = level.getServer();
+        int troops = Armies.all(server).stream().filter(a -> a.town().equals(s.town) && Armies.within(a, s.dim, s.banner.getX(), s.banner.getZ(), SiegeTuning.now().campRange()))
+                .flatMap(a -> Armies.units(server, a).stream()).mapToInt(Armies.Unit::fit).sum();
+        return AssaultRules.pace(troops + (int) level.players().stream().filter(p -> inCamp(s, p) && RivalCities.townOf(server, p.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count());
     }
 
     /** Puts a plot's work in the place of what it was. */
@@ -525,21 +542,22 @@ public final class SiegeCamp {
     }
 
     /**
-     * How a siege stands. {@code walls}, {@code gate} and {@code sally} are out of 100: what is left of the walls and of the gate before the
-     * camp, and the chance that the garrison comes out tonight. {@code food} is for how many days the city has some, of {@code holds}, and
-     * {@code starve} the days until it gives up. {@code outlook}: how a storm looks ({@link BlockadeRules#outlook}). Then the player's own
+     * How a siege stands. {@code walls} and {@code gate} are out of 100: what is left of the walls and of the gate before the
+     * camp. {@code food} is for how many days the city has some, of {@code holds}. {@code outlook}: how a storm looks
+     * ({@link BlockadeRules#outlook}). {@code sally}: whether the garrison would come out against the camp as it stands. Then the player's own
      * party: its troops, how many it may have (0 without a party), the hurt, days of food and morale.
      */
-    public record State(int day, boolean walled, int walls, int gate, int food, int holds, int starve, int inside, int militia, int outlook, int sally,
+    public record State(int day, boolean walled, int walls, int gate, int food, int holds, int inside, int militia, int outlook, boolean sally,
                         int troops, int most, int hurt, int pack, int morale) {
         static final StreamCodec<ByteBuf, State> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             buf.writeBoolean(m.walled);
-            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.starve, m.inside, m.militia, m.outlook, m.sally, m.troops, m.most, m.hurt, m.pack, m.morale}) ByteBufCodecs.VAR_INT.encode(buf, i);
+            buf.writeBoolean(m.sally);
+            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale}) ByteBufCodecs.VAR_INT.encode(buf, i);
         }, buf -> {
-            boolean walled = buf.readBoolean();
-            int[] n = new int[15];
+            boolean walled = buf.readBoolean(), sally = buf.readBoolean();
+            int[] n = new int[13];
             for (int i = 0; i < n.length; i++) n[i] = ByteBufCodecs.VAR_INT.decode(buf);
-            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], n[14]);
+            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12]);
         });
     }
 
@@ -548,10 +566,10 @@ public final class SiegeCamp {
      * are the vehicles there and then what is being made; then the city's engines still standing out of all, and the blueprints.
      * {@code storm}: the town orders engines and sounds the assault here; then the materials in its stockpile, why it can't
      * attack yet ({@code "rank"}: only the leader or a steward may, {@code "wait"}: nothing is ready) or an empty line, and
-     * the ticks until it may go on foot.
+     * the ticks until it may go on foot, and {@code pace}: how fast the camp works, out of 100 for nine hands.
      */
     public record Open(BlockPos banner, String city, String holder, List<Plot> plots, int engines, int allEngines,
-                       List<String> book, boolean storm, int stock, String refusal, int onFoot, State state) implements CustomPacketPayload {
+                       List<String> book, boolean storm, int stock, String refusal, int onFoot, int pace, State state) implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_siege_camp"));
         private static final StreamCodec<ByteBuf, List<Plot>> PLOTS = Plot.STREAM_CODEC.apply(ByteBufCodecs.list(64));
         public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.of((buf, m) -> {
@@ -566,10 +584,11 @@ public final class SiegeCamp {
             ByteBufCodecs.VAR_INT.encode(buf, m.stock());
             LINE.encode(buf, m.refusal());
             ByteBufCodecs.VAR_INT.encode(buf, m.onFoot());
+            ByteBufCodecs.VAR_INT.encode(buf, m.pace());
             State.STREAM_CODEC.encode(buf, m.state());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), LINE.decode(buf), PLOTS.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), LINES.decode(buf),
-                buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), State.STREAM_CODEC.decode(buf)));
+                buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), State.STREAM_CODEC.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -663,9 +682,9 @@ public final class SiegeCamp {
         return lift(p, banner).isEmpty();
     }
 
-    /** The ticks left of the {@code i}th of the works on the camp's plots. */
+    /** The ticks nine troops would still need for the {@code i}th of the works on the camp's plots. */
     public static int forTestsLeft(ServerPlayer p, BlockPos banner, int i) {
-        return forTestsView(p, banner).plots().stream().filter(x -> x.whole() > 0).toList().get(i).left();
+        return (int) (at(p, banner).orElseThrow().builds.get(i).done() - WorldClock.now(p.server));
     }
 
     public static Open forTestsView(ServerPlayer p, BlockPos banner) {

@@ -51,7 +51,7 @@ public final class HeldRules {
      * @param levels   how many levels the city drops
      */
     public enum Spoils {
-        MERCY(0, false, 0, 0, 0), PILLAGE(0.2, true, -10, -15, 0), DEVASTATE(0.4, true, -20, -30, 1);
+        MERCY(0, false, 0, 0, 0), PILLAGE(0.2, true, -15, -15, 0), DEVASTATE(0.4, true, -30, -30, 1);
 
         public final double share;
         public final boolean purse;

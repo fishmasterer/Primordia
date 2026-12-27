@@ -80,27 +80,30 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
      * last day it enjoyed a song; the chief's visits; and {@code owed}, meter a rival from an older save still gets for
      * its songs and loads ({@link RivalWants#cameTo}). Days are -1 for never.
      */
-    public record Meeting(boolean met, long metDay, int loads, long loadDay, long lostDay, boolean pact, long songDay, int visits, int owed) {
-        public static final Meeting NONE = new Meeting(false, -1, 0, -1, -1, false, -1, 0, 0);
+    public record Meeting(boolean met, long metDay, int loads, long loadDay, long lostDay, boolean pact, long songDay, int visits, int owed, int songs) {
+        public static final Meeting NONE = new Meeting(false, -1, 0, -1, -1, false, -1, 0, 0, 0);
 
         /** Whether its want can be met on {@code day}: once a day. */
         public boolean wants(long day) { return !met || metDay < day; }
 
         public int loadsOn(long day) { return loadDay == day ? loads : 0; }
 
-        Meeting metOn(long day) { return new Meeting(true, day, 0, -1, lostDay, pact, songDay, visits, owed); }
+        Meeting metOn(long day) { return new Meeting(true, day, 0, -1, lostDay, pact, songDay, visits, owed, songs); }
 
-        Meeting withLoad(long day) { return new Meeting(met, metDay, loadsOn(day) + 1, day, lostDay, pact, songDay, visits, owed); }
+        Meeting withLoad(long day) { return new Meeting(met, metDay, loadsOn(day) + 1, day, lostDay, pact, songDay, visits, owed, songs); }
 
-        Meeting lostOn(long day) { return new Meeting(met, metDay, loads, loadDay, day, pact, songDay, visits, owed); }
+        Meeting lostOn(long day) { return new Meeting(met, metDay, loads, loadDay, day, pact, songDay, visits, owed, songs); }
 
-        Meeting sealed() { return new Meeting(met, metDay, loads, loadDay, lostDay, true, songDay, visits, owed); }
+        Meeting sealed() { return new Meeting(met, metDay, loads, loadDay, lostDay, true, songDay, visits, owed, songs); }
 
-        Meeting heardOn(long day) { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, day, visits, owed); }
+        Meeting heardOn(long day) { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, day, visits, owed, songsOn(day) + 1); }
 
-        Meeting visited() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits + 1, owed); }
+        /** Good songs it has heard on {@code day}. */
+        public int songsOn(long day) { return songDay == day ? songs : 0; }
 
-        public Meeting paid() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits, 0); }
+        Meeting visited() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits + 1, owed, songs); }
+
+        public Meeting paid() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits, 0, songs); }
     }
 
     /** The rival after a change, the ledger meter change it causes, and the DNA it pays (only on a win). */
@@ -465,7 +468,12 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     public Outcome trialPassed(long now, long day, int band) {
         if (!trialOpen(now)) return new Outcome(this, 0, 0);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed() + 1, now), wonBy).with(meeting.heardOn(day));
-        return new Outcome(r, personality().songMeter(RivalWants.song(band, meeting.songDay() == day)), 0);
+        return new Outcome(r, personality().songMeter(RivalWants.songAfter(meeting.songsOn(day), band)), 0);
+    }
+
+    /** Whether another song today would do nothing: it has heard enough, and none it could hear is its want. */
+    public boolean heardEnough(long day) {
+        return meeting.songsOn(day) >= RivalWants.SONGS_A_DAY && !(kind() == RivalKind.MUSICAL && meeting.wants(day));
     }
 
     /**

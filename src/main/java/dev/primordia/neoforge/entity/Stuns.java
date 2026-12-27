@@ -78,6 +78,15 @@ public final class Stuns {
         if (maySlow(target)) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
     }
 
+    /** Holds someone where they stand, under the same limits as {@link #slow}: they can still turn and strike. */
+    public static void hold(LivingEntity target, int ticks) {
+        if (boss(target) || target.isDeadOrDying()) return;
+        if (maySlow(target)) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, HOLD));
+    }
+
+    /** A slowness that leaves no speed at all. */
+    private static final int HOLD = 9;
+
     /** Whether nothing has slowed it lately; from now on something has. */
     private static boolean maySlow(LivingEntity target) {
         long now = target.level().getGameTime();

@@ -25,9 +25,6 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -172,11 +169,7 @@ public class KinScreen extends Screen implements CampView.Shown {
         return found;
     }
 
-    private Vec3 floor(Vec3 at) {
-        Vec3 up = at.add(0, 2.6, 0);
-        BlockHitResult hit = minecraft.level.clip(new ClipContext(up, up.subtract(0, 6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, minecraft.player));
-        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? at : hit.getLocation();
-    }
+    private static Vec3 floor(Vec3 at) { return CampView.floor(new double[]{at.x, at.y, at.z}); }
 
     private static Vec3 vec(double[] v) { return new Vec3(v[0], v[1], v[2]); }
 
@@ -362,11 +355,16 @@ public class KinScreen extends Screen implements CampView.Shown {
         for (KinStory.Deed d : page.story()) days = Math.max(days, font.width(tr("day", d.day())) + 7);
         for (KinStory.Deed d : page.story()) {
             f.say(Component.literal(tr("day", d.day())), EDGE, y, SOFT, 0);
-            line(f, I18n.get("primordia.kin.deed." + d.kind().id(), d.kind() == KinStory.Kind.MASTER ? TotemScreen.jobName(d.about()).toLowerCase(java.util.Locale.ROOT) : d.about()), EDGE + days, y, WHITE, room() - days);
+            line(f, told(d), EDGE + days, y, WHITE, room() - days);
             y += 12;
         }
         int left = KinStory.KEPT - page.story().size();
         if (left > 0) line(f, left == KinStory.KEPT ? tr("room_all") : tr("room", left), EDGE, y, SOFT, room());
+    }
+
+    /** A deed in words. */
+    static String told(KinStory.Deed d) {
+        return I18n.get("primordia.kin.deed." + d.kind().id(), d.kind() == KinStory.Kind.MASTER ? TotemScreen.jobName(d.about()).toLowerCase(java.util.Locale.ROOT) : d.about());
     }
 
     private void shelf(Fine f) {

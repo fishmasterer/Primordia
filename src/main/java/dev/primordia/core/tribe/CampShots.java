@@ -31,8 +31,11 @@ public final class CampShots {
     }
 
     /** {@code dir} turned by some eighths of a circle. */
-    public static double[] turned(double[] dir, int eighths) {
-        double a = Math.PI / 4 * eighths, c = Math.cos(a), s = Math.sin(a);
+    public static double[] turned(double[] dir, int eighths) { return swung(dir, 45 * eighths); }
+
+    /** {@code dir} turned by some degrees. */
+    public static double[] swung(double[] dir, double degrees) {
+        double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a);
         return new double[]{dir[0] * c - dir[1] * s, dir[0] * s + dir[1] * c};
     }
 
@@ -67,6 +70,41 @@ public final class CampShots {
         double big = Math.clamp(size, 0.7, 4), out = 1.3 + 1.75 * big, side = -0.24 * out;
         return new Shot(up(spot(feet, dir, out, side), 0.35 + 0.65 * big), up(spot(feet, dir, 0, side), 0.42 * big), 45);
     }
+
+    // ---- founding a tribe: the bare Totem, you at its left, those who join at its right and the first eggs at its foot. Each spot is {out, side}.
+
+    private static final double[] CHIEF = {2.1, -3.2}, CHIEF_AFTER = {2.9, -3.3};
+    private static final double[][] JOIN = {{0.9, 3.9}, {-1.6, 6.1}, {-3.2, 3.4}, {0.4, 8.2}, {-4.6, 6}, {-3.4, 8.6}},
+            JOIN_AFTER = {{2.7, 3.8}, {0.4, 5.8}, {-2.2, 3.6}, {2, 7.6}, {-3.6, 5.8}, {-1.6, 8}},
+            EGG = {{1.5, 0.8}, {2.1, 1.5}, {1.9, 2.2}, {1.1, 1.7}}, EGG_AFTER = {{1.6, -1.7}, {2.1, -1.1}, {1.9, 1.9}, {2.4, 1.3}};
+    /** The most who join and the most eggs there is room for in the picture. */
+    public static final int JOINERS = JOIN.length, EGGS = EGG.length;
+    /** How far before the Totem its first fire goes. */
+    public static final double FIRST_FIRE = 4;
+
+    /** The view of a Totem that a tribe is being founded at, or {@code after} it was. {@code dir} is the way from the Totem to the viewer. */
+    public static Shot found(double[] totem, double[] dir, boolean after) {
+        return after ? new Shot(up(spot(totem, dir, 10.4, 1), 2.5), up(spot(totem, dir, 0, 0.25), 2.1), 46)
+                : new Shot(up(spot(totem, dir, 9.5, 1.4), 3), up(spot(totem, dir, 0, 0.4), 1.55), 45);
+    }
+
+    public static double[] chief(double[] totem, double[] dir, boolean after) { return at(totem, dir, after ? CHIEF_AFTER : CHIEF, 1); }
+
+    /** Where {@code n} who join stand, further apart the larger they are. */
+    public static List<double[]> joiners(double[] totem, double[] dir, int n, double size, boolean after) {
+        double wide = 0.75 + 0.25 * Math.clamp(size, 1, 3);
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(n, JOINERS); i++) out.add(at(totem, dir, (after ? JOIN_AFTER : JOIN)[i], wide));
+        return out;
+    }
+
+    public static List<double[]> eggs(double[] totem, double[] dir, int n, boolean after) {
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(n, EGGS); i++) out.add(at(totem, dir, (after ? EGG_AFTER : EGG)[i], 1));
+        return out;
+    }
+
+    private static double[] at(double[] from, double[] dir, double[] spot, double by) { return spot(from, dir, spot[0], spot[1] * by); }
 
     /** How much higher than meant a view may stand, to look over what is in its way. */
     public static final double[] LIFTS = {0, 1.2, 2.6, 4.2};
