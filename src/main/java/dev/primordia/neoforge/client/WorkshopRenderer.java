@@ -68,12 +68,12 @@ public class WorkshopRenderer implements BlockEntityRenderer<VehicleWorkshopBloc
         }
 
         double[] hook = {0, 4.6, -END + 1.5}; // at rest over the end by the Workshop
-        if (be.stage() > 0) hook = building(be.building().orElseThrow().layout(), be.stage(), now, pose, buffers, bright, overlay);
+        if (be.stage() > 0 && !YardView.covers(pos)) hook = building(be.building().orElseThrow().layout(), be.stage(), now, pose, buffers, bright, overlay);
         DryDockArm.arm(be, hook, SIDE, ARM_TOP, pose, buffers.getBuffer(RenderType.entitySolid(DryDockArm.METAL)), bright);
         pose.popPose();
 
         VehicleEntity v = look.on();
-        if (v != null && !v.isRemoved() && !v.isVehicle() && !v.isInWater() && !v.railed() && Pads.on(level, pad) == v) chocks(v, pos, partial, pose, buffers, bright);
+        if (v != null && !v.isRemoved() && !v.isVehicle() && !v.isInWater() && !v.railed() && !YardView.hides(v) && Pads.on(level, pad) == v) chocks(v, pos, partial, pose, buffers, bright);
     }
 
     /** Draws as much of the vehicle as stands, and says where the arm works: on each part of this stage in turn. */
