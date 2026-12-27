@@ -150,9 +150,11 @@ final class DressPainter {
         if (Math.abs(det) < 1e-6) return false;
         double nx = n.dot(of.x), ny = n.dot(of.y), nz = n.dot(of.z);
         char side = ny > 0.6 ? 'T' : ny < -0.6 ? 'B' : nz > 0.7 ? 'F' : nz < -0.7 ? 'R' : 'S';
-        double wide = 16 * (of.hi[0] - of.lo[0]), tall = 16 * (of.hi[1] - of.lo[1]), longs = 16 * (of.hi[2] - of.lo[2]), middle = (of.lo[0] + of.hi[0]) / 2;
-        double eye = eyes == null ? longs * 0.45 : 16 * (of.hi[2] - eyes.dot(of.z));
-        double brow = eyes == null ? tall * 0.4 : 16 * (of.hi[1] - eyes.dot(of.y));
+        // Patterns are drawn for a body 10 pixels tall; on a smaller one they are as much finer, as its hide's own pixels are.
+        double px = r == Region.LEG ? 16 : 16 * Math.max(1, Math.min(3, 10 / Math.max(1, 16 * (of.hi[1] - of.lo[1]))));
+        double wide = px * (of.hi[0] - of.lo[0]), tall = px * (of.hi[1] - of.lo[1]), longs = px * (of.hi[2] - of.lo[2]), middle = (of.lo[0] + of.hi[0]) / 2;
+        double eye = eyes == null ? longs * 0.45 : px * (of.hi[2] - eyes.dot(of.z));
+        double brow = eyes == null ? tall * 0.4 : px * (of.hi[1] - eyes.dot(of.y));
         float[] at = b.skin().uv();
         int u0 = (int) Math.floor(Math.min(at[face * 4], at[face * 4 + 2]) + 0.01), u1 = (int) Math.ceil(Math.max(at[face * 4], at[face * 4 + 2]) - 0.01);
         int v0 = (int) Math.floor(Math.min(at[face * 4 + 1], at[face * 4 + 3]) + 0.01), v1 = (int) Math.ceil(Math.max(at[face * 4 + 1], at[face * 4 + 3]) - 0.01);
@@ -160,9 +162,9 @@ final class DressPainter {
         for (int y = Math.max(0, v0); y < Math.min(from.h(), v1); y++) for (int x = Math.max(0, u0); x < Math.min(from.w(), u1); x++) {
             int was = from.get(x, y);
             if (Img.alpha(was) < 128) continue;
-            double px = x + 0.5 - uv[1][0], py = y + 0.5 - uv[1][1], s = (px * by - py * bx) / det, t = (ax * py - ay * px) / det;
+            double du = x + 0.5 - uv[1][0], dv = y + 0.5 - uv[1][1], s = (du * by - dv * bx) / det, t = (ax * dv - ay * du) / det;
             Vec3 q = mid.add(one.scale(s)).add(two.scale(t));
-            At where = new At(r, 16 * (q.dot(of.x) - middle), 16 * (of.hi[1] - q.dot(of.y)), 16 * (of.hi[2] - q.dot(of.z)), wide, tall, longs, side, eye, brow);
+            At where = new At(r, px * (q.dot(of.x) - middle), px * (of.hi[1] - q.dot(of.y)), px * (of.hi[2] - q.dot(of.z)), wide, tall, longs, side, eye, brow);
             int paint = paint(where);
             if (paint >= 0) to.set(x, y, 0xFF000000 | wash(was, paint));
             int over = thin ? -1 : cloth(where);

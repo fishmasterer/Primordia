@@ -535,6 +535,7 @@ public final class RivalCamps {
             c.getPersistentData().remove(TAG_RIVAL);
             c.getPersistentData().remove(RivalLife.TAG_ROLE);
             c.getPersistentData().remove(RivalLife.TAG_SLOT);
+            c.setDress(0); // and its clothes
             c.setTribeTool(""); // its new tribe's huts give it its tools
             c.removeTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             c.setCustomName(null);

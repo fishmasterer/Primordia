@@ -57,6 +57,20 @@ public final class KinWear {
         };
     }
 
+    /** The tools that are sculpted, and held by {@link #grip}; others are drawn as the item they are. */
+    public static final java.util.Set<String> SCULPTED = java.util.Set.of("tribe_mallet", "tribe_spear", "tribe_war_spear", "tribe_club", "tribe_axe",
+            "tribe_healer_staff", "tribe_fishing_spear", "tribe_chief_staff");
+
+    /** Whether someone dressed for a job already has this tool of it on, so that it isn't drawn a second time. */
+    public static boolean wears(Dress.Job job, String tool) {
+        return switch (tool) {
+            case "tribe_basket" -> job == Dress.Job.GATHERER;
+            case "tribe_shield" -> job == Dress.Job.GUARD;
+            case "tribe_pack" -> job == Dress.Job.TRADER;
+            default -> false;
+        };
+    }
+
     /**
      * How a tool is held: its three axes in the rig's space, x the way its edge faces, y up its shaft. It stands across the limb or
      * the jaw that holds it, leaning ahead and a little out, and swings as that does.

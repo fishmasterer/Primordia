@@ -30,7 +30,7 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint) {
     public static final Dress NONE = new Dress(Job.NONE, 0, false, 0, 0);
 
     /** Chalk, soot, red earth and woad: what paint is made of. */
-    static final int CHALK = 0xEFE4C6, SOOT = 0x2B2426, OCHRE = 0xB2452A, WOAD = 0x3F74A8, YELLOW = 0xD9A02E;
+    public static final int CHALK = 0xEFE4C6, SOOT = 0x2B2426, OCHRE = 0xB2452A, WOAD = 0x3F74A8, YELLOW = 0xD9A02E;
     private static final int[] PIGMENTS = {CHALK, OCHRE, WOAD, YELLOW, SOOT};
 
     /** Dressed in the colours of a tribe, with paint that shows on this hide. */
@@ -46,6 +46,11 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint) {
         int best = CHALK;
         for (int p : PIGMENTS) if (apart(hide, p) > apart(hide, best) + 0.08) best = p;
         return best;
+    }
+
+    /** The colour a tribe wears: the second colour of its people's hide, or a pigment where that is lost on the first. */
+    public static int tribeColour(int base, int accent) {
+        return apart(base, accent) > 0.25 ? accent & 0xFFFFFF : paintOn(base, base);
     }
 
     /** How different two colours look, 0 to about 1: by lightness more than by hue. */
