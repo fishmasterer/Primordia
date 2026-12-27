@@ -9,10 +9,10 @@ import dev.primordia.neoforge.client.JournalScreen;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The journal is driven by keys (Up/Down pick a row, Tab changes tab, Page Up/Down turn the entry's page), so a controller
- * just presses those: left stick or d-pad up/down for rows, bumpers for tabs, right stick to turn the page. A opens
- * the search result or chapter, or presses the page's main button; X types, in the search box or your note. B closes, as on
- * any screen, and View brings the pointer for the rest.
+ * The journal is driven by keys, so a controller just presses those: left stick or d-pad left and right along the shelf, up and
+ * down through the lessons or a page's groups, bumpers for the words, right stick to move an open group or read a lesson on. A
+ * opens the search result, or presses the page's main button; X types, in the search box or your note. B closes, as on any
+ * screen, and View brings the pointer for the rest.
  */
 final class JournalScreenProcessor extends ScreenProcessor<JournalScreen> {
     private final HoldRepeatHelper rows = new HoldRepeatHelper(10, 3);
