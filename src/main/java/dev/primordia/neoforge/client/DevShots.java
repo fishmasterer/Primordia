@@ -110,7 +110,7 @@ public final class DevShots {
     /** {@code -Pshots=moments}: the staged moments of the Creature stage ({@link MomentShots}). */
     static final boolean MOMENTS = "moments".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
-    static final boolean OPENING = "opening".equals(System.getProperty("primordia.shots"));
+    static final boolean OPENING = System.getProperty("primordia.shots", "").startsWith("opening");
     /** {@code -Pshots=sleep}: the long sleep of a player who begins on land, the same way ({@link SleepShots}). */
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
