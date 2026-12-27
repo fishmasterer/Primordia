@@ -48,6 +48,7 @@ public final class Wrecks {
             ItemStack s = v.hold().removeItemNoUpdate(i);
             if (!s.isEmpty()) out.add(s);
         }
+        out.addAll(v.galley().empty());
         out.addAll(Vehicles.stacks(VehicleRules.wreck(v.design())));
         return out;
     }

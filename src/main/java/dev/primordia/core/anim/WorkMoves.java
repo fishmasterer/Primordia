@@ -20,6 +20,8 @@ public final class WorkMoves {
     public static final int LANDED = 7;
     /** Ticks it takes to bend down for something and have it up: the first part of {@link Activity#LIFT}. */
     public static final int PICK_UP = 16;
+    /** Ticks handing goods over takes, and the tick they are on the ground. */
+    public static final int GIVE_TICKS = 42, GIVEN = 22;
     /** Ticks a catch is shown for. */
     public static final int CATCH_TICKS = 32;
 
@@ -143,6 +145,27 @@ public final class WorkMoves {
             key(18, Ch.LEAN, 0.04, Ch.HEAD, -0.05, Ch.ARMS, 2.0, Ch.ELBOW, 0.4),
             key(24, Ch.LEAN, 0.14, Ch.HEAD, -0.35, Ch.ROLL, 0.35, Ch.ARMS, 2.6, Ch.SWAY, 0.4, Ch.TWIST, 0.12));
 
+    private static final Move GIVE = new Move(GIVE_TICKS, -1, false,
+            key(0, Ch.LEAN, 0.1, Ch.HEAD, -0.15, Ch.ARMS, 1.3, Ch.ELBOW, 0.9),
+            key(9, Ch.LEAN, 0.06, Ch.REACH, 0.12, Ch.HEAD, -0.1, Ch.ARMS, 1.6, Ch.ELBOW, 0.1, Ch.TAIL, 0.3),
+            key(15, Ch.LEAN, 0.06, Ch.REACH, 0.12, Ch.HEAD, -0.1, Ch.ARMS, 1.6, Ch.ELBOW, 0.1, Ch.TAIL, 0.3, Ch.CURL, 0.4),
+            key(GIVEN, Ch.LEAN, -0.36, Ch.SINK, 0.38, Ch.REACH, 0.14, Ch.HEAD, 0.75, Ch.ARMS, 0.7, Ch.ELBOW, -0.4, Ch.TAIL, 0.5),
+            key(26, Ch.LEAN, -0.34, Ch.SINK, 0.34, Ch.REACH, 0.1, Ch.HEAD, 0.7, Ch.ARMS, 0.6, Ch.ELBOW, -0.3, Ch.TAIL, 0.5),
+            key(33, Ch.LEAN, 0.1, Ch.HEAD, -0.3, Ch.TAIL, 0.4, Ch.CURL, -0.4),
+            key(GIVE_TICKS));
+
+    private static final Move PAVE = new Move(56, 40, true,
+            key(0, Ch.LEAN, -0.1, Ch.SINK, 0.12, Ch.HEAD, 0.4, Ch.ARMS, 1.0, Ch.ELBOW, 0.2),
+            key(9, Ch.LEAN, -0.32, Ch.SINK, 0.34, Ch.REACH, 0.14, Ch.HEAD, 0.7, Ch.ARMS, 0.6, Ch.ELBOW, -0.5, Ch.TAIL, 0.4),
+            key(13, Ch.LEAN, -0.32, Ch.SINK, 0.34, Ch.REACH, 0.18, Ch.HEAD, 0.65, Ch.ARMS, 0.7, Ch.ELBOW, -0.5, Ch.TAIL, 0.4),
+            key(21, Ch.LEAN, 0.12, Ch.TWIST, 0.35, Ch.HEAD, -0.2, Ch.YAW, 0.7, Ch.ROLL, 0.3, Ch.ARMS, 1.7, Ch.SWAY, 0.4, Ch.ELBOW, 0.5),
+            key(27, Ch.LEAN, 0.06, Ch.TWIST, 0.2, Ch.HEAD, 0, Ch.YAW, 0.4, Ch.ROLL, -0.4, Ch.ARMS, 1.4, Ch.SWAY, 0.2),
+            key(35, Ch.LEAN, 0.14, Ch.HEAD, -0.3, Ch.ARMS, 1.9, Ch.ELBOW, 0.6),
+            key(40, Ch.LEAN, -0.24, Ch.SINK, 0.24, Ch.REACH, 0.08, Ch.HEAD, 0.65, Ch.ARMS, 0.8, Ch.ELBOW, -0.4, Ch.TAIL, 0.4),
+            key(45, Ch.LEAN, 0.02, Ch.SINK, 0.08, Ch.HEAD, 0.1, Ch.ARMS, 1.4, Ch.ELBOW, 0.3),
+            key(50, Ch.LEAN, -0.22, Ch.SINK, 0.22, Ch.REACH, 0.06, Ch.HEAD, 0.6, Ch.ARMS, 0.8, Ch.ELBOW, -0.4, Ch.TAIL, 0.4),
+            key(56, Ch.LEAN, -0.1, Ch.SINK, 0.12, Ch.HEAD, 0.4, Ch.ARMS, 1.0, Ch.ELBOW, 0.2));
+
     private static Move of(Activity a) {
         return switch (a) {
             case FISH -> FISH;
@@ -158,6 +181,8 @@ public final class WorkMoves {
             case LIFT -> LIFT;
             case DRILL -> DRILL;
             case WAVE -> WAVE;
+            case GIVE -> GIVE;
+            case PAVE -> PAVE;
             default -> null;
         };
     }

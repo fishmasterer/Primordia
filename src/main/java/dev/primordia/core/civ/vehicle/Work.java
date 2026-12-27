@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * The work a vehicle's parts do in the world as it goes (docs/vehicles.md, "Farm and animals"). Pure; what they may touch, and for whom,
+ * The work a vehicle's parts do in the world as it goes (docs/vehicles.md, "Farm and animals" and "Roads"). Pure; what they may touch, and for whom,
  * is {@code civ.vehicle.Works}.
  */
 public enum Work {
@@ -17,6 +17,7 @@ public enum Work {
     /** Cuts ripe crops ahead of it and plants them again. */ REAP,
     /** Tills and sows behind it. */ SOW,
     /** Fells the tree it drives into. */ SAW,
+    /** Lays a road ahead of it, and planks over gaps. */ PAVE,
     /** Fishes as it sails. */ TRAWL;
 
     /** How many animals or villagers a pen holds. */
@@ -31,6 +32,11 @@ public enum Work {
     public static final double A_CATCH = 120;
     /** A net fills no faster than a boat of this speed draws it, in blocks a tick: more in one tick is a jump and not a haul. */
     public static final double MOST_HAUL = 0.6;
+
+    /** The widest gap a paver lays planks over, in blocks. */
+    public static final int GAP = 8;
+    /** How far past its front a paver lays, in blocks: it has to lie there before the wheels do. */
+    public static final double[] LAYS = {0.2, 0.7, 1.2, 1.7};
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

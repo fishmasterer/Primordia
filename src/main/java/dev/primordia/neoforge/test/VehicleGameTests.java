@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.neoforge.civ.vehicle.Errands;
 import dev.primordia.neoforge.civ.vehicle.Pens;
+import dev.primordia.neoforge.civ.vehicle.Aboard;
 import dev.primordia.neoforge.civ.vehicle.Works;
 import dev.primordia.neoforge.civ.vehicle.GiantSongs;
 import dev.primordia.neoforge.civ.vehicle.PreachSongs;
@@ -2236,6 +2237,120 @@ public final class VehicleGameTests {
             helper.assertTrue(v.hold().getItem(0).is(net.minecraft.tags.ItemTags.FISHES), "It is fish: " + v.hold().getItem(0));
             v.discard();
             ground(helper, net.minecraft.world.level.block.Blocks.STONE);
+        }).thenSucceed();
+    }
+
+    // ---- roads and comfort -----------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "vehicle_paver")
+    public static void aPaverLaysARoadAndPlanksOverAGap(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK;
+        var bricks = net.minecraft.world.level.block.Blocks.STONE_BRICKS;
+        var planks = net.minecraft.world.level.block.Blocks.OAK_PLANKS;
+        var air = net.minecraft.world.level.block.Blocks.AIR;
+        VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.ROAD_WAGON));
+        // High up, where there is nothing under the ground.
+        java.util.function.IntConsumer field = end -> {
+            for (BlockPos b : BlockPos.betweenClosed(-2, 16, -4, 10, 20, 30)) helper.setBlock(b, air);
+            for (BlockPos b : BlockPos.betweenClosed(-2, 20, -4, 10, 20, 30)) if (b.getZ() < 12 || b.getZ() >= end) helper.setBlock(b, grass);
+            for (BlockPos b : BlockPos.betweenClosed(-2, 21, -4, 10, 26, 30)) helper.setBlock(b, air);
+        };
+        Runnable drive = () -> {
+            for (double z = 4; z < 24; z += 0.5) {
+                v.setPos(helper.absolutePos(new BlockPos(4, 21, 0)).getBottomCenter().add(0, 0, z));
+                v.setOnGround(true);
+                Works.forTestsStrip(level, v, p);
+            }
+        };
+        java.util.function.Function<net.minecraft.world.level.block.Block, Long> count = of -> BlockPos.betweenClosedStream(-2, 20, -4, 10, 20, 30).filter(b -> helper.getBlockState(b).is(of)).count();
+        try {
+            field.accept(18);
+            helper.setBlock(new BlockPos(4, 20, 10), net.minecraft.world.level.block.Blocks.GOLD_BLOCK);
+            helper.setBlock(new BlockPos(3, 21, 9), net.minecraft.world.level.block.Blocks.SHORT_GRASS);
+            v.hold().setItem(0, new ItemStack(Items.STONE_BRICKS, 64));
+            v.hold().setItem(1, new ItemStack(Items.OAK_PLANKS, 64));
+            v.hold().setItem(2, new ItemStack(Items.RAIL, 5));
+            drive.run();
+            helper.assertTrue(count.apply(planks) == 6 * 3, "The gap of 6 is planked, 3 wide: " + count.apply(planks));
+            helper.assertTrue(BlockPos.betweenClosedStream(3, 20, 18, 5, 20, 22).allMatch(b -> helper.getBlockState(b).is(bricks)) && BlockPos.betweenClosedStream(3, 20, 8, 5, 20, 11).allMatch(b -> helper.getBlockState(b).is(bricks) || b.getZ() == 10 && b.getX() == 4),
+                    "There is a road 3 wide on both sides");
+            helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.GOLD_BLOCK, new BlockPos(4, 20, 10));
+            helper.assertTrue(helper.getBlockState(new BlockPos(2, 20, 10)).is(grass) && helper.getBlockState(new BlockPos(6, 20, 20)).is(grass) && helper.getBlockState(new BlockPos(3, 21, 9)).isAir(), "Nothing beside it is touched, and the grass on it is cut");
+            helper.assertTrue(v.hold().countItem(Items.OAK_PLANKS) == 64 - 18 && v.hold().countItem(Items.STONE_BRICKS) == 64 - count.apply(bricks) && v.hold().countItem(Items.DIRT) == count.apply(bricks) && v.hold().countItem(Items.RAIL) == 5,
+                    "It all came from the hold, and what was dug is in it");
+
+            field.accept(21);
+            v.hold().clearContent();
+            v.hold().setItem(1, new ItemStack(Items.OAK_PLANKS, 64));
+            drive.run();
+            helper.assertTrue(count.apply(planks) == 0 && count.apply(bricks) == 0, "A gap of 9 is too wide, and planks lay no road: " + count.apply(planks));
+
+            field.accept(12);
+            v.hold().setItem(0, new ItemStack(Items.STONE_BRICKS, 64));
+            dev.primordia.neoforge.PrimordiaConfig.VEHICLE_PAVING.set(false);
+            drive.run();
+            helper.assertTrue(count.apply(bricks) == 0, "The server's setting stops it");
+        } finally {
+            dev.primordia.neoforge.PrimordiaConfig.VEHICLE_PAVING.set(true);
+            p.stopRiding();
+            v.discard();
+            for (BlockPos b : BlockPos.betweenClosed(-2, 16, -4, 10, 26, 30)) helper.setBlock(b, air);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_comfort", timeoutTicks = 400)
+    public static void aCaravanSleepsAndCooksAndItsCabinIsClosed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        long time = level.getDayTime();
+        ground(helper, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.CARAVAN));
+        var pig = net.minecraft.world.entity.EntityType.PIG.create(level);
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        pig.moveTo(v.position());
+        level.addFreshEntity(pig);
+        helper.assertTrue(pig.startRiding(v, true), "Two sit in the cabin");
+        var by = level.damageSources().mobAttack(zombie);
+        zombie.moveTo(v.position().add(3, 0, 0));
+        float whole = v.getHealth();
+        pig.hurt(by, 3);
+        helper.assertTrue(pig.getHealth() == pig.getMaxHealth() && v.getHealth() < whole, "A mob's blow lands on the closed cabin: " + pig.getHealth() + ", " + v.getHealth());
+        pig.hurt(level.damageSources().starve(), 1);
+        helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "What no wall keeps out still hurts");
+        pig.discard();
+
+        var home = p.getRespawnPosition();
+        level.setDayTime(6000);
+        level.updateSkyBrightness();
+        Aboard.ask(p, Aboard.Ask.SLEEP);
+        helper.assertTrue(!p.isSleeping(), "Nobody sleeps by day");
+        level.setDayTime(18000);
+        level.updateSkyBrightness();
+        Aboard.ask(p, Aboard.Ask.SLEEP);
+        double[] bunk = dev.primordia.core.civ.vehicle.FrameStats.bunks(v.design().frame().layout()).get(0);
+        helper.assertTrue(p.isSleeping() && p.getVehicle() == v, "By night they sleep, and are still aboard");
+        v.positionRider(p);
+        helper.assertTrue(Math.abs(p.getY() - v.getY() - bunk[1]) < 0.3 && Math.abs(p.getX() - v.getX() - bunk[0]) < 0.1, "They lie in the bunk: " + p.position().subtract(v.position()));
+        helper.assertTrue(net.neoforged.neoforge.event.EventHooks.canEntityContinueSleeping(p, net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_HERE)
+                && !net.neoforged.neoforge.event.EventHooks.canEntityContinueSleeping(p, net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW), "The bunk is a bed for as long as it is night");
+        helper.assertTrue(java.util.Objects.equals(home, p.getRespawnPosition()), "Their respawn stays where it was");
+        p.stopSleeping();
+        p.stopRiding();
+        helper.assertTrue(!net.neoforged.neoforge.event.EventHooks.canEntityContinueSleeping(p, net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_HERE), "Off it there is no bed");
+        level.setDayTime(time);
+
+        v.galley().slots().setItem(0, new ItemStack(Items.RAW_IRON, 2));
+        v.galley().slots().setItem(1, new ItemStack(Items.COAL, 2));
+        helper.startSequence().thenIdle(100).thenExecute(() -> v.load(v.saveWithoutId(new net.minecraft.nbt.CompoundTag()))).thenIdle(115).thenExecute(() -> {
+            var in = v.galley().slots();
+            helper.assertTrue(in.getItem(0).getCount() == 1 && in.getItem(1).getCount() == 1 && in.getItem(2).is(Items.IRON_INGOT) && in.getItem(2).getCount() == 1,
+                    "The galley has cooked one in ten seconds, saved halfway: " + in.getItem(0) + ", " + in.getItem(1) + ", " + in.getItem(2));
+            v.hurt(level.damageSources().genericKill(), 10000);
+            helper.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, v.getBoundingBox().inflate(4), i -> i.getItem().is(Items.IRON_INGOT)).isEmpty()
+                    || dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(level.getServer()).own(p.getUUID()), "What was in it is not lost with the caravan");
         }).thenSucceed();
     }
 }

@@ -77,6 +77,14 @@ final class LateGuides {
                             step("Board the logging wagon, tap jump and drive at the oak.", "It saws, the tree falls and the logs are in its hold.")),
                     List.of(HALL)),
 
+            new Guide("road_vehicles", "Roads and comfort", TestGuides.WAR, "0.43.0", "Vehicles that lay roads, and ones to live in on the way.",
+                    "Two wagons of your own at dusk: a caravan, and a road wagon before a ditch 6 blocks wide.",
+                    List.of(step("Board the caravan, hold the power key (N) and pick Sleep aboard.", "You lie in the bunk, still aboard, and wake there in the morning."),
+                            step("Hold the power key and pick Cook.", "Raw iron cooks over coal, and goes on while you drive."),
+                            step("Hold the power key and pick Craft.", "A crafting table opens."),
+                            step("Board the road wagon, tap jump and drive at the ditch.", "Stone bricks lie 3 wide behind it. Planks lie over the ditch before its wheels.")),
+                    List.of(HALL)),
+
             new Guide("first_flights", "First flights", SPACE, NEXT, "Take off, and learn to fly over your own town.",
                     "A town with a Launch Pad, and a Dart on it with a full tank. You stand beside it.",
                     List.of(step("Step into the ship and hold jump.", "It lifts off, and the line at the top shows the first step of flight school."),

@@ -26,6 +26,8 @@ import dev.primordia.neoforge.network.MarketPayload;
 import dev.primordia.neoforge.network.MarketTradePayload;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.weapon.Weapons;
+import dev.primordia.core.civ.rival.WeaponOrders;
+import dev.primordia.core.weapon.Quality;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -60,6 +62,44 @@ public final class MarketGameTests {
         data.put(TownGameTests.withTrait(data.get(id).orElseThrow(), RivalTrait.BUILDER).withWants(List.of(WHEAT, "minecraft:sand", LEATHER), CLAY, 0).at(at.getX(), at.getY(), at.getZ()));
         Markets.forTestsForget(server, id);
         return data.get(id).orElseThrow();
+    }
+
+    /** A weapon the city ordered brings what the order pays, even from a keeper with nothing to spend, and the order is gone. */
+    @GameTest(template = "floor", batch = "town_market_orders", timeoutTicks = 200)
+    public static void aCityPaysForAWeaponItOrdered(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        RivalCity city = city(server, RivalCities.ensureRing(server, town).get(0), at);
+        p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        var keeper = new ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(keeper);
+        keeper.getPersistentData().putUUID(RivalCityWorld.TAG_CITY, city.id());
+        keeper.getPersistentData().putString(RivalCityWorld.TAG_ROLE, "keeper");
+
+        var orders = Markets.orders(server, city);
+        helper.assertTrue(orders.size() == WeaponOrders.OPEN && MarketDesk.forTestsLook(p, city, town, keeper.getId()).orders().equals(orders), "The market shows what the city ordered: " + orders);
+        WeaponOrders.Order order = orders.get(0);
+        var good = Weapons.win(server, p.getUUID(), order.likely(), Quality.FINE, "Redcrag");
+        var poor = Weapons.win(server, p.getUUID(), order.likely(), Quality.POOR, "Redcrag");
+        Markets.forTestsPurse(server, city, 10);
+        int purse = Money.balance(p), pays = order.pays(good.design(), good.quality());
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(good.id()), MarketRules.weapon(good.design(), good.quality()), 0));
+        helper.assertTrue(Money.balance(p) == purse, "Not at the usual price");
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(good.id()), pays, 0));
+        helper.assertTrue(Money.balance(p) == purse + pays && Markets.purse(server, city) == 10, "It pays with money set aside: " + (Money.balance(p) - purse) + " of " + pays);
+        helper.assertTrue(Weapons.book(server, p.getUUID()).weapon(good.id()).isEmpty() && Markets.orders(server, city).equals(orders.subList(1, orders.size())), "The weapon and the order are gone");
+        var read = Markets.Data.FACTORY.deserializer().apply(Markets.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(read.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()).getCompound("Cities").getCompound(city.id().toString()).getIntArray("Orders").length == 1, "And a save remembers it");
+        Markets.forTestsPurse(server, city, 1_000);
+        MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(poor.id()), MarketRules.weapon(poor.design(), poor.quality()), 0));
+        helper.assertTrue(Weapons.book(server, p.getUUID()).weapons().isEmpty(), "A poor one brings what any weapon does");
+        keeper.discard();
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "town_market", timeoutTicks = 200)
@@ -103,6 +143,7 @@ public final class MarketGameTests {
         helper.assertTrue(Money.balance(p) == purse && p.getInventory().countItem(Items.WHEAT) == 32, "A trade that can't be is refused");
 
         // A weapon nobody wears is sold for good, once, together with goods. One that is worn stays.
+        Markets.forTestsNoOrders(server, city);
         var kept = Weapons.win(server, p.getUUID(), 2, "Redcrag");
         var worn = Weapons.win(server, p.getUUID(), 1, "Redcrag");
         Weapons.forTest(server, p.getUUID(), b -> b.wear(worn.id(), p.getUUID(), false));

@@ -76,11 +76,12 @@ public final class LordLineUp {
         TroopBody body;
         double size;
         if (noble) {
-            Genome own = TroopLook.lord(g, RealParts.PARTS);
-            KinWear.Look of = KinWear.dressed(own, Dress.of(ruler ? Dress.Job.RULER : Dress.Job.LORD, Integer.parseInt(s[6]), false, colour, own.paint().base()));
+            Dress who = Dress.unpack(Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, colour, Dress.leader(Long.parseLong(s[6]))), g.paint().base());
+            Genome own = TroopLook.lord(g, who, RealParts.PARTS);
+            KinWear.Look of = KinWear.dressed(own, who);
             on = of.genome();
             body = of.body();
-            size = ruler ? RULER : LORD;
+            size = (ruler ? RULER : LORD) * body.size();
         } else {
             TroopLook.Look of = TroopLook.of(g, Troop.all().stream().filter(t -> t.id().equals(s[0])).findFirst().orElseThrow(), RealParts.PARTS);
             on = of.genome();

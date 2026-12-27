@@ -50,6 +50,8 @@ final class MarketShots {
             case 266 -> { if (mc.screen instanceof MarketScreen s) s.forShots(); }
             case 278 -> clear(mc);
             case 280 -> DevShots.shot(mc, "market-3-seen-elsewhere");
+            case 281 -> { if (mc.screen instanceof MarketScreen s) s.forShotsOrders(); }
+            case 283 -> DevShots.shot(mc, "market-5-orders");
             case 285 -> {
                 mc.getWindow().setWindowed(1280, 960);
                 mc.resizeDisplay();
@@ -60,7 +62,9 @@ final class MarketShots {
                 if (mc.screen instanceof MarketScreen s) s.forShots();
             }
             case 309 -> DevShots.shot(mc, "market-4-smallest");
-            case 310 -> mc.stop();
+            case 310 -> { if (mc.screen instanceof MarketScreen s) s.forShotsOrders(); }
+            case 314 -> DevShots.shot(mc, "market-6-orders-smallest");
+            case 315 -> mc.stop();
             default -> {}
         }
     }

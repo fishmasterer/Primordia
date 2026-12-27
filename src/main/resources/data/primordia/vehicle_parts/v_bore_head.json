@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Bore head",
-  "description": "Hold the jump key to dig a tunnel 3 wide ahead, near a wellspring your town holds. Look up or down to slope it. Burns 1 coal for 8 blocks from the hold.",
+  "description": "Hold the jump key to dig a tunnel 3 wide ahead. Look up or down to slope it. From the hold it burns a coal for 8 blocks, lays rails and hangs torches.",
   "mass": 16,
   "cost": {"minecraft:iron_block": 3, "minecraft:diamond": 1, "minecraft:redstone": 6},
   "join": ["back"],

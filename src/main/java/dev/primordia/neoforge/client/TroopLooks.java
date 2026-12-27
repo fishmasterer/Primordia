@@ -96,7 +96,7 @@ final class TroopLooks {
             if (on != null && on.of == g && System.nanoTime() - made < APART_NANOS) return on;
             Genome armed = c.weaponDesign().isEmpty() ? g : ClientForms.Shown.of(g, c.weaponDesign()).genome();
             Dress d = Dress.unpack(c.dress(), g.paint().base());
-            KinWear.Look looks = d.noble() ? KinWear.dressed(TroopLook.lord(g, PartDataLoader.INSTANCE), d) : KinWear.dressed(armed, d.with(face));
+            KinWear.Look looks = d.noble() ? KinWear.dressed(TroopLook.lord(g, d, PartDataLoader.INSTANCE), d) : KinWear.dressed(armed, d.with(face));
             SEEN.put(mixed, was = new Look(g, looks.genome(), looks.body(), new CreatureRig(looks.genome(), PARTS), mixed));
             made = System.nanoTime();
         }

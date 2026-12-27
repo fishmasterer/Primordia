@@ -7,6 +7,8 @@ import dev.primordia.core.companion.Strain;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.civ.rival.MarketRules;
+import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.weapon.Armoury;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
@@ -56,6 +58,7 @@ public final class WeaponTests {
         wearing();
         prizes();
         spoils();
+        orders();
         limits();
         looks();
         System.out.println("Weapon tests: " + passed + " passed, " + failed + " failed");
@@ -372,6 +375,51 @@ public final class WeaponTests {
         check(CarvingRules.spoils(troops.apply(20, 5), Set.of(), Set.of(), new java.util.SplittableRandom(9)).equals(CarvingRules.spoils(troops.apply(20, 5), Set.of(), Set.of(), new java.util.SplittableRandom(9))), "the same luck gives the same weapons");
         check(CarvingRules.openTier(false, false, WeaponBook.EMPTY.known()) == 2 && CarvingRules.openTier(true, false, Set.of()) == 3 && CarvingRules.openTier(true, true, Set.of()) == 4, "what opens when");
         check(CarvingRules.openTier(true, false, Set.of(Piece.TWIN_SPUR)) == 4 && CarvingRules.openTier(false, true, Set.of()) == 2, "what was learned stays open");
+    }
+
+    /** What a city orders: one every three days, three at most, and always something that can be made and is worth making. */
+    private static void orders() {
+        java.util.Set<Integer> none = java.util.Set.of();
+        java.util.Set<Piece> asked = new java.util.HashSet<>();
+        java.util.Random ids = new java.util.Random(5);
+        for (int n = 0; n < 200; n++) {
+            UUID city = new UUID(ids.nextLong(), ids.nextLong());
+            int level = 1 + n % 4;
+            List<WeaponOrders.Order> last = WeaponOrders.open(city, level, 99, none);
+            int fresh = 0;
+            for (long day = 100; day < 130; day++) {
+                List<WeaponOrders.Order> now = WeaponOrders.open(city, level, day, none);
+                if (now.size() != 3 || now.get(0).days() < 1 || now.get(0).days() > 3 || now.get(2).days() > 9 || now.get(2).days() < 7) check(false, "three orders, each open for nine days: " + now);
+                for (WeaponOrders.Order o : now) {
+                    WeaponOrders.Order was = last.stream().filter(x -> x.round() == o.round()).findFirst().orElse(null);
+                    if (was == null) fresh++;
+                    else if (was.blade() != o.blade() || was.days() != o.days() + 1) check(false, "an order stays what it was: " + was + o);
+                    if (WeaponOrders.over(o.round(), day)) check(false, "an open order is remembered: " + o);
+                    if (o.blade().tier > (level == 1 ? 2 : 3) || level > 1 && o.blade().tier == 1) check(false, "a tier for the city: " + level + o);
+                    if (!o.fits(o.likely(), Quality.PLAIN) || o.likely().tier() != o.blade().tier) check(false, "the picture is of one that fits: " + o);
+                    asked.add(o.blade());
+                }
+                last = now;
+            }
+            if (fresh != 10) check(false, "one every three days: " + fresh);
+            WeaponOrders.Order gone = last.get(1);
+            if (WeaponOrders.open(city, level, 129, java.util.Set.of(gone.round())).contains(gone) || !WeaponOrders.over(gone.round(), 150)) check(false, "a filled one is gone");
+        }
+        check(asked.size() == java.util.Arrays.stream(Piece.values()).filter(p -> p.slot == Slot.BLADE && p.tier < 4).count(), "every blade under tier IV is asked for: " + asked.size());
+
+        WeaponOrders.Order hook = new WeaponOrders.Order(1, Piece.LONG_HOOK, 2), again = new WeaponOrders.Order(2, Piece.LONG_HOOK, 5);
+        Design d = hook.likely();
+        Weapon plain = new Weapon(new UUID(0, 1), d, Quality.PLAIN, "", false, Optional.empty()), fine = new Weapon(new UUID(0, 2), d, Quality.FINE, "", false, Optional.empty()),
+                poor = new Weapon(new UUID(0, 3), d, Quality.POOR, "", false, Optional.empty()), other = new Weapon(new UUID(0, 4), Design.FIRST_TAIL, Quality.PLAIN, "", false, Optional.empty());
+        check(hook.pays(d, Quality.PLAIN) == Math.round(plain.worth() * 1.5), "an order pays one and a half times its worth: " + hook.pays(d, Quality.PLAIN));
+        Design dear = d;
+        for (Piece p : d.pieces()) if (p.slot != Slot.BLADE) dear = dear.with(Piece.of(p.family, p.slot).stream().filter(x -> x.tier == 4).findFirst().orElseThrow());
+        check(hook.fits(dear, Quality.PLAIN) && hook.pays(dear, Quality.PLAIN) == hook.pays(d, Quality.PLAIN), "and no more for pieces it didn't ask for");
+        WeaponOrders.Sale one = WeaponOrders.sell(List.of(hook), List.of(plain, fine, poor, other)), two = WeaponOrders.sell(List.of(hook, again), List.of(plain, fine, poor, other));
+        check(one.filled().equals(java.util.Map.of(fine.id(), 1)) && one.ordered() == hook.pays(d, Quality.FINE), "an order takes the best one: " + one);
+        check(two.filled().equals(java.util.Map.of(fine.id(), 1, plain.id(), 2)) && two.total() > one.total(), "and the next order the next: " + two);
+        check(one.prices().size() == 4 && one.prices().get(poor.id()) == MarketRules.weapon(d, Quality.POOR) && one.total() - one.ordered() == MarketRules.weapon(d, Quality.PLAIN) + MarketRules.weapon(d, Quality.POOR) + MarketRules.weapon(Design.FIRST_TAIL, Quality.PLAIN), "the market buys the rest: " + one);
+        check(WeaponOrders.sell(List.of(), List.of()).total() == 0, "nothing for nothing");
     }
 
     /** A damaged save, and a book with no room left. */
