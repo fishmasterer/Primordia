@@ -171,6 +171,7 @@ playthrough is measured against them before anything is tuned.
 | (next) | Civilization, crowds that talk (`docs/city-sheet.md`): a rival city's people tell true things about it, three a day make its numbers known, and a family may ask to come home with you | Built, passes core and game tests, not yet played |
 | (next) | Civilization, complete wards (`docs/planner.md`): a ward with all four plots finished and suited gets a name, a sign and a help by its purpose | Built, passes core and game tests, not yet played |
 | (next) | Civilization, families (`docs/town-families.md`): bought from neighbouring cities in their own species, one by one, a street at a time or by standing order, with trades, three wants each, and the steps New, Settled and Rooted, with what a Rooted family gives its town, and favours they ask | Built, passes core and game tests, not yet played |
+| (next) | Sound, voices, fights and places (`docs/ambience.md`): new voices for all seven land mouths with their own hurt, death and happy sounds, a bite for each mouth, blows that sound like claws, shells and bone, and background sound for 17 kinds of place with far-off animals | Built, passes core and game tests, not yet heard in the game |
 
 Later stages get version numbers when they start.
 

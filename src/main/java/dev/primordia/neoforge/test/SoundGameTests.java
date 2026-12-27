@@ -65,4 +65,13 @@ public final class SoundGameTests {
         }
         helper.succeed();
     }
+
+    /** The client plays these by name, so a name with no event would only be noticed by ear. */
+    @GameTest(template = "floor", batch = "sound")
+    public static void everyPlaceSoundIsAnEvent(GameTestHelper helper) {
+        JsonObject sounds = json("/assets/primordia/sounds.json");
+        for (var bed : dev.primordia.core.voice.Places.Bed.values()) helper.assertTrue(sounds.has(bed.sound()), "No sound " + bed.sound());
+        for (var life : dev.primordia.core.voice.Places.Life.values()) helper.assertTrue(sounds.has(life.sound()), "No sound " + life.sound());
+        helper.succeed();
+    }
 }
