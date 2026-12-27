@@ -43,7 +43,7 @@ public final class SaveCorpus {
     private static final java.util.Map<String, java.util.function.Consumer<CompoundTag>> KNOWN_TRIMS = java.util.Map.of(
             // A town whose designs and fleet are all gone is saved with two empty lists and not read back.
             "primordia_vehicles", tag -> tag.getList("Towns", Tag.TAG_COMPOUND).removeIf(t -> t instanceof CompoundTag c
-                    && c.getList("Book", Tag.TAG_STRING).isEmpty() && c.getList("Fleet", Tag.TAG_COMPOUND).isEmpty()));
+                    && c.getList("Shelf", Tag.TAG_COMPOUND).isEmpty() && c.getList("Fleet", Tag.TAG_COMPOUND).isEmpty()));
 
     public static Path root() {
         String p = System.getProperty(PROPERTY);

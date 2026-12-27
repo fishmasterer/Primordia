@@ -66,7 +66,7 @@ final class OpeningShots {
     }
 
     /** A lake north of the Nest with a sandy bed, and hills round it. */
-    private static void shore(ServerLevel level) {
+    static void shore(ServerLevel level) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = -48; x <= 48; x++) for (int z = -64; z <= 48; z++) {
             double pool = Math.hypot((x - 3) / 1.6, z + 22) - 19, ripple = Math.sin(x * 0.13) * Math.cos(z * 0.11) * 3 + Math.sin(x * 0.31 + z * 0.23);
