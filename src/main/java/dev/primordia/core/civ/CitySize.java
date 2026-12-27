@@ -52,6 +52,11 @@ public enum CitySize {
         return best;
     }
 
+    /** The citizens that count for a town's size: its townsfolk, and with its own troops as many as the size it {@code was} asks for. All of them when that isn't known yet. */
+    public static int counted(int townsfolk, int withTroops, java.util.Optional<CitySize> was) {
+        return was.map(s -> Math.max(townsfolk, Math.min(withTroops, s.citizens))).orElse(withTroops);
+    }
+
     /** Whether this is {@code size} or bigger. */
     public boolean atLeast(CitySize size) {
         return ordinal() >= size.ordinal();

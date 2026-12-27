@@ -646,8 +646,9 @@ public final class Towns {
     }
 
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {
-        int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0)
-                + dev.primordia.neoforge.civ.war.Garrisons.ownTroops(server, town.id()); // its own troops are its people still
+        // Its own troops are its people still, so that nobody loses a rank by recruiting. They keep a rank, and never win the next one.
+        int folk = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0), all = folk + dev.primordia.neoforge.civ.war.Garrisons.ownTroops(server, town.id());
+        int citizens = dev.primordia.core.civ.CitySize.counted(folk, all, Townsfolk.of(server, town.id()).size());
         return new dev.primordia.core.civ.CitySize.State(town.level(), citizens,
                 TownWards.of(server, town.id()).districts(TownSavedData.get(server).buildings(town.id())),
                 dev.primordia.neoforge.civ.influence.Influence.landmarks(server, town).size());

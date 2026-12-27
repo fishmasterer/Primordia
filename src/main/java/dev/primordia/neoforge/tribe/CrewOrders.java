@@ -37,6 +37,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -73,6 +75,16 @@ public final class CrewOrders {
     public static boolean called(CreatureEntity c) {
         Standing s = STANDING.get().get(c.getUUID());
         return s != null && s.order() != Entry.WORK_HERE;
+    }
+
+    /** The members a player has with them or called to them. */
+    static Set<UUID> away(Tribe t) {
+        Set<UUID> out = new HashSet<>(TribeGoals.FOLLOWING.get().keySet());
+        STANDING.get().forEach((id, s) -> {
+            if (s.order() == Entry.GATHER_ROUND) out.add(id);
+        });
+        out.removeIf(id -> !t.has(id));
+        return out;
     }
 
     /** Where this member was told to work first. */
@@ -157,7 +169,7 @@ public final class CrewOrders {
     /** Moves everyone of a House into another, and those there into theirs. */
     static void swap(ServerPlayer p, UUID town, String from, String to) {
         Optional<Picked> k = picked(p, town, HOUSE + from);
-        if (k.isPresent() && !dev.primordia.neoforge.civ.Households.swap(p.server, town, from, to)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_swap");
+        if (k.isPresent() && !dev.primordia.neoforge.civ.Homes.swap(p.server, town, from, to)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_swap");
     }
 
     private static List<CreatureEntity> here(ServerPlayer p, Tribe t, Predicate<TribeMember> who) {
@@ -242,13 +254,6 @@ public final class CrewOrders {
         STANDING.get().remove(c.getUUID());
         TribeGoals.FOLLOWING.get().remove(c.getUUID());
         WhistleOrders.release(c.getUUID());
-    }
-
-    /** Sends a crew to do a House's favour. */
-    static void favour(ServerPlayer p, UUID town, String plot, String job) {
-        if (TribeSavedData.get(p.server).get(town).filter(x -> TribeRoles.mayCommand(p, x)).isEmpty()) return;
-        TownSavedData.get(p.server).get(town).ifPresent(t -> dev.primordia.neoforge.civ.Favours.send(p.server, t, plot, job)
-                .ifPresentOrElse(why -> Notify.bar(p, why.copy()), () -> Notify.bar(p, Notify.Tone.NEWS, "civ.favours.sent", Component.translatable("primordia.ui.jobs.plural." + job))));
     }
 
     /** Every order to this tribe's members is over. */

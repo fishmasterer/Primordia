@@ -622,7 +622,7 @@ public final class Vehicles {
         if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE) v.ejectPassengers();
         v.setCrew(next, next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE ? null : p.getUUID());
         String note = "";
-        if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), v.driver().getBbHeight()))
+        if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), dev.primordia.neoforge.form.Movement.drawnHeight(v.driver())))
             note = " (too heavy for them to pull: it stays put)";
         Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.named_line", v.design().name(), next.describe(), note);
         p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CREW_ORDER.get(), SoundSource.PLAYERS, 0.8f,

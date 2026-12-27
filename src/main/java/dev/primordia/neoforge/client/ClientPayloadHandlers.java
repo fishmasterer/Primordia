@@ -84,6 +84,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> BattleBodiesClient.accept(msg));
     }
 
+    public static void blow(dev.primordia.neoforge.network.BlowPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> BlowsClient.accept(msg));
+    }
+
     public static void teamInfo(dev.primordia.neoforge.network.TeamInfoPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TeamScreen.accept(msg));
     }
