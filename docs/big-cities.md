@@ -21,8 +21,8 @@ side) follow measurements of what many towns have in common. No town of another 
 - **`CityShape`** holds a plan: the outline as a union of rectangles, the gate (always south, whoever places the city turns
   the finished plan), the keep, streets, side gates and open places. `outside(x, z)` says how far off the city a spot is.
   Nothing may work from a half-width: no plan is a square.
-- **`BigCityBuilder.build(shape, kit, seed)`** gives the blocks, in every look and land but swamp, whose deck and canals
-  need drawing at this size. The same three always give the same blocks.
+- **`BigCityBuilder.build(shape, kit, seed)`** gives the blocks, in every look and land. The same three
+  always give the same blocks.
 - **The old town** in the middle is today's city inside its wall street, with its square, Hall and twelve wards.
 - **The colosseum's ground** (`Place.ARENA`) is 72 by 60 in every plan, its front on a street and clear of the wall street.
   It is open sand until the colosseum itself is built.
@@ -97,6 +97,12 @@ its strips, at most 4 ms a go.
   as the city is.
 - Its citizens' looks don't change with who holds it yet: `CityLooks.dress` works on the pieces of the square city.
 
+### In the marsh
+
+A big city there stands two over the land on a deck, as a square one does (docs/city-look.md): piles under its edge, steps at every
+gate it has at each size, and pools beside it (`Marsh.strip`, a strip at a time as its land is graded). Between the houses are ponds, and
+boards lie under its wall. Its quay is no higher over the water than anywhere else. Its steps don't count as somebody's building when it grows.
+
 ## Besieging one
 
 A siege asks `Walls.of(ground, size)` for everything about a wall: gates, winches, towers, how far outside it a spot is, where
@@ -130,5 +136,5 @@ blocks for `tools/town-preview/render.py`.
 
 ## Still to come
 
-Swamp cities, and measuring the server.
+Measuring the server, and then turning them on.
 Cities that already stand in a world keep their size for good.

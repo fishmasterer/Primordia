@@ -123,7 +123,32 @@ public final class BigCityBuilder {
         keep();
         LandShapes.settle(p, k);
         LandShapes.cover(p, k);
+        if (k.land() != null && k.land().marsh()) marsh();
         return p;
+    }
+
+    /** On its deck: boards along the edge, and pools in the yards; the old town has its own. */
+    private void marsh() {
+        for (int x = all.x0(); x <= all.x1(); x++)
+            for (int z = all.z0(); z <= all.z1(); z++) if (depth(x, z) > 0 && depth(x, z) <= 2) LandShapes.boards(p, k, x, z);
+        LandShapes.yardPools(p, all, (x, z) -> free(x, z) && depth(x, z) > WALL_STREET && !byDoor(x, z));
+        // The old town's canals run past some doors of its trades: a board lies over the water there.
+        List<int[]> doors = new ArrayList<>();
+        p.forEach((x, y, z, b) -> { if (y == 1 && b.contains("_door[")) doors.add(new int[] {x, z}); });
+        for (int[] d : doors) for (int[] o : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            int x = d[0] + o[0], z = d[1] + o[1];
+            if (!"water".equals(p.get(x, 0, z))) continue;
+            p.set(x, 0, z, k.planks());
+            if ("lily_pad".equals(p.get(x, 1, z))) p.set(x, 1, z, "air");
+        }
+    }
+
+    private boolean byDoor(int x, int z) {
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+            String b = p.get(x + i, 1, z + j);
+            if (b != null && b.contains("_door[")) return true;
+        }
+        return false;
     }
 
     // ---- the ground -------------------------------------------------------------------------------------------------

@@ -388,12 +388,13 @@ public final class RivalCityWorld {
         RivalCityLayout.Site site = RivalCityLayout.judge(survey.samples());
         if (!RivalCityLayout.accepts(site, tried)) return site;
         int y = survey.y();
+        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
         if (c.ground().planned()) {
             // The quay or the drop is looked at once, and what it was is saved with the city as it is laid.
-            BigCityWorld.Edge edge = BigCityWorld.edge(level, c, y);
+            BigCityWorld.Edge edge = BigCityWorld.edge(level, c, y, deck);
             c = c.seenOpen(edge.open());
             y = edge.y();
-        }
+        } else y += deck;
         if (survey.built() != null) {
             LOG.info("Rival city {} not laid at {}, {}: {}", c.name(), c.x(), c.z(), survey.built());
             return RivalCityLayout.Site.BUILT;
@@ -401,8 +402,6 @@ public final class RivalCityWorld {
 
         for (ChunkRef ch : claimed(c, max)) if (Claims.map(server).ownerAt(ch).isEmpty()) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
-        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
-        y += deck;
         levelColumn(level, c.x(), y, c.z(), Blocks.STONE_BRICKS.defaultBlockState());
         placeHall(level, c.x(), y, c.z());
         data.put(c.at(c.x(), y, c.z()));

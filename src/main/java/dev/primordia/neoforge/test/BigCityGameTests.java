@@ -311,16 +311,7 @@ public final class BigCityGameTests {
         RivalCity founded = new RivalCity(id, "Quayham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 4, 4,
                 s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(plan);
         data.put(founded);
-        var b = plan.bounds(CitySize.CITY);
-        List<BlockPos> water = new ArrayList<>();
-        for (int dx = b.x0() - 20; dx <= b.x1(); dx++) for (int dz = b.z0() - 20; dz <= b.z1() + 20; dz++) {
-            double out = plan.beyond(dx, dz, CitySize.CITY);
-            if (out <= 0 || out > 20 || CityShape.HARBOUR_FORT.edgeTowards(dx, dz) != CityShape.Edge.QUAY) continue;
-            int x = at.getX() + dx, z = at.getZ() + dz;
-            BlockPos top = new BlockPos(x, level.getChunk(x >> 4, z >> 4).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15), z);
-            level.setBlock(top, Blocks.WATER.defaultBlockState(), 2 | 16);
-            water.add(top);
-        }
+        List<BlockPos> water = flood(level, at, plan);
         helper.assertTrue(water.size() > 1000, "There is water before its quay: " + water.size());
         boolean[] done = {false};
         helper.onEachTick(() -> {
@@ -350,8 +341,97 @@ public final class BigCityGameTests {
         });
     }
 
+    /** Water before a plan's quay, level with the land. */
+    private static List<BlockPos> flood(ServerLevel level, BlockPos at, CityGround plan) {
+        var b = plan.bounds(CitySize.CITY);
+        List<BlockPos> water = new ArrayList<>();
+        for (int dx = b.x0() - 20; dx <= b.x1() + 20; dx++) for (int dz = b.z0() - 20; dz <= b.z1() + 20; dz++) {
+            double out = plan.beyond(dx, dz, CitySize.CITY);
+            int[] p = CityGround.turned(dx, dz, 4 - plan.turn());
+            if (out <= 0 || out > 20 || plan.shape().orElseThrow().edgeTowards(p[0], p[1]) != CityShape.Edge.QUAY) continue;
+            int x = at.getX() + dx, z = at.getZ() + dz;
+            BlockPos top = new BlockPos(x, level.getChunk(x >> 4, z >> 4).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15), z);
+            level.setBlock(top, Blocks.WATER.defaultBlockState(), 2 | 16);
+            water.add(top);
+        }
+        return water;
+    }
+
+    /** In the marsh a city on a plan stands on piles, two over the land and as far over the water at its quay, with steps at its gates at every size and pools that keep to their place. */
+    @GameTest(template = "floor", batch = "big_city_marsh", timeoutTicks = 12_000)
+    public static void aBigCityInTheMarshStandsOnPiles(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 54_000);
+        CityGround plan = CityGround.on(CityShape.HARBOUR_FORT, 1);
+        var s = RivalCityRules.start(1);
+        UUID id = UUID.randomUUID();
+        data.put(new RivalCity(id, "Mireham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.BUILDER, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 1, 1,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(plan));
+        flood(level, at, plan);
+        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) level.getChunk((at.getX() >> 4) + i, (at.getZ() >> 4) + k);
+        int land = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 1;
+        TownLookGameTests.biome(level, at.atY(land), net.minecraft.world.level.biome.Biomes.SWAMP);
+        int[] stage = {0};
+        helper.onEachTick(() -> {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || stage[0] > 2) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+            if (!c.placed()) {
+                RivalCityWorld.lay(level, c);
+                return;
+            }
+            for (int i = 0; i < 12; i++) RivalCityWorld.forTestsWide(level, c);
+            CitySize built = RivalCityWorld.builtSize(data.shown(id)).orElse(null);
+            if (built == null || !built.atLeast(c.size())) {
+                dev.primordia.neoforge.civ.rival.BigCityWorld.forTestsDue(server, id);
+                return;
+            }
+            helper.assertTrue(c.y() == land + 2 && c.ground().open() == CityGround.Open.KEPT, "Two over the land and the water, with its quay: " + (c.y() - land) + " over " + land + ", " + c.ground().open());
+            check(helper, level, c, built, new BlockPos[2]);
+            marsh(helper, level, c, built, land);
+            stage[0]++;
+            if (stage[0] < 3) data.put(c.grown(2 * stage[0], 20 + 10 * stage[0], RivalCityRules.start(2 * stage[0]).buildings(), c.stock()));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(stage[0] == 3, "It has grown to a city: " + stage[0] + ", " + java.util.Arrays.toString(data.shown(id)) + ", " + data.work(id));
+            RivalCityWorld.forget(server, id);
+        });
+    }
+
+    private static void marsh(GameTestHelper helper, ServerLevel level, RivalCity c, CitySize size, int land) {
+        for (CityGround.Gate g : c.ground().gates(size))
+            for (int side = -2; side <= 2; side++) for (int i = 0; i < 2; i++) {
+                BlockPos step = new BlockPos(c.x() + g.dx() + (1 + i) * g.outX() + side * g.outZ(), c.y() - i, c.z() + g.dz() + (1 + i) * g.outZ() + side * g.outX());
+                var is = level.getChunk(step).getBlockState(step);
+                helper.assertTrue(is.is(Blocks.MANGROVE_STAIRS) && level.getBlockState(step.above()).isAir() && level.getBlockState(step.above(2)).isAir(), "As a " + size + " it has steps down from the gate at " + g + ": " + is);
+            }
+        int wet = 0, spilt = 0, piles = 0, bare = 0;
+        var b = c.ground().bounds(size);
+        for (int dx = b.x0() - 8; dx <= b.x1() + 8; dx++) for (int dz = b.z0() - 8; dz <= b.z1() + 8; dz++) {
+            double out = c.ground().beyond(dx, dz, size);
+            BlockPos at = new BlockPos(c.x() + dx, land, c.z() + dz);
+            var is = level.getChunk(at).getBlockState(at.above());
+            boolean rim = false; // not where two parts of its outline meet
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) rim |= c.ground().beyond(dx + i, dz + k, size) > 0;
+            if (out <= 0 && rim) {
+                if (is.is(Blocks.MANGROVE_LOG) || is.is(Blocks.MANGROVE_ROOTS)) piles++; else bare++;
+            } else if (out > 0) {
+                var f = level.getFluidState(at);
+                if (f.isSource()) wet++; else if (!f.isEmpty()) spilt++;
+            } else for (int y = -1; y <= 0; y++) {
+                var f = level.getFluidState(new BlockPos(at.getX(), c.y() + y, at.getZ()));
+                if (!f.isEmpty() && !f.isSource()) spilt++;
+            }
+        }
+        LOG.info("A big city in the marsh as a {}: {} piles, {} of its edge without, {} pools, {} spilt", size, piles, bare, wet, spilt);
+        helper.assertTrue(piles > 100 && bare * 50 < piles, "Piles under its edge: " + piles + ", " + bare + " without");
+        helper.assertTrue(wet > 100 && spilt == 0, "Pools lie by it and none runs off: " + wet + ", " + spilt);
+    }
+
     /** A siege of a big city from its camp to its keep: one gate, ladders and a breach beside it, a barred quay, the waves in the square, and the last stand up in the keep. */
-    @GameTest(template = "floor", batch = "siege_engines", timeoutTicks = 6000)
+    @GameTest(template = "floor", batch = "big_city_siege", timeoutTicks = 6000)
     public static void aBigCityIsBesiegedAndTaken(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);

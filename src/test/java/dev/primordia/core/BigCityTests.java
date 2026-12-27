@@ -32,7 +32,7 @@ import java.util.stream.Stream;
 /** Dependency-free checks for the plans of big rival cities. Run with {@code ./gradlew bigCityTests}. */
 public final class BigCityTests {
     private static int passed, failed;
-    private static final List<String> LANDS = List.of("", "desert", "snow", "taiga", "savanna", "jungle");
+    private static final List<String> LANDS = List.of("", "desert", "snow", "taiga", "savanna", "jungle", "swamp");
 
     public static void main(String[] args) {
         shapes();
@@ -199,7 +199,7 @@ public final class BigCityTests {
         check("the square city's blocks have changed (" + sum + "): if that is meant, raise RivalCityLayout.PLAN_VERSION, so that cities being built start over, and put the new sum here", sum == SQUARE_SUM);
     }
 
-    private static final int SQUARE_SUM = -1123483556;
+    private static final int SQUARE_SUM = -227417525;
 
     /** The rings of a world whose cities are on plans, and what the rules make of the distances in it. */
     static void rings() {
