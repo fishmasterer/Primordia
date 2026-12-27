@@ -1,10 +1,76 @@
 {
  "variants": {
-  "lit=true": {
+  "lit=true,land=plains": {
    "model": "primordia:block/camp/hut_brazier"
   },
-  "lit=false": {
+  "lit=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_brazier"
+  },
+  "lit=true,land=desert": {
+   "model": "primordia:block/camp/desert/hut_brazier"
+  },
+  "lit=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_brazier"
+  },
+  "lit=true,land=snow": {
+   "model": "primordia:block/camp/snow/hut_brazier"
+  },
+  "lit=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_brazier"
+  },
+  "lit=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_brazier"
+  },
+  "lit=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_brazier"
+  },
+  "lit=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_brazier"
+  },
+  "lit=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_brazier"
+  },
+  "lit=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_brazier"
+  },
+  "lit=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_brazier"
+  },
+  "lit=false,land=plains": {
    "model": "primordia:block/camp/hut_brazier_out"
+  },
+  "lit=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_brazier_out"
+  },
+  "lit=false,land=desert": {
+   "model": "primordia:block/camp/desert/hut_brazier_out"
+  },
+  "lit=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_brazier_out"
+  },
+  "lit=false,land=snow": {
+   "model": "primordia:block/camp/snow/hut_brazier_out"
+  },
+  "lit=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_brazier_out"
+  },
+  "lit=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_brazier_out"
+  },
+  "lit=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_brazier_out"
+  },
+  "lit=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_brazier_out"
+  },
+  "lit=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_brazier_out"
+  },
+  "lit=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_brazier_out"
+  },
+  "lit=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_brazier_out"
   }
  }
 }

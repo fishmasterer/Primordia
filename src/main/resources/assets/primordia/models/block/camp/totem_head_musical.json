@@ -10,7 +10,8 @@
   "face_bird_e": "primordia:block/camp/face_bird_e",
   "head_side": "primordia:block/camp/head_side",
   "head_side_a": "primordia:block/camp/head_side_a",
-  "log_end": "primordia:block/camp/log_end",
+  "pole": "primordia:block/camp/pole",
+  "pole_end": "primordia:block/camp/pole_end",
   "wing": "primordia:block/camp/wing",
   "wing_a": "primordia:block/camp/wing_a",
   "wing_b": "primordia:block/camp/wing_b"
@@ -28,8 +29,48 @@
     16
    ],
    "faces": {
+    "north": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    },
     "up": {
-     "texture": "#log_end",
+     "texture": "#pole_end",
      "uv": [
       0,
       0,
@@ -39,7 +80,7 @@
      "cullface": "up"
     },
     "down": {
-     "texture": "#log_end",
+     "texture": "#pole_end",
      "uv": [
       0,
       0,
@@ -332,6 +373,74 @@
       2,
       10,
       4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    16,
+    4,
+    7
+   ],
+   "to": [
+    26,
+    14,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pole",
+     "uv": [
+      6,
+      2,
+      16,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      2,
+      10,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#pole",
+     "uv": [
+      7,
+      2,
+      9,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#pole",
+     "uv": [
+      7,
+      2,
+      9,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      7,
+      10,
+      9
+     ]
+    },
+    "down": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      7,
+      10,
+      9
      ]
     }
    }
@@ -764,6 +873,74 @@
       2,
       10,
       4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -10,
+    4,
+    7
+   ],
+   "to": [
+    0,
+    14,
+    9
+   ],
+   "faces": {
+    "south": {
+     "texture": "#pole",
+     "uv": [
+      6,
+      2,
+      16,
+      12
+     ]
+    },
+    "north": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      2,
+      10,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#pole",
+     "uv": [
+      7,
+      2,
+      9,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#pole",
+     "uv": [
+      7,
+      2,
+      9,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      7,
+      10,
+      9
+     ]
+    },
+    "down": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      7,
+      10,
+      9
      ]
     }
    }

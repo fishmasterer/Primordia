@@ -3,8 +3,9 @@
  "render_type": "minecraft:cutout",
  "ambientocclusion": true,
  "textures": {
-  "particle": "primordia:block/camp/bark",
+  "particle": "primordia:block/camp/bark_roof",
   "bark": "primordia:block/camp/bark",
+  "bark_roof": "primordia:block/camp/bark_roof",
   "cloth_plain": "primordia:block/camp/cloth_plain",
   "log_end": "primordia:block/camp/log_end"
  },
@@ -22,7 +23,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#bark",
+     "texture": "#bark_roof",
      "uv": [
       0,
       0,
@@ -33,7 +34,7 @@
      "cullface": "north"
     },
     "south": {
-     "texture": "#bark",
+     "texture": "#bark_roof",
      "uv": [
       0,
       0,
@@ -44,7 +45,7 @@
      "cullface": "south"
     },
     "west": {
-     "texture": "#bark",
+     "texture": "#bark_roof",
      "uv": [
       0,
       0,
@@ -54,7 +55,7 @@
      "cullface": "west"
     },
     "east": {
-     "texture": "#bark",
+     "texture": "#bark_roof",
      "uv": [
       0,
       0,
@@ -64,7 +65,7 @@
      "cullface": "east"
     },
     "up": {
-     "texture": "#bark",
+     "texture": "#bark_roof",
      "uv": [
       0,
       0,
@@ -75,7 +76,7 @@
      "cullface": "up"
     },
     "down": {
-     "texture": "#bark",
+     "texture": "#bark_roof",
      "uv": [
       0,
       0,

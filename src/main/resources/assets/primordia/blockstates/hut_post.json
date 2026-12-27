@@ -1,7 +1,40 @@
 {
  "variants": {
-  "": {
+  "land=plains": {
    "model": "primordia:block/camp/hut_post"
+  },
+  "land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_post"
+  },
+  "land=desert": {
+   "model": "primordia:block/camp/desert/hut_post"
+  },
+  "land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_post"
+  },
+  "land=snow": {
+   "model": "primordia:block/camp/snow/hut_post"
+  },
+  "land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_post"
+  },
+  "land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_post"
+  },
+  "land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_post"
+  },
+  "land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_post"
+  },
+  "land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_post"
+  },
+  "land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_post"
+  },
+  "land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_post"
   }
  }
 }

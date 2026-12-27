@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/weapon_wall_club",
+ "textures": {
+  "particle": "minecraft:block/polished_blackstone_bricks",
+  "wood": "minecraft:block/polished_blackstone_bricks"
+ }
+}

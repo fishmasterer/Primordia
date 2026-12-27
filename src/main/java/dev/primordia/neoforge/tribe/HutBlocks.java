@@ -41,7 +41,7 @@ public final class HutBlocks {
     private HutBlocks() {}
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape HALF = Block.box(0, 0, 0, 16, 8, 16), POLE = Block.box(4, 0, 4, 12, 16, 12);
+    private static final VoxelShape HALF = Block.box(0, 0, 0, 16, 8, 16);
 
     /** What a roof is covered with. */
     public enum Cover implements StringRepresentable {
@@ -92,12 +92,15 @@ public final class HutBlocks {
 
     public static final DeferredBlock<Piece> ROOF = piece("hut_roof", MapColor.COLOR_YELLOW, SoundType.GRASS, HALF, true, FACING, COVER);
     public static final DeferredBlock<Piece> CORNER = piece("hut_roof_corner", MapColor.COLOR_YELLOW, SoundType.GRASS, HALF, true, FACING, COVER);
-    public static final DeferredBlock<Piece> TOP = piece("hut_roof_top", MapColor.COLOR_YELLOW, SoundType.GRASS, Block.box(0, 0, 0, 16, 4, 16), true, COVER);
-    public static final DeferredBlock<Piece> PEAK = piece("hut_peak", MapColor.COLOR_YELLOW, SoundType.GRASS, HALF, true, COVER);
-    public static final DeferredBlock<Piece> POST = piece("hut_post", MapColor.PODZOL, SoundType.WOOD, POLE, true);
+    public static final DeferredBlock<Piece> TOP = piece("hut_roof_top", MapColor.COLOR_YELLOW, SoundType.GRASS, HALF, true, COVER);
+    public static final DeferredBlock<Piece> PEAK = piece("hut_peak", MapColor.COLOR_YELLOW, SoundType.GRASS, Shapes.block(), true, COVER);
+    public static final DeferredBlock<Piece> POST = piece("hut_post", MapColor.PODZOL, SoundType.WOOD, Shapes.block(), true);
+    public static final DeferredBlock<Piece> FLOOR = piece("hut_floor", MapColor.WOOD, SoundType.WOOD, Shapes.block(), true);
+    /** A fence of the land's own wood. */
+    public static final DeferredBlock<Rail> RAIL = CampBlocks.BLOCKS.register("hut_rail", () -> new Rail(of(MapColor.WOOD, SoundType.WOOD)));
     public static final DeferredBlock<Piece> WALL = piece("hut_wall", MapColor.COLOR_BROWN, SoundType.WOOL, Shapes.block(), true, FACING, FOUR);
-    public static final DeferredBlock<Piece> SIGN = piece("hut_emblem", MapColor.WOOD, SoundType.WOOD, Block.box(0, 0, 0, 16, 16, 16), false, FACING, EMBLEM);
-    public static final DeferredBlock<Piece> HANGING = piece("hut_hanging", MapColor.WOOD, SoundType.WOOL, Block.box(0, 6, 5, 16, 16, 11), false, FACING, FOUR);
+    public static final DeferredBlock<Piece> SIGN = piece("hut_emblem", MapColor.WOOD, SoundType.WOOD, Shapes.block(), true, FACING, EMBLEM);
+    public static final DeferredBlock<Piece> HANGING = piece("hut_hanging", MapColor.WOOD, SoundType.WOOL, Block.box(0, 6, 6, 16, 16, 10), false, FACING, FOUR);
     public static final DeferredBlock<Piece> DRUM = piece("hut_drum", MapColor.WOOD, SoundType.WOOD, Shapes.block(), true, FACING, THREE);
     public static final DeferredBlock<Piece> WEAPONS = piece("weapon_wall", MapColor.WOOD, SoundType.WOOD, Shapes.block(), true, FACING, ARM, MADE);
     public static final DeferredBlock<Piece> SMOKER = piece("hut_smoker", MapColor.PODZOL, SoundType.WOOD, Shapes.block(), false, FACING);
@@ -135,10 +138,20 @@ public final class HutBlocks {
         }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(MAKING.get()); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(MAKING.get()).add(Land.LAND); }
 
         @Override
-        protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) { return shape; }
+        protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            boolean corner = s.is(CORNER.get());
+            if (!corner && !s.is(ROOF.get())) return shape;
+            return (corner ? OUTER : STEP)[s.getValue(FACING).get2DDataValue()];
+        }
+
+        /** A roof's shapes, south, west, north, east: a half block with a step on it, as a stair has. */
+        private static final VoxelShape[] STEP = {Shapes.or(HALF, Block.box(0, 8, 0, 16, 16, 8)), Shapes.or(HALF, Block.box(8, 8, 0, 16, 16, 16)),
+                Shapes.or(HALF, Block.box(0, 8, 8, 16, 16, 16)), Shapes.or(HALF, Block.box(0, 8, 0, 8, 16, 16))};
+        private static final VoxelShape[] OUTER = {Shapes.or(HALF, Block.box(8, 8, 0, 16, 16, 8)), Shapes.or(HALF, Block.box(8, 8, 8, 16, 16, 16)),
+                Shapes.or(HALF, Block.box(0, 8, 8, 8, 16, 16)), Shapes.or(HALF, Block.box(0, 8, 0, 8, 16, 8))};
 
         @Override
         public void animateTick(BlockState s, Level level, BlockPos pos, RandomSource r) {
@@ -147,10 +160,32 @@ public final class HutBlocks {
         }
     }
 
+    public static final class Rail extends net.minecraft.world.level.block.FenceBlock {
+        Rail(Properties p) {
+            super(p);
+            registerDefaultState(defaultBlockState().setValue(Land.LAND, Land.PLAINS));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            super.createBlockStateDefinition(b);
+            b.add(Land.LAND);
+        }
+    }
+
     public static final class Brazier extends CampfireBlock {
         private static final VoxelShape BOWL = Block.box(2, 0, 2, 14, 11, 14);
 
-        Brazier(Properties p) { super(false, 1, p); }
+        Brazier(Properties p) {
+            super(false, 1, p);
+            registerDefaultState(defaultBlockState().setValue(Land.LAND, Land.PLAINS));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            super.createBlockStateDefinition(b);
+            b.add(Land.LAND);
+        }
 
         @Override
         protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) { return BOWL; }

@@ -1,48 +1,543 @@
 {
  "variants": {
-  "facing=north,look=0": {
+  "facing=north,look=0,land=plains": {
    "model": "primordia:block/camp/hut_drum_0"
   },
-  "facing=north,look=1": {
+  "facing=north,look=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_0"
+  },
+  "facing=north,look=0,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_0"
+  },
+  "facing=north,look=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_0"
+  },
+  "facing=north,look=0,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_0"
+  },
+  "facing=north,look=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_0"
+  },
+  "facing=north,look=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_0"
+  },
+  "facing=north,look=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_0"
+  },
+  "facing=north,look=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_0"
+  },
+  "facing=north,look=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_0"
+  },
+  "facing=north,look=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_0"
+  },
+  "facing=north,look=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_0"
+  },
+  "facing=north,look=1,land=plains": {
    "model": "primordia:block/camp/hut_drum_1"
   },
-  "facing=north,look=2": {
+  "facing=north,look=1,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_1"
+  },
+  "facing=north,look=1,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_1"
+  },
+  "facing=north,look=1,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_1"
+  },
+  "facing=north,look=1,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_1"
+  },
+  "facing=north,look=1,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_1"
+  },
+  "facing=north,look=1,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_1"
+  },
+  "facing=north,look=1,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_1"
+  },
+  "facing=north,look=1,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_1"
+  },
+  "facing=north,look=1,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_1"
+  },
+  "facing=north,look=1,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_1"
+  },
+  "facing=north,look=1,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_1"
+  },
+  "facing=north,look=2,land=plains": {
    "model": "primordia:block/camp/hut_drum_2"
   },
-  "facing=east,look=0": {
+  "facing=north,look=2,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_2"
+  },
+  "facing=north,look=2,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_2"
+  },
+  "facing=north,look=2,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_2"
+  },
+  "facing=north,look=2,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_2"
+  },
+  "facing=north,look=2,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_2"
+  },
+  "facing=north,look=2,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_2"
+  },
+  "facing=north,look=2,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_2"
+  },
+  "facing=north,look=2,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_2"
+  },
+  "facing=north,look=2,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_2"
+  },
+  "facing=north,look=2,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_2"
+  },
+  "facing=north,look=2,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_2"
+  },
+  "facing=east,look=0,land=plains": {
    "model": "primordia:block/camp/hut_drum_0",
    "y": 90
   },
-  "facing=east,look=1": {
+  "facing=east,look=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_0",
+   "y": 90
+  },
+  "facing=east,look=1,land=plains": {
    "model": "primordia:block/camp/hut_drum_1",
    "y": 90
   },
-  "facing=east,look=2": {
+  "facing=east,look=1,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=1,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_1",
+   "y": 90
+  },
+  "facing=east,look=2,land=plains": {
    "model": "primordia:block/camp/hut_drum_2",
    "y": 90
   },
-  "facing=south,look=0": {
+  "facing=east,look=2,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_2",
+   "y": 90
+  },
+  "facing=east,look=2,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_2",
+   "y": 90
+  },
+  "facing=south,look=0,land=plains": {
    "model": "primordia:block/camp/hut_drum_0",
    "y": 180
   },
-  "facing=south,look=1": {
+  "facing=south,look=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_0",
+   "y": 180
+  },
+  "facing=south,look=1,land=plains": {
    "model": "primordia:block/camp/hut_drum_1",
    "y": 180
   },
-  "facing=south,look=2": {
+  "facing=south,look=1,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=1,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_1",
+   "y": 180
+  },
+  "facing=south,look=2,land=plains": {
    "model": "primordia:block/camp/hut_drum_2",
    "y": 180
   },
-  "facing=west,look=0": {
+  "facing=south,look=2,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_2",
+   "y": 180
+  },
+  "facing=south,look=2,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_2",
+   "y": 180
+  },
+  "facing=west,look=0,land=plains": {
    "model": "primordia:block/camp/hut_drum_0",
    "y": 270
   },
-  "facing=west,look=1": {
+  "facing=west,look=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_0",
+   "y": 270
+  },
+  "facing=west,look=1,land=plains": {
    "model": "primordia:block/camp/hut_drum_1",
    "y": 270
   },
-  "facing=west,look=2": {
+  "facing=west,look=1,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=1,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_1",
+   "y": 270
+  },
+  "facing=west,look=2,land=plains": {
    "model": "primordia:block/camp/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=taiga": {
+   "model": "primordia:block/camp/taiga/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=desert": {
+   "model": "primordia:block/camp/desert/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=savanna": {
+   "model": "primordia:block/camp/savanna/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=snow": {
+   "model": "primordia:block/camp/snow/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=swamp": {
+   "model": "primordia:block/camp/swamp/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=jungle": {
+   "model": "primordia:block/camp/jungle/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/hut_drum_2",
+   "y": 270
+  },
+  "facing=west,look=2,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/hut_drum_2",
    "y": 270
   }
  }

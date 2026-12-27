@@ -1,7 +1,40 @@
 {
  "variants": {
-  "facing=north,fill=0": {
+  "facing=north,fill=0,land=plains": {
    "model": "primordia:block/camp/food_basket_0"
+  },
+  "facing=north,fill=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/food_basket_0"
+  },
+  "facing=north,fill=0,land=desert": {
+   "model": "primordia:block/camp/desert/food_basket_0"
+  },
+  "facing=north,fill=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/food_basket_0"
+  },
+  "facing=north,fill=0,land=snow": {
+   "model": "primordia:block/camp/snow/food_basket_0"
+  },
+  "facing=north,fill=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/food_basket_0"
+  },
+  "facing=north,fill=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/food_basket_0"
+  },
+  "facing=north,fill=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/food_basket_0"
+  },
+  "facing=north,fill=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/food_basket_0"
+  },
+  "facing=north,fill=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/food_basket_0"
+  },
+  "facing=north,fill=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/food_basket_0"
+  },
+  "facing=north,fill=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/food_basket_0"
   },
   "facing=north,fill=1": {
    "model": "primordia:block/camp/food_basket_1"
@@ -12,8 +45,52 @@
   "facing=north,fill=3": {
    "model": "primordia:block/camp/food_basket_3"
   },
-  "facing=east,fill=0": {
+  "facing=east,fill=0,land=plains": {
    "model": "primordia:block/camp/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=desert": {
+   "model": "primordia:block/camp/desert/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=snow": {
+   "model": "primordia:block/camp/snow/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/food_basket_0",
+   "y": 90
+  },
+  "facing=east,fill=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/food_basket_0",
    "y": 90
   },
   "facing=east,fill=1": {
@@ -28,8 +105,52 @@
    "model": "primordia:block/camp/food_basket_3",
    "y": 90
   },
-  "facing=south,fill=0": {
+  "facing=south,fill=0,land=plains": {
    "model": "primordia:block/camp/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=desert": {
+   "model": "primordia:block/camp/desert/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=snow": {
+   "model": "primordia:block/camp/snow/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/food_basket_0",
+   "y": 180
+  },
+  "facing=south,fill=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/food_basket_0",
    "y": 180
   },
   "facing=south,fill=1": {
@@ -44,8 +165,52 @@
    "model": "primordia:block/camp/food_basket_3",
    "y": 180
   },
-  "facing=west,fill=0": {
+  "facing=west,fill=0,land=plains": {
    "model": "primordia:block/camp/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=taiga": {
+   "model": "primordia:block/camp/taiga/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=desert": {
+   "model": "primordia:block/camp/desert/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=savanna": {
+   "model": "primordia:block/camp/savanna/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=snow": {
+   "model": "primordia:block/camp/snow/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=swamp": {
+   "model": "primordia:block/camp/swamp/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=jungle": {
+   "model": "primordia:block/camp/jungle/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/food_basket_0",
+   "y": 270
+  },
+  "facing=west,fill=0,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/food_basket_0",
    "y": 270
   },
   "facing=west,fill=1": {

@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/stake_fence_2",
+ "textures": {
+  "particle": "minecraft:block/warped_stem",
+  "palisade": "primordia:block/camp/palisade_warped_forest",
+  "log_end": "minecraft:block/warped_stem_top",
+  "wood": "minecraft:block/warped_planks"
+ }
+}

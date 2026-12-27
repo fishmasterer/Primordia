@@ -10,8 +10,9 @@
   "face_sun_e": "primordia:block/camp/face_sun_e",
   "head_side": "primordia:block/camp/head_side",
   "head_side_a": "primordia:block/camp/head_side_a",
-  "log_end": "primordia:block/camp/log_end",
-  "paint_grey": "primordia:block/camp/paint_grey"
+  "paint_grey": "primordia:block/camp/paint_grey",
+  "pole": "primordia:block/camp/pole",
+  "pole_end": "primordia:block/camp/pole_end"
  },
  "elements": [
   {
@@ -26,8 +27,48 @@
     16
    ],
    "faces": {
+    "north": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    },
     "up": {
-     "texture": "#log_end",
+     "texture": "#pole_end",
      "uv": [
       0,
       0,
@@ -37,7 +78,7 @@
      "cullface": "up"
     },
     "down": {
-     "texture": "#log_end",
+     "texture": "#pole_end",
      "uv": [
       0,
       0,

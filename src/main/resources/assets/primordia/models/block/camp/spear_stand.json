@@ -166,22 +166,20 @@
     "north": {
      "texture": "#wood",
      "uv": [
-      5,
       0,
-      7,
-      16
-     ],
-     "rotation": 90
+      5,
+      16,
+      7
+     ]
     },
     "south": {
      "texture": "#wood",
      "uv": [
-      5,
       0,
-      7,
-      16
-     ],
-     "rotation": 90
+      5,
+      16,
+      7
+     ]
     },
     "west": {
      "texture": "#wood",
@@ -206,22 +204,20 @@
     "up": {
      "texture": "#wood",
      "uv": [
-      9,
       0,
-      11,
-      16
-     ],
-     "rotation": 90
+      9,
+      16,
+      11
+     ]
     },
     "down": {
      "texture": "#wood",
      "uv": [
-      5,
       0,
-      7,
-      16
-     ],
-     "rotation": 90
+      5,
+      16,
+      7
+     ]
     }
    }
   },

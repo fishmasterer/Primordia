@@ -16,6 +16,7 @@ import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.tribe.CampBlocks;
 import dev.primordia.neoforge.tribe.CampGround;
 import dev.primordia.neoforge.tribe.CampLand;
+import dev.primordia.neoforge.tribe.Land;
 import dev.primordia.neoforge.tribe.TotemBlock;
 import dev.primordia.neoforge.tribe.TotemBlockEntity;
 import dev.primordia.neoforge.tribe.TribeSavedData;
@@ -234,6 +235,26 @@ public final class CampLookGameTests {
                 helper.assertTrue(bp.sizeX() == first.sizeX() && bp.sizeZ() == first.sizeZ(), st.blueprint() + " covers the same ground as " + k.blueprint());
             }
         }
+        helper.succeed();
+    }
+
+    /** Every land the rivals' camps know has its own materials here, and builders and the camp use those of where it stands. */
+    @GameTest(template = "floor", batch = "camp_look")
+    public static void theCampIsOfItsLand(GameTestHelper helper) {
+        List<String> lands = new ArrayList<>();
+        dev.primordia.core.tribe.CampPlan.ALL.forEach(b -> lands.add(b.name()));
+        dev.primordia.core.tribe.CampPlan.NETHER.forEach(k -> lands.add(k.kit().name()));
+        helper.assertTrue(java.util.Arrays.stream(Land.values()).map(Land::getSerializedName).toList().equals(lands), "The same lands: " + lands);
+        camp(helper, c -> {
+            Land here = Land.at(c.level, c.totem);
+            Land other = here == Land.DESERT ? Land.SNOW : Land.DESERT;
+            c.sweep(150);
+            BlockPos fence = c.things().stream().findFirst().orElseThrow();
+            c.level.setBlock(fence, other.of(c.level.getBlockState(fence)), Block.UPDATE_CLIENTS);
+            c.sweep(1);
+            for (BlockPos p : c.things()) helper.assertTrue(c.level.getBlockState(p).getValue(Land.LAND) == here, "The camp is of its own land at " + p);
+            helper.assertTrue(c.at(0, 0, 4).getValue(Land.LAND) == here, "So is its fire");
+        });
         helper.succeed();
     }
 

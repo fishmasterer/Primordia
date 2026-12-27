@@ -207,9 +207,9 @@ public final class CampLand {
         return Claims.ownerAt(server, level.dimension(), p).filter(new Claimant(Claimant.SETTLEMENT, t.id())::equals).isPresent();
     }
 
-    /** Grass and the like, which feet and tents flatten. Flowers, saplings, crops and water stay. */
+    /** Grass, a cover of snow and the like, which feet and tents flatten. Flowers, saplings, crops and water stay. */
     private static boolean grass(BlockState s) {
-        return s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.LARGE_FERN) || s.is(Blocks.DEAD_BUSH);
+        return s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.LARGE_FERN) || s.is(Blocks.DEAD_BUSH) || s.is(Blocks.SNOW);
     }
 
     /** The open ground of a column near the Totem's own height, or null: something stands there, or it isn't loaded. */
@@ -258,6 +258,8 @@ public final class CampLand {
             s = pit(s);
             level.setBlock(p, s, Block.UPDATE_ALL);
         }
+        BlockState own = Land.of(level, Tribes.totemPos(t), s);
+        if (own != s) level.setBlock(p, s = own, Block.UPDATE_CLIENTS);
         if (s.getBlock() instanceof CampBlocks.Firepit && s.getValue(CampBlocks.Firepit.HIGH) != high)
             level.setBlock(p, s.setValue(CampBlocks.Firepit.HIGH, high).setValue(CampfireBlock.SIGNAL_FIRE, high || level.getBlockState(p.below()).is(Blocks.HAY_BLOCK)), Block.UPDATE_ALL);
     }
@@ -283,16 +285,16 @@ public final class CampLand {
 
     /**
      * Huts show what the tribe has: the Larder's baskets fill and empty with its food, and the Armoury's wall holds the
-     * weapons it has made. Neither state is named in a blueprint, so builders don't put it back.
+     * weapons it has made. They are of the camp's own land, all of them alike. None of this is named in a blueprint, so builders don't put it back.
      */
     private static void stores(MinecraftServer server, ServerLevel level, Tribe t) {
         var board = WorkData.get(server).board();
         var work = TribeRoles.work(server, t);
+        Land land = Land.at(level, Tribes.totemPos(t));
         for (HutPlan h : work.huts()) {
-            if (!h.kind().id().equals("larder") && !h.kind().id().equals("armoury")) continue;
             for (BlockPos p : board.get(h.order()).filter(o -> !HutRooms.isRoom(o)).map(TribeHuts::hutBlocks).orElse(List.of())) {
                 if (!level.isLoaded(p)) continue;
-                BlockState s = level.getBlockState(p), next = HutBlocks.showing(s, fill(server, t), work.weapons());
+                BlockState s = level.getBlockState(p), next = land.of(HutBlocks.showing(s, fill(server, t), work.weapons()));
                 if (next != s) level.setBlock(p, next, Block.UPDATE_CLIENTS);
             }
         }
@@ -306,6 +308,7 @@ public final class CampLand {
         Map<Long, CampDress.Thing> want = new HashMap<>();
         for (CampDress.Thing g : d.plan.things()) want.put(flat(o.getX() + g.x(), o.getZ() + g.z()), g);
         int fill = fill(server, t);
+        Land land = Land.at(level, Tribes.totemPos(t));
         for (long at : camp.placed.toLongArray()) {
             BlockPos p = BlockPos.of(at);
             if (!level.isLoaded(p)) continue;
@@ -318,7 +321,7 @@ public final class CampLand {
             } else if (g == null || !s.is(CampBlocks.THINGS.get(g.kind()).get())) {
                 takeAway(level, totem, at);
             } else {
-                BlockState now = CampBlocks.state(g, fill, bright, level.isRainingAt(p.above()));
+                BlockState now = CampBlocks.state(g, land, fill, bright, level.isRainingAt(p.above()));
                 if (now != s) level.setBlock(p, now, Block.UPDATE_CLIENTS);
             }
         }
@@ -329,7 +332,7 @@ public final class CampLand {
             if (under == null || !stands(server, level, t, under)) continue;
             BlockPos p = under.above();
             if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(p, CampBlocks.state(g, fill, bright, level.isRainingAt(p.above())), Block.UPDATE_ALL);
+            level.setBlock(p, CampBlocks.state(g, land, fill, bright, level.isRainingAt(p.above())), Block.UPDATE_ALL);
             camp.placed.add(p.asLong());
             totem.setChanged();
             return; // one at a time

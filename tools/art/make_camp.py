@@ -78,6 +78,7 @@ STRAW = [rgb(c) for c in ('8f7426', 'b09335', 'cbb04a', 'e0c968')]
 EARTH = [rgb(c) for c in ('705033', '7f5d3b', '8d6944', '9b764e', 'a5825a')]
 SAND = [rgb(c) for c in ('b39c69', 'bfa974', 'c9b480', 'd2be8b')]
 RED = [rgb(c) for c in ('8f4a17', '9c531c', 'a85c22', 'b3652a')]
+MUD = [rgb(c) for c in ('2b2728', '353032', '403a3c', '4c4546')]
 GREY = [rgb(c) for c in ('8c8c8c', 'b0b0b0', 'd2d2d2', 'f2f2f2')]
 
 
@@ -106,27 +107,31 @@ def speck(cols, seed, cell=4, rough=.45):
 
 def materials():
     paint('bark', grain(BARK, 3))
-    paint('wood', grain(WOOD, 5, knots=2))
+    paint('wood', grain(WOOD, 5, 'x', knots=2))
     r = random.Random(8)
     # the sawn end of a log: rings inside a rim of bark
     paint('log_end', lambda x, y: BARK[1 + (x + y) % 2] if max(abs(x - 7.5), abs(y - 7.5)) > 7 else WOOD[1 + (int(math.hypot(x - 7.5, y - 7.5) * 1.1) % 2) * 2])
     paint('bone', lambda x, y, n=noise(12), s=speck(BONE, 12): BONE[0] if (x * 5 + y * 3) % 23 == 0 else ramp(BONE, .35 + n(x, y) * .75))
     paint('hide', speck(HIDE, 21, 8, .22))
-    paint('hide_grey', speck(GREY, 22, 8, .22))
     paint('fur', lambda x, y, n=noise(31): ramp([rgb(c) for c in ('4a3524', '654a32', '7e6044', '94755a')], .5 * n(x, y) + .5 * ((x * 7 + (y // 3) * 5) % 9) / 9))
     paint('stone', speck(STONE, 41, 4, .3))
     paint('stone_dark', speck([mix(c, (30, 24, 20), .45) for c in STONE], 42, 4, .3))
     paint('rope', lambda x, y: ROPE[(x + y) % 4 if (x + y) % 4 < 3 else 1])
     paint('straw', grain(STRAW, 51))
     paint('wicker', lambda x, y: ROPE[(3 if (x // 2 + y // 2) % 2 else 1) - (1 if (x % 2 and (x // 2 + y // 2) % 2 == 0) or (y % 2 and (x // 2 + y // 2) % 2) else 0)])
-    paint('fish', lambda x, y: rgb('5c7f8c') if y % 8 < 2 else rgb('8fb0b5') if (x + y) % 3 else rgb('b9d0cf'))
     paint('meat', speck([rgb(c) for c in ('6b2a1f', '8a3a28', 'a14c33', 'c98a6a')], 61, 4, .35))
     paint('food', lambda x, y, r=random.Random(9), g={}: g.setdefault((x // 3, y // 3), [rgb(c) for c in ('b8322a', 'd9a441', '8aa63a', 'c86b2c', '7d3b5e')][r.randrange(5)]) if (x % 3, y % 3) != (2, 2) else rgb('5a3a22'))
     paint('paint_grey', lambda x, y, f=grain(GREY, 71): f(x, y))
+    paint('pole', grain(WOOD, 5))
+    paint('pole_end', lambda x, y: BARK[1 + (x + y) % 2] if max(abs(x - 7.5), abs(y - 7.5)) > 7 else WOOD[1 + (int(math.hypot(x - 7.5, y - 7.5) * 1.1) % 2) * 2])
     paint('cloth_plain', speck([rgb(c) for c in ('b4b4b4', 'c8c8c8', 'dadada', 'ececec')], 23, 4, .5))
-    paint('palisade', lambda x, y, f=grain(BARK, 33): ROPE[(x + y) % 3 + 1] if y in (5, 6, 12) else mix(f(x, y), (0, 0, 0), .35) if x % 4 == 0 else mix(f(x, y), WOOD[1], .3))
+    def palisade(name, cols, seed=33):
+        f = grain([rgb(c) for c in cols], seed)
+        paint(name, lambda x, y: ROPE[(x + y) % 3 + 1] if y in (5, 6, 12) else mix(f(x, y), (0, 0, 0), .35) if x % 4 == 0 else f(x, y))
+    palisade('palisade', ('493320', '59412a', '694e33', '7a5d3e'))
+    for land, kit in LANDS.items():
+        palisade('palisade_' + land, kit[-1])
     paint('flame', lambda x, y: rgb('ffe07a') if y > 12 else rgb('ffa733') if (x + y) % 3 else rgb('ffe9a8'))
-    paint('leaves', speck([rgb(c) for c in ('3f5a26', '55752f', '6d8f3a', '8aab4c')], 81, 4, .6))
     ash = [rgb(c) for c in ('2b2624', '3d3734', '57504b', '736b64')]
     paint('ash', speck(ash, 91, 4, .4))
 
@@ -141,35 +146,13 @@ def materials():
                 im.putpixel((x, y + 16 * f), ramp(hot, t) + (255,))
     save('embers', im, {'animation': {'frametime': 5, 'interpolate': True}})
 
-    # cloth that ripples: a wave of light runs down it and its fringe swings
-    def cloth(name, emblem):
-        im = Image.new('RGBA', (16, 16 * 8))
-        for f in range(8):
-            for y in range(16):
-                sway = math.sin(2 * math.pi * (f / 8 - y / 13)) * (y / 15)
-                for x in range(16):
-                    xx = x - (1 if sway > .55 else -1 if sway < -.55 else 0)
-                    if xx < 1 or xx > 14 or y > 12 and (xx % 3 == 0 or y > 13 + (xx * 5) % 3):
-                        continue
-                    v = 196 + int(38 * math.sin(2 * math.pi * (f / 8 - y / 10 + x / 40))) + ((x * 3 + y * 5) % 7 - 3) * 2
-                    if y == 0 or xx in (1, 14):
-                        v -= 34
-                    a = emblem(xx, y)
-                    if a is False:
-                        im.putpixel((x, y + 16 * f), (min(255, v),) * 3 + (255,))
-                    elif a is None:
-                        c = mix(BONE[2], (0, 0, 0), (234 - v) / 420)
-                        im.putpixel((x, y + 16 * f), tuple(max(0, k) for k in c) + (255,))
-        save(name, im, {'animation': {'frametime': 4}})
-    eye = {(x, y) for x in range(16) for y in range(16) if 2.2 < math.hypot((x - 7.5) * .8, y - 6) < 3.7 or math.hypot(x - 7.5, y - 6) < 1.2 or y == 11 and x % 3}
-    cloth('cloth', lambda x, y: None if (x, y) in eye else False)
     return r
 
 
 # ---- ground -----------------------------------------------------------------------------------------------------------
 def ground():
     """Bare ground, and the same with ragged holes through which the untouched ground shows."""
-    for soil, cols in (('earth', EARTH), ('sand', SAND), ('red_sand', RED)):
+    for soil, cols in (('earth', EARTH), ('sand', SAND), ('red_sand', RED), ('mud', MUD)):
         for v in range(3):
             n, fine = noise(100 + v, 16, 8), noise(110 + v, 16, 4)
             r = random.Random(120 + v)
@@ -193,7 +176,7 @@ def ground():
                     return mix(c, (40, 34, 20), .16) if t < cut + .05 else c
                 paint(f'{soil}_{wear}_{v}', patch)
     base = {'grass': ('earth', 'minecraft:block/grass_block_top', 'minecraft:block/dirt', True), 'podzol': ('earth', 'minecraft:block/podzol_top', 'minecraft:block/dirt', False),
-            'sand': ('sand', 'minecraft:block/sand', 'minecraft:block/sand', False), 'red_sand': ('red_sand', 'minecraft:block/red_sand', 'minecraft:block/red_sand', False)}
+            'sand': ('sand', 'minecraft:block/sand', 'minecraft:block/sand', False), 'red_sand': ('red_sand', 'minecraft:block/red_sand', 'minecraft:block/red_sand', False), 'mud': ('mud', 'minecraft:block/mud', 'minecraft:block/mud', False)}
     variants = {}
     for soil, (cover, top, side, tint) in base.items():
         for wear in (1, 2, 3):
@@ -306,36 +289,84 @@ class Model:
             self.els.append({**e, 'from': [16 - b[0], a[1], 16 - b[2]], 'to': [16 - a[0], b[1], 16 - a[2]], 'faces': faces})
 
     def write(self, name, particle='bark'):
+        MODELS[name] = {'particle': T + particle, **self.tex}
         put_json(f'models/block/camp/{name}.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'ambientocclusion': True,
                                                     'textures': {'particle': T + particle, **dict(sorted(self.tex.items()))}, 'elements': self.els})
 
 
-GRAINED = ('bark', 'wood', 'straw')
-PARTS = {}
+GRAINED = ('bark', 'bark_roof', 'straw')
+PARTS, MODELS = {}, {}
+
+# ---- the land's own materials ---------------------------------------------------------------------------------------------
+# What each land builds with instead of what a camp on the plains does: the same lands, by the same names, as the rivals'
+# camps (core/tribe/CampPlan). Its logs, planks and log ends; its stone; what the four kinds of roof are laid with (thatch,
+# moss, hide, bark); what walls are made of; and four tones for the stakes of its fence.
+M = 'minecraft:block/'
+LANDS = {
+    'taiga': (M + 'spruce_log', M + 'spruce_planks', M + 'spruce_log_top', M + 'mossy_cobblestone', ('thatch_dark', M + 'moss_block', None, M + 'dark_oak_log'), None, ('3a2712', '4b351a', '5c4322', '6f532d')),
+    'desert': (M + 'cut_sandstone', M + 'acacia_planks', M + 'sandstone_top', M + 'sandstone_bottom', (M + 'mud_bricks', M + 'sandstone_top', None, M + 'packed_mud'), M + 'packed_mud', ('b39c69', 'c5b07a', 'd4c190', 'e0d0a4')),
+    'savanna': (M + 'acacia_log', M + 'acacia_planks', M + 'acacia_log_top', M + 'terracotta', ('thatch', M + 'mud_bricks', None, M + 'stripped_acacia_log'), M + 'packed_mud', ('5a564e', '6b665c', '7d776b', '8f887a')),
+    'snow': (M + 'spruce_log', M + 'spruce_planks', M + 'spruce_log_top', M + 'packed_ice', (M + 'snow', M + 'packed_ice', 'hide_pale', M + 'snow'), 'hide_pale', ('3a2712', '4b351a', '5c4322', '6f532d')),
+    'swamp': (M + 'mangrove_log', M + 'mangrove_planks', M + 'mangrove_log_top', M + 'mossy_cobblestone', (M + 'muddy_mangrove_roots_side', M + 'moss_block', None, M + 'mud_bricks'), M + 'mangrove_planks', ('4a3426', '5a4030', '6b4c3a', '7a5a45')),
+    'jungle': (M + 'jungle_log', M + 'jungle_planks', M + 'jungle_log_top', M + 'mossy_cobblestone', (M + 'bamboo_planks', M + 'moss_block', None, M + 'stripped_jungle_log'), M + 'bamboo_block', ('5f7a26', '76932f', '8ea83c', 'a8bf55')),
+    'nether_wastes': (M + 'polished_basalt_side', M + 'nether_bricks', M + 'polished_basalt_top', M + 'blackstone', (M + 'brown_mushroom_block', M + 'netherrack', None, M + 'nether_bricks'), None, ('2a1417', '3a1c20', '4a262a', '5a3236')),
+    'crimson_forest': (M + 'crimson_stem', M + 'crimson_planks', M + 'crimson_stem_top', M + 'blackstone', (M + 'nether_wart_block', M + 'crimson_planks', None, M + 'stripped_crimson_stem'), None, ('4b2130', '5f2c3f', '73384e', '88455e')),
+    'warped_forest': (M + 'warped_stem', M + 'warped_planks', M + 'warped_stem_top', M + 'blackstone', (M + 'warped_wart_block', M + 'warped_planks', None, M + 'stripped_warped_stem'), None, ('1f4a4a', '2a5f5d', '367471', '438a85')),
+    'soul_sand_valley': (M + 'bone_block_side', M + 'polished_blackstone_bricks', M + 'bone_block_top', M + 'blackstone', (M + 'soul_soil', M + 'bone_block_side', None, M + 'soul_sand'), None, ('b3a583', 'c8bc9a', 'dccfb0', 'eee4c8')),
+    'basalt_deltas': (M + 'basalt_side', M + 'polished_blackstone_bricks', M + 'basalt_top', M + 'blackstone', (M + 'blackstone', M + 'smooth_basalt', None, M + 'polished_blackstone'), None, ('3a3a40', '49494f', '58585e', '6a6a70'))}
+
+
+def landed(land):
+    """The textures of the plains' models and what stands for each in this land."""
+    log, planks, end, stone, roofs, wall, _ = LANDS[land]
+    own = lambda t: t if ':' in t else T + t
+    out = {T + 'bark': log, T + 'wood': planks, T + 'log_end': end, 'minecraft:block/cobblestone': stone, T + 'palisade': T + 'palisade_' + land}
+    for name, tex in zip(('thatch', 'moss', 'hide_roof', 'bark_roof'), roofs):
+        out[T + name] = own(tex) if tex else T + name
+    if wall:
+        out[T + 'wall'] = own(wall)
+    return out
+
+
+def states(path, variants):
+    """A block state file. Where a land's materials change a model, each land has its own: the same boxes, other textures."""
+    out = {}
+    for key, v in variants.items():
+        name = v['model'].removeprefix(T)
+        if not set(MODELS.get(name, {}).values()) & set(landed('taiga')):
+            out[key] = v
+            continue
+        for land in ('plains', *LANDS):
+            out[(key + ',' if key else '') + 'land=' + land] = {**v, 'model': T + own_model(name, land)}
+    put_json(f'blockstates/{path}.json', {'variants': out})
+
+
+def own_model(name, land):
+    change = {} if land == 'plains' else {k: landed(land)[t] for k, t in MODELS[name].items() if landed(land).get(t, t) != t}
+    if not change:
+        return name
+    put_json(f'models/block/camp/{land}/{name}.json', {'parent': T + name, 'textures': change})
+    return f'{land}/{name}'
 INK = {'k': rgb('2a1d12'), 'K': rgb('4a3521'), 'w': rgb('efe6cc'), 'W': rgb('c9bb95'), 'r': rgb('9c3a2a'), 'R': rgb('c4553a'), 'g': rgb('55752f'), 'G': rgb('86a84a'), 's': rgb('6b6964'), 'S': rgb('a3a099'),
        'f': rgb('5c7f8c'), 'F': rgb('9cbcc0'), 'h': rgb('8a6240'), 'H': rgb('b98d62'), 'y': rgb('a08449'), 'Y': rgb('d8bf7f'), 'o': rgb('d2521a'), 'O': rgb('ffa733'), 'm': rgb('7a5a36'), 'M': rgb('a8854f')}
 PAINT = {'a': ('_a', 0, 225), 'A': ('_a', 0, 175), 'b': ('_b', 1, 225), 'B': ('_b', 1, 175), 'e': ('_e', 1, 255)}
 
 
-def art(name, rows, under=None, half=True):
+def art(name, rows, half=True):
     """A picture of 16 by 16 pixels from its rows. {@code half}: the rows are its left half. a A b B are the tribe's two
-    colours, e a lit eye, a dot what lies under it, a space nothing."""
+    colours, e a lit eye; a dot or a space shows what lies under it."""
     rows = [r + r[::-1] if half else r for r in rows]
     assert len(rows) == 16 and all(len(r) == 16 for r in rows), (name, [len(r) for r in rows])
     r = random.Random(name)
     layers = {'': Image.new('RGBA', (16, 16))}
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
-            if c == ' ':
+            if c in ' .':
                 continue
             if c in PAINT:
                 part, _, v = PAINT[c]
                 v = min(255, v + r.randrange(-9, 10)) if c != 'e' else 255
                 layers.setdefault(part, Image.new('RGBA', (16, 16))).putpixel((x, y), (v, v, v, 255))
-                if under:
-                    layers[''].putpixel((x, y), tuple(under(x, y)) + (255,))
-            elif c == '.':
-                layers[''].putpixel((x, y), tuple(under(x, y)) + (255,))
             else:
                 d = r.randrange(-6, 7)
                 layers[''].putpixel((x, y), tuple(max(0, min(255, k + d)) for k in INK[c]) + (255,))
@@ -346,15 +377,14 @@ def art(name, rows, under=None, half=True):
 
 
 def pictures():
-    wood = grain(WOOD, 5)
     # The faces of the pole, one for each kind of rival: their left halves.
-    art('face_bird', ['aaaaaaaa', 'aAAAAAAa', 'a.....Aa', '........', '.kkkk...', '.keek...', '.keek...', '.kkkk..k', '......kk', '......kk', '.......k', 'A.......', 'aA......', 'aaA.....', 'Aaaa....', 'kAAAAaaa'], wood)
-    art('face_boar', ['KkKkKkKk', 'aaKaaKaa', 'aaaaaaaa', 'AAAAAaaa', '.....AAa', '.kkkk...', '.keek...', '.kkkk...', '.....aaa', '.....aaa', '.w...akk', '.w...akk', '.ww..aaa', '..ww.AAA', '...kkkkk', 'AAAAAAAA'], wood)
-    art('face_ram', ['WwWwWwWw', 'wWwwWwwW', '.WW.WW.W', '.....aaa', '.....aaa', '.kkkkaaa', '.keekaaa', '.kkkkaaa', '.....aaa', 'AA...aaa', 'aA...Aaa', 'aA....ka', 'aA....AA', 'AA...kkk', '........', 'AAAAAAAA'], wood)
-    art('face_frog', ['.aaaaa..', 'aakkkaa.', 'akeeeka.', 'akekeka.', 'akeeekaa', 'aakkkaaa', 'aaaaaaaa', 'aaaaaaaa', 'aAAAAAAA', 'kkkkkkkk', 'kwkwkwkw', 'kkkkkkrr', 'aakkkkRR', 'aaaaaaRR', 'AAAAAArr', 'AAAAAAAA'], wood)
-    art('face_sun', ['a..a..aa', 'aa.aa.aa', 'Aaaaaaaa', '.AAAAAAa', '.kkkkk.a', '.keeek.a', '.keeek.a', '.kkkkk.a', '......Aa', 'kkkkkkkk', 'kwkwkwkw', 'krrrrrrr', 'krrrrrrr', 'kwkwkwkw', 'kkkkkkkk', 'AAAAAAAA'], wood)
-    art('head_side', ['aaaaaaaa', 'AAAAAAAA', '........', '........', '...aa...', '..aAAa..', '..aAAa..', '...aa...', '........', '........', '...aa...', '..aAAa..', '..aAAa..', '...aa...', '........', 'AAAAAAAA'], wood)
-    art('wing', ['aaaaaaaaaaaaaaaa', 'aAaAaAaAaAaAaAaA', 'aaaaaaaaaaaaaaaa', 'AAAAAAAAAAAAAAAA'] + ['bbbbbbbbbbbbbbbb', 'bBbBbBbBbBbBbBbB', 'BBBBBBBBBBBBBBBB', 'aaaaaaaaaaaaaaaa'] * 3, wood, half=False)
+    art('face_bird', ['aaaaaaaa', 'aAAAAAAa', 'a.....Aa', '........', '.kkkk...', '.keek...', '.keek...', '.kkkk..k', '......kk', '......kk', '.......k', 'A.......', 'aA......', 'aaA.....', 'Aaaa....', 'kAAAAaaa'])
+    art('face_boar', ['KkKkKkKk', 'aaKaaKaa', 'aaaaaaaa', 'AAAAAaaa', '.....AAa', '.kkkk...', '.keek...', '.kkkk...', '.....aaa', '.....aaa', '.w...akk', '.w...akk', '.ww..aaa', '..ww.AAA', '...kkkkk', 'AAAAAAAA'])
+    art('face_ram', ['WwWwWwWw', 'wWwwWwwW', '.WW.WW.W', '.....aaa', '.....aaa', '.kkkkaaa', '.keekaaa', '.kkkkaaa', '.....aaa', 'AA...aaa', 'aA...Aaa', 'aA....ka', 'aA....AA', 'AA...kkk', '........', 'AAAAAAAA'])
+    art('face_frog', ['.aaaaa..', 'aakkkaa.', 'akeeeka.', 'akekeka.', 'akeeekaa', 'aakkkaaa', 'aaaaaaaa', 'aaaaaaaa', 'aAAAAAAA', 'kkkkkkkk', 'kwkwkwkw', 'kkkkkkrr', 'aakkkkRR', 'aaaaaaRR', 'AAAAAArr', 'AAAAAAAA'])
+    art('face_sun', ['a..a..aa', 'aa.aa.aa', 'Aaaaaaaa', '.AAAAAAa', '.kkkkk.a', '.keeek.a', '.keeek.a', '.kkkkk.a', '......Aa', 'kkkkkkkk', 'kwkwkwkw', 'krrrrrrr', 'krrrrrrr', 'kwkwkwkw', 'kkkkkkkk', 'AAAAAAAA'])
+    art('head_side', ['aaaaaaaa', 'AAAAAAAA', '........', '........', '...aa...', '..aAAa..', '..aAAa..', '...aa...', '........', '........', '...aa...', '..aAAa..', '..aAAa..', '...aa...', '........', 'AAAAAAAA'])
+    art('wing', ['aaaaaaaaaaaaaaaa', 'aAaAaAaAaAaAaAaA', 'aaaaaaaaaaaaaaaa', 'AAAAAAAAAAAAAAAA'] + ['bbbbbbbbbbbbbbbb', 'bBbBbBbBbBbBbBbB', 'BBBBBBBBBBBBBBBB', 'aaaaaaaaaaaaaaaa'] * 3, half=False)
     art('skull', ['WwwwwwWW', 'wwwwwwww', 'wwwwwwww', 'wwwwwwww', 'wkkkkwww', 'wkkkkwww', 'wkkkkwwk', 'wwwwwwwk', 'wwwwwwww', 'Wwwwwwww', 'WWwwwwww', 'WWwkwkwk', 'WWwwkwkw', 'WWWWWWWW', 'WWWWWWWW', 'WWWWWWWW'])
     for n, rows in (('feathers', ['       b', 'b      b', 'bb  a  b', 'bBb aa b', ' bBbaA B', ' bBbaAaB', '  bBaAaB', '  bBbAaB', '   bBAaB', '   bBbaB', '    bBab', '     bBb', '      Bw', '      Ww', '     yyy', '     YYY']),):
         art(n, rows)
@@ -544,11 +574,12 @@ def head(n):
     two plain blocks on it (a beak, a snout, horns)."""
     face = 'face_' + ('bird', 'boar', 'ram', 'frog', 'sun')[n]
     m = Model()
-    m.box(0, 0, 0, 16, 16, 16, 'log_end', only=('up', 'down')).carved('head_side', 'east west')
+    m.box(0, 0, 0, 16, 16, 16, 'pole', end='pole_end', along='y').carved('head_side', 'east west')
     s = len(m.els)
     m.carved(face)
     if n == 0:
         m.box(6, 5, -4, 10, 9, 0, 'bone').box(6, 3, -4, 10, 5, -2, 'bone')
+        m.box(16, 4, 7, 26, 14, 9, 'pole')
         for part, tint in PARTS['wing']:
             m.box(16, 4, 7, 26, 14, 9, 'wing' + part, tint=tint)
     elif n == 1:
@@ -600,16 +631,12 @@ def raid_torch():
 def main():
     materials()
     pictures()
-    paint('glow', lambda x, y: (255, 255, 255))
     ground()
     names = {}
     for high in (False, True):
         firepit(high).write('firepit_high' if high else 'firepit_low', 'stone')
     firepit(False, False).write('firepit_out', 'stone')
-    put_json('blockstates/firepit.json', {'multipart': [
-        {'when': {'lit': 'false'}, 'apply': {'model': T + 'firepit_out'}},
-        {'when': {'lit': 'true', 'high': 'false'}, 'apply': {'model': T + 'firepit_low'}},
-        {'when': {'lit': 'true', 'high': 'true'}, 'apply': {'model': T + 'firepit_high'}}]})
+    states('firepit', {f'high={str(h).lower()},lit={str(l).lower()}': {'model': T + ('firepit_out' if not l else 'firepit_high' if h else 'firepit_low')} for h in (True, False) for l in (True, False)})
     facing = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
 
     def turned(model, y):
@@ -617,7 +644,7 @@ def main():
     for h in (0, 1):
         for b in (0, 1):
             torch(h, b).write(f'torch{"_hooded" if h else ""}{"_bright" if b else ""}')
-    put_json('blockstates/camp_torch.json', {'variants': {f'bright={str(bool(b)).lower()},hooded={str(bool(h)).lower()}': turned(f'torch{"_hooded" if h else ""}{"_bright" if b else ""}', 0) for b in (0, 1) for h in (0, 1)}})
+    states(f'camp_torch', {f'bright={str(bool(b)).lower()},hooded={str(bool(h)).lower()}': turned(f'torch{"_hooded" if h else ""}{"_bright" if b else ""}', 0) for b in (0, 1) for h in (0, 1)})
     seat(0).write('log_seat_0')
     seat(1).write('log_seat_1')
     for v in range(4):
@@ -625,17 +652,17 @@ def main():
     for v in range(2):
         corner(v).write(f'stake_fence_{4 + v}')
     for block, n in (('log_seat', 2), ('stake_fence', 6)):
-        put_json(f'blockstates/{block}.json', {'variants': {f'facing={f},look={v}': turned(f'{block}_{v}', y) for f, y in facing.items() for v in range(n)}})
+        states(f'{block}', {f'facing={f},look={v}': turned(f'{block}_{v}', y) for f, y in facing.items() for v in range(n)})
     for f in range(4):
         basket(f).write(f'food_basket_{f}', 'wicker')
-    put_json('blockstates/food_basket.json', {'variants': {f'facing={d},fill={f}': turned(f'food_basket_{f}', y) for d, y in facing.items() for f in range(4)}})
+    states(f'food_basket', {f'facing={d},fill={f}': turned(f'food_basket_{f}', y) for d, y in facing.items() for f in range(4)})
     gate(False).write('camp_gate_right')
     gate(True).write('camp_gate_left')
-    put_json('blockstates/camp_gate.json', {'variants': {f'facing={d},left={str(l).lower()}': turned('camp_gate_' + ('left' if l else 'right'), y) for d, y in facing.items() for l in (True, False)}})
+    states(f'camp_gate', {f'facing={d},left={str(l).lower()}': turned('camp_gate_' + ('left' if l else 'right'), y) for d, y in facing.items() for l in (True, False)})
     for name, fn, part in (('hide_rack', hide_rack, 'hide'), ('food_rack', food_rack, 'wood'), ('wood_pile', wood_pile, 'bark'), ('bone_pile', bone_pile, 'bone'),
                            ('camp_drum', drum, 'wood'), ('spear_stand', spear_stand, 'wood'), ('training_dummy', dummy, 'straw'), ('camp_stump', stump, 'bark')):
         fn().write(name, part)
-        put_json(f'blockstates/{name}.json', {'variants': {f'facing={d}': turned(name, y) for d, y in facing.items()}})
+        states(f'{name}', {f'facing={d}': turned(name, y) for d, y in facing.items()})
     parts = []
     # One head for each kind of rival (core/tribe/RivalKind), in their order.
     for i, (kind, n) in enumerate((('hungry', 3), ('proud', 2), ('musical', 0), ('frightened', 4), ('warlike', 1))):

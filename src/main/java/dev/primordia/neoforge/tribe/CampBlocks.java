@@ -33,6 +33,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.ItemAbilities;
@@ -110,8 +111,8 @@ public final class CampBlocks {
     public static boolean isThing(BlockState s) { return s.getBlock() instanceof Thing; }
 
     /** The state that shows this thing of a plan; {@code fill} is how full the food store is, 0 to 3. */
-    static BlockState state(CampDress.Thing t, int fill, boolean bright, boolean rain) {
-        BlockState s = THINGS.get(t.kind()).get().defaultBlockState();
+    static BlockState state(CampDress.Thing t, Land land, int fill, boolean bright, boolean rain) {
+        BlockState s = land.of(THINGS.get(t.kind()).get().defaultBlockState());
         if (s.hasProperty(Thing.FACING)) s = s.setValue(Thing.FACING, Direction.from2DDataValue(t.way() + 2 & 3));
         if (s.getBlock() instanceof Looks l) s = s.setValue(l.look, t.look() % l.count);
         if (s.getBlock() instanceof Basket) s = s.setValue(Basket.FILL, fill);
@@ -125,7 +126,7 @@ public final class CampBlocks {
     /** What the ground was before feet wore it. */
     public enum Soil implements StringRepresentable {
         GRASS("grass", Blocks.GRASS_BLOCK, MapColor.DIRT), PODZOL("podzol", Blocks.PODZOL, MapColor.PODZOL),
-        SAND("sand", Blocks.SAND, MapColor.SAND), RED_SAND("red_sand", Blocks.RED_SAND, MapColor.COLOR_ORANGE);
+        SAND("sand", Blocks.SAND, MapColor.SAND), RED_SAND("red_sand", Blocks.RED_SAND, MapColor.COLOR_ORANGE), MUD("mud", Blocks.MUD, MapColor.TERRACOTTA_CYAN);
 
         private final String id;
         public final Block was;
@@ -198,13 +199,13 @@ public final class CampBlocks {
 
         Firepit(Properties p) {
             super(false, 1, p); // its own sparks, below
-            registerDefaultState(defaultBlockState().setValue(LIT, false).setValue(HIGH, false));
+            registerDefaultState(defaultBlockState().setValue(LIT, false).setValue(HIGH, false).setValue(Land.LAND, Land.PLAINS));
         }
 
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             super.createBlockStateDefinition(b);
-            b.add(HIGH);
+            b.add(HIGH, Land.LAND);
         }
 
         @Override
@@ -239,7 +240,7 @@ public final class CampBlocks {
     public static final class TotemHead extends Block {
         public static final IntegerProperty NUMBER = IntegerProperty.create("number", 0, TotemBlock.MAX_TROPHIES - 1), CARVING = IntegerProperty.create("carving", 0, 4);
         public static final BooleanProperty TOP = BooleanProperty.create("top"), ALERT = TotemBlock.ALERT;
-        private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 16, 14);
+        private static final VoxelShape SHAPE = Shapes.block();
 
         TotemHead(Properties p) {
             super(p);
@@ -281,7 +282,7 @@ public final class CampBlocks {
         }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, Land.LAND); }
 
         @Override
         protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) { return shape; }
@@ -315,7 +316,7 @@ public final class CampBlocks {
         }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LOOK.get(MAKING.get())); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, Land.LAND, LOOK.get(MAKING.get())); }
     }
 
     /** Baskets that fill and empty with the tribe's food. */
@@ -325,7 +326,7 @@ public final class CampBlocks {
         Basket(Properties p, int tall) { super(p, tall); }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FILL); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, Land.LAND, FILL); }
     }
 
     /** Half of the gate; {@code left} as one comes in. */
@@ -335,7 +336,7 @@ public final class CampBlocks {
         Gate(Properties p, int tall) { super(p, tall); }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LEFT); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, Land.LAND, LEFT); }
     }
 
     /** A torch on a post: bright while there is something to see by it, and under a hide when it rains. */
@@ -348,7 +349,7 @@ public final class CampBlocks {
         }
 
         @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(BRIGHT, HOODED); }
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(Land.LAND, BRIGHT, HOODED); }
 
         @Override
         public void animateTick(BlockState s, Level level, BlockPos pos, RandomSource r) {

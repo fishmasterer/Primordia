@@ -37,6 +37,8 @@
   "primordia:hut_drum",
   "primordia:weapon_wall",
   "primordia:hut_smoker",
-  "primordia:hut_brazier"
+  "primordia:hut_brazier",
+  "primordia:hut_floor",
+  "primordia:hut_rail"
  ]
 }

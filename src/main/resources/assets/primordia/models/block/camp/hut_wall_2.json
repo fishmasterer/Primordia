@@ -5,6 +5,7 @@
  "textures": {
   "particle": "primordia:block/camp/hide",
   "bark": "primordia:block/camp/bark",
+  "wall": "primordia:block/camp/wall",
   "wall_2": "primordia:block/camp/wall_2"
  },
  "elements": [
@@ -20,6 +21,46 @@
     16
    ],
    "faces": {
+    "north": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#wall",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    },
     "up": {
      "texture": "#bark",
      "uv": [
@@ -28,7 +69,6 @@
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "up"
     },
     "down": {
@@ -39,7 +79,6 @@
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "down"
     }
    }

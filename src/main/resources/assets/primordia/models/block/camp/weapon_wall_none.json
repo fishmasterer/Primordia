@@ -30,8 +30,7 @@
       0,
       16,
       16
-     ],
-     "rotation": 90
+     ]
     },
     "south": {
      "texture": "#wood",
@@ -41,7 +40,6 @@
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "south"
     },
     "west": {
@@ -67,12 +65,11 @@
     "up": {
      "texture": "#wood",
      "uv": [
-      8,
       0,
+      8,
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "up"
     },
     "down": {
@@ -80,10 +77,9 @@
      "uv": [
       0,
       0,
-      8,
-      16
+      16,
+      8
      ],
-     "rotation": 90,
      "cullface": "down"
     }
    }

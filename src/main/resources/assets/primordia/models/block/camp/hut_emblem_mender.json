@@ -29,7 +29,6 @@
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "north"
     },
     "south": {
@@ -40,7 +39,6 @@
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "south"
     },
     "west": {
@@ -71,7 +69,6 @@
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "up"
     },
     "down": {
@@ -82,7 +79,6 @@
       16,
       16
      ],
-     "rotation": 90,
      "cullface": "down"
     }
    }

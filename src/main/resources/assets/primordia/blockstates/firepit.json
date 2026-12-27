@@ -1,30 +1,148 @@
 {
- "multipart": [
-  {
-   "when": {
-    "lit": "false"
-   },
-   "apply": {
-    "model": "primordia:block/camp/firepit_out"
-   }
+ "variants": {
+  "high=true,lit=true,land=plains": {
+   "model": "primordia:block/camp/firepit_high"
   },
-  {
-   "when": {
-    "lit": "true",
-    "high": "false"
-   },
-   "apply": {
-    "model": "primordia:block/camp/firepit_low"
-   }
+  "high=true,lit=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/firepit_high"
   },
-  {
-   "when": {
-    "lit": "true",
-    "high": "true"
-   },
-   "apply": {
-    "model": "primordia:block/camp/firepit_high"
-   }
+  "high=true,lit=true,land=desert": {
+   "model": "primordia:block/camp/desert/firepit_high"
+  },
+  "high=true,lit=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/firepit_high"
+  },
+  "high=true,lit=true,land=snow": {
+   "model": "primordia:block/camp/snow/firepit_high"
+  },
+  "high=true,lit=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/firepit_high"
+  },
+  "high=true,lit=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/firepit_high"
+  },
+  "high=true,lit=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/firepit_high"
+  },
+  "high=true,lit=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/firepit_high"
+  },
+  "high=true,lit=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/firepit_high"
+  },
+  "high=true,lit=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/firepit_high"
+  },
+  "high=true,lit=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/firepit_high"
+  },
+  "high=true,lit=false,land=plains": {
+   "model": "primordia:block/camp/firepit_out"
+  },
+  "high=true,lit=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/firepit_out"
+  },
+  "high=true,lit=false,land=desert": {
+   "model": "primordia:block/camp/desert/firepit_out"
+  },
+  "high=true,lit=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/firepit_out"
+  },
+  "high=true,lit=false,land=snow": {
+   "model": "primordia:block/camp/snow/firepit_out"
+  },
+  "high=true,lit=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/firepit_out"
+  },
+  "high=true,lit=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/firepit_out"
+  },
+  "high=true,lit=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/firepit_out"
+  },
+  "high=true,lit=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/firepit_out"
+  },
+  "high=true,lit=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/firepit_out"
+  },
+  "high=true,lit=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/firepit_out"
+  },
+  "high=true,lit=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/firepit_out"
+  },
+  "high=false,lit=true,land=plains": {
+   "model": "primordia:block/camp/firepit_low"
+  },
+  "high=false,lit=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/firepit_low"
+  },
+  "high=false,lit=true,land=desert": {
+   "model": "primordia:block/camp/desert/firepit_low"
+  },
+  "high=false,lit=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/firepit_low"
+  },
+  "high=false,lit=true,land=snow": {
+   "model": "primordia:block/camp/snow/firepit_low"
+  },
+  "high=false,lit=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/firepit_low"
+  },
+  "high=false,lit=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/firepit_low"
+  },
+  "high=false,lit=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/firepit_low"
+  },
+  "high=false,lit=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/firepit_low"
+  },
+  "high=false,lit=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/firepit_low"
+  },
+  "high=false,lit=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/firepit_low"
+  },
+  "high=false,lit=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/firepit_low"
+  },
+  "high=false,lit=false,land=plains": {
+   "model": "primordia:block/camp/firepit_out"
+  },
+  "high=false,lit=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/firepit_out"
+  },
+  "high=false,lit=false,land=desert": {
+   "model": "primordia:block/camp/desert/firepit_out"
+  },
+  "high=false,lit=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/firepit_out"
+  },
+  "high=false,lit=false,land=snow": {
+   "model": "primordia:block/camp/snow/firepit_out"
+  },
+  "high=false,lit=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/firepit_out"
+  },
+  "high=false,lit=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/firepit_out"
+  },
+  "high=false,lit=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/firepit_out"
+  },
+  "high=false,lit=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/firepit_out"
+  },
+  "high=false,lit=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/firepit_out"
+  },
+  "high=false,lit=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/firepit_out"
+  },
+  "high=false,lit=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/firepit_out"
   }
- ]
+ }
 }

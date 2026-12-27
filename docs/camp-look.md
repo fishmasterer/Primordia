@@ -6,6 +6,12 @@ here changes food, DNA, work or fights.
 - **It has to look like Minecraft** (Sky, 27 Dec 2026). Every box is square to the grid and whole pixels in size, a block has
   few of them, and the detail is painted in textures of 16 pixels to the block. Roofs step like stairs, posts and walls are
   whole blocks, fences run straight with square corners. Nothing leans. Only flames and feathers are crossed flat sheets.
+- **It is made of its land.** Huts, fence, gate, racks and firepit are of the wood, stone and roofing of the biome round the
+  Totem: spruce in the taiga, sandstone and mud brick in the desert, snow and ice in the cold, bamboo in the jungle, and so on
+  for twelve lands. They are the lands of the rivals' camps (`CampPlan.biome`), so the two match. The tribe's colours, the
+  Totem pole and what each hut shows stay the same everywhere. It is the block state `land` (`neoforge/tribe/Land`), set as
+  a block goes up and put right by the camp's sweep; blueprints don't name it. The table is `LANDS` in `make_camp.py`: a
+  land's model is the plains' model with other textures.
 - **The plan** is `core/tribe/CampDress` (pure, `./gradlew campDressTests`). It takes the fire, the huts, how many the
   tribe is and which way its front looks, and says which ground is worn (1 to 3) and where each thing stands. The same
   camp always gets the same plan. It has four stages, by huts (1, 3, 5) or members (4, 8, 12), whichever says more: a fire
