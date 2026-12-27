@@ -1519,7 +1519,7 @@ public final class CreatureLook {
                 case SHIELD -> SHIELD_WIDE * Math.max(chest, hips) / width(art);
                 case HIPS, TAIL -> hips / HIPS;
                 case CHEST -> chest / CHEST;
-                case HEAD, NOSE -> kit == null ? 1 : id.startsWith(TroopParts.KIN) ? clamp(0.8 * across("head") / (12 * PX), 0.45, 1) : kit.headSize();
+                case HEAD, NOSE -> kit == null ? 1 : id.startsWith(TroopParts.KIN) ? TroopParts.crown(id) ? clamp(across("head") / (14.5 * PX), 0.4, 1.7) : clamp(0.8 * across("head") / (12 * PX), 0.45, 1) : kit.headSize();
             };
             // A squat body would vanish under what a tall one carries well: its club is a little smaller, and the horns on its shoulders shorter.
             double most = TroopParts.rise(id) * shoulder / (fit * reach(art, true));

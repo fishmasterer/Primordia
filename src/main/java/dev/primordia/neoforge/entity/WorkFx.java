@@ -83,6 +83,7 @@ final class WorkFx {
         return switch (anim.toil()) {
             case CATCH -> anim.toiled() >= WorkMoves.LANDED ? new ItemStack(Items.COD) : ItemStack.EMPTY;
             case HARVEST -> WorkMoves.holds(anim.toiled()) ? plucked : ItemStack.EMPTY;
+            case GIVE -> anim.toiled() <= WorkMoves.GIVEN ? new ItemStack(Items.BARREL) : ItemStack.EMPTY;
             default -> ItemStack.EMPTY;
         };
     }

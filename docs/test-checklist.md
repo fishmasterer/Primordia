@@ -7,6 +7,66 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.43.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Vehicles of your own
+
+A Field Workshop builds vehicles that are yours and not your town's.
+
+**Set it up:** A town with a rover of your own beside the Hall, a Field Workshop to place, and what a cart takes.
+
+- [ ] Hold the Field Workshop and place it on clear ground, then use it.
+  - **Should happen:** An outline shows its pad. You look at the pad as at a Vehicle Workshop, which says that you have 1 of 2 vehicles.
+- [ ] Pick the Cart and Change it first. Look for the weapons.
+  - **Should happen:** They are greyed, and a line says that a vehicle of your own can't carry them.
+- [ ] Build the Cart, then open the Yard again and try to build one more.
+  - **Should happen:** It says that you have 2 of 2.
+- [ ] With a second player, not of your team or town, use the rover and strike it.
+  - **Should happen:** A line says whose it is. They can't open it, drive it or hurt it.
+
+### Hauling
+
+Loading posts fill and empty a vehicle, and a crew runs between two of them.
+
+**Set it up:** A town with a cart that a guard crews, a post that fills holds from a chest of wheat beside it, and a post with an empty chest 40 blocks off.
+
+- [ ] Look at the post beside the cart and wait.
+  - **Should happen:** Its arrow points up. The wheat goes into the cart's hold, a stack every half second.
+- [ ] Use the post with an empty hand, then again.
+  - **Should happen:** The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does.
+- [ ] Use the post with wheat in your hand, then sneak and use it with empty hands.
+  - **Should happen:** It says that it moves only wheat, then anything.
+- [ ] Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.
+  - **Should happen:** The cart drives to the far post.
+- [ ] Follow it, and wait by the far post.
+  - **Should happen:** It empties there and goes back for more.
+
+### Farm and animals
+
+Vehicles that reap and sow, fell trees and carry animals.
+
+**Set it up:** Three wagons of your own: a farm wagon before a ripe field, a stock wagon by two cows, and a logging wagon before an oak.
+
+- [ ] Board the farm wagon, tap jump and drive through the wheat.
+  - **Should happen:** It cuts a strip 3 wide and plants it again. The reel turns.
+- [ ] Sneak and use the wagon, then drive out over the grass.
+  - **Should happen:** The wheat is in its hold. Behind it the grass is tilled and sown.
+- [ ] Board the stock wagon, stop by the cows and tap jump.
+  - **Should happen:** Both get in, and you see them stand in the pen.
+- [ ] Drive a little way, stop and tap jump.
+  - **Should happen:** The cows walk out behind it.
+- [ ] Board the logging wagon, tap jump and drive at the oak.
+  - **Should happen:** It saws, the tree falls and the logs are in its hold.
+
 ## 0.42.0
 
 ### Every time
@@ -338,7 +398,7 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 **Set it up:** A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you. The cities take a while to build the first time.
 
 - [ ] Look at the party before you.
-  - **Should happen:** A banner bearer leads a short column. The name above says who it is and what they are doing, such as keeping a road.
+  - **Should happen:** A cloaked lord carries the banner before a short column. A ruler has a crown too. The name says who it is and what they are doing.
 - [ ] Right-click the bearer.
   - **Should happen:** A line above your hotbar says who leads, how many they are and what they are about.
 - [ ] Walk beside them for a while.
@@ -424,7 +484,7 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
   - **Should happen:** They change places. No more fit with you than one for every 2 troops.
 - [ ] Press Next dawn a few times and look again.
   - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
-- [ ] Press To the city, use its chief and choose Recruits and captives, then Sell captives.
+- [ ] Press To the city, use its governor and choose Recruits and captives, then Sell captives.
   - **Should happen:** Each row has a price. What you sell goes over to the city, and the fund grows by it.
 - [ ] Choose Captives again away from your Hall.
   - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
@@ -496,38 +556,6 @@ A wrecked vehicle keeps its cargo where it lies, and a mallet mends one on the r
   - **Should happen:** The wreck is gone within a second.
 - [ ] Use the Builder's Mallet on the damaged wagon until it is whole, then once more.
   - **Should happen:** Each use takes some of what it is made of and mends a tenth. On a whole one it reads its plate.
-
-### Vehicles of your own
-
-A Field Workshop builds vehicles that are yours and not your town's.
-
-**Set it up:** A town with a rover of your own beside the Hall, a Field Workshop to place, and what a cart takes.
-
-- [ ] Hold the Field Workshop and place it on clear ground, then use it.
-  - **Should happen:** An outline shows its pad. You look at the pad as at a Vehicle Workshop, which says that you have 1 of 2 vehicles.
-- [ ] Pick the Cart and Change it first. Look for the weapons.
-  - **Should happen:** They are greyed, and a line says that a vehicle of your own can't carry them.
-- [ ] Build the Cart, then open the Yard again and try to build one more.
-  - **Should happen:** It says that you have 2 of 2.
-- [ ] With a second player, not of your team or town, use the rover and strike it.
-  - **Should happen:** A line says whose it is. They can't open it, drive it or hurt it.
-
-### Hauling
-
-Loading posts fill and empty a vehicle, and a crew runs between two of them.
-
-**Set it up:** A town with a cart that a guard crews, a post that fills holds from a chest of wheat beside it, and a post with an empty chest 40 blocks off.
-
-- [ ] Look at the post beside the cart and wait.
-  - **Should happen:** Its arrow points up. The wheat goes into the cart's hold, a stack every half second.
-- [ ] Use the post with an empty hand, then again.
-  - **Should happen:** The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does.
-- [ ] Use the post with wheat in your hand, then sneak and use it with empty hands.
-  - **Should happen:** It says that it moves only wheat, then anything.
-- [ ] Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.
-  - **Should happen:** The cart drives to the far post.
-- [ ] Follow it, and wait by the far post.
-  - **Should happen:** It empties there and goes back for more.
 
 ### First flights
 
@@ -728,18 +756,18 @@ Five numbers for your town, why each moves, and work for idle builders.
 
 ### The bargaining table
 
-Sit down with a chief: credits and goods one way, credits, goods, a war or an end to trade the other.
+Sit down with a governor: credits and goods one way, credits, goods, a war or an end to trade the other.
 
 **Set it up:** You by the bell of a city that likes you and trades with your enemy, with 8 crates of goods and money in your town's fund.
 
-- [ ] Use the chief, by the bell, and press Bargain.
-  - **Should happen:** A hall with a table, you on the left and the chief on the right, both alive.
+- [ ] Use the governor, by the bell, and press Bargain.
+  - **Should happen:** A hall with a table, you on the left and the governor on the right, both alive.
 - [ ] Press Ask for, then An end to trade, and pick the city.
-  - **Should happen:** A paper lies on the table, the scales tip to the chief's side and it leans back.
+  - **Should happen:** A paper lies on the table, the scales tip to the governor's side and it leans back.
 - [ ] Press Make it fair.
-  - **Should happen:** Credits lie on your side, the scales are level and the chief leans in.
+  - **Should happen:** Credits lie on your side, the scales are level and the governor leans in.
 - [ ] Press Offer.
-  - **Should happen:** The chief agrees, your fund went down by that much, and those two cities stop trading.
+  - **Should happen:** The governor agrees, your fund went down by that much, and those two cities stop trading.
 - [ ] Press Bargain again.
   - **Should happen:** It has bargained enough for now and only takes a gift. After three dawns it bargains again.
 
@@ -774,7 +802,7 @@ Kin and companions with a name learn six skills and are never troops.
   - **Should happen:** Their page shows all six skills at 0. They still live in your town.
 - [ ] Press Knock out, then Heal.
   - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
-- [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
+- [ ] Go to the nearest city, ask the governor for Recruits and press Playhouse.
   - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
 
 ### Captains and governors
@@ -800,7 +828,7 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
 
 **Set it up:** A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.
 
-- [ ] Use the city's chief and choose Recruits.
+- [ ] Use the city's governor and choose Recruits.
   - **Should happen:** Four people of the city are on the left, each with three places. Your party is on the right.
 - [ ] Click some recruits, then point at the numbers below.
   - **Should happen:** They show green in your party. The fund and the wages show what will change.
@@ -808,7 +836,7 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
   - **Should happen:** The fund pays, their places are empty, and a banner bearer with your troops walks behind you.
 - [ ] Press Troops, click one of the tree and press an arrow by the title.
   - **Should happen:** The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops.
-- [ ] Press Back and Cancel, press Next dawn and ask the chief again.
+- [ ] Press Back and Cancel, press Next dawn and ask the governor again.
   - **Should happen:** Each of the four has found one new recruit.
 
 ## 0.39.0
@@ -986,7 +1014,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
   - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
-- [ ] Use the chief, by the bell, then pick News.
+- [ ] Use the governor, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
 
 ### Rival civilizations
@@ -995,10 +1023,10 @@ Rival cities stand in groups of two or three under one ruler.
 
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
-- [ ] Use the chief, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, and Bargain can ask it for a war.
-- [ ] Press Its other city, then use the chief there.
-  - **Should happen:** It is called Chief of its city. Bargain offers no war here: the ruler decides that, in the capital.
+- [ ] Use the ruler, by the bell.
+  - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
+- [ ] Press Its other city, then use the governor there.
+  - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and click both cities.
   - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
@@ -1023,7 +1051,7 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 
 ### Laying siege
 
-Take a city by force: camp, assault, square, chief.
+Take a city by force: camp, assault, square, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
@@ -1035,7 +1063,7 @@ Take a city by force: camp, assault, square, chief.
   - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
 - [ ] Fight your way to the square.
   - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
-- [ ] Beat the chief, then hold the bell rope for 5 seconds.
+- [ ] Beat the governor, then hold the bell rope for 5 seconds.
   - **Should happen:** The city joins your town as Occupied.
 
 ### Town raids

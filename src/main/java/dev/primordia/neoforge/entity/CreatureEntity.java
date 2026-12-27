@@ -1596,11 +1596,18 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private int liftUntil;
+    private dev.primordia.core.anim.Activity shownOnce = dev.primordia.core.anim.Activity.NONE;
 
     /** Server: bends down for something and has it up in a moment. A goal that carries things waits while {@link #lifting}. */
     public void lift() {
-        setActivity(dev.primordia.core.anim.Activity.LIFT);
-        liftUntil = tickCount + dev.primordia.core.anim.WorkMoves.PICK_UP;
+        busy(dev.primordia.core.anim.Activity.LIFT, dev.primordia.core.anim.WorkMoves.PICK_UP);
+    }
+
+    /** Server: stands and shows this move once, for so many ticks. */
+    public void busy(dev.primordia.core.anim.Activity a, int ticks) {
+        setActivity(a);
+        shownOnce = a;
+        liftUntil = tickCount + ticks;
         getNavigation().stop();
     }
 
@@ -1833,7 +1840,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (!level().isClientSide && liftUntil > 0 && !lifting()) {
             liftUntil = 0;
-            if (activity() == dev.primordia.core.anim.Activity.LIFT) setActivity(dev.primordia.core.anim.Activity.NONE);
+            if (activity() == shownOnce) setActivity(dev.primordia.core.anim.Activity.NONE);
         }
         if (aboard != null) {
             aboard.tick(this);
