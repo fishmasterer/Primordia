@@ -102,6 +102,10 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void colosseum(dev.primordia.neoforge.network.ColosseumPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> net.minecraft.client.Minecraft.getInstance().setScreen(new ColosseumScreen(msg)));
+    }
+
     public static void contest(dev.primordia.neoforge.network.ContestPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientContest.set(msg));
     }

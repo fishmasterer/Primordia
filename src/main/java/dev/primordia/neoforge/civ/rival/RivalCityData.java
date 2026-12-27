@@ -375,8 +375,12 @@ public final class RivalCityData extends SavedData {
         chartersTaken.forEach((town, n) -> ct.putInt(town.toString(), n));
         tag.put("ChartersTaken", ct);
         tag.putInt("Version", 1);
+        tag.putInt(GARRISONS, 2);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES);
     }
+
+    /** In a file whose cities have garrisons of today's size. */
+    public static final String GARRISONS = "GarrisonSize";
 
     static RivalCityData load(CompoundTag saved, HolderLookup.Provider registries) {
         CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES);
@@ -394,6 +398,12 @@ public final class RivalCityData extends SavedData {
         for (Tag t : tag.getList("Standings", Tag.TAG_COMPOUND)) {
             CityStanding s = readStanding((CompoundTag) t);
             if (s != null) d.standings.put(key(s.city(), s.town()), s);
+        }
+        // Garrisons grew from about ten to hundreds. A city a town holds keeps what the town pays for.
+        if (!tag.contains(GARRISONS)) {
+            java.util.Set<UUID> held = new java.util.HashSet<>();
+            for (CityStanding x : d.standings.values()) if (x.held().isPresent()) held.add(x.city());
+            d.cities.replaceAll((id, c) -> held.contains(id) ? c : c.regarrisoned());
         }
         CompoundTag at = tag.getCompound("Atlas");
         for (String k : at.getAllKeys()) {

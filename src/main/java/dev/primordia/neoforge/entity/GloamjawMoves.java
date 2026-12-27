@@ -61,7 +61,7 @@ final class GloamjawMoves {
             }
             case HOOD -> {
                 boss.partMoves().area(Kind.HOOD);
-                boss.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.3f, 0.6f);
+                boss.playSound(PrimordiaSounds.APEX_GLOAM_HOOD.get(), 2, 1);
                 double body = boss.getBbWidth() / 2;
                 Vec3 end = boss.position().add(ahead(body + ApexMoves.HOOD_REACH)), back = ahead(-ApexMoves.HOOD_REACH);
                 ApexShow.once(boss, ApexFx.DASH, Dye.GREEN, end, back.x, 0, back.z);
@@ -136,12 +136,12 @@ final class GloamjawMoves {
                 e.setDeltaMovement(to.x, e.getDeltaMovement().y, to.z);
                 e.hurtMarked = true;
             }
-            if (lure % (2 * ApexMoves.LURE_EVERY_TICKS) == 1) boss.playSound(PrimordiaSounds.SWING.get(), 0.6f, 0.4f);
+            if (lure % (2 * ApexMoves.LURE_EVERY_TICKS) == 1) boss.playSound(PrimordiaSounds.APEX_GLOAM_LURE.get(), 1.5f, 1);
         }
         if (lure < ApexMoves.LURE_TICKS) return;
         lure = -1;
         boss.partMoves().area(Kind.LURE);
-        boss.playSound(PrimordiaSounds.CRUNCH.get(), 1, 0.8f);
+        boss.playSound(PrimordiaSounds.APEX_GLOAM_HOOD.get(), 2, 1);
         boss.combat().strikeDone();
     }
 
@@ -175,7 +175,7 @@ final class GloamjawMoves {
                 e -> boss.partMoves().isFoe(e) && !Evade.slips(e) && ApexHits.near(e, c.at, ApexMoves.CAP_TREAD) && Math.abs(e.getY() - c.at.y) < 0.6).isEmpty()) {
             ApexHits.spot(boss, Kind.SPORES, c.at, ApexMoves.CAP_RADIUS);
             ApexShow.once(boss, ApexFx.SPORES, Dye.GREEN, c.at, ApexMoves.CAP_RADIUS);
-            level.playSound(null, c.at.x, c.at.y, c.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.7f, 1.5f);
+            level.playSound(null, c.at.x, c.at.y, c.at.z, PrimordiaSounds.APEX_GLOAM_SPORES.get(), boss.getSoundSource(), 1.5f, 1);
             return true;
         }
         if (c.age % 3 == 0) ApexShow.lasts(boss, c.which, ApexFx.CAP, Dye.GREEN, c.at, ApexMoves.CAP_TREAD, armed ? 1 : 0);

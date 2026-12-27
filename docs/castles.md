@@ -32,7 +32,7 @@ whatever counts cities skips castles by itself.
 
 ## Its garrison and its day
 
-- Half as many guards again as a city of its level, and better ones. Some of them watch from the walls day and night.
+- Room for two thirds of the troops of a city of its level, as in Bannerlord, and better ones. Like a city it begins with half of its room full. Some of them watch from the walls day and night.
 - It lays in a little more food than it eats, and begins with half as much again as a city. It never grows.
 
 ## Whose it is

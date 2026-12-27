@@ -267,7 +267,7 @@ final class PartMoves {
     }
 
     private void playStrikeSound(Kind k) {
-        switch (k) {
+        if (!dev.primordia.neoforge.voice.Voices.blow(c, k)) switch (k) {
             case SHOVE -> c.playSound(PrimordiaSounds.SWING.get(), 1.2f, 0.8f);
             case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
             case GORE_SWEEP, HAMMER, SNARE, REAP -> c.playSound(PrimordiaSounds.SWING.get(), 1.0f, 0.8f);

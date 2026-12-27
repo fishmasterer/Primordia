@@ -92,7 +92,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         level = Math.max(1, Math.min(dev.primordia.core.civ.TownLevel.MAX, level));
         citizens = Math.max(1, citizens);
         guardBonus = Math.max(0, guardBonus);
-        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, castle, guardsAtMost(citizens, buildings.size(), guardBonus, castle)),
+        if (roster == null) roster = new CityRoster(Garrisons.raised(List.of(), id, species, trait, level, castle, resting(level, guardBonus, castle)),
                 Voice.cast(id.getMostSignificantBits()));
     }
 
@@ -141,15 +141,32 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return roster.home(today);
     }
 
-    /** The most troops its garrison has room for. Research 11.3: 2 + strength / 2, plus {@link #guardBonus}. */
+    /** The most troops its garrison has room for, by its level, plus {@link #guardBonus}. As in Bannerlord these are hundreds in a great city. */
     public int guardsAtMost() {
-        return guardsAtMost(citizens, buildings.size(), guardBonus, castle);
+        return guardsAtMost(level, guardBonus, castle);
     }
 
-    /** A castle has half as many again: a garrison is what it is for. */
-    private static int guardsAtMost(int citizens, int buildings, int bonus, boolean castle) {
-        int city = 2 + strength(citizens, buildings) / 2;
-        return (castle ? city * 3 / 2 : city) + bonus;
+    /** The garrison it is founded with and fills by itself: half of its room. More is only what its lords leave there, so that others can still take it. */
+    public int resting() {
+        return resting(level, guardBonus, castle);
+    }
+
+    private static int resting(int level, int bonus, boolean castle) {
+        return guardsAtMost(level, 0, castle) / 2 + bonus;
+    }
+
+    private static final int[] GUARDS = {25, 50, 90, 140, 200};
+
+    /** A castle has room for two thirds of a city's: Bannerlord holds its garrisons within 500 to a town's 750. */
+    private static int guardsAtMost(int level, int bonus, boolean castle) {
+        int city = GUARDS[Math.max(1, Math.min(GUARDS.length, level)) - 1];
+        return (castle ? city * 2 / 3 : city) + bonus;
+    }
+
+    /** A city from before December 2026, when a garrison was 5 to 10: as full as it was then, of what it fills by itself now ({@link #resting}). */
+    public RivalCity regarrisoned() {
+        int was = 2 + strength() / 2 + guardBonus, have = roster.size();
+        return have == 0 ? this : withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, castle, Math.max(have, (int) Math.round(resting() * Math.min(1.0, (double) have / was))))));
     }
 
     /** How many live here, families and all ({@link CityRoutine#PEOPLE}): what players are told and see. {@link #citizens} is what the rules reckon by. */
@@ -190,7 +207,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     /** With its garrison at its full size and trained at once, as when it was founded. What happens in the world goes by {@link Garrisons#dawn}. */
     public RivalCity mustered() {
-        return withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, castle, guardsAtMost())));
+        return withRoster(roster.withGarrison(Garrisons.raised(roster.garrison(), id, species, trait, level, castle, resting())));
     }
 
     public RivalCity withGarrison(List<dev.primordia.core.civ.war.Squad> squads) {

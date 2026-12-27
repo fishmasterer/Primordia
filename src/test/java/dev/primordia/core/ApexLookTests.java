@@ -60,6 +60,9 @@ final class ApexLookTests {
             check(name + "'s listed parts aren't drawn over it", !over);
             Genome plain = bare.withParts(bare.parts().stream().filter(p -> !RealParts.PARTS.get(p.partId()).filter(ApexLook::covers).isPresent()).toList());
             check(name + "'s body is drawn, in more boxes than the plain one", mesh.boxes().size() > mesh(plain, art).boxes().size());
+            // Where two faces lie in one place the game draws now one and now the other: the Dunesting Tyrant's tail did.
+            var shared = ApexFlush.shared(g, art);
+            check(name + " has no two faces in one place (run ApexFlush): " + shared, shared.isEmpty());
         }
         check("every apex is sculpted", sculpted == designs);
         moves();

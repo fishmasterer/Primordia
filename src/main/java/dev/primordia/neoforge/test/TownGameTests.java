@@ -3314,7 +3314,7 @@ public final class TownGameTests {
         UUID merchant = besiege.apply(0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
         int base = dev.primordia.core.civ.war.SiegeRules.defending(data.get(merchant).orElseThrow().guards(dev.primordia.neoforge.clock.WorldClock.day(server)), 0);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) == base + 2
-                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth");
+                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth: " + (dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) - base) + " for what leaves " + data.get(merchant).orElseThrow().amount(W));
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "No offer before half meter");
         for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
         SiegeGameTests.fight(server, merchant);

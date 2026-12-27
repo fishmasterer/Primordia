@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.contest.Championship;
+import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.ContestRules;
+import dev.primordia.core.contest.Fighter;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Piece;
@@ -12,7 +15,7 @@ import dev.primordia.neoforge.client.editor.EditorScreen;
 import dev.primordia.neoforge.client.editor.ShapeScreen;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.form.Forms;
-import dev.primordia.neoforge.network.ContestPayload;
+import dev.primordia.neoforge.network.ColosseumPayload;
 import dev.primordia.neoforge.network.WeaponActPayload.Act;
 import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.Util;
@@ -115,19 +118,32 @@ final class ShapeShots {
         if (k == 2 && at == 0) DevShots.shot(mc, "shape-world-first");
         if (k == 2 && at == 2) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (k == 3 && at == 0) DevShots.shot(mc, "shape-world-inventory");
-        int m = k - 4; // the championship, before it is entered and in its last round
+        int m = k - 4; // a colosseum's screen: before the championship is entered, in its second round, and with none open
         if (m >= 0 && at == 0) {
-            int[] size = SIZES[m / 2];
+            int[] size = SIZES[m / 3];
             mc.getWindow().setWindowed(size[0], size[1]);
             mc.options.guiScale().set(size[2]);
             mc.resizeDisplay();
-            var guests = List.of(new ContestRules.Guest("Redcrag", g.id(), "Kerrak"), new ContestRules.Guest("Mossback", g.id(), "Ooli"));
-            ClientContest.set(new ContestPayload(Optional.of(ContestRules.tribe(guests, java.util.Set.of(), WeaponBook.EMPTY.known(), 11)), m % 2 == 0 ? -1 : 2, java.util.Map.of(g.id(), g)));
-            mc.setScreen(new ContestScreen(mc.player.blockPosition(), null));
+            var lord = new ContestRules.Guest("Redcrag", g.id(), "Kerrak");
+            var soldier = new ContestRules.Guest("Mossback", g.id(), "Ooli");
+            Championship c = ColosseumRules.open(new java.util.UUID(1, 1), 3, List.of(lord, soldier, lord), List.of("Karrek", "Oolin", "Dessa"), List.of(soldier), java.util.Set.of(), WeaponBook.EMPTY.known(), 11)
+                    .with(List.of(new Fighter("Ash", "Home", g.id(), 4)));
+            List<Integer> in = Championship.everybody();
+            for (int r = 0; r < m % 3; r++) { // the player's side goes on each time
+                List<Integer> on = new java.util.ArrayList<>();
+                for (var match : c.round(r, in)) {
+                    int mine = match.side(Championship.YOU);
+                    if (mine < 0) on.addAll(c.settle(r, match));
+                    else for (int side = 0; side < match.through(); side++) on.addAll(match.sides().get((mine + side) % match.sides().size()));
+                }
+                in = on.stream().sorted().toList();
+            }
+            boolean quiet = m % 3 == 2;
+            mc.setScreen(new ColosseumScreen(new ColosseumPayload(c.city(), "Redcrag", quiet ? Optional.empty() : Optional.of(c), new ColosseumPayload.Standing(quiet ? 0 : m % 3, in, m % 3 == 1, 0, m % 3 * 200, 640, false),
+                    List.of(Championship.FIGHTERS - 1), java.util.Map.of(g.id(), g), quiet ? List.of("Mossback holds a championship, 840 blocks to the north. The prize: Fine Long Hook.") : List.of())));
         }
-        if (m >= 0 && at == STEP - 2) DevShots.shot(mc, "contest-" + SIZES[m / 2][0] + (m % 2 == 0 ? "-1-open" : "-2-last"));
-        if (m == 2 * SIZES.length - 1 && at == STEP - 1) {
-            ClientContest.clear();
+        if (m >= 0 && at == STEP - 2) DevShots.shot(mc, "colosseum-" + SIZES[m / 3][0] + "-" + (m % 3 + 1));
+        if (m == 3 * SIZES.length - 1 && at == STEP - 1) {
             return done = true;
         }
         return false;

@@ -33,11 +33,11 @@ public final class RivalCityGameTests {
     private RivalCityGameTests() {}
 
     /** A level 1 city record off the test grid (other tests leave blocks behind), its ground loaded and nobody's claims near. */
-    private static RivalCity city(GameTestHelper helper, int offsetX) {
+    static RivalCity city(GameTestHelper helper, int offsetX) {
         return city(helper, offsetX, UUID.randomUUID());
     }
 
-    private static RivalCity city(GameTestHelper helper, int offsetX, UUID species) {
+    static RivalCity city(GameTestHelper helper, int offsetX, UUID species) {
         ServerLevel level = helper.getLevel();
         BlockPos c = helper.absolutePos(new BlockPos(3, 0, 3)).offset(offsetX, 0, 0);
         int max = RivalCityLayout.maxFootprint();
@@ -121,6 +121,39 @@ public final class RivalCityGameTests {
                         }
                     });
         helper.assertTrue(bad.isEmpty(), "Unknown blocks or states: " + bad);
+        helper.succeed();
+    }
+
+    /** Its colosseum is made of real blocks, stands outside the wall on the city's own land, and is saved. */
+    @GameTest(template = "floor", batch = "rival_city_colosseum")
+    public static void aCityBuildsAColosseumOutsideItsGate(GameTestHelper helper) {
+        java.util.Set<String> bad = new java.util.TreeSet<>();
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            new dev.primordia.core.civ.Colosseum(72, 60, 0).build(dev.primordia.core.civ.CityKit.of(look, "spruce", null), (x, y, z, b) -> {
+                if (dev.primordia.neoforge.work.Building.stateOf(b).isEmpty()) bad.add(b);
+            });
+        helper.assertTrue(bad.isEmpty(), "Unknown blocks: " + bad);
+
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCity c = city(helper, 25000);
+        RivalCityWorld.lay(level, c);
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        var arena = dev.primordia.neoforge.civ.rival.Colosseums.buildNow(level, laid).orElse(null);
+        helper.assertTrue(arena != null && arena.stands(), "It stands");
+        var spot = arena.spot();
+        double[] mid = spot.building().middle();
+        BlockPos sand = arena.at((int) mid[0], 0, (int) mid[1]);
+        helper.assertTrue(spot.outside(laid.x(), laid.z()) > RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER, "Outside the city");
+        helper.assertTrue(!level.getBlockState(sand).isAir() && level.getBlockState(sand.above()).isAir(), "Open sand in the middle");
+        var seat = spot.building().seats().get(0);
+        helper.assertTrue(level.getBlockState(arena.at(seat.x(), seat.y(), seat.z())).getBlock() instanceof net.minecraft.world.level.block.StairBlock, "Seats round it");
+        helper.assertTrue(Claims.ownerAt(server, level.dimension(), sand).filter(RivalCityWorld.claimant(c.id())::equals).isPresent(), "On the city's own land");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Colosseums.forTestsReadsBack(server), "Saved whole");
+        RivalCityWorld.forget(server, c.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Colosseums.of(server, c.id()).isEmpty() && Claims.ownerAt(server, level.dimension(), sand).isEmpty(), "Forgotten with its city");
+        for (int x = -1; x <= spot.width(); x++) for (int z = -1; z <= spot.depth(); z++) for (int y = 1; y <= dev.primordia.core.civ.Colosseum.TOP; y++)
+            level.setBlock(arena.at(x, y, z), Blocks.AIR.defaultBlockState(), 2);
         helper.succeed();
     }
 

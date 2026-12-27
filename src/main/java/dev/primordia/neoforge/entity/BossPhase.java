@@ -118,7 +118,7 @@ public final class BossPhase {
         due = false;
         boss.clearStagger();
         if (boss.rush().flies()) boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.6f, 0.5f); // a gust from its wings
-        else Voices.say(boss, Voice.Utterance.ROAR);
+        Voices.say(boss, Voice.Utterance.ROAR);
         ServerLevel level = (ServerLevel) boss.level();
         double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.FURY).reach();
         for (int i = 0; i < 32; i++) {

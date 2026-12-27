@@ -10,12 +10,15 @@ import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +52,8 @@ public final class TownDressLayer {
 
     /** With nothing left to do, a town is looked over again after this many ticks. */
     static final int REST = 1200;
+    /** Passes {@link #finish} makes at most: one puts up a single ornament. */
+    private static final int FINISH_PASSES = 200;
 
     /** What a town's last pass was for, when to look again, and why the Hall can't go up, and what of that its leader has heard. */
     private static final class Pass {
@@ -56,7 +61,14 @@ public final class TownDressLayer {
         long rest;
         String told = "";
         Optional<HallGround.Blocked> blocked = Optional.empty();
+        /** How much of the Hall stands, in hundredths, while the citizens are at it; -1 when they aren't. */
+        int rising = -1;
+        /** The leader has heard that this Hall is going up. */
+        boolean toldRising;
     }
+
+    /** A Hall that stands but for this many hundredths is being mended, not built: no news. */
+    private static final int MENDING = 90;
 
     private static final ServerScoped<Map<UUID, Pass>> PASSES = ServerScoped.of(() -> new HashMap<>()); // memory-only: when each town is next looked over
 
@@ -124,6 +136,10 @@ public final class TownDressLayer {
 
     /** One pass for one town: up to {@code budget} blocks of the Hall, its share of paving, and an ornament. Returns the blocks changed. */
     public static int layFor(MinecraftServer server, Town town, int budget) {
+        return layFor(server, town, budget, TownDress.PAVING_PER_PASS);
+    }
+
+    private static int layFor(MinecraftServer server, Town town, int budget, int paving) {
         if (Towns.sizeState(server, town).citizens() == 0) return 0;
         ServerLevel level = Towns.levelOf(server, town);
         BlockPos hall = Towns.hallOf(town);
@@ -133,7 +149,7 @@ public final class TownDressLayer {
         CitySize size = Towns.size(server, town);
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int done = raiseHall(server, level, town, hall, palette, looks, size, land, budget);
-        done += pave(server, level, hall, palette, looks, size, land, TownDress.PAVING_PER_PASS);
+        done += pave(server, level, hall, palette, looks, size, land, paving);
         done += ornament(server, level, town, hall, palette, looks, size, land);
         return done;
     }
@@ -210,6 +226,60 @@ public final class TownDressLayer {
         return pass == null ? Optional.empty() : pass.blocked;
     }
 
+    /** How much of a town's Hall stands, in hundredths, while its citizens are building it; empty when they aren't. */
+    static Optional<Integer> rising(UUID town) {
+        Pass pass = PASSES.get().get(town);
+        return pass == null || pass.rising < 0 ? Optional.empty() : Optional.of(pass.rising);
+    }
+
+    /** Whether the Hall of the town's size stands, but for a few blocks. */
+    public static boolean hallStands(MinecraftServer server, Town town) {
+        ServerLevel level = Towns.levelOf(server, town);
+        BlockPos hall = Towns.hallOf(town);
+        return level != null && share(level, hall, hallOf(TownBuildings.palette(server, town, level, hall), looks(level, town, hall), Towns.size(server, town))) > 0.95;
+    }
+
+    /** Keeps how far the Hall is for the Town page, and tells the leader where it goes up when it starts and once it stands. */
+    private static void progress(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, Pass pass, Hall h, boolean working) {
+        if (!working) {
+            if (pass.toldRising) tell(server, town, "civ.town_dress.hall_stands");
+            pass.rising = -1;
+            pass.toldRising = false;
+            return;
+        }
+        int all = 0, up = 0;
+        for (TownWall.Spot s : h.spots()) {
+            if (TownWall.isAir(s.block())) continue;
+            all++;
+            if (Building.matches(level, at(hall, s), s.block())) up++;
+        }
+        pass.rising = all == 0 ? -1 : up * 100 / all;
+        if (pass.toldRising || pass.rising >= MENDING) return;
+        pass.toldRising = true;
+        tell(server, town, "civ.town_dress.hall_rising");
+    }
+
+    private static void tell(MinecraftServer server, Town town, String key) {
+        ServerPlayer leader = server.getPlayerList().getPlayer(town.leader());
+        if (leader != null) Notify.event(leader, "town", key, town.name());
+    }
+
+    /**
+     * Puts up a town's Hall, square, streets and lamps now, for the Test menu's towns. A camp hut the citizens move off
+     * the Hall's ground is raised again at once, as they move only one at a time.
+     */
+    public static void finish(MinecraftServer server, Town town) {
+        ServerLevel level = Towns.levelOf(server, town);
+        if (level == null) return;
+        PASSES.get().computeIfAbsent(town.id(), k -> new Pass()).toldRising = true; // only that it stands
+        for (int i = 0; i < FINISH_PASSES; i++) {
+            int done = layFor(server, town, Integer.MAX_VALUE, Integer.MAX_VALUE) + TownStreetLayer.layFor(server, town, Integer.MAX_VALUE);
+            if (blocked(town.id()).filter(b -> b.why() == HallGround.Why.MOVING).isPresent())
+                for (WorkOrder o : List.copyOf(WorkData.get(server).board().open(Owner.settlement(town.id())))) Building.finishNow(level, o);
+            if (done == 0) return;
+        }
+    }
+
     private static int raiseHall(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, String palette, List<String> looks, CitySize size,
                                  Claimant land, int budget) {
         for (int x : new int[] {CityGrid.HALL_X0 - 1, CityGrid.HALL_X1 + 1})
@@ -241,13 +311,18 @@ public final class TownDressLayer {
                     if (!have.canBeReplaced() && !have.is(BlockTags.LEAVES)) break;
                     if (put(level, at, kit.stone().at(x, y, z))) done++;
                 }
+        boolean working = done >= budget; // the base under a dip can take whole passes
         for (TownWall.Spot s : h.spots()) {
             if (done >= budget) break;
             BlockPos at = at(hall, s);
             if (Building.matches(level, at, s.block())) continue;
             if (!may(level, at, s, h.earlier())) continue;
-            if (put(level, at, s.block())) done++;
+            if (put(level, at, s.block())) {
+                done++;
+                working = true;
+            }
         }
+        progress(server, level, town, hall, pass, h, working);
         // The Hall Desk, once the ground floor stands (Town Hall design, step 4).
         if (HallDesk.set(server, level, town, hall, share(level, hall, hallOf(palette, looks, CitySize.VILLAGE)))) done++;
         // A rise standing over the finished floor, beside what the plan fills or empties itself.

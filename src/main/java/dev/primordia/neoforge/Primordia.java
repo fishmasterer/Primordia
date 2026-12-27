@@ -341,6 +341,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.weapon.Weapons.register();
         dev.primordia.neoforge.contest.Championships.register();
+        dev.primordia.neoforge.contest.ColosseumFights.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -623,6 +624,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.GiveUpPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.WeaponBookPayload.TYPE, dev.primordia.neoforge.network.WeaponBookPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.weaponBook(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ColosseumPayload.TYPE, dev.primordia.neoforge.network.ColosseumPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.colosseum(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.ColosseumActionPayload.TYPE, dev.primordia.neoforge.network.ColosseumActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.ColosseumActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.ContestPayload.TYPE, dev.primordia.neoforge.network.ContestPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.contest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,

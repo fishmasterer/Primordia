@@ -132,7 +132,7 @@ public final class RecruitsScreen extends Screen {
 
     /** What keeps one more from the cart: a key under {@code recruits.stop}, or "". */
     private String stop(Slot s) {
-        return !view.stop().isEmpty() ? view.stop() : view.party().size() + cart.size() >= view.numbers().most() ? "full" : cost() + s.price() > view.numbers().fund() ? "poor" : "";
+        return !view.stop().isEmpty() ? view.stop() : view.party().size() + (cart.size() + 1) * Offers.BAND > view.numbers().most() ? "full" : cost() + s.price() > view.numbers().fund() ? "poor" : "";
     }
 
     private void toggle(Pick p) {
@@ -143,7 +143,7 @@ public final class RecruitsScreen extends Screen {
     /** The party as it will be, the new ones apart from those who are there. */
     private List<Squad> fresh() {
         Roster r = Roster.NONE;
-        for (Pick p : cart) r = r.with(new Squad(UUID.randomUUID(), Squad.Rank.at(Troop.byId(slot(p).troop()).orElseThrow().tier()), Troop.byId(slot(p).troop()), 1, List.of(), slot(p).species(), new Claimant(Claimant.SETTLEMENT, slot(p).species()), 0, 0));
+        for (Pick p : cart) r = r.with(new Squad(UUID.randomUUID(), Squad.Rank.at(Troop.byId(slot(p).troop()).orElseThrow().tier()), Troop.byId(slot(p).troop()), Offers.BAND, List.of(), slot(p).species(), new Claimant(Claimant.SETTLEMENT, slot(p).species()), 0, 0));
         return sorted(r);
     }
 
@@ -314,7 +314,7 @@ public final class RecruitsScreen extends Screen {
 
     private void party(GuiGraphics g, Tidepool.Rect c) {
         int size = view.party().size(), most = view.numbers().most();
-        String count = size + (cart.isEmpty() ? "" : " +" + cart.size()) + " / " + most;
+        String count = size + (cart.isEmpty() ? "" : " +" + cart.size() * Offers.BAND) + " / " + most;
         int w = font.width(count);
         T.heading(g, font, Tidepool.fitTitle(font, Tidepool.tr("party.yours"), c.w() - w - 10), c.x(), c.y(), c.w() - w - 6);
         Tidepool.right(g, font, count, c.right(), c.y() + 1, cart.isEmpty() ? T.text() : PartyKit.ADDED, false);
@@ -337,7 +337,7 @@ public final class RecruitsScreen extends Screen {
         int cost = cost(), fund = view.numbers().fund(), now = wage(view.party().stacks()), then = now + wage(fresh());
         int small = all * 17 / 100, wide = (all - 2 * small) / 2;
         boolean room = wide >= 74;
-        stat(g, x, y, small, "cart", String.valueOf(cart.size()), T.text(), () -> List.of(Tidepool.tr("recruits.cart", cart.size()), Tidepool.tr("recruits.cart.joins")));
+        stat(g, x, y, small, "cart", String.valueOf(cart.size() * Offers.BAND), T.text(), () -> List.of(Tidepool.tr("recruits.cart", cart.size() * Offers.BAND), Tidepool.tr("recruits.cart.joins")));
         stat(g, x + small, y, small, "price", Tidepool.number(cost), T.text(), () -> {
             List<String> out = new ArrayList<>(List.of(Tidepool.tr("recruits.price", Tidepool.number(cost))));
             for (Pick p : cart) out.add(Tidepool.number(slot(p).price()) + "  " + Tidepool.tr("troop." + slot(p).troop()));
@@ -359,7 +359,7 @@ public final class RecruitsScreen extends Screen {
         if (s.needs() > 0) return List.of(Tidepool.tr("recruits.locked", s.needs(), v.name()), Tidepool.tr("recruits.locked.now", v.standing()), Tidepool.tr("recruits.standing.how"));
         if (s.troop().isEmpty()) return List.of(Tidepool.tr("recruits.dawn"), Tidepool.tr("recruits.dawn.more", v.name()));
         Troop t = Troop.byId(s.troop()).orElseThrow();
-        List<String> out = new ArrayList<>(List.of(Tidepool.tr("troop." + t.id()) + " " + PartyKit.roman(t.tier()), body(s.species()).map(Genome::name).orElse(""),
+        List<String> out = new ArrayList<>(List.of(Offers.BAND + " \u00d7 " + Tidepool.tr("troop." + t.id()) + " " + PartyKit.roman(t.tier()), body(s.species()).map(Genome::name).orElse(""),
                 Tidepool.tr("army.group." + t.role().group().name().toLowerCase(Locale.ROOT)), Tidepool.tr("recruits.price", Tidepool.number(s.price()))));
         if (!t.next().isEmpty()) out.add(Tidepool.tr("recruits.becomes", String.join(", ", t.next().stream().map(n -> Tidepool.tr("troop." + n.id())).toList())));
         String stop = cart.contains(p) ? "" : stop(s);
