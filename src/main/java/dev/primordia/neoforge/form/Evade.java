@@ -249,7 +249,9 @@ public final class Evade {
         if (source.getDirectEntity() instanceof SpitGlob g) return g.shot().kind;
         if (source.getDirectEntity() instanceof EarthClod clod) return clod.kind();
         if (source.getDirectEntity() != c) return Kind.SPIT;
-        return c.combatPhase() == Phase.STRIKE ? c.combatKind() : Kind.SNAP;
+        if (c.combatPhase() != Phase.STRIKE) return Kind.SNAP;
+        var blow = c.combatBlow(); // a troop's on a battlefield: its heavy ones and shoves break a brace, as they break its own kind's guard
+        return blow != null && !blow.guarded() ? Kind.SHOVE : c.combatKind();
     }
 
     private static void incoming(LivingIncomingDamageEvent e) {
