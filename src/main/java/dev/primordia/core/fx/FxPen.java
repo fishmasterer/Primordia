@@ -106,4 +106,7 @@ public abstract class FxPen {
 
     /** A free piece of a sheet of one frame. */
     void piece(FxSheet s, float[] p, double u0, double v0, double u1, double v1, int argb, boolean ground) { framed(s, 0, p, u0, v0, u1, v1, argb, ground); }
+
+    /** The same, of one frame of a sheet that has several. */
+    void piece4(FxSheet s, int frame, float[] p, int argb) { framed(s, frame, p, 0, 0, 1, 1, argb, false); }
 }

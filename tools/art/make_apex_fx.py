@@ -18,7 +18,9 @@ STUFF = dict(
     sand=['5E4526', '80613A', 'A3814F', 'C4A268', 'DDC085', 'EFDCA9', 'FFF6D8'],
     snow=['5C7796', '7F9BB8', 'A3BCD3', 'C2D6E7', 'DCEAF5', 'F0F8FD', 'FFFFFF'],
     dust=['33343B', '4A4B54', '64666F', '80828C', '9FA1AA', 'C0C2C9', 'EDEEF2'],
-    water=['0F2C52', '184675', '24679C', '3A8CBF', '62B4DA', '9FDAEE', 'F2FDFF'])
+    water=['0F2C52', '184675', '24679C', '3A8CBF', '62B4DA', '9FDAEE', 'F2FDFF'],
+    magma=['2A0A06', '6B1407', 'A92A08', 'E2550E', 'FF8F1F', 'FFC64A', 'FFF6B4'],
+    ash=['131216', '201F25', '302F37', '43424B', '5A5963', '797883', 'A5A4AE'])
 MUD = STUFF['mud']
 LEAVES = dict(leaf=['14290D', '234216', '36611F', '52842B', '78AB3C', 'B5D968'], red_leaf=['4A0E0A', '74180F', 'A32A17', 'CC4A20', 'E8772F', 'FBB95A'],
               straw=['5C3F0E', '876118', 'B48727', 'DAAE3C', 'F2D169', 'FFF3B8'], feather=['5C6478', '868FA3', 'AEB6C6', 'D0D6E1', 'EDF0F5', 'FFFFFF'])
@@ -391,6 +393,132 @@ def eyes(w=36, h=14):
     save('eyes', out)
 
 
+def flame(cols, name, n=8, w=28, h=44):
+    """A tongue of fire, from its foot up: it licks from side to side, narrows, and lets go of its tip."""
+    X, Y = grid(w, h); out = []
+    for f in range(n):
+        p = f / n; y = (h - Y) / h; q = 2 * math.pi
+        k = noise(X / 5, Y / 7 + p * 8, 111, None) * .5 + noise(X / 3, Y / 4 + p * 16, 112, None) * .5
+        mid = w / 2 + (2.0 * np.sin(q * (y * 1.1 - p)) + 1.4 * np.sin(q * (y * 2.3 - 2 * p) + 1)) * y * 1.6
+        tall = .84 + .10 * math.sin(q * p)
+        half = 9.6 * np.clip(1 - (y / tall) ** 1.5, 0, 1) ** .8 * (.72 + .5 * np.sin(np.clip(y * 2.6 + .5, 0, math.pi)))
+        d = np.abs(X - mid) / np.maximum(half, .01) + (k - .5) * (.35 + .8 * y)
+        on = (d < 1) & (y < tall)
+        tone = 1.06 - .74 * np.clip(d, 0, 1) - .42 * y + .10 * (k - .5); alpha = np.where(on, np.where(d > .8, .7, 1), 0.)
+        for i in range(3): # sparks it lets go of
+            u = (p + i / 3) % 1; dot(tone, alpha, X, Y, w / 2 + 6 * math.sin(i * 2.4 + u * 3), h * (.42 - .40 * u), 1.7 * (1 - u) + .3, .75)
+        out.append(paint(np.clip(tone, .02, .99), alpha, cols, 6))
+    save('flame_' + name, out)
+
+
+def ember(cols, name='ember', n=4, s=24):
+    """A rock out of a vent: a dark crust with the heat showing through its cracks, turning over."""
+    X, Y = grid(s, s); out = []
+    for f in range(n):
+        p = f / n * 2 * math.pi; dx, dy = X - s / 2, Y - s / 2; a = np.arctan2(dy, dx); d = np.hypot(dx, dy)
+        R = 8.6 + 1.1 * np.cos(3 * a + p) + .8 * np.cos(5 * a - p + 1); u, v = dx * math.cos(p) - dy * math.sin(p), dx * math.sin(p) + dy * math.cos(p)
+        k = np.abs(noise(u / 4.2 + 9, v / 4.2 + 9, 121) - .5) * 2; hot = smooth(.20, .05, k); on = d < R
+        tone = np.where(hot > .3, .62 + .37 * hot, .20 - .012 * (dx + dy)); rim = on & (d > R - 1.6); tone[rim] = np.maximum(tone[rim], .52)
+        halo = smooth(s / 2, R.mean(), d) * .5; alpha = np.where(on, 1., halo); tone = np.where(on, tone, .5)
+        out.append(paint(np.clip(tone, .02, .99), alpha, cols, 6))
+    save(name, out)
+
+
+def hand(cols, n=3, w=40, h=56):
+    """A hand of soul fire out of the ground: spread, closing, shut."""
+    X, Y = grid(w, h); out = []
+    for f in range(n):
+        shut = f / (n - 1); field = np.full((h, w), 9.); y0 = h
+
+        def limb(x0, y0, x1, y1, r0, r1):
+            vx, vy = x1 - x0, y1 - y0; t = np.clip(((X - x0) * vx + (Y - y0) * vy) / (vx * vx + vy * vy + 1e-6), 0, 1)
+            return np.hypot(X - x0 - vx * t, Y - y0 - vy * t) / (r0 + (r1 - r0) * t)
+        parts = [limb(w / 2, h + 3, w / 2, 36, 5.2, 4.0), limb(w / 2 - 2.5, 33, w / 2 + 2.5, 33, 5.6, 5.4)]
+        for i in range(5):
+            side = (i - 2) / 2; ang = side * (.80 - .55 * shut) + (0 if i else -.35 * (1 - shut)); L = [9, 13, 14.5, 13, 9][i] * (1 - .25 * shut)
+            bx, by = w / 2 + side * 6.4, 30 + abs(side) * 2.5; mx, my = bx + math.sin(ang) * L * .6, by - math.cos(ang) * L * .6
+            bend = ang - side * (.5 + 1.9 * shut); ex, ey = mx + math.sin(bend) * L * .75, my - math.cos(bend) * L * (.75 - .5 * shut)
+            parts += [limb(bx, by, mx, my, 2.4, 2.0), limb(mx, my, ex, ey, 2.0, .7)]
+        d = np.minimum.reduce(parts); k = noise(X / 4, Y / 6 + f * 3, 131)
+        on = d < 1; tone = .98 - .62 * d + .2 * (k - .5); alpha = np.where(on, .95, .55 * smooth(1.9, 1, d + .5 * (k - .5))); tone = np.where(on, tone, .34)
+        alpha *= smooth(h + 1, h - 9, Y)
+        out.append(paint(np.clip(tone, .05, .99), alpha, cols, 6))
+    save('hand', out)
+
+
+def beam(cols, name, w=64, h=24):
+    """Light, along: it goes on at its ends."""
+    X, Y = grid(w, h); d = np.abs(Y - h / 2) / (h / 2); x = X / w * 2 * math.pi
+    k = .5 + .25 * np.sin(2 * x + 9 * d) + .25 * np.sin(3 * x - 5 * d + 1)
+    alpha = np.maximum(smooth(.24, .10, d), .55 * smooth(1, .1, d) * (.65 + .5 * k)); tone = np.clip(1.04 - .75 * d, .2, .99)
+    save('beam_' + name, [paint(tone, alpha, cols, 8)])
+
+
+def caps(n=2, s=24):
+    """A spore cap on the ground: closed, and ripe."""
+    X, Y = grid(s, s); out = []; cols = ['0A2A2C', '10484A', '17746E', '27A890', '62DDB4', 'B0FAD6', 'F2FFF4']
+    for f in range(n):
+        tone = np.zeros((s, s)); alpha = np.zeros((s, s)); r = 8 + 1.8 * f
+        stem = (np.abs(X - s / 2) < 2.4 + .6 * np.sin(Y)) & (Y > 13); tone[stem] = np.where(X < s / 2, .62, .42)[stem]; alpha[stem] = 1
+        d = np.hypot((X - s / 2) / r, (Y - 14) / (r * .95)); on = (d < 1) & (Y < 15.2); tone[on] = (.40 + .16 * f - .3 * (X - s / 2) / s - .02 * (Y - 5))[on]; alpha[on] = 1
+        for cx, cy, q in [(-3.6, 10, 1.7), (1.4, 7.6, 1.5), (4.6, 11, 1.4), (-.6, 12, 1.1)]:
+            g = np.hypot(X - s / 2 - cx, Y - cy) < q + .4 * f; g &= on; tone[g] = .82 + .16 * f
+        lip = on & (Y > 13.6); tone[lip] = .18 + .7 * f
+        out.append(paint(np.clip(tone, .02, .99), alpha, cols))
+    save('cap', out)
+
+
+def mammoth(n=4, w=88, h=64):
+    """A ghost of the herd, running to the right: all light at its edges and hardly there inside."""
+    X, Y = grid(w, h); out = []; cols = ['3E6E9E', '6C9CC6', '9CC4E2', 'C8E2F4', 'EAF6FF', 'FFFFFF']
+    for f in range(n):
+        p = f / n * 2 * math.pi; bob = 1.5 * math.sin(p); ds = []
+
+        def oval(cx, cy, rx, ry, t=0):
+            c, q = math.cos(t), math.sin(t); u, v = X - cx, Y - cy - bob; u, v = u * c + v * q, v * c - u * q; ds.append(np.hypot(u / rx, v / ry))
+
+        def limb(x0, y0, x1, y1, r0, r1, b=1):
+            vx, vy = x1 - x0, y1 - y0; Yb = Y - bob * b; t = np.clip(((X - x0) * vx + (Yb - y0) * vy) / (vx * vx + vy * vy + 1e-6), 0, 1); ds.append(np.hypot(X - x0 - vx * t, Yb - y0 - vy * t) / (r0 + (r1 - r0) * t))
+        oval(34, 27, 23, 14, .10); oval(48, 21, 13, 13); oval(63, 22, 10.5, 11); oval(62, 12, 7, 6)
+        for i, x in enumerate((19, 27, 45, 52)):
+            q = p + [0, math.pi, math.pi * 1.2, .2][i]; kx = x + 5 * math.sin(q); limb(x, 34, kx, 46, 5.4, 4.2); limb(kx, 46, x + 9 * math.sin(q - .5), 58 - 4 * max(0, math.cos(q)), 4.2, 4.0, 0)
+        limb(70, 26, 74, 38, 4.0, 3.0); limb(74, 38, 71 + 2 * math.sin(p), 48, 3.0, 2.0)
+        limb(11, 24, 6, 34 + 2 * math.sin(p), 1.6, 1.0)
+        d = np.minimum.reduce(ds); hair = noise(X / 2.2, Y / 8, 141); fringe = d + .16 * (hair - .5) * (Y > 26)
+        on = fringe < 1; edge = on & (fringe > .80); tone = .34 + .30 * hair - .10 * (Y - 30) / 30; alpha = np.where(on, .50 + .22 * hair, .30 * smooth(1.35, 1, fringe))
+        tone[edge] = .78; alpha[edge] = .92
+        ds.clear(); limb(68, 31, 77, 41, 2.3, 2.0); limb(77, 41, 85, 38, 2.0, 1.4); limb(85, 38, 86, 32, 1.4, .8); t = np.minimum.reduce(ds) < 1; tone[t] = .99; alpha[t] = 1
+        ear = np.hypot((X - 57) / 4, (Y - 23 - bob) / 6) < 1; tone[ear] = .5; alpha[ear] = .85
+        e = np.hypot(X - 67, Y - 19 - bob) < 1.6; tone[e] = .99; alpha[e] = 1
+        out.append(paint(np.clip(tone, .02, .99), alpha, cols, 8))
+    save('mammoth', out)
+    # And from in front.
+    w, h = 56, 64; X, Y = grid(w, h); out = []
+    for f in range(n):
+        p = f / n * 2 * math.pi; bob = 1.5 * math.sin(p); cx = w / 2; ds = [np.hypot((X - cx) / 17, (Y - 30 - bob) / 17), np.hypot((X - cx) / 11.5, (Y - 20 - bob) / 13), np.hypot((X - cx) / 7, (Y - 9 - bob) / 6)]
+        for m in (-1, 1):
+            up = 5 * max(0, m * math.sin(p)); ds += [np.hypot((X - cx - m * 10) / 5.2, np.maximum(0, np.abs(Y - 48 + up / 2) - 8) / 5.2), np.hypot((X - cx - m * 13) / 5, (Y - 21 - bob) / 7.5)]
+        ds.append(np.hypot((X - cx - 1.5 * np.sin(Y / 6 + p)) / 3.4, np.maximum(0, np.abs(Y - 36 - bob) - 10) / 3.4))
+        d = np.minimum.reduce(ds); hair = noise(X / 2.2, Y / 8, 142); on = d < 1; edge = on & (d > .80); tone = .34 + .3 * hair - .1 * (Y - 30) / 30; alpha = np.where(on, .50 + .22 * hair, .3 * smooth(1.35, 1, d)); tone[edge] = .74; alpha[edge] = .9
+        for m in (-1, 1):
+            a = np.arctan2(Y - 34 - bob, (X - cx) * m - 6); r = np.hypot((X - cx) * m - 6, Y - 34 - bob); t = (np.abs(r - 9) < 1.9) & (a > -.7) & (a < 2.4); tone[t] = .99; alpha[t] = 1
+            e = np.hypot(X - cx - m * 6, Y - 19 - bob) < 1.6; tone[e] = .99; alpha[e] = 1
+        out.append(paint(np.clip(tone, .02, .99), alpha, cols, 8))
+    save('mammoth_front', out)
+
+
+def plume(w=64, h=20):
+    """A flight feather thrown like a knife, its point to the right."""
+    X, Y = grid(w, h); u = X / w; y = Y - h / 2 - 1.6 * np.sin(u * 2.6); half = 7.2 * np.sin(np.clip(u * 1.02 + .02, 0, 1) ** .75 * math.pi) ** .6 * (1 - .15 * u)
+    half = np.where(u < .16, .9, half); d = np.abs(y) / np.maximum(half, .01); on = d < 1
+    barb = ((X - np.abs(y) * 1.5) % 5) < .9; split = barb & (d > .55) & (noise(X / 6, Y / 9, 151) > .55)
+    tone = .72 - .18 * np.sign(y) - .12 * d + .14 * u; tone = np.where(barb, tone - .14, tone); tone = np.where((u > .72) & (d > .1), tone - .34, tone); tone[np.abs(y) < .8] = .97
+    # Highwing's own: dark blue, and pink towards the end it is thrown from.
+    al = np.where(on & ~split, 1., 0.); tone = np.clip(tone, .02, .99)
+    blue = paint(tone, al, ['0C1024', '161D3E', '24305C', '37497F', '5C74AE', 'B9CBEE']); pink = paint(tone, al, ['5A1236', '8E1F55', 'C93A78', 'F0609A', 'FF9CC2', 'FFE3EF'])
+    save('plume', [np.where(((u < .42 + .05 * np.sin(y * 2)) & on)[..., None], pink, blue)])
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     bubble(); pop(); puff('gas', GAS); shadow(); tongue(); slime(); drool(); flakes(); eyes()
@@ -398,6 +526,9 @@ if __name__ == '__main__':
         crown(cols, name); wave(cols, name); ripple(cols, name); splats(cols, name); blobs(cols, name); puff('mist_' + name, cols, seed=15, dark=.05)
     for name in ('earth', 'clay', 'sand', 'dust'): crack(STUFF[name], name)
     crack(LIGHT['fire'], 'fire')
+    for name in ('fire', 'soul'): flame(LIGHT[name], name)
+    ember(STUFF['magma']); hand(LIGHT['soul']); caps(); mammoth(); plume()
+    for name in ('gold', 'soul', 'green'): beam(LIGHT[name], name)
     for name in ('sand', 'dust', 'water'): spiral(STUFF[name], name)
     for name, cols in LEAVES.items(): leaves(cols, name)
     for name, cols in WOOD.items(): roots(cols, name)

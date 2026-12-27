@@ -32,7 +32,21 @@ public final class FxTests {
     private static float[] v(ApexFx e) {
         float[] v = switch (e) {
             case REACH -> new float[]{5, 30, 120, 1};
-            case TARGET, MOUND, VORTEX, FROTH, CROAK_EDGE, BURST, LEAF_BURST -> new float[]{3, 24};
+            case TARGET, MOUND, VORTEX, FROTH, CROAK_EDGE, BURST, LEAF_BURST, EMBER, HAND, SPARKS, FLASH, SPORES, LURE -> new float[]{3, 24};
+            case FLAMES -> new float[]{5, 30, 120, 0.6f};
+            case SWIRL, SPOT -> new float[]{1.3f, 3};
+            case PATCH -> new float[]{0.9f, 60};
+            case FIRE_RING -> new float[]{11, 0.9f, 2.4f};
+            case FIRE_LINE -> new float[]{30, 1, 9, 0.55f};
+            case BEAM -> new float[]{30, 1, 11, 1.4f, 1};
+            case CAP_FLIES -> new float[]{4, -2, 5, 14};
+            case CAP -> new float[]{0.5f, 1};
+            case LANE, GUST -> new float[]{30, 1, 10, 1.2f};
+            case DRAWS -> new float[]{30, 6, 110};
+            case PLUME -> new float[]{6, 0, 8, 10, 13};
+            case SNOWBANK -> new float[]{30, 2.2f, 2.2f, 1.7f};
+            case BREATH -> new float[]{30, 1, 8, 60, 2, 1};
+            case HERD -> new float[]{30, 0, 18, 0.8f, 1};
             case SPLASH, LEAF_STORM, LEAF_CUTS, CROAK -> new float[]{1.5f, 6};
             case WAVE -> new float[]{1, 9, 18, 30, 90, 1.2f};
             case CLOUD -> new float[]{3, 60};
@@ -73,13 +87,13 @@ public final class FxTests {
             check.accept(e + " is no great load: " + look.most, look.most < 2500);
         }
         check.accept("every sheet is used, all but " + EnumSet.complementOf(EnumSet.copyOf(used)), used.size() == FxSheet.values().length);
-        String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis"};
+        String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper"};
         for (String b : bodies) check.accept("a death of its own is seen: " + b, !DeathFx.of(b, 1.1).isEmpty() && dev.primordia.core.anim.DeathMotion.ticks(b, true) > 60);
         for (String b : bodies) for (var c : DeathFx.of(b, 1.1)) {
             int all = dev.primordia.core.anim.DeathMotion.ticks(b, true);
             check.accept("what is seen of a death begins during it and is told all its numbers", c.from() > 0 && c.from() < all && c.v().length <= ApexFx.MOST && (!c.what().lasts || c.until() > c.from() && c.until() <= all));
         }
-        for (String body : new String[]{null, "mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis"}) for (boolean apex : new boolean[]{false, true}) {
+        for (String body : new String[]{null, "mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper"}) for (boolean apex : new boolean[]{false, true}) {
             int all = dev.primordia.core.anim.DeathMotion.ticks(body, apex);
             var end = dev.primordia.core.anim.DeathMotion.pose(body, apex, all).of();
             var lies = dev.primordia.core.anim.DeathMotion.lying(body, apex).of();

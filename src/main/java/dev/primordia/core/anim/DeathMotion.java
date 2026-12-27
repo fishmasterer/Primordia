@@ -3,6 +3,7 @@ package dev.primordia.core.anim;
 import dev.primordia.core.anim.ApexMotion.Beat;
 import dev.primordia.core.anim.ApexMotion.Clip;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static dev.primordia.core.anim.ApexMotion.beat;
@@ -43,7 +44,7 @@ public final class DeathMotion {
             beat(41, KEEL, 82, HEAD, 0.14, JAW, 0.3),
             beat(56, KEEL, 82, HEAD, 0.12, JAW, 0.25)));
 
-    private static final Map<String, Death> OWN = Map.of(
+    private static final Map<String, Death> OWN = new HashMap<>(Map.of(
             // It reels, fills itself up for one more croak that breaks halfway, tips, and rolls right over with its legs in
             // the air. They kick, and are still.
             "mire", new Death(100, 72, 86, clip(ALIVE,
@@ -140,7 +141,115 @@ public final class DeathMotion {
                     beat(66, LEAN, 0.1, KEEL, 88, ARMS, 1.1, ELBOW, 0.9),
                     beat(69, LEAN, 0.1, HOP, 0.03, KEEL, 80, ARMS, 1.0, ELBOW, 0.8),
                     beat(73, LEAN, 0.1, KEEL, 85, ARMS, 1.0, ELBOW, 0.8),
-                    beat(82, LEAN, 0.06, KEEL, 85, ARMS, 0.7, ELBOW, 1, HEAD, 0.15))));
+                    beat(82, LEAN, 0.06, KEEL, 85, ARMS, 0.7, ELBOW, 1, HEAD, 0.15)))));
+
+    static {
+        // It cuts at the air once more, the fire in it climbs out of its ribs, and with nothing left to hold it up it folds onto its face.
+        OWN.put("ribwalker", new Death(94, 64, 60, clip(ALIVE,
+                beat(4, LEAN, 0.16, REACH, -0.12, HEAD, -0.3, JAW, 0.9),
+                beat(12, SINK, 0.1, SPIN, 45, TWIST, 0.25, ARMS, 1.4, WIDE, 0.6),
+                beat(16, SINK, 0.16, SPIN, -50, TWIST, -0.25, ARMS, 0.5, HEAD, 0.2),
+                beat(26, SINK, 0.2, SPIN, -10, HEAD, 0.4, ARMS, 0.3, KEEL, -6),
+                beat(38, LEAN, 0.26, HEAD, -0.5, JAW, 1, ARMS, 1.2, WIDE, 0.8),
+                beat(50, LEAN, 0.3, HEAD, -0.55, JAW, 1, ARMS, 1.3, WIDE, 0.9),
+                beat(56, SINK, 0.36, LEAN, 0, HEAD, 0.3, JAW, 0.4, ARMS, 0.4),
+                beat(64, KEEL, 86, HEAD, 0.3, JAW, 0.6, ARMS, 0.5, ELBOW, 0.4, FEET, 0.5),
+                beat(67, KEEL, 76, HEAD, 0.1, JAW, 0.4, ARMS, 0.3, ELBOW, 0.6, FEET, 0.3),
+                beat(72, KEEL, 82, HEAD, 0.3, JAW, 0.3, ARMS, 0.3, ELBOW, 0.8))));
+        // One leg goes, and it catches itself; another, and it doesn't. It comes down as slowly as anything that tall does.
+        OWN.put("warden", new Death(104, 74, 90, clip(ALIVE,
+                beat(4, LEAN, 0.1, REACH, -0.1, HEAD, -0.2, JAW, 0.5),
+                beat(12, SINK, 0.22, KEEL, -14, HEAD, 0.3, FEET, 0.3),
+                beat(18, SINK, 0.08, KEEL, 6, HEAD, 0),
+                beat(28, SINK, 0.3, KEEL, 16, HEAD, 0.4, FEET, 0.4),
+                beat(34, SINK, 0.12, KEEL, -5, HEAD, 0.1),
+                beat(46, LEAN, 0.16, HEAD, -0.4, JAW, 0.6),
+                beat(56, LEAN, 0.1, HEAD, -0.2, KEEL, 12),
+                beat(64, LEAN, 0.06, KEEL, 32, HEAD, 0, FEET, 0.4),
+                beat(74, KEEL, 88, HEAD, 0.3, JAW, 0.4, FEET, 0.8),
+                beat(77, HOP, 0.03, KEEL, 80, HEAD, 0.1, JAW, 0.3, FEET, 0.5, KICK, 0.3),
+                beat(82, KEEL, 84, HEAD, 0.2, FEET, 0.3, KICK, 0.6),
+                beat(94, KEEL, 84, HEAD, 0.25, FEET, 0.6, KICK, 0.2))));
+        // It rolls as it would with something in its jaws, all the way round, and stops with its belly up.
+        OWN.put("undertow", new Death(90, 46, 74, clip(ALIVE,
+                beat(4, LEAN, 0.12, REACH, -0.1, HEAD, -0.3, JAW, 1, TAIL, 0.6),
+                beat(12, SINK, 0.24, HEAD, 0.3, JAW, 0.2, TAIL, -0.6, SPIN, 14),
+                beat(20, SINK, 0.24, HEAD, 0.1, JAW, 0.9, TAIL, 0.7, SPIN, -14),
+                beat(26, SINK, 0.3, HEAD, 0.2, JAW, 0.1, KEEL, -12),
+                beat(33, HOP, 0.2, KEEL, 120, HEAD, 0, JAW, 0.3, TAIL, -0.5, FEET, 0.8),
+                beat(39, HOP, 0.15, KEEL, 270, HEAD, 0, JAW, 0.6, TAIL, 0.6, FEET, 0.4),
+                beat(46, KEEL, 420, HEAD, 0.1, JAW, 0.8, TAIL, -0.4, FEET, 1),
+                beat(52, HOP, 0.04, KEEL, 530, HEAD, -0.1, JAW, 0.7, TAIL, 0.3, FEET, 0.8, KICK, 0.6),
+                beat(58, KEEL, 515, HEAD, 0, JAW, 0.5, TAIL, -0.1, FEET, 0.5, KICK, 0.9),
+                beat(66, KEEL, 520, HEAD, -0.05, JAW, 0.6, TAIL, 0.1, FEET, 0.9, KICK, 0.2),
+                beat(78, KEEL, 520, HEAD, -0.05, JAW, 0.5, FEET, 0.4, KICK, 0.4))));
+        // It coughs, once and again, and nothing comes; then all that is left in it does. It settles on its feet and goes out like a hearth.
+        OWN.put("cinder", new Death(108, 62, 84, clip(ALIVE,
+                beat(4, LEAN, 0.1, REACH, -0.1, HEAD, -0.2, JAW, 0.7),
+                beat(12, SINK, 0.16, HEAD, 0.3, JAW, 0.2),
+                beat(16, SINK, 0.04, HEAD, -0.1, JAW, 0.9),
+                beat(26, SINK, 0.2, HEAD, 0.35, JAW, 0.2, KEEL, 5),
+                beat(30, SINK, 0.06, HEAD, -0.15, JAW, 1, KEEL, -3),
+                beat(44, SINK, 0.26, HEAD, 0.4, JAW, 0.1),
+                beat(50, SINK, 0, LEAN, 0.2, HEAD, -0.5, JAW, 1),
+                beat(56, SINK, 0, LEAN, 0.22, HEAD, -0.5, JAW, 1),
+                beat(62, SINK, 0.42, HEAD, 0.2, JAW, 0.5, KEEL, 4, FEET, 0.4),
+                beat(65, SINK, 0.36, HEAD, 0.3, JAW, 0.3, KEEL, 2),
+                beat(70, SINK, 0.42, HEAD, 0.35, JAW, 0.3, KEEL, 7),
+                beat(84, SINK, 0.42, HEAD, 0.6, JAW, 0.15, KEEL, 9),
+                beat(96, SINK, 0.44, HEAD, 0.7, JAW, 0.1, KEEL, 9))));
+        // It calls, and what answers runs by without stopping. It goes down in front, then behind, and lies over.
+        OWN.put("rime", new Death(112, 80, 98, clip(ALIVE,
+                beat(4, LEAN, 0.08, REACH, -0.1, HEAD, -0.2, JAW, 0.5),
+                beat(14, SINK, 0.1, HEAD, 0.4, KEEL, -4),
+                beat(22, LEAN, 0.2, HEAD, -0.6, JAW, 1),
+                beat(34, LEAN, 0.22, HEAD, -0.65, JAW, 1),
+                beat(44, SINK, 0.16, LEAN, -0.14, HEAD, 0.2, JAW, 0.3),
+                beat(54, SINK, 0.26, LEAN, -0.26, HEAD, 0.3, JAW, 0.2, SPIN, -10),
+                beat(66, SINK, 0.4, LEAN, -0.04, HEAD, 0.4, JAW, 0.2, KEEL, 8),
+                beat(80, KEEL, 82, HEAD, 0.2, JAW, 0.4, FEET, 0.4),
+                beat(83, KEEL, 74, HEAD, 0.05, JAW, 0.3, FEET, 0.2),
+                beat(88, KEEL, 79, HEAD, 0.12, JAW, 0.25),
+                beat(100, KEEL, 79, HEAD, 0.2, JAW, 0.2))));
+        // Its light comes and goes. It turns to look at it, curls up round it, and it is out.
+        OWN.put("gloam", new Death(98, 58, 82, clip(ALIVE,
+                beat(4, LEAN, 0.2, REACH, -0.14, HEAD, -0.3, JAW, 1, TAIL, 0.5),
+                beat(12, SINK, 0.2, HEAD, 0.4, JAW, 0.2, TAIL, -0.3, KEEL, -8),
+                beat(22, SINK, 0.1, LEAN, 0.2, HEAD, -0.2, JAW, 0.5, TAIL, 0.4, KEEL, 6),
+                beat(34, SINK, 0.24, HEAD, 0.4, YAW, 0.4, JAW, 0.2, TAIL, 0.2),
+                beat(46, SINK, 0.34, HEAD, 0.5, YAW, 0.5, JAW, 0.15, CURL, 0.5, KEEL, 10),
+                beat(58, KEEL, 78, HEAD, 0.2, YAW, 0.2, JAW, 0.5, CURL, 0.7, FEET, 0.4),
+                beat(61, KEEL, 70, HEAD, 0.1, JAW, 0.4, CURL, 0.8),
+                beat(68, KEEL, 75, HEAD, 0.3, JAW, 0.3, CURL, 1.1, TWIST, 0.2),
+                beat(84, KEEL, 75, HEAD, 0.5, JAW, 0.15, CURL, 1.5, TWIST, 0.4))));
+        // It beats itself off the ground, gets as high as its own head, and the air lets go of it.
+        OWN.put("highwing", new Death(90, 46, 72, clip(ALIVE,
+                beat(4, LEAN, 0.14, REACH, -0.1, HEAD, -0.3, JAW, 0.9, WORK, -0.8, FLARE, 0.8),
+                beat(12, SINK, 0.24, HEAD, 0.3, JAW, 0.2, WORK, 0.3, FLARE, 0.3),
+                beat(18, HOP, 0.2, LEAN, 0.3, HEAD, -0.3, WORK, -1, FLARE, 1),
+                beat(23, HOP, 0.35, LEAN, 0.3, HEAD, -0.3, WORK, 0.6, FLARE, 0.3, FEET, 0.6),
+                beat(28, HOP, 0.75, LEAN, 0.4, HEAD, -0.4, JAW, 0.7, WORK, -1, FLARE, 1, FEET, 0.8),
+                beat(33, HOP, 0.95, LEAN, 0.4, HEAD, -0.5, JAW, 1, WORK, 0.5, FLARE, 0.3, FEET, 0.8, KEEL, 10),
+                beat(38, HOP, 0.9, LEAN, 0.1, HEAD, -0.2, JAW, 0.6, WORK, -0.9, FLARE, 0.9, FEET, 1, KEEL, 50),
+                beat(46, KEEL, 96, HEAD, 0.3, JAW, 0.7, WORK, -0.7, FLARE, 0.7, FEET, 0.8),
+                beat(49, HOP, 0.12, KEEL, 82, HEAD, 0, JAW, 0.5, WORK, 0.2, FLARE, 0, FEET, 0.5),
+                beat(54, KEEL, 88, HEAD, 0.2, JAW, 0.4, WORK, 0.5, FLARE, 0, KICK, 0.5),
+                beat(62, KEEL, 86, HEAD, 0.1, JAW, 0.3, WORK, 0.3, FLARE, 0, KICK, 0.1),
+                beat(74, KEEL, 86, HEAD, 0.25, JAW, 0.2, WORK, 0.4, FLARE, 0, FEET, 0.3))));
+        // It strikes the beat it has always kept, slower and slower, and its last blow never lands. It cools where it stands, and tips.
+        OWN.put("keeper", new Death(110, 80, 70, clip(ALIVE,
+                beat(4, LEAN, 0.1, REACH, -0.08, HEAD, -0.2, JAW, 0.5),
+                beat(10, LEAN, 0.12, HEAD, -0.2, ARMS, 2.2, ELBOW, 0.4),
+                beat(14, LEAN, -0.12, SINK, 0.1, HEAD, 0.3, ARMS, 0.6),
+                beat(27, LEAN, 0.1, HEAD, -0.1, ARMS, 2, ELBOW, 0.4, KEEL, 3),
+                beat(32, LEAN, -0.1, SINK, 0.14, HEAD, 0.35, ARMS, 0.6),
+                beat(48, LEAN, 0.1, HEAD, 0, ARMS, 1.9, ELBOW, 0.5, KEEL, -3),
+                beat(56, LEAN, 0.08, HEAD, 0.1, ARMS, 1.8, ELBOW, 0.5, KEEL, -3),
+                beat(68, LEAN, 0.06, HEAD, 0.2, ARMS, 1.75, ELBOW, 0.5, KEEL, 4),
+                beat(80, SINK, 0.3, LEAN, -0.42, REACH, 0.2, HEAD, 0.4, ARMS, 1.5, ELBOW, 0.3, KEEL, 6),
+                beat(83, SINK, 0.26, LEAN, -0.35, REACH, 0.2, HEAD, 0.3, ARMS, 1.4, ELBOW, 0.3, KEEL, 5),
+                beat(88, SINK, 0.32, LEAN, -0.42, REACH, 0.2, HEAD, 0.45, ARMS, 1.5, ELBOW, 0.3, KEEL, 7))));
+    }
 
     /** @param body the sculpted body of an apex ({@link dev.primordia.core.look.ApexLook}), or null */
     private static Death of(String body, boolean apex) { return apex ? OWN.getOrDefault(body == null ? "" : body, GREAT) : PLAIN; }

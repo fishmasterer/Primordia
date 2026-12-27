@@ -60,6 +60,56 @@ public enum ApexFx {
     /** Round whoever sees it. v: how strong, 0 to 1. */
     BLIZZARD(-1, (p, x, y, z, v, t, s) -> LeafFx.blizzard(p, x, y, z, t, v[0] * Math.min(1, t / 20))),
 
+    // Fire: Dye.FIRE or Dye.SOUL.
+    /** v: r, yaw, angle (0 all round), high. */
+    FLAMES(-1, (p, x, y, z, v, t, s) -> FireFx.flames(p, x, y, z, v[0], v[1], v[2], v[3], t)),
+    /** v: r, high. */
+    SWIRL(-1, (p, x, y, z, v, t, s) -> FireFx.swirl(p, x, y, z, v[0], v[1], t)),
+    /** v: r. */
+    HAND(FireFx.HAND_TICKS, (p, x, y, z, v, t, s) -> FireFx.hand(p, x, y, z, v[0], t, s)),
+    /** v: r, ticks it falls. */
+    EMBER(v -> v[1], (p, x, y, z, v, t, s) -> FireFx.ember(p, x, y, z, v[0], v[1], t, s)),
+    /** v: r, ticks. */
+    PATCH(v -> v[1], (p, x, y, z, v, t, s) -> FireFx.patch(p, x, y, z, v[0], v[1], t, s)),
+    /** v: r, how wide to each side of it, high. */
+    FIRE_RING(FireFx.RING_TICKS, (p, x, y, z, v, t, s) -> FireFx.ring(p, x, y, z, v[0], v[1], v[2], t, s)),
+    /** v: yaw, near, far, blocks a tick. */
+    FIRE_LINE(v -> (v[2] - v[1]) / v[3] + FireFx.LINE_STAYS, (p, x, y, z, v, t, s) -> FireFx.line(p, x, y, z, v[0], v[1], v[2], v[3], t, s)),
+    /** v: size. */
+    SPARKS(FireFx.SPARK_TICKS, (p, x, y, z, v, t, s) -> FireFx.sparks(p, x, y, z, v[0], t, s)),
+
+    // Light: any of Dye.LIGHT, and those along a line GOLD, SOUL or GREEN.
+    /** v: r, from how high it falls. */
+    SPOT(-1, (p, x, y, z, v, t, s) -> GleamFx.spot(p, x, y, z, v[0], v[1], t)),
+    /** v: r. */
+    FLASH(GleamFx.FLASH_TICKS, (p, x, y, z, v, t, s) -> GleamFx.flash(p, x, y, z, v[0], t)),
+    /** v: yaw, near, far, high, how strong from 0 to 1. */
+    BEAM(-1, (p, x, y, z, v, t, s) -> GleamFx.beam(p, x, y, z, v[0], v[1], v[2], v[3], v[4], t)),
+    /** v: size. */
+    LURE(-1, (p, x, y, z, v, t, s) -> GleamFx.lure(p, x, y, z, v[0], t)),
+    /** v: to where, ticks. */
+    CAP_FLIES(v -> v[3], (p, x, y, z, v, t, s) -> GleamFx.capFlies(p, x, y, z, v[0], v[1], v[2], v[3], t)),
+    /** v: how near sets it off, 1 once it is ripe. */
+    CAP(-1, (p, x, y, z, v, t, s) -> GleamFx.cap(p, x, y, z, v[0], v[1], t)),
+    /** v: r. */
+    SPORES(GleamFx.SPORE_TICKS, (p, x, y, z, v, t, s) -> GleamFx.spores(p, x, y, z, v[0], t, s)),
+    /** v: yaw, near, far, half its width. */
+    LANE(-1, (p, x, y, z, v, t, s) -> GleamFx.lane(p, x, y, z, v[0], v[1], v[2], v[3], t)),
+
+    // Wind and snow.
+    /** v: yaw, near, reach, angle. */
+    GUST(WindFx.GUST_TICKS, (p, x, y, z, v, t, s) -> WindFx.gust(p, x, y, z, v[0], v[1], v[2], v[3], t, s)),
+    /** v: yaw, reach, angle. */
+    DRAWS(-1, (p, x, y, z, v, t, s) -> WindFx.draws(p, x, y, z, v[0], v[1], v[2], t)),
+    /** v: to where, ticks it flies, ticks it sticks there. */
+    PLUME(v -> 2 * v[3] + v[4], (p, x, y, z, v, t, s) -> WindFx.plume(p, x, y, z, v[0], v[1], v[2], v[3], v[4], t)),
+    /** v: yaw, how far off, half its width, high. */
+    SNOWBANK(-1, (p, x, y, z, v, t, s) -> WindFx.snowbank(p, x, y, z, v[0], v[1], v[2], v[3], t)),
+    /** v: yaw, near, reach, angle, high, how strong from 0 to 1. */
+    BREATH(-1, (p, x, y, z, v, t, s) -> WindFx.breath(p, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], t)),
+    /** v: yaw, near, far, blocks a tick, size. */
+    HERD(v -> (v[2] - v[1]) / v[3] + WindFx.HERD_ENDS, (p, x, y, z, v, t, s) -> WindFx.herd(p, x, y, z, v[0], v[1], v[2], v[3], v[4], t, s)),
+
     // The Miremother.
     /** v: yaw, near, far, ticks. */
     TONGUE_LINE(-1, (p, x, y, z, v, t, s) -> MireFx.tongueLine(p, x, y, z, -Math.sin(Math.toRadians(v[0])), Math.cos(Math.toRadians(v[0])), v[1], v[2], t, v[3])),
@@ -110,14 +160,14 @@ public enum ApexFx {
     /** Its numbers with every way they name turned by {@code yaw}. */
     public float[] turned(float[] v, double yaw) {
         int at = switch (this) {
-            case CRACK, FURROW, SLASH, CLAWS, ROW_CRACKS, ROOT_ROW, TONGUE_LINE -> 0;
-            case REACH, MIRE_SHADOW -> 1;
+            case CRACK, FURROW, SLASH, CLAWS, ROW_CRACKS, ROOT_ROW, TONGUE_LINE, FIRE_LINE, BEAM, LANE, GUST, DRAWS, SNOWBANK, BREATH, HERD -> 0;
+            case REACH, MIRE_SHADOW, FLAMES -> 1;
             case WAVE -> 3;
             default -> -1;
         };
         float[] out = v.clone();
         if (at >= 0 && at < v.length) out[at] += (float) yaw;
-        if (this == DASH || this == STREAM || this == TONGUE) {
+        if (this == DASH || this == STREAM || this == TONGUE || this == CAP_FLIES || this == PLUME) {
             double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw));
             out[0] = (float) (v[0] * c - v[2] * n);
             out[2] = (float) (v[2] * c + v[0] * n);

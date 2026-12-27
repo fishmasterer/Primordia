@@ -291,6 +291,7 @@ final class PartMoves {
                 int side = ++swipes % 2 == 0 ? 1 : -1;
                 ApexShow.slash(c, ApexFx.CLAWS, Dye.STEEL, reach, 60 * side, -60 * side, 28 * side, 0.45, 1.1);
             }
+            case REAP -> ApexShow.slash(c, ApexFx.SLASH, Dye.SOUL, reach, 100, -100, 6, 0.4, 2.2);
             case WHIRL -> ApexShow.slash(c, ApexFx.SLASH, Dye.STEEL, reach, -175, 175, 0, 0.3, 1.2);
             case SNARE -> ApexShow.slash(c, ApexFx.SLASH, Dye.GREEN, reach, 175, -175, 0, 0.12, 0.8);
             case TAIL_SLAM -> {

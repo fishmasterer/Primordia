@@ -5,12 +5,15 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.companion.WaterAndAir;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -32,7 +35,7 @@ final class UndertowMoves {
     UndertowMoves(CreatureEntity boss) {
         this.boss = boss;
         jaws = new Grip(boss, Kind.DEATH_ROLL, ApexMoves.ROLL_TICKS, e -> {
-            if (boss.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.SPLASH, e.getX(), e.getY(0.6), e.getZ(), 30, 0.6, 0.4, 0.6, 0.2);
+            ApexShow.once(boss, ApexFx.SPLASH, Dye.WATER, surface(e.position()), 0.9, 2.4);
             boss.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 0.8f);
         });
     }
@@ -43,6 +46,9 @@ final class UndertowMoves {
                 wave = 0;
                 wet = boss.isInWater();
                 passed.clear();
+                double body = boss.getBbWidth() / 2;
+                ApexShow.once(boss, ApexFx.WAVE, Dye.WATER, surface(boss.position()), body, body + ApexMoves.WAVE_REACH, ApexMoves.WAVE_REACH / ApexMoves.WAVE_SPEED, boss.combat().lockedYaw(), MoveRules.shape(Kind.TAIL_WAVE).angle(), 1.6);
+                ApexShow.slash(boss, ApexFx.SLASH, Dye.STEEL, 2.2, 160, -60, 0, 0.3, 1);
                 boss.playSound(PrimordiaSounds.TIDE_SPLASH.get(), 1.6f, 0.6f);
             }
             case DEATH_ROLL -> jaws.take();
@@ -54,42 +60,45 @@ final class UndertowMoves {
     void tick(ServerLevel level) {
         CombatState combat = boss.combat();
         if (wave >= 0) {
-            if (combat.phase() == Phase.STRIKE && combat.kind() == Kind.TAIL_WAVE) roll(level);
+            if (combat.phase() == Phase.STRIKE && combat.kind() == Kind.TAIL_WAVE) roll();
             else wave = -1;
         }
         jaws.tick();
-        if (combat.phase() == Phase.TELL && combat.kind() == Kind.CHARGE && boss.isInWater()) sinks(level);
+        if (combat.phase() == Phase.TELL && combat.kind() == Kind.CHARGE && boss.isInWater()) sinks();
         if (combat.phase() == Phase.TELL && combat.kind() == Kind.TAIL_WAVE && boss.tickCount % 3 == 0)
-            level.sendParticles(ParticleTypes.SPLASH, boss.getX(), boss.getY() + 0.4, boss.getZ(), 15, 1, 0.1, 1, 0.1);
+            ApexShow.lasts(boss, 0, ApexFx.REACH, Dye.WATER, surface(boss.position()), boss.getBbWidth() / 2 + ApexMoves.WAVE_REACH, combat.lockedYaw(), MoveRules.shape(Kind.TAIL_WAVE).angle(), 0);
     }
 
     void hurt(DamageSource source, float amount) { jaws.hurt(source, amount); }
 
-    private void roll(ServerLevel level) {
+    private void roll() {
         wave = Math.min(wave + ApexMoves.WAVE_SPEED, ApexMoves.WAVE_REACH);
-        double front = boss.getBbWidth() / 2 + wave, half = Math.toRadians(MoveRules.shape(Kind.TAIL_WAVE).angle() / 2), yaw = Math.toRadians(boss.combat().lockedYaw());
+        double front = boss.getBbWidth() / 2 + wave;
         // It reaches each of them once, whether it caught them or not. In a pool it runs under whoever stands on dry ground.
         boss.partMoves().area(Kind.TAIL_WAVE, e -> Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) - e.getBbWidth() / 2 > front || !passed.add(e)
                 || (wet ? !e.isInWater() : !e.onGround() && e.getY() - boss.getY() >= MoveRules.STOMP_JUMP_CLEARANCE));
-        int n = (int) Math.round(front * 5);
-        for (int i = 0; i <= n; i++) {
-            double a = yaw - half + 2 * half * i / n, x = boss.getX() - Math.sin(a) * front, z = boss.getZ() + Math.cos(a) * front;
-            level.sendParticles(ParticleTypes.SPLASH, x, boss.getY() + 0.6, z, 4, 0.2, 0.3, 0.2, 0.1);
-            if (i % 2 == 0) level.sendParticles(ParticleTypes.CLOUD, x, boss.getY() + 0.8, z, 1, 0.1, 0.1, 0.1, 0.01);
-        }
         if (wave < ApexMoves.WAVE_REACH) return;
         wave = -1;
         boss.combat().strikeDone();
     }
 
     /** Under until its back is level with the water, and a wake where its sail cuts the surface. */
-    private void sinks(ServerLevel level) {
+    private void sinks() {
         double deep = boss.getFluidHeight(FluidTags.WATER);
         // Up again just before it goes, or it would run into the step from the deep to the shallows.
         boolean comes = boss.combat().ticksLeft() <= RISES_TICKS;
         double by = comes ? deep > WaterAndAir.SURGE_DRAUGHT ? 0.18 : 0 : deep < boss.getBbHeight() && !boss.onGround() ? -0.12 : 0;
         boss.setDeltaMovement(boss.getDeltaMovement().multiply(0.5, 0, 0.5).add(0, by, 0));
-        if (boss.tickCount % 2 == 0) level.sendParticles(ParticleTypes.SPLASH, boss.getX(), boss.getY() + deep + 0.1, boss.getZ(), 6, 0.5, 0, 0.5, 0.05);
-        if (boss.tickCount % 4 == 0) level.sendParticles(ParticleTypes.BUBBLE, boss.getX(), boss.getY() + deep * 0.7, boss.getZ(), 6, 0.7, 0.2, 0.7, 0.02);
+        if (boss.tickCount % 3 == 0) ApexShow.lasts(boss, 1, ApexFx.MOUND, Dye.WATER, surface(boss.position()), 1.1);
+    }
+
+    /** This spot, or over it where the water ends; the spot itself on dry ground. */
+    Vec3 surface(Vec3 at) {
+        BlockPos p = BlockPos.containing(at);
+        for (int up = 0; up < 6 && boss.level().getFluidState(p).is(FluidTags.WATER); up++) {
+            at = new Vec3(at.x, p.getY() + boss.level().getFluidState(p).getHeight(boss.level(), p), at.z);
+            p = p.above();
+        }
+        return at;
     }
 }
