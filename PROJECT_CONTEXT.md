@@ -30,6 +30,11 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - Each release looks at the real client once: `xvfb-run -a -s "-screen 0 1708x960x24" ./gradlew runClient -Pshots=release` goes
   through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows. Put last release's `primordia-client.toml`
   in `run/config` first, to see that old settings still start the game.
+- The creature editor's looks: `-Pshots=editor` goes through every mode, setting, hour and window size, then clicks about at random
+  and logs what threw. The scene is a slice of real blocks chosen in `core/diorama` (`Setting`, `Diorama`, `Backdrop`, `StageLight`,
+  `GroundShadow`, all tested without the game) and drawn by `EditorStage`; `EditorStage.draw` works in the screen's own space, with
+  the creature's transform passed in. Controls are `Slab`s round one `Shelf` of part tiles, and the panel's sentences come from
+  `core/editor/BodyReading`. Its light is painted per corner, so a new setting is a row in `Setting` and one in `Diorama.makings`.
 - The creature editor's mouse has its own check: `-Pshots=drag` drags and resizes parts with the game's own mouse input on a plain and a sculpted
   body and logs what each did. What a drag does is `core/editor/PartDrag`, tested on every home body (`EditorDragTests`): new art or a new
   body has to keep each part's boxes its own, and Size, Shape and a drag showing on screen.

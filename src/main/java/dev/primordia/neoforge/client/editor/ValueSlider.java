@@ -44,6 +44,11 @@ public class ValueSlider extends AbstractSliderButton {
         return this;
     }
 
+    String label() { return label; }
+
+    /** The value as it is written beside the label. */
+    String shown() { return format.apply(real()); }
+
     public double real() {
         return min + value * (max - min);
     }

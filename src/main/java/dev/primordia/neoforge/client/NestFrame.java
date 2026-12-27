@@ -17,7 +17,7 @@ import java.util.List;
  * tabs and the home marker, plus the small pieces the tabs draw with: eggshell cards, dark wells, dashed straw
  * outlines, role medals and the level eggs. The tabs and the marker stay put when the tab changes.
  */
-final class NestFrame {
+public final class NestFrame {
     private NestFrame() {}
 
     static final Theme T = Theme.NEST;
@@ -315,7 +315,7 @@ final class NestFrame {
     // ---- the country a Nest stands in ------------------------------------------------------------------------------
 
     /** Which {@code nest_land_*} picture suits a biome id in a dimension; plains when nothing fits better. */
-    static String land(String dimension, String biome) {
+    public static String land(String dimension, String biome) {
         if (dimension.equals("minecraft:the_nether")) return "nether";
         if (dimension.equals("minecraft:the_end")) return "end";
         var level = net.minecraft.client.Minecraft.getInstance().level;

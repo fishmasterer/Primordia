@@ -177,7 +177,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
     }
 
     /** The picture of the button a binding is on, while a controller is in use. */
-    private static Optional<Component> glyph(InputBindingSupplier binding) {
+    static Optional<Component> glyph(InputBindingSupplier binding) {
         ControlifyApi controlify = ControlifyApi.get();
         if (!controlify.currentInputMode().isController()) return Optional.empty();
         return controlify.getCurrentController().map(c -> binding.on(c)).filter(b -> !b.isUnbound()).map(InputBinding::inputGlyph);

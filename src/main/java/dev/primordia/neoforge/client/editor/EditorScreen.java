@@ -38,6 +38,7 @@ import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -59,8 +60,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The creature editor. Left: parts palette. Centre: live 3D preview (drag to turn) with the selected part's
- * controls below it. Right: name, body shape, paint, stats, DNA cost and Save.
+ * The creature editor. The creature stands in its own country over the whole screen ({@link EditorStage}); along the bottom is
+ * the {@link Shelf} of parts, or the colours, or the moves to try. Over the creature: its name, Undo and Redo and how the body
+ * plays at the left, Build, Paint and Test in the middle, DNA and Save at the right with the tools for what is selected under
+ * them.
  *
  * <p>Everything edits a local draft; Save sends it to the server, which re-validates and charges DNA.
  */
@@ -73,12 +76,10 @@ public class EditorScreen extends Screen {
     private final Genome original;
     private Genome draft;
     private int selected = -1;
-    /** Where to say "no parts match", or -1 when the list has parts. */
-    private int emptyListY = -1, emptyListX = 8;
 
     // Preview state. Zoom eases toward its target; the view centres on focus, an offset in rig space from the
     // body's middle that F moves to the selected part.
-    private static final float YAW = 210, PITCH = 18;
+    private static final float YAW = 210, PITCH = 12;
     private float yaw = YAW, pitch = PITCH, zoom = 1, zoomTarget = 1;
     private Vec3 focus = Vec3.ZERO, focusTarget = Vec3.ZERO;
 
@@ -95,8 +96,8 @@ public class EditorScreen extends Screen {
     private enum Drag { NONE, ORBIT, PART, HANDLE, SPINE_HEAD, SPINE_TAIL, VERTEBRA, KNEE }
     /** The selected vertebra (spine control point), or -1 when a part is selected instead. */
     private int vertebra = -1;
-    /** Part controls show placement (false) or the Shape sliders: length, width, bend and turn (true). */
-    private boolean shapeTab;
+    /** Which of the selected thing's tools is open ("move", "size"...), or "" for none. */
+    private String tool = "";
     private double[] dragAxis;
     private long lastClick;
     private double lastClickX, lastClickY;
@@ -125,7 +126,6 @@ public class EditorScreen extends Screen {
     /** The painted skin of the last frame, so a click goes through what is clear in it. */
     private dev.primordia.core.look.Img lastAtlas;
     private final GlowMask glowMask = new GlowMask();
-    private final List<Button> toolbar = new ArrayList<>();
     private Button undoButton, redoButton;
 
     // Test pen: walk the draft around a small floor before saving.
@@ -140,11 +140,17 @@ public class EditorScreen extends Screen {
     private CreatureRig rig;
     private Genome rigFor;
 
-    // Layout, set in init().
-    private int leftW, rightX, rightW, prevX0, prevX1, prevY0, prevY1, footerY, summaryY;
-    /** Where the body inspector's paint swatches sit, or -1 when it isn't showing. */
-    private int swatchY = -1;
-    private Button saveButton;
+    // Layout, set in init(). The creature has the whole screen above the shelf; prevY0 and prevY1 are what it is framed between.
+    private int shelfY, shelfH, prevX0, prevX1, prevY0, prevY1;
+    /** Whether everything along the top fits on one line, with room for the sentences about the body. */
+    private boolean wide;
+    /** The card of tools for what is selected; no height when there is none. */
+    private int cardX, cardY, cardW, cardH;
+    /** Where the bar for the light and the view begins. */
+    private int viewX;
+    private Slab.Press saveButton;
+    /** The name is being typed. */
+    private boolean naming;
 
     private String nameValue;
 
@@ -180,47 +186,164 @@ public class EditorScreen extends Screen {
 
     // ---- layout and widgets ------------------------------------------------------------------------------
 
-    /** The editor is a rock pool: basalt rims, teal water, glassy cards. */
-    private static final Theme T = Theme.CREATURE;
+    private static final int EDGE = 8;
 
-    private static TidepoolButton.Builder tb(Component text, Button.OnPress onPress) {
-        return TidepoolButton.tide(text, onPress).theme(T);
-    }
+    private static Slab.Press word(String key, Runnable run) { return Slab.word(Tidepool.tr(key), run); }
+
+    private static Slab.Press button(String key, Runnable run) { return Slab.button(Tidepool.tr(key), run); }
 
     @Override
     protected void init() {
         this.font = Tidepool.font();
-        // Three pools with 8px rims: content keeps 8px clear of every rim.
-        leftW = Math.min(124, width / 4 - 6);
-        rightW = Math.min(144, width / 3 - 8);
-        rightX = width - rightW - 8;
-        prevX0 = leftW + 26;
-        prevX1 = rightX - 18;
-        prevY0 = 20;
-        // The preview takes the whole middle; under it, a footer with complexity, cost and problems.
-        footerY = height - 24;
-        prevY1 = footerY - 4;
-        // The creature summary (stats, diet) sits above Save in the inspector column.
-        summaryY = height - 22 - 6 - SUMMARY_H;
-        swatchY = -1;
+        wide = width >= 430;
+        boolean paint = paintSlot >= 0;
+        // The shelf is lower on a short screen: a half or a quarter of a split one, or a big GUI scale.
+        shelfH = pen ? 40 : paint || height >= 280 ? 84 : 66;
+        if (padHints) shelfH += 13;
+        shelfY = height - shelfH;
+        prevX0 = 0;
+        prevX1 = width;
+        prevY0 = 16;
+        prevY1 = shelfY;
+        cardH = 0;
         hideChips.clear();
-        partList = null;
-        gallery = null;
+        shelf = null;
+        problemsButton = null;
+        undoButton = redoButton = saveButton = null;
 
         if (confirmLeave) {
             buildConfirmLeave();
             return;
         }
-        if (paintSlot >= 0) {
-            buildPaintPicker();
-            buildModeTabs();
-            return;
+        buildTop();
+        buildViewBar();
+        if (paint) buildPaintShelf();
+        else if (pen) buildPenMoves();
+        else {
+            buildShelf();
+            buildTools();
+            buildProblems();
         }
-        buildPalette();
-        buildInspector();
-        buildToolbar();
-        buildFooter();
+        if (padTools) focusTools();
     }
+
+    // ---- along the top ---------------------------------------------------------------------------------------
+
+    /** The name, the modes, DNA and Save, and under the name Undo, Redo, Leave and "?". */
+    private void buildTop() {
+        if (naming) {
+            EditBox name = new Slab.Field(EDGE, 5, 120, Tidepool.tr("editor.name"));
+            name.setMaxLength(GenomeEdits.MAX_NAME);
+            name.setValue(nameValue);
+            name.setResponder(v -> { nameValue = v; draft = GenomeEdits.withName(draft, v); });
+            addRenderableWidget(name);
+            setInitialFocus(name);
+        } else addRenderableWidget(new NamePlate());
+
+        // Build, Paint and Test: in the middle, or at the right when the name needs that room.
+        List<Slab.Press> modes = new ArrayList<>();
+        int w = 0;
+        for (Mode m : Mode.values()) {
+            String key = "editor.mode." + m.name().toLowerCase(Locale.ROOT);
+            var b = word(key, () -> switchMode(m)).on(() -> mode() == m).underlined().tip(Tidepool.tr(key + ".tip"));
+            modes.add(b);
+            w += b.getWidth() + 4;
+        }
+        modesW = w + 4;
+        modesX = wide ? (width - modesW) / 2 : width - EDGE - modesW;
+        int x = modesX + 4;
+        for (var b : modes) {
+            addRenderableWidget(b.at(x, 5));
+            x += b.getWidth() + 4;
+        }
+
+        int y = 24;
+        x = EDGE;
+        if (!pen && paintSlot < 0) {
+            undoButton = button("editor.undo", this::undo).at(x, y);
+            undoButton.active = history.canUndo();
+            addRenderableWidget(undoButton);
+            x += undoButton.getWidth() + 2;
+            redoButton = button("editor.redo", this::redo).at(x, y);
+            redoButton.active = history.canRedo();
+            addRenderableWidget(redoButton);
+            x += redoButton.getWidth() + 2;
+        }
+        var leave = button("editor.leave", this::onClose).at(x, y);
+        addRenderableWidget(leave);
+        x += leave.getWidth() + 2;
+        if (!pen && paintSlot < 0) addRenderableWidget(Slab.button("?", () -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
+                .on(() -> hintsShown() || !hintsSeen).at(x, y).wide(14).tip(Tidepool.tr("editor.hints.tip")));
+
+        saveButton = Slab.gold(saveLabel(), this::save).wide(88);
+        saveButton.at(width - EDGE - 88, wide ? 5 : 24);
+        saveButton.active = canSave();
+        addRenderableWidget(saveButton);
+    }
+
+    private int modesX, modesW;
+
+    /** Save, and what it costs or gives back. */
+    private String saveLabel() {
+        refresh();
+        if (making() || cachedCost == 0) return Tidepool.tr("editor.save");
+        return Tidepool.tr(cachedCost > 0 ? "editor.save_for" : "editor.save_back", Math.abs(cachedCost));
+    }
+
+    /** The creature's name, big; a click opens it for typing. */
+    private final class NamePlate extends net.minecraft.client.gui.components.AbstractWidget {
+        private final String shown = Tidepool.fit(font, draft.name().isBlank() ? Tidepool.tr("editor.name") : draft.name(), (wide ? Math.min(140, modesRoom()) : EditorScreen.this.width - 150) / 2);
+
+        NamePlate() {
+            super(EDGE, 3, 0, 18, Component.literal(Tidepool.tr("editor.name")));
+            width = font.width(shown) * 2 + 2;
+            setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.name.tip"))));
+        }
+
+        @Override
+        public void onClick(double mx, double my) {
+            naming = true;
+            EditorScreen.this.rebuildWidgets();
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            var ps = g.pose();
+            ps.pushPose();
+            ps.translate(getX(), getY() + 1, 0);
+            ps.scale(2, 2, 1);
+            g.drawString(font, shown, 0, 0, isHoveredOrFocused() ? 0xFFFFE7A3 : Slab.GOLD, true);
+            ps.popPose();
+        }
+
+        @Override
+        protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
+    /** The room left of the modes when they are in the middle. */
+    private int modesRoom() { return width / 2 - 80; }
+
+    /** Day, Dusk and Night, the outline, and walking on the spot, at the right just above the shelf. */
+    private void buildViewBar() {
+        List<Slab.Press> bar = new ArrayList<>();
+        if (paintSlot < 0 && !pen) {
+            bar.add(word("editor.walk", () -> walking = !walking).on(() -> walking).tip(Tidepool.tr("editor.walk.tip")));
+            bar.add(word("editor.silhouette", this::toggleSilhouette).on(() -> silhouette).tip(Tidepool.tr("editor.silhouette.tip")));
+        }
+        for (var d : dev.primordia.core.diorama.Daylight.values()) bar.add(word(d.key(), () -> daylight = d).on(() -> daylight == d));
+        int w = 0;
+        for (var b : bar) w += b.getWidth();
+        viewX = width - EDGE - w;
+        int x = viewX;
+        for (var b : bar) {
+            addRenderableWidget(b.at(x, shelfY - 19));
+            x += b.getWidth();
+        }
+    }
+
+    /** The light the creature is seen in, kept while the game runs. */
+    private static dev.primordia.core.diorama.Daylight daylight = dev.primordia.core.diorama.Daylight.DAY;
+    private EditorStage stage;
 
     // ---- leaving with unsaved changes ----------------------------------------------------------------------
 
@@ -242,6 +365,8 @@ public class EditorScreen extends Screen {
         super.removed();
         thumbs.close();
         glowMask.close();
+        if (stage != null) stage.close();
+        stage = null;
         if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
         if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
@@ -281,33 +406,24 @@ public class EditorScreen extends Screen {
     private void buildConfirmLeave() {
         int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
         int half = (CONFIRM_W - 16 - 4) / 2, by = y + CONFIRM_H - 26;
-        Button keep = tb(Component.literal(Tidepool.tr("editor.leave.keep")), b -> stayEditing())
-                .bounds(x + 8, by, half, 18).primary().build();
+        var keep = Slab.gold(Tidepool.tr("editor.leave.keep"), this::stayEditing).at(x + 8, by).wide(half).tall(18);
         addRenderableWidget(keep);
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.leave.discard")), b -> leave())
-                .bounds(x + 8 + half + 4, by, half, 18).build());
+        addRenderableWidget(button("editor.leave.discard", this::leave).at(x + 8 + half + 4, by).wide(half).tall(18));
         setInitialFocus(keep);
     }
 
-    /** The leave question or the paint picker, over the live preview; the rest of the editor waits behind them. */
+    /** The leave question over the creature. */
     private void renderModal(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
-        renderPreview(g);
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 500);
-        if (confirmLeave) {
-            g.fill(0, 0, width, height, 0x99000000);
-            int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
-            T.card(g, x, y, CONFIRM_W, CONFIRM_H);
-            Tidepool.centred(g, font, Tidepool.tr("editor.leave.title"), width / 2, y + 9, T.head(), false);
-            Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.leave.body", draft.name()), CONFIRM_W - 16),
-                    width / 2, y + 21, T.text(), false);
-        }
+        g.fill(0, 0, width, height, 0x99000000);
+        int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
+        Slab.draw(g, x, y, CONFIRM_W, CONFIRM_H, 0xF80F171D);
+        Tidepool.centred(g, font, Tidepool.tr("editor.leave.title"), width / 2, y + 9, Slab.GOLD, false);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.leave.body", draft.name()), CONFIRM_W - 16), width / 2, y + 21, Slab.CREAM, false);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        g.pose().popPose();
     }
 
-    // ---- paint picker --------------------------------------------------------------------------------------
+    // ---- the paint shelf --------------------------------------------------------------------------------------
 
     /** Which colour the picker is painting (0 base, 1 accent, 2 detail), or -1 when it is closed. */
     private int paintSlot = -1;
@@ -315,7 +431,7 @@ public class EditorScreen extends Screen {
     private Genome paintOpenedWith;
     /** Colours used lately, newest first; kept while the game runs. */
     private static List<Integer> recentColours = List.of();
-    private PaintPicker picker;
+    private PaintBox picker;
     private EditBox hexBox;
 
     private static final String[] PAINT_KEYS = {"editor.paint.base", "editor.paint.accent", "editor.paint.detail"};
@@ -382,22 +498,38 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** The picker card, low on the right so the creature stays in view, with its buttons over its free spaces. */
-    private void buildPaintPicker() {
-        int x = Math.max(4, width - PaintPicker.W - 6), y = Math.max(4, height - PaintPicker.H - 6);
-        int colour = slotColour(draft.paint(), paintSlot);
-        hexBox = null;
-        picker = new PaintPicker(x, y, T, PALETTE, () -> recentColours, colour, this::setColour);
-        addRenderableWidget(picker);
+    /** The colours on the shelf: which one is painted and the pattern over the picker, and whole colour schemes beside it. */
+    private void buildPaintShelf() {
+        int x = EDGE, y = shelfY + 4;
         for (int i = 0; i < 3; i++) {
             final int slot = i;
-            var b = tb(Component.literal(Tidepool.tr(PAINT_KEYS[i])), btn -> { if (slot != paintSlot) openPaint(slot); })
-                    .bounds(x + 8 + i * 54, y + 6, 50, 14);
-            if (i == paintSlot) b.primary();
-            addRenderableWidget(b.build());
+            var b = Slab.word(Tidepool.tr(PAINT_KEYS[i]), () -> { if (slot != paintSlot) openPaint(slot); }).on(() -> slot == paintSlot).underlined().at(x + 8, y);
+            addRenderableWidget(b);
+            paintX[i] = x;
+            x += b.getWidth() + 10;
         }
-        EditBox hex = new EditBox(font, x + PaintPicker.NOW_X, y + PaintPicker.NOW_Y + PaintPicker.NOW_H + 4, PaintPicker.NOW_W, 14,
-                Component.literal(Tidepool.tr("editor.paint.hex")));
+        String pattern = draft.paint().pattern() == null ? "solid" : draft.paint().pattern();
+        x += 4;
+        addRenderableWidget(Slab.button("<", () -> cyclePattern(-1)).at(x, y).wide(12));
+        addRenderableWidget(Slab.button(Tidepool.tr("editor.pattern." + pattern), () -> cyclePattern(1)).at(x + 13, y).wide(64).tip(Tidepool.tr("editor.pattern.tip")));
+        addRenderableWidget(Slab.button(">", () -> cyclePattern(1)).at(x + 78, y).wide(12));
+        x += 94;
+        var revert = button("editor.paint.revert", this::revertPaint);
+        if (x + revert.getWidth() > width - EDGE) revert.wide(width - EDGE - x);
+        revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
+        addRenderableWidget(revert.at(x, y));
+        x += revert.getWidth() + 4;
+        var worn = wearable();
+        if (!worn.isEmpty()) {
+            var wear = button("editor.paint.wear", () -> wearNext(worn));
+            if (x + wear.getWidth() <= width - EDGE) addRenderableWidget(wear.at(x, y).tip(Tidepool.tr("editor.paint.wear.tip", String.join(", ", worn.stream().map(Genome::name).toList()))));
+        }
+
+        y += 19;
+        int colour = slotColour(draft.paint(), paintSlot);
+        picker = new PaintBox(EDGE, y, PALETTE, () -> recentColours, colour, this::setColour);
+        addRenderableWidget(picker);
+        EditBox hex = new Slab.Field(EDGE + PaintBox.SW_X, y + 43, 58, Tidepool.tr("editor.paint.hex"));
         hex.setMaxLength(7);
         hex.setValue(hexOf(colour));
         hex.setResponder(v -> {
@@ -409,39 +541,23 @@ public class EditorScreen extends Screen {
         hexBox = hex;
         addRenderableWidget(hex);
 
-        int by = y + PaintPicker.H - 22;
-        String pattern = draft.paint().pattern() == null ? "solid" : draft.paint().pattern();
-        addRenderableWidget(tb(Component.literal("<"), b -> cyclePattern(-1)).bounds(x + 8, by, 14, 16).build());
-        addRenderableWidget(tb(Component.literal(Tidepool.fit(font, Tidepool.tr("editor.pattern." + pattern), 66)), b -> cyclePattern(1))
-                .bounds(x + 24, by, 70, 16)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.pattern.tip")))).build());
-        addRenderableWidget(tb(Component.literal(">"), b -> cyclePattern(1)).bounds(x + 96, by, 14, 16).build());
-        Button revert = tb(Component.literal(Tidepool.tr("editor.paint.revert")), b -> revertPaint()).bounds(x + 118, by, 50, 16).build();
-        revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
-        addRenderableWidget(revert);
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.done")), b -> closePaint()).bounds(x + 174, by, 50, 16).primary().build());
-        buildHideIdeas(x, y - 20);
-    }
-
-    /** Ready colour schemes in a strip over the picker card, and Surprise me: a good-looking creature in one click. */
-    private void buildHideIdeas(int x, int y) {
-        var ideas = dev.primordia.core.genome.HideIdeas.IDEAS;
-        hideChips.clear();
-        int cw = 20, cx = x + 8;
-        for (var idea : ideas) {
-            String name = Tidepool.tr("editor.hide." + idea.key());
-            var chip = new HideChip(cx, y + 2, cw, 13, Component.literal(name), idea.paint(), idea.paint().equals(draft.paint()),
-                    () -> wearScheme(idea.paint()));
-            chip.setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.tip", name))));
+        // Whole schemes: as many to a row as fit, bigger where there is room.
+        int left = EDGE + PaintBox.W + 10, room = width - EDGE - left, ideas = dev.primordia.core.genome.HideIdeas.IDEAS.size();
+        int cols = Math.min(ideas, Math.max(3, room / 40)), cw = Math.min(44, room / cols - 4), rows = (ideas + cols - 1) / cols, ch = Math.min(38, (42 - (rows - 1) * 4) / rows);
+        for (int i = 0; i < ideas; i++) {
+            var idea = dev.primordia.core.genome.HideIdeas.IDEAS.get(i);
+            var chip = new HideChip(left + i % cols * (cw + 4), y + i / cols * (ch + 4), cw, ch, Component.literal(Tidepool.tr("editor.hide." + idea.key())), idea.paint(),
+                    idea.paint().equals(draft.paint()), () -> wearScheme(idea.paint()));
+            chip.setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.tip", chip.getMessage().getString()))));
             addRenderableWidget(chip);
             hideChips.add(chip);
-            cx += cw + 3;
         }
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.hide.surprise")),
-                b -> wearScheme(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random())))
-                .bounds(cx + 2, y, x + PaintPicker.W - 8 - cx - 2, 16)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.surprise.tip")))).build());
+        addRenderableWidget(button("editor.hide.surprise", () -> wearScheme(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random())))
+                .at(left, y + 44).tip(Tidepool.tr("editor.hide.surprise.tip")));
     }
+
+    /** Where each colour's swatch is, left of its name. */
+    private final int[] paintX = new int[3];
 
     /** The colour scheme chips now on the paint card (none while it is shut). */
     private final List<HideChip> hideChips = new ArrayList<>();
@@ -455,130 +571,13 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** Undo, redo and the test pen, along the top edge of the preview. */
-    private void buildToolbar() {
-        toolbar.clear();
-        undoButton = redoButton = null;
-        int y = prevY0 + 2, x = prevX1 - 2;
-        int tabsEnd = buildModeTabs();
-        // A narrow preview (big GUI scale): Undo and Redo drop to the second row rather than cover the tabs.
-        undoLow = tabsEnd + 68 > x;
-        if (undoLow) y += 16;
-        if (pen) {
-            buildPenMoves();
-            return;
-        }
-        Button redo = tb(Component.literal(Tidepool.tr("editor.redo")), b -> redo()).bounds(x - 32, y, 32, 14).build();
-        redo.active = history.canRedo();
-        Button undo = tb(Component.literal(Tidepool.tr("editor.undo")), b -> undo()).bounds(x - 66, y, 32, 14).build();
-        undo.active = history.canUndo();
-        addRenderableWidget(undo);
-        addRenderableWidget(redo);
-        toolbar.add(undo);
-        toolbar.add(redo);
-        undoButton = undo;
-        redoButton = redo;
-        var helpB = tb(Component.literal("?"), b -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
-                .bounds(prevX0 + 4, prevY1 - 16, 14, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hints.tip"))));
-        if (hintsShown() || !hintsSeen) helpB.primary();
-        Button help = helpB.build();
-        addRenderableWidget(help);
-        toolbar.add(help);
-        var shapeB = tb(Component.literal(Tidepool.tr("editor.silhouette")), b -> toggleSilhouette())
-                .bounds(prevX0 + 20, prevY1 - 16, Math.max(14, font.width(Tidepool.tr("editor.silhouette")) + 10), 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.silhouette.tip"))));
-        if (silhouette) shapeB.primary();
-        Button shapeBtn = shapeB.build();
-        addRenderableWidget(shapeBtn);
-        toolbar.add(shapeBtn);
-        buildPairButtons();
-        buildSpineTools();
-        buildDesignRow();
-    }
-
-    /** Under the mode tabs, along the top left of the preview: the symmetry and line-up edits that would do something to the selected part. */
-    private void buildPairButtons() {
-        if (vertebra >= 0 || selected < 0 || selected >= draft.parts().size()) return;
-        var parts = PartDataLoader.INSTANCE;
-        int at = selected;
-        startRow();
-        // A body has one shot: with two ranged parts on, the one picked last is it.
-        if (GenomeEdits.shotWaits(draft, at, parts))
-            rowButton(Tidepool.tr("editor.shot.use"), Tidepool.tr("editor.shot.use.tip"), () -> pairEdit(g -> GenomeEdits.toFront(g, selected), 0));
-        java.util.function.BiConsumer<String, Runnable> add = (key, run) ->
-                rowButton(Tidepool.tr("editor.pair." + key), Tidepool.tr("editor.pair." + key + ".tip"), run);
-        if (current().mirror()) add.accept("split", this::splitOrJoin);
-        else if (dev.primordia.core.genome.PairEdits.partnerOf(draft, at) >= 0) add.accept("join", this::splitOrJoin);
-        if (dev.primordia.core.genome.PairEdits.flipSide(draft, at) != draft)
-            add.accept("flip", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.flipSide(g, selected), selected));
-        if (dev.primordia.core.genome.PairEdits.spaceEvenly(draft, at, parts) != draft)
-            add.accept("space", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.spaceEvenly(g, selected, parts), selected));
-        if (dev.primordia.core.genome.PairEdits.matchKind(draft, at, parts) != draft)
-            add.accept("match", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.matchKind(g, selected, parts), selected));
-    }
-
-    /** Where the next button of the row under the mode tabs goes. */
-    private int rowX, rowY;
-
-    private void startRow() {
-        rowX = prevX0 + 4;
-        rowY = prevY0 + 18;
-    }
-
-    /** One more button on the row under the mode tabs; left out (null) if the row is full. */
-    private Button rowButton(String label, String tip, Runnable run) {
-        int w = Math.min(font.width(label) + 10, prevX1 - prevX0 - 8);
-        // The first row stops short of Undo and Redo when they share it; a full row wraps to the next.
-        int right = prevX1 - 4 - (undoLow && rowY == prevY0 + 18 ? 68 : 0);
-        if (rowX + w > right) {
-            if (rowY >= prevY0 + 50) return null;
-            rowX = prevX0 + 4;
-            rowY += 16;
-        }
-        Button b = tb(Component.literal(label), btn -> run.run()).bounds(rowX, rowY, w, 14)
-                .tooltip(Tooltip.create(Component.literal(tip))).build();
-        addRenderableWidget(b);
-        toolbar.add(b);
-        rowX += w + 2;
-        return b;
-    }
-
-    /** With a vertebra selected: the whole-spine tools that would change something. */
-    private void buildSpineTools() {
-        if (vertebra < 0) return;
-        startRow();
-        spineTool("smooth", dev.primordia.core.genome.SpineEdits::smooth);
-        spineTool("straighten", dev.primordia.core.genome.SpineEdits::straighten);
-        spineTool("even", dev.primordia.core.genome.SpineEdits::spaceEvenly);
-        spineTool("taper_head", g -> dev.primordia.core.genome.SpineEdits.taper(g, true, 0.85));
-        spineTool("taper_tail", g -> dev.primordia.core.genome.SpineEdits.taper(g, false, 0.85));
-    }
-
-    private void spineTool(String key, java.util.function.Function<Genome, Genome> tool) {
-        if (tool.apply(draft) == draft) return;
-        rowButton(Tidepool.tr("editor.spine." + key), Tidepool.tr("editor.spine." + key + ".tip"), () -> {
-            Genome g = tool.apply(draft);
-            if (g == draft) return;
-            history.record(draft);
-            pressSnapshot = null; // recorded here, so the click doesn't record it again
-            draft = g;
-            vertebra = Math.min(vertebra, draft.segments().size() - 1);
-            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f);
-            rebuildWidgets();
-        });
-    }
-
     /** Which kept design the row shows. */
     private int designAt;
 
-    /** With nothing selected: keep this design, and step through, use or forget the kept ones. */
-    private void buildDesignRow() {
-        // Land designs only: a swimmer's body is its own kind and isn't kept or swapped here.
-        if (vertebra >= 0 || selected >= 0 || swimEditor()) return;
-        startRow();
+    /** Keep this design, and step through, use or forget the kept ones. */
+    private void designRow() {
         var kept = DesignLibrary.all();
-        rowButton(Tidepool.tr("editor.designs.keep"), Tidepool.tr("editor.designs.keep.tip"), () -> {
+        cardButton(Tidepool.tr("editor.designs.keep"), Tidepool.tr("editor.designs.keep.tip"), () -> {
             note(DesignLibrary.keep(draft) ? "editor.designs.kept" : "editor.designs.failed");
             designAt = 0;
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.3f);
@@ -587,9 +586,9 @@ public class EditorScreen extends Screen {
         if (kept.isEmpty()) return;
         designAt = Math.max(0, Math.min(designAt, kept.size() - 1));
         var shown = kept.get(designAt);
-        if (kept.size() > 1) rowButton("<", Tidepool.tr("editor.designs.step.tip"), () -> { designAt = (designAt + kept.size() - 1) % kept.size(); rebuildWidgets(); });
+        if (kept.size() > 1) cardButton("<", Tidepool.tr("editor.designs.step.tip"), () -> { designAt = (designAt + kept.size() - 1) % kept.size(); rebuildWidgets(); });
         String label = Tidepool.tr("editor.designs.use", Tidepool.fit(font, shown.name(), 70), designAt + 1, kept.size());
-        rowButton(label, Tidepool.tr("editor.designs.use.tip"), () -> {
+        cardButton(label, Tidepool.tr("editor.designs.use.tip"), () -> {
             Genome g = dev.primordia.core.genome.ShareCode.apply(shown.code(), draft).orElse(null);
             if (g == null) { note("editor.share.bad"); return; }
             if (g.equals(draft)) return;
@@ -601,24 +600,26 @@ public class EditorScreen extends Screen {
             note("editor.share.pasted");
             rebuildWidgets();
         });
-        if (kept.size() > 1) rowButton(">", Tidepool.tr("editor.designs.step.tip"), () -> { designAt = (designAt + 1) % kept.size(); rebuildWidgets(); });
-        rowButton(Tidepool.tr("editor.designs.forget"), Tidepool.tr("editor.designs.forget.tip"), () -> {
+        if (kept.size() > 1) cardButton(">", Tidepool.tr("editor.designs.step.tip"), () -> { designAt = (designAt + 1) % kept.size(); rebuildWidgets(); });
+        cardButton(Tidepool.tr("editor.designs.forget"), Tidepool.tr("editor.designs.forget.tip"), () -> {
             DesignLibrary.forget(designAt);
             rebuildWidgets();
         });
     }
 
-    /** In the test pen: a button for each move, beside their keys. */
+    /** In the test pen: a button for each move on the shelf, beside their keys. */
     private void buildPenMoves() {
-        startRow();
         int[] keys = {GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_Q};
         String[] names = {"bite", "eat", "cheer", "rest", "shake", "call"};
+        int x = EDGE;
         for (int i = 0; i < keys.length; i++) {
             int key = keys[i];
-            rowButton(Tidepool.tr("editor.pen.move." + names[i]), Tidepool.tr("editor.pen.move." + names[i] + ".tip"), () -> {
+            var b = button("editor.pen.move." + names[i], () -> {
                 penMove(key);
                 setFocused(null); // so W, A, S, D and Space keep walking the creature, not pressing the button
-            });
+            }).tip(Tidepool.tr("editor.pen.move." + names[i] + ".tip")).at(x, shelfY + 5);
+            addRenderableWidget(b);
+            x += b.getWidth() + 3;
         }
     }
 
@@ -627,32 +628,6 @@ public class EditorScreen extends Screen {
 
     private Mode mode() {
         return pen ? Mode.TEST : paintSlot >= 0 ? Mode.PAINT : Mode.BUILD;
-    }
-
-    /** Build, Paint and Test, as tabs along the top-left of the preview. */
-    /** Whether Undo and Redo sit on the second row of the preview's toolbar (a narrow preview). */
-    private boolean undoLow;
-
-    /** Builds the tabs; returns the x just past the last one. */
-    private int buildModeTabs() {
-        int x = prevX0 + 4, y = prevY0 + 2;
-        Mode now = mode();
-        int natural = 0;
-        for (Mode m : Mode.values()) natural += Math.max(30, font.width(Tidepool.tr("editor.mode." + m.name().toLowerCase(Locale.ROOT))) + 10) + 2;
-        // Squeezed evenly when the preview is narrower than the tabs (the labels clip to fit).
-        boolean squeeze = natural > prevX1 - prevX0 - 8;
-        for (Mode m : Mode.values()) {
-            String key = "editor.mode." + m.name().toLowerCase(Locale.ROOT);
-            int w = squeeze ? (prevX1 - prevX0 - 8 - 4) / 3 : Math.max(30, font.width(Tidepool.tr(key)) + 10);
-            var b = tb(Component.literal(Tidepool.tr(key)), btn -> switchMode(m)).bounds(x, y, w, 14)
-                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr(key + ".tip"))));
-            if (m == now) b.primary();
-            Button built = b.build();
-            addRenderableWidget(built);
-            if (paintSlot < 0) toolbar.add(built);
-            x += w + 2;
-        }
-        return x;
     }
 
     private void switchMode(Mode m) {
@@ -675,11 +650,11 @@ public class EditorScreen extends Screen {
      * (a small window or a big GUI scale; playtest 22 Dec 2026); the "?" stays lit until it has been read.
      */
     private boolean hintsShown() {
-        return showHints && !(hintsByThemselves && hintsHeight() > (prevY1 - prevY0) * 0.4);
+        return showHints && !(hintsByThemselves && hintsHeight() > (prevY1 - prevY0) * 0.5);
     }
 
     private int hintsWidth() {
-        return Math.min(220, prevX1 - prevX0 - 12);
+        return Math.min(250, width - 2 * EDGE);
     }
 
     private int hintsHeight() {
@@ -691,7 +666,7 @@ public class EditorScreen extends Screen {
     /** Development screenshots ({@code DevShots}): select a part (or a vertebra) and pick the controls tab. */
     public void devShow(int part, boolean shape, int vert) {
         selected = Math.min(part, draft.parts().size() - 1);
-        shapeTab = shape;
+        tool = shape ? "shape" : "move";
         vertebra = vert;
         walking = false;
         rebuildWidgets();
@@ -699,7 +674,7 @@ public class EditorScreen extends Screen {
 
     private void togglePen() {
         pen = !pen;
-        pitch = pen ? 35 : 18;
+        pitch = pen ? 28 : PITCH;
         penState.x = penState.z = penState.y = penState.vy = penState.heading = 0;
         held.clear();
         setFocused(null);
@@ -739,17 +714,14 @@ public class EditorScreen extends Screen {
 
     /** Development screenshots: a category opened. */
     public void forTestsList(dev.primordia.core.part.PartCategories.Category c) {
-        category = c;
-        listScroll[0] = 0;
-        bodiesOpen = false;
-        rebuildWidgets();
+        var g = dev.primordia.core.part.PartCategories.Group.of(c);
+        openGroup(g == null ? dev.primordia.core.part.PartCategories.Group.HEAD : g);
     }
 
     /** Development screenshots: the gallery of bodies opened. */
     public void forTestsBodies() {
-        bodiesOpen = true;
         selectBody();
-        rebuildWidgets();
+        openGroup(dev.primordia.core.part.PartCategories.Group.BODY);
     }
 
     /** Development screenshots: wearing a home body (null: the classic one), nothing selected. */
@@ -786,6 +758,21 @@ public class EditorScreen extends Screen {
         return draft.parts().stream().filter(p -> p.partId().equals(partId)).reduce((a, b) -> b).orElse(null);
     }
 
+    /** Development screenshots: the country and the light to stand in; null for where the player is. */
+    public void forTestsStage(dev.primordia.core.diorama.Setting setting, dev.primordia.core.diorama.Daylight light) {
+        showHints = false;
+        EditorStage.forTests = setting;
+        daylight = light;
+        if (stage != null) stage.close();
+        stage = null;
+    }
+
+    /** Development screenshots: a controller in use, its mark so many tiles along the shelf. */
+    public void forTestsPad(int along) {
+        padInUse(true, List.of(Component.literal("A Put on"), Component.literal("B Back"), Component.literal("X Undo"), Component.literal("Y Part tools")));
+        for (int i = 0; i < along; i++) padStep(1);
+    }
+
     /** Development screenshots: the outline view on or off. */
     public void forTestsSilhouette(boolean on) {
         showHints = false;
@@ -820,49 +807,10 @@ public class EditorScreen extends Screen {
         return list;
     }
 
-    /** The part list's category, ability filter and search, kept while the game runs (PartCategories). */
-    private static dev.primordia.core.part.PartCategories.Category category = dev.primordia.core.part.PartCategories.Category.ALL;
-    private static String abilityFilter = "";
+    /** The shelf's open group and search, kept while the game runs. */
+    private static dev.primordia.core.part.PartCategories.Group group = dev.primordia.core.part.PartCategories.Group.HEAD;
     private static String search = "";
     private EditBox searchBox;
-
-    /** Search and ability rows above the part list (the category tabs run down the list's side). Returns the list's top. */
-    private int buildFilters(List<PartDefinition> shown, String hint) {
-        int y = LIST_Y, w = leftW;
-        searchBox = new EditBox(font, 8, y, w, 14, Component.literal(Tidepool.tr("editor.search")));
-        searchBox.setHint(Component.literal(Tidepool.fit(font, hint, w - 10)).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        searchBox.setMaxLength(32);
-        searchBox.setValue(search);
-        searchBox.setResponder(v -> {
-            if (v.equals(search)) return;
-            search = v;
-            listScroll[0] = 0;
-            rebuildWidgets();
-            if (searchBox != null) {
-                setFocused(searchBox);
-                searchBox.setFocused(true);
-                searchBox.moveCursorToEnd(false);
-            }
-        });
-        addRenderableWidget(searchBox);
-        y += 17;
-        List<String> abilities = dev.primordia.core.part.PartCategories.abilities(shown);
-        if (!abilityFilter.isEmpty() && !abilities.contains(abilityFilter)) abilityFilter = "";
-        String abLabel = abilityFilter.isEmpty() ? Tidepool.tr("editor.ability.any") : Tidepool.tr("editor.ability.only", prettyName(abilityFilter));
-        addRenderableWidget(tb(Component.literal("<"), b -> cycleAbility(abilities, -1)).bounds(8, y, 14, 14).build());
-        addRenderableWidget(tb(Component.literal(abLabel), b -> cycleAbility(abilities, 1)).bounds(24, y, w - 32, 14).build());
-        addRenderableWidget(tb(Component.literal(">"), b -> cycleAbility(abilities, 1)).bounds(w - 6, y, 14, 14).build());
-        return y + 18;
-    }
-
-    private void cycleAbility(List<String> abilities, int step) {
-        List<String> all = new ArrayList<>();
-        all.add("");
-        all.addAll(abilities);
-        abilityFilter = all.get(Math.floorMod(all.indexOf(abilityFilter) + step, all.size()));
-        listScroll[0] = 0;
-        rebuildWidgets();
-    }
 
     /** Every part the list could show before filters: a higher tier only once you own it, and parts of other planets from the Space stage on. */
     private List<PartDefinition> shownBase() {
@@ -873,57 +821,28 @@ public class EditorScreen extends Screen {
         return parts;
     }
 
-    /** The part list's scroll, in pixels, kept across rebuilds and while the game runs. */
-    private static final double[] listScroll = {0};
+    /** Where each group's row is, kept while the game runs; "" is the search's. */
+    private static final java.util.Map<String, Shelf.Place> PLACES = new java.util.HashMap<>();
     private final PartThumbs thumbs = new PartThumbs();
-    private PartList partList;
+    private Shelf shelf;
     /** The part being dragged out of the list, not yet over the creature, or null. */
     private PartDefinition carried;
     private double carriedX, carriedY;
-    /** The heading over the part list: the open category and how many parts it shows. */
-    private String listHeading = "";
-
-    /** The DNA line sits under the list's tabs, and the list (or its search box) under that. */
-    private static final int DNA_Y = 21, LIST_Y = 38;
-    /** The left column shows the gallery of bodies instead of the parts; kept while the game runs. */
-    private static boolean bodiesOpen;
-    private static final double[] bodyScroll = {0};
-    private BodyGallery gallery;
-
-    /** Parts and Bodies, over the left column. */
-    private void buildListTabs() {
-        int half = (leftW - 2) / 2;
-        for (int i = 0; i < 2; i++) {
-            final boolean bodies = i == 1;
-            var b = tb(Component.literal(Tidepool.tr(bodies ? "editor.bodies" : "editor.parts")), btn -> showBodies(bodies)).bounds(8 + i * (half + 2), 5, half, 14)
-                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr(bodies ? "editor.bodies.tip" : "editor.parts.tip"))));
-            if (bodies == bodiesOpen) b.primary();
-            addRenderableWidget(b.build());
-        }
-    }
-
-    private void showBodies(boolean on) {
-        if (bodiesOpen == on) return;
-        bodiesOpen = on;
-        rebuildWidgets();
-    }
-
     private static final List<String> BODY_KINDS = List.of("mammal", "reptile", "bird", "amphibian", "insect");
 
     /** Every body to wear: the classic one, the home bodies kind by kind, then those of other planets. */
-    private List<BodyGallery.Body> bodies() {
-        List<BodyGallery.Body> out = new ArrayList<>();
-        out.add(new BodyGallery.Body(null, Tidepool.tr("editor.bodies.group.classic"), bodyName(null), false));
+    private List<Shelf.Body> bodies() {
+        List<Shelf.Body> out = new ArrayList<>();
+        out.add(new Shelf.Body(null, bodyName(null), Tidepool.tr("editor.bodies.group.classic"), false));
         for (String kind : BODY_KINDS) for (String id : dev.primordia.core.part.HomeBodies.ALL)
             if (dev.primordia.core.wild.WildDesigns.kindOf(id).equals(kind))
-                out.add(new BodyGallery.Body(id, Tidepool.tr("editor.bodies.group." + kind), bodyName(id), false));
+                out.add(new Shelf.Body(id, capitalised(id.substring(id.indexOf("kit_home_") + 9)), Tidepool.tr("editor.bodies.group." + kind), false));
         boolean space = inSpaceStage();
         for (PartDefinition d : PartDataLoader.INSTANCE.all().values().stream().sorted(Comparator.comparing(PartDefinition::id)).toList()) {
             if (!dev.primordia.core.look.BodyKit.is(d.id()) || dev.primordia.core.part.HomeBodies.isHome(d.id())) continue;
             boolean usable = usable(d);
             if (!usable && !space && dev.primordia.core.part.PartCategories.fromSpace(d)) continue;
-            out.add(new BodyGallery.Body(d.id(), Tidepool.tr("editor.bodies.group.other"),
-                    usable ? describe(d) : bodyName(d.id()) + "\n" + Tidepool.tr("editor.locked", d.unlock().hint()), !usable));
+            out.add(new Shelf.Body(d.id(), bodyName(d.id()), usable ? Tidepool.tr("editor.bodies.group.other") : Tidepool.tr("editor.locked", d.unlock().hint()), !usable));
         }
         return out;
     }
@@ -939,56 +858,82 @@ public class EditorScreen extends Screen {
         return minecraft != null && minecraft.player != null && dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.form.Forms.get(minecraft.player).stage());
     }
 
-    private void buildPalette() {
-        // A swimmer's body is its own kind, with none to swap it for.
-        boolean showing = bodiesOpen && !swimEditor();
-        if (!swimEditor()) buildListTabs();
-        if (showing) {
-            listHeading = "";
-            emptyListY = -1;
-            gallery = new BodyGallery(8, LIST_Y, leftW, height - 8 - LIST_Y, T, bodies(), dev.primordia.core.part.HomeBodies.body(draft), () -> draft, thumbs, bodyScroll,
-                    b -> wearBody(b.id()));
-            addRenderableWidget(gallery);
-            return;
-        }
+    private void openGroup(dev.primordia.core.part.PartCategories.Group g) {
+        group = g;
+        search = "";
+        rebuildWidgets();
+    }
+
+    /** The row of parts, the groups over it, and the search. */
+    private void buildShelf() {
+        unlockedShown = ClientState.unlocked();
         List<PartDefinition> base = shownBase();
-        boolean filtered = base.size() > 12;
-        // A category that was open may have nothing to show any more, or not for this player.
-        if (!filtered || dev.primordia.core.part.PartCategories.filter(base, category, "", "", EditorScreen::prettyName).isEmpty())
-            category = dev.primordia.core.part.PartCategories.Category.ALL;
-        int top = filtered ? buildFilters(base, Tidepool.tr("editor.search_in", Tidepool.tr(category.key()).toLowerCase(Locale.ROOT))) : LIST_Y;
-        List<PartDefinition> parts = filtered
-                ? dev.primordia.core.part.PartCategories.filter(base, category, abilityFilter, search, EditorScreen::prettyName) : base;
-        List<dev.primordia.core.part.PartCategories.Category> cats = new ArrayList<>();
-        java.util.Map<dev.primordia.core.part.PartCategories.Category, PartDefinition> samples = new java.util.EnumMap<>(dev.primordia.core.part.PartCategories.Category.class);
-        if (filtered) {
-            for (var c : dev.primordia.core.part.PartCategories.Category.values()) {
-                List<PartDefinition> in = dev.primordia.core.part.PartCategories.filter(base, c, "", "", EditorScreen::prettyName);
-                if (in.isEmpty()) continue;
-                cats.add(c);
-                samples.put(c, in.stream().filter(this::usable).findFirst().orElse(in.get(0)));
-            }
+        boolean groups = base.size() > 12; // a swimmer has too few parts to sort
+        String query = groups ? search.trim() : "";
+        java.util.Map<dev.primordia.core.part.PartCategories.Group, List<PartDefinition>> in = new java.util.EnumMap<>(dev.primordia.core.part.PartCategories.Group.class);
+        if (groups) for (var g : dev.primordia.core.part.PartCategories.Group.values()) {
+            List<PartDefinition> parts = dev.primordia.core.part.PartCategories.in(base, g);
+            if (!parts.isEmpty() || g == dev.primordia.core.part.PartCategories.Group.BODY && !swimEditor()) in.put(g, parts);
         }
-        // Parts you can place first; locked ones wait at the bottom.
-        parts = new ArrayList<>(parts);
+        if (groups && !in.containsKey(group)) group = in.keySet().iterator().next();
+        if (groups) buildTabs(in, base.size(), query.isEmpty());
+
+        List<PartDefinition> parts = new ArrayList<>(!groups ? base
+                : query.isEmpty() ? in.get(group) : dev.primordia.core.part.PartCategories.search(base, query, EditorScreen::prettyName));
+        // Parts you can place first; locked ones wait at the end.
         parts.sort(Comparator.comparing((PartDefinition d) -> !usable(d)));
-        listHeading = swimEditor() ? Tidepool.tr("editor.parts") : ""; // elsewhere the tabs say it
-        emptyListY = parts.isEmpty() ? top + 4 : -1;
-        emptyListX = filtered ? 8 + PartList.STRIP_W + 4 : 8;
-        partList = new PartList(8, top, leftW, height - 8 - top, T, dev.primordia.core.part.PartTiers.lines(parts), cats, samples::get, category, this::usable,
-                def -> usable(def) ? swimEditor() ? describeInWater(def) : describe(def) : Tidepool.tr("editor.locked", def.unlock().hint()),
-                () -> draft, thumbs, listScroll, new PartList.Host() {
+        List<Shelf.Tile> tiles = new ArrayList<>();
+        // A swimmer's body is its own kind, with none to swap it for.
+        if (!swimEditor()) for (Shelf.Body b : bodies())
+            if (query.isEmpty() ? group == dev.primordia.core.part.PartCategories.Group.BODY : b.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) tiles.add(Shelf.Tile.of(b));
+        for (var line : dev.primordia.core.part.PartTiers.lines(parts)) tiles.add(Shelf.Tile.of(line));
+        var place = PLACES.computeIfAbsent(query.isEmpty() ? groups ? group.name() : "swim" : "", k -> new Shelf.Place());
+        int y = shelfY + 24;
+        noMatch = tiles.isEmpty();
+        shelf = new Shelf(EDGE, y, width - 2 * EDGE, height - (padHints ? 13 : 0) - 5 - y, tiles, this::usable, dev.primordia.core.part.HomeBodies.body(draft), () -> draft, thumbs, place,
+                padHints && !padTools, new Shelf.Host() {
                     @Override public void add(PartDefinition def) { addFromList(def); }
+                    @Override public void wear(Shelf.Body body) { wearBody(body.id()); }
                     @Override public void carry(PartDefinition def, double mx, double my) { carryFromList(def, mx, my); }
                     @Override public void dropCarry() { carried = null; }
-                    @Override public void category(dev.primordia.core.part.PartCategories.Category c) {
-                        category = c;
-                        listScroll[0] = 0;
-                        ui(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2f);
-                        rebuildWidgets();
-                    }
                 });
-        addRenderableWidget(partList);
+        addRenderableWidget(shelf);
+    }
+
+    /** The parts found when the shelf was last filled: finding one more fills it again. */
+    private java.util.Set<String> unlockedShown = java.util.Set.of();
+
+    /** Nothing on the shelf is called what was searched for. */
+    private boolean noMatch;
+
+    private void buildTabs(java.util.Map<dev.primordia.core.part.PartCategories.Group, List<PartDefinition>> in, int parts, boolean open) {
+        int names = 0, box = wide ? 104 : 84, x = EDGE, room = width - 2 * EDGE - box - 6;
+        for (var g : in.keySet()) names += font.width(Tidepool.tr(g.key())) + 24;
+        boolean named = names <= room;
+        for (var e : in.entrySet()) {
+            var g = e.getKey();
+            String name = Tidepool.tr(g.key());
+            int w = named ? font.width(name) + 24 : Math.min(30, room / in.size());
+            PartDefinition sample = e.getValue().stream().filter(this::usable).findFirst().orElse(e.getValue().isEmpty() ? null : e.getValue().get(0));
+            if (g == dev.primordia.core.part.PartCategories.Group.BODY) sample = null; // the classic body itself
+            addRenderableWidget(new Shelf.Tab(x, shelfY + 3, w, name, sample, named, open && g == group, () -> draft, thumbs, () -> openGroup(g)));
+            x += w;
+        }
+        searchBox = new Slab.Field(width - EDGE - box, shelfY + 4, box, Tidepool.tr("editor.search")).hint(Tidepool.tr("editor.search_all", parts));
+        searchBox.setMaxLength(32);
+        searchBox.setValue(search);
+        searchBox.setResponder(v -> {
+            if (v.equals(search)) return;
+            search = v;
+            PLACES.remove("");
+            rebuildWidgets();
+            if (searchBox != null) {
+                setFocused(searchBox);
+                searchBox.setFocused(true);
+                searchBox.moveCursorToEnd(false);
+            }
+        });
+        addRenderableWidget(searchBox);
     }
 
     /** A click on a part in the list: it goes where it fits best. */
@@ -1036,96 +981,96 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    // ---- the inspector: whatever is selected -------------------------------------------------------------
+    // ---- the tools for whatever is selected ----------------------------------------------------------------
 
-    /** Inspector rows are this far apart; the header (name of what's selected) sits at INSPECT_Y. */
-    private static final int ROW = 17, INSPECT_Y = 26;
+    /** Where the next row, or the next button on this one, goes on the card. */
+    private int rowX, rowY;
 
     /**
-     * The right column: the creature's name, then the controls for what is selected (a part, a vertebra, or the
-     * body and its paint when nothing else is), the creature summary, and Save and Cancel.
+     * The card at the upper right: what is selected (a part, a vertebra, or the body when nothing else is), a word for each
+     * thing to do to it, and under them the sliders of the one that is open.
      */
-    private void buildInspector() {
-        int x = rightX, w = rightW;
-        EditBox name = new EditBox(font, x, 6, w, 14, Component.literal(Tidepool.tr("editor.name")));
-        name.setMaxLength(GenomeEdits.MAX_NAME);
-        name.setValue(nameValue);
-        name.setResponder(v -> { nameValue = v; draft = GenomeEdits.withName(draft, v); });
-        addRenderableWidget(name);
-
-        int half = (w - 4) / 2, by = height - 22;
-        saveButton = tb(Component.literal(Tidepool.tr("editor.save")), b -> save()).bounds(x, by, half, 18).primary().build();
-        saveButton.active = canSave();
-        addRenderableWidget(saveButton);
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.cancel")), b -> onClose()).bounds(x + half + 4, by, half, 18).build());
-
-        if (pen) return;
+    private void buildTools() {
         if (selected >= draft.parts().size()) selected = draft.parts().size() - 1;
         if (selected >= 0 && isBody(selected)) selected = -1; // a sculpted body is the body, not a part on it
-        int before = children().size();
-        if (vertebra >= 0) buildVertebraControls(x, w, INSPECT_Y);
-        else if (selected >= 0) buildPartControls(x, w, INSPECT_Y);
-        else buildBodyControls(x, w, INSPECT_Y);
-        fitInspector(new ArrayList<>(children().subList(before, children().size())));
+        cardW = width >= 640 ? 232 : 150;
+        cardX = width - EDGE - cardW;
+        cardY = wide ? 25 : 42;
+        rowX = cardX + 4;
+        rowY = cardY + 15;
+        int first = children().size();
+        if (vertebra >= 0) vertebraTools();
+        else if (selected >= 0) partTools();
+        else bodyTools();
+        cardH = rowY - cardY + (rowX > cardX + 4 ? 18 : 3);
+        toolsFrom = first;
+        if (children().stream().skip(first).anyMatch(c -> c instanceof ValueSlider)) return;
+        // Nothing but words: the card is only as wide as they are.
+        int right = cardX + font.width(cardTitle()) + (selected >= 0 || vertebra >= 0 ? 50 : 12);
+        for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 15) right = Math.max(right, b.getX() + b.getWidth() + 4);
+        int spare = Math.max(0, cardX + cardW - right);
+        for (var c : children().subList(first, children().size())) if (c instanceof AbstractWidget b && b.getY() >= cardY + 15) b.setX(b.getX() + spare);
+        cardX += spare;
+        cardW -= spare;
     }
 
-    /** How far the inspector's controls are scrolled up, when they don't all fit (a big GUI scale). */
-    private int inspectorScroll;
-    /** How many pixels of controls don't fit, or 0. */
-    private int inspectorOverflow;
-    /** The bottom of the room the controls may use; the summary hides when it's needed for them. */
-    private int inspectorBottom;
-    private boolean summaryHidden;
+    /** The place of the first tool among the screen's widgets. */
+    private int toolsFrom;
 
-    /**
-     * On a small screen (a big GUI scale) the controls can run past Save. Then the creature summary gives up its
-     * room, and if that isn't enough the controls scroll with the wheel; any that are scrolled out of the column
-     * are hidden, so nothing sits under Save or the header.
-     */
-    private void fitInspector(List<? extends net.minecraft.client.gui.components.events.GuiEventListener> added) {
-        List<net.minecraft.client.gui.components.AbstractWidget> rows = new ArrayList<>();
-        int bottom = 0;
-        for (var c : added) {
-            if (c instanceof net.minecraft.client.gui.components.AbstractWidget a && a.getY() > INSPECT_Y) {
-                rows.add(a);
-                bottom = Math.max(bottom, a.getY() + a.getHeight());
-            }
-        }
-        summaryHidden = bottom > summaryY - 6;
-        inspectorBottom = summaryHidden ? height - 26 : summaryY - 6;
-        inspectorOverflow = Math.max(0, bottom - inspectorBottom);
-        inspectorScroll = Math.max(0, Math.min(inspectorOverflow, inspectorScroll));
-        int top = INSPECT_Y + 15;
-        for (var a : rows) {
-            a.setY(a.getY() - inspectorScroll);
-            a.visible = a.getY() >= top && a.getY() + a.getHeight() <= inspectorBottom;
-        }
-        if (swatchY >= 0) {
-            swatchY -= inspectorScroll;
-            if (swatchY < top || swatchY + 3 > inspectorBottom) swatchY = -1;
-        }
+    /** The row under the last one. */
+    private void nextRow() {
+        if (rowX == cardX + 4) return;
+        rowX = cardX + 4;
+        rowY += 16;
     }
 
-    /** Header arrows that step through the parts (or vertebrae), with the title drawn between them. */
-    private void headerArrows(int x, int w, int y, Runnable prev, Runnable next) {
-        addRenderableWidget(tb(Component.literal("<"), b -> prev.run()).bounds(x, y, 14, 14).build());
-        addRenderableWidget(tb(Component.literal(">"), b -> next.run()).bounds(x + w - 14, y, 14, 14).build());
+    private void onCard(Slab.Press b) {
+        if (rowX + b.getWidth() > cardX + cardW - 2) nextRow();
+        addRenderableWidget(b.at(rowX, rowY));
+        rowX += b.getWidth();
     }
 
-    /** Place, Shape and Body tabs under a part's header; the open one is lit. */
-    private void partTabs(int x, int w, int y) {
-        int third = (w - 4) / 3;
-        String[] keys = {"editor.tab.place", "editor.tab.shape", "editor.tab.body"};
-        for (int i = 0; i < 3; i++) {
-            final int tab = i;
-            var b = tb(Component.literal(Tidepool.tr(keys[i])), btn -> {
-                if (tab == 2) selectBody();
-                else shapeTab = tab == 1;
-                rebuildWidgets();
-            }).bounds(x + i * (third + 2), y, third, 14);
-            if (i == (shapeTab ? 1 : 0)) b.primary();
-            addRenderableWidget(b.build());
+    /** A word that opens a tool, or shuts it. */
+    private void toolWord(String name) {
+        onCard(word("editor.tool." + name, () -> { tool = tool.equals(name) ? "" : name; rebuildWidgets(); }).on(() -> tool.equals(name)));
+    }
+
+    /** A word that does something at once. */
+    private void doWord(String key, String tip, Runnable run) {
+        onCard(word(key, run).tip(tip));
+    }
+
+    private void cardButton(String label, String tip, Runnable run) {
+        var b = Slab.button(label, run).tip(tip);
+        if (b.getWidth() > cardW - 8) b.wide(cardW - 8);
+        onCard(b);
+        rowX += 2;
+    }
+
+    private Slab.Slide slide(String key, double min, double max, double now, java.util.function.DoubleFunction<String> format, java.util.function.DoubleConsumer onChange) {
+        nextRow();
+        var s = new Slab.Slide(cardX + EDGE, rowY + 1, cardW - 2 * EDGE, Tidepool.tr(key), min, max, now, format, onChange);
+        addRenderableWidget(s);
+        rowY += 18;
+        return s;
+    }
+
+    /** Arrows either side of the card's title, to step through the parts or vertebrae, and one to go back to the body. */
+    private void titleArrows(Runnable prev, Runnable next) {
+        int x = cardX + cardW - 4;
+        addRenderableWidget(Slab.word("x", () -> { selectBody(); rebuildWidgets(); }).tip(Tidepool.tr("editor.tool.body.tip")).at(x -= 12, cardY + 1).wide(12));
+        addRenderableWidget(Slab.word(">", next).at(x -= 12, cardY + 1).wide(12));
+        addRenderableWidget(Slab.word("<", prev).at(x - 12, cardY + 1).wide(12));
+    }
+
+    /** What the card is about: the part, the vertebra, or the body. */
+    private String cardTitle() {
+        if (vertebra >= 0) {
+            int n = draft.segments().size();
+            return Tidepool.tr("editor.vert.title", vertebra + 1, n)
+                    + (vertebra == 0 ? " " + Tidepool.tr("editor.vert.tail") : vertebra == n - 1 ? " " + Tidepool.tr("editor.vert.head") : "");
         }
+        return selected >= 0 && selected < draft.parts().size() ? prettyName(current().partId()) : Tidepool.tr("editor.body");
     }
 
     private void selectBody() {
@@ -1133,29 +1078,46 @@ public class EditorScreen extends Screen {
         vertebra = -1;
     }
 
-    private void buildPartControls(int x, int w, int y) {
+    private void partTools() {
         PartPlacement p = draft.parts().get(selected);
-        headerArrows(x, w, y, () -> stepPart(-1), () -> stepPart(1));
-        partTabs(x, w, y + 16);
-        int r = y + 34, half = (w - 4) / 2, x2 = x + half + 4;
-        if (shapeTab) {
-            buildShapeControls(x, x2, half, r, p);
-        } else {
-            buildPlaceSliders(x, w, r, p);
-            addRenderableWidget(new ValueSlider(x, r + 2 * ROW, w, 14, Tidepool.tr("editor.size"), 0.5, 1.5, inHand(p).scale(),
-                    v -> String.format(Locale.ROOT, "%.0f%%", v * 100), v -> updateSelected(GenomeEdits.withScale(inHand(current()), v))).resetTo(1));
-            addRenderableWidget(Checkbox.builder(Component.literal(Tidepool.tr("editor.mirror")), font)
-                    .pos(x, r + 3 * ROW).selected(p.mirror())
-                    .onValueChange((cb, v) -> { updateSelected(GenomeEdits.withMirror(current(), v)); rebuildWidgets(); })
-                    .build());
-            addRenderableWidget(Checkbox.builder(Component.literal(Tidepool.tr("editor.walk")), font)
-                    .pos(x2, r + 3 * ROW).selected(walking).onValueChange((cb, v) -> walking = v).build());
+        PartDefinition def = defOf(p);
+        boolean limb = def != null && (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM));
+        titleArrows(() -> stepPart(-1), () -> stepPart(1));
+        for (String t : new String[]{"move", "size", "turn", "shape", "pair"}) toolWord(t);
+        doWord("editor.tool.copy", Tidepool.tr("editor.duplicate.tip"), this::duplicateSelected);
+        doWord("editor.tool.remove", Tidepool.tr("editor.remove.tip"), this::removeSelected);
+        nextRow();
+        switch (tool) {
+            case "move" -> placeSliders(p);
+            case "size" -> slide("editor.size", 0.5, 1.5, inHand(p).scale(), EditorScreen::percent, v -> updateSelected(GenomeEdits.withScale(inHand(current()), v))).resetTo(1);
+            case "turn" -> turnSliders(p, def, limb);
+            case "shape" -> shapeSliders(p, limb);
+            case "pair" -> pairButtons();
+            default -> {}
         }
-        int ar = r + 4 * ROW;
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.duplicate")), b -> duplicateSelected()).bounds(x, ar, half, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.duplicate.tip")))).build());
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.remove")), b -> removeSelected()).bounds(x2, ar, half, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.remove.tip")))).build());
+        // A body has one shot: with two ranged parts on, the one picked last is it.
+        if (GenomeEdits.shotWaits(draft, selected, PartDataLoader.INSTANCE)) {
+            nextRow();
+            cardButton(Tidepool.tr("editor.shot.use"), Tidepool.tr("editor.shot.use.tip"), () -> pairEdit(g -> GenomeEdits.toFront(g, selected), 0));
+        }
+    }
+
+    /** Whether it is a pair, and the symmetry and line-up edits that would do something to it. */
+    private void pairButtons() {
+        var parts = PartDataLoader.INSTANCE;
+        int at = selected;
+        cardButton(Tidepool.tr(current().mirror() ? "editor.pair.single" : "editor.mirror"), Tidepool.tr("editor.mirror.tip"),
+                () -> pairEdit(g -> GenomeEdits.setPart(g, selected, GenomeEdits.withMirror(g.parts().get(selected), !g.parts().get(selected).mirror())), selected));
+        java.util.function.BiConsumer<String, Runnable> add = (key, run) ->
+                cardButton(Tidepool.tr("editor.pair." + key), Tidepool.tr("editor.pair." + key + ".tip"), run);
+        if (current().mirror()) add.accept("split", this::splitOrJoin);
+        else if (dev.primordia.core.genome.PairEdits.partnerOf(draft, at) >= 0) add.accept("join", this::splitOrJoin);
+        if (dev.primordia.core.genome.PairEdits.flipSide(draft, at) != draft)
+            add.accept("flip", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.flipSide(g, selected), selected));
+        if (dev.primordia.core.genome.PairEdits.spaceEvenly(draft, at, parts) != draft)
+            add.accept("space", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.spaceEvenly(g, selected, parts), selected));
+        if (dev.primordia.core.genome.PairEdits.matchKind(draft, at, parts) != draft)
+            add.accept("match", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.matchKind(g, selected, parts), selected));
     }
 
     /** Whether a placement is the sculpted body the creature wears. */
@@ -1177,28 +1139,24 @@ public class EditorScreen extends Screen {
      * Where the part is: along the body and around it, or for an eye or a mouth across the face and up it. A slider that
      * would do nothing (a tail's end, the side a leg hangs from) is dimmed.
      */
-    private void buildPlaceSliders(int x, int w, int r, PartPlacement p) {
+    private void placeSliders(PartPlacement p) {
         PartDefinition def = defOf(p);
         var hold = PartDrag.hold(lastDrawn, selected);
         boolean face = def != null && p.seg() >= 0.8 && (def.slot().is(PartSlot.EYES) || def.slot().is(PartSlot.MOUTH));
         if (face || hold == dev.primordia.core.look.CreatureLook.Hold.SOCKET) {
             double max = 0.35;
-            addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.across"), -max, max, p.offset().x(), EditorScreen::pixels,
-                    v -> { PartPlacement c = inHand(current()); updateSelected(PartDrag.withOffset(c, new Vec3(v, c.offset().y(), c.offset().z()))); }).resetTo(0));
-            addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.height"), -max, max, p.offset().y(), EditorScreen::pixels,
-                    v -> { PartPlacement c = inHand(current()); updateSelected(PartDrag.withOffset(c, new Vec3(c.offset().x(), v, c.offset().z()))); }).resetTo(0));
+            slide("editor.across", -max, max, p.offset().x(), EditorScreen::pixels,
+                    v -> { PartPlacement c = inHand(current()); updateSelected(PartDrag.withOffset(c, new Vec3(v, c.offset().y(), c.offset().z()))); }).resetTo(0);
+            slide("editor.height", -max, max, p.offset().y(), EditorScreen::pixels,
+                    v -> { PartPlacement c = inHand(current()); updateSelected(PartDrag.withOffset(c, new Vec3(c.offset().x(), v, c.offset().z()))); }).resetTo(0);
             return;
         }
-        ValueSlider along = new ValueSlider(x, r, w, 14, Tidepool.tr("editor.position"), 0, 1, p.seg(),
-                v -> v < 0.08 ? Tidepool.tr("editor.tail") : v > 0.92 ? Tidepool.tr("editor.head") : String.format(Locale.ROOT, "%.0f%%", v * 100),
-                v -> updateSelected(GenomeEdits.withSeg(current(), v)));
-        ValueSlider around = new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.angle"), 0, 360, p.angleDeg(),
-                v -> angleName(v), v -> updateSelected(GenomeEdits.withAngle(current(), v)));
+        var along = slide("editor.position", 0, 1, p.seg(),
+                v -> v < 0.08 ? Tidepool.tr("editor.tail") : v > 0.92 ? Tidepool.tr("editor.head") : percent(v), v -> updateSelected(GenomeEdits.withSeg(current(), v)));
+        var around = slide("editor.angle", 0, 360, p.angleDeg(), EditorScreen::angleName, v -> updateSelected(GenomeEdits.withAngle(current(), v)));
         boolean fixed = hold == dev.primordia.core.look.CreatureLook.Hold.FIXED;
         along.active = !fixed;
         around.active = !fixed && !(def != null && def.slot().is(PartSlot.LEG));
-        addRenderableWidget(along);
-        addRenderableWidget(around);
     }
 
     /** An offset in blocks, as the pixels it is on a texture. */
@@ -1229,91 +1187,90 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** Length, width, and either the joint bend (legs, arms) or a free turn in three axes (everything else). */
-    private void buildShapeControls(int x, int x2, int half, int y, PartPlacement p) {
-        PartDefinition def = defOf(p);
-        boolean limb = def != null && (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM));
+    /** The joint's bend (legs, arms), or a free turn in three axes (everything else). */
+    private void turnSliders(PartPlacement p, PartDefinition def, boolean limb) {
         PartShape sh = p.shape();
-        addRenderableWidget(new ValueSlider(x, y, half, 14, Tidepool.tr(limb ? "editor.shape.length" : "editor.shape.stretch"), PartShape.MIN_LENGTH, PartShape.MAX_LENGTH, sh.length(),
-                EditorScreen::percent, v -> updateShape(current().shape().withLength(v))).resetTo(1));
-        addRenderableWidget(new ValueSlider(x2, y, half, 14, Tidepool.tr(limb ? "editor.shape.thickness" : "editor.shape.width"), PartShape.MIN_WIDTH, PartShape.MAX_WIDTH, sh.width(),
-                EditorScreen::percent, v -> updateShape(current().shape().withWidth(v))).resetTo(1));
-        int resetX, resetY;
         if (limb) {
             boolean leg = def.slot().is(PartSlot.LEG);
-            addRenderableWidget(new ValueSlider(x, y + ROW, half, 14, Tidepool.tr(leg ? "editor.shape.knee" : "editor.shape.elbow"), -PartShape.MAX_BEND, PartShape.MAX_BEND, sh.bend(),
+            slide(leg ? "editor.shape.knee" : "editor.shape.elbow", -PartShape.MAX_BEND, PartShape.MAX_BEND, sh.bend(),
                     v -> Math.abs(v) < 0.05 ? Tidepool.tr("editor.shape.normal")
                             : v < 0 ? Tidepool.tr(leg ? "editor.shape.back" : "editor.shape.open", percent(-v)) : Tidepool.tr("editor.shape.bent", percent(v)),
-                    v -> updateShape(current().shape().withBend(v))).resetTo(0));
-            resetX = x2;
-            resetY = y + ROW;
-        } else {
-            addRenderableWidget(new ValueSlider(x, y + ROW, half, 14, Tidepool.tr("editor.shape.tilt"), -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.pitch(),
-                    EditorScreen::degrees, v -> updateShape(current().shape().withPitch(v))).resetTo(0));
-            addRenderableWidget(new ValueSlider(x2, y + ROW, half, 14, Tidepool.tr("editor.shape.twist"), -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.yaw(),
-                    EditorScreen::degrees, v -> updateShape(current().shape().withYaw(v))).resetTo(0));
-            addRenderableWidget(new ValueSlider(x, y + 2 * ROW, half, 14, Tidepool.tr("editor.shape.lean"), -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.roll(),
-                    EditorScreen::degrees, v -> updateShape(current().shape().withRoll(v))).resetTo(0));
-            resetX = x2;
-            resetY = y + 2 * ROW;
+                    v -> updateShape(current().shape().withBend(v))).resetTo(0);
+            return;
         }
-        Button reset = tb(Component.literal(Tidepool.tr("editor.shape.reset")), b -> {
-                    history.record(draft);
-                    pressSnapshot = null;
-                    updateSelected(GenomeEdits.resetShape(current()));
-                    rebuildWidgets();
-                }).bounds(resetX, resetY, half, 14).build();
-        reset.active = !sh.isDefault();
-        addRenderableWidget(reset);
+        slide("editor.shape.tilt", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.pitch(), EditorScreen::degrees, v -> updateShape(current().shape().withPitch(v))).resetTo(0);
+        slide("editor.shape.twist", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.yaw(), EditorScreen::degrees, v -> updateShape(current().shape().withYaw(v))).resetTo(0);
+        slide("editor.shape.lean", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.roll(), EditorScreen::degrees, v -> updateShape(current().shape().withRoll(v))).resetTo(0);
     }
 
-    /** Thickness, bend and position of the selected vertebra, and adding or removing vertebrae. */
-    private void buildVertebraControls(int x, int w, int y) {
+    private void shapeSliders(PartPlacement p, boolean limb) {
+        PartShape sh = p.shape();
+        slide(limb ? "editor.shape.length" : "editor.shape.stretch", PartShape.MIN_LENGTH, PartShape.MAX_LENGTH, sh.length(), EditorScreen::percent,
+                v -> updateShape(current().shape().withLength(v))).resetTo(1);
+        slide(limb ? "editor.shape.thickness" : "editor.shape.width", PartShape.MIN_WIDTH, PartShape.MAX_WIDTH, sh.width(), EditorScreen::percent,
+                v -> updateShape(current().shape().withWidth(v))).resetTo(1);
+        if (!sh.isDefault()) cardButton(Tidepool.tr("editor.shape.reset"), Tidepool.tr("editor.shape.reset.tip"), () -> pairEdit(g -> GenomeEdits.setPart(g, selected, GenomeEdits.resetShape(g.parts().get(selected))), selected));
+    }
+
+    /** Thickness, bend and position of the selected vertebra, the whole spine's tools, and adding or removing vertebrae. */
+    private void vertebraTools() {
         List<SpineSegment> segs = draft.segments();
         vertebra = Math.max(0, Math.min(vertebra, segs.size() - 1));
         SpineSegment v = segs.get(vertebra);
-        int half = (w - 4) / 2, x2 = x + half + 4, n = segs.size();
-        headerArrows(x, w, y, () -> { vertebra = (vertebra + n - 1) % n; rebuildWidgets(); }, () -> { vertebra = (vertebra + 1) % n; rebuildWidgets(); });
-        int r = y + 18;
+        int n = segs.size();
+        titleArrows(() -> { vertebra = (vertebra + n - 1) % n; rebuildWidgets(); }, () -> { vertebra = (vertebra + 1) % n; rebuildWidgets(); });
         boolean end = vertebra == 0 || vertebra == n - 1;
         final int idx = vertebra;
-        if (!end) {
-            addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.vert.position"), 0, 1, v.t(),
-                    t -> String.format(Locale.ROOT, "%.0f%%", t * 100), t -> draft = GenomeEdits.moveVertebra(draft, idx, t)));
-            r += ROW;
+        toolWord("shape");
+        toolWord("spine");
+        if (n < GenomeEdits.MAX_VERTEBRAE) doWord("editor.vert.add", Tidepool.tr("editor.vert.add.tip"), () -> {
+            // Halfway to the next one toward the head (or the tail, from the head end).
+            int j = vertebra < segs.size() - 1 ? vertebra + 1 : vertebra - 1;
+            double t = (segs.get(vertebra).t() + segs.get(j).t()) / 2;
+            Genome g = GenomeEdits.addVertebra(draft, t);
+            if (g != draft) {
+                history.record(draft);
+                pressSnapshot = null;
+                draft = g;
+                vertebra = indexOfVertebra(t);
+            }
+            rebuildWidgets();
+        });
+        if (!end) doWord("editor.vert.remove", Tidepool.tr("editor.vert.remove.tip"), this::removeVertebra);
+        nextRow();
+        if (tool.equals("spine")) {
+            spineTool("smooth", dev.primordia.core.genome.SpineEdits::smooth);
+            spineTool("straighten", dev.primordia.core.genome.SpineEdits::straighten);
+            spineTool("even", dev.primordia.core.genome.SpineEdits::spaceEvenly);
+            spineTool("taper_head", g -> dev.primordia.core.genome.SpineEdits.taper(g, true, 0.85));
+            spineTool("taper_tail", g -> dev.primordia.core.genome.SpineEdits.taper(g, false, 0.85));
         }
-        addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.vert.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS, v.radius(),
-                rr -> String.format(Locale.ROOT, "%.2f", rr), rr -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.sizeVertebra(draft, idx, rr))));
-        addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.vert.bend"), -GenomeEdits.MAX_PITCH, GenomeEdits.MAX_PITCH, v.pitchDeg(),
+        if (!tool.equals("shape")) return;
+        if (!end) slide("editor.vert.position", 0, 1, v.t(), EditorScreen::percent, t -> draft = GenomeEdits.moveVertebra(draft, idx, t));
+        slide("editor.vert.thickness", GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS, v.radius(),
+                rr -> String.format(Locale.ROOT, "%.2f", rr), rr -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.sizeVertebra(draft, idx, rr)));
+        slide("editor.vert.bend", -GenomeEdits.MAX_PITCH, GenomeEdits.MAX_PITCH, v.pitchDeg(),
                 a -> Math.abs(a) < 2 ? Tidepool.tr("editor.vert.straight")
                         : Tidepool.tr(a > 0 ? "editor.vert.up" : "editor.vert.down", String.format(Locale.ROOT, "%.0f", Math.abs(a) / 4)),
-                a -> draft = GenomeEdits.bendVertebra(draft, idx, a)).resetTo(0));
-        addRenderableWidget(new ValueSlider(x, r + 2 * ROW, w, 14, Tidepool.tr("editor.vert.depth"),
-                dev.primordia.core.genome.SpineSegment.MIN_DEPTH, dev.primordia.core.genome.SpineSegment.MAX_DEPTH, v.depth(),
+                a -> draft = GenomeEdits.bendVertebra(draft, idx, a)).resetTo(0);
+        slide("editor.vert.depth", dev.primordia.core.genome.SpineSegment.MIN_DEPTH, dev.primordia.core.genome.SpineSegment.MAX_DEPTH, v.depth(),
                 d -> Math.abs(d - 1) < 0.03 ? Tidepool.tr("editor.vert.depth.even") : Tidepool.tr(d > 1 ? "editor.vert.depth.tall" : "editor.vert.depth.flat", percent(d)),
-                d -> draft = GenomeEdits.deepenVertebra(draft, idx, d)).resetTo(1));
-        int ar = r + 3 * ROW;
-        Button add = tb(Component.literal(Tidepool.tr("editor.vert.add")), b -> {
-                    // Halfway to the next one toward the head (or the tail, from the head end).
-                    int j = vertebra < segs.size() - 1 ? vertebra + 1 : vertebra - 1;
-                    double t = (segs.get(vertebra).t() + segs.get(j).t()) / 2;
-                    Genome g = GenomeEdits.addVertebra(draft, t);
-                    if (g != draft) {
-                        history.record(draft);
-                        pressSnapshot = null;
-                        draft = g;
-                        vertebra = indexOfVertebra(t);
-                    }
-                    rebuildWidgets();
-                }).bounds(x, ar, half, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.vert.add.tip"))))
-                .build();
-        add.active = segs.size() < GenomeEdits.MAX_VERTEBRAE;
-        addRenderableWidget(add);
-        Button remove = tb(Component.literal(Tidepool.tr("editor.vert.remove")), b -> removeVertebra()).bounds(x2, ar, half, 14).build();
-        remove.active = !end;
-        addRenderableWidget(remove);
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.tab.body")), b -> { selectBody(); rebuildWidgets(); }).bounds(x, ar + ROW, w, 14).build());
+                d -> draft = GenomeEdits.deepenVertebra(draft, idx, d)).resetTo(1);
+    }
+
+    /** One of the whole-spine tools, if it would change something. */
+    private void spineTool(String key, java.util.function.Function<Genome, Genome> tool) {
+        if (tool.apply(draft) == draft) return;
+        cardButton(Tidepool.tr("editor.spine." + key), Tidepool.tr("editor.spine." + key + ".tip"), () -> {
+            Genome g = tool.apply(draft);
+            if (g == draft) return;
+            history.record(draft);
+            pressSnapshot = null; // recorded here, so the click doesn't record it again
+            draft = g;
+            vertebra = Math.min(vertebra, draft.segments().size() - 1);
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f);
+            rebuildWidgets();
+        });
     }
 
     private int indexOfVertebra(double t) {
@@ -1340,71 +1297,46 @@ public class EditorScreen extends Screen {
 
     private static String degrees(double v) { return String.format(Locale.ROOT, "%+.0f\u00B0", v); }
 
-    /** The body: its length, thickness and build, and its paint (when no part or vertebra is selected). */
-    private void buildBodyControls(int x, int w, int y) {
-        int r = y + 16;
-        addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.length"), GenomeEdits.MIN_LENGTH, GenomeEdits.MAX_LENGTH,
-                draft.spineLength(), v -> String.format(Locale.ROOT, "%.1f", v),
-                v -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.reshape(draft, v, draft.maxRadius()))));
-        addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS,
-                draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
-                v -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.reshape(draft, draft.spineLength(), v))));
-        // The body it wears; the button opens the gallery to swap it.
-        if (!swimEditor()) {
-            String name = Tidepool.tr("editor.body_row", bodyName(dev.primordia.core.part.HomeBodies.body(draft)));
-            var row = tb(Component.literal(Tidepool.fit(font, name, w - 8)), b -> showBodies(!bodiesOpen)).bounds(x, r + 2 * ROW, w, 14)
-                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.bodies.tip"))));
-            if (bodiesOpen) row.primary();
-            addRenderableWidget(row.build());
-            r += ROW;
+    /** The body: its length and thickness, its build, a ready outline for its back, and kept designs. */
+    private void bodyTools() {
+        toolWord("size");
+        toolWord("build");
+        toolWord("outline");
+        if (!swimEditor()) toolWord("designs"); // a swimmer's body is its own kind and isn't kept or swapped here
+        nextRow();
+        switch (tool) {
+            case "size" -> {
+                slide("editor.length", GenomeEdits.MIN_LENGTH, GenomeEdits.MAX_LENGTH, draft.spineLength(), v -> String.format(Locale.ROOT, "%.1f", v),
+                        v -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.reshape(draft, v, draft.maxRadius())));
+                slide("editor.thickness", GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS, draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
+                        v -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.reshape(draft, draft.spineLength(), v)));
+            }
+            case "build" -> {
+                BodyBuild build = draft.build();
+                slide("editor.depth", BodyBuild.MIN_DEPTH, BodyBuild.MAX_DEPTH, build.depth(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withDepth(v))).resetTo(1);
+                slide("editor.head_wide", BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD, build.headWide(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadWide(v))).resetTo(1);
+                slide("editor.head_tall", BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD, build.headTall(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadTall(v))).resetTo(1);
+            }
+            case "outline" -> {
+                // One heavy mass and thin ends read best (see SpineEdits.Shape).
+                var now = dev.primordia.core.genome.SpineEdits.shapeOf(draft);
+                for (var shape : dev.primordia.core.genome.SpineEdits.Shape.values()) if (shape != now) {
+                    String name = Tidepool.tr("editor.shape." + shape.name().toLowerCase(Locale.ROOT));
+                    cardButton(name, Tidepool.tr("editor.shape.tip", name), () -> {
+                        Genome g = dev.primordia.core.genome.SpineEdits.shape(draft, shape);
+                        if (g == draft) return;
+                        history.record(draft);
+                        pressSnapshot = null; // recorded here, so the click doesn't record it again
+                        draft = g;
+                        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f);
+                        rebuildWidgets();
+                    });
+                }
+            }
+            case "designs" -> designRow();
+            default -> {}
         }
-        // Ready outlines for the back: one heavy mass and thin ends read best (see SpineEdits.Shape).
-        var shapeNow = dev.primordia.core.genome.SpineEdits.shapeOf(draft);
-        var shapeNext = dev.primordia.core.genome.SpineEdits.nextShape(draft);
-        String shapeName = Tidepool.tr("editor.shape." + (shapeNow == null ? "own" : shapeNow.name().toLowerCase(Locale.ROOT)));
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.shape", shapeName)), b -> {
-                    Genome g = dev.primordia.core.genome.SpineEdits.shape(draft, shapeNext);
-                    if (g == draft) return;
-                    history.record(draft);
-                    pressSnapshot = null; // recorded here, so the click doesn't record it again
-                    draft = g;
-                    ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f);
-                    rebuildWidgets();
-                }).bounds(x, r + 2 * ROW, w, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.shape.tip",
-                        Tidepool.tr("editor.shape." + shapeNext.name().toLowerCase(Locale.ROOT)))))).build());
-        r += ROW;
-        // The body build: how deep the torso is against its width, and the head's own width and height.
-        BodyBuild build = draft.build();
-        addRenderableWidget(new ValueSlider(x, r + 2 * ROW, w, 14, Tidepool.tr("editor.depth"), BodyBuild.MIN_DEPTH, BodyBuild.MAX_DEPTH,
-                build.depth(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withDepth(v))).resetTo(1));
-        int halfB = (w - 4) / 2;
-        addRenderableWidget(new ValueSlider(x, r + 3 * ROW, halfB, 14, Tidepool.tr("editor.head_wide"), BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD,
-                build.headWide(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadWide(v))).resetTo(1));
-        addRenderableWidget(new ValueSlider(x + halfB + 4, r + 3 * ROW, halfB, 14, Tidepool.tr("editor.head_tall"), BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD,
-                build.headTall(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadTall(v))).resetTo(1));
-
-        // Paint: each button opens the picker; "Wear its colours" once you know a species' whole body.
-        int py = r + 4 * ROW + 2;
-        var worn = wearable();
-        int cols = worn.isEmpty() ? 3 : 4;
-        int third = (w - 2 * (cols - 1)) / cols;
-        for (int i = 0; i < 3; i++) {
-            final int slot = i;
-            addRenderableWidget(tb(Component.literal(Tidepool.tr(PAINT_KEYS[i])), b -> openPaint(slot)).bounds(x + i * (third + 2), py, third, 14)
-                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.paint.tip")))).build());
-        }
-        if (!worn.isEmpty()) {
-            Button wear = tb(Component.literal(Tidepool.tr("editor.paint.wear")), b -> wearNext(worn)).bounds(x + 3 * third + 6, py, third, 14).build();
-            wear.setTooltip(Tooltip.create(Component.literal(
-                    Tidepool.tr("editor.paint.wear.tip", String.join(", ", worn.stream().map(Genome::name).toList())))));
-            addRenderableWidget(wear);
-        }
-        swatchY = py + 15;
-        swatchCols = cols;
     }
-
-    private int swatchCols = 3;
 
     /** Swaps the body for another (null: the classic built one), as one undo step. */
     private void wearBody(String bodyId) {
@@ -1561,9 +1493,12 @@ public class EditorScreen extends Screen {
     public void tick() {
         super.tick();
         // Keep the Save button's state current as the draft changes.
-        if (saveButton != null) saveButton.active = canSave();
+        if (saveButton != null) {
+            saveButton.active = canSave();
+            saveButton.setMessage(Component.literal(saveLabel()));
+        }
         // The problems chip follows the draft; rebuilt between presses, never in the middle of a drag or typing.
-        if (problemsButton != null && !mouseHeld && !(getFocused() instanceof EditBox) && problems().size() != problemsShown) rebuildWidgets();
+        if (!pen && paintSlot < 0 && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (problems().size() != problemsShown || !ClientState.unlocked().equals(unlockedShown))) rebuildWidgets();
         // Wheel and arrow-key nudges don't rebuild the screen, so keep Undo and Redo current here.
         if (undoButton != null) undoButton.active = history.canUndo();
         if (redoButton != null) redoButton.active = history.canRedo();
@@ -1572,228 +1507,252 @@ public class EditorScreen extends Screen {
 
     // ---- drawing -----------------------------------------------------------------------------------------
 
-    /** Tidepool chrome: a scrim, the palette and inspector panels and the preview well, under the widgets. */
+    /** The creature in its country, its handles, and the slabs the controls sit on. */
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Tidepool.scrim(g, width, height);
-        // Three pools side by side; the rims run off the screen edges so the content keeps clear of them.
-        T.panel(g, -4, -4, leftW + 20, height + 8);
-        T.panel(g, leftW + 17, -4, rightX - 9 - (leftW + 17), height + 8);
-        T.panel(g, rightX - 9, -4, width - rightX + 13, height + 8);
+        renderPreview(g);
+        if (confirmLeave) return;
+        if (!pen && paintSlot < 0) renderHandles(g, mouseX, mouseY);
+        // The shelf runs off the screen's edges; everything else sits on a slab of its own.
+        g.fill(0, shelfY, width, height, 0xD80F171D);
+        g.fill(0, shelfY, width, shelfY + 1, 0x40FFFFFF);
+        Slab.draw(g, modesX, 3, modesW, 19, Slab.DARK);
+        Slab.draw(g, viewX - 2, shelfY - 20, width - EDGE + 2 - viewX + 2, 16, Slab.DARK);
+        if (cardH > 0) Slab.draw(g, cardX, cardY, cardW, cardH, Slab.DARK);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderMouseX = mouseX;
         renderMouseY = mouseY;
-        if (confirmLeave || paintSlot >= 0) {
+        if (confirmLeave) {
             renderModal(g, mouseX, mouseY, partialTick);
             return;
         }
+        refresh();
         thumbs.frame(g, draft);
+        if (problemsButton != null) problemsButton.visible = showProblems || shelf == null || shelf.part(mouseX, mouseY) == null && shelf.body(mouseX, mouseY) == null;
         super.render(g, mouseX, mouseY, partialTick);
-        if (!listHeading.isEmpty()) T.heading(g, font, Tidepool.fit(font, listHeading, leftW), 8, 8, 0);
-        int tcx = (prevX0 + prevX1) / 2;
-        T.titlePlate(g, font, Tidepool.fit(font, draft.name(), prevX1 - prevX0 - 40), tcx, 7);
-
-        if (restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS) {
-            Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.restored"), prevX1 - prevX0 - 8), (prevX0 + prevX1) / 2, prevY0 + 20, T.dna(), true);
-        }
-        if (emptyListY >= 0) g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.no_match"), leftW + 8 - emptyListX), emptyListX, emptyListY, T.muted(), false);
-        // Preview creature.
-        renderPreview(g);
-        renderInspectorHeader(g);
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 400);
-        if (pen) {
-            g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 20, 0xAAFFFFFF, false);
-            g.drawString(font, Tidepool.tr("editor.pen.hint_moves"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
-        } else {
-            renderHandles(g, mouseX, mouseY);
-            if (hintsShown()) renderHints(g);
-        }
-        g.pose().popPose();
-
-        renderPaintSwatches(g);
-        if (summaryHidden) pendingTip = null; else renderSummary(g, mouseX, mouseY);
+        pendingTip = null;
         renderDna(g, mouseX, mouseY);
-        if (inspectorOverflow > 0) {
-            // A thin scrollbar at the column's edge says there's more below (or above).
-            int top = INSPECT_Y + 15, track = inspectorBottom - top;
-            int knob = Math.max(8, track * track / (track + inspectorOverflow));
-            int ky = top + (track - knob) * inspectorScroll / inspectorOverflow;
-            g.fill(width - 4, top, width - 2, inspectorBottom, 0x30000000);
-            g.fill(width - 4, ky, width - 2, ky + knob, T.muted());
+        if (cardH > 0) g.drawString(font, Tidepool.fit(font, cardTitle(), cardW - (vertebra >= 0 || selected >= 0 ? 50 : 10)), cardX + EDGE, cardY + 4, Slab.GOLD, true);
+        if (paintSlot >= 0) {
+            int[] now = {draft.paint().base(), draft.paint().accent(), draft.paint().detail()};
+            for (int i = 0; i < 3; i++) {
+                g.fill(paintX[i], shelfY + 6, paintX[i] + 9, shelfY + 15, 0xFF000000);
+                g.fill(paintX[i] + 1, shelfY + 7, paintX[i] + 8, shelfY + 14, 0xFF000000 | now[i]);
+            }
+        } else if (pen) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.pen.hint") + "   " + Tidepool.tr("editor.pen.hint_moves"), width - 2 * EDGE), EDGE, shelfY + 26, Slab.DIM, false);
+        } else {
+            if (noMatch) g.drawString(font, Tidepool.tr("editor.no_match"), EDGE, shelfY + 30, Slab.DIM, false);
+            renderPlays(g, mouseX, mouseY);
         }
-        renderFooter(g);
-        // The toolbar sits over the preview, so draw it again on top of the creature.
+        String line = restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS ? Tidepool.tr("editor.restored")
+                : draft.parts().isEmpty() ? Tidepool.tr("editor.add_hint") : null;
+        if (line != null) Tidepool.centred(g, font, Tidepool.fit(font, line, width - 2 * EDGE), width / 2, shelfY - 34, Slab.TEAL, true);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
-        for (Button b : toolbar) b.render(g, mouseX, mouseY, partialTick);
-        if (carried != null) {
-            // The part being dragged out of the list floats under the mouse until it reaches the creature.
-            thumbs.draw(g, carried, draft, (int) carriedX, (int) carriedY, 22);
+        if (paintSlot < 0 && !pen) {
+            if (hintsShown()) renderHints(g);
+            else if (carried == null) renderHoverCard(g, mouseX, mouseY);
         }
-        if (pendingTip == null && partList != null && carried == null) pendingTip = partList.hoverTip(mouseX, mouseY);
-        if (pendingTip == null && gallery != null) {
-            var body = gallery.at(mouseX, mouseY);
-            if (body != null) pendingTip = body.tip();
-        }
-        if (pendingTip == null && !making() && mouseX >= 8 && mouseX < 8 + leftW && mouseY >= DNA_Y && mouseY < DNA_Y + 14)
-            pendingTip = Tidepool.tr("editor.dna.tip", ClientState.dna(), Math.max(0, cachedCost), Math.max(0, -cachedCost));
+        // The part being dragged off the shelf floats under the mouse until it reaches the creature.
+        if (carried != null) thumbs.draw(g, carried, draft, (int) carriedX, (int) carriedY, 30);
+        if (padHints) renderPadHints(g);
         if (pendingTip != null) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
         g.pose().popPose();
     }
 
     private static final String[] HINTS = {"editor.hint1", "editor.hint2", "editor.hint_pairs", "editor.hint_view", "editor.hint_list", "editor.hint_keys"};
 
-    /** The how-to card, just above the "?" button, in the preview's lower-left corner. */
+    /** The how-to card, just above the shelf at the left. */
     private void renderHints(GuiGraphics g) {
         int w = hintsWidth(), lh = 10;
         List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
         for (String k : HINTS) lines.addAll(font.split(Component.literal("- " + Tidepool.tr(k)), w - 12));
-        int h = lines.size() * lh + 10, x = prevX0 + 4, y = prevY1 - 20 - h;
-        T.card(g, x, y, w, h);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 6, y + 6 + i * lh, T.text(), false);
+        int h = lines.size() * lh + 10, x = EDGE, y = Math.max(42, shelfY - 6 - h);
+        Slab.draw(g, x, y, w, h, 0xF40F171D);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 6, y + 6 + i * lh, Slab.CREAM, false);
     }
 
-    /** The title over the inspector: the part, the vertebra, or "Body". */
-    private void renderInspectorHeader(GuiGraphics g) {
-        if (pen) return;
-        int x = rightX, w = rightW, y = INSPECT_Y + 3;
-        String t;
-        int colour = T.head();
-        if (vertebra >= 0) {
-            int n = draft.segments().size();
-            t = Tidepool.tr("editor.vert.title", vertebra + 1, n)
-                    + (vertebra == 0 ? " " + Tidepool.tr("editor.vert.tail") : vertebra == n - 1 ? " " + Tidepool.tr("editor.vert.head") : "");
-            colour = 0xFFA0FFA0;
-        } else if (selected >= 0 && selected < draft.parts().size()) {
-            int at = 1, of = 0; // the body worn isn't one of the parts
-            for (int i = 0; i < draft.parts().size(); i++) if (!isBody(i)) { of++; if (i < selected) at++; }
-            t = prettyName(current().partId()) + "  " + at + "/" + of;
-        } else {
-            T.heading(g, font, Tidepool.tr("editor.body"), x, y - 1, 0);
-            if (draft.parts().isEmpty()) Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.add_hint"), prevX1 - prevX0 - 8),
-                    (prevX0 + prevX1) / 2, prevY0 + 20, T.muted(), true);
-            return;
+    /** The DNA you have, left of Save. */
+    private void renderDna(GuiGraphics g, int mouseX, int mouseY) {
+        String text = making() ? Tidepool.tr("editor.dna_free") : Tidepool.tr("editor.dna", ClientState.dna());
+        int y = saveButton.getY(), right = saveButton.getX() - 6;
+        if (!wide && making()) return; // no room, and nothing to pay
+        int w = font.width(text) + 12, x = right - w;
+        Slab.draw(g, x - 3, y, w + 5, 14, Slab.DARK);
+        Tidepool.icon(g, "dna", x, y + 2);
+        g.drawString(font, text, x + 12, y + 3, cachedCost > ClientState.dna() ? Slab.BAD : Slab.TEAL, true);
+        if (!making() && mouseX >= x && mouseX < right && mouseY >= y && mouseY < y + 14)
+            pendingTip = Tidepool.tr("editor.dna.tip", ClientState.dna(), Math.max(0, cachedCost), Math.max(0, -cachedCost));
+        else if (saveButton.isHovered() && making()) pendingTip = Tidepool.tr("editor.species_free", dev.primordia.core.voyage.SpeciesMaking.MADE);
+    }
+
+    // ---- how the body plays --------------------------------------------------------------------------------
+
+    private static final String[] STAT_FORMAT = {"%.0f", "%.2f", "%.0f", "%.0f", "%.0f", "%.2f"};
+
+    /** A body, the sentences about it, and what it can do. */
+    private record Playing(Genome of, CreatureProfile profile, dev.primordia.core.editor.BodyReading reading, dev.primordia.core.progress.Diet diet) {}
+
+    private Playing saved, now, tried;
+
+    private Playing playing(Genome g) {
+        CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
+        return new Playing(g, p, ownBody() ? dev.primordia.core.editor.BodyReading.player(p.stats(), dev.primordia.core.anim.BodyFit.of(g, PartDataLoader.INSTANCE), growth())
+                : dev.primordia.core.editor.BodyReading.companion(p.stats()), dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE));
+    }
+
+    private boolean ownBody() { return minecraft != null && target == minecraft.player; }
+
+    private double growth() { return dev.primordia.core.progress.DnaRewards.growthHealth(ClientState.lifetimeDna()); }
+
+    /** The body with the part or the body pointed at on the shelf put on, or null when none is. */
+    private Playing trying(int mouseX, int mouseY) {
+        if (shelf == null || drag != Drag.NONE || carried != null) return null;
+        var part = shelf.part(mouseX, mouseY);
+        var body = shelf.body(mouseX, mouseY);
+        if (part == null && body == null) return null;
+        String id = part != null ? part.id() : "body " + body.id();
+        if (tried == null || tryFor != draft || !id.equals(tryId)) {
+            tryFor = draft;
+            tryId = id;
+            tried = playing(part != null ? GenomeEdits.addPart(draft, part) : dev.primordia.core.part.HomeBodies.wear(draft, body.id(), PartDataLoader.INSTANCE));
         }
-        Tidepool.centred(g, font, Tidepool.fit(font, t, w - 32), x + w / 2, y, colour, false);
+        return tried;
     }
 
     /**
-     * The DNA left once this draft is saved, over the list where it is spent, and what the draft takes or gives back beside
-     * it. With a part under the mouse in the list, both are as if it had been added.
+     * What the body does in play, in sentences: against the saved body, or with something on the shelf pointed at, what putting it
+     * on would change. A narrow screen has only the numbers; pointing at one says the rest.
      */
-    private void renderDna(GuiGraphics g, int mouseX, int mouseY) {
-        refresh();
-        int x = 8, w = leftW, right = x + w - 5;
-        T.card(g, x, DNA_Y, w, 14);
-        Tidepool.icon(g, "dna", x + 4, DNA_Y + 2);
-        if (making()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.dna_free"), w - 20), x + 16, DNA_Y + 3, T.dna(), false);
-            return;
+    private void renderPlays(GuiGraphics g, int mouseX, int mouseY) {
+        if (saved == null) saved = playing(original);
+        if (now == null || now.of() != draft) now = playing(draft);
+        Playing next = trying(mouseX, mouseY), was = next == null ? saved : now, is = next == null ? now : next;
+        changes = next == null ? List.of() : Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody()).stream().filter(r -> r.change() != 0).toList();
+        List<Plays.Row> rows = Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody());
+        int cap = ClientState.context().complexityCap(), used = is.profile().complexity();
+        List<Chip> chips = wide ? chips(was, is) : List.of();
+        int x = EDGE, y = 42, w = wide ? 164 : 52, rh = 11;
+        int lines = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).row() + 1;
+        int full = 5 + rows.size() * rh + rh + lines * 13;
+        while (lines > 0 && y + full > shelfY - (hintsShown() ? 0 : 6)) { lines--; full -= 13; }
+        Slab.draw(g, x, y, w, full, Slab.DARK);
+        int ry = y + 4;
+        int[] stats = {0, 2, 1, 4, 5};
+        for (int i = 0; i < rows.size(); i++, ry += rh) {
+            var r = rows.get(i);
+            if (r.change() != 0) g.fill(x + 1, ry - 2, x + w - 1, ry + 9, r.change() > 0 ? 0x304FA060 : 0x30B04040);
+            if (wide) r.draw(g, font, x + 4, ry, x + w - 3);
+            else {
+                Tidepool.icon(g, r.icon(), x + 3, ry - 1);
+                if (i < 5) g.drawString(font, r.number().isEmpty() ? "-" : r.number(), x + 15, ry, r.colour(), false);
+            }
+            if (over(mouseX, mouseY, x, ry - 2, w, rh))
+                pendingTip = r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
+                        + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "") : "");
         }
-        var trying = partList == null ? null : partList.partAt(mouseX, mouseY);
-        int cost = trying == null ? cachedCost : StatCalculator.editCost(original, GenomeEdits.addPart(draft, trying), PartDataLoader.INSTANCE);
-        int left = ClientState.dna() - cost;
-        if (cost != 0) {
-            String change = (cost > 0 ? "\u2212" : "+") + Math.abs(cost);
-            right -= font.width(change);
-            g.drawString(font, change, right, DNA_Y + 3, cost > 0 ? T.buttonText(false, true) : T.cardGood(), false);
-            right -= 4;
+        // How much body this level can hold.
+        Tidepool.icon(g, "complexity", x + (wide ? 4 : 3), ry - 1);
+        g.drawString(font, wide ? Tidepool.tr("editor.plays.complexity", used, cap) : used + "/" + cap, x + (wide ? 16 : 13), ry, used > cap ? Slab.BAD : wide ? Slab.DIM : Slab.CREAM, false);
+        if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", used, cap) + "\n" + work(is.of());
+        ry += rh;
+        for (Chip c : chips) {
+            if (c.row() >= lines) continue;
+            int cx = x + 4 + c.x(), cy = ry + c.row() * 13;
+            Slab.fill(g, cx, cy, c.w(), 12, c.change() > 0 ? 0xE0275038 : c.change() < 0 ? 0xE0502A2A : Slab.BUTTON);
+            g.drawString(font, c.text(), cx + 4, cy + 2, c.change() > 0 ? Slab.GOOD : c.change() < 0 ? Slab.BAD : Slab.CREAM, false);
+            if (!c.tip().isEmpty() && over(mouseX, mouseY, cx, cy, c.w(), 12)) pendingTip = c.tip();
         }
-        String text = Tidepool.tr("editor.dna_left", left);
-        if (font.width(text) > right - x - 16) text = String.valueOf(left);
-        g.drawString(font, text, x + 16, DNA_Y + 3, left < 0 ? Tidepool.BAD : T.dna(), false);
+        playsH = full;
+        playsW = w;
     }
 
-    private void renderPaintSwatches(GuiGraphics g) {
-        if (swatchY < 0) return;
-        int x = rightX, w = rightW;
-        int third = (w - 2 * (swatchCols - 1)) / swatchCols;
-        int[] cols = {draft.paint().base(), draft.paint().accent(), draft.paint().detail()};
-        for (int i = 0; i < 3; i++) {
-            int sx = x + i * (third + 2);
-            g.fill(sx, swatchY, sx + third, swatchY + 3, 0xFF000000 | cols[i]);
+    private int playsW, playsH;
+    /** The sentences that what is pointed at on the shelf would change. */
+    private List<Plays.Row> changes = List.of();
+
+    private static boolean over(double mx, double my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+
+    /** An ability or a trait of the whole body, on a chip: gained (1), lost (-1) or kept. */
+    private record Chip(String text, String tip, int change, int x, int row, int w) {}
+
+    private List<Chip> chips(Playing was, Playing is) {
+        List<String[]> all = new ArrayList<>(); // text, tip, change
+        var had = was.profile().abilities();
+        for (String a : is.profile().abilities().stream().sorted().toList()) all.add(new String[]{prettyName(a), "", had.contains(a) ? "0" : "1"});
+        for (String a : had.stream().sorted().toList()) if (!is.profile().abilities().contains(a)) all.add(new String[]{prettyName(a), "", "-1"});
+        for (var t : dev.primordia.core.part.BodyTraits.of(is.of(), PartDataLoader.INSTANCE)) all.add(new String[]{Tidepool.tr("trait." + t.id()), Tidepool.tr("trait." + t.id() + ".tip"), "0"});
+        all.sort(Comparator.comparingInt(c -> c[2].equals("0") ? 1 : 0)); // what changes comes first, so it is never cut off
+        List<Chip> out = new ArrayList<>();
+        int x = 0, row = 0;
+        for (String[] c : all) {
+            int change = Integer.parseInt(c[2]);
+            String text = (change > 0 ? "+ " : change < 0 ? "\u2212 " : "") + c[0];
+            int w = font.width(text) + 8;
+            if (x > 0 && x + w > 156) { x = 0; row++; }
+            out.add(new Chip(text, c[1], change, x, row, w));
+            x += w + 2;
         }
+        return out;
+    }
+
+    /** What this body would be good at: your kin take your body, so it decides what your tribe is good at later. */
+    private String work(Genome g) {
+        List<String> lines = new ArrayList<>();
+        lines.add(Tidepool.tr("work.good_at"));
+        for (var r : dev.primordia.neoforge.client.ui.WorkPips.of(g).values()) lines.add(dev.primordia.neoforge.client.ui.WorkPips.name(r.role()) + ": "
+                + (r.pips() == 0 ? Tidepool.tr("work.cant." + r.role()) : Tidepool.tr("of", r.pips(), dev.primordia.core.nest.NestRoles.MAX_PIPS)));
+        lines.add(Tidepool.tr("work.tip.kin"));
+        return String.join("\n", lines);
+    }
+
+    /** What is pointed at on the shelf, just above it: its name and cost, and what putting it on would do. */
+    private void renderHoverCard(GuiGraphics g, int mouseX, int mouseY) {
+        if (shelf == null) return;
+        var part = shelf.part(mouseX, mouseY);
+        var body = shelf.body(mouseX, mouseY);
+        if (part == null && body == null) return;
+        boolean locked = part != null ? !usable(part) : body.locked();
+        String title = part != null ? prettyName(part.id()) : body.name(), cost = part == null || locked ? "" : Tidepool.tr("editor.dna", part.cost());
+        List<Plays.Row> rows = wide || locked ? List.of() : changes;
+        List<String> lines = new ArrayList<>();
+        if (part == null) lines.add(body.tip());
+        else if (locked) lines.add(Tidepool.tr("editor.locked", part.unlock().hint()));
+        else {
+            if (swimEditor()) {
+                String water = dev.primordia.core.tidepool.SwimParts.waterTipKey(part.id());
+                if (water != null) lines.add(Tidepool.tr(water));
+            }
+            for (String a : part.abilities()) if (now != null && !now.profile().abilities().contains(a)) lines.add(Tidepool.tr("editor.plays.new", prettyName(a)));
+            PartDataLoader.INSTANCE.renderData(part.id()).ifPresent(j -> j.chores().forEach(c -> {
+                if (dev.primordia.core.nest.Tending.Chore.parse(c) != null) lines.add(capitalised(Tidepool.tr("editor.d.chore." + c)));
+            }));
+            if (lines.isEmpty() && changes.isEmpty()) lines.add(Tidepool.tr("editor.plays.looks"));
+            lines.add(Tidepool.tr("editor.plays.adds_complexity", part.complexity()));
+        }
+        // Beside the panel, or under it where there is room for that.
+        boolean beside = wide && 42 + playsH > shelfY - 60 && viewX - 6 - (EDGE + playsW + 4) >= 120;
+        int x = beside ? EDGE + playsW + 4 : EDGE, w = beside ? Math.min(210, viewX - 6 - x) : wide ? 210 : width - 2 * EDGE;
+        List<net.minecraft.util.FormattedCharSequence> text = new ArrayList<>();
+        for (String l : lines) text.addAll(font.split(Component.literal(l), w - 12));
+        int h = 16 + (rows.size() + text.size()) * 10, y = shelfY - 5 - h;
+        Slab.draw(g, x, y, w, h, 0xF00F171D);
+        g.drawString(font, Tidepool.fit(font, title, w - 16 - font.width(cost)), x + 6, y + 4, Slab.GOLD, true);
+        g.drawString(font, cost, x + w - 6 - font.width(cost), y + 4, Slab.TEAL, true);
+        y += 15;
+        for (var r : rows) { r.draw(g, font, x + 6, y, x + w - 6); y += 10; }
+        for (var l : text) { g.drawString(font, l, x + 6, y, Slab.CREAM, false); y += 10; }
     }
 
     private static final String[] STAT_NAMES = {"health", "speed", "attack", "armour", "senses", "jump"};
-    private static final double[] STAT_MAX = {60, 0.5, 20, 15, 24, 1.2};
-    private static final String[] STAT_FORMAT = {"%.0f", "%.2f", "%.0f", "%.0f", "%.0f", "%.2f"};
-    /** Six stat rows, the diet line and the work pips. */
-    private static final int STAT_ROW = 9, SUMMARY_H = 6 * STAT_ROW + 22;
-
-    /** The creature at a glance, above Save: a bar per stat (the live change in green or red) and its diet. */
-    private void renderSummary(GuiGraphics g, int mouseX, int mouseY) {
-        refresh();
-        int x = rightX, w = rightW, y = summaryY;
-        g.fill(x, y - 4, x + w, y - 3, 0x605FA9A6);
-        double[] b = values(originalProfile.stats()), n = values(cachedProfile.stats());
-        // Spore's part preview: with a part under the mouse in the list, the bars show what adding it would change.
-        var trying = partList == null || paintSlot >= 0 ? null : partList.partAt(mouseX, mouseY);
-        if (trying != null) {
-            if (tryFor != draft || !trying.id().equals(tryId)) {
-                tryFor = draft;
-                tryId = trying.id();
-                tryStats = values(StatCalculator.profile(GenomeEdits.addPart(draft, trying), PartDataLoader.INSTANCE).stats());
-            }
-            b = n;
-            n = tryStats;
-        }
-        int[] colours = {Tidepool.HEALTH, Tidepool.SPEED, Tidepool.ATTACK, Tidepool.ARMOUR, Tidepool.SENSES, Tidepool.JUMP};
-        String tip = null;
-        for (int i = 0; i < 6; i++) {
-            int ry = y + i * STAT_ROW;
-            Tidepool.icon(g, STAT_NAMES[i], x, ry - 1);
-            double was = Math.min(1, b[i] / STAT_MAX[i]), is = Math.min(1, n[i] / STAT_MAX[i]);
-            T.bar(g, x + 12, ry + 1, w - 12, was, colours[i], is - was);
-            if (mouseX >= x && mouseX < x + w && mouseY >= ry - 1 && mouseY < ry - 1 + STAT_ROW) {
-                String fmt = STAT_FORMAT[i];
-                tip = Tidepool.tr("editor.stat.tip", Tidepool.tr("stat." + STAT_NAMES[i]),
-                        String.format(Locale.ROOT, fmt, b[i]), String.format(Locale.ROOT, fmt, n[i]));
-                tip += statSources(i, fmt);
-            }
-        }
-        int dy = y + 6 * STAT_ROW + 1;
-        dev.primordia.core.progress.Diet diet = dev.primordia.core.progress.Diet.of(draft, PartDataLoader.INSTANCE);
-        String line = Tidepool.tr("editor.diet." + diet.id());
-        int ab = cachedProfile.abilities().size();
-        if (ab > 0) line += "  \u00B7 " + Tidepool.tr(ab == 1 ? "editor.ability_one" : "editor.abilities", ab);
-        var traits = dev.primordia.core.part.BodyTraits.of(draft, PartDataLoader.INSTANCE);
-        if (!traits.isEmpty()) line += "  \u00B7 " + Tidepool.tr(traits.size() == 1 ? "editor.trait_one" : "editor.traits", traits.size());
-        g.drawString(font, Tidepool.fit(font, line, w), x, dy, diet == dev.primordia.core.progress.Diet.NONE ? Tidepool.BAD : T.text(), false);
-        if ((ab > 0 || !traits.isEmpty()) && mouseX >= x && mouseX < x + w && mouseY >= dy - 1 && mouseY < dy + 9) {
-            List<String> lines = new ArrayList<>();
-            if (ab > 0) lines.add(String.join(", ", cachedProfile.abilities().stream().map(EditorScreen::prettyName).sorted().toList()));
-            for (var t : traits) lines.add(Tidepool.tr("trait." + t.id()) + ": " + Tidepool.tr("trait." + t.id() + ".tip"));
-            tip = String.join("\n", lines);
-        }
-        // What this body would be good at: your kin take your body, so it decides what your tribe is good at later.
-        var rated = dev.primordia.neoforge.client.ui.WorkPips.of(draft);
-        int px = x, py = dy + 11;
-        for (var r : dev.primordia.core.nest.NestRoles.best(rated, Math.max(1, (w + 6) / (11 + dev.primordia.neoforge.client.ui.WorkPips.W + 6)))) {
-            Tidepool.icon(g, "role_" + r.role(), px, py - 1);
-            dev.primordia.neoforge.client.ui.WorkPips.draw(g, r.pips(), px + 11, py + 1, dev.primordia.neoforge.client.ui.WorkPips.ON,
-                    dev.primordia.neoforge.client.ui.WorkPips.OFF);
-            px += 11 + dev.primordia.neoforge.client.ui.WorkPips.W + 6;
-        }
-        if (mouseX >= x && mouseX < x + w && mouseY >= py - 1 && mouseY < py + 9) {
-            List<String> lines = new ArrayList<>();
-            lines.add(Tidepool.tr("work.good_at"));
-            for (var r : rated.values()) lines.add(dev.primordia.neoforge.client.ui.WorkPips.name(r.role()) + ": "
-                    + (r.pips() == 0 ? Tidepool.tr("work.cant." + r.role()) : Tidepool.tr("of", r.pips(), dev.primordia.core.nest.NestRoles.MAX_PIPS)));
-            lines.add(Tidepool.tr("work.tip.kin"));
-            tip = String.join("\n", lines);
-        }
-        pendingTip = tip;
-    }
 
     /** The stats the body would have with the part under the mouse in the list added, and what they were worked out for. */
     private Genome tryFor;
     private String tryId;
-    private double[] tryStats;
 
     /** Where stat {@code i} comes from, one line each: the starting body, every part that changes it, every body trait. */
     private String statSources(int i, String fmt) {
@@ -1810,27 +1769,8 @@ public class EditorScreen extends Screen {
         return out.toString();
     }
 
-    /** A tooltip to draw last, over everything (set while drawing the summary). */
+    /** A tooltip to draw last, over everything. */
     private String pendingTip;
-
-    /** Under the preview: the complexity meter, what saving costs against the DNA you have, and the problems chip. */
-    private void renderFooter(GuiGraphics g) {
-        if (pen) return;
-        refresh();
-        int x = prevX0, y = footerY;
-        int right = problemsButton != null && !problemsButton.getMessage().getString().isEmpty() ? problemsButton.getX() - 4 : prevX1;
-        int cap = ClientState.context().complexityCap(), now = cachedProfile.complexity();
-        String ct = now + "/" + cap;
-        int barW = Math.max(16, right - (x + 12) - font.width(ct) - 4);
-        Tidepool.icon(g, "complexity", x, y);
-        T.bar(g, x + 12, y + 2, barW, Math.min(1, now / (double) Math.max(1, cap)), now > cap ? Tidepool.BAD : T.head());
-        g.drawString(font, ct, x + 12 + barW + 4, y + 1, now > cap ? Tidepool.BAD : T.text(), false);
-        int cy = y + 11;
-        Tidepool.icon(g, "dna", x, cy - 1);
-        String cost = making() ? Tidepool.tr("editor.species_free", dev.primordia.core.voyage.SpeciesMaking.MADE) : draft.equals(original) ? Tidepool.tr("editor.no_change")
-                : Tidepool.tr(cachedCost < 0 ? "editor.refund" : "editor.cost", Math.abs(cachedCost));
-        g.drawString(font, Tidepool.fit(font, cost, prevX1 - x - 12), x + 12, cy, cachedCost > ClientState.dna() ? Tidepool.BAD : T.dna(), false);
-    }
 
     // ---- problems -----------------------------------------------------------------------------------------
 
@@ -1839,37 +1779,30 @@ public class EditorScreen extends Screen {
     /** How many problems the chip was built for. */
     private int problemsShown;
 
-    /** "2 problems" at the footer's right when something blocks Save; open, it lists them over the preview. */
-    private void buildFooter() {
-        problemsButton = null;
-        if (pen) return;
+    /** "2 problems" over the middle of the shelf when something blocks Save; open, it lists them above itself. */
+    private void buildProblems() {
         List<GenomeValidator.Violation> list = problems();
         problemsShown = list.size();
         if (list.isEmpty()) {
             showProblems = false;
-            // An empty, hidden button: tick() rebuilds once problems appear.
-            problemsButton = Button.builder(Component.empty(), b -> {}).bounds(0, 0, 0, 0).build();
-            problemsButton.visible = false;
-            return;
+            return; // tick() rebuilds once problems appear
         }
         String label = list.size() == 1 ? Tidepool.tr("editor.problem") : Tidepool.tr("editor.problems", list.size());
-        int w = font.width(label) + 12;
-        problemsButton = tb(Component.literal(label), b -> { showProblems = !showProblems; rebuildWidgets(); })
-                .bounds(prevX1 - w, footerY - 1, w, 12).build();
+        int w = Math.min(width - 2 * EDGE, 300);
+        problemsButton = Slab.button(label, () -> { showProblems = !showProblems; rebuildWidgets(); });
+        // Left of the light and the view, in the middle if they leave room for it there.
+        problemsButton.setX(Math.max(EDGE, Math.min((width - problemsButton.getWidth()) / 2, viewX - 6 - problemsButton.getWidth())));
+        problemsButton.setY(shelfY - 19);
         addRenderableWidget(problemsButton);
         if (!showProblems) return;
-        int rows = Math.min(list.size(), 5), y = prevY1 - 2 - rows * 13;
+        int rows = Math.min(list.size(), 5), y = shelfY - 23 - rows * 15;
         for (int i = 0; i < rows; i++) {
             var v = list.get(i);
-            String text = Tidepool.fit(font, readable(v.message()), prevX1 - prevX0 - 14);
-            Button line = tb(Component.literal(text), b -> {
+            addRenderableWidget(Slab.button(readable(v.message()), () -> {
                         showProblems = false;
-                        if (v.part() >= 0 && v.part() < draft.parts().size()) { selected = v.part(); vertebra = -1; shapeTab = false; }
+                        if (v.part() >= 0 && v.part() < draft.parts().size()) { selected = v.part(); vertebra = -1; tool = ""; }
                         rebuildWidgets();
-                    }).bounds(prevX0 + 4, y + i * 13, prevX1 - prevX0 - 8, 12)
-                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr(v.part() >= 0 ? "editor.problem.go" : "editor.problem.close")))).build();
-            addRenderableWidget(line);
-            toolbar.add(line);
+                    }).at((width - w) / 2, y + i * 15).wide(w).tip(Tidepool.tr(v.part() >= 0 ? "editor.problem.go" : "editor.problem.close")));
         }
     }
 
@@ -1950,7 +1883,7 @@ public class EditorScreen extends Screen {
         if (paintSlot >= 0) for (HideChip chip : hideChips) if (chip.isMouseOver(renderMouseX, renderMouseY)) shown = GenomeEdits.withPaint(draft, chip.paint());
         // So does a body under the mouse in the gallery.
         CreatureRig shownRig = rig;
-        var body = gallery == null || pen || confirmLeave || drag != Drag.NONE ? null : gallery.at(renderMouseX, renderMouseY);
+        var body = shelf == null || pen || confirmLeave || drag != Drag.NONE ? null : shelf.body(renderMouseX, renderMouseY);
         trying = body != null && !java.util.Objects.equals(body.id(), dev.primordia.core.part.HomeBodies.body(draft));
         if (trying) {
             shown = dev.primordia.core.part.HomeBodies.wear(draft, body.id(), PartDataLoader.INSTANCE);
@@ -1963,14 +1896,15 @@ public class EditorScreen extends Screen {
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
         List<OrientedBox> boxes = drawn.boxes();
 
-        int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
+        // Between the panels, where they leave little else.
+        boolean tight = width < 640 && !pen && paintSlot < 0 && !confirmLeave && cardH > 0;
+        int cx = tight ? (EDGE + (wide ? 164 : 52) + width - EDGE - 150) / 2 : (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, Math.max(rig.bodyHeight() + draft.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
         if (pen) size *= 2.2;
-        float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.8 / size) * zoom;
+        float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.74 / size) * zoom;
 
-        g.enableScissor(prevX0, prevY0, prevX1, prevY1);
         // The silhouette: the creature flat and dark on a pale ground, to judge its outline alone.
-        if (silhouette) g.fill(prevX0, prevY0, prevX1, prevY1, SILHOUETTE_GROUND);
+        if (silhouette) g.fill(0, 0, width, height, SILHOUETTE_GROUND);
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(cx, cy, 150);
@@ -1981,10 +1915,12 @@ public class EditorScreen extends Screen {
         ps.translate(0, -(rig.bodyHeight() + draft.maxRadius()) / 2, 0);
         ps.scale(-1, 1, 1);
         if (!pen) ps.translate(-focus.x(), -focus.y(), -focus.z());
+        Matrix4f ground = new Matrix4f(ps.last().pose());
+        List<OrientedBox> standing = boxes;
         if (pen) {
-            renderPenFloor(g, ps);
             ps.translate(0, penState.y, 0);
             ps.mulPose(Axis.YP.rotation((float) penState.heading));
+            standing = boxes.stream().map(b -> b.turned(penState.heading, penState.y)).toList();
         } else if (!trying) { // what can be taken hold of is always the draft's
             view = new Matrix4f(ps.last().pose());
             lastAtlas = look.look() == null ? null : look.look().atlas();
@@ -1998,12 +1934,17 @@ public class EditorScreen extends Screen {
         var buffers = g.bufferSource();
         PoseStack.Pose last = ps.last();
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
-        else CreatureRenderer.drawLook(boxes, shown, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        else {
+            if (stage == null) stage = new EditorStage(target, swimEditor());
+            double unzoomed = pen ? size / 2.2 : size;
+            stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen ? penState.x : 0, pen ? penState.z : 0, daylight, standing, look, shown, animTime);
+        }
         if (!pen && !trying && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(drawn, look, buffers, last);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
-        g.disableScissor();
+        // The scene is as deep as it is wide: what is drawn over it starts from a clean slate.
+        com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
     }
 
     /** The preview is showing a body from the gallery on the creature, not the draft. */
@@ -2122,7 +2063,8 @@ public class EditorScreen extends Screen {
     // ---- input -------------------------------------------------------------------------------------------
 
     private boolean inPreview(double mx, double my) {
-        return mx >= prevX0 && mx < prevX1 && my >= prevY0 && my < prevY1;
+        return mx >= 0 && mx < width && my >= 0 && my < shelfY && !(cardH > 0 && over(mx, my, cardX, cardY, cardW, cardH))
+                && !(!pen && paintSlot < 0 && over(mx, my, EDGE, 42, playsW, playsH));
     }
 
     // ---- direct manipulation ------------------------------------------------------------------------------
@@ -2349,11 +2291,10 @@ public class EditorScreen extends Screen {
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
         if (note != null && Util.getMillis() < noteUntil) {
             int alpha = (int) Math.max(16, Math.min(255, (noteUntil - Util.getMillis()) * 255 / 600));
-            g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 38, alpha << 24 | 0xFFE0A0);
+            g.drawCenteredString(font, note, width / 2, shelfY - 46, alpha << 24 | 0xFFE0A0);
         }
         if (view == null || trying) return;
         double mx = mouseNow()[0], my = mouseNow()[1];
-        g.enableScissor(prevX0, prevY0, prevX1, prevY1);
         double[][] sh = spineHandles();
         if (sh != null) for (double[] h : sh) square(g, h, onSpine(h, mx, my) ? 0xFFFFFFFF : 0xFF60C0E0);
         double[][] vh = vertebraHandles();
@@ -2366,7 +2307,6 @@ public class EditorScreen extends Screen {
         double[] kh = vertebra >= 0 ? null : kneeHandle();
         if (kh != null) dot(g, kh, onOwn(kh, mx, my) ? 0xFFFFFFFF : 0xFFE080F0);
         if (drag == Drag.PART && snap != null && snap.snapped() && selected >= 0) renderSnapGuides(g);
-        g.disableScissor();
         if (drag == Drag.PART && snap != null && snap.snapped()) {
             String label = snapLabel(snap.along() != null ? snap.along() : snap.around());
             g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFF9FE8FF, true);
@@ -2445,28 +2385,13 @@ public class EditorScreen extends Screen {
         g.fill(x - 2, y - 2, x + 3, y + 3, colour);
     }
 
-    /** A checkered floor under the test pen, moved so the camera follows the creature. */
-    private void renderPenFloor(GuiGraphics g, PoseStack ps) {
-        var vc = g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(CreatureRenderer.SKIN));
-        PoseStack.Pose last = ps.last();
-        int n = (int) TestPen.HALF_SIZE;
-        for (int i = -n; i < n; i++) {
-            for (int j = -n; j < n; j++) {
-                Vec3 c = new Vec3(i + 0.5 - penState.x, -0.03, j + 0.5 - penState.z);
-                OrientedBox tile = new OrientedBox(c, new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.5, 0.03, 0.5, OrientedBox.Paint.WHITE);
-                int colour = ((i + j) & 1) == 0 ? 0x5E7A45 : 0x6E8A52;
-                CreatureRenderer.drawBox(vc, last, tile, colour, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            }
-        }
-    }
-
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (confirmLeave) return super.mouseClicked(mx, my, button);
+        if (naming && !getChildAt(mx, my).filter(c -> c == getFocused()).isPresent()) doneNaming();
         if (paintSlot >= 0) {
             // While picking paint, the preview still turns so you can see the colours all round.
             if (super.mouseClicked(mx, my, button)) return true;
-            if (picker != null && picker.isMouseOver(mx, my)) return true; // the card's bare space, not the water behind
             if (!inPreview(mx, my)) return false;
             drag = Drag.ORBIT;
             return true;
@@ -2690,12 +2615,6 @@ public class EditorScreen extends Screen {
             if (inPreview(mx, my)) zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
             return true;
         }
-        if (inspectorOverflow > 0 && mx >= rightX - 4 && !(getChildAt(mx, my).orElse(null) instanceof ValueSlider)) {
-            int was = inspectorScroll;
-            inspectorScroll = Math.max(0, Math.min(inspectorOverflow, inspectorScroll - (int) Math.signum(sy) * 17));
-            if (was != inspectorScroll) rebuildWidgets();
-            return true;
-        }
         if (!inPreview(mx, my)) {
             // Over a slider the wheel nudges it: one undo step per burst.
             Genome before = draft;
@@ -2736,6 +2655,10 @@ public class EditorScreen extends Screen {
         if (confirmLeave) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { stayEditing(); return true; }
             return super.keyPressed(key, scan, mods);
+        }
+        if (naming && (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+            doneNaming();
+            return true;
         }
         if (paintSlot >= 0) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { closePaint(); return true; }
@@ -2793,6 +2716,11 @@ public class EditorScreen extends Screen {
         return used;
     }
 
+    private void doneNaming() {
+        naming = false;
+        rebuildWidgets();
+    }
+
     @Override
     public boolean keyReleased(int key, int scan, int mods) {
         held.remove(key);
@@ -2836,13 +2764,71 @@ public class EditorScreen extends Screen {
         zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * factor));
     }
 
-    /** Selects the next (+1) or previous (-1) part on the body, as clicking it in the preview would. */
-    public void padCycleSelection(int dir) {
-        int n = draft.parts().size();
-        if (pen || n == 0) return;
-        if (selected < 0 || vertebra >= 0) selected = dir > 0 ? -1 : n;
-        vertebra = -1;
-        stepPart(dir);
+    /** A controller is in use, so the shelf shows what its buttons do and which tile it is on. */
+    private boolean padHints;
+    /** The controller is on the tools and the rest of the screen, not on the shelf. */
+    private boolean padTools;
+    /** What each button does, with its picture: set by the bridge. */
+    private List<Component> padKeys = List.of();
+
+    /** Told by the bridge whenever a controller is or stops being what the player uses. */
+    public void padInUse(boolean on, List<Component> keys) {
+        padKeys = keys;
+        if (on == padHints || mouseHeld) return;
+        padHints = on;
+        padTools = false;
+        rebuildWidgets();
+    }
+
+    /** Whether the controller moves along the shelf; otherwise it moves between the controls as on any screen. */
+    public boolean padOnShelf() { return shelf != null && !padTools && !confirmLeave && !naming; }
+
+    public void padStep(int dir) { if (shelf != null) shelf.step(dir); }
+
+    public void padPutOn() {
+        if (shelf == null) return;
+        Genome before = draft;
+        boolean part = shelf.part(0, 0) != null;
+        shelf.putOn();
+        if (part && before != draft) history.record(before); // a body records itself
+    }
+
+    /** The next or previous group on the shelf. */
+    public void padGroup(int dir) {
+        if (!padOnShelf()) return;
+        var all = dev.primordia.core.part.PartCategories.Group.values();
+        openGroup(all[Math.floorMod(group.ordinal() + dir, all.length)]);
+    }
+
+    /** Build, Paint and Test in turn. */
+    public void padMode(int dir) {
+        if (confirmLeave) return;
+        padWalk(0, 0, false);
+        padTools = false;
+        switchMode(Mode.values()[Math.floorMod(mode().ordinal() + dir, Mode.values().length)]);
+    }
+
+    /** To the tools of what is selected (the newest part when nothing is), or back to the shelf. */
+    public void padTools() {
+        if (shelf == null || confirmLeave) return;
+        padTools = !padTools;
+        if (padTools && selected < 0 && vertebra < 0 && !draft.parts().isEmpty()) selected = draft.parts().size() - 1;
+        rebuildWidgets();
+    }
+
+    public boolean padInTools() { return padTools; }
+
+    private void focusTools() {
+        if (shelf != null && toolsFrom < children().size()) setInitialFocus(children().get(Math.min(children().size() - 1, toolsFrom + (selected >= 0 || vertebra >= 0 ? 3 : 0))));
+    }
+
+    private void renderPadHints(GuiGraphics g) {
+        int x = EDGE;
+        for (Component c : padKeys) {
+            if (x + font.width(c) > width - EDGE) break;
+            g.drawString(font, c, x, height - 11, Slab.CREAM, false);
+            x += font.width(c) + 10;
+        }
     }
 
     public void padUndo() {
@@ -2872,32 +2858,6 @@ public class EditorScreen extends Screen {
 
     private static String capitalised(String s) {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
-    }
-
-    private static String describe(PartDefinition def) {
-        Stats s = def.stats();
-        List<String> bits = new ArrayList<>();
-        if (s.health() != 0) bits.add(Tidepool.tr("editor.d.health", String.format(Locale.ROOT, "%+.0f", s.health())));
-        if (s.speed() != 0) bits.add(Tidepool.tr("editor.d.speed", String.format(Locale.ROOT, "%+.2f", s.speed())));
-        if (s.attack() != 0) bits.add(Tidepool.tr("editor.d.attack", String.format(Locale.ROOT, "%+.0f", s.attack())));
-        if (s.defence() != 0) bits.add(Tidepool.tr("editor.d.armour", String.format(Locale.ROOT, "%+.0f", s.defence())));
-        if (s.perception() != 0) bits.add(Tidepool.tr("editor.d.senses", String.format(Locale.ROOT, "%+.0f", s.perception())));
-        if (s.jump() != 0) bits.add(Tidepool.tr("editor.d.jump", String.format(Locale.ROOT, "%+.2f", s.jump())));
-        for (String a : def.abilities()) bits.add(Tidepool.tr("editor.d.ability", prettyName(a)));
-        if (def.diet() != dev.primordia.core.progress.Diet.NONE) bits.add(Tidepool.tr("editor.d.diet", Tidepool.tr("diet." + def.diet().id())));
-        // What it lets a Nest's resident tend (core/nest/Tending): from the part file's "chores".
-        dev.primordia.neoforge.data.PartDataLoader.INSTANCE.renderData(def.id()).ifPresent(j -> j.chores().forEach(c -> {
-            if (dev.primordia.core.nest.Tending.Chore.parse(c) != null) bits.add(Tidepool.tr("editor.d.chore." + c));
-        }));
-        bits.add(Tidepool.tr("editor.d.complexity", def.complexity()));
-        return Tidepool.tr("editor.d.title", prettyName(def.id()), def.cost()) + "\n" + String.join(", ", bits);
-    }
-
-    /** A swim part in the Swim Editor: what it does in the water, since land stats mean nothing to a Spawnling. */
-    private static String describeInWater(PartDefinition def) {
-        String key = dev.primordia.core.tidepool.SwimParts.waterTipKey(def.id());
-        if (key == null) return describe(def);
-        return Tidepool.tr("editor.d.title", prettyName(def.id()), def.cost()) + "\n" + Tidepool.tr(key);
     }
 
     private static String angleName(double a) {

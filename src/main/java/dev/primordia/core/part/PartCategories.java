@@ -40,6 +40,46 @@ public final class PartCategories {
         public String key() { return "editor.cat." + name().toLowerCase(Locale.ROOT); }
     }
 
+    /** The shelf's few groups, each a place on the body, so any part is two clicks away. */
+    public enum Group {
+        BODY(Category.KITS, Category.BODY),
+        HEAD(Category.MOUTHS, Category.EYES, Category.EARS, Category.HEAD),
+        LEGS(Category.LEGS),
+        ARMS(Category.ARMS),
+        BACK(Category.WINGS, Category.CRESTS),
+        TAIL(Category.TAILS, Category.FINS),
+        WEAPONS(Category.WEAPONS),
+        SKIN(Category.ARMOUR);
+
+        public final List<Category> categories;
+
+        Group(Category... categories) { this.categories = List.of(categories); }
+
+        /** The lang key under primordia.ui: editor.group.<name>. */
+        public String key() { return "editor.group." + name().toLowerCase(Locale.ROOT); }
+
+        /** The group holding a category; null for {@link Category#ALL}. */
+        public static Group of(Category c) {
+            for (Group g : values()) if (g.categories.contains(c)) return g;
+            return null;
+        }
+    }
+
+    /** The parts of one group, category by category in the group's own order. */
+    public static List<PartDefinition> in(Collection<PartDefinition> parts, Group group) {
+        List<PartDefinition> out = new ArrayList<>();
+        for (Category c : group.categories) for (PartDefinition d : parts) if (of(d) == c) out.add(d);
+        return out;
+    }
+
+    /** Parts found by what they are called or by an ability they give, whatever group they are in. */
+    public static List<PartDefinition> search(Collection<PartDefinition> parts, String query, Function<String, String> name) {
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        List<PartDefinition> out = filter(parts, Category.ALL, "", q, name);
+        for (PartDefinition d : parts) if (!out.contains(d) && d.abilities().stream().anyMatch(a -> name.apply(a).toLowerCase(Locale.ROOT).contains(q))) out.add(d);
+        return out;
+    }
+
     /** Where a part goes: by slot first, then a detail part by where it sits, then by what it does (attack, defence, or looks). */
     public static Category of(PartDefinition d) {
         String path = d.id().substring(d.id().indexOf(':') + 1);
