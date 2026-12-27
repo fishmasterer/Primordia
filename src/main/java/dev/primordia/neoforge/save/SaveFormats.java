@@ -1104,12 +1104,14 @@ public final class SaveFormats {
      * From v3 it says which vehicles harvest and what is being built, for the limit on a town's vehicles.
      * From v4 a design is an entry with an id and who saved it, players have garages of their own, a vehicle knows the
      * design it was built from, and lost vehicles are remembered.
+     * From v5 a wreck holds its cargo here ({@code Wrecks}) in place of things on the ground, and a lost vehicle's plate counts more.
      */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
             .step(1, t -> t)
             .step(2, t -> t) // which vehicles harvest is seen again when each loads; builds under way before this aren't counted
             .step(3, SaveFormats::bookToShelf)
+            .step(4, t -> t) // nothing lay about before
             .build();
 
     /** vehicles v3 -> v4: each line of a town's book is a design on its shelf, in order, and a vehicle is matched to one by name until it loads and shows its own. */
