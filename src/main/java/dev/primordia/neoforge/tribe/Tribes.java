@@ -299,6 +299,7 @@ public final class Tribes {
 
         level.playSound(null, pos, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.BLOCKS, 1.0f, 0.7f);
         Notify.event(p, "tribe", "tribe.tribes.founded_first_kin_will", tribeName);
+        Notify.news(p, Notify.Tone.HINT, "weapon.chief_can_shape");
         if (tribe.population() > 0)
             Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.creatures_joined_tribe", tribe.population());
         String start = HutKind.startingRole(tribe.copy().diet());

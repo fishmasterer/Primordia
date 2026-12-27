@@ -56,6 +56,9 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
     /** What one blow of a player's body does with it. {@code raw} is the body's attack over a bare hand's 1. */
     public double blow(double raw) { return (1 + bodyAttack(raw, tier)) * BLOW * damage; }
 
+    /** What a blow of a player's body is multiplied by with it on. */
+    public double over(double raw) { return blow(raw) / (1 + CombatRules.playerBodyAttack(raw)); }
+
     /** The share of a blow that counts against another player where weapons are held to {@link #PLAYER_TIER}. */
     public double playerShare(double raw) { return (1 + bodyAttack(raw, Math.min(tier, PLAYER_TIER))) / (1 + bodyAttack(raw, tier)); }
 
@@ -70,6 +73,9 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
      * tier go into the damage.
      */
     public double companionDamage() { return damage * speed * (1 + CAP_STEP * (tier - 1) / (1 + CombatRules.BODY_ATTACK_CAP)); }
+
+    /** {@link #playerShare} of a companion's blow. */
+    public double companionPlayerShare() { return new WeaponStats(kind, rate, speed, reach, damage, handling, weight, Math.min(tier, PLAYER_TIER)).companionDamage() / companionDamage(); }
 
     /** Seconds after a blow before the wearer can dodge. */
     public double dodgeAfter() { return .7 - .5 * handling; }

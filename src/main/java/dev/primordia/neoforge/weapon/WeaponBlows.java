@@ -1,0 +1,131 @@
+package dev.primordia.neoforge.weapon;
+
+import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Weapon;
+import dev.primordia.core.weapon.WeaponStats;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.ActiveAbilities;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.team.Teams;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * What a worn weapon does to a plain blow. The body's own attack stays what it was, so Lunge, Spit and every other move are the body's; only a
+ * plain blow with empty hands, or a companion's bite, is the weapon's.
+ */
+public final class WeaponBlows {
+    private WeaponBlows() {}
+
+    private static final double SWEEP_RANGE = 2, SWEEP_SHARE = .5;
+    private static final int STUN_TICKS = 20;
+    /** When each player's last blow lets them dodge again. */
+    private static final ServerScoped<Map<UUID, Long>> READY = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: under a second long
+    /** The weapon of the companion that bites now, and whether a sweep is being dealt, which sets off no other. */
+    private static WeaponStats biting;
+    private static boolean sweeping;
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(WeaponBlows::incoming);
+        NeoForge.EVENT_BUS.addListener(WeaponBlows::landed);
+    }
+
+    /** Runs a companion's plain bite with its weapon on. */
+    public static boolean bite(CreatureEntity c, java.util.function.BooleanSupplier blow) {
+        biting = c.weapon().map(Weapon::stats).orElse(null);
+        try {
+            return blow.getAsBoolean();
+        } finally {
+            biting = null;
+        }
+    }
+
+    /** Whether a hit is a player's plain blow with the weapon they wear. */
+    public static Optional<Weapon> of(DamageSource s) {
+        if (!(s.getEntity() instanceof ServerPlayer p) || s.getDirectEntity() != p || !s.is(DamageTypes.PLAYER_ATTACK)
+                || dev.primordia.neoforge.entity.Stuns.isMove(s) || ActiveAbilities.isLunging()) return Optional.empty();
+        return Weapons.inUse(p);
+    }
+
+    static double raw(ServerPlayer p) {
+        return Forms.genome(p).map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).stats().attack() - 1).orElse(0.0);
+    }
+
+    /** What the plain blows of a player are multiplied by now. */
+    public static double might(ServerPlayer p) { return Weapons.inUse(p).map(w -> w.stats().over(raw(p))).orElse(1.0); }
+
+    private static void incoming(LivingIncomingDamageEvent e) {
+        if (e.getEntity().level().isClientSide || sweeping) return;
+        DamageSource s = e.getSource();
+        boolean held = e.getEntity() instanceof Player && !PrimordiaConfig.townWar();
+        WeaponStats w;
+        double by;
+        if (biting != null && s.getEntity() instanceof CreatureEntity && s.getDirectEntity() == s.getEntity()) {
+            w = biting;
+            by = w.companionDamage() * (held ? w.companionPlayerShare() : 1);
+        } else {
+            Weapon worn = of(s).orElse(null);
+            if (worn == null) return;
+            ServerPlayer p = (ServerPlayer) s.getEntity();
+            w = worn.stats();
+            by = w.over(raw(p)) * (held ? w.playerShare(raw(p)) : 1);
+            READY.get().put(p.getUUID(), p.level().getGameTime() + Math.round(w.dodgeAfter() * 20));
+        }
+        e.setAmount((float) (e.getAmount() * by));
+        double through = w.kind().ignoresArmour;
+        if (through > 0) e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> (float) (less * (1 - through)));
+    }
+
+    /** What the three great blades do besides. */
+    private static void landed(LivingDamageEvent.Post e) {
+        if (e.getEntity().level().isClientSide || sweeping || e.getNewDamage() <= 0) return;
+        Weapon w = of(e.getSource()).orElse(null);
+        if (w == null) return;
+        ServerPlayer p = (ServerPlayer) e.getSource().getEntity();
+        LivingEntity hit = e.getEntity();
+        Piece blade = w.design().blade();
+        if (blade == Piece.RAM_FIST) hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STUN_TICKS, 2), p);
+        else if (blade == Piece.CRUSHER) hit.knockback(CombatRules.attackKnockback(1.6) + .4, p.getX() - hit.getX(), p.getZ() - hit.getZ());
+        else if (blade == Piece.CLEAVER) {
+            sweeping = true;
+            try {
+                for (LivingEntity o : p.level().getEntitiesOfClass(LivingEntity.class, hit.getBoundingBox().inflate(SWEEP_RANGE, .5, SWEEP_RANGE),
+                        o -> o != p && o != hit && o.isAlive() && p.canAttack(o) && foe(p, o, hit)))
+                    o.hurt(p.damageSources().playerAttack(p), (float) (e.getNewDamage() * SWEEP_SHARE));
+            } finally {
+                sweeping = false;
+            }
+        }
+    }
+
+    /** Only what already fights this side, or is the same kind of thing as what was struck: a sweep never turns on a bystander. */
+    private static boolean foe(ServerPlayer p, LivingEntity o, LivingEntity hit) {
+        if (o instanceof Player || Teams.allied(p, o) || p.isAlliedTo(o)) return false;
+        return o instanceof net.minecraft.world.entity.Mob m && (m.getTarget() == p || m.getTarget() instanceof LivingEntity t && Teams.allied(p, t) || m.isAlliedTo(hit) && !m.isAlliedTo(p));
+    }
+
+    /** Ticks until the wearer's last blow lets them dodge; 0 when they may. */
+    public static int recovering(ServerPlayer p) {
+        long left = READY.get().getOrDefault(p.getUUID(), 0L) - p.level().getGameTime();
+        return left > 0 && left < 40 ? (int) left : 0;
+    }
+}

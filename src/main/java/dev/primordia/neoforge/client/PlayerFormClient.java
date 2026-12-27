@@ -106,14 +106,14 @@ public final class PlayerFormClient {
             if (form == null || player.isSpectator()) return;
             e.setCanceled(true);
             float pt = e.getPartialTick();
-            var rig = form.rig();
+            var shown = form.shown();
             float scale = form.drawScale(player);
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double stepOffset = form.animator.stepOffset(pt);
             e.getPoseStack().pushPose();
             HelmClient.sit(player, e.getPoseStack(), pt, (form.genome.spineLength() + 2 * form.genome.maxRadius()) * scale);
             VehicleFeel.sit(player, e.getPoseStack(), pt);
-            CreatureRenderer.renderBody(player, form.genome, rig, form.animator.motion(pt), stepOffset, form.animator.pitch(pt),
+            CreatureRenderer.renderBody(player, shown.genome(), shown.rig(), form.animator.motion(pt), stepOffset, form.animator.pitch(pt),
                     Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot), form.downed, scale,
                     Mth.lerp(pt, player.xo, player.getX()), Mth.lerp(pt, player.yo, player.getY()) + stepOffset, Mth.lerp(pt, player.zo, player.getZ()),
                     cam, Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
@@ -167,7 +167,7 @@ public final class PlayerFormClient {
             if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.FIRST_PERSON_LIMB)) return;
             Minecraft mc = Minecraft.getInstance();
             boolean right = mc.player.getMainArm() == HumanoidArm.RIGHT;
-            FirstPersonBody.render(self.genome, self.rig(), e.getSwingProgress(), e.getEquipProgress(), right,
+            FirstPersonBody.render(self.shown().genome(), self.shown().rig(), e.getSwingProgress(), e.getEquipProgress(), right,
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         }
 
@@ -243,6 +243,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
+            ClientWeapons.clear();
             ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             ClientState.rivalMoods = dev.primordia.neoforge.network.RivalMoodsPayload.EMPTY;
             dev.primordia.neoforge.form.Forms.localDowned = false;
