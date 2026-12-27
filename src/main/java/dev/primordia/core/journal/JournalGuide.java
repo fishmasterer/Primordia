@@ -433,6 +433,13 @@ public final class JournalGuide {
                     "What it makes gets cheaper in that city. Buy some and carry it to one that is short, and you earn twice. You may own one workshop, and one more for each trade rank.",
                     "War takes it. If your town besieges its city, or fights the town that holds it, the workshop is gone with all it holds. Sell it first.",
                     "Try this: look for a city that has plenty of wheat and is short of leather, and buy a tannery there.")),
+            new Page("own_caravans", "Your own caravans", List.of(
+                    "Send out a caravan of your own. Come to a market keeper with one of your heroes beside you, press Send out a caravan and pick who leads it. A large one has more guards and carries more.",
+                    "What you pay is what it trades with. It picks its cities by itself: it buys what is cheap in one and sells it where it is dear, like the cities' own caravans.",
+                    "Each dawn you get a tenth of what it has over the sum it needs, and it pays its guards. When it runs low while you are on, your purse fills it up again, so call in one that only costs you.",
+                    "More caravans on the same roads earn less each. A trade route with a city draws yours there. It stays away from cities at war with your town, and from besieged ones.",
+                    "Robbers go for a caravan if they are stronger than its guards. Then all it has is gone, and its hero is hurt for a day. It stands still and safe while nobody of your town is on.",
+                    "To end it, open its hero's page, press Give a duty and call it in. It goes to a city near by and sells all it has. You get the money and your hero back.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -1069,7 +1076,7 @@ public final class JournalGuide {
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
-                    new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
+                    new Group("work", "goods", "wealth", "workshops", "own_caravans", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
