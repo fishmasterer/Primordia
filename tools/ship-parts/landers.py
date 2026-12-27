@@ -327,7 +327,7 @@ def foreman(i):  # a yard box in a girder frame, open cage at the bow
     for k in range(5): d.m(2.8, 3 - 0.52 * k, 15 - 0.2 * k, 3.1, 3.5 - 0.52 * k, 15.3 - 0.2 * k, 'trim')
     d.b(-3.1, 3.2, 14.9, 3.1, 3.4, 15.2, 'trim').m(2.7, 3.2, 14.2, 3, 3.4, 15, 'trim').m(2.7, 0.8, 14.2, 3, 1, 14.6, 'trim')
     d.b(-1, 3.48, 5, 1, 3.55, 7, 'engine')
-    return ramp(d, 4.4, 2.8, 14.2)
+    return ramp(d, 4, 2.8, 14.2)
 
 
 def velvet(i):  # a cushioned slab, cut away under one flank, that opens on the other
@@ -341,6 +341,67 @@ def velvet(i):  # a cushioned slab, cut away under one flank, that opens on the 
         y = 0.1 - 0.1 * k
         d.s.boxes += [d._at(4, y, 2.1, 4.1 + LEAF, y + 0.1, 5.9) + ['engine', 'ramp', *how()], d._at(4.1, y + 0.1, 2.8, 4 + LEAF, y + 0.16, 5.2) + ['trim', 'ramp', *how()]]
     d.s.open = 'right'
+    return d
+
+
+# ---- the frame of a bay door -------------------------------------------------------------------------------------------
+# Anyone walks in by a bay door upright, so each has a doorway 2 blocks wide and 2.6 high in a frame that stands out from its
+# hinge and up past its cell: in sixteenths of a cell that is 8 wide and 20.8 high, for a cell is 4 blocks wide and 2 high.
+
+DOOR_WIDE, DOOR_HIGH, FRAME_OUT, LINTEL = 8, 20.8, 2, 2
+
+
+def _both(boxes):
+    return boxes + [[-b[3], b[1], b[2], -b[0], b[4], b[5], b[6]] for b in boxes if b[0] + b[3] != 0]
+
+
+def _frame(style, sill):
+    """A frame's boxes about the middle of its doorway: across, up as the file has it, and out from the hinge."""
+    t, half, out = sill + DOOR_HIGH, DOOR_WIDE / 2, FRAME_OUT
+    top = t + LINTEL
+    base = lambda jamb, lintel, wide=1.5: _both([[-half - wide, 0, 0, -half, t, out, jamb]]) + [[-half - wide, t, 0, half + wide, top, out, lintel], [-half, 16, 0, half, t, 0.4, 'engine']]
+    if style == 'Velvet':  # a cream arch with stepped corners, brass over it, a lamp on either jamb
+        return base('hull', 'trim') + _both([[-half, t - 2, 1.5, -half + 1, t, out, 'trim'], [-half, t - 1, 1.5, -half + 2, t, out, 'trim'], [-half - 1, 8, out, -half - 0.5, 14, out + 0.3, 'glow']])
+    if style == 'Broad step':  # a pale portal with a band across its brow and a strip of light under it
+        return base('hull', 'hull') + [[-half - 1.5, t + 0.5, out, half + 1.5, t + 1.5, out + 0.3, 'trim'], [-half, t - 0.5, 1.5, half, t, out, 'glow']]
+    if style == 'Drawbridge':  # a gatehouse: two towers taller than the lintel between them
+        return _both([[-half - 2.5, 0, 0, -half, top + 2, out, 'hull'], [-half - 2.5, top + 2, 0, -half, top + 2.6, out, 'trim']]) + [
+            [-half, t, 0, half, top, out, 'hull'], [-half, t, out, half, t + 0.6, out + 0.3, 'trim'], [-half, 16, 0, half, t, 0.4, 'engine']]
+    if style == 'Foreman':  # a works gate: dark ribs with warning blocks up them and a lamp on the lintel
+        return base('engine', 'engine') + _both([[-half - 1.5, y, out, -half, y + 2.5, out + 0.3, 'trim'] for y in (2, 8, 14, 20)]) + [[-1, t + 0.5, out, 1, t + 1.5, out + 0.4, 'glow']]
+    if style == 'Long tongue':  # a slim iron collar with a stripe and a slit of light at the top
+        return base('engine', 'hull', 1) + [[-half - 1, t + 0.5, out, half + 1, t + 0.9, out + 0.2, 'trim'], [-2, t + 1.2, out, 2, t + 1.6, out + 0.2, 'glow']]
+    return base('hull', 'trim')  # the plain door
+
+
+def doorway(d):
+    """Where a module's file has its door: whether it opens to the front (else to the right), the middle of it across, its sill, and its hinge."""
+    for b in d['boxes']:
+        for h in b[7:]:
+            if isinstance(h, dict) and h.get('do') == 'swing' and h.get('on') == 'ramp':
+                front = h['axis'] == 'x'
+                return front, h['at'][0 if front else 2], h['at'][1], h['at'][2 if front else 0]
+    raise ValueError('a bay door has a ramp')
+
+
+def frame(d, style):
+    """Gives a finished bay door its doorway: nothing of it stands where someone walks in, and its frame stands before it while the
+    way out is clear, as it must be."""
+    front, mid, sill, hinge = doorway(d)
+    put = lambda b: [round(v, 2) for v in ((b[0] + mid, b[1], b[2] + hinge, b[3] + mid, b[4], b[5] + hinge) if front else (b[2] + hinge, b[1], b[0] + mid, b[5] + hinge, b[4], b[3] + mid))] + [b[6]]
+    lo, hi = put([-DOOR_WIDE / 2, sill, 0.2, DOOR_WIDE / 2, sill + DOOR_HIGH, 99, ''])[:3], put([-DOOR_WIDE / 2, sill, 0.2, DOOR_WIDE / 2, sill + DOOR_HIGH, 99, ''])[3:6]
+    kept = []
+    for b in d['boxes']:
+        if any(isinstance(h, str) for h in b[7:]) or any(b[k + 3] <= lo[k] or b[k] >= hi[k] for k in range(3)):
+            kept.append(b)
+            continue
+        rest = list(b[:6])
+        for k in range(3):  # what of it is beside the doorway stays
+            if rest[k] < lo[k]: kept.append(rest[:k + 3] + [lo[k]] + rest[k + 4:] + b[6:]); rest[k] = lo[k]
+            if rest[k + 3] > hi[k]: kept.append(rest[:k] + [hi[k]] + rest[k + 1:] + b[6:]); rest[k + 3] = hi[k]
+    assert not any('hide' in j for j in d.get('joints', [])), 'its boxes are counted'
+    d['boxes'] = kept
+    d['joints'] = [j for j in d.get('joints', [])] + [{'side': ['front' if front else 'right'], 'with': 'open', 'boxes': [put(b) for b in _frame(style, sill)]}]
     return d
 
 

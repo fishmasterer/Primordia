@@ -143,6 +143,11 @@ public class InteriorGameTests {
             // High up it stays shut, and the helm still leads to the seat.
             s.setPos(s.getX(), s.getY() + 30, s.getZ());
             helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && !Interiors.leave(p, false) && inside(p, plot), "Shut in the air");
+            // The door is no doorway up here, the display beside it says so, and it is three blocks high in its wall.
+            helper.assertTrue(Interiors.doorState(s) == dev.primordia.core.voyage.ShipDoor.State.FLYING && Interiors.doorState(p.server, plot) == dev.primordia.core.voyage.ShipDoor.State.FLYING, "The door is shut in flight: " + Interiors.doorState(s));
+            Interiors.forTestsUse(p, Rooms.Piece.DISPLAY);
+            long doors = shell.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.DOOR && in.getBlockState(place.apply(e.getKey())).is(Interiors.DOOR.get())).count();
+            helper.assertTrue(doors == 2L * Rooms.DOOR_HIGH, "The bay door is two wide and three high: " + doors);
             Interiors.forTestsUse(p, Rooms.Piece.HELM);
             Jumps.forTestsRemountNow(p.server);
             helper.assertTrue(p.getVehicle() == s, "The helm is the way to the seat");

@@ -17,9 +17,9 @@
     [15.5, 2, 3.5, 16, 12, 12.5, "engine"],
     [0, 6, 2, 0.5, 9, 14, "trim"],
     [2.5, 14, 2, 13.5, 15, 14, "trim"],
-    [16, 0.5, 3.5, 28.5, 1.75, 12.5, "engine", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
-    [16, 1.75, 3.5, 28.5, 2.25, 4, "trim", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
-    [16, 1.75, 12, 28.5, 2.25, 12.5, "trim", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}]
+    [16, 0.5, 4, 28.5, 1.75, 12, "engine", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [16, 1.75, 4, 28.5, 2.25, 4.5, "trim", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [16, 1.75, 11.5, 28.5, 2.25, 12, "trim", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}]
   ],
   "joints": [
     {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [3], "boxes": [
@@ -41,6 +41,7 @@
     {"side": ["back"], "with": "open", "boxes": [
       [3, 3, -0.5, 13, 11, 0, "engine"]
     ]},
-    {"side": ["left"], "with": "joined", "hide": [2]}
+    {"side": ["left"], "with": "joined", "hide": [2]},
+    {"side": ["right"], "with": "open", "boxes": [[16, 0, 2.5, 18, 22.55, 4.0, "hull"], [16, 0, 12.0, 18, 22.55, 13.5, "hull"], [16, 22.55, 2.5, 18, 24.55, 13.5, "trim"], [16, 16, 4.0, 16.4, 22.55, 12.0, "engine"]]}
   ]
 }
