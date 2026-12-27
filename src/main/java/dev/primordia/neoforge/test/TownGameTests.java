@@ -369,7 +369,8 @@ public final class TownGameTests {
         data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE,
                 new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0), java.util.UUID.randomUUID(), true));
         helper.assertTrue(dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.progress.Prompts.met(p, "crews"), "The first building brings crews in");
-        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.civ.CivHints.waiting(p) == 8, "And nothing else yet: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.progress.Prompts.met(p, "townsfolk"), "Then who comes to live in an empty House");
+        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.civ.CivHints.waiting(p) == 9, "And nothing else yet: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
         dev.primordia.neoforge.civ.CivHints.reset();
         cleanUp(helper, tribe);
         helper.succeed();

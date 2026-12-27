@@ -1131,9 +1131,10 @@ public final class SaveFormats {
                 name.putInt("Nth", f.contains("Nth") ? f.getInt("Nth") : 1);
                 names.put(plot, name);
                 String step = f.getString("Step"), help = helps.get(f.getString("Trade"));
-                if (step.equals("SETTLED") || step.equals("ROOTED")) had.putString("Job", f.getString("Trade"));
+                boolean settled = step.equals("SETTLED") || step.equals("ROOTED");
+                had.putString("Job", settled ? f.getString("Trade") : "");
                 if (f.contains("City")) had.putString("City", f.getString("City"));
-                if (!had.isEmpty()) lived.put(plot, had);
+                if (settled || f.contains("City")) lived.put(plot, had);
                 net.minecraft.nbt.StringTag gives = help == null ? null : net.minecraft.nbt.StringTag.valueOf(help);
                 if (step.equals("ROOTED") && gives != null && !kept.contains(gives)) kept.add(gives);
             }
