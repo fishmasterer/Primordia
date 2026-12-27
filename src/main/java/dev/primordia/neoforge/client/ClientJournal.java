@@ -34,6 +34,9 @@ public final class ClientJournal {
         return home;
     }
 
+    /** For {@link JournalShots}: a tribe or a town with no server behind it. */
+    static void devHome(dev.primordia.core.journal.HomePage page) { home = page; }
+
     public static void receiveHome(dev.primordia.neoforge.network.SyncHomePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> home = msg.page());
     }

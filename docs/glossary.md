@@ -304,7 +304,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Sanctuary | The one Living planet a town keeps for creatures of other worlds; a creature brought there **lives** in it (name is a placeholder) | zoo, reserve, exhibit |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
 | Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
-| Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
+| Survey Lens | The Voyage tool that writes a planet's species into the Journal, under Space, and points to its Waymark | scanner |
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |
 | Spent, open | A creature resting after a big move, or stunned: its guards are off and hits do half as much again. On screen a boss is "spent" | vulnerable, weak phase |
@@ -416,7 +416,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
 | Adventure; party, site | A small mission on foot; the town or lone player it belongs to; the ruin or ship put out for it | quest, dungeon, instance |
 | Captain's gear; Shield Band, Jump Pack, Glider, Striders, Mender, Pack Caller | What a captain wears on foot beside armour, one piece each in the shield, movement and helper slots, in tiers I to III | equipment, gadget, implant |
-| Catalogue; card | The journal tab with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
+| Catalogue; card | The part of the Journal's Story with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
 | Shared shelf | The Catalogue's list of designs players on this server chose to share | gallery, market |
 | Relic Case | The block that shows one relic | display case |
 | Hidden home | The quiet overworld-like planet every galaxy hides, with an empty camp; finding it gives a badge only | Earth, easter egg |
@@ -426,7 +426,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
 | Chief's power | One of the two powers a tribe's chief has from the order wheel, once a day each, until the tribe is a town: Ripening Rain, Sea's Bounty or Pit Snare by what they ate in the Tide Pool; Sky Blossoms, Wild Kin or Ember Pots by how they played the Creature stage (names are placeholders; `docs/powers.md`) | gift (a gift is given to a rival), spell |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
-| Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
+| Deed | One thing done in Voyage that counts toward a badge. Also the Journal's shelf, under Space, for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 | Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
@@ -489,7 +489,7 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, and in Civilization any crew of the town: who on the inner ring, the order on the outer one. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
 | (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
-Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had
+Status and the Swim Editor open from the Journal's You page, and the team sits at the end of the companions there; they had
 keys B and K before 0.24.0.
 
 Key ids are saved in players' options files: rename labels, never ids.

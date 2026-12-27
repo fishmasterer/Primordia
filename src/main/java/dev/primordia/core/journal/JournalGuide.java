@@ -164,7 +164,7 @@ public final class JournalGuide {
                     "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
-                    "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. The Species page shows where you stand.")),
+                    "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. Your Journal shows where you stand, under Species.")),
             new Page("wild_minds", "How wild creatures act", List.of(
                     "How you come up to a creature matters. Sneaking brings you closer before it shies away, food it likes in your hand closer still, and sprinting scares it from far off.",
                     "One that may attack faces you and growls for three seconds first. Step back and it lets you go. Come closer or run at it and it strikes. Kinds that are Hostile to you, giants and the apex give no warning.",
@@ -195,7 +195,7 @@ public final class JournalGuide {
             new Page("team", "Your team", List.of(
                     "Sneak and right-click another player with an empty hand to invite them. They do the same to you to accept. If they or you have a team already, its leader has to do it.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team can share one tribe and one town, or members can lead their own.",
-                    "[key:team] is the team menu: see where everyone is, and turn their markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
+                    "[key:team] is the team menu: see where everyone is, and turn their markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also in your Journal, under You.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
@@ -682,7 +682,7 @@ public final class JournalGuide {
                     "Sneak to leave your ship and float. Jump goes up, sneak goes down. There is no air, so go back before the meter fills. If you are lost or left behind, you are brought back to a ship or home.",
                     "Some stars have a belt of asteroids made of stone, ores and ice. Park beside one and mine it from outside. A black hole throws a ship with a Wormhole Key to its pair, far across the galaxy.")),
             new Page("planets", "Life on the planets", List.of(
-                    "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
+                    "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into your Journal, under Space. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it. Crouch and use it to find ruins.",
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. A Waymark's mark pays DNA and a relic.",
                     "Undertow of Selke fights in a tide pool. Stand behind a sandbar and its surge leaves it stranded and open. Pack creatures that can't swim wait on dry ground. Highwing of Loft dives: get under an arch and it crashes on top instead.",
@@ -837,12 +837,12 @@ public final class JournalGuide {
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader, stewards and Treasurer spend it on stars and embassies, and its leader can pay members from it. You can also pay a player near you.",
                     "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
-                    "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in the journal's Deeds tab.",
+                    "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in your Journal, under Space.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
                     "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
                     "A strong empire allied with your town may offer to teach its ways through a job. Whoever hands that job in takes its philosophy and ship power; the rest of the town stays as it was. Nobody can teach you to be a Knight or a Wanderer.")),
             new Page("past_powers", "Powers from your past", List.of(
-                    "Each stage before Space leaves you one small power that is always on, by the way you played it: peaceful, middle or aggressive. The journal's Deeds tab shows your four.",
+                    "Each stage before Space leaves you one small power that is always on, by the way you played it: peaceful, middle or aggressive. Your Journal shows your four, under Space.",
                     "Tide Pool. Peaceful: friendly tools cost less energy, and a still ship mends itself. Middle: energy is cheaper and fills faster. Aggressive: every tool costs two thirds of its energy.",
                     "Creature. Peaceful: an empire's first words with you count double. Middle: warps take half the time. Aggressive: your ship has half as much hull again.",
                     "Tribe. Peaceful: your colonies are happier. Middle: founding one is a little cheaper. Aggressive: licences for Hardpoints cost a fifth less.",
@@ -856,18 +856,18 @@ public final class JournalGuide {
                     "You have a few days to finish, and only days one of you plays count. If it fails, an empire's adventure can be tried again the next day. Hand a finished one in where you took it.")),
             new Page("gear", "Captain's gear", List.of(
                     "Captain's gear is worn on foot beside your armour: one shield, one piece to move with and one helper. Use a piece to put it on, or press the three slots left of your armour in the inventory. It stays on when you die.",
-                    "Badges give it as you explore: surveying species and planets, landing, taking Waymarks' marks, dealing with apexes and finishing relic sets. Each badge tier gives that tier of its piece. The Deeds tab says which.",
+                    "Badges give it as you explore: surveying species and planets, landing, taking Waymarks' marks, dealing with apexes and finishing relic sets. Each badge tier gives that tier of its piece. Your Journal says which, under Space.",
                     "An empire that likes your town sells the first two tiers. You can also craft them, from minerals in a planet's cave walls, cliffs and sea floor: six pieces for the first, three each of two kinds for the second. The third is only earned.",
                     "A Shield Band takes a few hits, then fills again after 10 quiet seconds. It doesn't stop hunger or magic, nor another player's hits unless the server lets creatures fight players.",
                     "Press Jump in the air with a Jump Pack, or hold it with a Glider to sail. Striders make you sprint faster. None of the three works inside a ship.",
                     "Press [key:power] on foot to use your helper. A Mender heals you and the friends beside you. A Pack Caller brings your pack to you, quick and tough for a while. Then it rests.")),
             new Page("catalogue", "The Catalogue", List.of(
-                    "The Catalogue tab keeps a card for everything you have met or made: creatures, outfits, huts, buildings, vehicles, ships, planets, stars, empires and relics. Go near one you can see and it is written down.",
-                    "Turn through the kinds with the row at the top, or type a name, a maker or a place. Mark the cards you like as favourites: those are never dropped when a kind gets too long.",
+                    "Your Journal keeps a card for everything you have met or made, under Story: creatures, outfits, huts, buildings, vehicles, ships, planets, stars, empires and relics. Go near one you can see and it is written down.",
+                    "Turn through the kinds with the word above the shelf, or type a name, a maker or a place. Mark the cards you like as favourites: those are never dropped when a kind gets too long.",
                     "Your own designs have a share code to copy, and a ship's card can write a Ship Plan for a piece of paper. A shared creature can be kept for the editor. Building any of them costs what it always costs.",
                     "Share it puts a creature, vehicle or ship you made on the server's shared shelf, where anyone can see it and copy it. Nothing is shared until you choose to, and you can take it down again.")),
             new Page("ranks", "Ranks", List.of(
-                    "Every badge tier adds points, and points add up to your rank, from Fledgling at 1 to Luminary at 10. Ranks only go up. The Deeds tab shows your rank and what the next one needs.",
+                    "Every badge tier adds points, and points add up to your rank, from Fledgling at 1 to Luminary at 10. Ranks only go up. Your Journal shows your rank, under Space, and what the next one needs.",
                     "Rank 3 opens the Beam, the Seeker, the climate tools, the Shaper and the River line. Rank 4 opens class B ships and a second allied ship. Rank 5 gives a fourth ship in your hangar.",
                     "Rank 6 opens the Ground bomb. Rank 7 opens class C ships and a third allied ship. Rank 8 gives a fifth ship, and rank 9 a fourth allied ship.",
                     "Badges come from all you do out there: charting, surveying, trading, jobs, peace and war. Many lives counts how many different badges you hold, so try a bit of everything.")),
@@ -921,7 +921,9 @@ public final class JournalGuide {
                     "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops. Hardiness: more health.",
                     "Use a piece on your kin or a companion to dress it, and shears to undress it. A member's points raise the jobs they help. Wear four pieces with the same bead and the kin following you share half your points.")),
             new Page("journal", "This journal", List.of(
-                    "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
+                    "Press [key:journal] or use the Journal in your hand to open it. Pick a word at the bottom, then a picture under it. A gold heading with > opens to show more, and typing anywhere searches every page.",
+                    "You: what to do next, your companions, Nests and team. Species: all you have met or seen. Parts: what each does and where to look.",
+                    "Guide: these lessons. Story: your past, the news and what you built. Your Town and Space get words of their own when you reach them.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever

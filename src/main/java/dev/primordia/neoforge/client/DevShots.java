@@ -108,6 +108,8 @@ public final class DevShots {
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
     static final boolean PARTY = "party".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=journal}: every word of the Journal, some with a group open, at three sizes, then poked at random ({@link JournalShots}). */
+    static final boolean JOURNAL = "journal".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
@@ -286,6 +288,7 @@ public final class DevShots {
                 case 12 -> { if (VehicleShots.vehicles(mc)) releaseNext(mc); }
                 case 13 -> { if (VehicleShots.city(mc)) releaseNext(mc); }
                 case 15 -> { if (ShapeShots.run(mc, tick)) releaseNext(mc); }
+                case 16 -> { if (JournalShots.run(mc, tick)) releaseNext(mc); }
                 case 14 -> { if (PoolShots.run(mc, tick)) releaseNext(mc); }
                 case 11 -> {
                     if (!ReleaseShots.shooting(mc, c, tick)) break;
@@ -310,6 +313,10 @@ public final class DevShots {
         }
         if (SCENES) {
             if (SceneShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (JOURNAL) {
+            if (JournalShots.run(mc, tick)) mc.stop();
             return;
         }
         if (EDITOR && !EditorShots.done) {
@@ -716,8 +723,8 @@ public final class DevShots {
     }
 
     private static int releasePart;
-    /** The release scene's parts in the order they run: the Tide Pool, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {14, 12, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 15, 8};
+    /** The release scene's parts in the order they run: the Tide Pool, the Journal, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
+    private static final int[] RELEASE_ORDER = {14, 16, 12, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 15, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {

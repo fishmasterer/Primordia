@@ -1,6 +1,6 @@
 # The Catalogue (Spore parity F1)
 
-The journal's Catalogue tab is our Sporepedia: a card for everything a player has met or made. Rules are in
+The Journal's Catalogue, under **Story**, is our Sporepedia: a card for everything a player has met or made. Rules are in
 `core/journal/Catalogue`, the server side in `neoforge/voyage/Catalogues`, the page in `client/JournalCatalogue`.
 
 ## What gets a card
