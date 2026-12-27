@@ -27,15 +27,34 @@ package dev.primordia.core.anim;
  * @param act      the idle act playing ({@link Personality.Act}), NONE between acts
  * @param actT     how far through the act (0..1)
  * @param actBlend how much the act shows (0..1): it eases in, and out if the body moves or gets busy
+ * @param fight    how a troop holds itself in a fight ({@link FightMoves}), {@link FightPose#NONE} for any other body
+ * @param kit      what it fights with, or null for no troop
  * @param seed     the body's own seed (its UUID), for its sleeping side and its dream twitches
  */
 public record Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
                    double happy, boolean npc, double windup, dev.primordia.core.companion.MoveRules.Pose pose, double spent,
-                   double stunned, Personality.Act act, double actT, double actBlend, long seed) {
+                   double stunned, Personality.Act act, double actT, double actBlend, long seed, FightPose fight, FightStyle.Kit kit) {
     public static final Life NONE = new Life(0, 0, 0, 0, 0, 0, 1, 0, false);
 
     public Life {
         if (act == null) act = Personality.Act.NONE;
+        if (fight == null) fight = FightPose.NONE;
+    }
+
+    public Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
+                double happy, boolean npc, double windup, dev.primordia.core.companion.MoveRules.Pose pose, double spent,
+                double stunned, Personality.Act act, double actT, double actBlend, long seed) {
+        this(hurt, eat, work, celebrate, rest, shake, health, happy, npc, windup, pose, spent, stunned, act, actT, actBlend, seed, FightPose.NONE, null);
+    }
+
+    /** The same body in a fight. */
+    public Life fighting(FightPose p, FightStyle.Kit with) {
+        return new Life(hurt, eat, work, celebrate, rest, shake, health, happy, npc, windup, pose, spent, stunned, act, actT, actBlend, seed, p, with);
+    }
+
+    /** How far one thing is moved for a fight. */
+    public double fight(FightPose.Ch c) {
+        return fight.get(c);
     }
 
     public Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
@@ -68,7 +87,7 @@ public record Life(double hurt, double eat, double work, double celebrate, doubl
 
     /** How busy the body is with anything that should hold idle fidgets back. */
     public double busy() {
-        return Math.min(1, eat + work + celebrate + rest + hurt + windup + spent);
+        return Math.min(1, eat + work + celebrate + rest + hurt + windup + spent + fight.get(FightPose.Ch.ON));
     }
 
     /** The tell's blend for one pose (0 for the others). */

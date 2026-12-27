@@ -2,6 +2,7 @@ package dev.primordia.core.look;
 
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
@@ -380,6 +381,10 @@ public final class CreatureLook {
         look.troop = troop;
         look.joined = joined;
         look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
+        if (!troop.worn().isEmpty()) { // its parts are seated as it stands at rest, not as it happens to be seen first
+            CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
+            look.mesh(parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, FaceInput.NONE);
+        }
         return look;
     }
 
@@ -480,6 +485,11 @@ public final class CreatureLook {
         double moving = motion == null ? 0 : motion.moving();
         dev.primordia.core.anim.Life life = motion == null ? dev.primordia.core.anim.Life.NONE : motion.life();
         double still = 1 - moving;
+        // A troop's own way of fighting stands in for the plain bite of an attack; only its arms still swing with that.
+        FightPose fight = face.downed() ? FightPose.NONE : life.fight();
+        boolean fights = fight.get(FightPose.Ch.ON) > 0.5;
+        double swing = attack;
+        if (fights) attack = 0;
         // Idle acts (picked by the creature's temperament) and sleep.
         double lookAround = life.actHold(dev.primordia.core.anim.Personality.Act.LOOK_AROUND);
         double stretch = life.actHold(dev.primordia.core.anim.Personality.Act.STRETCH);
@@ -522,7 +532,8 @@ public final class CreatureLook {
                 + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.4 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) - 0.35 * life.spent()
                 + 0.9 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) // a tail slam's tell: the tail goes high
                 // A play-bow stretch lifts the tail high; sitting lays it on the ground.
-                + 0.55 * stretch - 0.3 * sit;
+                + 0.55 * stretch - 0.3 * sit
+                + fight.get(FightPose.Ch.TAIL);
         // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
         double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy()), hop);
         Vec3 tailEnd = joint;
@@ -539,7 +550,7 @@ public final class CreatureLook {
             Vec3 flat = dir.flatDir();
             Vec3 side = Vec3.UP.cross(flat).normalize();
             Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
-            d = BodyMesher.rotate(d, Vec3.UP, (wag + 0.6 * bend) * follow).normalize();
+            d = BodyMesher.rotate(d, Vec3.UP, (wag * (1 - 0.7 * fight.get(FightPose.Ch.ON)) + 0.6 * bend) * follow + 0.5 * fight.get(FightPose.Ch.CURL)).normalize();
             Vec3 end = joint.add(d.scale(p.d * PX));
             if (tailless()) { }
             else if (kit != null) {
@@ -587,16 +598,25 @@ public final class CreatureLook {
                 // Tells: rear the head back to bite, drop it low to charge, level it to pounce. Spent: droop and pant.
                 - 0.45 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.6 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)
                 + 0.45 * life.spent() + 0.08 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()
-                - 0.3 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE);
+                - 0.3 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE)
+                + fight.get(FightPose.Ch.HEAD);
         // A troop carries its head as its line does: level behind a shield or a horn, a calf's hanging.
         pitch += (troop.level() * Math.asin(clamp(fwd.y(), -1, 1)) + Math.toRadians(troop.droop())) * (1 - life.rest()) * (1 - eatDip) * (face.downed() ? 0 : 1);
+        if (fights) { // a head that hangs low goes no further down than the ground
+            double size = kit == null ? 1 : kit.headSize(), snout = (kit == null ? head.d : head.d / 2.0 - kit.reach("head")[0]) * size + MOUTH_AHEAD, room = spine.pointAt(neck.s1).y() / PX - 0.5 * head.h * size;
+            double most = Math.asin(clamp(room / snout, -0.2, 1)) + Math.asin(clamp(fwd.y(), -1, 1));
+            pitch -= fight.get(FightPose.Ch.ON) * Math.max(0, pitch - most);
+        }
         yaw = yaw * (1 - life.rest()) * (1 - lookAround) + 0.85 * sleepSide * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t)
                 // Looking around: one way, then the other; a scratch turns the head toward the itch.
                 + 0.8 * Math.sin(2 * Math.PI * life.actT()) * lookAround + 0.45 * sleepSide * scratch
-                + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t); // dazed: the head wobbles
+                + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t) // dazed: the head wobbles
+                + fight.get(FightPose.Ch.YAW);
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
         Vec3 hRight = hz.upAcross().cross(hz).normalize(); // world up x forward, even when the neck points straight up
         hz = BodyMesher.rotate(hz, hRight, pitch).normalize(); // positive pitch looks down
+        double tipped = fight.get(FightPose.Ch.ROLL);
+        if (tipped != 0) hRight = BodyMesher.rotate(hRight, hz, tipped).normalize();
         Vec3 hy = hz.cross(hRight).normalize();
         double breathe = (0.5 + 0.5 * life.rest()) * PX * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * (t - 0.2));
         // The neck stretches down to reach the ground when eating, and the head rests low when lying down.
@@ -619,7 +639,7 @@ public final class CreatureLook {
             PartAnim.Clip biteClip = kit.art().anim().clip("bite"), idleClip = kit.art().anim().clip("idle"), flare = kit.art().anim().clip("flare");
             double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer
                     + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
-                    + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t)) + 0.95 * yawn;
+                    + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t)) + 0.95 * yawn + Math.max(0, fight.get(FightPose.Ch.JAW));
             if (biteClip != null) {
                 if (threat) add(bp, biteClip.sampleFraction(attack), 1);
             } else {
@@ -706,7 +726,8 @@ public final class CreatureLook {
                         // Jaws open as it rears back to bite; a spent body pants with its mouth open.
                         + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
                         + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t))
-                        + 0.95 * yawn; // a big slow yawn
+                        + 0.95 * yawn // a big slow yawn
+                        + Math.max(0, fight.get(FightPose.Ch.JAW));
                 if (biteClip != null) {
                     if (threat) add(bp, biteClip.sampleFraction(attack), 1);
                 } else {
@@ -726,7 +747,8 @@ public final class CreatureLook {
                 pose(out, art, mouthIn, bp, 0, 0, b -> joined.keySet().stream().noneMatch(id -> b.name().startsWith(joint(id))), mouthBy);
                 for (String id : joined.keySet()) {
                     int from = out.size();
-                    pose(out, art, mouthIn, bp, 0, 0, b -> b.name().startsWith(joint(id)), mouthBy);
+                    TroopMotion.add(bp, joined.get(id), joint(id), fight, t);
+                    pose(out, art, mouthIn, bp, 0, 0, b -> b.name().startsWith(joint(id)), mouthBy.scale(TroopMotion.swell(id, fight)));
                     if (out.size() > from) seated.put(id, new int[]{from, out.size()});
                 }
                 own(owners, out, i);
@@ -741,7 +763,7 @@ public final class CreatureLook {
             if (def.slot().is(PartSlot.EYES) && p.seg() >= 0.8) {
                 Quirks.Eye expr = face.downed() ? Quirks.Eye.CLOSED
                         : life.hurt() > 0.4 || life.rest() > 0.7 || life.stunned() > 0.5 ? Quirks.Eye.CLOSED
-                        : attack > 0 || life.windup() > 0.3 ? Quirks.Eye.ANGRY
+                        : attack > 0 || life.windup() > 0.3 || fights ? Quirks.Eye.ANGRY
                         : life.spent() > 0.5 ? Quirks.Eye.HALF
                         : life.celebrate() > 0.5 || hop > 0.4 ? Quirks.Eye.HAPPY
                         : yawn > 0.4 ? Quirks.Eye.CLOSED
@@ -850,10 +872,12 @@ public final class CreatureLook {
             }
             if (TroopParts.onMouth(p.partId())) { // on a sculpted head whose mouth is its own: at the front of it, moving with its bite
                 Vec3 nose = kit == null ? new Vec3(0, -head.h / 2.0, -head.d / 2.0) : new Vec3(0, -2, kit.reach("head")[0] + 3).scale(kit.headSize());
-                double jaw = Math.max(0.7 * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn);
+                double jaw = Math.max(0.7 * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn) + Math.max(0, fight.get(FightPose.Ch.JAW));
                 int from = out.size();
-                pose(out, art, new Frame(headFrame.at(nose.x(), nose.y(), nose.z()), hRight, hy, hz), Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 0, 0, b -> true,
-                        ONE.scale(0.85 * (kit == null ? 1 : kit.headSize())));
+                Map<String, Vec3> bp = new HashMap<>(Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)));
+                TroopMotion.add(bp, art, "", fight, t);
+                pose(out, art, new Frame(headFrame.at(nose.x(), nose.y(), nose.z()), hRight, hy, hz), bp, 0, 0, b -> true,
+                        ONE.scale(TroopMotion.swell(p.partId(), fight) * 0.85 * (kit == null ? 1 : kit.headSize())));
                 seated.put(p.partId(), new int[]{from, out.size()});
                 own(owners, out, i);
                 drawn.add(i);
@@ -862,7 +886,9 @@ public final class CreatureLook {
             if (troop.worn().get(p.partId()) == TroopBody.Fit.SHIELD && headTo > headFrom) {
                 Vec3 ahead = new Vec3(hz.x(), 0, hz.z()).normalize();
                 int from = out.size();
-                collar(out, art, hRight, ahead, headFrom, headTo);
+                Map<String, Vec3> bp = new HashMap<>();
+                TroopMotion.add(bp, art, "", fight, t);
+                collar(out, art, Vec3.UP.cross(ahead).normalize(), ahead, headFrom, headTo, bp, SHIELD_TIPS * fight.get(FightPose.Ch.WORK));
                 seated.put(p.partId(), new int[]{from, out.size()});
                 own(owners, out, i);
                 drawn.add(i);
@@ -895,10 +921,11 @@ public final class CreatureLook {
                         life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW), life.celebrate(),
                         motion == null ? 0 : rig.flight(motion), life.rest(), seed ^ (art.partId().hashCode() * 131L) ^ i));
             }
+            if (TroopParts.is(p.partId())) TroopMotion.add(bp, art, "", fight, t);
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
             if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f, seated(p.partId()));
-            double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL));
+            double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL)) * (TroopParts.is(p.partId()) ? TroopMotion.swell(p.partId(), fight) : 1);
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             int partFrom = out.size();
             pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
@@ -939,7 +966,7 @@ public final class CreatureLook {
                     mount = new Mount(Hold.SOCKET, rest, side, kit.size(), shifted(rest, p.offset(), side, kit.size()));
                 }
                 held.add(mount);
-                arm(out, art, spine, rig, p, def, angle, k, motion, attack, on == null ? null : mount.drawn());
+                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn());
             }
             mounts.put(i, held);
             own(owners, out, i);
@@ -1127,11 +1154,14 @@ public final class CreatureLook {
         });
     }
 
+    /** How far a shield is tipped forward over the head at most, radians. */
+    private static final double SHIELD_TIPS = 0.7;
+
     /**
      * A shield stands behind the head, or on the shoulders of a body whose head sits right on them, so that the face is inside it from
      * the front: as wide as the body and wider and higher than the head by its tier ({@link TroopParts#frame}), and from the chin up.
      */
-    private void collar(List<OrientedBox> out, PartArt art, Vec3 right, Vec3 ahead, int headFrom, int headTo) {
+    private void collar(List<OrientedBox> out, PartArt art, Vec3 right, Vec3 ahead, int headFrom, int headTo, Map<String, Vec3> bones, double tip) {
         double[] frame = TroopParts.frame(art.partId());
         double[] x = span(out, headFrom, headTo, right), y = span(out, headFrom, headTo, Vec3.UP), z = span(out, headFrom, headTo, ahead);
         List<OrientedBox> own = new ArrayList<>();
@@ -1140,8 +1170,11 @@ public final class CreatureLook {
         double body = Math.max(across("chest"), across("hips")), head = x[1] - x[0], wide = Math.max(frame[0] * head, clamp(1.75 * head, body, SHIELD_WIDE * body)) / width(art);
         double tall = clamp(frame[1] * (y[1] - y[0]) / (up[1] - up[0]), wide, 1.5 * wide);
         Vec3 at = right.scale((x[0] + x[1]) / 2).add(Vec3.UP.scale(y[0] - up[0] * tall)).add(ahead.scale(z[0] + 0.2 * (z[1] - z[0])));
-        pose(out, art, new Frame(at, right, Vec3.UP, ahead), Map.of(), 0, 0, b -> true, new Vec3(wide, tall, wide));
+        pose(out, art, new Frame(at, right, BodyMesher.rotate(Vec3.UP, right, tip), BodyMesher.rotate(ahead, right, tip)), bones, 0, 0, b -> true, new Vec3(wide, tall, wide));
     }
+
+    /** About how far a mouth sticks out of the head, pixels. */
+    private static final double MOUTH_AHEAD = 4;
 
     /** From where to where some boxes reach along a direction. */
     private static double[] span(List<OrientedBox> boxes, int from, int to, Vec3 along) {

@@ -592,6 +592,19 @@ tasks.register('seatedTests', JavaExec) {
     mainClass = 'dev.primordia.core.SeatedTests'
 }
 tasks.named('check') { dependsOn 'seatedTests' }
+tasks.register('troopMoveTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of how troops move in a fight.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TroopMoveTests'
+}
+tasks.named('check') { dependsOn 'troopMoveTests' }
+tasks.register('troopMovesPreview', JavaExec) {
+    group = 'documentation'
+    description = 'Draws troops fighting: ./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul".'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TroopMovesPreview'
+}
 tasks.register('rivalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free rival tribe tests.'

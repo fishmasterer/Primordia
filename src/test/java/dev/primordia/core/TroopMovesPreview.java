@@ -1,0 +1,197 @@
+package dev.primordia.core;
+
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.FightStyle;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.RigAnimator;
+import dev.primordia.core.anim.SquadMarks;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.TroopLook;
+import dev.primordia.core.look.TroopParts;
+import dev.primordia.core.part.PartLookup;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Troops fighting (docs/troop-moves.md), drawn without the game but moved by its own code: {@code TroopMovesPreview sheet out.png yaw
+ * species troop...} draws each troop's moves as a row of moments, and {@code film dir yaw columns species troop...} a frame for each
+ * 1/30 second of all of them side by side. A species is {@code world:row:index}; a troop may have its own as {@code troop@world:row:index}.
+ */
+public final class TroopMovesPreview {
+    private static final PartLookup PARTS = TroopParts.with(RealParts.PARTS);
+    private static final dev.primordia.core.look.ArtLookup ART = RealParts.art();
+    /** Ticks: a blow, a guard that takes one, a second blow, a shot if it has one, a run. */
+    static final int BLOW = 24, GUARD = 60, SECOND = 92, SHOT = 130, LENGTH = 170;
+    private static final int WIND = 12, DRAW = 10;
+
+    /** One troop and what it does. */
+    static final class Actor {
+        final Troop troop;
+        final TroopLook.Look of;
+        final CreatureRig rig;
+        final CreatureLook look;
+        final FightStyle.Kit kit;
+        final RigAnimator anim = new RigAnimator();
+        final double reach;
+        int tick;
+        int since;
+        Phase phase = Phase.NONE;
+        Kind kind = Kind.SNAP;
+        int length;
+
+        Actor(Genome species, Troop t) {
+            troop = t;
+            of = TroopLook.of(species, t, RealParts.PARTS);
+            rig = new CreatureRig(of.genome(), PARTS);
+            look = CreatureLook.build(of.genome(), PARTS, rig, ART, of.body().of(0x3C6FB5));
+            kit = FightStyle.of(t);
+            anim.seed(1234);
+            double front = 0;
+            for (OrientedBox b : boxes(0, false)) if (b.center().x() * b.center().x() < 0.2) for (int k = 0; k < 8; k++) front = Math.max(front, b.corner(k).z());
+            reach = front;
+        }
+
+        private void say(Phase p, Kind k, int ticks) {
+            if (p == phase && k == kind && ticks == length) return;
+            phase = p;
+            kind = k;
+            length = ticks;
+            since = tick;
+        }
+
+        void step() {
+            tick++;
+            int t = tick;
+            boolean shoots = !kit.shots().isEmpty();
+            if (t == BLOW || t == SECOND) say(Phase.TELL, Kind.SNAP, WIND);
+            else if (t == BLOW + WIND || t == SECOND + WIND) say(Phase.STRIKE, Kind.SNAP, 4);
+            else if (t == GUARD) say(Phase.GUARD, Kind.SNAP, 14);
+            else if (t == GUARD + 12) say(Phase.GUARD, Kind.SNAP, 1);
+            else if (shoots && t == SHOT) say(Phase.TELL, Kind.SPIT, DRAW);
+            else if (shoots && t == SHOT + DRAW) say(Phase.STRIKE, Kind.SPIT, 4);
+            else if (t == BLOW + WIND + 4 || t == SECOND + WIND + 4 || t == GUARD + 16 || t == SHOT + DRAW + 4) say(Phase.NONE, Kind.SNAP, 0);
+            boolean runs = !shoots && t >= SHOT && t < SHOT + 30;
+            double progress = length <= 0 || phase == Phase.STRIKE ? 1 : Math.min(1, (tick - since) / (double) length);
+            anim.fights(kit, true, false).tick(rig.plan(), of.genome().spineLength(), new RigAnimator.Move(0, runs ? 0.32 : 0, 0, true, 0, 1, false, false, false),
+                    new RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, new RigAnimator.Combat(kind, phase, progress, length)));
+        }
+
+        /** Its boxes at its true size, turned as it is. */
+        List<OrientedBox> boxes(float pt, boolean marks) {
+            CreatureRig.Motion m = tick == 0 ? new CreatureRig.Motion(0, 1, 0, 0) : anim.motion(pt);
+            CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
+            double s = of.body().size(), spin = Math.toRadians(CreatureRig.spin(m)), sin = Math.sin(spin), cos = Math.cos(spin);
+            List<OrientedBox> out = new ArrayList<>(), all = new ArrayList<>(look.mesh(PARTS, rig, pose, m, 0, new FaceInput(0, 0, 1234, false, false)).boxes());
+            if (marks) all.addAll(SquadMarks.boxes(SquadMarks.of(0x3C6FB5, false, troop), rig, pose));
+            for (OrientedBox b : all) out.add(new OrientedBox(turn(b.center().scale(s), sin, cos), turn(b.ax(), sin, cos), turn(b.ay(), sin, cos), turn(b.az(), sin, cos), b.hx() * s, b.hy() * s, b.hz() * s, b.paint(), b.skin()));
+            return out;
+        }
+
+        String doing() {
+            int t = tick;
+            if (t >= BLOW && t < GUARD - 4 || t >= SECOND && t < SHOT - 6) return "strikes";
+            if (t >= GUARD && t < GUARD + 18) return "guards";
+            if (t >= SHOT && t < SHOT + 30) return !kit.shots().isEmpty() ? "shoots" : "charges";
+            return "stands ready";
+        }
+    }
+
+    private static Vec3 turn(Vec3 v, double sin, double cos) {
+        return new Vec3(v.x() * cos + v.z() * sin, v.y(), v.z() * cos - v.x() * sin);
+    }
+
+    private static void draw(LookPreview r, Actor a, float pt, double yaw, double wide, int ox, int oy, int w, int h) {
+        LookPreview.Cam o = LookPreview.Cam.orbit(new Vec3(0, 1.05, 0.35), yaw, 12, 60, ox, oy, w, h), c = new LookPreview.Cam(o.eye(), o.right(), o.up(), o.fwd(), w / wide * 60, ox, oy, w, h);
+        r.clear(0x9CC7F0, 0xD7E8F7, c);
+        for (int x = -4; x < 4; x++) for (int z = -4; z < 5; z++)
+            r.quad(c, new Vec3[]{new Vec3(x, 0, z), new Vec3(x + 1, 0, z), new Vec3(x + 1, 0, z + 1), new Vec3(x, 0, z + 1)}, null, null, (x + z & 1) == 0 ? 0xD9C88C : 0xD2C084, 1, false);
+        // A post as wide as a foe, where a foe would stand.
+        double at = a.reach + 0.45, up = 0.55;
+        r.box(c, new OrientedBox(new Vec3(0, up, at + 0.3), new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.12, up, 0.12, OrientedBox.Paint.BASE), null, 0x7A5230, false);
+        r.box(c, new OrientedBox(new Vec3(0, up * 1.2, at + 0.3), new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.35, 0.09, 0.09, OrientedBox.Paint.BASE), null, 0x8C6238, false);
+        for (OrientedBox b : a.boxes(pt, true)) r.box(c, b, a.look.atlas(), 0x3C6FB5, false);
+    }
+
+    private static Genome species(String s) {
+        String[] v = s.split(":");
+        return RealParts.species(Long.parseLong(v[0]), Integer.parseInt(v[1]), Integer.parseInt(v[2]));
+    }
+
+    private static List<Actor> actors(String[] a, int from) {
+        List<Actor> out = new ArrayList<>();
+        for (int i = from + 1; i < a.length; i++) {
+            String[] t = a[i].split("@");
+            out.add(new Actor(species(t.length > 1 ? t[1] : a[from]), Troop.byId(t[0]).orElseThrow()));
+        }
+        return out;
+    }
+
+    private static BufferedImage image(LookPreview r) {
+        BufferedImage bi = new BufferedImage(r.w, r.h, BufferedImage.TYPE_INT_RGB);
+        bi.setRGB(0, 0, r.w, r.h, r.rgb, 0, r.w);
+        return bi;
+    }
+
+    private static Graphics2D pen(BufferedImage bi, int size) {
+        Graphics2D g = bi.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, size));
+        g.setColor(new Color(0x1B2A30));
+        return g;
+    }
+
+    public static void main(String[] a) throws Exception {
+        if (a[0].equals("sheet")) {
+            int[] at = {20, BLOW + 4, BLOW + 8, BLOW + 10, BLOW + WIND, BLOW + WIND + 3, BLOW + WIND + 7, GUARD + 10, SHOT + 6, SHOT + DRAW, SHOT + DRAW + 3};
+            List<Actor> all = actors(a, 3);
+            int w = 210, h = 190;
+            LookPreview r = new LookPreview(w * at.length, h * all.size());
+            for (int row = 0; row < all.size(); row++) for (int k = 0; k < at.length; k++) {
+                Actor one = all.get(row);
+                while (one.tick < at[k]) one.step();
+                draw(r, one, 1, Double.parseDouble(a[2]), 4.2, k * w, row * h, w, h);
+            }
+            BufferedImage bi = image(r);
+            Graphics2D g = pen(bi, 12);
+            String[] names = {"ready", "", "wound up", "", "LANDS", "", "back", "guard", "shot/charge", "", ""};
+            for (int row = 0; row < all.size(); row++) for (int k = 0; k < at.length; k++) g.drawString(k == 0 ? all.get(row).troop.id() : names[k], k * w + 5, row * h + 14);
+            ImageIO.write(bi, "png", new File(a[1]));
+            return;
+        }
+        int cols = Integer.parseInt(a[3]), w = Integer.getInteger("cell", 420), h = w * 9 / 10;
+        List<Actor> all = actors(a, 4);
+        new File(a[1]).mkdirs();
+        int rows = (all.size() + cols - 1) / cols;
+        for (int f = 0; f < LENGTH * 3 / 2; f++) {
+            double t = f / 1.5;
+            LookPreview r = new LookPreview(w * cols, h * rows);
+            for (int i = 0; i < all.size(); i++) {
+                Actor one = all.get(i);
+                while (one.tick < (int) t + 1) one.step();
+                draw(r, one, (float) (t - (int) t), Double.parseDouble(a[2]), 5.6, i % cols * w, i / cols * h, w, h);
+            }
+            BufferedImage bi = image(r);
+            Graphics2D g = pen(bi, 18);
+            for (int i = 0; i < all.size(); i++) {
+                Actor one = all.get(i);
+                String name = one.troop.id().replace('_', ' ');
+                g.drawString(Character.toUpperCase(name.charAt(0)) + name.substring(1) + ": " + one.doing(), i % cols * w + 12, i / cols * h + 26);
+            }
+            ImageIO.write(bi, "png", new File(a[1], String.format("f%04d.png", f)));
+        }
+    }
+}

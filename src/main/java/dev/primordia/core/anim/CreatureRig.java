@@ -147,6 +147,10 @@ public final class CreatureRig {
             // Work: the neck swings in time with the head's own chop.
             level = Math.max(level, 0.7 * life.work() * Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * motion.timeSeconds())), 2));
         }
+        double held = life.fight(FightPose.Ch.NECK);
+        if (life.fight(FightPose.Ch.ON) > 0.5) attack = 0;
+        level = Math.max(level, held);
+        h += 0.3 * Math.max(0, Math.min(1, -6 * life.fight(FightPose.Ch.REACH))); // drawn back before a blow
         if (attack > 0) level = Math.max(level, Math.sin(Math.PI * Math.min(1, attack)));
         if (downed) level = 1; // it lies on its side: the neck lies along the ground too
         h *= 1 - Math.min(1, level);
@@ -361,13 +365,14 @@ public final class CreatureRig {
         Terrain fitted = onGround <= 0 ? new Terrain(0, 0) : fitTerrain(ground);
         Terrain terrain = new Terrain(fitted.lift() * onGround, fitted.slope() * onGround);
         Life life = m.life();
+        FightPose fight = life.fight().times(onGround);
         double t = m.timeSeconds(), still = 1 - m.moving();
         double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
         // Resting bodies breathe slower and deeper.
         double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still;
         // Asleep: a deep sigh now and then, and the body curls round to its sleeping side, head toward tail.
         breathe += SIGH * sigh(life.seed(), t) * life.rest();
-        double bend = m.bend() + SLEEP_CURL * life.rest() * life.sleepSide();
+        double bend = m.bend() + SLEEP_CURL * life.rest() * life.sleepSide() + fight.get(FightPose.Ch.TWIST);
         Extra extra = extra(m, life, onGround);
         extra = new Extra(extra.slope(), extra.sway(), extra.back(), extra.shake(), extra.time(), flight(m), m.glide(), flapAngle(t));
 
@@ -383,13 +388,21 @@ public final class CreatureRig {
 
         // Pass 1: hips and foot targets at the fitted body height.
         int n = plan.legs().size();
+        // In a fight the body leans about its hind legs, and goes forward over its feet as far as the legs allow; the rest is a step.
+        double len = genome.spineLength(), over = fight.get(FightPose.Ch.REACH) * len, step0 = fight.get(FightPose.Ch.STEP) * len;
+        double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
+        double braced = clampTo(over, OVER_FEET * meanReach);
+        Vec3 ahead = new Vec3(0, 0, over + step0);
+        double lean = Math.atan(fight.get(FightPose.Ch.LEAN));
+        Vec3 about = lean == 0 || n == 0 ? new Vec3(0, bodyHeight, 0) : spinePoint(plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0.5));
+        int paws = fight.get(FightPose.Ch.PAW) * still <= 0.01 ? -1 : frontLeg(life.sleepSide());
         Vec3[] attach = new Vec3[n], hip = new Vec3[n], target = new Vec3[n];
         boolean[] planted = new boolean[n];
         double crouch = 0;
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(spinePoint(leg.seg()), terrain, bend, bob, waveAmp, m.cyclePhase(), extra);
+            attach[i] = shape(tipped(spinePoint(leg.seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
@@ -398,7 +411,7 @@ public final class CreatureRig {
             // Longer strides at speed; the cycle frequency accounts for it so planted feet still don't slide.
             double stride = plan.stepLength() * Math.max(1, m.stride());
             Vec3 step = FootCycle.footOffset(phase, plan.duty(), stride, LIFT_FRACTION * leg.reach());
-            double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() + step.z();
+            double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() - braced + step.z();
             Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
             // Off the ground the feet hang under the hips: tucked in the air, paddling in water. A paddle is a
             // round stroke (forward high, back low) as wide as a good share of the leg, so it reads from afar.
@@ -422,6 +435,11 @@ public final class CreatureRig {
                 hanging = hanging.add(inAir.sub(hanging).scale(fly));
             }
             target[i] = grounded.scale(onGround).add(hanging.scale(1 - onGround));
+            if (i == paws) {
+                // Scraping the ground: up and forward, then hard back along it.
+                double k = fight.get(FightPose.Ch.PAW) * still, s = 2 * Math.PI * 1.6 * t;
+                target[i] = target[i].add(new Vec3(0, 0.16 * leg.reach() * Math.max(0, Math.sin(s)) * k, 0.22 * leg.reach() * Math.cos(s) * k));
+            }
             // Dreaming: now and then the paws paddle as if running.
             double dream = dream(life.seed(), t) * life.rest() * onGround;
             if (dream > 0) target[i] = target[i].add(new Vec3(0, 0, 0.12 * leg.reach() * dream * Math.sin(2 * Math.PI * 5 * t + i * 1.7)));
@@ -442,6 +460,7 @@ public final class CreatureRig {
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
         double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
+                + fight.get(FightPose.Ch.SINK)
                 + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
                 + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
                 // Idle acts: sitting settles the rear, a stretch dips low, a scratch sits back a little.
@@ -452,14 +471,15 @@ public final class CreatureRig {
         // A celebration hops the whole body, feet and all.
         double hop = CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(2 * Math.PI * 0.9 * t)) * life.celebrate() * onGround
                 // A playful hop on the spot: three quick bounces.
-                + 0.7 * CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(Math.PI * 3 * life.actT())) * life.actHold(Personality.Act.HOP) * onGround;
+                + 0.7 * CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(Math.PI * 3 * life.actT())) * life.actHold(Personality.Act.HOP) * onGround
+                + Math.max(0, fight.get(FightPose.Ch.HOP)) * bodyHeight;
         Vec3 down = new Vec3(0, hop - crouch, 0);
 
         List<Vec3> spine = new ArrayList<>();
         for (int i = 0; i <= 8; i++) {
             // A long neck is added after the body is shaped, so a turn or a slope does not fling its far end about.
             Vec3 raise = neckRaise(i / 8.0);
-            spine.add(shape(spinePoint(i / 8.0).sub(raise), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(raise).add(down));
+            spine.add(shape(tipped(spinePoint(i / 8.0).sub(raise), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
         }
 
         List<LegPose> legs = new ArrayList<>();
@@ -473,6 +493,37 @@ public final class CreatureRig {
             legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01));
         }
         return new Pose(spine, legs, bodyHeight + terrain.lift() - crouch + hop);
+    }
+
+    /** How far a fighting body goes over its planted feet, of its legs' reach. */
+    static final double OVER_FEET = 0.4;
+
+    private static double clampTo(double v, double most) { return Math.max(-most, Math.min(most, v)); }
+
+    /** A point of the body turned nose up by an angle about another. */
+    private static Vec3 tipped(Vec3 p, Vec3 about, double angle) {
+        if (angle == 0) return p;
+        double y = p.y() - about.y(), z = p.z() - about.z(), sin = Math.sin(angle), cos = Math.cos(angle);
+        return new Vec3(p.x(), about.y() + y * cos + z * sin, about.z() + z * cos - y * sin);
+    }
+
+    /** The front-most leg on one side of a body with front legs, or -1. */
+    private int frontLeg(int side) {
+        int best = -1;
+        double seg = FRONT_LEG_SEG;
+        for (int i = 0; i < plan.legs().size(); i++) {
+            GaitPlanner.Leg l = plan.legs().get(i).leg();
+            if (Math.signum(l.side()) == side && l.seg() > seg) {
+                seg = l.seg();
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** How far the whole body is turned to its right by what it does, degrees: whoever draws it turns it. */
+    public static double spin(Motion m) {
+        return m == null ? 0 : m.life().fight(FightPose.Ch.SPIN) * (1 - m.swim());
     }
 
     /** The most the body may crouch, as a fraction of its standing height. */
