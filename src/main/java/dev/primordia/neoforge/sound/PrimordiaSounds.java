@@ -121,6 +121,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_SWIPE = register("combat.swipe");
     /** Ambush strike. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_AMBUSH = register("combat.ambush");
+    /** Something swings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING = register("combat.swing");
     /** Blow glances off armour. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_GUARDED = register("combat.guarded");
     /** Blow thuds. */
@@ -361,6 +363,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_CRITTER_ROAR = register("creature.critter.roar");
     /** Small creature growls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_CRITTER_GROWL = register("creature.critter.growl");
+    /** Small creature is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_CRITTER_HURT = register("creature.critter.hurt");
+    /** Small creature dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_CRITTER_DEATH = register("creature.critter.death");
+    /** Small creature is pleased. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_CRITTER_HAPPY = register("creature.critter.happy");
     /** Beaked creature murmurs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BIRD_IDLE = register("creature.bird.idle");
     /** Beaked creature calls. */
@@ -369,6 +377,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BIRD_ROAR = register("creature.bird.roar");
     /** Beaked creature growls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BIRD_GROWL = register("creature.bird.growl");
+    /** Beaked creature is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BIRD_HURT = register("creature.bird.hurt");
+    /** Beaked creature dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BIRD_DEATH = register("creature.bird.death");
+    /** Beaked creature is pleased. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BIRD_HAPPY = register("creature.bird.happy");
     /** Fanged creature murmurs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_HUNTER_IDLE = register("creature.hunter.idle");
     /** Fanged creature calls. */
@@ -377,6 +391,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_HUNTER_ROAR = register("creature.hunter.roar");
     /** Fanged creature growls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_HUNTER_GROWL = register("creature.hunter.growl");
+    /** Fanged creature is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_HUNTER_HURT = register("creature.hunter.hurt");
+    /** Fanged creature dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_HUNTER_DEATH = register("creature.hunter.death");
+    /** Fanged creature is pleased. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_HUNTER_HAPPY = register("creature.hunter.happy");
     /** Heavy creature murmurs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BRUTE_IDLE = register("creature.brute.idle");
     /** Heavy creature calls. */
@@ -385,6 +405,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BRUTE_ROAR = register("creature.brute.roar");
     /** Heavy creature growls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BRUTE_GROWL = register("creature.brute.growl");
+    /** Heavy creature is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BRUTE_HURT = register("creature.brute.hurt");
+    /** Heavy creature dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BRUTE_DEATH = register("creature.brute.death");
+    /** Heavy creature is pleased. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_BRUTE_HAPPY = register("creature.brute.happy");
     /** Tusked creature murmurs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_TUSKER_IDLE = register("creature.tusker.idle");
     /** Tusked creature calls. */
@@ -393,6 +419,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_TUSKER_ROAR = register("creature.tusker.roar");
     /** Tusked creature growls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_TUSKER_GROWL = register("creature.tusker.growl");
+    /** Tusked creature is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_TUSKER_HURT = register("creature.tusker.hurt");
+    /** Tusked creature dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_TUSKER_DEATH = register("creature.tusker.death");
+    /** Tusked creature is pleased. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_TUSKER_HAPPY = register("creature.tusker.happy");
     /** Grazer murmurs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_GRAZER_IDLE = register("creature.grazer.idle");
     /** Grazer calls. */
@@ -401,6 +433,12 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_GRAZER_ROAR = register("creature.grazer.roar");
     /** Grazer growls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_GRAZER_GROWL = register("creature.grazer.growl");
+    /** Grazer is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_GRAZER_HURT = register("creature.grazer.hurt");
+    /** Grazer dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_GRAZER_DEATH = register("creature.grazer.death");
+    /** Grazer is pleased. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_GRAZER_HAPPY = register("creature.grazer.happy");
     /** Filter-feeder murmurs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_DRIFTER_IDLE = register("creature.drifter.idle");
     /** Filter-feeder calls. */
@@ -409,6 +447,110 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_DRIFTER_ROAR = register("creature.drifter.roar");
     /** Filter-feeder growls. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_DRIFTER_GROWL = register("creature.drifter.growl");
+    /** Filter-feeder is hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_DRIFTER_HURT = register("creature.drifter.hurt");
+    /** Filter-feeder dies. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_DRIFTER_DEATH = register("creature.drifter.death");
+    /** Filter-feeder is pleased. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_DRIFTER_HAPPY = register("creature.drifter.happy");
+    /** Creature bites. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BITE_NIP = register("creature.bite.nip");
+    /** Creature bites. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BITE_BEAK = register("creature.bite.beak");
+    /** Creature bites. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BITE_FANGS = register("creature.bite.fangs");
+    /** Creature bites. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BITE_CRUSHER = register("creature.bite.crusher");
+    /** Creature bites. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BITE_GORE = register("creature.bite.gore");
+    /** Creature bites. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BITE_CHOMP = register("creature.bite.chomp");
+    /** Creature bites. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BITE_SLURP = register("creature.bite.slurp");
+    /** Meadow hums. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MEADOW_DAY = register("ambient.bed.meadow_day");
+    /** Crickets sing. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MEADOW_NIGHT = register("ambient.bed.meadow_night");
+    /** Forest stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FOREST_DAY = register("ambient.bed.forest_day");
+    /** Night insects sing. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FOREST_NIGHT = register("ambient.bed.forest_night");
+    /** Jungle teems. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_JUNGLE = register("ambient.bed.jungle");
+    /** Swamp croaks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SWAMP = register("ambient.bed.swamp");
+    /** Dry wind blows. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DESERT = register("ambient.bed.desert");
+    /** Cold wind blows. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SNOW = register("ambient.bed.snow");
+    /** High wind blows. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HEIGHTS = register("ambient.bed.heights");
+    /** Waves roll. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_COAST = register("ambient.bed.coast");
+    /** Cave echoes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CAVE = register("ambient.bed.cave");
+    /** Depths rumble. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DEEP_CAVE = register("ambient.bed.deep_cave");
+    /** Sea stirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_UNDERSEA = register("ambient.bed.undersea");
+    /** Town bustles. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_TOWN = register("ambient.bed.town");
+    /** Thin wind blows. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_THIN = register("ambient.bed.thin");
+    /** Ground smoulders. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_EMBER = register("ambient.bed.ember");
+    /** Spores drift. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SPORES = register("ambient.bed.spores");
+    /** Something pipes far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_DAY_PIPER = register("ambient.life.day_piper");
+    /** Something chatters far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_DAY_CHATTER = register("ambient.life.day_chatter");
+    /** Something hoots far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_NIGHT_HOOT = register("ambient.life.night_hoot");
+    /** Something cries in the night. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_NIGHT_CRY = register("ambient.life.night_cry");
+    /** Something whoops far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_JUNGLE_WHOOP = register("ambient.life.jungle_whoop");
+    /** Something booms far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_SWAMP_BOOM = register("ambient.life.swamp_boom");
+    /** Something skitters far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_DESERT_SKITTER = register("ambient.life.desert_skitter");
+    /** Ice cracks far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_ICE_CRACK = register("ambient.life.ice_crack");
+    /** Wind gusts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_GUST = register("ambient.life.gust");
+    /** Water drips. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_CAVE_DRIP = register("ambient.life.cave_drip");
+    /** Stones fall far off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_CAVE_FALL = register("ambient.life.cave_fall");
+    /** Rock groans. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_CAVE_GROAN = register("ambient.life.cave_groan");
+    /** Something moans in the deep. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_SEA_MOAN = register("ambient.life.sea_moan");
+    /** Something clicks in the deep. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_SEA_CLICKS = register("ambient.life.sea_clicks");
+    /** Embers burst. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_EMBER_BURST = register("ambient.life.ember_burst");
+    /** Spores chime. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_SPORE_BELL = register("ambient.life.spore_bell");
+    /** Something hums in the sky. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_HUM = register("opening_hum");
+    /** Ship drones overhead. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_NOTE = register("opening_note");
+    /** Beam rises. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_BEAM = register("opening_beam");
+    /** Ship door seals. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_DOOR = register("opening_door");
+    /** Heart beats. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_HEARTBEAT = register("opening_heartbeat");
+    /** Ship launches you. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_LAUNCH = register("opening_launch");
+    /** Water closes over you. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_SPLASH = register("opening_splash");
+    /** Ship calls far away. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_FAR = register("opening_far");
+    /** Ship shudders. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_SHUDDER = register("opening_shudder");
 
     static {
         // Creature voices: one event per vanilla sound the voice code plays, with a creature subtitle.

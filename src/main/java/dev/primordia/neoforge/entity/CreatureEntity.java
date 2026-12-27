@@ -1344,9 +1344,12 @@ public class CreatureEntity extends TamableAnimal {
     /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
     public void parried(int ticks) { combat.parry(ticks); }
 
-    /** Shows a phase of a plain bite that somebody else times, as a battle does (server). Nothing comes of it by itself. */
-    public void showBite(dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
-        if (!combat.busy()) syncCombat(dev.primordia.core.companion.MoveRules.Kind.SNAP, phase, ticks);
+    /**
+     * Shows a phase of a plain bite or a shot that somebody else times, as a battle does (server). Nothing comes of it by itself.
+     * A troop shows it in the way of its line ({@link dev.primordia.core.anim.FightStyle}).
+     */
+    public void showMove(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+        if (!combat.busy()) syncCombat(kind, phase, ticks);
     }
 
     /** Its head glints: a bite is about to land on a player (server). */
@@ -3030,6 +3033,12 @@ public class CreatureEntity extends TamableAnimal {
     /** How far towards white a spent boss goes. */
     private static final double SPENT_PALE = 0.35;
 
+    /** Client only: the marks its way of fighting was looked up for, that way (null for no troop), and whether its arm swung a tick ago. */
+    private int fightsAs;
+    @Nullable
+    private dev.primordia.core.anim.FightStyle.Kit fightKit;
+    private boolean wasSwinging;
+
     private void clientAnimationTick() {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
         // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
@@ -3047,6 +3056,13 @@ public class CreatureEntity extends TamableAnimal {
         var owner = getOwner();
         boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
         animator.seed(getUUID().getMostSignificantBits() ^ getUUID().getLeastSignificantBits()); // picks its temperament
+        // A troop fights with the parts of its line, and stands ready for as long as there is a fight.
+        if (squadMarks() != fightsAs) {
+            fightsAs = squadMarks();
+            fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
+        }
+        animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging);
+        wasSwinging = swinging;
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
@@ -3061,7 +3077,7 @@ public class CreatureEntity extends TamableAnimal {
         var kind = combatKind();
         int length = entityData.get(COMBAT) >> 12;
         double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
-        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress);
+        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length);
     }
 
     /** Client only: how pale a boss is while it is spent or stunned, 0 for its own colours. */

@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'seats', 'battle'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'seats', 'battle', 'ground'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -125,6 +125,13 @@ tasks.register('coreTests', JavaExec) {
     mainClass = 'dev.primordia.core.CoreTests'
 }
 tasks.named('check') { dependsOn 'coreTests' }
+tasks.register('groundTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of shadows, footprints, bending plants and what bodies carry on them.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.GroundTests'
+}
+tasks.named('check') { dependsOn 'groundTests' }
 tasks.register('vanillaBridgeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the vanilla bridges borrowed from other mods.'
@@ -600,6 +607,19 @@ tasks.register('seatedTests', JavaExec) {
     mainClass = 'dev.primordia.core.SeatedTests'
 }
 tasks.named('check') { dependsOn 'seatedTests' }
+tasks.register('troopMoveTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of how troops move in a fight.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TroopMoveTests'
+}
+tasks.named('check') { dependsOn 'troopMoveTests' }
+tasks.register('troopMovesPreview', JavaExec) {
+    group = 'documentation'
+    description = 'Draws troops fighting: ./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul".'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TroopMovesPreview'
+}
 tasks.register('rivalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free rival tribe tests.'

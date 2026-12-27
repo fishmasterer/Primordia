@@ -228,6 +228,7 @@ public final class CoreTests {
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         VoiceTests.run();
+        PlacesTests.run();
         RemainsTests.run();
         PreviewFitTests.run();
         WildEventTests.run();
