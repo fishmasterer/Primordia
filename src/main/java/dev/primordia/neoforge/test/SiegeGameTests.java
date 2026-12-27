@@ -79,6 +79,8 @@ public final class SiegeGameTests {
             ServerPlayer p = TestPlayers.mock(helper);
             p.setGameMode(GameType.SURVIVAL);
             ServerLevel level = helper.getLevel();
+            // By day: these tests run a siege's nights by hand, and on a real one its own clock opens the fight between two of their steps.
+            level.setDayTime(Math.floorDiv(level.getDayTime(), 24_000L) * 24_000L + 1_000);
             MinecraftServer server = p.server;
             String dim = level.dimension().location().toString();
             BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2));
