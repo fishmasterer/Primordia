@@ -37,12 +37,20 @@ Creative players, spectators, players with no creature body and Spawnlings in th
 | Lung sac | Lungs | 120 | Beaches and river banks |
 | Slime skin | Wet lasts 2 minutes | 60 | Swamps |
 | Lidded eyes | No Glare | 60 | Under open sky at dawn |
-| Lure light | Glow: no Dark within 8 blocks, but noticed from twice as far | 80 | Caves under y 0 |
+| Lure light | Glow: lights the dark around it, no Dark within 8 blocks, but noticed from twice as far | 80 | Caves under y 0 |
 | Antennae | Echo: creatures within 24 blocks are outlined through rock for 3 seconds, every 20 seconds | as before | as before |
 
 They have no tiers: a body has gills or it hasn't. They cost more than other parts of their size on purpose, as being at home in two elements is worth saving up for.
 
 The editor says where a body is "At home in", and warns when a change takes away the organ you are breathing with.
+
+## Glow light
+
+A body that glows (your own, another player's or a creature's) lights what is round it: 11 at the body, evenly down to 4 at 8 blocks, where the Dark ends, and nothing from about 12.5 (`core/dwell/GlowLight`). A torch is 14. It is the same under water. Night eyes still see further, as they brighten the whole view.
+
+- **It is only drawn** (`neoforge/client/GlowLightClient`). Spawning, plants and the Dark go by the world's own light and by who glows within 8 blocks, on the server, so nothing depends on what a client drew.
+- **What it costs:** at most the 8 nearest glowing bodies within 32 blocks give light. A light moves a whole block at a time, and only the chunk sections it lights or lit are drawn again. By day, where it wouldn't show, there is none.
+- `glowLight` in the client settings turns it off. With another renderer, such as Sodium, blocks may stay dark, but names and aim come back all the same.
 
 ## Fins
 

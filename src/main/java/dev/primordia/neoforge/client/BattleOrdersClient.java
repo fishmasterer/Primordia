@@ -406,7 +406,11 @@ public final class BattleOrdersClient {
 
     @SubscribeEvent
     public static void hotbar(RenderGuiLayerEvent.Pre e) {
-        if (!e.getName().equals(VanillaGuiLayers.HOTBAR) || !held()) return;
+        if (!e.getName().equals(VanillaGuiLayers.HOTBAR)) return;
+        if (!held()) {
+            if (BattleHud.on()) e.setCanceled(true);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;
         e.setCanceled(true);
@@ -432,6 +436,11 @@ public final class BattleOrdersClient {
     }
 
     record GuiSize(int width, int height) {}
+
+    /** Where the cards begin at the bottom of a screen {@code width} wide, or its right edge while there are none. */
+    static int cardsFrom(int width) {
+        return held() ? width / 2 - sorts().size() * CARD_W / 2 - 3 : width;
+    }
 
     /** The groups along the bottom, in place of the hotbar. */
     static void cards(GuiGraphics g) {

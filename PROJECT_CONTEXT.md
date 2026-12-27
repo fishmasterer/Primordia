@@ -38,6 +38,9 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   What moves in it is worked out without the game and tested in `EditorFeelTests`: `EditorPops` (parts springing out and dropping off, found by
   comparing drafts, so every edit gets it), `EditorCamera`, `PaintWash` and the test pen's `PracticeDummy`. The mouse always picks from where
   parts really are, never from where they are drawn on the way.
+- Other screens can use that scenery: `new EditorStage(setting).scene(WIDE | NEST | SHORE)` stands a creature in open country, a Nest or on a
+  beach, seen through a lens (`core/diorama/Country`, `NestBed`, drawn by `WideGround`); `dark(true)` makes it a dark shape. Give `draw` a
+  view that looks down 7 to 15 degrees. `-Pshots=scenes` pictures them all.
 - Controllers, splitscreen and what a new screen needs for them: `docs/controllers.md`.
 - The creature editor's mouse has its own check: `-Pshots=drag` drags and resizes parts with the game's own mouse input on a plain and a sculpted
   body and logs what each did. What a drag does is `core/editor/PartDrag`, tested on every home body (`EditorDragTests`): new art or a new
