@@ -1,0 +1,163 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.VillageRules;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.rival.Markets;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.VillageRaids;
+import dev.primordia.neoforge.tribe.Villages;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The tribes that belong to rival cities (docs/villages.md). Each test has a city of its own, far from every other test's. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class VillageGameTests {
+    private VillageGameTests() {}
+
+    private static final int AWAY = 83000;
+
+    private static void with(GameTestHelper helper, int row, Consumer<RivalCity> checks) {
+        MinecraftServer server = helper.getLevel().getServer();
+        UUID maker = UUID.randomUUID(), folk = UUID.randomUUID();
+        var body = Presets.ALL.get("starter").apply(maker);
+        SpeciesRegistry.get(server).player(maker, folk, body, body, body.name(), "TRIBAL");
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2)).offset(AWAY, 0, row * 3000);
+        RivalCity c = new RivalCity(UUID.randomUUID(), "Fernhaven", folk, 0, RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ(), 2, 2, 24,
+                RivalCityRules.start(2).buildings(), Stockpile.of(Map.of(Resource.FOOD, 432L), Stockpile.DEFAULT_CAP), 0, -1, List.of(), "minecraft:clay_ball", WorldClock.day(server), Long.MAX_VALUE, true);
+        RivalCityData.get(server).put(c);
+        try {
+            checks.accept(c);
+        } finally {
+            List<RivalTribe> left = Villages.of(server, c.id());
+            Markets.forTestsForget(server, c.id());
+            RivalCityWorld.forget(server, c.id());
+            left.forEach(r -> RivalSavedData.get(server).remove(r.id()));
+        }
+        helper.succeed();
+    }
+
+    private static RivalTribe tribe(GameTestHelper helper, RivalCity c, int dx) {
+        return Villages.forTests(helper.getLevel(), c, new BlockPos(c.x() + dx, c.y(), c.z()));
+    }
+
+    /** It feeds its city while it has people and a Totem, and its cart brings its good every other day. */
+    @GameTest(template = "floor", batch = "village_gives")
+    public static void aCitysTribesFeedIt(GameTestHelper helper) {
+        with(helper, 0, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            helper.assertTrue(Villages.share(server, c.id()) == 1, "A city with no tribes feeds itself");
+            RivalTribe a = tribe(helper, c, 150), b = tribe(helper, c, -150);
+            helper.assertTrue(a.isFree() && Villages.of(server, c.id()).size() == 2 && Villages.city(server, a.id()).orElseThrow().id().equals(c.id()), "Both are free tribes that belong to the city");
+            helper.assertTrue(Villages.onTheirOwn(server).stream().noneMatch(r -> r.id().equals(a.id())), "and nobody takes them on as rivals");
+            helper.assertTrue(Villages.share(server, c.id()) == 1, "Both give");
+            RivalSavedData.get(server).put(a.freeTotemLost());
+            helper.assertTrue(Villages.share(server, c.id()) == 0.5, "One with its Totem down gives nothing");
+
+            String good = Villages.good(server, b.id()).orElseThrow(), other = Villages.good(server, a.id()).orElseThrow();
+            helper.assertTrue(RivalCityRules.GOODS.contains(good), "It makes something markets deal in: " + good);
+            double had = Markets.stock(server, c, good);
+            Villages.newDay(server);
+            helper.assertTrue(Markets.stock(server, c, good) == had, "No cart on the day it settled");
+            Villages.forTestsCartDue(server, a.id());
+            Villages.forTestsCartDue(server, b.id());
+            Villages.newDay(server);
+            Villages.newDay(server);
+            helper.assertTrue(Math.abs(Markets.stock(server, c, good) - had - VillageRules.CRATES) < 1e-6, "One cart, from the one that has something to give (" + other + ", " + good + "): " + had + " to " + Markets.stock(server, c, good));
+            helper.assertTrue(Villages.forTestsReadsBack(server), "Kept as written");
+        });
+    }
+
+    /** Whoever holds the city has its tribes too, and a city that is gone leaves them on their own. */
+    @GameTest(template = "floor", batch = "village_hands")
+    public static void theyGoWithTheirCity(GameTestHelper helper) {
+        with(helper, 1, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            var p = TestPlayers.mock(helper);
+            TownGameTests.chief(helper, p);
+            Town t = HeroGameTests.town(helper, p, "Hearth");
+            RivalTribe built = tribe(helper, c, 150).placedAt(c.y()), unbuilt = tribe(helper, c, -150);
+            RivalSavedData.get(server).put(built);
+            var stranger = dev.primordia.neoforge.civ.war.Recruits.view(p, built.id(), true);
+            helper.assertTrue(Rivals.whyNoDeal(p, built).getString().contains(c.name()), "They say whom they answer to");
+            CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), 0);
+            RivalCityData.get(server).put(s.won(new CityStanding.Held(HeldKind.PARTNER, 0, true, true), 100));
+            var holder = dev.primordia.neoforge.civ.war.Recruits.view(p, built.id(), true);
+            helper.assertTrue(!stranger.equals(holder), "A town that holds the city is a friend there");
+            helper.assertTrue(RivalCities.holder(server, Villages.city(server, built.id()).orElseThrow().id()).isPresent(), "It is held with its city");
+            RivalCityWorld.forget(server, c.id());
+            helper.assertTrue(Villages.city(server, built.id()).isEmpty() && Villages.onTheirOwn(server).stream().anyMatch(r -> r.id().equals(built.id())), "With the city gone it is on its own");
+            helper.assertTrue(RivalSavedData.get(server).get(unbuilt.id()).isEmpty(), "and one that was never built is gone");
+            RivalSavedData.get(server).remove(built.id());
+        });
+    }
+
+    /** A raid takes a tribe's goods, and it gives nothing for 8 days. Nobody raids their own, or one that has nothing left. */
+    @GameTest(template = "floor", batch = "village_raid")
+    public static void aTribeIsRaided(GameTestHelper helper) {
+        with(helper, 3, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            var p = TestPlayers.mock(helper);
+            BlockPos here = helper.absolutePos(new BlockPos(4, 1, 4));
+            RivalTribe r = Villages.forTests(helper.getLevel(), c, here).placedAt(here.getY());
+            RivalSavedData.get(server).put(r);
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent(), "A creature without a town raids nobody");
+            TownGameTests.chief(helper, p);
+            Town t = HeroGameTests.town(helper, p, "Hearth");
+            p.teleportTo(here.getX() + 3, here.getY(), here.getZ());
+            CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), 0);
+            RivalCityData.get(server).put(s.won(new CityStanding.Held(HeldKind.PARTNER, 0, true, true), 100));
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent(), "Nor does a town raid its own");
+            RivalCityData.get(server).put(s);
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isEmpty(), "Any other city's it may");
+            double half = VillageRaids.forTestsRaid(p, r, 225);
+            helper.assertTrue(Math.abs(half - 0.5) < 0.01, "Alone it is half done after 3 minutes and 45 seconds: " + half);
+            helper.assertTrue(Villages.gives(server, r) && Villages.unsafe(server, c.id(), 0) == 0, "Until it is done the tribe gives as before");
+            helper.assertTrue(VillageRaids.forTestsRaid(p, r, 226) == 1, "Then it is over");
+            helper.assertTrue(!Villages.gives(server, r) && Villages.mends(server, r.id()) == VillageRules.MENDS && Villages.share(server, c.id()) == 0, "It gives nothing for 8 days");
+            helper.assertTrue(Villages.unsafe(server, c.id(), 0) == VillageRules.UNSAFE && Villages.unsafe(server, c.id(), 1) == 2 * VillageRules.UNSAFE, "Its city is less safe each day");
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent() && Villages.forTestsReadsBack(server), "Nobody raids it again until then, and it is kept");
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(here).inflate(6)).isEmpty(), "Its goods lie by the Totem");
+        });
+    }
+
+    /** Looking for places round a real city finds dry ones at the right distance, or gives them up for good. */
+    @GameTest(template = "floor", batch = "village_places")
+    public static void theyStandRoundTheirCity(GameTestHelper helper) {
+        with(helper, 2, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            List<RivalTribe> found = Villages.forTestsSettle(server, c);
+            helper.assertTrue(Villages.state(server).places().get(c.id()) == 2 && found.size() <= 2, "Two are looked for");
+            for (RivalTribe r : found) {
+                double d = Math.hypot(r.camp().x() - c.x(), r.camp().z() - c.z());
+                helper.assertTrue(!r.placed() && d >= VillageRules.FROM && d <= VillageRules.TO && r.members() >= 5 && r.members() <= 7, "Noted, not built, near its city: " + r);
+            }
+            helper.assertTrue(Villages.share(server, c.id()) == 1, "The city makes up for one that found no land");
+        });
+    }
+}

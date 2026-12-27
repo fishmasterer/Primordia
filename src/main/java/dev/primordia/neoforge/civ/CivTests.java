@@ -129,6 +129,7 @@ public final class CivTests {
                 case "wars", "lord_sieges" -> wars(p);
                 case "leaders" -> lords(p);
                 case "caravans" -> caravans(p);
+                case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
@@ -964,6 +965,19 @@ public final class CivTests {
         return dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p)
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(p.server, r).getString() + " has set out beside you, " + dev.primordia.neoforge.civ.war.Roamers.doing(p.server, r).getString())
                 .orElseThrow(() -> new Refused("no city here has a caravan to send out. Try Start as a new player"));
+    }
+
+    /** A tribe of the nearest rival city settles before the player. */
+    private static String cityTribes(ServerPlayer p) {
+        lords(p);
+        dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        String dim = p.level().dimension().location().toString();
+        RivalCity c = RivalCityData.get(p.server).all().stream().filter(x -> x.dim().equals(dim))
+                .min(java.util.Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ())))
+                .orElseThrow(() -> new Refused("no rival city is here. Try Start as a new player"));
+        var ahead = p.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(40));
+        var r = dev.primordia.neoforge.tribe.Villages.forTests(p.serverLevel(), c, net.minecraft.core.BlockPos.containing(ahead));
+        return "the " + r.name() + " of " + c.name() + " settle about 40 blocks ahead. Give them a few seconds to build";
     }
 
     /** {@code test roam}: a lord of the nearest city, its caravan, or robbers by its road, a few steps before the player. */

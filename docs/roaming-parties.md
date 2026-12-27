@@ -57,7 +57,7 @@ In a war a lord also hunts enemy lords, raids or besieges enemy cities and runs 
 ## What robbers do
 
 - They come only by night, a 1 in 4 chance every 10 seconds while there is room, to a trade road no lord has walked today and none
-  walks now. They are 4 to 8 levies of the nearest free tribe within 1,500 blocks, or outcasts of the city itself.
+  walks now. They are 4 to 8 levies of the nearest free tribe within 1,500 blocks that belongs to no city (`docs/villages.md`), or outcasts of the city itself.
 - They hide beside the middle of the road and **wait**. Traders within 96 blocks with no lord within 48 of them: they **go for them**,
   take the day's load (`docs/city-markets.md`; nothing is left on the road, the city that waited goes without, the trader is off the
   road until tomorrow) and **carry it** back at three quarters of their pace. At the hideout they are gone with it.

@@ -200,6 +200,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
+    public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
     public static final Migrations<CompoundTag> START = Versioned.nbt("start")
             .step(0, Versioned.introduced())

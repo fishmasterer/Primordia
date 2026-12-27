@@ -532,6 +532,23 @@ A city's caravan sells where goods are dear, buys where they are cheap, and pick
 - [ ] Press Caravan here, then hit the cart until it breaks.
   - **Should happen:** Its crates lie on the road. Its city holds it against you.
 
+### The tribes of a city
+
+Two or three tribes round each rival city feed it, send it goods and go with it.
+
+**Set it up:** A town that has met two cities. You stand outside one by day, and one of its tribes settles 40 blocks ahead. The city takes a while to build the first time.
+
+- [ ] Walk ahead to the camp and use its chief.
+  - **Should happen:** They say which city they answer to and what they bring it. You can ask for recruits, but not trade or play for them.
+- [ ] Open the Atlas and point at the camp.
+  - **Should happen:** It has a tent in its city's colour, and says whom it belongs to and what it brings.
+- [ ] Pick the city on the Atlas and look at its food.
+  - **Should happen:** One line is for what its tribes bring.
+- [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
+  - **Should happen:** They fight back. A red bar at the top says to beat them first.
+- [ ] Stay by the Totem for 8 minutes, then look at the city's food again.
+  - **Should happen:** Two kinds of crates lie there, the camp smokes, and its tribes bring less.
+
 ### Raids at dawn
 
 Your garrison raids a city for captives and loot.

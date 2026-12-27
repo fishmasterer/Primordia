@@ -30,6 +30,8 @@ https://claude.ai/artifact/NMiiTRgFP9WKcqyqTDMwuy. Rules: `core/tribe/EarlyPeopl
   game makes only the rest. It keeps its people and its camp, and starts whole, whatever was done to it before: that place's size, chief
   home, Totem standing, and a first impression like any other.
 
+The tribes of a rival city are free tribes too, and are never taken on: `docs/villages.md`.
+
 ## An early village
 
 - An ordinary rival city on no town's Atlas. Until it is on one it is **asleep** (`EarlyCities.asleep`, worked out and never saved): it grows

@@ -148,7 +148,7 @@ public final class EarlyCities {
     }
 
     /** Whether the seed gives a vanilla village a place to start within {@link RivalCities#VILLAGE_BUFFER} blocks. Asks no chunk, so it may refuse land where none comes. */
-    static boolean villageMayStart(ServerLevel level, int x, int z) {
+    public static boolean villageMayStart(ServerLevel level, int x, int z) {
         if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
         var state = level.getChunkSource().getGeneratorState();
         int reach = RivalCities.VILLAGE_BUFFER / 16 + 1, cx = x >> 4, cz = z >> 4;
