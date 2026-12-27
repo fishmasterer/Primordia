@@ -285,6 +285,7 @@ public final class Primordia {
         dev.primordia.neoforge.vanilla.Paleontology.registerMod(modBus);
         dev.primordia.neoforge.vanilla.PackRations.registerMod(modBus);
         dev.primordia.neoforge.form.Shaken.register(modBus);
+        Motes.TYPES.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.civ.field.FieldGuard.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
