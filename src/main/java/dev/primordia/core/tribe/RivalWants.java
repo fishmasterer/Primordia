@@ -21,8 +21,10 @@ public final class RivalWants {
     public static final int WORD_SPREADS = 10;
     /** A good performance alone, with one or two kin, and with a full band. */
     public static final int SONG_ALONE = 12, SONG_BAND = 20, SONG_FULL = 30;
-    /** A second good performance for the same rival on one day is worth this share, and so is every one after it. */
+    /** A second good performance for the same rival on one day is worth this share, and so is the third. */
     public static final int SONG_AGAIN_SHARE = 3;
+    /** Good performances that warm a rival on one day. Past them it has heard enough, so one song played over and over can't win it. */
+    public static final int SONGS_A_DAY = 3;
     /** The most a deed's warmth carries over to a rival's friends and enemies, as if it were a full band's song. */
     public static final int RIPPLES = 30;
 
@@ -63,6 +65,9 @@ public final class RivalWants {
         int full = band >= MusicRules.BAND_FULL ? SONG_FULL : band > 0 ? SONG_BAND : SONG_ALONE;
         return again ? Math.max(1, Math.round(full / (float) SONG_AGAIN_SHARE)) : full;
     }
+
+    /** What a good performance is worth when the rival has heard {@code heard} good ones that day already. */
+    public static int songAfter(int heard, int band) { return heard >= SONGS_A_DAY ? 0 : song(band, heard > 0); }
 
     /** Whether a performance is what the Musical one wants to hear: a full band, and not one note missed. */
     public static boolean flawless(int band, int slips) {

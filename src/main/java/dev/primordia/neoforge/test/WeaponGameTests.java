@@ -505,4 +505,77 @@ public final class WeaponGameTests {
         helper.assertTrue(foe.getHealth() < before, "It slams with it");
         helper.succeed();
     }
+
+    // ---- jaws -----------------------------------------------------------------------------------------------------------
+
+    private static Weapon jaws(ServerPlayer p, Piece teeth) {
+        Weapon w = new Weapon(UUID.randomUUID(), Design.first(Piece.Family.JAW).with(teeth), Quality.PLAIN, "test", true, Optional.empty());
+        Weapons.forTest(p.server, p.getUUID(), b -> b.with(w));
+        return w;
+    }
+
+    /** {@code Player.attack} as the game calls it, with the blow as ready as it can be, or not at all. */
+    private static void bite(ServerPlayer p, LivingEntity at, boolean ready) {
+        try { // a mock player isn't ticked, which is what readies a blow
+            var f = LivingEntity.class.getDeclaredField("attackStrengthTicker");
+            f.setAccessible(true);
+            f.setInt(p, ready ? 40 : 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        at.invulnerableTime = 0;
+        p.attack(at);
+    }
+
+    @GameTest(template = "floor", batch = "weapon_jaw")
+    public static void jawsTakeTheClawsPlaceAndBiteHarder(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        double reach = p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), bare = struck(helper, p);
+        Weapon claw = give(p, Piece.LONG_HOOK), jaw = jaws(p, Piece.NIPPERS);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, claw.id(), p.getUUID(), "") && Weapons.act(p, Act.WEAR, jaw.id(), p.getUUID(), ""), "Worn one after the other");
+        helper.assertTrue(Weapons.worn(p).size() == 1 && Weapons.inUse(p).orElseThrow().id().equals(jaw.id()) && book(p).weapon(claw.id()).orElseThrow().wearer().isEmpty(), "The claws came off");
+        helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) - jaw.stats().rate()) < 1e-6 && p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) == reach, "Their own pace, and no more reach");
+        double worn = struck(helper, p), over = jaw.stats().over(bare(p));
+        helper.assertTrue(over > 1 && Math.abs(worn / bare - over) < .02, "They hit " + worn / bare + " times as hard, not " + over);
+
+        Genome spits = GenomeEdits.addPart(armed().withParts(armed().parts().stream().filter(x -> !x.partId().contains("mouth_")).toList()), PartDataLoader.INSTANCE.get("primordia:mouth_spitter").orElseThrow());
+        Forms.set(p, Optional.of(spits));
+        helper.assertTrue(Weapons.worn(p).isEmpty(), "A mouth that shoots wears none");
+        helper.assertFalse(Weapons.act(p, Act.WEAR, jaw.id(), p.getUUID(), ""), "And can't put them on");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_jaw")
+    public static void onlyAFullBiteHoldsAndNotAgainForAWhile(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        Weapon jaw = jaws(p, Piece.FANGS);
+        Weapons.act(p, Act.WEAR, jaw.id(), p.getUUID(), "");
+        LivingEntity a = target(helper, 4, 3);
+        bite(p, a, false);
+        helper.assertFalse(a.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "A hasty bite holds nothing");
+        bite(p, a, true);
+        var held = a.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        helper.assertTrue(held != null && held.getDuration() <= 10 && a.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0, "A full one holds it still: " + held);
+        a.removeAllEffects();
+        bite(p, a, true);
+        helper.assertFalse(a.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "But not again at once");
+
+        ServerPlayer other = TestPlayers.survival(helper);
+        other.moveTo(a.position());
+        bite(p, other, true);
+        helper.assertFalse(other.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Nor another player, with no war on");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_jaw")
+    public static void aCompanionsJawsHold(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        CreatureEntity c = companion(helper, p);
+        Weapon jaw = jaws(p, Piece.GRINDERS);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, jaw.id(), c.getUUID(), "") && c.claw().isPresent(), "Worn");
+        LivingEntity foe = target(helper, 5, 4);
+        c.doHurtTarget(foe);
+        helper.assertTrue(foe.getHealth() < 100 && foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Its bite holds");
+        helper.succeed();
+    }
 }

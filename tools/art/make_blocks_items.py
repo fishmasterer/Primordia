@@ -365,8 +365,31 @@ def nest_egg():
     return img
 
 
+def shell_meat():
+    # A pale, plump morsel in the lower half of its shell.
+    return grid([
+        "................",
+        "................",
+        "................",
+        "................",
+        "......oooo......",
+        "....oowhhwoo....",
+        "...owhhwwwmmo...",
+        "..owhwwwwmmmdo..",
+        ".kowwwmwwwmddok.",
+        ".kskowmmmmdoksk.",
+        ".ksrskooookssrk.",
+        "..krsrssrssrsk..",
+        "...krsrsrsrsk...",
+        "....kkrsrskk....",
+        "......kkkk......",
+        "................",
+    ], {"o": "8A4A3C", "w": "F0BFA6", "h": "FFE6D6", "m": "DC9A82", "d": "B9705C", "k": "6B4A44", "s": "F0DCC8", "r": "C79C94"})
+
+
 def main():
     items = {
+        "shell_meat": shell_meat,
         "bone_whistle": bone_whistle, "building_plans": building_plans, "drift_meat": drift_meat,
         "drift_plant": drift_plant, "genetic_sample": genetic_sample,
         "species_card": species_card, "journal": journal,
