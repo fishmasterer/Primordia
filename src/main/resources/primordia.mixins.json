@@ -4,6 +4,7 @@
   "package": "dev.primordia.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FieldTrackingMixin",
     "PlanetRainMixin",
     "PlanetSeaMixin",
     "PlayerMixin",

@@ -298,7 +298,7 @@ public final class Meetings {
         Vec3 theirs = RivalArmies.bearer(a.id()).map(CreatureEntity::position).orElseGet(() -> ground(p.serverLevel(), a.x(), a.z()));
         fights.get().put(p.getUUID(), new SmallFight(p, own, ours, foes, theirs));
         Notify.bar(p, Notify.Tone.DANGER, "civ.meeting.step_out");
-        p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 64, 1);
+        p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.BATTLE_HORN_OURS.get(), SoundSource.NEUTRAL, 1, 1);
     }
 
     private static Vec3 ground(ServerLevel level, double x, double z) {

@@ -7,7 +7,8 @@ Primordia plays only its own sound events (`primordia:*`), defined in `src/main/
   own files under `assets/primordia/sounds`.
 - `synth.py` renders our own files from noise and oscillators (numpy and ffmpeg with libvorbis). No samples or
   recordings go in, so they are original and MIT like the code. `--wav DIR` also writes .wav copies for listening.
-- `calls.py` holds the seven land mouths' voices, `strikes.py` bites and blows, `places.py` the world's background beds and
+- `calls.py` holds the seven land mouths' voices, `strikes.py` bites and blows, `battle.py` armies: horns, calls, crowds and the noise of a melee,
+  `places.py` the world's background beds and
   far-off lives, `opening.py` the ship opening, `dsp.py` what they share. `synth.py` renders them all, on every processor core.
 - `sounds/music/*.ogg` are Sky's own tracks, streamed: `menu` on the menus, `journal` in the creature journal, `editor` in
   the creature editor, `space1` and `space2` in turn in space (`PrimordiaMusic`). They are not made by `synth.py`.

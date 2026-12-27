@@ -26,6 +26,9 @@ The tables give the plainest move of each part. Each has three to eight (`FightB
 down and lance, or a club's whirl, low sweep, slam, overhead, uppercut and backward thrust. The great ones are known from tier 4, and to
 the rare lines. One with no such part fights by its role.
 
+Each is one of five kinds, which is what the blow does ([battle-ai.md](battle-ai.md)): `quick`, `sweep`, `heavy`, `shove` or `hold` in `FightStyle`. The fight says
+which kind it makes, and `FightMoves` picks an animation of that kind. So a new blow must do what it looks like.
+
 Whatever its part, every troop can also stomp with its front feet, kick with its hind legs and barge with its shoulder
 (`FightStyle.BODILY`), about half as often as each blow of its own part. A part that has its own stamp or barge keeps that one.
 
@@ -33,7 +36,7 @@ Whatever its part, every troop can also stomp with its front feet, kick with its
 
 Two of the same troop side by side seldom do the same thing. `FightMoves` picks, from each one's own seed:
 
-- the blow, never the same twice running, its side, its force, and how much of the warning goes to drawing back;
+- the blow of the kind it makes, another than last time if there is one, its side, its force, and how much of the warning goes to drawing back;
 - how it stands, guards, fidgets, takes a hit, cheers and falls (`FightGestures`).
 
 Short-legged bodies strike from below more often and long-legged ones rear up more often. The land a troop comes from lends it a
@@ -54,10 +57,12 @@ nobody on the server, so it can't change who wins. `core/battle/Impact` says how
 | Moment | What is seen and heard |
 | --- | --- |
 | A blow lands | The struck body is thrown back 0.06 to 0.5 blocks, further by a bigger striker or a harder blow, and walks back into its place (`Shove`). Both hold still for two ticks, three when it takes 15% of the health or more. One that is winding up is never held, so its own blow still lands when it is seen to |
-| What flies off | Chips of the struck body in its own colours, and dust under a hard blow. It is red only for the first three ticks |
+| What flies off | Chips of the struck body in its own colours, and dust under a hard blow. No troop turns red on a battlefield, hurt or dead |
 | What is heard | The part that struck (`Thud`), or a glance off a shell; bone when it was open. Deeper for bigger bodies. No cry of pain. Beyond 8 blocks at most three blows a tick are heard |
 | A guard | The parry sound and a few sparks. The guard is pushed half as far, the striker reels |
 | A charge | The target is thrown half a block and lies there, up to four beside it are pushed, a ring of dust, and a thud heard 48 blocks off. A charge that runs onto spikes or shields throws the charger instead |
+| A blow broken off, or a guard broken | The one it lands on reels, with the sound of a stagger |
+| A blow that is stepped away from | Only the swish of it, close by |
 | A fall | Thrown the way the blow went, this one for real. The dead lie as they fell until the battle ends ([knock-outs.md](knock-outs.md)) |
 
 ## Where it is

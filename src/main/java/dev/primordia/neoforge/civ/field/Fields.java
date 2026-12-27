@@ -2,22 +2,22 @@ package dev.primordia.neoforge.civ.field;
 
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.battle.Ground;
+import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
 import dev.primordia.neoforge.network.FieldOrderPayload;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
@@ -27,16 +27,19 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,8 +59,11 @@ public final class Fields {
     private static final Logger LOG = LogUtils.getLogger();
     /** Chunks kept loaded round the middle, and how many of them must be there before anyone arrives: the largest field and a little past it. */
     private static final int HELD = 13, NEEDED = 11;
-    /** Ticks everyone stays once a battle is decided. */
-    private static final int AFTER = 200;
+    /**
+     * Ticks everyone may stay once a battle is decided, how long they surely may when another battle needs the room, and how soon they
+     * may ask to go: an order given just as it ended isn't meant for that.
+     */
+    private static final int STAY = 12000, AFTER = 1200, LULL = 40;
     private static final TicketType<UUID> TICKET = TicketType.create("primordia_battlefield", UUID::compareTo);
 
     public enum Phase { MAKING, LOADING, FORMING, FOUGHT }
@@ -87,6 +93,10 @@ public final class Fields {
         @Nullable FieldWorlds.Spot spot;
         @Nullable FieldPlan plan;
         int formed;
+        /** The leaders who want the horn to sound now. */
+        final Set<UUID> called = new HashSet<>();
+        /** What stood where a banner of a zone does. */
+        final Map<BlockPos, BlockState> covered = new LinkedHashMap<>();
         /** The two armies; empty when someone only came to look. */
         final Map<FieldSide, FieldForce> forces = new EnumMap<>(FieldSide.class);
         @Nullable CompletableFuture<Ground> ground;
@@ -161,7 +171,11 @@ public final class Fields {
         Stand here = stands.get().stream().filter(s -> s.x == x && s.z == z && s.dim.equals(dim)).findFirst().orElse(null);
         if (here != null && (here.phase == Phase.FOUGHT || !forces.isEmpty() || !here.forces.isEmpty())) return Answer.STARTED;
         if (here == null) {
-            if (stands.get().size() >= FieldRules.WORLDS) return Answer.NO_ROOM;
+            if (stands.get().size() >= FieldRules.WORLDS) { // whoever has looked round one long enough makes room
+                Stand old = stands.get().stream().filter(s -> s.decided > AFTER).max(Comparator.comparingInt(s -> s.decided)).orElse(null);
+                if (old == null) return Answer.NO_ROOM;
+                end(p.server, old);
+            }
             FieldBook book = FieldBook.get(p.server);
             Optional<FieldBook.Field> known = land == null ? book.find(dim, x, z) : Optional.empty();
             // Reading the land and judging plans take a good part of a second, so neither is done on the server thread.
@@ -279,6 +293,7 @@ public final class Fields {
             case LOADING -> {
                 if (!loaded(s) || s.ground != null && !s.ground.isDone()) return s.mayWait();
                 banners(s);
+                zones(s);
                 if (s.ground != null) muster(server, s);
                 s.phase = Phase.FORMING;
                 arrive(server, s);
@@ -290,9 +305,10 @@ public final class Fields {
                     s.battle.place();
                     if (s.formed % 10 == 0) s.battle.tell((FieldRules.DEPLOY - s.formed + 19) / 20);
                 }
-                if (++s.formed >= FieldRules.DEPLOY) horn(server, s);
+                if (++s.formed >= FieldRules.DEPLOY || !s.called.isEmpty() && s.called.containsAll(s.arrived) && s.arrived.size() == s.sides.size() && (s.battle == null || s.battle.placed())) horn(server, s);
             }
             case FOUGHT -> {
+                if (s.spot.level().held()) return true;
                 if (server.getTickCount() % 20 == 0) edges(server, s);
                 if (s.battle != null) return fought(server, s);
             }
@@ -310,19 +326,23 @@ public final class Fields {
         s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders);
     }
 
-    /** A tick of the fighting, and a while after it to look round. False when it is time to go home. */
+    /** A tick of the fighting, or of the time after it, when everyone looks round for as long as they like. False when it is time to go home. */
     private static boolean fought(MinecraftServer server, Stand s) {
-        if (s.decided > 0) return ++s.decided < AFTER;
+        if (s.decided > 0) {
+            s.battle.after(++s.decided);
+            return s.decided < STAY;
+        }
         s.battle.tick();
         if (server.getTickCount() % 10 == 0) s.battle.tell();
         if (s.battle.over()) {
             s.decided = 1;
             s.battle.tell(); // the last of it, whatever tick it is
             s.battle.settle();
+            s.battle.tally();
             Optional<FieldSide> won = s.battle.won();
             for (UUID id : s.arrived) {
                 ServerPlayer p = server.getPlayerList().getPlayer(id);
-                if (p == null) continue;
+                if (p == null || s.battle.leads(p)) continue; // theirs is on the battle's own screen
                 String how = won.isEmpty() ? "drawn" : won.get() == s.sides.get(id) ? "won"
                         : p.level() == s.spot.level() && p.isAlive() && !p.isSpectator() ? "lost_standing" : "lost"; // somebody still on their feet is told why it is over
                 Notify.toast(p, "civ.battlefield." + how);
@@ -349,6 +369,7 @@ public final class Fields {
             else if (!made) Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.failed");
         }
         s.bar.removeAllPlayers();
+        unmark(s);
         if (s.battle != null) {
             s.battle.settle();
             s.battle.clear();
@@ -434,33 +455,34 @@ public final class Fields {
                 place(s, p, FieldRules.intoZone(side, s.size, x, z), p.getYRot());
                 Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.wait");
             }
-            if (left % 10 == 0) outline(s, p, side);
         }
     }
 
-    /** Shows someone the rim of their zone. */
-    private static void outline(Stand s, ServerPlayer p, FieldSide side) {
-        var dust = new DustParticleOptions(new Vector3f(1, 0.85f, 0.4f), 1.5f);
-        double near = s.size.between / 2.0;
-        for (int along = -FieldSize.ZONE_HALF; along <= FieldSize.ZONE_HALF; along += 2) {
-            dot(s, p, dust, side, near, along);
-            dot(s, p, dust, side, near + FieldSize.ZONE_DEEP, along);
-        }
-        for (int in = 2; in < FieldSize.ZONE_DEEP; in += 2) {
-            dot(s, p, dust, side, near + in, -FieldSize.ZONE_HALF);
-            dot(s, p, dust, side, near + in, FieldSize.ZONE_HALF);
-        }
+    /** Stands banners round every zone in its side's colour, until the horn. */
+    private static void zones(Stand s) {
+        Set<FieldSide> sides = new LinkedHashSet<>(s.sides.values());
+        sides.addAll(s.forces.keySet());
+        s.spot.level().mark(() -> {
+            for (FieldSide side : sides) for (double[] at : FieldRules.rim(side, s.size)) {
+                BlockPos pos = new BlockPos(s.middle() + (int) at[0], s.top(at[0], at[1]), (int) at[1]);
+                BlockState was = s.spot.level().getBlockState(pos);
+                if (!(was.getBlock() instanceof DoublePlantBlock) && banner(s.spot.level(), pos, side)) s.covered.put(pos, was); // half a tall plant can't be put back
+            }
+        });
     }
 
-    private static void dot(Stand s, ServerPlayer p, DustParticleOptions dust, FieldSide side, double out, double along) {
-        double x = side.x * out + side.z * along, z = side.z * out + side.x * along;
-        s.spot.level().sendParticles(p, dust, true, s.middle() + x, s.top(x, z) + 0.3, z, 1, 0, 0, 0, 0);
+    /** Takes the banners round the zones away. */
+    private static void unmark(Stand s) {
+        if (s.covered.isEmpty()) return;
+        s.spot.level().mark(() -> s.covered.forEach((at, was) -> s.spot.level().setBlock(at, was, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)));
+        s.covered.clear();
     }
 
     private static void horn(MinecraftServer server, Stand s) {
         s.phase = Phase.FOUGHT;
         s.bar.removeAllPlayers();
         s.sides.keySet().retainAll(s.arrived); // whoever still hasn't come is too late
+        unmark(s);
         if (s.battle != null) {
             s.battle.begin();
             s.battle.tell(0);
@@ -468,22 +490,34 @@ public final class Fields {
         for (UUID id : s.arrived) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) continue;
-            p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 64, 1);
+            if (s.battle != null && s.battle.leads(p)) s.battle.horns(p);
+            else p.playNotifySound(PrimordiaSounds.BATTLE_HORN_OURS.get(), SoundSource.NEUTRAL, 1, 1);
             Notify.bar(p, Notify.Tone.NEWS, "civ.battlefield.horn");
         }
     }
 
-    /** Has the horn sound now, for the one who leads and needn't wait. False unless they are forming up. */
+    /** Has the horn sound as soon as everyone stands on the field, for the one who leads and needn't wait. Where two players lead, both have to ask. False unless they are forming up. */
     public static boolean soundHorn(ServerPlayer p) {
         Stand s = stand(p.getUUID());
         if (s == null || s.phase != Phase.FORMING) return false;
-        s.formed = FieldRules.DEPLOY;
+        s.called.add(p.getUUID());
         return true;
     }
 
     /** A player tells the groups they lead what to do. */
     public static void order(ServerPlayer p, FieldOrderPayload order) {
-        if (order.sound() && p.level() instanceof FieldLevel) battle(p).ifPresent(b -> b.order(p, order));
+        if (!order.sound() || !(p.level() instanceof FieldLevel)) return;
+        Stand s = stand(p.getUUID());
+        if (order.say() == FieldCommand.Say.HORN) soundHorn(p);
+        else if (s != null && s.decided > 0) {
+            if (s.decided > LULL && (order.say() == FieldCommand.Say.RETREAT || order.say() == FieldCommand.Say.FALL_BACK)) leave(p);
+        } else battle(p).ifPresent(b -> b.order(p, order));
+    }
+
+    /** Whether the battle somebody is in has been decided, and they may go home. */
+    public static boolean decided(ServerPlayer p) {
+        Stand s = stand(p.getUUID());
+        return s != null && s.decided > 0;
     }
 
     /** What a player who leads a side sees of the battle on their map. */
@@ -518,12 +552,16 @@ public final class Fields {
         level.mark(() -> {
             for (FieldSide side : FieldSide.values()) for (int along = -half; along <= half; along += FieldRules.BANNERS) {
                 int x = side.x * half + side.z * along, z = side.z * half + side.x * along;
-                BlockPos at = new BlockPos(s.middle() + x, s.top(x, z), z);
-                if (!level.getBlockState(at).canBeReplaced() || !level.getFluidState(at).isEmpty() || !level.getBlockState(at.below()).isSolid()) continue;
-                level.setBlock(at, banner(side).defaultBlockState().setValue(net.minecraft.world.level.block.BannerBlock.ROTATION,
-                        net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(FieldRules.facing(side))), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                banner(level, new BlockPos(s.middle() + x, s.top(x, z), z), side);
             }
         });
+    }
+
+    /** Stands a side's banner on dry ground with room for it. False if there is none. */
+    private static boolean banner(FieldLevel level, BlockPos at, FieldSide side) {
+        if (!level.getBlockState(at).canBeReplaced() || !level.getFluidState(at).isEmpty() || !level.getBlockState(at.below()).isSolid()) return false;
+        return level.setBlock(at, banner(side).defaultBlockState().setValue(net.minecraft.world.level.block.BannerBlock.ROTATION,
+                net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(FieldRules.facing(side))), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     private static Block banner(FieldSide side) {

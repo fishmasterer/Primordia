@@ -137,8 +137,8 @@ public final class Fine implements AutoCloseable {
         RenderSystem.enableBlend();
     }
 
-    /** How wide a square {@link #frame} is, and the height of a {@link #plaque}. */
-    public static final int FRAME = 21, PLAQUE_H = 14;
+    /** How wide a square {@link #frame} is, and the heights of a {@link #plaque} and a {@link #key}. */
+    public static final int FRAME = 21, PLAQUE_H = 14, KEY_H = 11;
 
     /** The mouse, or anything else in GUI pixels, in fine ones on the screen that is open. */
     public static double from(double gui) {
@@ -163,6 +163,48 @@ public final class Fine implements AutoCloseable {
     public void plaque(String kind, double x, double y, int wide) {
         int all = wide * 2;
         run(kind.isEmpty() ? "plaque" : "plaque_" + kind, x, y, all, PLAQUE_H * 2 + 4, 0, all);
+    }
+
+    /** A key of the keyboard with its letter, gold while {@code on}, {@link #KEY_H} high. Returns its width. */
+    public int key(String letter, double x, double y, boolean on) {
+        int wide = keyWide(letter);
+        run(on ? "key_on" : "key", x, y, wide * 2 + 2, KEY_H * 2 + 4, 0, wide * 2 + 2);
+        g.setColor(1, 1, 1, 1);
+        Font font = Tidepool.font();
+        text(font, Component.literal(letter), Math.round(x + 0.5 + (wide - font.width(letter)) / 2.0), y + 1.5, Math.round(alpha * 255) << 24 | 0x33200F);
+        g.setColor(1, 1, 1, alpha);
+        return wide;
+    }
+
+    /** How wide the key of a letter is. */
+    public static int keyWide(String letter) {
+        return Math.max(10, Tidepool.font().width(letter) + 5);
+    }
+
+    /** The bone line round a picture, which it lies just outside of. */
+    public void rim(double x, double y, double wide, double high) {
+        double[][] rings = {{2, 0xFF000000 | LINE}, {1.5, 0xFFFFFAEA}, {1, 0xFFC8B18A}, {0.5, 0xFF000000 | LINE}};
+        for (double[] r : rings) {
+            double o = r[0], w = wide + 2 * o, h = high + 2 * o;
+            int c = (int) (long) r[1], foot = o == 1.5 ? 0xFF8D765A : c;
+            box(x - o, y - o, w, 0.5, c);
+            box(x - o, y - o, 0.5, h, c);
+            box(x - o, y + high + o - 0.5, w, 0.5, foot);
+            box(x + wide + o - 0.5, y - o, 0.5, h, foot);
+        }
+    }
+
+    /** A shade over the part of the screen words stand on, darkest at the left ({@code down} false) or at the bottom. */
+    public void shade(double x, double y, double wide, double high, int argb, boolean down) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        if (down) g.fillGradient(0, 0, (int) Math.ceil(wide), (int) Math.ceil(high), argb & 0xFFFFFF, argb);
+        else { // the same, turned a quarter
+            g.pose().translate(0, high, 0);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-90));
+            g.fillGradient(0, 0, (int) Math.ceil(high), (int) Math.ceil(wide), argb, argb & 0xFFFFFF);
+        }
+        g.pose().popPose();
     }
 
     /** A row of small round pips, {@code lit} of {@code of} in a colour. Returns its width. */
