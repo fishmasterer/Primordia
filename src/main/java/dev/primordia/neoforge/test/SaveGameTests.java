@@ -734,6 +734,28 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** sieges v2 -> v3: one from before has whole walls and full food, and what can't be read of a new one costs only that. */
+    @GameTest(template = "floor", batch = "save")
+    public static void aSiegeFromBeforeHungerIsWhole(GameTestHelper helper) {
+        var reg = helper.getLevel().registryAccess();
+        CompoundTag old = tag("{DataVersion:2,Sieges:[{Dim:\"minecraft:overworld\",Phase:\"DECLARED\",Meter:0.0d,GateNORTH:0.5d,Camp:400}]}");
+        CompoundTag siege = old.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        java.util.UUID city = java.util.UUID.randomUUID();
+        siege.putUUID("City", city);
+        siege.putUUID("Town", java.util.UUID.randomUUID());
+        siege.put("Banner", net.minecraft.nbt.NbtUtils.writeBlockPos(net.minecraft.core.BlockPos.ZERO));
+        var was = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old.copy(), reg, city);
+        helper.assertTrue(was.forTestsState().equals("walls 0.0, food 4 of 4, empty 0, bombard 0, no sally") && was.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH) == 0.5, "Whole walls and full food: " + was.forTestsState());
+        siege.putDouble("Walls", 0.25);
+        siege.putIntArray("Food", new int[]{2, 6});
+        siege.putString("Sally", "torn");
+        siege.putString("Bombard", "torn");
+        old.putInt(Versioned.TAG, 3);
+        var torn = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old, reg, city);
+        helper.assertTrue(torn.forTestsState().equals("walls 0.25, food 2 of 6, empty 0, bombard 0, no sally"), "Only what is torn is gone: " + torn.forTestsState());
+        helper.succeed();
+    }
+
     /** vehicles v3 -> v4: a full book of 24 is the town's shelf, in order, and its vehicles know their designs. */
     @GameTest(template = "floor", batch = "save")
     public static void anOldBlueprintBookIsTheTownsShelf(GameTestHelper helper) throws Exception {
