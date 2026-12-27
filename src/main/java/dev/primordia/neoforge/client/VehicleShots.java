@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.core.civ.war.CampWork;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -333,6 +334,9 @@ final class VehicleShots {
         level.setDayTime(5000);
         for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-45, -1, -30), YARD.offset(45, -1, 30))) level.setBlock(b, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         UUID town = Towns.ledBy(p).orElseThrow().id();
+        // Without the building a Workshop opens nothing.
+        dev.primordia.neoforge.civ.TownSavedData.get(p.server).addBuilding(town, new TownBuilding.Placed(TownBuilding.WORKSHOP, dev.primordia.core.civ.CityPlan.plots(2).get(0), UUID.randomUUID(), true));
+        Vehicles.refusal(p).ifPresent(no -> LOG.error("Shots: the Workshop opens nothing: {}", no));
         var looks = Vehicles.speciesLooks(p);
         for (int i = 0; i < 4; i++) {
             BlockPos at = workshop(i);
@@ -352,6 +356,12 @@ final class VehicleShots {
         dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(town, v.getUUID(), wagon.name());
         VehicleEntity away = Vehicles.spawn(level, YARD.offset(20, 0, 24), VehicleDesign.framed(VehicleStarter.CART_STARTER.layout(looks)).withName("Far Cart"), town, 0);
         dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(town, away.getUUID(), "Far Cart");
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        VehicleDesign barge = VehicleDesign.framed(VehicleStarter.CREW_WAGON.layout(looks)).withName("Long Haul"), ram = VehicleDesign.framed(VehicleStarter.RAM_WAGON.layout(looks)).withName("Ironjaw");
+        data.keep(p.getUUID(), dev.primordia.neoforge.civ.vehicle.VehicleSavedData.entry(barge, "Dev", p.getUUID(), 3));
+        data.share(town, dev.primordia.neoforge.civ.vehicle.VehicleSavedData.entry(ram, "Dev", p.getUUID(), 4));
+        data.lose(town, new dev.primordia.neoforge.civ.vehicle.LostVehicle(UUID.randomUUID(), java.util.Optional.empty(), ram.encode(), new dev.primordia.neoforge.civ.vehicle.VehiclePlate(2, 0),
+                net.minecraft.core.GlobalPos.of(level.dimension(), YARD), "", 5, List.of("32 Iron Ingot")));
         level.tickRateManager().setFrozen(true); // each stays at its stage
         yard = true;
     }
@@ -386,25 +396,62 @@ final class VehicleShots {
             keys.hideGui = false;
             server(mc, p -> {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Vehicles.WORKSHOP_ITEM.get()));
-                look(0, 2, 17, 0, 0, 12).accept(p);
+                look(3, 1, 17, 1.2, 0, 14.5).accept(p); // near enough to reach the ground looked at
             });
         });
-        s.step(25, "pad-5-preview-blocked", () -> server(mc, p -> {
-            for (int dy = 0; dy < 2; dy++) p.serverLevel().setBlock(YARD.offset(3, dy, 17), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_ALL);
-            p.serverLevel().setBlock(YARD.offset(-3, 0, 18), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
-            p.teleportTo(p.serverLevel(), YARD.getX() + 0.5, YARD.getY() + 3, YARD.getZ() + 9.5, 0, 45);
+        BlockPos shut = YARD.offset(0, 0, 18);
+        s.step(20, null, () -> server(mc, p -> {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            p.serverLevel().setBlock(shut, Vehicles.WORKSHOP.get().defaultBlockState().setValue(dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock.FACING, net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
+            for (int dy = 0; dy < 2; dy++) p.serverLevel().setBlock(YARD.offset(3, dy, 12), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_ALL);
+            p.serverLevel().setBlock(YARD.offset(-2, 0, 14), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+            look(10, 6, 2, 0, 0, 13).accept(p);
         }));
-        s.step(40, "pad-6-screen", () -> server(mc, p -> {
+        s.step(25, "pad-5-preview-blocked", () -> PadPreview.show(shut));
+        s.step(60, "pad-6-yard", () -> server(mc, p -> {
+            p.serverLevel().removeBlock(shut, false);
             look(-32, 1, -14, -32, 1, -12).accept(p);
             Vehicles.openWorkshop(p, workshop(4));
         }));
-        s.step(10, "pad-7-call-home", () -> { if (mc.screen instanceof VehicleEditorScreen v) v.devAway(); });
-        s.step(20, "pad-8-screen-small", () -> {
-            mc.options.guiScale().set(3); // 427 by 240, the smallest a screen has to fit
+        s.step(30, "pad-7-yard-designs", () -> yard(mc, y -> y.devShow("DESIGNS", 0)));
+        s.step(30, "pad-8-yard-lost", () -> yard(mc, y -> y.devShow("LOST", 0)));
+        s.step(30, "pad-9-yard-starters", () -> yard(mc, y -> y.devShow("STARTERS", 5)));
+        s.step(30, "pad-10-editor", () -> {
+            yard(mc, y -> y.devShow("VEHICLES", 0));
+            yard(mc, YardScreen::devChange);
+        });
+        s.step(30, "pad-11-editor-pin", () -> editor(mc, e -> {
+            ShipLayout l = VehicleStarter.WAGON_STARTER.layout(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT);
+            e.devParts(l.withModules(l.modules().stream().filter(p -> !p.id().startsWith("v_bench")).toList()), "frame", "");
+        }));
+        s.step(30, "pad-12-editor-carry", () -> editor(mc, e -> e.devParts(VehicleStarter.WAGON_STARTER.layout(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT), "move", "v_wheel")));
+        s.step(30, "pad-13-editor-picked", () -> editor(mc, e -> {
+            e.padLetGo();
+            e.devMore(0, true, "");
+        }));
+        s.step(30, "pad-14-editor-search", () -> editor(mc, e -> e.devMore(-1, false, "lamp")));
+        s.step(30, "pad-15-editor-paint", () -> editor(mc, e -> {
+            e.devMore(-1, false, "");
+            e.openPaint(0);
+        }));
+        s.step(30, "pad-16-editor-small", () -> {
+            editor(mc, e -> e.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0));
+            mc.options.guiScale().set(3); // 427 by 240
             mc.resizeDisplay();
         });
-        s.step(50, "pad-9-trial", () -> {
+        s.step(30, "pad-17-yard-small", () -> server(mc, p -> Vehicles.openWorkshop(p, workshop(4))));
+        s.step(40, "pad-18-editor-half", () -> {
+            mc.getWindow().setWindowed(640, 720); // a player's half of a split screen
+            mc.options.guiScale().set(0);
+            mc.resizeDisplay();
+        });
+        s.step(30, "pad-19-yard-half", () -> {
+            editor(mc, VehicleEditorScreen::onClose);
+            editor(mc, VehicleEditorScreen::onClose);
+        });
+        s.step(50, "pad-20-trial", () -> {
             mc.setScreen(null);
+            mc.getWindow().setWindowed(1280, 720);
             mc.options.guiScale().set(0);
             mc.resizeDisplay();
             keys.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -420,6 +467,14 @@ final class VehicleShots {
             for (int i = 0; i < 5; i++) p.server.overworld().removeBlock(workshop(i), false);
         }));
         return s;
+    }
+
+    private static void yard(Minecraft mc, Consumer<YardScreen> does) {
+        if (mc.screen instanceof YardScreen y) does.accept(y);
+    }
+
+    private static void editor(Minecraft mc, Consumer<VehicleEditorScreen> does) {
+        if (mc.screen instanceof VehicleEditorScreen e) does.accept(e);
     }
 
     private static void push(VehicleEntity v, float turn) {

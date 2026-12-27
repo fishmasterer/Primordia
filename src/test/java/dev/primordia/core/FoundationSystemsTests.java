@@ -301,6 +301,14 @@ public final class FoundationSystemsTests {
         check("the caps leave a way out", ApexMoves.CAP_ARMS_TICKS * walk > ApexMoves.CAP_TREAD + 0.6 && ApexMoves.CAP_SCATTER * 0.6 * 2 * Math.sin(Math.PI / (ApexMoves.CAPS - 1)) > 2 * ApexMoves.CAP_TREAD + 0.6);
         check("no two blows, gusts or cuts come while the last still protects", Math.min(ApexMoves.LAST_BEAT_TICKS, Math.min(ApexMoves.GUST_GAP_TICKS, ApexMoves.FEATHER_STICKS_TICKS)) > 10 && ApexMoves.LAST_BEAT_TICKS > MoveRules.AIM_LOCK_HEAVY);
         check("the bend shows in time to walk off it", ApexMoves.CRACK_SHOWS / ApexMoves.CRACK_SPEED * walk > ApexMoves.CRACK_HALF_WIDTH + 0.3);
+        // The first of the other Overworld lands.
+        var tyrant = ApexMoves.moves(Signature.SINKHOLE, List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM));
+        check("the Dunesting Tyrant stings, clamps and swims, and doesn't charge", tyrant.equals(List.of(Kind.STING, Kind.CLAMP, Kind.SAND_SWIM, Kind.SNAP, Kind.GORE_SWEEP, Kind.TAIL_SLAM)) && !ApexMoves.charges(Signature.SINKHOLE));
+        check("from ten blocks off it swims up, and shooters get the same", BossMoves.next(fight(tyrant, -1, 1, false, false, 10, null), k -> true).move() == Kind.SAND_SWIM && BossMoves.answer(tyrant, 10, k -> true) == Kind.SAND_SWIM);
+        check("there is time to walk out from under the sting", ApexMoves.STING_HANGS * walk > ApexMoves.STING_RADIUS + 0.3);
+        check("its second snap comes after the first has stopped protecting", ApexMoves.CLAMP_GAP_TICKS > 10 && ApexMoves.CLAMP_GAP_TICKS > MoveRules.AIM_LOCK_HEAVY);
+        check("nobody waits for ever for it to come up", ApexMoves.lasts(Kind.SAND_SWIM) + 4 < MoveRules.LEAP_TIMEOUT_TICKS && ApexMoves.lasts(Kind.SINKHOLE) + 4 < MoveRules.LEAP_TIMEOUT_TICKS);
+        check("running, one can outpace the sliding sand", ApexMoves.SINK_PULL / (1 - 0.546) / ApexMoves.SINK_EVERY_TICKS < 0.2);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

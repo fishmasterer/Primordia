@@ -153,6 +153,9 @@ public final class EditorStage {
         return this;
     }
 
+    /** Whether the scene is the sea floor, with water all round. */
+    public boolean underWater() { return setting == Setting.SEABED; }
+
     /** Draws the creature as a dark shape with no light of its own, or as it is. */
     public void dark(boolean on) { dark = on; }
 
