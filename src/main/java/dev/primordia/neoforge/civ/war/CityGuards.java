@@ -330,7 +330,7 @@ final class CityGuards {
             fallen.add(squad);
         });
         for (dev.primordia.core.civ.war.Squad squad : n.reserves.carried) {
-            boolean dead = level.random.nextDouble() < SiegeTuning.now().dead();
+            boolean dead = level.random.nextDouble() < dev.primordia.core.civ.war.WoundTuning.now().diesAtHome(squad.rank().tier(), true);
             CityTroops.fell(level.getServer(), city, squad.id(), dead, back);
             out[dead ? 0 : 1]++;
             fallen.add(squad);
