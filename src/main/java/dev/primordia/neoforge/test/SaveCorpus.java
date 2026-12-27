@@ -47,7 +47,7 @@ public final class SaveCorpus {
             }),
             // A town that has no vehicle, design, build or lost vehicle left is saved with empty lists and not read back.
             "primordia_vehicles", tag -> tag.getList("Towns", Tag.TAG_COMPOUND).removeIf(t -> t instanceof CompoundTag c
-                    && java.util.stream.Stream.of("Shelf", "Fleet", "Builds", "Lost").allMatch(k -> c.getList(k, Tag.TAG_COMPOUND).isEmpty())));
+                    && java.util.stream.Stream.of("Shelf", "Fleet", "Builds", "Lost", "Wrecks").allMatch(k -> c.getList(k, Tag.TAG_COMPOUND).isEmpty())));
 
     public static Path root() {
         String p = System.getProperty(PROPERTY);

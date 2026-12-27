@@ -29,7 +29,7 @@ import java.util.UUID;
 
 /**
  * Vehicles, readable with nobody online: each player's garage of saved designs, each town's shelf of them, every vehicle a
- * town owns or is building, for the daily upkeep and the limit, and those it lost.
+ * town owns or is building, for the daily upkeep and the limit, those it lost and what lies about of them.
  */
 public final class VehicleSavedData extends SavedData {
     public static final String NAME = "primordia_vehicles";
@@ -49,6 +49,9 @@ public final class VehicleSavedData extends SavedData {
     private final Map<UUID, Map<UUID, Craft>> fleets = new LinkedHashMap<>();
     /** The vehicles a town lost, the last first. */
     private final Map<UUID, List<LostVehicle>> lost = new LinkedHashMap<>();
+
+    /** What lies about of a town's wrecked vehicles, the oldest first. */
+    private final Map<UUID, List<Wreck>> wrecks = new LinkedHashMap<>();
 
     /** The town's vehicles that harvest, which have a limit of their own. */
     private final Map<UUID, Set<UUID>> harvesters = new HashMap<>();
@@ -202,6 +205,40 @@ public final class VehicleSavedData extends SavedData {
         return v;
     }
 
+    /** What lies about of a town's wrecked vehicles, the oldest first. */
+    List<Wreck> wrecks(UUID town) {
+        return wrecks.getOrDefault(town, List.of());
+    }
+
+    Set<UUID> townsWithWrecks() {
+        return Set.copyOf(wrecks.keySet());
+    }
+
+    Optional<Wreck> wreck(UUID id) {
+        return wrecks.values().stream().flatMap(List::stream).filter(w -> w.id.equals(id)).findFirst();
+    }
+
+    Optional<UUID> townOfWreck(UUID id) {
+        return wrecks.entrySet().stream().filter(e -> e.getValue().stream().anyMatch(w -> w.id.equals(id))).map(Map.Entry::getKey).findFirst();
+    }
+
+    void addWreck(UUID town, Wreck w) {
+        w.hold.addListener(c -> setDirty());
+        List<Wreck> all = new ArrayList<>(wrecks(town));
+        all.add(w);
+        wrecks.put(town, List.copyOf(all));
+        setDirty();
+    }
+
+    void removeWreck(UUID id) {
+        UUID town = townOfWreck(id).orElse(null);
+        if (town == null) return;
+        List<Wreck> left = wrecks(town).stream().filter(w -> !w.id.equals(id)).toList();
+        if (left.isEmpty()) wrecks.remove(town);
+        else wrecks.put(town, left);
+        setDirty();
+    }
+
     public void removeVehicle(UUID town, UUID vehicle) {
         Map<UUID, Craft> f = fleets.get(town);
         if (f != null && f.remove(vehicle) != null) setDirty();
@@ -284,6 +321,7 @@ public final class VehicleSavedData extends SavedData {
         ids.addAll(fleets.keySet());
         ids.addAll(builds.keySet());
         ids.addAll(lost.keySet());
+        ids.addAll(wrecks.keySet());
         for (UUID id : ids) {
             CompoundTag c = new CompoundTag();
             c.putUUID("Town", id);
@@ -316,6 +354,9 @@ public final class VehicleSavedData extends SavedData {
             ListTag l = new ListTag();
             for (LostVehicle v : lost(id)) l.add(v.save());
             c.put("Lost", l);
+            ListTag broken = new ListTag();
+            for (Wreck x : wrecks(id)) broken.add(x.save(registries));
+            c.put("Wrecks", broken);
             towns.add(c);
         }
         tag.put("Towns", towns);
@@ -398,7 +439,9 @@ public final class VehicleSavedData extends SavedData {
             }
             List<LostVehicle> gone = c.getList("Lost", Tag.TAG_COMPOUND).stream().flatMap(e -> LostVehicle.load((CompoundTag) e).stream()).toList();
             if (!gone.isEmpty()) d.lost.put(id, gone);
+            for (Tag e : c.getList("Wrecks", Tag.TAG_COMPOUND)) Wreck.load((CompoundTag) e, registries).ifPresent(x -> d.addWreck(id, x));
         }
+        d.setDirty(false);
         for (Tag t : tag.getList("Garages", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             List<DesignEntry> all = designs(c.getList("Designs", Tag.TAG_COMPOUND));
