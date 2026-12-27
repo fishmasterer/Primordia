@@ -55,7 +55,7 @@ public final class Blows {
     /** What a shot's damage is multiplied by. */
     public static double shot(Fighter by, Fighter to, Ground ground) {
         boolean front = front(to, by.x, by.z);
-        double n = to.has(Troop.Trait.SHIELDED) ? front && shielded(to, true) ? SquadRules.SHIELDED_SHOTS : 1 : SquadTuning.now().edge();
+        double n = to.has(Troop.Trait.SHIELDED) ? front ? 1 - (1 - SquadRules.SHIELDED_SHOTS) * (shielded(to, true) ? 1 : to.runs ? 0 : Skill.shields(to)) : 1 : SquadTuning.now().edge();
         if (!front) n = Math.max(n, SquadTuning.now().flank());
         return (ground.wooded(to.x, to.z) ? n * WOOD : n) * SquadTuning.now().fieldShotHurts();
     }

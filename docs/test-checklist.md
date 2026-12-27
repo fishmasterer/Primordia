@@ -18,6 +18,21 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Rival lords besiege a city
+
+A strong lord besieges an enemy city, takes it, and it belongs to their side.
+
+**Set it up:** The same land as in Civilizations at war: you stand outside the capital by day. The cities take a while to build the first time.
+
+- [ ] Press Besiege it.
+  - **Should happen:** Chat names a lord and the city. The lord ahead of you walks to its gate, and the name above their bearer says besieging.
+- [ ] Wait until they stand at the gate.
+  - **Should happen:** A red line in chat says that they besiege the city.
+- [ ] Press Engines ready, then wait up to two minutes.
+  - **Should happen:** Chat says that the city was taken and what they did with it, or that it held off an assault.
+- [ ] Once it is taken, press Open the war map.
+  - **Should happen:** The city is listed with the other side now.
+
 ### Vehicles of your own
 
 A Field Workshop builds vehicles that are yours and not your town's.

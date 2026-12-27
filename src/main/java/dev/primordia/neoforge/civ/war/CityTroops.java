@@ -21,7 +21,7 @@ public final class CityTroops {
     public static RivalCity dawn(MinecraftServer server, RivalCity c, long since) {
         int days = (int) Math.min(since, RivalCityRules.MAX_CATCH_UP_DAYS);
         Genome body = RivalArmies.body(server, c).orElse(null);
-        boolean besieged = Sieges.on(server, c.id()).isPresent();
+        boolean besieged = Sieges.on(server, c.id()).isPresent() || LordSieges.on(server, c.id()).isPresent();
         if (days <= 0 || body == null) return c;
         TroopTypes.Fit fit = Garrisons.fit(body, Recruits.land(server, c));
         RivalCity known = c.withGarrison(c.roster().garrison().stream().map(s -> RivalArmies.trooped(server, c, s)).toList());
