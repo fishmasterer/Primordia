@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/spear_stand",
+ "textures": {
+  "particle": "minecraft:block/jungle_planks",
+  "bark": "minecraft:block/jungle_log",
+  "wood": "minecraft:block/jungle_planks"
+ }
+}

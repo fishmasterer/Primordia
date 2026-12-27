@@ -34,6 +34,19 @@ public interface FieldLedger {
     /** One of a unit has fallen: gone for good, or hurt. */
     void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed);
 
+    /** Who a squad of it is, as it was when the battle began. */
+    Optional<Squad> squad(UUID squad);
+
+    /** The good its city is known for, which its troops have along; "" for none. */
+    default String goods(MinecraftServer server) {
+        return "";
+    }
+
+    /** Its city, for whoever takes something of theirs; "" for none. */
+    default String from(MinecraftServer server) {
+        return "";
+    }
+
     /** Up to {@code n} of a unit's knocked out are the other side's captives now. Returns who they are, as captives. */
     Optional<Squad> captured(MinecraftServer server, UUID squad, int n);
 
@@ -72,6 +85,11 @@ public interface FieldLedger {
         @Override
         public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
             if (unit.squad() != null) Armies.fell(server, of(unit.squad()), unit.squad(), killed);
+        }
+
+        @Override
+        public Optional<Squad> squad(UUID squad) {
+            return party.roster().stack(squad);
         }
 
         @Override

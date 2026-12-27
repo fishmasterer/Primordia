@@ -1,0 +1,53 @@
+{
+  "name": "Drum Circle",
+  "palette": {
+    ".": "minecraft:air",
+    "1": "primordia:hut_roof_corner[facing=north,look=thatch]",
+    "2": "primordia:hut_roof_corner[facing=east,look=thatch]",
+    "3": "primordia:hut_roof_corner[facing=south,look=thatch]",
+    "4": "primordia:hut_roof_corner[facing=west,look=thatch]",
+    "C": "minecraft:campfire",
+    "D": "primordia:hut_drum[facing=north,look=0]",
+    "F": "primordia:hut_drum[facing=west,look=1]",
+    "G": "primordia:hut_emblem[facing=north,kind=drums]",
+    "H": "primordia:hut_drum[facing=east,look=2]",
+    "L": "primordia:hut_post",
+    "e": "primordia:hut_roof[facing=east,look=thatch]",
+    "j": "primordia:hut_hanging[facing=north,look=2]",
+    "k": "primordia:hut_hanging[facing=west,look=2]",
+    "l": "primordia:hut_hanging[facing=east,look=2]",
+    "n": "primordia:hut_roof[facing=north,look=thatch]",
+    "s": "primordia:hut_roof[facing=south,look=thatch]",
+    "w": "primordia:hut_roof[facing=west,look=thatch]"
+  },
+  "layers": [
+    [
+      "L...L",
+      "..D..",
+      "F.C.H",
+      "..D..",
+      "L...L"
+    ],
+    [
+      "L...L",
+      ".....",
+      ".....",
+      ".....",
+      "L...L"
+    ],
+    [
+      "Lj.jL",
+      "k...l",
+      ".....",
+      "k...l",
+      "Lj.jL"
+    ],
+    [
+      "4nGn1",
+      "w...e",
+      "w...e",
+      "w...e",
+      "3sss2"
+    ]
+  ]
+}

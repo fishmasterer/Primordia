@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/stake_fence_3",
+ "textures": {
+  "particle": "minecraft:block/cut_sandstone",
+  "palisade": "primordia:block/camp/palisade_desert",
+  "log_end": "minecraft:block/sandstone_top",
+  "wood": "minecraft:block/acacia_planks"
+ }
+}

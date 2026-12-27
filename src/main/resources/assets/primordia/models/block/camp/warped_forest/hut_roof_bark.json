@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_roof_bark",
+ "textures": {
+  "particle": "minecraft:block/stripped_warped_stem",
+  "bark_roof": "minecraft:block/stripped_warped_stem"
+ }
+}

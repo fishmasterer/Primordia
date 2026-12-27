@@ -191,7 +191,7 @@ public final class HutStakePreview {
             if (want.isEmpty()) continue;
             BlockPos at = origin.offset(p.x(), p.y(), p.z());
             if (missingOnly && mc.level.getBlockState(at).is(want.get().getBlock())) continue;
-            out.add(new GhostBlocks.Ghost(at, want.get()));
+            out.add(new GhostBlocks.Ghost(at, dev.primordia.neoforge.tribe.Land.of(mc.level, at, want.get())));
         }
         return out;
     }
