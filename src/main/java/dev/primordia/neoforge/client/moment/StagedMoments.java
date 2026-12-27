@@ -75,7 +75,7 @@ public final class StagedMoments {
         if (me == null || mc.level == null || mc.isPaused()) return;
         downed(mc);
         if (me.hurtTime > 0) lastHurt = me.tickCount;
-        if (me.tickCount < lastHurt) { // a new life counts from nothing
+        if (me.tickCount < lastHurt || me.tickCount < lastMet) { // a new life, or a new dimension, counts from nothing
             lastHurt = -CALM;
             lastMet = -APART;
         }
@@ -195,7 +195,7 @@ public final class StagedMoments {
         public void skip() { MomentPlayer.stop(); }
 
         @Override
-        public boolean alive() { return !holds() || me.hurtTime == 0; }
+        public boolean alive() { return me == Minecraft.getInstance().player && (!holds() || me.hurtTime == 0); }
     }
 
     // ---- who is met ----------------------------------------------------------------------------------------------
@@ -214,7 +214,7 @@ public final class StagedMoments {
             if (d > (apex ? SEES_APEX : SEES) || d < 1 || to.dot(ahead) < d * 0.9 || c.isInvisible() || !me.hasLineOfSight(c)) continue;
             if (!apex && !calm(mc, me)) return;
             met.add(what);
-            if (!first(what) || !apex && !alpha && journalled(id)) continue;
+            if (!apex && !alpha && journalled(id) || !first(what)) continue;
             lastMet = me.tickCount;
             Staged.Kind kind = apex ? Staged.Kind.APEX : alpha ? Staged.Kind.ALPHA : Staged.Kind.MEETING;
             MomentPlayer.play(new Meeting(me, c, kind, first(kind.name())), 0);
@@ -224,6 +224,12 @@ public final class StagedMoments {
 
     private static boolean journalled(String id) {
         return ClientJournal.latest().map(j -> j.species().stream().anyMatch(s -> s.id().equals(id) && s.firstMetDay() >= 0)).orElse(false);
+    }
+
+    /** The player's own view, left as it is: a moment with no view has nothing drawn over the screen. */
+    private static View own() {
+        Vec3 at = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        return new View(at.x, at.y, at.z, 0, 0, 0, 0, 1, true, false, 0, 0, 0, 0);
     }
 
     private static final class Meeting implements Moment {
@@ -247,7 +253,7 @@ public final class StagedMoments {
 
         @Override
         public View view(double t, float partial) {
-            if (!full) return null;
+            if (!full) return own(); // the name is still written
             double pull = Staged.pull(t, length());
             Vec3 eye = me.getEyePosition(partial), to = who.getPosition(partial).add(0, who.getBbHeight() * 0.7, 0);
             // place() goes from here to where the camera would be, so what is put here is how far it moves.

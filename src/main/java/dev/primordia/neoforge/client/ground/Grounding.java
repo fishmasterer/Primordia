@@ -479,7 +479,7 @@ public final class Grounding {
             SHADOWS.clear();
         }
         BodyEffects.marks(mc.level, buffers, cam, partial);
-        Flocks.draw(mc.level, buffers, cam, partial);
+        Flocks.draw(mc.level, buffers, cam, e.getFrustum(), partial);
         if (!LIGHTS.isEmpty()) {
             LIGHTS.sort(java.util.Comparator.comparingDouble(l -> l[6]));
             RenderType type = GroundTypes.LIGHT.apply(GroundTypes.pool());
@@ -517,7 +517,7 @@ public final class Grounding {
     public static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != world) {
-            forget();
+            leave(); // the herds may be this world's already: they go as the old one unloads
             world = mc.level;
         }
         if (was != on()) { // skins are painted for one of the two
@@ -599,6 +599,11 @@ public final class Grounding {
     public static void unloaded(LevelEvent.Unload e) { if (e.getLevel().isClientSide()) forget(); }
 
     private static void forget() {
+        leave();
+        FarHerdsClient.clear();
+    }
+
+    private static void leave() {
         TOUCHES.clear();
         SHADOWS.clear();
         LIGHTS.clear();
@@ -607,7 +612,6 @@ public final class Grounding {
         LivePlants.clear();
         BodyEffects.forget();
         Air.forget();
-        FarHerdsClient.clear();
         Flocks.clear();
     }
 }

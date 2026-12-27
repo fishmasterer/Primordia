@@ -55,6 +55,14 @@ final class WornLand {
     private static final class Land {
         final List<Mark> ground = new ArrayList<>(), things = new ArrayList<>();
         long made;
+        /** How far from the nest its furthest mark is. */
+        double reach;
+
+        void measure(BlockPos nest) {
+            for (List<Mark> all : List.of(ground, things)) for (Mark m : all) reach = Math.max(reach, Math.sqrt(m.on.distSqr(nest)) + 1);
+        }
+
+        boolean far(BlockPos nest, Vec3 cam) { return Math.sqrt(nest.distToCenterSqr(cam.x, cam.y, cam.z)) > FAR + reach; }
     }
 
     private static final Map<BlockPos, Land> LANDS = new HashMap<>();
@@ -81,7 +89,9 @@ final class WornLand {
         }
         if (!TODO.isEmpty()) { // one a tick
             BlockPos nest = TODO.poll();
-            LANDS.put(nest, wear(level, nest, now));
+            Land land = wear(level, nest, now);
+            land.measure(nest);
+            LANDS.put(nest, land);
         }
         for (Land l : LANDS.values()) {
             check(level, l.ground, now);
@@ -246,7 +256,7 @@ final class WornLand {
         float day = level.getSkyDarken(1);
         RenderType worn = RenderType.entityShadow(GroundTypes.worn());
         VertexConsumer vc = buffers.getBuffer(worn);
-        for (Land l : LANDS.values()) for (Mark m : l.ground) {
+        for (var l : LANDS.entrySet()) if (!l.getValue().far(l.getKey(), cam)) for (Mark m : l.getValue().ground) {
             int argb = colour(m, cam, day, 0.92);
             if (argb == 0) continue;
             double x = m.on.getX() - cam.x, z = m.on.getZ() - cam.z;
@@ -256,7 +266,7 @@ final class WornLand {
         buffers.endBatch(worn);
         RenderType things = RenderType.entityShadow(GroundTypes.things());
         vc = buffers.getBuffer(things);
-        for (Land l : LANDS.values()) for (Mark m : l.things) thing(vc, m, cam, day);
+        for (var l : LANDS.entrySet()) if (!l.getValue().far(l.getKey(), cam)) for (Mark m : l.getValue().things) thing(vc, m, cam, day);
         for (Mark m : BONES) thing(vc, m, cam, day);
         buffers.endBatch(things);
     }

@@ -185,11 +185,13 @@ public final class LivePlants {
         gust = null;
         if (from == null || gustHard < 0.05) return;
         int ex = Mth.floor(eye.x), ey = Mth.floor(eye.y), ez = Mth.floor(eye.z);
-        for (int x = ex - BLOWN; x <= ex + BLOWN; x++) for (int z = ez - BLOWN; z <= ez + BLOWN; z++) {
+        // From the player outwards, so that what there is room for is what is near.
+        for (int far = 0; far <= BLOWN; far++) for (int x = ex - far; x <= ex + far; x++) for (int z = ez - far; z <= ez + far; z += Math.abs(x - ex) == far ? 1 : Math.max(1, 2 * far)) {
             double dx = x + 0.5 - from.x, dz = z + 0.5 - from.z, d = Math.hypot(dx, dz);
             if (d > gustFar || d < 0.5) continue;
             for (int y = ey - 4; y <= ey + 1; y++) {
                 Plant p = PLANTS.get(BlockPos.asLong(x, y, z));
+                if (p == null && PLANTS.size() >= MOST * 3 / 4) continue; // the rest is for bodies
                 if ((p == null || p.leaving >= 0) && (p = live(mc, level, at, x, y, z, p)) == null) continue;
                 // Waves in it, so that a field ripples and doesn't just lie down.
                 p.lean.blow(dx / d, dz / d, gustHard * (0.55 + 0.45 * Math.sin((gustFar - d) * 0.9)));
@@ -230,7 +232,7 @@ public final class LivePlants {
     }
 
     private static void look(Minecraft mc, Plant p, long now) {
-        p.looked = now;
+        p.looked = now - (p.looked < 0 ? Math.floorMod(p.pos, 10) : 0); // not all of them in the same tick later on
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         RandomSource random = RandomSource.create();
         for (int half = 0; half < 2; half++) {

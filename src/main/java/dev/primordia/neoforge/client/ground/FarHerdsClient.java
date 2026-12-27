@@ -50,6 +50,10 @@ public final class FarHerdsClient {
 
     private static final Map<Long, Figure> FIGURES = new HashMap<>();
     private static int drawn;
+    /** The ground under them, by column, looked up again every so often: it is wanted every frame. */
+    private static final it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap GROUND = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+    private static final int GROUND_LASTS = 40;
+    private static long grounded;
 
     public static void accept(FarHerdsPayload msg) {
         herds = msg.herds();
@@ -62,6 +66,7 @@ public final class FarHerdsClient {
 
     static void clear() {
         herds = List.of();
+        GROUND.clear();
         FIGURES.values().forEach(Figure::close);
         FIGURES.clear();
     }
@@ -72,7 +77,12 @@ public final class FarHerdsClient {
     static void draw(ClientLevel level, Vec3 cam, Frustum sees, Matrix4f view, Matrix4f projection, float partial) {
         drawn = 0;
         if (herds.isEmpty() || !Air.home(level)) return;
-        double time = level.getGameTime() + partial;
+        long now = level.getGameTime();
+        double time = now + partial;
+        if (now < grounded || now - grounded > GROUND_LASTS) {
+            GROUND.clear();
+            grounded = now;
+        }
         for (FarHerdsPayload.Herd h : herds) {
             FarHerds.Spot s = h.spot();
             if (Math.hypot(s.x() - cam.x, s.z() - cam.z) < FarHerds.NEAREST - 30) continue;
@@ -93,9 +103,9 @@ public final class FarHerdsClient {
                 double size = FarHerds.size(Math.hypot(at.x() - cam.x, at.z() - cam.z));
                 int bx = Mth.floor(at.x()), bz = Mth.floor(at.z());
                 if (size < 0.05 || !level.hasChunk(bx >> 4, bz >> 4)) continue;
-                double y = ground(level, bx, bz);
-                if (Double.isNaN(y) || !Minecraft.getInstance().levelRenderer.isSectionCompiled(BlockPos.containing(at.x(), y - 1, at.z())) // no figure over land that isn't drawn yet
-                        || !sees.isVisible(new AABB(at.x() - 2, y, at.z() - 2, at.x() + 2, y + 4, at.z() + 2))) continue;
+                double y = GROUND.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(bx, bz), k -> ground(level, bx, bz));
+                if (Double.isNaN(y) || !sees.isVisible(new AABB(at.x() - 2, y, at.z() - 2, at.x() + 2, y + 4, at.z() + 2))
+                        || !Minecraft.getInstance().levelRenderer.isSectionCompiled(BlockPos.containing(at.x(), y - 1, at.z()))) continue; // no figure over land that isn't drawn yet
                 if (!ready) {
                     type.setupRenderState();
                     ready = true;

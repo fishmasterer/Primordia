@@ -131,27 +131,35 @@ final class Flocks {
         buffers.endBatch(type);
     }
 
-    static void draw(ClientLevel level, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
+    /** From this far off a bird is a body and wings. */
+    private static final double PLAIN = 40;
+
+    static void draw(ClientLevel level, MultiBufferSource.BufferSource buffers, Vec3 cam, net.minecraft.client.renderer.culling.Frustum sees, float partial) {
         if (ALL.isEmpty()) return;
         RenderType type = RenderType.entityCutoutNoCull(GroundTypes.plain());
         VertexConsumer vc = buffers.getBuffer(type);
         for (Group g : ALL) {
             if (g.flock.kind == Flock.Kind.FISH) continue;
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(g.flock.x(), g.flock.y() + 1, g.flock.z()));
-            for (Flock.One o : g.flock.all)
-                bird(new Pen(vc, Mth.lerp(partial, o.ox, o.x) - cam.x, Mth.lerp(partial, o.oy, o.y) - cam.y, Mth.lerp(partial, o.oz, o.z) - cam.z, o.yaw, g.size, light), g, o, partial);
+            for (Flock.One o : g.flock.all) {
+                if (!sees.isVisible(new net.minecraft.world.phys.AABB(o.x - 1, o.y - 1, o.z - 1, o.x + 1, o.y + 1, o.z + 1))) continue;
+                bird(new Pen(vc, Mth.lerp(partial, o.ox, o.x) - cam.x, Mth.lerp(partial, o.oy, o.y) - cam.y, Mth.lerp(partial, o.oz, o.z) - cam.z, o.yaw, g.size, light), g, o, partial, cam.distanceToSqr(o.x, o.y, o.z) > PLAIN * PLAIN);
+            }
         }
         buffers.endBatch(type);
     }
 
-    private static void bird(Pen p, Group g, Flock.One o, float partial) {
+    private static void bird(Pen p, Group g, Flock.One o, float partial, boolean plain) {
         int back = 0xFF000000 | g.back, belly = 0xFF000000 | g.belly;
         double low = o.sits ? 0.08 : 0;
         p.box(-0.07, low, -0.16, 0.07, low + 0.13, 0.12, back, belly);
-        p.box(-0.05, low + 0.08, 0.1, 0.05, low + 0.19, 0.21, back, belly);
-        p.box(-0.05, low + 0.07, -0.3, 0.05, low + 0.09, -0.16, back, back);
-        p.box(-0.015, low + 0.11, 0.21, 0.015, low + 0.14, 0.27, 0xFFE0A030, 0xFFE0A030);
+        if (!plain) {
+            p.box(-0.05, low + 0.08, 0.1, 0.05, low + 0.19, 0.21, back, belly);
+            p.box(-0.05, low + 0.07, -0.3, 0.05, low + 0.09, -0.16, back, back);
+            p.box(-0.015, low + 0.11, 0.21, 0.015, low + 0.14, 0.27, 0xFFE0A030, 0xFFE0A030);
+        }
         if (o.sits) {
+            if (plain) return;
             p.box(-0.05, 0, -0.02, -0.03, low, 0, 0xFFE0A030, 0xFFE0A030);
             p.box(0.03, 0, -0.02, 0.05, low, 0, 0xFFE0A030, 0xFFE0A030);
             return;

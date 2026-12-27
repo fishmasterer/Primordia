@@ -37,7 +37,8 @@ final class SmallLife {
             }
             if (!home) continue;
             if (level.getBrightness(LightLayer.SKY, at) == 0) {
-                if (!s.isAir() || r.nextInt(8) > 0) continue;
+                // Deep down only: a house with a roof has no light from the sky either.
+                if (!s.isAir() || r.nextInt(8) > 0 || level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - at.getY() < 12) continue;
                 boolean lush = level.getBiome(at).is(net.minecraft.world.level.biome.Biomes.LUSH_CAVES);
                 MoteParticle.ambient(lush ? Motes.SPORE : Motes.GLOWDUST, x, y, z, 0, 0, 0, -1);
                 continue;
