@@ -29,7 +29,8 @@ import java.util.UUID;
 
 /**
  * Vehicles, readable with nobody online: each player's garage of saved designs, each town's shelf of them, every vehicle a
- * town owns or is building, for the daily upkeep and the limit, those it lost and what lies about of them.
+ * town or player owns or is building, for the daily upkeep and the limit, those they lost and what lies about of them. What is kept
+ * for a town is kept in the same way for a player with vehicles of their own, under the player's id ({@link Owners}).
  */
 public final class VehicleSavedData extends SavedData {
     public static final String NAME = "primordia_vehicles";
@@ -45,6 +46,9 @@ public final class VehicleSavedData extends SavedData {
      * @param adopt  it is from before vehicles knew their design, so {@code design} is only the one with its name: that is put right once it is loaded
      */
     private record Craft(String name, @Nullable UUID design, boolean adopt) {}
+
+    /** The keepers of what follows that are players with vehicles of their own; the others are towns. */
+    private final Set<UUID> own = new HashSet<>();
 
     private final Map<UUID, Map<UUID, Craft>> fleets = new LinkedHashMap<>();
     /** The vehicles a town lost, the last first. */
@@ -64,9 +68,34 @@ public final class VehicleSavedData extends SavedData {
     private final Map<UUID, GlobalPos> seen = new LinkedHashMap<>();
     private final Map<UUID, Tows.Tow> tows = new LinkedHashMap<>();
     private static final int SEEN_WITHIN = 8;
+    /** The loading posts of every world. */
+    private final Map<GlobalPos, LoadingPosts.Post> posts = new LinkedHashMap<>();
 
     public static VehicleSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    Map<GlobalPos, LoadingPosts.Post> posts() {
+        return java.util.Collections.unmodifiableMap(posts);
+    }
+
+    Optional<LoadingPosts.Post> post(GlobalPos at) {
+        return Optional.ofNullable(posts.get(at));
+    }
+
+    /** Notes what a loading post does, or with null that it is gone. */
+    void putPost(GlobalPos at, @Nullable LoadingPosts.Post post) {
+        if (post == null ? posts.remove(at) != null : !post.equals(posts.put(at, post))) setDirty();
+    }
+
+    /** Whether a keeper of vehicles is a player, with vehicles of their own, and not a town. */
+    public boolean own(UUID keeper) {
+        return own.contains(keeper);
+    }
+
+    /** Notes that a player keeps vehicles of their own. */
+    public void keepsOwn(UUID player) {
+        if (own.add(player)) setDirty();
     }
 
     /** A player's own designs. */
@@ -322,9 +351,11 @@ public final class VehicleSavedData extends SavedData {
         ids.addAll(builds.keySet());
         ids.addAll(lost.keySet());
         ids.addAll(wrecks.keySet());
+        ids.addAll(own);
         for (UUID id : ids) {
             CompoundTag c = new CompoundTag();
             c.putUUID("Town", id);
+            if (own.contains(id)) c.putBoolean("Own", true); // it is a player
             c.put("Shelf", designs(shelf(id)));
             ListTag f = new ListTag();
             fleets.getOrDefault(id, Map.of()).forEach((v, craft) -> {
@@ -368,6 +399,9 @@ public final class VehicleSavedData extends SavedData {
             players.add(c);
         });
         tag.put("Garages", players);
+        ListTag stand = new ListTag();
+        posts.forEach((at, post) -> stand.add(post.save(at)));
+        tag.put("Posts", stand);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
     }
 
@@ -420,6 +454,7 @@ public final class VehicleSavedData extends SavedData {
             CompoundTag c = (CompoundTag) t;
             if (!c.hasUUID("Town")) continue;
             UUID id = c.getUUID("Town");
+            if (c.getBoolean("Own")) d.own.add(id);
             List<DesignEntry> shelf = designs(c.getList("Shelf", Tag.TAG_COMPOUND));
             if (!shelf.isEmpty()) d.shelves.put(id, shelf);
             Map<UUID, Craft> f = new LinkedHashMap<>();
@@ -442,6 +477,8 @@ public final class VehicleSavedData extends SavedData {
             for (Tag e : c.getList("Wrecks", Tag.TAG_COMPOUND)) Wreck.load((CompoundTag) e, registries).ifPresent(x -> d.addWreck(id, x));
         }
         d.setDirty(false);
+        for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND))
+            pos((CompoundTag) t).ifPresent(at -> LoadingPosts.Post.load((CompoundTag) t).ifPresent(p -> d.posts.put(at, p)));
         for (Tag t : tag.getList("Garages", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             List<DesignEntry> all = designs(c.getList("Designs", Tag.TAG_COMPOUND));

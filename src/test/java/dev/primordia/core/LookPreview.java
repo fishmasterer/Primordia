@@ -504,6 +504,35 @@ public final class LookPreview {
         // Tiny 3x5 caps font is overkill; leave labels to the caller's image tools.
     }
 
+    /** An apex by its design's file name, from the front, the side, behind and above. */
+    private static void apexSheet(String out, String design, ArtLookup art) throws IOException {
+        var data = java.nio.file.Path.of("src/main/resources/data/primordia");
+        PartLookup parts = id -> {
+            var file = data.resolve("parts/" + id.substring(id.indexOf(':') + 1) + ".json");
+            if (!java.nio.file.Files.exists(file)) return java.util.Optional.empty();
+            try {
+                var j = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
+                return java.util.Optional.of(new PartDefinition(id, PartSlot.valueOf(j.get("slot").getAsString().toUpperCase(java.util.Locale.ROOT)), 1, 1, Stats.ZERO, java.util.Set.of(),
+                        j.has("reach") ? j.get("reach").getAsDouble() : 0.3, Diet.NONE, dev.primordia.core.progress.UnlockRule.NONE));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        };
+        Genome g = dev.primordia.core.wild.ApexDesign.read(com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(data.resolve("apex/" + design + ".json"))).getAsJsonObject(),
+                new java.util.UUID(1, 1), parts);
+        CreatureLook look = CreatureLook.build(g, parts, new CreatureRig(g, parts), art);
+        int cw = 640, ch = 480;
+        LookPreview r = new LookPreview(cw * 2, ch * 2);
+        double[][] views = {{150, 12}, {90, 4}, {30, 18}, {180, 6}};
+        for (int i = 0; i < 4; i++) {
+            Cam c = Cam.orbit(new Vec3(0, 0.6, 0), views[i][0], views[i][1], Double.parseDouble(System.getProperty("far", "7")), i % 2 * cw, i / 2 * ch, cw, ch);
+            r.clear(0x9CC7F0, 0xD7E8F7, c);
+            r.ground(c);
+            r.creature(c, g, look, new CreatureRig.Motion(0, 1, 0, 0), 0, new FaceInput(i == 3 ? 0.6 : 0, 0, 0, false, false));
+        }
+        r.save(out);
+    }
+
     public static void main(String[] args) throws IOException {
         String out = args.length > 0 ? args[0] : "preview.png";
         String mode = args.length > 1 ? args[1] : "sheet";
@@ -517,6 +546,10 @@ public final class LookPreview {
             return;
         }
         Paint[] palettes = {Paint.DEFAULT, new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes"), new Paint(0x3B3550, 0x9E7BC9, 0x5CE1CF, "spots")};
+        if (mode.startsWith("apex:")) {
+            apexSheet(out, mode.substring(5), classpathArt(List.of(new File("src/main/resources/assets/primordia/parts").list())));
+            return;
+        }
         if (mode.equals("sheet") || mode.equals("grazer")) {
             int cw = 420, ch = 360;
             LookPreview r = new LookPreview(cw * 3, ch * 3);

@@ -1,16 +1,17 @@
 # Weapons made of pieces
 
-Weapons for a creature's arms, mouth and tail, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
+Weapons for a creature's arms, mouth, tail and the part it shoots from, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
 other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, the Tribe championship, and
-of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails and jaws. Shooters come next.
+of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Selling to orders, city championships and horns are still to come.
 
 ## The rules (`core/weapon`, no Minecraft)
 
 | Class | Holds |
 | --- | --- |
-| `Piece` | 36 pieces for each `Family` (claws, tails, jaws): 12 blades (cut, pierce, blunt), 8 knuckles, 8 bones, 8 spurs ("no spur" is one). A tail's are called tip, collar, tail and root, and those of jaws teeth, brow, jaw bone and hinge. Nine of tier I of each are known from the start |
+| `Piece` | 36 pieces for each `Family` (claws, tails, jaws, shooters): 12 blades (cut, pierce, blunt), 8 knuckles, 8 bones, 8 spurs ("no spur" is one). A tail's are called tip, collar, tail and root, and those of jaws teeth, brow, jaw bone and hinge, and a shooter's dart, muzzle, barrel and sac. Nine of tier I of each are known from the start |
 | `Design` | One of each, all of one family, and their sizes, 90 to 110%. `code()` is how it is saved and sent, `parse` refuses anything else |
-| `TailStats` | What a tail makes of the tail slam: damage, recharge, reach, arc, push. `Heft` is what both kinds share |
+| `TailStats` | What a tail makes of the tail slam: damage, recharge, reach, arc, push. `Heft` is what every kind shares |
+| `ShooterStats` | What a shooter makes of the body's shot: its own `FireRule`, how many darts, their fan, and a lump's splash |
 | `WeaponStats` | What claws and jaws do: kind, blows a second, reach, damage, seconds before a dodge |
 | `Quality` | Poor to Legendary, with the odds for a carving skill and a design |
 | `CarvingRules` | Costs, stamina, what is learned and what a prize is |
@@ -19,7 +20,7 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
 
 - Claws and jaws count only with an **empty main hand**. They set the plain blow's rate, reach and kind. The body's other moves stay as they are.
 - A weapon is on one body: the player's, or one of their own companions'. A player wears one for each way of attacking (`Piece.Way`: claws or jaws
-  for the plain blow, a tail for the Heavy key), a companion one in all. Claws need arms, jaws a mouth that doesn't shoot, and a tail any part that gives the tail slam (`Weapons.fits`).
+  for the plain blow, a tail for the Heavy key, a shooter for shots), a companion one in all. Claws need arms, jaws a mouth that doesn't shoot, and a tail any part that gives the tail slam (`Weapons.fits`).
 - **Jaws** bite slower and harder than claws and come to as much over time, with no extra reach. A full bite, one made when the blow is ready, holds what it
   hits for half a second (`Stuns.hold`), a companion's every time. Another player is held only in a war, for a quarter of a second. Holds, the slow of a
   piercing tail and that of a stun share one wait of 10 s on whoever is hit, and giants, champions and bosses shrug all of them off.
@@ -27,6 +28,13 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
   within 1.3, over every combination. Cut sweeps widest, Pierce ignores a fifth of armour and slows for 1.5 s, and Blunt pushes and knocks out one
   troop a slam. A companion's only pushes. For someone whose mouth is still warm from shooting a slam costs a quarter of full heat, is refused
   while overheated, and slows nobody.
+- **A shooter** takes the place of a spitter mouth's, quill back's or acid sac's own shot, poison and pool included, and never of a Space part's
+  (`WeaponLook.place`). Cut scatters 3 to 5 splinters and reaches 20 to 28 blocks. Pierce is one dart that reaches 30 to 40, ignores a fifth of armour
+  and does less. Blunt lobs a lump 20 to 26 blocks that hurts what stands round it for 40%, and knocks out one troop if it flew 8 blocks or fewer.
+  The muzzle sets how straight, the barrel how far, and the sac how many shots before it overheats. Over every combination damage while firing stays
+  within 1.73 attacks a second, a burst within 8.3 attacks, and a burst with its cooling within 0.56 a second, each about 15% over the best plain
+  part. A big burst takes as much longer to cool. A companion keeps the pace of the part it shoots from, and its lump knocks nobody out. All of a
+  player's shots still share the limit of 6 damage to another player in 5 seconds.
 - Once a collar, tail or root is fully learned, the piece like it of the other family takes half as much to learn, and so the other way (`WeaponBook.needed`). Tips and blades don't.
 - **Between players** a weapon counts as tier II at most unless `townWar` is on. Each better piece counts as the tier II one of its place and
   kind (`Design.heldTo`, `Weapon.heldStats`), so blow, rate, reach, the wait before a dodge and the Crusher's push are all held. The striker's own
@@ -51,7 +59,7 @@ Three prizes in four are of a family the winner's body can wear. A prize has pie
 
 - `Weapons` is the only way in: `act` for what a player asks (checked again there, whatever the screen allowed), `win` and `chiefBeaten` for prizes.
 - `WeaponsData` saves the `Armoury` as `primordia_weapons` (`SaveFormats.WEAPONS`).
-- `WeaponBlows` does the fighting: damage, armour, sweep, stun and the wait before a dodge.
+- `WeaponBlows` does the fighting: damage, armour, sweep, stun and the wait before a dodge. A shot is `PlayerShots` or `CreatureMoves`, and flies as a `SpitGlob` that knows its weapon.
 - A copy that fights for someone, such as a hero on a battlefield, calls `CreatureEntity.standFor(original, owner)`. It then has the original's
   weapon, `knownAs()` gives the original's id, and its end takes nothing off the original.
 - Sent: `WeaponActPayload` up, `WeaponBookPayload` down to its owner only. Others see the worn design in `SyncFormPayload` and in a creature's synched data.
@@ -59,7 +67,7 @@ Three prizes in four are of a family the winner's body can wear. A prize has pie
 ## How one is drawn
 
 `core/look/WeaponLook` puts a weapon in place of the body's first arms **in the picture only**: the drawn genome has a part id
-`primordia:weapon/<code>`, which only the wrapped lookups know, so it can't be saved, sent or grown. The four pieces' art
+`primordia:weapon/<code>` (`weapon/mouth/<code>` for a shooter on a mouth), which only the wrapped lookups know, so it can't be saved, sent or grown. The four pieces' art
 (`tools/art/redesign/weapons.py`, folders `weapon_<piece>`) is joined into one part. Bones of the same name become one.
 
 `./gradlew weaponSheet -Pout=/tmp/weapons.png` draws every piece without the game, `-Pdesigns=<code>,<code>` some designs.

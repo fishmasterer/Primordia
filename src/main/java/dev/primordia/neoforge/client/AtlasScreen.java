@@ -307,6 +307,10 @@ public class AtlasScreen extends Screen {
             else out.add(new AtlasPainter.Mark(picture(c.size()), c.x(), c.z(), c.colour(), edge(c)));
         }
         out.add(new AtlasPainter.Mark("hall", atlas.hallX(), atlas.hallZ(), 0, CREAM));
+        if (!war) for (var w : atlas.wrecks()) {
+            int[] at = wreckAt(w);
+            out.add(new AtlasPainter.Mark("wreck", at[0], at[1], 0xB0703C, CREAM));
+        }
         if (war) {
             for (var d : atlas.war().due()) out.add(new AtlasPainter.Mark("due", d.x() + (int) (9 * scale), d.z() - (int) (7 * scale), WAR, CREAM));
             for (var f : atlas.war().members()) out.add(new AtlasPainter.Mark("member", f.x(), f.z(), ALLIED, CREAM));
@@ -321,6 +325,13 @@ public class AtlasScreen extends Screen {
         return war ? atlas.war().bands().stream().filter(b -> !b.task().isEmpty()).toList() : List.of();
     }
 
+    /** Where a wreck's wheel stands: beside the Hall where it lies so near home that the Hall's picture would be under it. */
+    private int[] wreckAt(OpenAtlasPayload.Wreck w) {
+        int near = (int) (11 * scale), dx = w.x() - atlas.hallX(), dz = w.z() - atlas.hallZ();
+        if (Math.abs(dx) >= near || Math.abs(dz) >= near) return new int[]{w.x(), w.z()};
+        return new int[]{atlas.hallX() + (dx < 0 ? -near : near), w.z()};
+    }
+
     /** What the War page leaves out. */
     private void lesser(List<AtlasPainter.Mark> out) {
         for (var n : atlas.nodes()) out.add(new AtlasPainter.Mark("node", n.x(), n.z(), 0, CREAM));
@@ -328,7 +339,6 @@ public class AtlasScreen extends Screen {
         for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
         for (var w : atlas.springs()) out.add(new AtlasPainter.Mark(w.cave().isEmpty() ? "spring" : "spring_" + w.cave(), w.x(), w.z(),
                 switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
-        for (var w : atlas.wrecks()) out.add(new AtlasPainter.Mark("wreck", w.x(), w.z(), 0xB0703C, CREAM));
         for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
     }
 
@@ -563,6 +573,10 @@ public class AtlasScreen extends Screen {
     }
 
     private void small(List<String> tip, int mouseX, int mouseY) {
+        if (!war) for (var w : atlas.wrecks()) {
+            int[] at = wreckAt(w);
+            if (over(at[0], at[1], 5, mouseX, mouseY)) { tip(tip, Tidepool.tr("atlas.wreck", w.name()), w.x(), w.z(), w.line()); return; }
+        }
         if (over(atlas.hallX(), atlas.hallZ(), 6, mouseX, mouseY)) {
             tip.add(Tidepool.tr("atlas.at", atlas.town(), atlas.hallX(), atlas.hallZ()));
             tip.addAll(atlas.sheet());
@@ -575,7 +589,6 @@ public class AtlasScreen extends Screen {
         if (war) return;
         for (var t : atlas.tribes()) if (over(t.x(), t.z(), 4, mouseX, mouseY)) { tip(tip, t.name(), t.x(), t.z(), t.line()); return; }
         for (var w : atlas.springs()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, w.name(), w.x(), w.z(), w.line()); return; }
-        for (var w : atlas.wrecks()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, Tidepool.tr("atlas.wreck", w.name()), w.x(), w.z(), w.line()); return; }
         for (var p : atlas.posts()) if (over(p.x(), p.z(), 4, mouseX, mouseY)) {
             tip(tip, Tidepool.tr("atlas.post", p.kind()), p.x(), p.z(), p.daysLeft() > 0 ? Tidepool.tr("atlas.post.line", p.yield(), p.daysLeft()) : Tidepool.tr("atlas.post.faded"));
             return;

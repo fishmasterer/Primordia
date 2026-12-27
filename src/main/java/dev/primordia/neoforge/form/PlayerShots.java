@@ -7,12 +7,15 @@ import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.Strain;
 import dev.primordia.core.companion.EarthThrow;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.network.ShotFeedbackPayload;
 import dev.primordia.neoforge.network.StrainPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -32,6 +35,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -87,8 +91,8 @@ public final class PlayerShots {
     }
 
     /** A shot left or was lost: it cost its heat, and may have been one too many. */
-    private static void heated(ServerPlayer p, Shot s, long now) {
-        heated(p, strain(p).shot(s, now, dev.primordia.core.part.PartTiers.cooldownShare(ActiveAbilities.level(p, ActiveAbility.SPIT.on(Forms.abilities(p))))));
+    private static void heated(ServerPlayer p, FireRule rule, long now) {
+        heated(p, strain(p).shot(rule, now, dev.primordia.core.part.PartTiers.cooldownShare(ActiveAbilities.level(p, ActiveAbility.SPIT.on(Forms.abilities(p))))));
     }
 
     private static void heated(ServerPlayer p, Strain after) {
@@ -157,6 +161,12 @@ public final class PlayerShots {
         else ActiveAbilities.use(p, ActiveAbility.SPIT.key);
     }
 
+    /** The crafted shooter on the part a player shoots from. */
+    public static Optional<Weapon> made(ServerPlayer p) { return Weapons.worn(p, Piece.Way.SHOT); }
+
+    /** How a player's shot fires: as the crafted shooter on it does, or as the part itself. */
+    private static FireRule rule(ServerPlayer p, Shot s) { return made(p).map(w -> w.shooter().rule()).orElseGet(() -> FireRule.of(s)); }
+
     /** One pull of the trigger, allowed and cool enough: it fires, or starts to wind up. */
     static void pull(ServerPlayer p, long now) {
         if (EarthThrow.live(Forms.abilities(p))) {
@@ -164,7 +174,7 @@ public final class PlayerShots {
             return;
         }
         Shot s = Shot.of(Forms.abilities(p)).orElse(Shot.SPIT);
-        FireRule rule = FireRule.of(s);
+        FireRule rule = rule(p, s);
         Trigger t = trigger(p);
         t.early = -1;
         if (rule.charge() == 0) {
@@ -185,13 +195,13 @@ public final class PlayerShots {
         if (Forms.isDowned(p) || !p.isAlive() || p.isSpectator()) {
             Shot lost = t.full >= 0 ? t.shot : null;
             forget(p.getUUID());
-            if (lost != null) heated(p, lost, now); // or the heat would never leave it
+            if (lost != null) heated(p, FireRule.of(lost), now); // or the heat would never leave it
             return;
         }
         if (t.aiming) {
             if (now % 4 == 0) {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 8, 1, false, false));
-                if (Shot.of(Forms.abilities(p)).filter(s -> s == Shot.ACID).isPresent()) preview(p);
+                if (Shot.of(Forms.abilities(p)).filter(s -> rule(p, s).mode() == FireRule.Mode.LOB).isPresent()) preview(p);
             }
         }
         if (t.full >= 0) {
@@ -211,13 +221,18 @@ public final class PlayerShots {
             ActiveAbilities.use(p, ActiveAbility.SPIT.key);
     }
 
+    /** A weak body's crafted darts still tell, as its plain quills do ({@link Shot#MIN_DAMAGE}). */
+    private static final double LEAST_ATTACK = Shot.MIN_DAMAGE / Shot.QUILLS.damage;
+
     private static void fire(ServerPlayer p, Shot s, long now) {
-        FireRule rule = FireRule.of(s);
+        Weapon made = made(p).orElse(null);
+        FireRule rule = made == null ? FireRule.of(s) : made.shooter().rule();
         trigger(p).ready = now + rule.every();
         double attack = p.getAttributeValue(Attributes.ATTACK_DAMAGE); // a better part cools faster (heated); hitting harder too would beat biting, from afar
-        SpitGlob.launch(p, s, aim(p, s, true), attack, rule);
+        if (made == null) SpitGlob.launch(p, s, aim(p, s, true), attack, rule);
+        else SpitGlob.launch(p, made, aim(p, s, true), Math.max(LEAST_ATTACK, attack) * rule.damage(), rule);
         Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.FIRED, s.ordinal()));
-        heated(p, s, now);
+        heated(p, rule, now);
         boolean rapid = rule.mode() == FireRule.Mode.AUTO;
         if (!rapid) p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.sound(s), SoundSource.PLAYERS, rapid ? 0.6f : 1.0f,
@@ -248,8 +263,8 @@ public final class PlayerShots {
      * player looks. Not aiming, it strays ({@code stray}).
      */
     private static Vec3 aim(ServerPlayer p, Shot s, boolean stray) {
-        if (s == Shot.ACID) return aimAt(p, FireRule.of(s));
-        return aimAt(p, s, FireRule.of(s), false, stray);
+        FireRule rule = rule(p, s);
+        return aimAt(p, rule.mode() == FireRule.Mode.LOB || made(p).isPresent() ? null : s, rule, rule.mode() == FireRule.Mode.LOB, stray);
     }
 
     /** Where a lob comes down: on the target nearest the middle of the view, else on what you look at, within reach. */
@@ -271,13 +286,13 @@ public final class PlayerShots {
                 best = e;
             }
         }
-        if (lob) {
-            if (best != null) return best.position();
-            Vec3 end = eye.add(look.scale(rule.reach()));
-            var hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-            return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        Vec3 to;
+        if (best != null) to = lob ? best.position() : best.position().add(0, best.getBbHeight() * 0.5, 0);
+        else {
+            to = eye.add(look.scale(rule.reach()));
+            var hit = lob ? p.level().clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)) : null;
+            if (hit != null && hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
         }
-        Vec3 to = best != null ? best.position().add(0, best.getBbHeight() * 0.5, 0) : eye.add(look.scale(rule.reach()));
         if (best != null && s == Shot.SPIT) to = to.add(0, rule.drop(to.subtract(eye).horizontalDistance()), 0);
         if (!stray || aiming || rule.spread() <= 0) return to;
         double off = Math.tan(Math.toRadians(rule.spread() * (dev.primordia.neoforge.dwell.PlayerElements.sense(p) == dev.primordia.core.dwell.Elements.Sense.CLEAR
@@ -303,7 +318,7 @@ public final class PlayerShots {
         if (t == null || t.full < 0 || !Shot.spoiledBy(t.shot.kind, damage)) return;
         t.full = -1;
         Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.LOST, t.shot.ordinal()));
-        heated(p, t.shot, p.level().getGameTime());
+        heated(p, FireRule.of(t.shot), p.level().getGameTime());
         Notify.bar(p, Notify.Tone.NOTE, "form.player_shots.spoiled");
     }
 

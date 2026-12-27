@@ -151,6 +151,7 @@ public final class CampChores {
 
         /** Walks to {@code p}; true once there. One that can't get there gives the place up. */
         boolean reach(BlockPos p, double near) {
+            if (c.lifting()) return false;
             double left = TribeGoals.dist(c, p);
             if (left <= TribeWorkRules.reach(near, c.getBbWidth())) {
                 walk.reset();
@@ -322,7 +323,7 @@ public final class CampChores {
                     }
                     load.add(input);
                     if (!fuel.isEmpty()) load.add(fuel);
-                    c.swing(InteractionHand.MAIN_HAND);
+                    c.lift();
                     step = Step.LOAD;
                 }
                 case LOAD -> {
@@ -345,7 +346,7 @@ public final class CampChores {
                         }
                         load.removeIf(ItemStack::isEmpty);
                         f.setChanged();
-                        c.swing(InteractionHand.MAIN_HAND);
+                        c.lift();
                     }
                     step = load.isEmpty() ? null : Step.HOME;
                 }
@@ -361,7 +362,7 @@ public final class CampChores {
                         if (n > 0) {
                             load.add(f.removeItem(2, n));
                             f.setChanged();
-                            c.swing(InteractionHand.MAIN_HAND);
+                            c.lift();
                         }
                     }
                     step = load.isEmpty() ? null : Step.HOME;
@@ -489,7 +490,7 @@ public final class CampChores {
                 }
                 return;
             }
-            c.setActivity(dev.primordia.core.anim.Activity.WORK);
+            c.workAt(Vec3.atCenterOf(crafter), dev.primordia.core.anim.Activity.CRAFT);
             int pips = c.genome().map(g -> dev.primordia.neoforge.job.Jobs.rate(g).get(Roles.BUILDER)).map(r -> r.pips()).orElse(1);
             if (++work < Tending.craftTicks(pips)) return;
             work = 0;

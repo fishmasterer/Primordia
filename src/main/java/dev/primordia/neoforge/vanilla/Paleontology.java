@@ -122,7 +122,7 @@ public final class Paleontology {
 
         /** The lair map's own gate: the level a fossil gives it at, and no lair on their map whose apex still waits. */
         public static boolean mayRead(ServerPlayer p) {
-            return dev.primordia.neoforge.progress.Goals.mapDue(dev.primordia.neoforge.data.Evolution.get(p));
+            return dev.primordia.neoforge.progress.Goals.mapDue(dev.primordia.neoforge.data.Evolution.get(p), dev.primordia.neoforge.dwell.PlayerElements.body(p));
         }
 
         @Override

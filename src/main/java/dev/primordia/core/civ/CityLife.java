@@ -23,8 +23,8 @@ public final class CityLife {
     /** What a place is for: what somebody there does with their hands, and holds. */
     public enum Use {
         SQUARE(Activity.NONE, ""), MARKET(Activity.NONE, "tribe_basket"), SHOP(Activity.NONE, "tribe_basket"),
-        CRAFT(Activity.WORK, "tribe_mallet"), STORE(Activity.WORK, "tribe_pack"), GARDEN(Activity.WORK, "tribe_basket"),
-        SHRINE(Activity.REST, ""), DRILL(Activity.WORK, ""), HOMES(Activity.NONE, ""), GROVE(Activity.REST, ""),
+        CRAFT(Activity.HAMMER, "tribe_mallet"), STORE(Activity.LIFT, "tribe_pack"), GARDEN(Activity.HARVEST, "tribe_basket"),
+        SHRINE(Activity.REST, ""), DRILL(Activity.DRILL, "tribe_spear"), HOMES(Activity.NONE, ""), GROVE(Activity.REST, ""),
         HALL(Activity.NONE, ""), STREET(Activity.NONE, ""), GATE(Activity.NONE, "");
 
         public final Activity does;

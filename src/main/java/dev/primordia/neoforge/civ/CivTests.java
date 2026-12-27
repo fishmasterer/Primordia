@@ -98,6 +98,7 @@ public final class CivTests {
                 case "diamond" -> diamond(p);
                 case "tails" -> tails(p);
                 case "jaws" -> jaws(p);
+                case "shooters" -> shooters(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -139,6 +140,8 @@ public final class CivTests {
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
                 case "vehicle_wrecks" -> vehicleWrecks(p);
+                case "own_vehicles" -> ownVehicles(p);
+                case "hauling" -> hauling(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
@@ -544,6 +547,19 @@ public final class CivTests {
         return "You have a won pair of jaws and two won pairs of claws";
     }
 
+    private static String shooters(ServerPlayer p) {
+        claws(p);
+        give(p, net.minecraft.world.item.Items.BONE, 32);
+        var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(Optional.of(body), dev.primordia.core.weapon.Piece.Family.SHOOTER)) {
+            var with = Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:acid_sac").orElseThrow()));
+            if (!dev.primordia.neoforge.weapon.Weapons.fits(with, dev.primordia.core.weapon.Piece.Family.SHOOTER)) throw new Refused("take the Space part your body shoots from off first");
+            dev.primordia.neoforge.form.Forms.set(p, with);
+        }
+        won(p, dev.primordia.core.weapon.Piece.Family.SHOOTER, 2);
+        return "You have a won shooter and two won pairs of claws";
+    }
+
     private static String tails(ServerPlayer p) {
         claws(p);
         var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
@@ -573,6 +589,52 @@ public final class CivTests {
     }
 
     /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
+    private static String hauling(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos hall = Towns.hallOf(t);
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName("Hauler");
+        var cart = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, hall.offset(5, 0, 5), design, t.id(), 0);
+        if (cart == null) throw new Refused("there is no room for a cart by your Hall");
+        dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(t.id(), cart.getUUID(), "Hauler");
+        BlockPos near = onGround(level, hall.offset(9, 0, 5)), far = onGround(level, hall.offset(45, 0, 5));
+        for (BlockPos at : List.of(near, far)) {
+            level.setBlockAndUpdate(at.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            dev.primordia.neoforge.civ.vehicle.LoadingPosts.put(p, level, at, at == near);
+        }
+        if (level.getBlockEntity(near.east()) instanceof net.minecraft.world.Container chest) for (int i = 0; i < 27; i++) chest.setItem(i, new ItemStack(Items.WHEAT, 64));
+        toHall(p, t);
+        if (dev.primordia.neoforge.civ.vehicle.Vehicles.boardGuards(p, cart) > 0) cart.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, p.getUUID());
+        give(p, dev.primordia.neoforge.Primordia.BONE_WHISTLE.get(), 1);
+        give(p, Items.WHEAT, 1);
+        return ready(p, t) + ". A cart stands here by a loading post, and another post is 45 blocks east";
+    }
+
+    private static BlockPos onGround(ServerLevel level, BlockPos at) {
+        level.getChunk(at);
+        return level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+    }
+
+    private static String ownVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName("Rover");
+        var rover = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, Towns.hallOf(t).offset(5, 0, 5), design, null, 0);
+        if (rover == null) throw new Refused("there is no room for a cart by your Hall");
+        rover.setOwner(p.getUUID());
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.keepsOwn(p.getUUID());
+        data.addVehicle(p.getUUID(), rover.getUUID(), "Rover");
+        toHall(p, t);
+        give(p, dev.primordia.neoforge.civ.vehicle.Vehicles.FIELD_WORKSHOP_ITEM.get(), 1);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.OAK_LOG, 32);
+        give(p, Items.STICK, 32);
+        give(p, Items.IRON_INGOT, 32);
+        give(p, Items.CHEST, 4);
+        return ready(p, t) + ". A rover of your own stands here";
+    }
+
     private static String vehicleWrecks(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(p.server, t);

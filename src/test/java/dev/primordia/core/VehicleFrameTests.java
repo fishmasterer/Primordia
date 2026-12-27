@@ -190,11 +190,11 @@ public final class VehicleFrameTests {
     }
 
     static void starters() {
-        starter("cart", old(CART, WHEELS, CARGO_CRATE), 20, 6, 6, 20, 16, 2);
-        starter("wagon", old(WAGON, WHEELS, CARGO_CRATE), 40, 4, 4, 40, 32, 4);
+        starter("cart", old(CART, WHEELS, CARGO_CRATE), 20, 8, 8, 20, 16, 2);
+        starter("wagon", old(WAGON, WHEELS, CARGO_CRATE), 40, 6, 6, 40, 32, 4);
         starter("skiff", old(SKIFF, SAIL), 16, 8, 10, 27, 8, 2); // a hull of 20, and a third more on the water
         starter("barge", old(BARGE, OARS, CARGO_CRATE), 60, 4, 4, 53, 40, 3);
-        check("the bars run from empty to full", FrameStats.of(old(CART, WHEELS)).speedBar() == 0.5 && FrameStats.of(old(WAGON, WHEELS)).healthBar() == 40 / 120.0
+        check("the bars run from empty to full", FrameStats.of(old(CART, WHEELS)).speedBar() == 8 / 12.0 && FrameStats.of(old(WAGON, WHEELS)).healthBar() == 40 / 120.0
                 && FrameStats.of(old(WAGON, WHEELS, RAM)).powerBar() == 0.6);
     }
 

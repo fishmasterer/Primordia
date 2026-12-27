@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Iron-shod wheel",
-  "description": "Carries 30 weight at up to 7 speed on roads, and rolls better on rough ground.",
+  "description": "Carries 30 weight. Up to 9 speed on roads and 4.2 on rough ground.",
   "mass": 3,
   "cost": {"minecraft:iron_ingot": 3, "#minecraft:planks": 2},
   "join": ["left"],

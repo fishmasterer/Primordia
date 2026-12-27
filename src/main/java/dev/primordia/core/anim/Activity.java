@@ -23,7 +23,23 @@ public enum Activity {
     /** Hammering at a block. */
     HAMMER,
     /** Swinging at a tree or a rock face from the side. */
-    HEW;
+    HEW,
+    /** Beating a drum, one side and then the other. */
+    DRUM,
+    /** Small work with the hands at a bench. */
+    CRAFT,
+    /** Pouring water out ahead. */
+    POUR,
+    /** Down low at a fire: blows on it and lays it straight. */
+    KINDLE,
+    /** Tending somebody: bends over them, and passes a staff or a hand across. */
+    HEAL,
+    /** Picks a load up off the ground, and sets it down to the side. */
+    LIFT,
+    /** Drill: a thrust ahead, and back on guard. */
+    DRILL,
+    /** Waving a sign or its arms about. */
+    WAVE;
 
     public static Activity of(int id) {
         Activity[] v = values();
