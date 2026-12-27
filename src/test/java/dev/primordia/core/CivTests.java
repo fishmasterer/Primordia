@@ -172,6 +172,7 @@ public final class CivTests {
         AnthemTests.run();
         CityMissionTests.run();
         HeroTests.run();
+        CaravanTests.run();
         ownPlans();
         handBuilt();
         roadParties();
