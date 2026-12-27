@@ -160,9 +160,9 @@ def add(m):
     for id, (first, boxes, more) in glass.items():
         for metal, (pay, _, skin) in metals.items():
             iron, hull = metal == 'iron', (7 if metal == 'iron' else 4) + more
-            part(f'{id}_{metal}', f'{first} {metal} cabin', 'seats', 5 if iron else 4, 'Seats 2 behind glass. The front seat drives.',
+            part(f'{id}_{metal}', f'{first} {metal} cabin', 'seats', 5 if iron else 4, ('Seats 2 in a closed cabin that mobs can\'t hit through: it takes the blow. The front seat drives.' if iron and id != 'half_dome' else 'Seats 2 behind glass. The front seat drives.'),
                  [[*x[:6], made(x[6], iron), *x[7:]] for x in tub + boxes] + ([b(0, y, 0, 16, y + 1.3, 16, 'engine') for y in (2.4, 6)] if iron else []), {pay: 4, 'minecraft:glass': 3},
-                 kin='seat', limit=6, hull=hull, seats=2, skin=skin)
+                 kin='seat', limit=6, hull=hull, seats=2, skin=skin, **({'comfort': 'cabin'} if iron and id != 'half_dome' else {}))
 
     # ---- wheels, legs and tracks ---------------------------------------------------------------------------------
     c = [6, 8, 8]

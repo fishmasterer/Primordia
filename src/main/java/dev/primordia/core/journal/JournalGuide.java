@@ -540,7 +540,7 @@ public final class JournalGuide {
             new Page("spice_cave", "Spice caves", List.of(
                     "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until your vehicles can get down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
                     "Take the wellspring first, then dig a tunnel 3 wide. Wheels need slabs to climb: half a block at a time. A Boring wagon does it all: hold the jump key to dig ahead, and look up or down to slope the tunnel.",
-                    "The bore needs coal in its hold, and lays rails from there too. It stops near water, drops, anything built and other people's land.",
+                    "The bore needs coal in its hold, and lays rails and torches from there too. It stops near water, drops, anything built and other people's land.",
                     "Drive a vehicle into the cave and stop, and it loads there. Your harvester crews know the way from then on.",
                     "Lay rails from the cave to your town and ride a Rail car home with a load. If nearly all of the way was on rails, that wellspring loses half as much for the next 10 days.",
                     "A rival city that holds a Spice wellspring digs a ramp to the cave in 3 days. The ramp stays when you take the wellspring.")),
@@ -581,6 +581,13 @@ public final class JournalGuide {
                     "A Trawl Net fills by itself as a boat goes over water 2 deep or more.",
                     "Tap [key:jump] at the helm to start a Reaper, Seed Drill or Saw, and again to stop it. They work only with a driver or crew, on your own land or land that is nobody's, and stop when the hold is full.",
                     "A vehicle has one such part, but a Reaper and a Seed Drill go together. The Yard has a design ready for each, under Starters.")),
+            new Page("road_vehicles", "Roads and comfort", List.of(
+                    "A Paver lays a road 3 wide as you drive, from stone, bricks or gravel in the hold. Where there is a gap of up to 8 blocks it lays planks from the hold. It changes only natural ground, on your own land or land that is nobody's.",
+                    "Tap [key:jump] at the helm to start a Paver, and again to stop it. Wheels go faster on a road.",
+                    "A Bore Head digs a tunnel 3 wide wherever you could dig by hand. Hold [key:jump], and look up or down to slope it. With coal in the hold it digs, with rails it lays a track, and with torches it hangs one every 8 blocks.",
+                    "A Bunk sleeps 2 riders. Press [key:power] aboard at night, by the same rules as a bed. The vehicle can go on under way, and you still respawn where you did before.",
+                    "A Galley is a furnace and a crafting table. Hold [key:power] aboard to use them. The furnace goes on cooking as you drive.",
+                    "Nothing a mob does with claws or arrows gets through a closed iron cabin: the vehicle takes the blow instead. What explodes still hurts you.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -1064,7 +1071,7 @@ public final class JournalGuide {
                     new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
-                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "wellsprings", "spice_cave"),
+                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
