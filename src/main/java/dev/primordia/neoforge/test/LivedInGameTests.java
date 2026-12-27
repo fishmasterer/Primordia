@@ -302,7 +302,7 @@ public class LivedInGameTests {
             h.in.addFreshEntity(stand);
             // A table of the Galley's own, or the floor of a plain one, which has none.
             BlockPos top = h.shell.pieces().entrySet().stream().filter(e -> (e.getValue() == Rooms.Piece.TABLE || e.getValue() == Rooms.Piece.COUNTER) && was.equals(owners.get(e.getKey()))
-                    && h.in.getBlockState(h.at(e.getKey()).above()).isAir()).map(e -> h.at(e.getKey())).findFirst().orElse(null);
+                    && h.in.getBlockState(h.at(e.getKey()).above()).isAir()).map(e -> h.at(e.getKey())).max(java.util.Comparator.naturalOrder()).orElse(null);
             boolean table = top != null;
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CAKE));
             if (table) h.use(p, top, Direction.UP);
@@ -321,6 +321,7 @@ public class LivedInGameTests {
                 if (at[0] == null || !Crates.forTestsWhere(p.server, h.plot).isEmpty()) {
                     Interiors.forTestsRedraw(p.server, h.plot, one);
                     Interiors.forTestsRoom(p, h.plot, one);
+                    p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
                     for (BlockPos crate : Crates.forTestsWhere(p.server, h.plot)) h.use(p, crate, Direction.UP);
                     count(helper, h, "back from " + way, table);
                     helper.assertTrue(Crates.forTestsWhere(p.server, h.plot).isEmpty() && h.in.getBlockState(chest).is(Blocks.CHEST), "All of it fits where it was: " + way + " " + Crates.forTestsHeld(p.server, h.plot));
@@ -344,6 +345,7 @@ public class LivedInGameTests {
             BlockPos crate = Crates.forTestsWhere(p.server, h.plot).getFirst();
             helper.assertTrue(Voyage.Data.get(p.server).rooms(h.plot).larder().stream().allMatch(ItemStack::isEmpty), "The larder is in it too");
             Interiors.forTestsRoom(p, h.plot, bare);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             h.use(p, crate, Direction.UP);
             helper.assertTrue(h.in.getBlockEntity(crate) != null, "With no Galley it stays packed");
             count(helper, h, "used with no Galley", table);
@@ -363,6 +365,31 @@ public class LivedInGameTests {
         } finally {
             h.cleanUp();
         }
+    }
+
+    /** A broken crate gives back what was put in the room, not the pieces of it. */
+    @GameTest(template = "floor", batch = "lived_crate", timeoutTicks = 100, skyAccess = true)
+    public static void aCrateGivesBackWhole(GameTestHelper helper) {
+        Home h = new Home(helper, "galley");
+        ServerPlayer p = h.p;
+        try {
+            ShipLayout one = h.ship.design();
+            ShipLayout.Placed room = one.modules().stream().filter(m -> m.id().equals("galley")).findFirst().orElseThrow();
+            var owners = Moves.owners(one, h.shell, Map.of());
+            List<BlockPos> floor = h.shell.all(Rooms.Piece.FREE).stream().filter(s -> room.equals(owners.get(s)) && Math.floorMod(s.y(), Rooms.UP) == 1 && Math.floorMod(s.x(), 5) != 0 && Math.floorMod(s.z(), 5) != 0).map(h::at).toList();
+            h.in.setBlockAndUpdate(floor.get(0), Blocks.GLASS.defaultBlockState());
+            h.in.setBlockAndUpdate(floor.get(1), Blocks.ENDER_CHEST.defaultBlockState());
+            h.in.setBlockAndUpdate(floor.get(2), Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK, true));
+            ((net.minecraft.world.level.block.entity.LecternBlockEntity) h.in.getBlockEntity(floor.get(2))).setBook(new ItemStack(Items.WRITTEN_BOOK));
+            Interiors.forTestsRedraw(p.server, h.plot, one.remove(room));
+            h.in.destroyBlock(Crates.forTestsWhere(p.server, h.plot).getFirst(), true);
+            List<net.minecraft.world.item.Item> got = h.in.getEntitiesOfClass(ItemEntity.class, new AABB(floor.get(0)).inflate(40)).stream().map(e -> e.getItem().getItem()).toList();
+            helper.assertTrue(got.size() == 4 && got.containsAll(List.of(Items.GLASS, Items.ENDER_CHEST, Items.LECTERN, Items.WRITTEN_BOOK)), "All of it, whole: " + got);
+            h.in.getEntitiesOfClass(ItemEntity.class, new AABB(floor.get(0)).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            h.cleanUp();
+        }
+        helper.succeed();
     }
 
     /** Each thing of {@link #furnitureGoesWithItsRoom} is somewhere, and only once. */

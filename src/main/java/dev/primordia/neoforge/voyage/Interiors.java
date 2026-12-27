@@ -592,7 +592,7 @@ public final class Interiors {
         // A refit: what the players put in the rooms goes along with them, or in a crate.
         Furniture.Taken taken = null;
         if (!x.shape().isEmpty() && !x.shape().equals(code) && !was.none()) {
-            look(level, chunks(server, plot));
+            for (int i = 0; i < 5 && !look(level, chunks(server, plot)); i++) LOG.warn("Waiting for what stands in the rooms of ship {}", plot);
             taken = Furniture.take(level, plot, ShipLayout.decode(x.shape()).orElse(design), design, was, now, d.rooms(plot));
         }
         // New, from when every ship had the same one room, or drawn by an older version, whose parts may have had larger rooms:
@@ -626,10 +626,12 @@ public final class Interiors {
             d.plots.put(plot, new Plot(x.owner(), x.dim(), x.pos(), code));
             d.setDirty();
         }
-        // Rooms lie across chunks that are saved apart. After a move they go to disk together, with the design they were drawn from.
+        // Rooms lie across chunks that are saved apart, some of them only every ten seconds. After a move all go to disk at once and
+        // are waited for, so that a crash can't leave a thing in two places or in none. The design goes first: things left where the
+        // old one had them are then brought to the door.
         if (taken != null && taken.anything()) {
-            level.save(null, false, false);
             server.overworld().getDataStorage().save();
+            level.save(null, true, false);
         }
     }
 
@@ -657,12 +659,21 @@ public final class Interiors {
             return;
         }
         if (be != null) empty(be, into);
-        into.addAll(Block.getDrops(there, level, at, be));
+        // Nobody broke it, so it is not in pieces: glass is glass, and an ender chest is one.
+        ItemStack gently = new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
+        gently.enchant(level.registryAccess().holderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        into.addAll(Block.getDrops(there, level, at, be, null, gently));
     }
 
     /** Takes everything out of a block that holds things. */
     private static void empty(BlockEntity be, List<ItemStack> into) {
-        if (be instanceof Container c) for (int i = 0; i < c.getContainerSize(); i++) add(into, c.removeItemNoUpdate(i));
+        if (be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity l) {
+            add(into, l.getBook());
+            l.setBook(ItemStack.EMPTY);
+        } else if (be instanceof net.minecraft.world.level.block.entity.CampfireBlockEntity f) {
+            for (ItemStack i : f.getItems()) add(into, i.copy());
+            f.clearContent();
+        } else if (be instanceof Container c) for (int i = 0; i < c.getContainerSize(); i++) add(into, c.removeItemNoUpdate(i));
         else {
             var items = be.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
             if (items != null) for (int i = 0; i < items.getSlots(); i++) add(into, items.extractItem(i, Integer.MAX_VALUE, false));

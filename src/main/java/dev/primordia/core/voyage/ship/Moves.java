@@ -27,10 +27,10 @@ public final class Moves {
     /**
      * Which room of the new design each room of the old one is. The same part in the same place is itself, and so is another of its
      * kind that takes its very place; then the nearest of the same part that is left, then the nearest of its kind. One with no entry
-     * is gone.
+     * is gone. Passages through trusses and the like are rooms here too, for things can stand in them.
      */
     public static Map<Placed, Placed> of(ShipLayout from, ShipLayout to) {
-        List<Placed> old = new ArrayList<>(Rooms.walked(from, true)), now = new ArrayList<>(Rooms.walked(to, true));
+        List<Placed> old = new ArrayList<>(Rooms.walked(from, false)), now = new ArrayList<>(Rooms.walked(to, false));
         Map<Placed, Placed> out = new LinkedHashMap<>();
         pair(old, now, out, Placed::equals);
         pair(old, now, out, (a, b) -> !a.id().equals(b.id()) && alike(a, b) && Set.copyOf(a.cells()).equals(Set.copyOf(b.cells())));

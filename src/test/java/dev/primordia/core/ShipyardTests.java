@@ -1851,7 +1851,10 @@ public final class ShipyardTests {
             check("a plain room is only carried", Moves.placed(p, new Rooms.Spot(1, 1, 2)).equals(Moves.placed(new Placed("galley", 3, 1, 5), new Rooms.Spot(1, 1, 2))));
         }
         ShipLayout dart = ShipLayout.starter(Hull.DART), home = withRoom(withRoom(dart, "galley"), "quarters");
-        check("a ship that stays as it is keeps every room", Moves.of(home, home).entrySet().stream().allMatch(e -> e.getKey().equals(e.getValue())) && Moves.of(home, home).size() == Rooms.walked(home, true).size());
+        check("a ship that stays as it is keeps every room", Moves.of(home, home).entrySet().stream().allMatch(e -> e.getKey().equals(e.getValue())) && Moves.of(home, home).size() == Rooms.walked(home, false).size());
+        ShipLayout trussed = new ShipLayout("Trussed", dart.modules().stream().filter(m -> !m.id().equals("cockpit")).toList(), dart.belt(), ShipLayout.STOCK, ShipLayout.STOCK)
+                .place(new Placed("truss", 2, 1, 4)).place(new Placed("cockpit", 2, 1, 5));
+        check("a passage stays too, for things stand in it", Moves.of(trussed, trussed.withName("Again")).keySet().stream().anyMatch(p -> p.id().equals("truss")));
         check("a room that goes has no place", Moves.of(home, dart).keySet().stream().noneMatch(p -> p.id().equals("galley")));
         for (ShipLayout l : List.of(dart, home, ShipLayout.starter(Hull.HAULER))) {
             Rooms.Shell shell = Rooms.of(l);

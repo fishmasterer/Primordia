@@ -24,10 +24,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CarvedPumpkinBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -66,6 +68,8 @@ final class Furniture {
         final Map<Rooms.Spot, ItemStack> laid = new LinkedHashMap<>();
         /** What the Larder held. */
         final List<ItemStack> items = new ArrayList<>();
+        /** What this game can't read, by its list: from a mod that is not there now. It is kept as it is, for when that is back. */
+        private final Map<String, List<CompoundTag>> unread = new java.util.TreeMap<>();
 
         Pack(String part, String kind) {
             this.part = part;
@@ -77,7 +81,7 @@ final class Furniture {
         }
 
         int size() {
-            return blocks.size() + things.size() + laid.size() + items.size();
+            return blocks.size() + things.size() + laid.size() + items.size() + unread.values().stream().mapToInt(List::size).sum();
         }
 
         /** The room's name, for its crate. */
@@ -115,6 +119,7 @@ final class Furniture {
             t.put("Things", ts);
             t.put("Laid", ls);
             t.put("Items", is);
+            unread.forEach((list, all) -> all.forEach(x -> t.getList(list, Tag.TAG_COMPOUND).add(x.copy())));
             return t;
         }
 
@@ -124,15 +129,20 @@ final class Furniture {
             for (Tag x : t.getList("Blocks", Tag.TAG_COMPOUND)) {
                 CompoundTag b = (CompoundTag) x;
                 BlockState s = NbtUtils.readBlockState(known, b.getCompound("State"));
-                if (!s.isAir()) k.blocks.add(new Piece(spot(b), s, b.contains("Holds") ? b.getCompound("Holds") : null));
+                if (s.isAir()) k.unread("Blocks", b);
+                else k.blocks.add(new Piece(spot(b), s, b.contains("Holds") ? b.getCompound("Holds") : null));
             }
             for (Tag x : t.getList("Things", Tag.TAG_COMPOUND)) {
                 CompoundTag b = (CompoundTag) x;
                 k.things.add(new Thing(b.getDouble("X"), b.getDouble("Y"), b.getDouble("Z"), b.getCompound("Saved")));
             }
-            for (Tag x : t.getList("Laid", Tag.TAG_COMPOUND)) ItemStack.parse(reg, ((CompoundTag) x).getCompound("Item")).ifPresent(i -> k.laid.put(spot((CompoundTag) x), i));
-            for (Tag x : t.getList("Items", Tag.TAG_COMPOUND)) ItemStack.parse(reg, x).ifPresent(k.items::add);
+            for (Tag x : t.getList("Laid", Tag.TAG_COMPOUND)) ItemStack.parse(reg, ((CompoundTag) x).getCompound("Item")).ifPresentOrElse(i -> k.laid.put(spot((CompoundTag) x), i), () -> k.unread("Laid", (CompoundTag) x));
+            for (Tag x : t.getList("Items", Tag.TAG_COMPOUND)) ItemStack.parse(reg, x).ifPresentOrElse(k.items::add, () -> k.unread("Items", (CompoundTag) x));
             return k;
+        }
+
+        private void unread(String list, CompoundTag x) {
+            unread.computeIfAbsent(list, l -> new ArrayList<>()).add(x.copy());
         }
 
         private static CompoundTag spot(Rooms.Spot s) {
@@ -171,7 +181,7 @@ final class Furniture {
     static Taken take(ServerLevel level, int plot, ShipLayout from, ShipLayout to, Rooms.Shell was, Rooms.Shell now, RoomStore store) {
         Taken out = new Taken();
         Map<Placed, Placed> moves = Moves.of(from, to);
-        out.fresh.addAll(Rooms.walked(to, true));
+        out.fresh.addAll(Rooms.walked(to, false));
         out.fresh.removeAll(moves.values());
         Set<Placed> stay = new java.util.HashSet<>();
         moves.forEach((a, b) -> {
@@ -255,6 +265,11 @@ final class Furniture {
         List<Pack> left = new ArrayList<>(t.gone);
         left.addAll(t.to.values());
         List<CompoundTag> crates = new ArrayList<>(t.crates);
+        for (Pack k : left) k.blocks.removeIf(x -> { // a crate that came along and found no place stands on its own, not in another
+            if (!x.state.is(Crates.CRATE.get()) || x.holds == null) return false;
+            crates.add(x.holds.getCompound("Room"));
+            return true;
+        });
         for (Pack k : left) if (!k.empty()) crates.add(k.write(level.registryAccess()));
         for (CompoundTag crate : crates) if (!Crates.stand(level, plot, now, crate)) loose.addAll(spill(level, Interiors.place(plot, spotOf(now)), Pack.read(crate, level.registryAccess())));
         for (Placed p : t.fresh) for (Crates.CrateEntity e : Crates.in(level, plot, now)) {
@@ -275,11 +290,16 @@ final class Furniture {
     static void restore(ServerLevel level, int plot, Rooms.Shell now, Placed p, Pack k, RoomStore store) {
         var reg = level.registryAccess();
         Map<BlockPos, Piece> set = new LinkedHashMap<>();
-        for (Piece x : List.copyOf(k.blocks)) {
+        List<Piece> order = new ArrayList<>(k.blocks);
+        order.sort(java.util.Comparator.comparingInt(x -> x.state.getBlock() instanceof CarvedPumpkinBlock ? 0 : 1)); // put on last, it would make a golem of a statue
+        for (Piece x : order) {
             Rooms.Spot s = Moves.placed(p, x.at);
             BlockPos at = Interiors.place(plot, s);
             if (now.at(s.x(), s.y(), s.z()) != Rooms.Piece.FREE || !level.getBlockState(at).isAir()) continue;
-            level.setBlock(at, laid(x.state, p), QUIET);
+            BlockState as = laid(x.state, p);
+            // Never on top of someone: that stays packed.
+            if (!as.getCollisionShape(level, at).isEmpty() && !level.getEntitiesOfClass(Player.class, new AABB(at), y -> !y.isSpectator()).isEmpty()) continue;
+            level.setBlock(at, as, QUIET);
             BlockEntity be = level.getBlockEntity(at);
             if (be != null && x.holds != null) be.loadWithComponents(x.holds, reg);
             set.put(at, x);

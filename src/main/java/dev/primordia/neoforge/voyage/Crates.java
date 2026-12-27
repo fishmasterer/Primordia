@@ -125,7 +125,7 @@ public final class Crates {
         ShipLayout ship = Interiors.design(level.getServer(), plot);
         Rooms.Corner c = Rooms.corner(plot);
         int had = k.size();
-        List<ShipLayout.Placed> rooms = new ArrayList<>(Rooms.walked(ship, true));
+        List<ShipLayout.Placed> rooms = new ArrayList<>(Rooms.walked(ship, false));
         rooms.removeIf(r -> !Moves.kind(r.id()).map(k.kind::equals).orElse(false));
         rooms.sort(java.util.Comparator.comparingDouble(r -> {
             double[] mid = Moves.placed(r, 2.5, 1, 2.5);
