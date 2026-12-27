@@ -52,7 +52,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A vehicle's work parts at work (docs/vehicles.md, "Farm and animals"): the reaper, the seed drill, the saw and the trawl net, and the
+ * A vehicle's work parts at work (docs/vehicles.md, "Farm and animals" and "Roads"): the reaper, the seed drill, the saw, the trawl net and the paver, and the
  * key that opens a pen ({@link Pens}). They act only with a driver or a crew at the helm, only on land that is nobody's or its keeper's own
  * ({@link Owners#free}), and each block goes through the game's own checks as if the driver had done it by hand. What they use and what
  * they gather is in the hold, and when that is full they stop.
@@ -70,6 +70,7 @@ public final class Works {
             case REAP, SOW -> PrimordiaConfig.VEHICLE_FARMING;
             case SAW -> PrimordiaConfig.VEHICLE_SAWS;
             case TRAWL -> PrimordiaConfig.VEHICLE_TRAWLING;
+            case PAVE -> PrimordiaConfig.VEHICLE_PAVING;
         });
     }
 
@@ -94,6 +95,10 @@ public final class Works {
         if (!on) return;
         double went = Math.hypot(v.getX() - v.workedX, v.getZ() - v.workedZ);
         if (all.contains(Work.SAW)) saw(level, v, p);
+        if (all.contains(Work.PAVE)) {
+            pave(level, v, p);
+            return;
+        }
         // A strip is worked again only once it has moved on, and now and then where it stands.
         if (went < 0.2 && v.tickCount % 10 != 0) return;
         v.workedX = v.getX();
@@ -457,6 +462,128 @@ public final class Works {
         return same >= 0 ? same : Boring.find(v, s -> s.is(ItemTags.SAPLINGS) && s.getItem() instanceof BlockItem);
     }
 
+    // ---- the road ---------------------------------------------------------------------------------------------------
+
+    /** What a road is laid of: whole blocks that wheels run full speed on. Boards are kept for the gaps. */
+    private static boolean paving(ItemStack s) {
+        if (!(s.getItem() instanceof BlockItem i)) return false;
+        BlockState b = i.getBlock().defaultBlockState();
+        return b.is(Vehicles.ROAD) && !b.is(BlockTags.PLANKS) && b.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    }
+
+    private static boolean board(ItemStack s) {
+        return s.is(ItemTags.PLANKS) && s.getItem() instanceof BlockItem;
+    }
+
+    /**
+     * Lays the road before its wheels come to it. It follows the ground up and down a block, and changes only natural ground: a path, a field
+     * or anything built stays as it is. Where the ground falls away or there is water it lays planks, if there is ground again within {@link Work#GAP}.
+     */
+    private static void pave(ServerLevel level, VehicleEntity v, @Nullable ServerPlayer p) {
+        ServerPlayer hand = hand(level, v, p);
+        if (hand == null || !allowed(Work.PAVE) || !v.onGround() || v.isInWater()) return;
+        Set<BlockPos> bare = new LinkedHashSet<>();
+        boolean gap = false;
+        for (double far : Work.LAYS) {
+            double ahead = v.length()[1] + far;
+            Work.Column mid = Work.strip(v.getX(), v.getZ(), v.getYRot(), ahead).get(2);
+            if (ground(level, new BlockPos(mid.x(), foot(v), mid.z())) != null) {
+                for (Work.Column c : Work.strip(v.getX(), v.getZ(), v.getYRot(), ahead)) {
+                    BlockPos at = ground(level, new BlockPos(c.x(), foot(v), c.z()));
+                    if (at != null && !gap) bare.add(at);
+                }
+                continue;
+            }
+            if (!spans(level, v, ahead)) {
+                if (hangs(level, v, ahead)) say(v, p, Notify.Tone.HINT, "civ.work.wide_gap");
+                break;
+            }
+            gap = true;
+            for (Work.Column c : Work.strip(v.getX(), v.getZ(), v.getYRot(), ahead)) {
+                BlockPos at = new BlockPos(c.x(), foot(v) - 1, c.z());
+                if (!open(level.getBlockState(at))) continue;
+                if (!lay(level, v, p, hand, at, Works::board, "civ.work.no_planks")) return;
+            }
+        }
+        for (BlockPos at : bare) {
+            BlockState b = level.getBlockState(at);
+            if (b.is(Vehicles.ROAD) || !dev.primordia.neoforge.home.SpiceRoots.gives(b) || b.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) || !dev.primordia.neoforge.home.SpiceRoots.gives(level.getBlockState(at.above()))) continue;
+            if (!lay(level, v, p, hand, at, Works::paving, "civ.work.no_road")) return;
+        }
+    }
+
+    /** Whether something can be laid in a block's place without breaking it: air, water, or a wild plant. */
+    private static boolean open(BlockState b) {
+        return b.isAir() || b.canBeReplaced() || b.is(Blocks.SNOW) || b.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock;
+    }
+
+    /** The ground in a column about as high as the vehicle stands, with nothing on it but plants, or null. */
+    @Nullable
+    private static BlockPos ground(ServerLevel level, BlockPos foot) {
+        for (int up = 0; up >= -2; up--) {
+            BlockPos at = foot.above(up);
+            BlockState b = level.getBlockState(at);
+            if (open(b) || b.getCollisionShape(level, at).isEmpty()) {
+                if (b.getFluidState().isEmpty()) continue;
+                return null;
+            }
+            BlockState over = level.getBlockState(at.above());
+            return open(over) && over.getFluidState().isEmpty() || over.getCollisionShape(level, at.above()).isEmpty() && over.getFluidState().isEmpty() ? at : null;
+        }
+        return null;
+    }
+
+    /** Whether the ground here is further down than a step, or water. */
+    private static boolean hangs(ServerLevel level, VehicleEntity v, double ahead) {
+        Work.Column c = Work.strip(v.getX(), v.getZ(), v.getYRot(), ahead).get(2);
+        return open(level.getBlockState(new BlockPos(c.x(), foot(v), c.z()))) && open(level.getBlockState(new BlockPos(c.x(), foot(v) - 1, c.z())));
+    }
+
+    /** Whether a gap that begins so far ahead ends again within reach, on ground as high as the vehicle stands. */
+    private static boolean spans(ServerLevel level, VehicleEntity v, double ahead) {
+        if (!hangs(level, v, ahead)) return false;
+        double from = ahead; // its front may be out over the edge by now
+        while (ahead - from <= Work.GAP && hangs(level, v, from - 0.5)) from -= 0.5;
+        for (double d = ahead; d <= from + Work.GAP + 0.01; d += 0.5) {
+            Work.Column c = Work.strip(v.getX(), v.getZ(), v.getYRot(), d).get(2);
+            BlockPos at = new BlockPos(c.x(), foot(v), c.z());
+            if (!level.isLoaded(at)) return false;
+            if (open(level.getBlockState(at)) && !open(level.getBlockState(at.below()))) return true;
+            if (!open(level.getBlockState(at)) && !level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return open(level.getBlockState(at.above()));
+        }
+        return false;
+    }
+
+    /** Lays one block from the hold, and takes what was dug for it aboard where there is room. False when it has to stop. */
+    private static boolean lay(ServerLevel level, VehicleEntity v, @Nullable ServerPlayer p, ServerPlayer hand, BlockPos at, java.util.function.Predicate<ItemStack> of, String none) {
+        int slot = Boring.find(v, s -> of.test(s) && !(((BlockItem) s.getItem()).getBlock() instanceof net.minecraft.world.level.block.FallingBlock && net.minecraft.world.level.block.FallingBlock.isFree(level.getBlockState(at.below()))));
+        if (slot < 0) {
+            say(v, p, Notify.Tone.HINT, none);
+            return false;
+        }
+        if (!free(level, v, hand, at)) {
+            refused(v, p);
+            return false;
+        }
+        BlockState was = level.getBlockState(at), over = level.getBlockState(at.above());
+        boolean solid = !open(was), plant = solid && !over.isAir();
+        if (solid && !breaks(level, hand, at, was) || plant && !breaks(level, hand, at.above(), over)) {
+            refused(v, p);
+            return false;
+        }
+        List<ItemStack> dug = solid ? Block.getDrops(was, level, at, null, hand, new ItemStack(Items.IRON_SHOVEL)) : List.of();
+        BlockState road = ((BlockItem) v.hold().getItem(slot).getItem()).getBlock().defaultBlockState();
+        if (plant) level.destroyBlock(at.above(), true, hand);
+        if (!places(level, hand, at, road)) {
+            refused(v, p);
+            return false;
+        }
+        v.hold().removeItem(slot, 1);
+        dug.forEach(s -> Boring.put(v, s));
+        level.playSound(null, at, road.getSoundType(level, at, hand).getPlaceSound(), SoundSource.BLOCKS, 0.7f, 0.9f);
+        return true;
+    }
+
     // ---- the net ----------------------------------------------------------------------------------------------------
 
     private static void trawl(ServerLevel level, VehicleEntity v, @Nullable ServerPlayer p) {
@@ -493,6 +620,7 @@ public final class Works {
         v.workOn = true;
         if (v.works().contains(Work.REAP)) reap(level, v, p);
         if (v.works().contains(Work.SOW)) sow(level, v, p);
+        if (v.works().contains(Work.PAVE)) pave(level, v, p);
     }
 
     /** Saws right through what it stands against; whether it stood against a log. */

@@ -459,6 +459,8 @@ public final class RoamGameTests {
             helper.assertTrue(!heir.id().equals(first.id()) && !heir.name().equals(first.name()) && heir.parentSeed() == first.lookSeed() && heir.lookSeed() != first.lookSeed() && !heir.hiding(),
                     "An heir follows, with their own name and look: " + heir);
             helper.assertTrue(Roamers.who(at.server, lord).getString().contains(heir.name()), "A party on the road is the heir's from then");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.a.id()) == dev.primordia.core.look.Dress.leader(heir.lookSeed(), heir.parentSeed())
+                    && dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.b.id()) == dev.primordia.core.look.Dress.leader(dev.primordia.core.civ.roam.LeaderRules.firstSeed(at.b.id())), "The heir has their own look, and a first leader the one their city's id gave");
             helper.assertTrue(Leaders.forTestsReadsBack(at.server), "Kept as written");
         } finally {
             Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));

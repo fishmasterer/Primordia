@@ -147,6 +147,7 @@ public final class Leaders {
         boolean ruler = Civilizations.isSeat(server, c.id()) && Civilizations.of(server, c.id()).filter(x -> x.cities().size() > 1).isPresent();
         String of = ruler ? Civilizations.label(server, c) : c.name();
         put(server, heir);
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.titleChief(server, c.id()); // a ruler by the bell has the heir's look from now
         if (heir.trait() != c.trait()) RivalCityData.get(server).put(c.withTrait(heir.trait()));
         for (var t : RivalActs.townsKnowing(server, c.id())) {
             int was = RivalCities.relation(server, c, t);

@@ -125,6 +125,12 @@ public final class Civilizations {
         return ruled(server, c).map(n -> "Ruler of " + n).orElse("Governor of " + c.name());
     }
 
+    /** How whoever leads a city looks ({@link dev.primordia.core.look.Dress#leader}): the same by the bell and on the roads. */
+    public static int look(MinecraftServer server, java.util.UUID city) {
+        return dev.primordia.neoforge.civ.war.Leaders.of(server, city).map(l -> dev.primordia.core.look.Dress.leader(l.lookSeed(), l.parentSeed()))
+                .orElseGet(() -> dev.primordia.core.look.Dress.leader(city.getMostSignificantBits() ^ city.getLeastSignificantBits()));
+    }
+
     /** Whether the ruler of a civilization is at home in this city. */
     static boolean rulerIn(MinecraftServer server, RivalCity c) { return ruled(server, c).isPresent(); }
 

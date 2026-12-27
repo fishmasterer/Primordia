@@ -404,6 +404,7 @@ public final class CivilizationGameTests {
             var bell = RivalCityWorld.spawn(helper.getLevel(), a, "chief", helper.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
             var other = RivalCityWorld.spawn(helper.getLevel(), b, "chief", helper.absolutePos(new net.minecraft.core.BlockPos(3, 1, 3)));
             helper.assertTrue(dev.primordia.core.look.Dress.unpack(bell.dress(), 0).job() == dev.primordia.core.look.Dress.Job.RULER && other.dress() == 0, "The ruler has a cloak and crown, a governor hasn't: " + bell.dress() + " " + other.dress());
+            helper.assertTrue(dev.primordia.core.look.Dress.unpack(bell.dress(), 0).face() == Civilizations.look(server, a.id()) && Civilizations.look(server, a.id()) != Civilizations.look(server, b.id()), "The ruler has a look of their own");
             bell.discard();
             other.discard();
             var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, a.id(), a.x() + 60, a.z());

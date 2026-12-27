@@ -1076,7 +1076,7 @@ public final class RivalCityWorld {
     /** A ruler is known by their cloak and crown, which cover the clothes a governor wears. */
     private static void title(MinecraftServer server, RivalCity c, CreatureEntity e) {
         e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(server, c)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        e.setDress(Civilizations.rulerIn(server, c) ? Dress.pack(Dress.Job.RULER, 0, false, Civilizations.colour(server, c)) : 0);
+        e.setDress(Civilizations.rulerIn(server, c) ? Dress.pack(Dress.Job.RULER, Civilizations.colour(server, c), Civilizations.look(server, c.id())) : 0);
     }
 
     /** How much taller a city's chief stands than its citizens. */

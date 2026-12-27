@@ -299,6 +299,13 @@ public final class PlayerFormClient {
             GearClient.useHelper();
             return;
         }
+        if (me != null && me.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && ActionWheelScreen.aboard(v)) return;
+        useVoice();
+    }
+
+    /** The power of what they ride. */
+    static void useVoice() {
+        var me = Minecraft.getInstance().player;
         if (me != null && me.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.stats().voice() > 0) {
             PacketDistributor.sendToServer(dev.primordia.neoforge.network.PlaySetPayload.INSTANCE);
             return;
