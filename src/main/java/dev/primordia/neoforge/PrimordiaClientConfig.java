@@ -12,6 +12,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue FIRST_PERSON_LIMB;
     public static final ModConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ModConfigSpec.ConfigValue<String> KEY_NAMES_SHOWN;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MOMENTS_SEEN;
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
@@ -101,6 +102,8 @@ public final class PrimordiaClientConfig {
                 .defineEnum("creatureGraphics", CreatureGraphics.RICH);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
+        MOMENTS_SEEN = b.comment("Which staged moments you have seen in which world, so that each is shown in full once. Clear it to see them again.")
+                .defineListAllowEmpty("momentsSeen", java.util.List.of(), () -> "", o -> o instanceof String);
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",
                         "For a wireless controller or a slow connection. It never applies against other players.")
                 // Not List.of: that throws when a config file from before this setting is asked for it, and the game would not start.

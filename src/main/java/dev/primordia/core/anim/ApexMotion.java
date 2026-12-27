@@ -220,6 +220,175 @@ public final class ApexMotion {
                     beat(8, LEAN, 0.16, HEAD, -0.85, JAW, 1.0, ARMS, -0.3, WIDE, 1.1, ELBOW, -0.8),
                     over(16))));
 
+    /** The Stillwarden: weightless, so nothing it does is sudden but the leg that comes down. */
+    private static final Map<Kind, Clip> WARDEN = new EnumMap<>(Map.of(
+            // Draws itself up until only its hind legs hold it, and drops a leg; and again, and again.
+            Kind.STILTS, new Clip(false, READY,
+                    beat(-0.55, LEAN, 0.3, HOP, 0.06, HEAD, 0.5, FEET, 0.6),
+                    beat(-0.15, LEAN, 0.46, HOP, 0.1, HEAD, 0.75, FEET, 1, TWIST, 0.15),
+                    beat(0, LEAN, -0.2, SINK, 0.1, REACH, 0.12, HEAD, 0.3, TWIST, -0.1),
+                    beat(4, LEAN, 0.1, HOP, 0.03, HEAD, 0.4, FEET, 0.4),
+                    beat(8, LEAN, 0.44, HOP, 0.1, HEAD, 0.75, FEET, 1, TWIST, -0.18),
+                    beat(11, LEAN, -0.2, SINK, 0.1, REACH, 0.12, HEAD, 0.3, TWIST, 0.1),
+                    beat(15, LEAN, 0.1, HOP, 0.03, HEAD, 0.4, FEET, 0.4),
+                    beat(19, LEAN, 0.5, HOP, 0.12, HEAD, 0.8, FEET, 1),
+                    beat(22, LEAN, -0.26, SINK, 0.16, REACH, 0.14, HEAD, 0.35),
+                    beat(30, LEAN, -0.16, SINK, 0.12, HEAD, 0.25),
+                    over(44)),
+            // Turns its lantern as far to one side as it goes, opens it, and brings it slowly round to the other.
+            Kind.LANTERN, new Clip(false, READY,
+                    beat(-0.6, SINK, 0.14, SPIN, -30, YAW, -0.3, HEAD, 0.15, FLARE, 0.4),
+                    beat(-0.15, SINK, 0.18, SPIN, -55, YAW, -0.1, HEAD, 0.2, FLARE, 1),
+                    beat(0, SINK, 0.18, SPIN, -55, HEAD, 0.25, JAW, 0.7, FLARE, 1),
+                    beat(12, SINK, 0.14, SPIN, 0, HEAD, 0.25, JAW, 0.8, FLARE, 1),
+                    beat(24, SINK, 0.18, SPIN, 55, HEAD, 0.25, JAW, 0.7, FLARE, 1),
+                    beat(30, SINK, 0.12, SPIN, 40, HEAD, 0.35),
+                    over(46)),
+            // Folds its legs, lets go of the ground, drifts over with all of them hanging, and settles.
+            Kind.DUST_STEP, new Clip(false, READY,
+                    beat(-0.5, SINK, 0.24, HEAD, 0.25, TAIL, 0.1),
+                    beat(-0.12, SINK, 0.34, REACH, -0.08, HEAD, 0.3, TAIL, 0.2),
+                    beat(0, HOP, 0.06, LEAN, 0.2, REACH, 0.08, HEAD, -0.1, TAIL, -0.3),
+                    beat(10, LEAN, 0.24, HEAD, 0.2, TAIL, -0.4, FEET, 0.8, FLARE, 0.6),
+                    beat(19, LEAN, -0.12, HEAD, 0.45, TAIL, 0.4, FEET, 0.4, FLARE, 0.6),
+                    beat(24, SINK, 0.3, HEAD, 0.4, TAIL, 0.3),
+                    beat(32, SINK, 0.16, HEAD, 0.2),
+                    over(46)),
+            // Its head sinks, and with it the light.
+            Kind.BLACKOUT, new Clip(false, READY,
+                    beat(-0.5, LEAN, 0.12, HEAD, -0.4, FLARE, 1),
+                    beat(0, SINK, 0.2, HEAD, 0.9, FLARE, -1),
+                    beat(5, SINK, 0.2, HEAD, 0.9, FLARE, -1),
+                    over(12))));
+
+    /** Undertow: long, low and winding; it never stops bending. */
+    private static final Map<Kind, Clip> UNDERTOW = new EnumMap<>(Map.of(
+            // Bends into a bow, and its tail comes round and slaps down ahead of it.
+            Kind.TAIL_WAVE, new Clip(false, READY,
+                    beat(-0.55, SINK, 0.1, TWIST, 0.3, CURL, 0.9, TAIL, 0.4, YAW, -0.3, SPIN, 25),
+                    beat(-0.2, SINK, 0.16, TWIST, 0.45, CURL, 1.3, TAIL, 0.9, YAW, -0.4, SPIN, 45),
+                    beat(0, SINK, 0.1, TWIST, -0.2, CURL, -0.6, TAIL, -0.35, SPIN, -165),
+                    beat(5, SINK, 0.14, TWIST, -0.25, CURL, -0.4, TAIL, -0.3, SPIN, -195),
+                    beat(16, SINK, 0.08, TWIST, -0.2, CURL, -0.3, TAIL, 0.1, SPIN, -320),
+                    new Beat(26, FightPose.of(SPIN, -360))),
+            // Draws back with its jaws wide, bites, and goes over and over with it.
+            Kind.DEATH_ROLL, new Clip(false, READY,
+                    beat(-0.5, REACH, -0.1, HEAD, -0.3, JAW, 0.6, TWIST, 0.2, CURL, 0.5),
+                    beat(-0.18, REACH, -0.18, HEAD, -0.45, JAW, 1.1, TWIST, 0.3, CURL, 0.7),
+                    beat(0, REACH, 0.2, HEAD, 0.1, JAW, 0.25, TAIL, 0.2),
+                    beat(4, REACH, 0.1, HEAD, 0.05, JAW, 0.2, TWIST, 0.15, KEEL, 40, HOP, 0.05),
+                    beat(16, REACH, 0.1, JAW, 0.2, TWIST, -0.15, CURL, -0.4, KEEL, 380, HOP, 0.12),
+                    beat(28, REACH, 0.1, JAW, 0.2, TWIST, 0.1, CURL, 0.4, KEEL, 700, HOP, 0.05),
+                    beat(32, REACH, 0.05, LEAN, 0.1, HEAD, -0.3, JAW, 0.9, KEEL, 720),
+                    new Beat(42, FightPose.of(KEEL, 720))),
+            // Down flat until only the sail stands up, and then all of it at once.
+            Kind.CHARGE, new Clip(true, READY,
+                    beat(-0.6, SINK, 0.3, HEAD, 0.1, CURL, 0.6, TWIST, 0.15, FLARE, 1),
+                    beat(-0.3, SINK, 0.36, REACH, -0.1, HEAD, 0.1, CURL, -0.6, TWIST, -0.15, FLARE, 1),
+                    beat(-0.1, SINK, 0.36, REACH, -0.16, HEAD, 0.15, CURL, 0.4, TWIST, 0.1, FLARE, 1),
+                    beat(0, LEAN, 0.12, REACH, 0.18, HEAD, -0.1, JAW, 0.9, TAIL, -0.2),
+                    beat(5, SINK, 0.24, HEAD, 0.3, JAW, 0.3, TAIL, 0.2),
+                    over(16)),
+            // Round and round itself, drinking the pool in.
+            Kind.PULL, new Clip(false, READY,
+                    beat(-0.8, SINK, 0.12, TWIST, 0.4, CURL, 1.1, SPIN, 60),
+                    beat(-0.5, SINK, 0.16, TWIST, 0.5, CURL, 1.3, SPIN, 260, JAW, 0.3),
+                    beat(-0.2, SINK, 0.16, TWIST, 0.5, CURL, 1.3, SPIN, 540, JAW, 0.7),
+                    beat(0, REACH, -0.1, HEAD, -0.2, SPIN, 720, JAW, 1.1),
+                    new Beat(10, FightPose.of(SPIN, 720)))));
+
+    /** Cinderback: a hill that walks. It heaves, and everything on it comes down again. */
+    private static final Map<Kind, Clip> CINDER = new EnumMap<>(Map.of(
+            // Swells, swells again, and coughs from the back.
+            Kind.EMBERS, new Clip(false, READY,
+                    beat(-0.7, SINK, 0.12, HEAD, 0.3, FLARE, 0.3),
+                    beat(-0.45, LEAN, -0.08, HOP, 0.03, HEAD, 0.4, FLARE, 0.6),
+                    beat(-0.2, SINK, 0.2, HEAD, 0.5, LEAN, -0.12, FLARE, 0.4),
+                    beat(0, LEAN, -0.22, HOP, 0.05, HEAD, 0.45, TAIL, 0.4, FLARE, 1),
+                    beat(3, SINK, 0.16, LEAN, -0.08, HEAD, 0.4, FLARE, 0.5),
+                    beat(7, LEAN, -0.18, HOP, 0.04, HEAD, 0.45, FLARE, 1),
+                    beat(10, SINK, 0.14, HEAD, 0.35, FLARE, 0.4),
+                    beat(14, LEAN, -0.14, HOP, 0.03, HEAD, 0.4, FLARE, 0.9),
+                    over(24)),
+            // Scrapes its belly on the ground, head down, and simply walks.
+            Kind.LAVA_TRAIL, new Clip(true, READY,
+                    beat(-0.65, SINK, 0.12, HEAD, 0.4, PAW, 1, FLARE, 0.4),
+                    beat(-0.2, SINK, 0.24, REACH, -0.08, HEAD, 0.55, PAW, 1, FLARE, 0.8),
+                    beat(0, SINK, 0.18, REACH, 0.06, HEAD, 0.45, JAW, 0.5, FLARE, 1),
+                    beat(5, SINK, 0.1, HEAD, 0.2, JAW, 0.3, FLARE, 0.4),
+                    over(20)),
+            // Up on its toes, legs gone, and the whole hill drops.
+            Kind.SHELL_DROP, new Clip(false, READY,
+                    beat(-0.5, HOP, 0.05, HEAD, 0.2),
+                    beat(-0.2, HOP, 0.16, HEAD, 0.6, FEET, 0.4, LEAN, 0.04),
+                    beat(-0.08, HOP, 0.22, HEAD, 0.8, FEET, 0.8, LEAN, 0.02),
+                    beat(0, SINK, 0.5, HOP, -0.42, HEAD, 0.7, TAIL, 0.3),
+                    beat(3, SINK, 0.5, HOP, -0.32, HEAD, 0.65, TAIL, 0.1),
+                    beat(6, SINK, 0.5, HOP, -0.42, HEAD, 0.65),
+                    beat(16, SINK, 0.5, HOP, -0.38, HEAD, 0.5),
+                    over(28)),
+            // Shut up tight, shaking harder and harder, and then open; it is left lying flat.
+            Kind.ERUPT, new Clip(false, READY,
+                    beat(-0.8, SINK, 0.3, HEAD, 0.6, FLARE, -1),
+                    beat(-0.6, SINK, 0.4, HEAD, 0.75, TWIST, 0.05, FLARE, -1),
+                    beat(-0.5, SINK, 0.36, HEAD, 0.75, TWIST, -0.06, FLARE, -1),
+                    beat(-0.4, SINK, 0.42, HEAD, 0.78, TWIST, 0.08, FLARE, -1),
+                    beat(-0.3, SINK, 0.36, HEAD, 0.78, TWIST, -0.09, FLARE, -1),
+                    beat(-0.22, SINK, 0.42, HEAD, 0.8, TWIST, 0.1, FLARE, -1),
+                    beat(-0.14, SINK, 0.36, HEAD, 0.8, TWIST, -0.1, FLARE, -1),
+                    beat(-0.07, SINK, 0.44, HEAD, 0.8, TWIST, 0.1, FLARE, -1),
+                    beat(0, HOP, 0.14, HEAD, -0.6, JAW, 1, FLARE, 1),
+                    beat(5, SINK, 0.2, HEAD, -0.3, JAW, 0.7, FLARE, 1),
+                    beat(10, HOP, 0.1, HEAD, -0.6, JAW, 1, FLARE, 1),
+                    beat(15, SINK, 0.2, HEAD, -0.3, JAW, 0.7, FLARE, 1),
+                    beat(20, HOP, 0.08, HEAD, -0.6, JAW, 1, FLARE, 1),
+                    beat(27, SINK, 0.5, HOP, -0.38, HEAD, 0.5, JAW, 0.4, FLARE, 0.5),
+                    beat(46, SINK, 0.5, HOP, -0.36, HEAD, 0.45, JAW, 0.3),
+                    over(60))));
+
+    /** Old Rime: the heaviest of them all. Everything takes its time to start, and then nothing stops it. */
+    private static final Map<Kind, Clip> RIME = new EnumMap<>(Map.of(
+            // Tusks set to the ground, weight back, and it walks.
+            Kind.PLOUGH, new Clip(true, READY,
+                    beat(-0.65, SINK, 0.08, HEAD, 0.5, PAW, 1),
+                    beat(-0.2, SINK, 0.16, REACH, -0.12, LEAN, -0.1, HEAD, 0.75, PAW, 1),
+                    beat(0, SINK, 0.1, REACH, 0.1, LEAN, -0.1, HEAD, 0.7),
+                    beat(5, LEAN, 0.08, REACH, 0.06, HEAD, -0.35, JAW, 0.4),
+                    over(20)),
+            // A breath in that lifts its whole front, held, and then out along the ground from side to side.
+            Kind.BLAST, new Clip(false, READY,
+                    beat(-0.6, LEAN, 0.12, REACH, -0.06, HEAD, -0.5, WORK, -0.6),
+                    beat(-0.15, LEAN, 0.2, REACH, -0.12, HEAD, -0.8, JAW, 0.3, WORK, -1),
+                    beat(0, LEAN, -0.08, REACH, 0.1, HEAD, 0.2, JAW, 0.8, WORK, 1),
+                    beat(8, SINK, 0.06, REACH, 0.08, HEAD, 0.25, YAW, -0.35, JAW, 0.8, WORK, 1),
+                    beat(18, SINK, 0.06, REACH, 0.08, HEAD, 0.25, YAW, 0.35, JAW, 0.8, WORK, 1),
+                    beat(30, SINK, 0.08, REACH, 0.06, HEAD, 0.3, JAW, 0.7, WORK, 1),
+                    beat(36, SINK, 0.1, HEAD, 0.4, JAW, 0.2),
+                    over(50)),
+            // Right up on its hind legs, hangs there, and all of it comes down at once.
+            Kind.HEAVY_STOMP, new Clip(false, READY,
+                    beat(-0.5, LEAN, 0.3, HEAD, -0.2, FEET, 0.5, WORK, 0.5),
+                    beat(-0.12, LEAN, 0.56, HEAD, -0.4, FEET, 1, JAW, 0.5, WORK, 1),
+                    beat(0, LEAN, -0.12, SINK, 0.24, HEAD, 0.45, REACH, 0.06),
+                    beat(4, SINK, 0.18, HEAD, 0.35),
+                    beat(10, SINK, 0.22, HEAD, 0.4),
+                    beat(18, SINK, 0.12, HEAD, 0.25),
+                    over(30)),
+            // Head and trunk to the sky, one front foot stamping: a call.
+            Kind.HERD, new Clip(false, READY,
+                    beat(-0.75, LEAN, 0.1, HEAD, 0.4, PAW, 1),
+                    beat(-0.45, LEAN, 0.24, HEAD, -0.6, JAW, 0.7, FEET, 0.4, WORK, 1),
+                    beat(-0.15, LEAN, 0.34, HEAD, -0.9, JAW, 1.1, FEET, 0.7, WORK, 1),
+                    beat(0, SINK, 0.1, HEAD, -0.5, JAW, 1, WORK, 1),
+                    beat(12, SINK, 0.06, HEAD, -0.6, JAW, 0.9, WORK, 1),
+                    beat(23, HEAD, 0.1),
+                    over(34)),
+            Kind.CHARGE, new Clip(true, READY,
+                    beat(-0.65, SINK, 0.1, HEAD, 0.45, PAW, 1),
+                    beat(-0.15, SINK, 0.2, REACH, -0.14, LEAN, -0.06, HEAD, 0.6, PAW, 1),
+                    beat(0, SINK, 0.06, REACH, 0.12, LEAN, -0.08, HEAD, 0.5, JAW, 0.4),
+                    over(12))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -230,6 +399,10 @@ public final class ApexMotion {
             case "stalker" -> STALKER.get(k);
             case "colossus" -> COLOSSUS.get(k);
             case "ribwalker" -> RIBWALKER.get(k);
+            case "warden" -> WARDEN.get(k);
+            case "undertow" -> UNDERTOW.get(k);
+            case "cinder" -> CINDER.get(k);
+            case "rime" -> RIME.get(k);
             default -> null;
         };
     }
