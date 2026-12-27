@@ -225,6 +225,7 @@ public final class CoreTests {
         meshLod();
         LookTests.run();
         EditorDragTests.run();
+        EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         VoiceTests.run();
         PlacesTests.run();
