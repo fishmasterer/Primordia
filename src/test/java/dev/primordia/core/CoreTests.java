@@ -231,6 +231,7 @@ public final class CoreTests {
         ApexLookTests.run();
         EyePlacesTests.run();
         SeaFaceTests.run();
+        FaceClearTests.run();
         dev.primordia.core.fx.FxTests.run(CoreTests::check);
         VoiceTests.run();
         PlacesTests.run();

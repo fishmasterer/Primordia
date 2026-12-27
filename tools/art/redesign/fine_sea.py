@@ -1,6 +1,6 @@
 """More of the finer creature parts (see fine.py, which writes them): the parts of the sea. The jet fin, cilia, spark gland, ink
 sac, snout barb, sucker mouth and Old One's crest, the mouths a small swimmer wears in place of the land ones: a part whose
-folder ends in _sea is worn by a body that swims and has no limbs (core/look/SeaFace.java); and the coat and the shell."""
+folder ends in _sea is worn by a body that swims and has no limbs (core/look/SeaFace.java); the coat and the shell, and the jowls."""
 from fine import *  # noqa: F401,F403
 from fine_crests import web, WEB
 from fine_mouths import curve, older
@@ -207,4 +207,14 @@ def body_shell():
     finish(s.p, "BODY", 0.2, "back", 0.5, 0, False, min_w=64); grain("body_shell")
 
 
-ALL = [mouth_basic_sea, mouth_fangs_sea, mouth_filter_sea, mouth_sucker, fin_jet, cilia, spark_gland, ink_sac, snout_barb, old_ones_crest, body_fur, body_shell]
+def head_jowls():
+    """Jowls: a heavy cheek that lies along the jaw in the creature's own hide, fullest at its corner, with a fold under it and a low
+    knob of bone. It is worn on each side, so it stands out little."""
+    s = Sculpt("head_jowls", limb("smooth", 54))
+    s.box("socket", (-3, -2, -4), (6, 2, 8)); s.box("socket", (-2.5, -0.6, -1.4), (5, 1, 5))
+    s.box("socket", (-2, -1.6, -6), (4, 1, 3), rot=(-10, 0, 0), pivot=(0, 0, -4)); s.box("socket", (-3.4, -2.2, 0), (2, 2, 4), "belly")
+    b = s.bone("knob0", "socket", pivot=(0, 0, 1.6), rot=(34, 0, 0)); s.box(b, (-1, -0.4, 0.6), (2, 2, 2), mat=older(0, 2)); s.box(b, (-0.5, 1.2, 1.1), (1, 1, 1), mat=older(1, 2))
+    finish(s.p, "DETAIL", 0.35, "forms", 0.9, 115, True, view="head"); grain("head_jowls")
+
+
+ALL = [mouth_basic_sea, mouth_fangs_sea, mouth_filter_sea, mouth_sucker, fin_jet, cilia, spark_gland, ink_sac, snout_barb, old_ones_crest, body_fur, body_shell, head_jowls]
