@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.hero;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroBook;
 import dev.primordia.core.civ.hero.HeroGift;
@@ -12,6 +13,7 @@ import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
@@ -22,6 +24,8 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.PackCommands;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.Fainting;
 import dev.primordia.neoforge.ownership.Ownership;
 import dev.primordia.neoforge.save.SaveBackups;
@@ -88,15 +92,21 @@ public final class Heroes {
                 WorldCodecs.byName(Hero.Kind.class).fieldOf("Kind").forGetter(Hero::kind),
                 WorldCodecs.field(Codec.STRING, "Name", "").forGetter(Hero::name),
                 WorldCodecs.field(POINTS, "Points", Map.of()).forGetter(Hero::points),
-                WorldCodecs.field(PERKS, "Perks", List.of()).forGetter(h -> List.copyOf(h.perks()))
-        ).apply(i, (id, owner, kind, name, points, perks) -> new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks))));
+                WorldCodecs.field(PERKS, "Perks", List.of()).forGetter(h -> List.copyOf(h.perks())),
+                WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(h -> h.today().day()),
+                WorldCodecs.field(POINTS, "Today", Map.of()).forGetter(h -> h.today().points()),
+                WorldCodecs.field(Codec.INT, "Pay", 0).forGetter(Hero::pay),
+                WorldCodecs.field(Codec.INT, "Unpaid", 0).forGetter(Hero::unpaid)
+        ).apply(i, (id, owner, kind, name, points, perks, day, today, pay, unpaid) ->
+                new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks), new Hero.Today(day, today), pay, unpaid)));
         private static final Codec<HeroBook> BOOK = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(HERO, () -> SaveBackups.unreadable(NAME)), "Heroes", List.of()).forGetter(b -> List.copyOf(b.heroes().values())),
-                WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Begun", List.of()).forGetter(b -> List.copyOf(b.begun()))
-        ).apply(i, (heroes, begun) -> {
+                WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Begun", List.of()).forGetter(b -> List.copyOf(b.begun())),
+                WorldCodecs.field(Codec.unboundedMap(WorldCodecs.UUID_TEXT, Codec.LONG), "Hired", Map.of()).forGetter(HeroBook::hired)
+        ).apply(i, (heroes, begun, hired) -> {
             Map<UUID, Hero> m = new java.util.LinkedHashMap<>();
             heroes.forEach(h -> m.put(h.id(), h));
-            return new HeroBook(m, java.util.Set.copyOf(begun));
+            return new HeroBook(m, java.util.Set.copyOf(begun), hired);
         }));
 
         public static final Kind<HeroBook, Data> KIND = WorldStore.kind(NAME, SaveFormats.HEROES, BOOK, () -> HeroBook.EMPTY, Data::new);
@@ -201,7 +211,7 @@ public final class Heroes {
         if (!names.isEmpty()) Notify.event(p, "town", "civ.heroes.begun", String.join(", ", names));
     }
 
-    private static Hero add(MinecraftServer server, UUID owner, Hero.Kind kind, CreatureEntity c) {
+    static Hero add(MinecraftServer server, UUID owner, Hero.Kind kind, CreatureEntity c) {
         c.nameIfKept();
         Hero h = Hero.named(c.getUUID(), owner, kind, c.getName().getString());
         Data.get(server).update(b -> b.with(h));
@@ -260,6 +270,46 @@ public final class Heroes {
         return false;
     }
 
+    /** Somebody was hired at a city's Playhouse, with what they already know. */
+    static void hired(MinecraftServer server, UUID owner, CreatureEntity c, Map<HeroSkill, Integer> knows, UUID city, long time) {
+        Hero h = add(server, owner, Hero.Kind.COMPANION, c);
+        Data.get(server).update(b -> {
+            Hero k = h.withPay(HeroRules.PAY, 0);
+            for (var e : knows.entrySet()) k = k.withPoints(e.getKey(), e.getValue());
+            return b.with(k).hiredAt(city, time);
+        });
+    }
+
+    /** The town pays its players' hired heroes each dawn. One who gets nothing for so long leaves for good, which is no death. */
+    public static void payDawn(MinecraftServer server, Town t) {
+        for (Hero h : List.copyOf(book(server).heroes().values())) {
+            if (h.pay() == 0 || RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(t.id())).isEmpty()) continue;
+            boolean paid = Money.charge(server, t.id(), CivTuning.money(h.pay()), MoneyRules.WAGES);
+            int without = paid ? 0 : h.unpaid() + 1;
+            ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
+            if (without >= HeroRules.PATIENCE) {
+                leave(server, h);
+                if (p != null) Notify.alert(p, "civ.heroes.left", h.name());
+                continue;
+            }
+            if (without != h.unpaid()) Data.get(server).update(b -> b.change(h.id(), x -> x.withPay(x.pay(), without)));
+            if (!paid && p != null) Notify.event(p, "town", "civ.heroes.unpaid", h.name(), HeroRules.PATIENCE - without);
+        }
+    }
+
+    /** A hired hero goes their own way, from wherever they are. */
+    private static void leave(MinecraftServer server, Hero h) {
+        dismiss(server, h.id());
+        Tribes.lost(server, h.id());
+        CreatureStorage storage = CreatureStorage.get(server);
+        storage.take(h.owner(), h.id());
+        storage.recovering(h.owner()).stream().filter(r -> r.id().equals(h.id())).toList().forEach(r -> storage.well(h.owner(), r));
+        for (ServerLevel l : server.getAllLevels()) if (l.getEntity(h.id()) instanceof CreatureEntity c) {
+            c.dropBags(true);
+            c.discard();
+        }
+    }
+
     // ---- knocked out ------------------------------------------------------------------------------------------------
 
     /** Whether a hero nobody got up in time dies of it this time: only where the server, or a Hardcore world, lets heroes die. */
@@ -276,21 +326,14 @@ public final class Heroes {
 
     // ---- learning ---------------------------------------------------------------------------------------------------
 
-    /** What a hero has learnt today. */
-    private record Today(long day, Map<HeroSkill, Integer> points) {}
-
-    private static final ServerScoped<Map<UUID, Today>> TODAY = ServerScoped.of(HashMap::new); // memory-only: a restart begins the day's count anew
-
     /** A hero did something that teaches a skill. Tells its player when that opens a choice. */
     public static void learn(MinecraftServer server, UUID id, HeroSkill skill, int points) {
         Hero h = get(server, id).orElse(null);
         if (h == null || points <= 0 || h.points(skill) >= HeroRules.MOST_POINTS) return;
         long day = WorldClock.day(server);
-        Today today = TODAY.get().compute(id, (k, t) -> t == null || t.day() != day ? new Today(day, new EnumMap<>(HeroSkill.class)) : t);
-        int n = HeroRules.learns(points, today.points().getOrDefault(skill, 0));
+        int n = HeroRules.learns(points, h.today().of(skill, day));
         if (n == 0) return;
-        today.points().merge(skill, n, Integer::sum);
-        Hero now = h.withPoints(skill, h.points(skill) + n);
+        Hero now = h.learnt(skill, n, day);
         Data.get(server).update(b -> b.with(now));
         ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
         if (p != null && HeroRules.CHOICES.stream().anyMatch(at -> h.level(skill) < at && now.level(skill) >= at))
@@ -338,12 +381,29 @@ public final class Heroes {
         if (scale > 0) for (Hero h : with(p)) learn(p.server, h.id(), HeroSkill.TRADING, HeroRules.traded(credits / scale));
     }
 
+    private record Bought(long day, long credits) {}
+
+    private static final ServerScoped<Map<List<UUID>, Bought>> BOUGHT = ServerScoped.of(HashMap::new); // memory-only: a restart forgets a day's shopping
+
+    /** What a player is paid on top for goods they sold in a city. {@code gets} and {@code costs} are one deal's. */
+    public static int sold(ServerPlayer p, UUID city, long gets, long costs) {
+        List<UUID> key = List.of(p.getUUID(), city);
+        long day = WorldClock.day(p.server);
+        Bought was = BOUGHT.get().get(key);
+        long spent = (was == null || was.day() != day ? 0 : was.credits()) + costs;
+        BOUGHT.get().put(key, new Bought(day, Math.max(0, spent - gets)));
+        return HeroRules.bonus(gets, spent, HeroRules.best(with(p), HeroGift.SELL));
+    }
+
     // ---- what they give ---------------------------------------------------------------------------------------------
 
     /** A player's heroes who are with them now and on their feet. */
     public static List<Hero> with(ServerPlayer p) {
-        return owned(p.server, p.getUUID()).stream().filter(h -> p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && c.isAlive() && !c.isDowned()
-                && c.distanceTo(p) <= PartyRules.WITH).toList();
+        return owned(p.server, p.getUUID()).stream().filter(h -> p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && near(p, c)).toList();
+    }
+
+    static boolean near(ServerPlayer p, CreatureEntity c) {
+        return c.isAlive() && !c.isDowned() && c.level() == p.level() && c.distanceTo(p) <= PartyRules.WITH;
     }
 
     /** The heroes who go with a party: those of the player who leads it, while the two are together. */

@@ -106,6 +106,7 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
+                case "heroes" -> heroes(p);
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "raid" -> raid(p);
@@ -607,6 +608,18 @@ public final class CivTests {
         dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
+    private static String heroes(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        toHall(p, t);
+        if (dev.primordia.neoforge.civ.hero.Heroes.owned(p.server, p.getUUID()).isEmpty()) {
+            String made = dev.primordia.neoforge.civ.hero.HeroTools.make(p);
+            if (made.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO)) return made;
+        }
+        dev.primordia.neoforge.civ.hero.HeroTools.skill(p, dev.primordia.core.civ.hero.HeroSkill.LEADING, 50);
+        dev.primordia.neoforge.tribe.Tribes.migrant(p.server, t.id());
+        return ready(p, t) + ". A hero is beside you, and your kin are under People";
     }
 
     private static String recruits(ServerPlayer p) {

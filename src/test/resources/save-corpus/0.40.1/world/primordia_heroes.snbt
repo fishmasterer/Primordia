@@ -1,6 +1,7 @@
 {
     Begun: [[I; 21, 22, 23, 24]],
     DataVersion: 1,
+    Hired: {"00000001-0000-0002-0000-000300000004": 6L},
     Heroes: [
         {
             Id: [I; 1, 2, 3, 4],
@@ -11,12 +12,16 @@
             Points: {fighting: 40, leading: 13000, scouting: 12600}
         },
         {
+            Day: 44L,
             Id: [I; 5, 6, 7, 8],
             Kind: "COMPANION",
             Name: "Pip",
             Owner: [I; 21, 22, 23, 24],
             Perks: [],
-            Points: {healing: 900}
+            Pay: 20,
+            Points: {healing: 900},
+            Today: {healing: 300},
+            Unpaid: 1
         }
     ]
 }
