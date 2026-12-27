@@ -163,7 +163,7 @@ public final class Sleeps {
     }
 
     private static void tell(ServerPlayer p, Take t) {
-        SleepPayload msg = new SleepPayload(p.getId(), t.nest, t.yaw, t.shortened, t.open, p.server.getTickCount() - t.start, t.pushes, p.server.getWorldData().getLevelName(), t.giant);
+        SleepPayload msg = new SleepPayload(p.getId(), t.nest, t.yaw, t.shortened, t.open, p.server.getTickCount() - t.start, t.pushes, t.giant);
         for (ServerPlayer o : t.level.players()) if (o == p || o.distanceToSqr(Vec3.atCenterOf(t.nest)) < SEEN_FROM * SEEN_FROM) Net.send(o, msg);
     }
 

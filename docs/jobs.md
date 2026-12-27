@@ -38,12 +38,7 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 
 ## Screens (step 3)
 
-- **Jobs tab** (was Roles): the needs strip (food days, materials, safety; the short one glows with one line), the
-  job list in job order (icon, name and mastery stars, filled over wanted, live line such as "2 harvesting, 1 waiting:
-  nothing ripe", - and +, the lock when Auto runs, up and down arrows), the picked job's members (skill pips, what
-  they do, pin) with the best two of the rest and "Give job" (a pin), and the footer: Auto, the order, idle and why.
-- **Members tab:** each card has the job icon and what the member is doing. Clicking opens its page: every job skill
-  as a bar with the best marked, why it has its job, and job buttons that pin it.
+- **Work page** and one kin's own page: [the Totem's screen](tribe-screens.md).
 - **Look card:** a tribe member's line adds what it is doing, or "Waiting: <reason>".
 - **Whistle wheel:** sneak-use the Bone Whistle on a tribe member (or your own creature) for a wheel of the jobs it
   may take, with its skill in each; picking one pins it. Your own creatures show the Nest roles with work pips (docs/nest.md). `JobWheel`, `JobWheelScreen`.
@@ -52,8 +47,8 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 
 ## A town's crews (Dec 2026)
 
-A town of a hundred can't be run a head at a time, so its Jobs page (`client/TownCrewsPage`) shows crews in place of the
-tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
+A town of a hundred can't be run a head at a time, so its Work page (`client/TownLifeScreen`) shows crews in place of the
+tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
 
 - **Shares:** each job has 0 to 4 blocks. With Auto on, `core/civ/crew/CrewShares` turns them into head counts at every
   check, so they follow the town as it grows. The big crews split the town by their blocks. Healers, traders, scouts,
@@ -63,7 +58,7 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
 - **Leaders:** one befriended creature may lead each crew. It works there, and everyone at that job gets 0.05 to 0.15
   more skill by how good the leader is (`TribeRoles.skill`, and guards' fighting), past the cap on a body's own skill.
   A leader that is away or down gives nothing. A creature leads one group at a time.
-- **Goals** (`core/civ/crew/CrewGoals`): one crew a day can have a goal, set before dusk on the Jobs page under Goal. It asks
+- **Goals** (`core/civ/crew/CrewGoals`): one crew a day can have a goal, set before dusk on the Work page under More. It asks
   for as much as the crew brought in yesterday, or a fair day's work for its hands if that is more, counted from when it is
   set (`JobToday`). Builders finish a building instead. Met by dusk, the town banks 1 Cheer and the crew has 0.1 more skill
   the next day. Missed, nothing is lost. Guards, healers, traders, scouts, criers and street diggers have none.
@@ -76,12 +71,12 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
 - **Orders:** in a town the order wheel has two rings (`client/TownWheelScreen`). The inner one picks who and the outer
   one the order. The groups are `OrderWheel.CREWS`, an open list: each names its people and its own orders. Guards keep
   the whistle's orders. `tribe/CrewOrders` carries out the rest: work near a spot first (a day), follow me, gather round
-  (10 minutes), go home (a day, and guards stay out), work late (one night), back to work. They are not saved. The Jobs
-  page's Call crew is gather round.
+  (10 minutes), go home (a day, and guards stay out), work late (one night), back to work. They are not saved. The Work
+  page's Call them is gather round.
 - **Name tags:** befriended creatures within 24 blocks wear a heart, their name and their job's medal, the nearest 12 at
   most (`tribe/TownPeople`, `client/FriendTags`). The others wear none.
-- **Citizens page** (`client/TownPeoplePage`): friends as cards, a line for each House, filters, and at the
-  foot whoever is picked with Job, Home, Find and Call. A House's name comes from its plot (`core/civ/crew/HouseNames`), so
+- **People page** (`client/TownLifeScreen`): friends, or the people of one House, in the street before it ([the Totem's screen](tribe-screens.md)).
+  A House's name comes from its plot (`core/civ/crew/HouseNames`), so
   nothing is saved. Homes are `civ/Homes`. Find makes them glow for 20 seconds and tells the way.
 - Pictures: `./gradlew runClient -Pshots=people` founds a town and goes through these screens in about a minute.
 - Tests: `./gradlew crewTests`, `coreTests` (wheel), `CrewGameTests`.
@@ -129,12 +124,12 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
 
 ## Step 7: town jobs
 
-- **Job boards** now hold up to six tools (`JobBoardRules.MAX_TOOLS`). Each hung tool is one paid seat for the town's tribe, as before. Using a board with an empty hand opens the Totem screen on the Jobs tab, from beside the board; sneak-use takes the last tool down. While a town has boards, the Jobs tab hides its -/+ and lock buttons and says boards set the jobs. Old saves move a board's single `Hung` tool into the new `Tools` list (`SaveFormats.JOB_BOARDS` v1).
+- **Job boards** now hold up to six tools (`JobBoardRules.MAX_TOOLS`). Each hung tool is one paid seat for the town's tribe, as before. Using a board with an empty hand opens the Totem's Work page, from beside the board; sneak-use takes the last tool down. While a town has boards, the Jobs tab hides its -/+ and lock buttons and says boards set the jobs. Old saves move a board's single `Hung` tool into the new `Tools` list (`SaveFormats.JOB_BOARDS` v1).
 - **Miner** (new seat, `miner`, unlocked by founding a town): hung as a pickaxe. Works the rock face nearest a pickaxe board (the face stays whole, like a builder's stone fetch) and carries 8 cobblestone a trip, plus 2 coal every fourth trip and 1 raw iron every eighth, to the nearest town chest, else the Totem. Off-screen it counts as a builder.
 - **Crier** (new seat, `crier`, unlocked by founding a town): hung as a note block. Walks to the Town Hall, beats the drum and gives every member the cheer once per 2400 ticks per town. Off-screen it counts as idle.
 - **Earthworks** (`earthworks`, unlocked by founding a town): hung as a shovel, four at most. The crew paves the town's roads at dawn from the stockpile ([roads](roads.md)), or does the Shaper's Hall's order ([landshaping](landshaping.md)), so by day its members help out. Off-screen it counts as idle.
 - **Off-screen role mapping**: `SimGroup.count` maps every job through `JobCatalogue.simRole`, so new jobs fold into the five sim roles.
-- The Jobs tab scrolls when a tribe has more jobs than fit. Town jobs are hidden until the tribe has a town. Every job can be mastered (0.39.1; before that only the five original roles, though the menus offered it for all).
+- Town jobs are hidden until the tribe has a town. Every job can be mastered (0.39.1; before that only the five original roles, though the menus offered it for all).
 - A new journal page, Jobs, covers seats, boards and the day.
 
 ## Hauler and Scout in the tribe
@@ -149,12 +144,11 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
 ## The Town Hall runs the town (Dec 2026)
 
 - **The town sheet** (`docs/town-sheet.md`) is what the Hall opens. It has no tabs: each page is opened from it and has one way back (`client/TownTabs`). Page keys are in `civ/HallDoors`.
-- **Doors:** the Hall shows Look and Goods itself, and the sheet opens the numbers. Every other page is a `TownHallActionPayload.DOOR` that `HallDoors.open` answers: Citizens and Jobs open the town tribe's Totem screen, Items the Totem's stores, Nest, Creatures and Nests the camp Nest's screens, and Players, Planner, Towns and Offers the screens they opened before. Those Totem and Nest screens have the way back to the sheet, and their actions work from beside the Hall: `HallDoors.covers` answers the range checks in `Tribes.action`, `NestBlock.action`, `CreatureMoves.move`, `NestList` and the Totem's stores. Sleeping in the Nest still needs you at the Nest.
-- **Job Boards** open the town's Jobs page (`HallDoors.fromBoard`, `TownViewPayload`), and the other pages then work from beside that board too. A tribe with no Hall standing gets the Totem's Jobs tab as before.
-- **What a job does:** the Jobs tab shows the picked job's line (`jobs.does.<job>`) under its name, and the whole line over a job row.
-- **The Totem after founding** opens the Hall's People page for a town member (`HallDoors.fromTotem`); its Tribe tab shows there, without Disband or rename.
-- **One rule for seats:** the Jobs tab always sets seats (Auto, or - and + and the lock). Hanging a tool on a Job Board adds one seat of its job and locks it; taking it down removes the seat (`JobBoards.seat`).
-- **Today's numbers:** `job/JobToday` counts what each job brought in today (food stored, stone mined, items hauled, blocks built, heals, cheer), memory only. Job rows show it, and the job card adds what the job gets (`jobs.gets.<job>`) or what opens it.
+- **Doors:** the Hall shows Look and Goods itself, and the sheet opens the numbers. Every other page is a `TownHallActionPayload.DOOR` that `HallDoors.open` answers: People, Work and Totem open the town tribe's Totem screen, Items the Totem's stores, Nest, Creatures and Nests the camp Nest's screens, and Players, Planner, Towns and Offers the screens they opened before. Those Totem and Nest screens have the way back to the sheet, and their actions work from beside the Hall: `HallDoors.covers` answers the range checks in `Tribes.action`, `NestBlock.action`, `CreatureMoves.move`, `NestList` and the Totem's stores. Sleeping in the Nest still needs you at the Nest.
+- **Job Boards** open the town's Work page (`HallDoors.fromBoard`, `TownViewPayload`), and the other pages then work from beside that board too. A tribe with no Hall standing gets the Totem's Work page.
+- **The Totem after founding** opens the Hall's People page for a town member (`HallDoors.fromTotem`); its Totem page has no Disband or rename.
+- **One rule for seats:** the Work page always sets seats (Auto, or - and + and the lock). Hanging a tool on a Job Board adds one seat of its job and locks it; taking it down removes the seat (`JobBoards.seat`).
+- **Today's numbers:** `job/JobToday` counts what each job brought in today (food stored, stone mined, items hauled, blocks built, heals, cheer), memory only. The Work page shows it for the picked job.
 - **Players** (People > Players) lists the players with the rank table: Leader, Steward, Citizen.
 - **Needs you:** the sheet's right card, while no number is picked, lists things to fix, each opening its page (`civ/HallNeeds`): four welcome lines in a town's first three days (each goes once its page is opened), the bell ready, protests or riots, a short job, an empty builder, guard or crier seat, offers waiting, and the next size's first unmet need.
 - **Hall Desk** (`civ/HallDesk`): once the Hall building's ground floor stands (90% of the village Hall), the citizens' pass over the Hall (`TownDressLayer.raiseHall`) sets a desk in its west room, and sets it again if broken; the leader hears once a run. Using it opens the Hall screen as the bell does, and anywhere inside the building counts as at the Hall (`HallDoors.reaches`, `covers`). It drops nothing.
