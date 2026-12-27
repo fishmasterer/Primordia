@@ -281,7 +281,7 @@ public final class CaptainGameTests {
         FieldForce own = FieldForce.of(at.p, body, 0x3F6FD8).orElseThrow();
         helper.assertTrue(own.count() == 6 && own.heroes().size() == 1 && own.heroes().getFirst().id().equals(at.id()), "Six, and a hero who is none of them");
         helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own,
-                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), 8, 4)) == Fields.Answer.COMING, "They may go");
+                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3), 8, 4)) == Fields.Answer.COMING, "They may go");
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> {
             List<CreatureEntity> made = new java.util.ArrayList<>();
             for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) made.add(c);
