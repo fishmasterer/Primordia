@@ -269,12 +269,12 @@ public final class BattleHud {
         double passed = Math.min(250, now - drawnAt);
         drawnAt = now;
         try (Fine f = Fine.open(g)) {
+            BattleOrdersClient.shade(f);
             pennants(f, now, passed);
             blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
             top(f, now, passed);
             tally(f, now);
-            // The order cards take the bottom while they are up.
-            if (BattleOrdersClient.cardsFrom(g.guiWidth()) > 136 * f.unit) you(f, mc);
+            if (!BattleOrdersClient.overHealth(f)) you(f, mc);
         }
         if (BattleOrdersClient.pictures) {
             spent += System.nanoTime() - began;
@@ -299,13 +299,13 @@ public final class BattleHud {
         f.say(Tidepool.title(String.valueOf(told.theirs())), right + Fine.MEDAL + 5, y - 1, Fine.THEM_TEXT, 0);
         if (told.horn() > 0) {
             f.say(Component.literal(Tidepool.tr("battle.news.horn", told.horn())), c, y + 11, Fine.NEWS, 0.5);
-            f.say(Component.literal(Tidepool.tr("battle.horn.how", key())), c, y + 21, QUIET, 0.5);
+            keys(f, c, y + 21, Tidepool.tr("battle.horn.how"), false, Tidepool.tr("battle.key.b"));
             return;
         }
         if (tally != null) {
             f.say(Component.literal(Tidepool.tr("battle.end." + tally.end().name().toLowerCase(Locale.ROOT))), c, y + 11, Fine.NEWS, 0.5);
-            f.say(Component.literal(Tidepool.tr("battle.end.leave", key())), c, y + 21, QUIET, 0.5);
-            if (leaving > 0) f.bar(3, c - 24, y + 32, 48, Fine.GOLD, leaving / (double) HOME);
+            keys(f, c, y + 21, Tidepool.tr("battle.end.leave"), leaving > 0);
+            if (leaving > 0) f.bar(3, c - 24, y + 34, 48, Fine.GOLD, leaving / (double) HOME);
             return;
         }
         long said = now - wordAt;
@@ -323,24 +323,29 @@ public final class BattleHud {
         });
     }
 
-    private static String key() {
-        return PlayerFormClient.ORDERS.getTranslatedKeyMessage().getString();
+    /** The orders key, any that is pressed with it held, and what that does, side by side round a middle. */
+    private static void keys(Fine f, double middle, double y, String says, boolean on, String... with) {
+        List<String> all = new ArrayList<>(List.of(PlayerFormClient.ORDERS.getTranslatedKeyMessage().getString()));
+        all.addAll(List.of(with));
+        double x = Math.round(middle - (all.stream().mapToInt(k -> Fine.keyWide(k) + 3).sum() + 1 + Tidepool.font().width(says)) / 2.0);
+        for (String k : all) x += f.key(k, x, y, on) + 3;
+        f.say(Component.literal(says), x + 1, y + 1, QUIET, 0);
     }
 
     /** How high a row of the tally is, and how wide a column. */
-    private static final double ROW = 17, COLUMN = 31;
+    private static final double ROW = 16, COLUMN = 27;
 
     /** What became of each sort of troop, at the left, where it leaves the field to look at. */
     private static void tally(Fine f, long now) {
         if (tally == null) return;
-        double seen = Math.min(1, (now - tallyAt) / 600.0), x = 8, y = 40;
+        double seen = Math.min(1, (now - tallyAt) / 600.0), x = 8, y = 50;
         boolean ran = tally.rows().stream().anyMatch(r -> r.ran() > 0), learnt = tally.rows().stream().anyMatch(r -> r.learnt() > 0);
         List<String> heads = new ArrayList<>(List.of("stand", "hurt", "dead"));
         if (ran) heads.add("ran");
         if (learnt) heads.add("learnt");
         double first = x + 13 + 6 + tally.rows().stream().mapToInt(r -> Tidepool.font().width(sort(r.sort()))).max().orElse(0) + COLUMN / 2;
         f.alpha(seen);
-        for (int i = 0; i < heads.size(); i++) f.say(Component.literal(Tidepool.tr("battle.tally." + heads.get(i))), first + i * COLUMN, y, QUIET, 0.5);
+        for (int i = 0; i < heads.size(); i++) f.say(Component.literal(Tidepool.tr("battle.tally." + heads.get(i))), first + i * COLUMN + (heads.get(i).equals("learnt") ? 2 : 0), y, QUIET, 0.5);
         y += 13;
         for (FieldTally.Row r : tally.rows()) {
             f.sprite("pennant_" + Fine.US + "_" + r.sort().name().toLowerCase(Locale.ROOT), x, y - 4, 19, 31);
@@ -350,14 +355,14 @@ public final class BattleHud {
             number(f, String.valueOf(r.hurt()), at += COLUMN, y, r.hurt() > 0 ? Fine.NEWS : NONE);
             number(f, String.valueOf(r.dead()), at += COLUMN, y, r.dead() > 0 ? DEAD : NONE);
             if (ran) number(f, String.valueOf(r.ran()), at += COLUMN, y, r.ran() > 0 ? PLAIN : NONE);
-            if (learnt) number(f, "+" + r.learnt(), at + COLUMN, y, r.learnt() > 0 ? PLAIN : NONE);
+            if (learnt) number(f, "+" + r.learnt(), at + COLUMN + 2, y, r.learnt() > 0 ? PLAIN : NONE);
             y += ROW;
         }
         if (tally.felled() > 0) f.say(Component.literal(Tidepool.tr("battle.tally.felled", tally.felled())), x + 1, y + 1, Fine.NEWS, 0);
         f.alpha(1);
     }
 
-    private static final int PLAIN = 0xFFF2ECDD, QUIET = 0xFFC9C2B2, NONE = 0xFF9A948A, DEAD = 0xFFFF9C86;
+    private static final int PLAIN = 0xFFF2ECDD, QUIET = 0xFFC9C2B2, NONE = 0xFFB9B2A4, DEAD = 0xFFFF9C86;
 
     private static void number(Fine f, String n, double x, double y, int colour) {
         f.say(Component.literal(n), x, y, colour, 0.5);
@@ -405,10 +410,20 @@ public final class BattleHud {
     }
 
     private static void pennant(Fine f, Pennant p, double x, double y) {
-        String side = p.ours ? Fine.US : Fine.THEM, state = p.mood == GroupMood.RUNNING ? "_running" : p.mood == GroupMood.WAVERING ? "_waver" : "";
         f.alpha(p.alpha);
-        f.sprite("pennant_" + side + "_" + p.sort.name().toLowerCase(Locale.ROOT) + state, x - 4.75, y - 18, 19, 31);
-        f.bar(3, x - 5, y - 3, 9, side, p.left);
+        f.sprite(pennant(p.ours, p.sort, p.mood), x - 4.75, y - 18, 19, 31);
+        f.bar(3, x - 5, y - 3, 9, p.ours ? Fine.US : Fine.THEM, p.left);
+    }
+
+    /** The sprite of a group's pennant, 19 by 31 dots. */
+    static String pennant(boolean ours, Troop.Group sort, GroupMood mood) {
+        return "pennant_" + (ours ? Fine.US : Fine.THEM) + "_" + sort.name().toLowerCase(Locale.ROOT) + (mood == GroupMood.RUNNING ? "_running" : mood == GroupMood.WAVERING ? "_waver" : "");
+    }
+
+    /** Whether somebody on the field wears the player's side's colour. */
+    static boolean ours(dev.primordia.neoforge.entity.CreatureEntity c) {
+        var look = TroopLooks.of(c);
+        return ours != null && look != null && look.body().side() == ours.body().side();
     }
 
     /** White on the side to guard, red and broken on the side to step away from. */

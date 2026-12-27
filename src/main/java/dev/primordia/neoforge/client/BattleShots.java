@@ -6,6 +6,7 @@ import dev.primordia.core.field.FieldLand;
 import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.civ.field.Fields;
+import dev.primordia.neoforge.client.moment.MomentPlayer;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import net.minecraft.client.Minecraft;
@@ -35,7 +36,11 @@ final class BattleShots {
     private BattleShots() {}
 
     private static final Logger LOG = LogUtils.getLogger();
+    /** {@code -Pshots=orders}: only what the orders key shows, and the map, before the horn and in the battle, at each size of the window. */
+    static final boolean ORDERS = "orders".equals(System.getProperty("primordia.shots"));
     private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
+    /** Ticks the look across the field has, with the wait before it. */
+    private static final int ARRIVES = 140;
     /** Ticks after a film's place is looked for that it starts. */
     private static final int STARTS = 30;
     /** Ticks a second while a film is taken. */
@@ -46,7 +51,7 @@ final class BattleShots {
     private static final int CROWD = 100, CROWD_HORN = 160;
     private static final int[] CROWD_AT = {CROWD_HORN + 300, CROWD_HORN + 1260, CROWD_HORN + 1500, CROWD_HORN + 1800};
     private static boolean asked, met, crowd;
-    private static int tick = -1, there, over;
+    private static int tick = -1, there, over, ended, arriving;
 
     /** A size of the window, and the picture's name. The first is the size of the design's own picture, the second of its splitscreen. */
     private record Size(int wide, int high, String name) {}
@@ -95,13 +100,20 @@ final class BattleShots {
         BattleOrdersClient.pictures = true;
         if (tick == 40) server.execute(() -> fight(server.getPlayerList().getPlayer(who), 32));
         if (!FieldLevel.is(mc.level.dimension())) {
+            if (there > 0 && over == 0) key(mc, PlayerFormClient.ORDERS.getKey().getValue(), false);
             if (there > 0 && ++over == 60) DevShots.shot(mc, "battle-99-back-again");
             if (over > 80 && !crowd) {
                 crowd = true;
-                there = over = 0;
+                there = over = arriving = 0;
                 tick = 41; // past the first battle's beginning
                 server.execute(() -> fight(server.getPlayerList().getPlayer(who), CROWD));
             } else if (over > 80 || tick > 3000) mc.stop();
+            return;
+        }
+        // The look across the field comes first, and holds the controls.
+        if (arriving < ARRIVES) {
+            if (++arriving % 16 == 0 && MomentPlayer.playing()) shot(mc, (crowd ? "battle-crowd" : "battle") + "-00-arrival-" + arriving);
+            ended = 0;
             return;
         }
         there++;
@@ -110,6 +122,10 @@ final class BattleShots {
             return;
         }
         int orders = PlayerFormClient.ORDERS.getKey().getValue();
+        if (ORDERS) {
+            orders(mc, who, orders);
+            return;
+        }
         if (there == 60) key(mc, orders, true);
         if (there == 138) key(mc, orders, false);
         // The order wheel by its keys, its plans, and then the map before the horn and in the middle of the battle.
@@ -143,6 +159,10 @@ final class BattleShots {
                 shot(mc, String.format(java.util.Locale.ROOT, "battle-%02d-%s-%02d", 10 + n, film.name().toLowerCase(java.util.Locale.ROOT), into / film.every));
             if (into == film.pictures * film.every) server.execute(() -> server.tickRateManager().setTickRate(20));
         }
+        if (BattleHud.decided()) {
+            if (++ended == 60 || ended == 400) shot(mc, "battle-98-tally-" + ended);
+            if (ended == 420) key(mc, PlayerFormClient.ORDERS.getKey().getValue(), true); // held, it takes them home
+        }
         if (there > LAST) server.execute(() -> Fields.leave(server.getPlayerList().getPlayer(who)));
     }
 
@@ -172,6 +192,41 @@ final class BattleShots {
             server.execute(() -> server.tickRateManager().setTickRate(20));
             LOG.info("Shots: the battle screen took {} ms a frame", BattleHud.cost());
         }
+    }
+
+    private static void orders(Minecraft mc, UUID who, int key) {
+        var server = mc.getSingleplayerServer();
+        if (there == 5) mc.options.guiScale().set(0);
+        if (there == 10) server.execute(() -> look(server.getPlayerList().getPlayer(who), VIEWS[1]));
+        if (there == 30 || there == 420) key(mc, key, true);
+        if (there == 50) BattleOrdersClient.press(GLFW.GLFW_KEY_1);
+        sizes(mc, there - 55, "orders-1");
+        // As many sorts of troop as there can be, which no made-up army has: told as the server would.
+        if (there >= 128 && there <= 135) {
+            var rows = new ArrayList<dev.primordia.neoforge.network.FieldGroupsPayload.Row>();
+            var one = BattleOrdersClient.groups().get(0);
+            for (var sort : dev.primordia.core.civ.war.Troop.Group.values()) rows.add(new dev.primordia.neoforge.network.FieldGroupsPayload.Row(sort, 3 + sort.ordinal(), 9, 80, one.body(), one.deep(), one.shape(), false, false, one.told(),
+                    one.x() + sort.ordinal() * 6 - 18, one.y(), one.z(), sort.ordinal() == 4 ? dev.primordia.core.field.GroupMood.WAVERING : one.mood()));
+            BattleOrdersClient.accept(new dev.primordia.neoforge.network.FieldGroupsPayload(rows, BattleOrdersClient.foes(), -1, 32, 32, 9));
+        }
+        if (there == 135) shot(mc, "orders-1-seven");
+        if (there == 140) key(mc, key, false);
+        if (there == 145) mc.setScreen(new BattleMapScreen());
+        sizes(mc, there - 150, "orders-2-map");
+        if (there == 226) mc.setScreen(null);
+        if (there == 150) server.execute(() -> Fields.soundHorn(server.getPlayerList().getPlayer(who)));
+        if (there == 430 || there == 455) server.execute(() -> follow(server.getPlayerList().getPlayer(who), 18, 7));
+        if (there == 458) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
+        sizes(mc, there - 460, "orders-3-fighting");
+        if (there == 537) mc.stop();
+    }
+
+    /** The window at each size for 25 ticks from {@code since} 0 on, with a picture of it. */
+    private static void sizes(Minecraft mc, int since, String name) {
+        if (since < 0 || since >= SIZES.length * 25) return;
+        Size s = SIZES[since / 25];
+        if (since % 25 == 0) mc.getWindow().setWindowed(s.wide, s.high);
+        if (since % 25 == 20) shot(mc, name + "-" + s.name);
     }
 
     /** The second battle, for how the screen holds up with a hundred a side. */
