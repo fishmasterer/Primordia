@@ -416,7 +416,7 @@ public final class ShapeScreen extends Screen {
         ps.scale(-1, 1, 1);
         Matrix4f view = new Matrix4f(ps.last().pose());
         ps.popPose();
-        stage.draw(g, width, height, view, scale, yaw, 10, size, 0, 0, HOUR, boxes, look, genome, Util.getMillis() / 1000.0);
+        stage.draw(g, width, height, view, scale, yaw, 10, size, false, 0, 0, HOUR, boxes, look, genome, Util.getMillis() / 1000.0);
         com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
     }
 

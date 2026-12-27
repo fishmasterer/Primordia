@@ -12,6 +12,13 @@ public final class TestPen {
     public static final double GRAVITY = 32; // blocks/s², close to vanilla
     public static final double TURN_RATE = Math.toRadians(150);
 
+    /** How high the ground is at a place: 0 everywhere. */
+    public static final java.util.function.DoubleBinaryOperator FLAT = (x, z) -> 0;
+    /** What a body walks up without a jump, as in the game, and half the width that has to fit. */
+    private static final double STEP = 0.6, ROOM = 0.35;
+
+    /** The ground's height where it stands. */
+    public double floor;
     public double x, z, y, vy, heading, cycle, turnRate;
     public boolean moving;
 
@@ -22,21 +29,36 @@ public final class TestPen {
      * @param jump    jump stat, in blocks of jump height
      */
     public void update(double dt, int forward, int turn, boolean jumpPressed, double speed, double jump, double strideFrequency) {
+        update(dt, forward, turn, jumpPressed, speed, jump, strideFrequency, FLAT);
+    }
+
+    /** @param ground how high the ground is at an x and z: what is higher than a step stops it until it jumps */
+    public void update(double dt, int forward, int turn, boolean jumpPressed, double speed, double jump, double strideFrequency, java.util.function.DoubleBinaryOperator ground) {
         dt = Math.min(dt, 0.1);
         turnRate = turn * TURN_RATE;
         heading += turnRate * dt;
         double v = forward * Math.max(0.02, speed) * BLOCKS_PER_SPEED * (forward < 0 ? 0.5 : 1);
-        x = clamp(x + Math.sin(heading) * v * dt);
-        z = clamp(z + Math.cos(heading) * v * dt);
+        // Each way by itself, so that it slides along what it runs into. What it already stands in never holds it.
+        double nx = clamp(x + Math.sin(heading) * v * dt), nz = clamp(z + Math.cos(heading) * v * dt), most = Math.max(y + STEP, under(x, z, ground));
+        if (under(nx, z, ground) <= most) x = nx;
+        if (under(x, nz, ground) <= most) z = nz;
+        floor = under(x, z, ground);
         moving = forward != 0 || turn != 0;
         if (moving) cycle += strideFrequency * dt * (forward < 0 ? -1 : 1);
-        if (jumpPressed && y <= 0) vy = Math.sqrt(2 * GRAVITY * Math.max(0.2, jump));
+        if (jumpPressed && y <= floor) vy = Math.sqrt(2 * GRAVITY * Math.max(0.2, jump));
         vy -= GRAVITY * dt;
-        y = Math.max(0, y + vy * dt);
-        if (y <= 0) vy = 0;
+        y = Math.max(floor, y + vy * dt);
+        if (y <= floor) vy = 0;
     }
 
-    public boolean airborne() { return y > 1e-3; }
+    public boolean airborne() { return y > floor + 1e-3; }
+
+    /** The highest ground under any corner of the body. */
+    private static double under(double x, double z, java.util.function.DoubleBinaryOperator ground) {
+        double most = ground.applyAsDouble(x, z);
+        for (int i = 0; i < 4; i++) most = Math.max(most, ground.applyAsDouble(x + ((i & 1) == 0 ? ROOM : -ROOM), z + (i < 2 ? ROOM : -ROOM)));
+        return most;
+    }
 
     private static double clamp(double v) { return Math.max(-HALF_SIZE, Math.min(HALF_SIZE, v)); }
 }
