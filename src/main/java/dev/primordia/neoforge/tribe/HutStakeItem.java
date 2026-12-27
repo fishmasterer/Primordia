@@ -20,7 +20,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * The Hut Stake (Tribe spec, "Hut Stake placement"; design list 06). "Plan" on the Totem screen gives one for a hut.
+ * The Hut Stake (Tribe spec, "Hut Stake placement"; design list 06). It is crafted, and packing up a hut gives one; the Totem's Huts page places a hut without it.
  * Holding it shows the hut's ghost outline where you look ({@code HutStakePreview}): green over clear ground, red over
  * anything built. Sneak-use turns it, use at the sky flips it left to right; use on the ground stakes it, takes the
  * food and hands the hut to the builders. Gold markers show good spots around the Totem, and aiming near one snaps

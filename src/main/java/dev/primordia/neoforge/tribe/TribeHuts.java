@@ -358,7 +358,7 @@ public final class TribeHuts {
     }
 
     /** Whether a hut would stand where the town's Hall goes up one day, with the Hall block anywhere beside the Totem. */
-    static boolean onHallGround(BlockPos totem, Blueprint bp, BlockPos origin, int turns) {
+    public static boolean onHallGround(BlockPos totem, Blueprint bp, BlockPos origin, int turns) {
         int by = dev.primordia.neoforge.civ.Towns.HALL_BY_TOTEM;
         for (BlockPos c : footprint(bp, origin, turns)) {
             int x = c.getX() - totem.getX(), z = c.getZ() - totem.getZ();
@@ -416,20 +416,62 @@ public final class TribeHuts {
         return false;
     }
 
-    /** Every cell clear, none of it over liquid, and at least three in four floor cells on solid ground. */
-    public static boolean fits(net.minecraft.world.level.Level level, Blueprint bp, BlockPos origin, int turns) {
+    /** What keeps a hut off a place that is pointed at, by the key of the words that say so. */
+    public enum Trouble { OUTSIDE, BUILT, WATER, STEEP;
+        public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
+
+    /**
+     * What is wrong with a place for a hut, or nothing: a cell off the land, something built in the way, water, or less than three in four
+     * floor cells on solid ground. Both sides ask this, the screen for its words and the server before it builds.
+     */
+    public static Optional<Trouble> trouble(net.minecraft.world.level.Level level, Blueprint bp, BlockPos origin, int turns, java.util.function.Predicate<BlockPos> land) {
         int floor = 0, solid = 0;
+        boolean built = false, wet = false;
         for (BlockPos p : footprint(bp, origin, turns)) {
-            if (!level.isLoaded(p)) return false;
+            if (!level.isLoaded(p) || !land.test(p)) return Optional.of(Trouble.OUTSIDE);
             BlockState s = level.getBlockState(p);
-            if (!clearable(s) || !s.getFluidState().isEmpty()) return false;
+            built |= !clearable(s);
+            wet |= !s.getFluidState().isEmpty();
             if (p.getY() == origin.getY()) {
                 floor++;
                 BlockState under = level.getBlockState(p.below());
                 if (under.isSolid() && under.getFluidState().isEmpty()) solid++;
             }
         }
-        return floor > 0 && solid * 4 >= floor * 3;
+        if (built) return Optional.of(Trouble.BUILT);
+        if (wet) return Optional.of(Trouble.WATER);
+        return floor > 0 && solid * 4 >= floor * 3 ? Optional.empty() : Optional.of(Trouble.STEEP);
+    }
+
+    /** Every cell clear, none of it over liquid, and at least three in four floor cells on solid ground. */
+    public static boolean fits(net.minecraft.world.level.Level level, Blueprint bp, BlockPos origin, int turns) {
+        return trouble(level, bp, origin, turns, p -> true).isEmpty();
+    }
+
+    /** How far down the ground is looked for under a tree or a building. */
+    private static final int DEEP = 32;
+
+    /**
+     * Where a hut's anchor goes for its middle to be over a block that is pointed at: on the natural ground there, under any tree, and under
+     * anything built, so that what is built shows as in the way.
+     */
+    public static BlockPos under(net.minecraft.world.level.Level level, Blueprint bp, BlockPos pointed, int turns) {
+        BlockPos.MutableBlockPos at = pointed.mutable();
+        for (int i = 0; i < DEEP; i++, at.move(0, -1, 0)) {
+            BlockState s = level.getBlockState(at);
+            boolean ground = s.is(HUT_CLEARABLE) && s.isSolidRender(level, at) || s.is(net.minecraft.world.level.block.Blocks.DIRT_PATH) || s.is(net.minecraft.world.level.block.Blocks.FARMLAND);
+            if (ground || !s.getFluidState().isEmpty()) break;
+        }
+        int y = at.getY() <= pointed.getY() - DEEP ? pointed.getY() + 1 : level.getFluidState(at).isEmpty() ? at.getY() + 1 : at.getY();
+        int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z0 = x0, z1 = x1;
+        for (BlockPos p : footprint(bp, BlockPos.ZERO, turns)) {
+            x0 = Math.min(x0, p.getX());
+            x1 = Math.max(x1, p.getX());
+            z0 = Math.min(z0, p.getZ());
+            z1 = Math.max(z1, p.getZ());
+        }
+        return new BlockPos(pointed.getX() - Math.floorDiv(x0 + x1, 2), y, pointed.getZ() - Math.floorDiv(z0 + z1, 2));
     }
 
     /** The suggestion the player aims at, if one is within {@link #SNAP} blocks of the aimed origin. */
@@ -480,32 +522,6 @@ public final class TribeHuts {
     /** Only the chief plans huts (spec, "Teams"). */
     static boolean mayPlan(ServerPlayer p, Tribe t) {
         return t.chief().equals(p.getUUID());
-    }
-
-    /**
-     * "Plan" on the Huts tab: hands the chief a Hut Stake for this hut. Returns false, with a chat line, if the hut
-     * can't be planned now.
-     */
-    public static boolean plan(ServerPlayer p, UUID tribe, String hutId) {
-        return plan(p, tribe, hutId, 0);
-    }
-
-    /** "Plan" with a style picked on the card. */
-    public static boolean plan(ServerPlayer p, UUID tribe, String hutId, int style) {
-        Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
-        Optional<HutKind> k = HutKind.parse(hutId);
-        if (t.isEmpty() || k.isEmpty() || k.get().old() || !mayPlan(p, t.get()) || Blueprints.get(k.get().style(style).blueprint()).isEmpty()) return false;
-        Optional<HutRules.Refusal> no = HutRules.planRefusal(TribeRoles.work(p.server, t.get()).huts(), k.get(), t.get().food() + discount(p.server, tribe, k.get()));
-        if (no.isPresent()) {
-            dev.primordia.neoforge.util.Notify.bar(p, Component.literal(describe(no.get())).withStyle(ChatFormatting.RED));
-            return false;
-        }
-        ItemStack stake = new ItemStack(HUT_STAKE.get());
-        int st = k.get().styles().indexOf(k.get().style(style));
-        stake.set(STAKE.get(), new Stake(k.get().id(), tribe, 0, st));
-        if (!p.getInventory().add(stake)) p.drop(stake, false);
-        Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.hut_stake_sneak_use", k.get().title(), k.get().style(st).name());
-        return true;
     }
 
     /** Staking: the checks again, the food, the work order and the plan. Returns the order if the hut went down. */

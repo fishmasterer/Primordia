@@ -159,7 +159,8 @@ public class KinScreen extends Screen implements CampView.Shown {
                 CampShots.Shot low = CampShots.close(f, dir, tall);
                 for (double lift : new double[]{0, 0.7, 1.6}) {
                     CampShots.Shot s = CampShots.lifted(low, lift);
-                    double good = CampView.shows(s, see) - CampShots.trouble(eighths, lift, 0) - at * 0.35;
+                    double good = CampView.shows(s, see) - CampShots.trouble(eighths, lift, 0) - at * 0.35
+                            - (lit.closerThan(t, 24) && !lit.equals(t) ? 0.7 * CampShots.smoke(s.eye(), f, new double[]{fire.x, fire.y, fire.z}) : 0);
                     if (good > best) {
                         best = good;
                         found = new Place(feet, (float) CampShots.facing(f, s.eye()) + TURN, s);

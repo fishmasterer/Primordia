@@ -97,7 +97,8 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
 
     // ---- who stands in the picture ---------------------------------------------------------------------------------------
 
-    record Standing(String id, Vec3 feet, double tall) {}
+    /** Somebody who stands in the picture, how tall and how long they are in blocks, and their body. */
+    record Standing(String id, Vec3 feet, double tall, double wide, CreatureEntity who) {}
 
     List<Standing> standing = List.of();
 
@@ -123,7 +124,8 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
 
     static void stand(List<CampView.Stands> cast, List<Standing> now, String id, CreatureEntity c, Vec3 feet, double[] to, float scale) {
         cast.add(new CampView.Stands(c, feet, (float) CampShots.facing(new double[]{feet.x, feet.y, feet.z}, to), scale));
-        now.add(new Standing(id, feet, Math.max(c.getBbHeight() * scale / Math.max(0.1f, c.getScale() * c.getAgeScale()), 0.6)));
+        double by = scale / Math.max(0.1f, c.getScale() * c.getAgeScale());
+        now.add(new Standing(id, feet, Math.max(c.getBbHeight() * by, 0.6), size(c) * by, c));
     }
 
     /** Shows them, with the real ones in {@code without} left out, and nobody walking through the picture right before the viewer. */
@@ -199,13 +201,43 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         boolean has(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     }
 
+    /** Somebody in the picture who can be clicked: the middle of them on the screen, and how far round it counts as them. */
+    private record Body(double x, double y, double rx, double ry, String id, CreatureEntity who) {
+        /** How far the mouse is from their middle, 1 at the edge. */
+        double off(double mx, double my) { return Math.hypot((mx - x) / rx, (my - y) / ry); }
+    }
+
     private final List<Spot> pressable = new ArrayList<>();
+    private final List<Body> people = new ArrayList<>();
+    /** What the mouse was over when this frame was begun. */
+    @Nullable private String hot;
     double mx, my;
+    /** Where the mouse is taken to be in a picture, 0 to 1 each way, for {@link DevShots}; null for where it is. */
+    @Nullable static double[] pointer;
 
     @Nullable
     private String under() {
         for (Spot s : pressable) if (s.has(mx, my)) return s.id();
-        return null;
+        return nearest() == null ? null : nearest().id();
+    }
+
+    /** Whoever the mouse is over; where they overlap, the one whose middle is nearest it. Nobody under the words along the bottom. */
+    @Nullable
+    private Body nearest() {
+        Body best = null;
+        if (my > Math.min(wordsY(), factsY()) - 3) return null;
+        for (Body b : people) if (b.off(mx, my) <= 1 && (best == null || b.off(mx, my) < best.off(mx, my))) best = b;
+        return best;
+    }
+
+    /** Who is pointed at, by their body or by their name. A name that stands for several is nobody's. */
+    @Nullable
+    private CreatureEntity pointed() {
+        if (hot == null) return null;
+        Body b = nearest();
+        if (b != null && b.id().equals(hot)) return b.who();
+        List<Body> named = people.stream().filter(q -> q.id().equals(hot)).toList();
+        return named.size() == 1 ? named.get(0).who() : null;
     }
 
     @Override
@@ -270,12 +302,18 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float pt) {
+        if (pointer != null) {
+            mouseX = (int) (pointer[0] * width);
+            mouseY = (int) (pointer[1] * height);
+        }
         mx = Fine.from(mouseX);
         my = Fine.from(mouseY);
         tip = null;
         tags.clear();
-        String hot = under();
+        hot = getChildAt(mouseX, mouseY).isPresent() ? null : under();
+        CampView.point(pointed());
         pressable.clear();
+        people.clear();
         try (Fine f = Fine.open(g)) {
             g.fillGradient(0, 0, (int) Math.ceil(w), 60, 0x8A120B08, 0x00120B08);
             f.shade(0, factsY() - 34, w, h - factsY() + 34, 0xC8120B08, true);
@@ -336,7 +374,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
             if (words(x, y, tw)) continue;
             Spot s = new Spot(x, y, tw, t.high(), t.id());
             laid.add(s);
-            boolean hot = !t.id().isEmpty() && s.has(mx, my);
+            boolean hot = !t.id().isEmpty() && (s.has(mx, my) || t.id().equals(this.hot));
             f.box(x, y, tw, t.high(), hot ? 0xC0281A12 : 0x96160F0B);
             if (t.chosen()) f.box(x, y + t.high(), tw, 1, GOLD);
             f.say(Component.literal(t.line()), x + (tw - named) / 2, y + 2, hot ? GOLD : t.colour(), 0);
@@ -363,12 +401,21 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     }
 
     /** Lets whoever stands in the picture be clicked. */
-    void body(Standing who, String id) {
-        double[] low = on(who.feet()), high = on(who.feet().add(0, who.tall(), 0));
-        if (low == null || high == null) return;
-        double tall = (low[1] - high[1]) * h, wide = Math.max(10, tall * 0.7);
-        pressable.add(new Spot(low[0] * w - wide / 2, high[1] * h, wide, tall, id));
+    void body(Standing who, String id) { body(who.feet(), who.tall(), who.wide(), who.who(), id); }
+
+    /** Lets somebody who walks about in the picture be clicked. They stop while the mouse is over them ({@link CampView#point}). */
+    void body(CreatureEntity who, float pt, String id) { if (!CampView.hidden(who)) body(CampView.where(who, pt), Math.max(0.6, who.getBbHeight()), size(who), who, id); }
+
+    /** The whole of them, whichever way they are turned, and some room round it. */
+    private void body(Vec3 feet, double tall, double wide, CreatureEntity who, String id) {
+        double[] low = on(feet), high = on(feet.add(0, tall, 0)), mid = on(feet.add(0, tall / 2, 0));
+        if (low == null || high == null || mid == null) return;
+        double block = CampView.perBlock(feet) * h, across = Math.max(tall, wide) * block;
+        people.add(new Body(mid[0] * w, mid[1] * h, Math.max(8, across / 2) + ROUND, Math.max(8, Math.max((low[1] - high[1]) * h, across * 0.5) / 2) + ROUND, id, who));
     }
+
+    /** The room round somebody that still counts as them, in fine pixels. */
+    private static final double ROUND = 5;
 
     /** Lets a part of the screen be clicked, and says whether the mouse is over it. */
     boolean spot(double x, double y, double wide, double high, String id) {

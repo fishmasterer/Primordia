@@ -65,6 +65,7 @@ public final class TotemBeam implements BlockEntityRenderer<TotemBlockEntity> {
         var level = be.getLevel();
         var state = be.getBlockState();
         if (level == null || !(state.getBlock() instanceof TotemBlock) || state.getValue(TotemBlock.HALF) != DoubleBlockHalf.LOWER) return;
+        if (CampView.noBeam()) return;
         BlockPos pos = be.getBlockPos();
         Typing now = typing != null && typing.totem().equals(pos) && CampView.on() ? typing : null;
         TribeViewPayload.Look look = state.getValue(TotemBlock.CARVED) ? ClientTribes.totemAt(pos).orElse(null) : null;
