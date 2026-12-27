@@ -46,7 +46,7 @@ public final class WeaponDrawing {
 
     /** Where a weapon is looked at from: outside and a little above, with the body at the left and what strikes at the right. */
     private record Eye(Vec3 into, Vec3 right, Vec3 up) {
-        static final Eye CLAW = of(112), TAIL = of(-68);
+        static final Eye CLAW = of(112), TAIL = of(-68), JAW = of(122);
 
         static Eye of(double degrees) {
             double yaw = Math.toRadians(degrees), pitch = Math.toRadians(10);
@@ -54,13 +54,19 @@ public final class WeaponDrawing {
             return new Eye(into, right, right.cross(into).normalize());
         }
 
-        static Eye on(Family f) { return f == Family.TAIL ? TAIL : CLAW; }
+        static Eye on(Family f) {
+            return switch (f) {
+                case CLAW -> CLAW;
+                case TAIL -> TAIL;
+                case JAW -> JAW;
+            };
+        }
     }
 
     /** A picture of a piece nobody has taught yet: what the drawing's colours are multiplied by. */
     private static final int CHARCOAL = 0xFF7A5E44, GLOW = 0x48FFD040;
 
-    /** One arm or tail with a weapon on, and which piece each box is of. */
+    /** One arm, tail or mouth with a weapon on, and which piece each box is of. */
     record Arm(Family family, Genome genome, CreatureRig rig, CreatureLooks.Entry look, List<OrientedBox> boxes, List<Slot> slots) {
         List<OrientedBox> only(Predicate<Slot> which) {
             List<OrientedBox> out = new ArrayList<>();
@@ -110,7 +116,11 @@ public final class WeaponDrawing {
     /** The body, with a part for a weapon of this family to be drawn on if it has none. */
     private static Genome ready(Genome body, Family family) {
         if (WeaponLook.place(body, family, PartDataLoader.INSTANCE) >= 0) return body;
-        return PartDataLoader.INSTANCE.get(family == Family.TAIL ? "primordia:tail_blade" : "primordia:arm_claw").map(d -> GenomeEdits.addPart(body, d)).orElse(body);
+        return PartDataLoader.INSTANCE.get(switch (family) {
+            case CLAW -> "primordia:arm_claw";
+            case TAIL -> "primordia:tail_blade";
+            case JAW -> "primordia:mouth_basic";
+        }).map(d -> GenomeEdits.addPart(body, d)).orElse(body);
     }
 
     static Arm arm(Genome of, Design d) {
