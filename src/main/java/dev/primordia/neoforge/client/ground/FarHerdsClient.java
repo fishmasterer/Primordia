@@ -83,6 +83,7 @@ public final class FarHerdsClient {
             GROUND.clear();
             grounded = now;
         }
+        float fogFrom = RenderSystem.getShaderFogStart(), fogTo = RenderSystem.getShaderFogEnd();
         for (FarHerdsPayload.Herd h : herds) {
             FarHerds.Spot s = h.spot();
             if (Math.hypot(s.x() - cam.x, s.z() - cam.z) < FarHerds.NEAREST - 30) continue;
@@ -102,7 +103,7 @@ public final class FarHerdsClient {
                 FarHerds.Place at = FarHerds.place(s, i, time);
                 double size = FarHerds.size(Math.hypot(at.x() - cam.x, at.z() - cam.z));
                 int bx = Mth.floor(at.x()), bz = Mth.floor(at.z());
-                if (size < 0.05 || !level.hasChunk(bx >> 4, bz >> 4)) continue;
+                if (size < 0.05 || Math.hypot(at.x() - cam.x, at.z() - cam.z) >= fogTo || !level.hasChunk(bx >> 4, bz >> 4)) continue;
                 double y = GROUND.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(bx, bz), k -> ground(level, bx, bz, s.slot() == FarHerds.SHOAL));
                 if (s.slot() == FarHerds.SHOAL) y += FarHerds.overWater(s, i, time) * size;
                 if (Double.isNaN(y) || !sees.isVisible(new AABB(at.x() - 2, y, at.z() - 2, at.x() + 2, y + 4, at.z() + 2))
@@ -116,6 +117,11 @@ public final class FarHerdsClient {
                 if (f.poses[frame] == null) continue;
                 Matrix4f m = new Matrix4f(view).translate((float) (at.x() - cam.x), (float) (y - cam.y), (float) (at.z() - cam.z))
                         .rotateY((float) Math.toRadians(-at.yaw())).scale((float) -size, (float) size, (float) size);
+                // The shader takes the haze from where a corner lies in its own buffer, which here is the figure's: so the haze comes nearer
+                // by as far as the figure is off, or it would stand out whole before a hill that can't be seen.
+                double off = Math.hypot(at.x() - cam.x, at.z() - cam.z);
+                RenderSystem.setShaderFogStart((float) (fogFrom - off));
+                RenderSystem.setShaderFogEnd((float) (fogTo - off));
                 f.poses[frame].bind();
                 f.poses[frame].drawWithShader(m, projection, RenderSystem.getShader());
                 drawn++;
@@ -123,6 +129,8 @@ public final class FarHerdsClient {
             if (ready) {
                 VertexBuffer.unbind();
                 type.clearRenderState();
+                RenderSystem.setShaderFogStart(fogFrom);
+                RenderSystem.setShaderFogEnd(fogTo);
             }
         }
     }

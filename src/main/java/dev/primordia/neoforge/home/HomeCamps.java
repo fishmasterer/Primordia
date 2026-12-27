@@ -114,7 +114,7 @@ public final class HomeCamps {
 
     static boolean clear(MinecraftServer server, ServerLevel level, String dim, int x, int z, List<int[]> keep) {
         if (!HomeFinds.campClear(x, z, keep)) return false;
-        if (!HomeFindsWorld.near(level, x, z, HomeFinds.CAMP_APART).isEmpty()) return false;
+        if (!HomeFindsWorld.nearAbove(level, x, z, HomeFinds.CAMP_APART).isEmpty()) return false;
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++) {
                 ChunkRef c = ChunkRef.ofBlock(dim, x + dx * 16, z + dz * 16);

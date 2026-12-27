@@ -108,7 +108,7 @@ public final class JournalGuide {
                     "How do I lead an army? Build a Barracks, press [key:party] near your Hall and recruit. Then move troops to your party and press Done. See Your party.",
                     "How do I start a battle? Set out with troops, then walk up to a hostile army or let it come to you, and choose Fight. To just try one, use the test menu: see Trying things out.",
                     "Will I die in a battle? No, and you keep your items. If you fall you wake behind your line and can still give orders. Your troops can be lost for good, though.",
-                    "Can I give my troops weapons? No. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
+                    "Can I give my troops weapons? Only to learn from, which uses the weapon up. They fight with their own bodies. Better troops have stronger parts: see Better troops. Guards can wear a helmet and chestplate.",
                     "What if I don't know how to command? Do nothing: your captains lead their groups themselves. Or press [key:orders] once to call everyone to you.",
                     "Are my companions troops? No. Companions and kin have names and follow you. Troops fight for a wage and are counted in stacks. A companion can lead your garrison.")),
             new Page("ask_space", "Ships and planets", List.of(
@@ -647,7 +647,7 @@ public final class JournalGuide {
                     "A place that came over to you in peace asks half. A village or tribe you beat can be made to give everyone it has for nothing, once a day, but thinks less of you for it.",
                     "They are that place's own species, with its land's troops. Press Troops, or right-click a recruit, to see what they become and whom they are good against.")),
             new Page("squad_upgrades", "Better troops", List.of(
-                    "A stack earns experience from every blow it lands, won or lost, and from drill at the Barracks. Drill teaches Levies the most, and nothing above tier III. A stronger foe teaches more.",
+                    "A stack earns experience from every blow it lands, won or lost, from drill at the Barracks and from weapons you give it. Drill teaches Levies the most, and nothing above tier III. Click a stack at home or in camp, then its +.",
                     "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
@@ -988,6 +988,12 @@ public final class JournalGuide {
                     "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon for your Totem.",
                     "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes the Armoury cheaper. A town's leader can take one to the Hall for a Bone Arch.",
                     "Finds stay useful. An empty nest you held is a place to travel to from your Nest. A Waystation raised in an old camp starts as a rest stop. Once you fly, a crashed ship's console charts a star.")),
+            new Page("low_finds", "Finds below", List.of(
+                    "Two layers of the world hide finds of their own: the sea floor and the caves. Neither shows from afar. Come within 56 blocks at about its height and a message says which way it lies.",
+                    "On the sea floor lie sunken ribs, shell fields and rings of warm chimneys. A column of bubbles may give the chimneys away, and the warm water heals you.",
+                    "In the rock lie crystal chambers, bone pits and painted walls. Each hollow has three ways in that run out toward the caves near it.",
+                    "Nothing guards them. Dig four ribs, then the skull, for a part. Right-click the three shells, crusts or crystals that have something in, and the middle of a painted wall to hear its tale.",
+                    "Fossils lie in gravel and sand on the seabed, and in the walls of the deepest caves. If you were born in the sea or the caves, a daily instinct sends you 250 blocks from your Nest in place of a new biome.")),
             new Page("free_peoples", "Tribes and villages already here", List.of(
                     "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",
                     "A free tribe hunts nobody. Strike it and it defends itself, but it won't chase you far from its camp. When you found your own tribe close by, it may become one of your rivals.",
@@ -1081,7 +1087,7 @@ public final class JournalGuide {
                     new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
-                    new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "camp_rooms"),
