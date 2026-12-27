@@ -447,7 +447,7 @@ public final class CivTests {
         if (!c.size().atLeast(size)) {
             Set<TownBuilding> stands = EnumSet.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.TEMPLE);
             stands.addAll(c.buildings());
-            RivalCityData.get(server).put(c = c.grown(Math.max(c.level(), size.level), Math.max(c.citizens(), size.citizens), List.copyOf(stands), c.stock()));
+            RivalCityData.get(server).put(c = c.grown(Math.max(c.level(), size.level), Math.max(c.citizens(), size.citizens), List.copyOf(stands), c.stock()).mustered());
         }
         return RivalCityWorld.buildNow(Towns.levelOf(server, t), c.id());
     }

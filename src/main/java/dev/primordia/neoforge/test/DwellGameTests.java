@@ -170,7 +170,7 @@ public final class DwellGameTests {
         BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3));
         RivalCityData data = RivalCityData.get(server);
         RivalCity c = new RivalCity(UUID.randomUUID(), "Reefholm", UUID.randomUUID(), 0, RivalTrait.BUILDER, level.dimension().location().toString(),
-                at.getX() + 9000, RivalCity.UNPLACED, at.getZ(), 2, 2, 12, List.of(), Stockpile.EMPTY, 0, 0, 0, -1, List.of(), "", 0, 0, false).living(Dwelling.WATER);
+                at.getX() + 9000, RivalCity.UNPLACED, at.getZ(), 2, 2, 12, List.of(), Stockpile.EMPTY, 0, -1, List.of(), "", 0, 0, false).living(Dwelling.WATER);
         data.put(c);
         try {
             helper.assertTrue(RivalCityWorld.lay(level, c) == null && RivalCityWorld.buildNow(level, c.id()).isEmpty(), "Nobody can build it yet");
