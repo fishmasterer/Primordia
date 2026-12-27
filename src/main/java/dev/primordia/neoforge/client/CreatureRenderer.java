@@ -110,6 +110,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     @Override
     protected boolean shouldShowName(CreatureEntity e) {
         if (LookCard.names(e)) return false; // its label is over its head already
+        if (Befriending.shows()) return false; // the picture on top tells you of the one you are befriending, and the others keep out of it
         return super.shouldShowName(e) || FriendTags.job(e) != null && net.minecraft.client.Minecraft.renderNames() && !e.isVehicle();
     }
 
@@ -412,7 +413,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var talk = l instanceof CreatureEntity c ? c.talk() : l instanceof net.minecraft.world.entity.player.Player p ? ClientForms.talk(p) : dev.primordia.core.anim.BodyTalk.NONE;
         var eyes = switch (talk) {
             case TOUCH, PLAYFUL, DANCE -> dev.primordia.core.look.Quirks.Eye.HAPPY;
-            case SHY -> dev.primordia.core.look.Quirks.Eye.HALF;
+            case SHY, ASIDE -> dev.primordia.core.look.Quirks.Eye.HALF;
             default -> null;
         };
         return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false, eyes).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));
