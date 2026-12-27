@@ -35,6 +35,18 @@ public final class StageGoals {
             this.impressGain = impressGain;
         }
 
+        /** A species' name with this rank in front: "Alpha Hobkin", or just "Hobkin" for an ordinary one. */
+        public String named(String species) {
+            return title.isEmpty() ? species : title + " " + species;
+        }
+
+        /** Whether {@code name} is {@code species} with a rank in front, so names the species' alpha, apex or giant. */
+        public static boolean titled(String name, String species) {
+            if (species == null || species.isEmpty()) return false;
+            for (Rank r : values()) if (r != NORMAL && r.named(species).equals(name)) return true;
+            return false;
+        }
+
         public static Rank of(int ordinal) {
             Rank[] all = values();
             return ordinal >= 0 && ordinal < all.length ? all[ordinal] : NORMAL;
