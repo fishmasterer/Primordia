@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Great barrel",
-  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed, or 10 on a road.",
   "mass": 6,
   "cost": {"minecraft:barrel": 4},
   "join": ["down", "up"],

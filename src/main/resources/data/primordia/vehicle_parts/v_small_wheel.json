@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Small wheel",
-  "description": "Carries 15 weight at up to 6 speed on roads, and 40% of that on rough ground.",
+  "description": "Carries 15 weight. Up to 8 speed on roads and 2.4 on rough ground.",
   "mass": 1,
   "cost": {"#minecraft:planks": 1, "minecraft:stick": 1},
   "join": ["left"],

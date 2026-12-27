@@ -3,6 +3,9 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.vehicle.WreckRules;
 import dev.primordia.core.claim.Claimant;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.levelgen.Heightmap;
+import dev.primordia.core.claim.Relation;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownWallLayer;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -27,11 +30,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * What keeps a town's vehicle whole (docs/vehicles.md, "Who may do what"): who may hurt it, a mallet that mends it where it is, and the
+ * What keeps a town's vehicle, or a player's own, whole (docs/vehicles.md, "Who may do what"): who may hurt it, a mallet that mends it where it is, and the
  * tow home of one that is left in another town's way.
  */
 final class Guard {
     private Guard() {}
+
+    /** Blocks within which an owner is with their vehicle, and how far one is taken off somebody's land. */
+    private static final double VISITS = 48;
+    private static final int OFF_LAND = 160;
 
     /** The player behind a blow: themselves, or whose creature it is. */
     @Nullable
@@ -40,21 +47,22 @@ final class Guard {
         return by instanceof OwnableEntity o ? o.getOwnerUUID() : null;
     }
 
-    /** Whether a blow on one of a town's vehicles counts for nothing. A player whose blow does is told why. */
+    /** Whether a blow on somebody's vehicle counts for nothing. A player whose blow does is told why. */
     static boolean keeps(ServerLevel level, VehicleEntity v, DamageSource source) {
-        if (v.town() == null || v.sortie() != null) return false;
+        if (v.keeper() == null || v.sortie() != null) return false;
         MinecraftServer server = level.getServer();
+        UUID side = Owners.side(server, v.keeper()); // null for the own of a player with no town, whom nobody is at war with
         UUID player = player(source.getEntity()), theirs = player == null ? null : RivalCities.townOf(server, player).map(Town::id).orElse(null);
-        WreckRules.Striker by = player != null ? v.town().equals(theirs) ? WreckRules.Striker.OWN : WreckRules.Striker.PLAYER
+        WreckRules.Striker by = player != null ? Owners.owns(server, player, v.keeper()) ? WreckRules.Striker.OWN : WreckRules.Striker.PLAYER
                 : source.getEntity() instanceof LivingEntity ? WreckRules.Striker.CREATURE : WreckRules.Striker.NOBODY;
         boolean war = switch (by) {
-            case PLAYER -> theirs != null && TownWars.between(server, theirs, v.town()).isPresent();
-            case NOBODY -> TownWars.switchOn() && TownWars.wars(server).stream().anyMatch(w -> v.town().equals(w.attacker()) || v.town().equals(w.defender()));
+            case PLAYER -> theirs != null && side != null && !theirs.equals(side) && TownWars.between(server, theirs, side).isPresent();
+            case NOBODY -> TownWars.switchOn() && TownWars.wars(server).stream().anyMatch(w -> w.attacker().equals(side) || w.defender().equals(side));
             default -> false;
         };
-        boolean home = Claims.ownerAt(server, level.dimension(), v.blockPosition()).filter(new Claimant(Claimant.SETTLEMENT, v.town())::equals).isPresent();
-        if (WreckRules.hurts(by, KnockOuts.spared(level, v), war, home, v.getPassengers().isEmpty())) return false;
-        if (by == WreckRules.Striker.PLAYER && source.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, war ? "civ.vehicles.guard.home" : "civ.vehicles.guard.theirs");
+        boolean home = Claims.ownerAt(server, level.dimension(), v.blockPosition()).filter(land -> Owners.land(server, v.keeper(), land)).isPresent();
+        if (WreckRules.hurts(by, KnockOuts.embattled(level, v, false), war, home, v.getPassengers().isEmpty())) return false;
+        if (by == WreckRules.Striker.PLAYER && source.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, war ? "civ.vehicles.guard.home" : v.owner() != null ? "civ.vehicles.own.guard" : "civ.vehicles.guard.theirs");
         return true;
     }
 
@@ -93,29 +101,62 @@ final class Guard {
 
     // ---- in another town's way --------------------------------------------------------------------------------
 
-    /** One second of a vehicle on this land: one that stands empty on another town's pad or in its gate for long enough is towed home. */
+    /**
+     * One second of a vehicle on this land: one that stands empty on another town's pad or in its gate for long enough is towed home, and so is a
+     * player's own anywhere on somebody else's land while its owner isn't by. Nobody can break it, so nobody has to live with it.
+     */
     static void inTheWay(ServerLevel level, VehicleEntity v, Optional<Claimant> land) {
-        UUID other = land.filter(o -> Claimant.SETTLEMENT.equals(o.kind()) && !o.id().equals(v.town())).map(Claimant::id).orElse(null);
-        if (v.town() == null || other == null || !v.getPassengers().isEmpty() || v.trip() != null || v.refitting() || KnockOuts.fighting(level, v)) {
+        UUID other = land.filter(o -> v.keeper() != null && Claimant.SETTLEMENT.equals(o.kind()) && !Owners.land(level.getServer(), v.keeper(), o)).map(Claimant::id).orElse(null);
+        boolean left = v.owner() != null && land.filter(o -> foreign(level.getServer(), v.owner(), o)).isPresent() && !by(level, v);
+        if (other == null && !left || !v.getPassengers().isEmpty() || v.trip() != null || v.refitting() || KnockOuts.fighting(level, v)) {
             v.inTheWay = 0;
             return;
         }
         // The place is looked at when it stops there and again before it goes.
         if (v.inTheWay == 0 || v.inTheWay >= WreckRules.IN_THE_WAY) {
-            if (v.wentLately() > 0.05 || !blocks(level, v, other)) {
+            if (v.wentLately() > 0.05 || !left && !blocks(level, v, other)) {
                 v.inTheWay = 0;
                 return;
             }
             if (v.inTheWay >= WreckRules.IN_THE_WAY) {
                 v.inTheWay = 0;
-                KnockOuts.tow(level, v, "civ.vehicles.guard.towed");
+                if (v.owner() == null || Owners.free(level.getServer(), v.owner(), v.home().orElse(null))) KnockOuts.tow(level, v, "civ.vehicles.guard.towed");
+                else offLand(level, v);
                 return;
             }
         }
         v.inTheWay++;
     }
 
-    private static boolean blocks(ServerLevel level, VehicleEntity v, UUID other) {
+    /** Whether land is some other player's, team's or town's, on which this one is a stranger. */
+    private static boolean foreign(MinecraftServer server, UUID owner, Claimant land) {
+        if (!Claimant.PLAYER.equals(land.kind()) && !Claimant.TEAM.equals(land.kind()) && !Claimant.SETTLEMENT.equals(land.kind())) return false;
+        Relation r = Claims.relation(server, owner, land);
+        return r != Relation.MEMBER && r != Relation.ALLY;
+    }
+
+    private static boolean by(ServerLevel level, VehicleEntity v) {
+        return level.getPlayerByUUID(v.owner()) instanceof ServerPlayer p && p.distanceToSqr(v) < VISITS * VISITS;
+    }
+
+    /** Takes a vehicle with no home to go to off somebody's land, to the nearest ground that isn't a stranger's. */
+    private static void offLand(ServerLevel level, VehicleEntity v) {
+        for (int r = 16; r <= OFF_LAND; r += 16)
+            for (int i = 0; i < 8; i++) {
+                int x = v.getBlockX() + (int) Math.round(r * Math.cos(i * Math.PI / 4)), z = v.getBlockZ() + (int) Math.round(r * Math.sin(i * Math.PI / 4));
+                level.getChunk(x >> 4, z >> 4);
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                BlockPos at = new BlockPos(x, y, z);
+                if (y <= level.getMinBuildHeight() || Claims.ownerAt(level.getServer(), level.dimension(), at).filter(o -> foreign(level.getServer(), v.owner(), o)).isPresent()
+                        || !level.getFluidState(at.below()).isEmpty() && v.design().chassis().domain != dev.primordia.core.civ.vehicle.VehiclePart.Domain.SEA) continue;
+                Pads.move(level, v, new Vec3(x + 0.5, y, z + 0.5));
+                Owners.tell(level.getServer(), v.owner(), "civ.vehicles.own.moved", v.design().name(), x, z);
+                return;
+            }
+    }
+
+    private static boolean blocks(ServerLevel level, VehicleEntity v, @Nullable UUID other) {
+        if (other == null) return false;
         int far = dev.primordia.core.civ.vehicle.VehiclePad.LONG + 1;
         boolean pad = BlockPos.findClosestMatch(v.blockPosition(), far, 3, b -> level.isLoaded(b) && level.getBlockState(b).is(Vehicles.WORKSHOP.get())
                 && Pads.of(level, b).holds(v.getX(), v.getY(), v.getZ())).isPresent();
