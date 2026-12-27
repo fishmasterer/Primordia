@@ -2485,7 +2485,7 @@ public final class CivTests {
         check("nobody without room, or with nobody down", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(9), List.of(1), 0, new java.util.Random(1)).equals(List.of(0)) && dev.primordia.core.civ.war.CaptiveRules.taken(List.of(), List.of(), 5, new java.util.Random(1)).isEmpty());
         check("sixteen troops guard eight", dev.primordia.core.civ.war.CaptiveRules.party(16) == 8 && dev.primordia.core.civ.war.CaptiveRules.party(1) == 0);
         check("only a raised Barracks has a Jail", dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1)) == 0 && dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1, 2, 3)) == 32);
-        check("their own city pays the whole recruit price and any other half", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), city.id()) == 50 && dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), new java.util.UUID(0, 8)) == 25);
+        check("their own city pays the whole recruit price and any other half", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), city.id()) == dev.primordia.core.civ.war.SquadTuning.now().price(2) && dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), new java.util.UUID(0, 8)) == dev.primordia.core.civ.war.SquadTuning.now().price(2) * 0.5);
         dev.primordia.core.civ.war.Captives some = dev.primordia.core.civ.war.Captives.NONE.with(of.apply(1, 6)).with(of.apply(3, 4));
         check("they are well, and have nothing learnt and nothing owed", some.size() == 10 && some.held().stacks().stream().allMatch(s -> s.hurt().isEmpty() && s.xp() == 0 && s.unpaid() == 0));
         dev.primordia.core.civ.war.Captives later = some;
@@ -2510,7 +2510,7 @@ public final class CivTests {
     }
 
     private static void loot() {
-        check("a fifth of the recruit prices is found on the fallen", dev.primordia.core.civ.war.LootRules.money(Map.of(1, 4, 3, 2)) == (4 * 25 + 2 * 125) * 0.2 && dev.primordia.core.civ.war.LootRules.money(Map.of()) == 0);
+        check("a fifth of the recruit prices is found on the fallen", dev.primordia.core.civ.war.LootRules.money(Map.of(1, 4, 3, 2)) == (4 * dev.primordia.core.civ.war.SquadTuning.now().price(1) + 2 * dev.primordia.core.civ.war.SquadTuning.now().price(3)) * 0.2 && dev.primordia.core.civ.war.LootRules.money(Map.of()) == 0);
         check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 12);
     }
 
