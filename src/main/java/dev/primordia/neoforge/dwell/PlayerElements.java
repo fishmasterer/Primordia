@@ -191,7 +191,8 @@ public final class PlayerElements {
         ElementsData d = p.getData(Primordia.ELEMENTS);
         if (d.greeted() || !on()) return;
         p.setData(Primordia.ELEMENTS, d.greet());
-        if (!Forms.has(p, Abilities.SWIM) || Evolution.get(p).unlockedParts().contains(GILL_SLITS)) return;
+        // A Spawnling's fins never kept it from drowning, its pool did, and it hasn't lived ashore yet.
+        if (Stages.isSpawnling(p) || !Forms.has(p, Abilities.SWIM) || Evolution.get(p).unlockedParts().contains(GILL_SLITS)) return;
         if (Progression.unlockPart(p, GILL_SLITS)) Notify.chat(p, Notify.Tone.HINT, "elements.free_gills");
     }
 
