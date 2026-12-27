@@ -97,7 +97,7 @@ final class ShipEditorScreenProcessor extends ScreenProcessor<ShipEditorScreen> 
     }
 
     /** Positive minus negative analogue, with a small dead zone. */
-    private static float axis(InputBinding positive, InputBinding negative) {
+    static float axis(InputBinding positive, InputBinding negative) {
         float v = positive.analogueNow() - negative.analogueNow();
         return Math.abs(v) < DEAD ? 0 : v;
     }

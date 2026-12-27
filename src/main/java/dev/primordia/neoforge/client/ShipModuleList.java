@@ -20,12 +20,12 @@ import java.util.List;
  * and its class. What isn't yours yet is shown too, with a lock and how to get it. A press on a row hands it to the Shipyard.
  */
 final class ShipModuleList extends AbstractWidget {
-    static final int ROW_H = 24, HEAD_H = 12;
+    static final int ROW_H = 24;
 
     /** A row: a module, a belt tool, or a whole ship to start from (its hull, or null for an empty build space). */
     /** A whole ship in the list that isn't a starter: one of the player's, or one on a Ship Plan. */
     record Own(Kind kind, ShipLayout ship, int row, String about) {
-        enum Kind { OUT, HANGAR, NEW, PLAN, GARAGE, TOWN, LOST }
+        enum Kind { OUT, HANGAR, NEW, PLAN }
     }
 
     record Entry(String module, ShipPart tool, Hull ship, Own own) {
@@ -76,10 +76,6 @@ final class ShipModuleList extends AbstractWidget {
         int[] mark(Entry e);
         /** The same row on the next mark of its line, or the one before. */
         void turn(Entry e, int by);
-        /** The heading it stands under, with what that means after it, or null in a list that has none. */
-        default String[] section(Entry e) {
-            return null;
-        }
         /** Draws an entry's picture centred on (cx, cy). */
         void thumb(GuiGraphics g, Entry e, int cx, int cy, int size);
     }
@@ -88,8 +84,6 @@ final class ShipModuleList extends AbstractWidget {
     private List<Entry> rows;
     /** How far down each row begins, and last how long the list is. */
     private int[] tops;
-    /** The heading over a row, for the first of each section. */
-    private String[][] heads;
     /** The row a controller is on. */
     private int at;
     private final Host host;
@@ -107,23 +101,10 @@ final class ShipModuleList extends AbstractWidget {
 
     private void lay() {
         tops = new int[rows.size() + 1];
-        heads = new String[rows.size()][];
-        String was = "";
-        int y = 0;
-        for (int i = 0; i < rows.size(); i++) {
-            String[] s = host.section(rows.get(i));
-            if (s != null && !s[0].equals(was)) {
-                heads[i] = s;
-                was = s[0];
-                y += HEAD_H;
-            }
-            tops[i] = y;
-            y += ROW_H;
-        }
-        tops[rows.size()] = y;
+        for (int i = 0; i < tops.length; i++) tops[i] = i * ROW_H;
     }
 
-    /** The row this far down the list, or -1 on a heading or past the end. */
+    /** The row this far down the list, or -1 past the end. */
     private int rowOf(double down) {
         for (int i = 0; i < rows.size(); i++) if (down >= tops[i] && down < tops[i] + ROW_H) return i;
         return -1;
@@ -146,7 +127,7 @@ final class ShipModuleList extends AbstractWidget {
     boolean step(int by) {
         if (at + by < 0 || at + by >= rows.size()) return false;
         at += by;
-        scroll[0] = Math.min(tops[at] - (heads[at] != null ? HEAD_H : 0), Math.max(scroll[0], tops[at] + ROW_H - height));
+        scroll[0] = Math.min(tops[at], Math.max(scroll[0], tops[at] + ROW_H - height));
         clampScroll();
         return true;
     }
@@ -194,11 +175,6 @@ final class ShipModuleList extends AbstractWidget {
         for (int i = 0; i < rows.size(); i++) {
             int y = getY() + tops[i] - (int) scroll[0];
             if (y + ROW_H <= getY()) continue;
-            if (heads[i] != null) {
-                g.drawString(font, heads[i][0], x, y - 9, theme.head(), true);
-                int from = font.width(heads[i][0]) + 5;
-                g.drawString(font, Tidepool.fit(font, heads[i][1], w - from), x + from, y - 9, theme.muted(), false);
-            }
             if (y >= getY() + height) break;
             Entry e = rows.get(i);
             boolean ok = host.usable(e);

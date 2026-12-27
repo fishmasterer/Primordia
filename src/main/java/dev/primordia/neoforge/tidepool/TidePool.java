@@ -385,11 +385,6 @@ public final class TidePool {
         return 6 + 2 * step;
     }
 
-    /** A Spawnling's bite in half-hearts, whatever it holds. Enough for micro-swimmers, a scratch to a fish. */
-    public static float bite(int step) {
-        return 1.0f + 0.5f * step;
-    }
-
     /**
      * The Spawnling body's attributes: tiny scale from the growth step, small health, fast in water and slow on land,
      * short reach, and armour that does nothing ({@link StageRules.Feature#GEAR_BONUS}). Called by
@@ -406,7 +401,7 @@ public final class TidePool {
         // Jet fins (found on Glimmerfry) make you faster; cilia (found on Nippers) slower but sharper.
         modifier(p, Attributes.MOVEMENT_SPEED, "jet", Forms.genome(p).map(dev.primordia.core.tidepool.SwimParts::swimSpeed).orElse(0.0),
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", -1.5, AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", TidePoolRules.REACH, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.BLOCK_INTERACTION_RANGE, "block_reach", -2.5, AttributeModifier.Operation.ADD_VALUE);
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
     }
@@ -792,9 +787,11 @@ public final class TidePool {
                 return;
             }
             // The bite cap holds for anything it throws or shoots too, so bows and tridents can't farm the sea.
+            // Its own bite always lands in full: a bare fin's hit is 1 whatever its size, so it isn't measured by that.
             // A snout barb (found on Lurkjaws) adds to the bite on top of the cap.
             float barb = Forms.genome(sp).map(dev.primordia.core.tidepool.SwimParts::barbBite).orElse(0f);
-            float capped = Math.min(e.getAmount(), bite(data(sp).step())) + barb;
+            float size = TidePoolRules.bite(data(sp).step());
+            float capped = (ownBite(sp, e.getSource()) ? size : Math.min(e.getAmount(), size)) + barb;
             // Hunting: a sprint-swim bite strikes harder, and a Shellmite's shell needs fangs or a barb to crack.
             var kind = target instanceof MicroSwimmer m ? m.kind() : null;
             boolean striking = sp.isSprinting() && inWater(sp);
@@ -822,6 +819,19 @@ public final class TidePool {
                 || attacker instanceof net.minecraft.world.entity.monster.Drowned || attacker instanceof net.minecraft.world.entity.monster.Guardian))
             // Dangerous, but never a one-hit kill: at most 40% of a Spawnling's health per hit.
             e.setAmount(Math.min(e.getAmount() * 2, victim.getMaxHealth() * SEA_HIT_CAP));
+    }
+
+    /** Whether this hit is the Spawnling's own bite: melee, and not with a weapon in hand (that keeps the cap). */
+    private static boolean ownBite(ServerPlayer p, net.minecraft.world.damagesource.DamageSource source) {
+        if (!meleeBite(p, source)) return false;
+        boolean[] armed = {false};
+        p.getMainHandItem().forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (attr, mod) -> armed[0] |= attr.is(Attributes.ATTACK_DAMAGE));
+        return !armed[0];
+    }
+
+    /** Whether this hit is a melee bite by {@code p}: not thorns, a shot, or one of its powers. */
+    static boolean meleeBite(ServerPlayer p, net.minecraft.world.damagesource.DamageSource source) {
+        return source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == p && !WaterPowers.powerHit();
     }
 
     /** The most of a Spawnling's health one hit from a drowned, guardian or pufferfish can take. */

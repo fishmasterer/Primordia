@@ -47,6 +47,7 @@ public final class VehicleTests {
 
     public static void main(String[] args) {
         giantCharm();
+        padCamera();
         validation();
         stats();
         ground();
@@ -757,5 +758,26 @@ public final class VehicleTests {
         for (int i = 0; i < 4; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, b, 10, 1000);
         check("another town can take it over", c.holds(b, 1000) && !c.holds(a, 1000));
         check("no voice, no song", dev.primordia.core.civ.vehicle.GiantCharm.song(0) == 0);
+    }
+
+    /** The camera beside a pad stands on the right side of the vehicle, looks at it, and backs off until all of it fits. */
+    private static void padCamera() {
+        for (double facing : new double[]{0, 90, 180, -90, 37}) {
+            var c = new dev.primordia.core.civ.vehicle.PadCamera(100, 64, -20, facing);
+            for (double yaw = 0; yaw < 360; yaw += 45) {
+                double[] e = c.eye(yaw, 30, 8);
+                double dx = 100 - e[0], dy = 64 - e[1], dz = -20 - e[2], look = Math.toRadians(c.look(yaw)), down = Math.toRadians(30);
+                check("8 blocks off at " + facing + ", " + yaw, Math.abs(Math.sqrt(dx * dx + dy * dy + dz * dz) - 8) < 1e-9 && e[1] > 64);
+                // The game's own way from its angles to a direction.
+                double[] way = {-Math.sin(look) * Math.cos(down), -Math.sin(down), Math.cos(look) * Math.cos(down)};
+                check("looks at it from " + facing + ", " + yaw, Math.abs(way[0] * 8 - dx) + Math.abs(way[1] * 8 - dy) + Math.abs(way[2] * 8 - dz) < 1e-6);
+            }
+            double f = Math.toRadians(facing);
+            double[] behind = c.eye(0, 0, 5);
+            check("from behind at 0, facing " + facing, Math.abs(behind[0] - (100 + 5 * Math.sin(f))) + Math.abs(behind[2] - (-20 - 5 * Math.cos(f))) < 1e-6);
+        }
+        double wide = dev.primordia.core.civ.vehicle.PadCamera.fit(4, 16 / 9.0, 1), half = dev.primordia.core.civ.vehicle.PadCamera.fit(4, 8 / 9.0, 1);
+        check("half a screen stands further off", half > wide && wide > 4);
+        check("zoom goes nearer, but never into it", dev.primordia.core.civ.vehicle.PadCamera.fit(4, 16 / 9.0, 2) < wide && dev.primordia.core.civ.vehicle.PadCamera.fit(1, 16 / 9.0, 50) >= 2);
     }
 }

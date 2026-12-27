@@ -110,6 +110,34 @@ public final class CompanionRules {
         return t;
     }
 
+    // ---- jumping ---------------------------------------------------------------------------------------
+
+    /** A player's jump strength, which clears one block. */
+    public static final double PLAYER_JUMP = 0.42;
+    /**
+     * The strongest jump a creature takes, whatever its parts add up to: just over two blocks. A mob jumps at full
+     * strength for every one-block step, so without a limit good legs threw it many blocks up, and it was hurt landing.
+     */
+    public static final double MAX_CREATURE_JUMP = 0.6;
+    /** The game's own gravity, in blocks per tick². */
+    public static final double GRAVITY = 0.08;
+
+    /** The jump strength a creature uses, from its parts'. */
+    public static double creatureJump(double strength) { return Math.min(strength, MAX_CREATURE_JUMP); }
+
+    /** How high a jump of this strength goes, in blocks, rising as the game does: 0.42 clears a block. */
+    public static double jumpHeight(double strength, double gravity) {
+        if (gravity <= 0) return 0; // it floats, so it never lands
+        double y = 0;
+        for (double v = strength; v > 0; v = (v - gravity) * 0.98) y += v;
+        return y;
+    }
+
+    /** Blocks taken off a creature's fall before it can hurt: what its own jump climbs beyond a player's, so landing its own jump never does. */
+    public static double fallForgiven(double strength, double gravity) {
+        return Math.max(0, jumpHeight(strength, gravity) - jumpHeight(PLAYER_JUMP, GRAVITY));
+    }
+
     // ---- your own body ---------------------------------------------------------------------------------
 
     /**

@@ -22,9 +22,9 @@ public final class JobCatalogue {
     public static final String HAULER = "hauler";
     /** The tribe's healer seat (was a hidden side effect of the Den), unlocked by the Mender's Hut. */
     public static final String HEALER = "healer";
-    /** The scout, at a Nest and in a tribe: walks the edge of the land, brings back leads and sees raids sooner. */
+    /** The scout, at a Nest and in a town: walks the edge of the land, brings back leads and sees raids sooner. */
     public static final String SCOUT = "scout";
-    /** The Fisher (brief T3, Spore's fishing tool): brings fish to the store from open water near the camp. */
+    /** The Fisher of a town (in a tribe the gatherers fish, {@link JobFold}): brings fish to the store from open water near the camp. */
     public static final String FISHER = "fisher";
     /** Town jobs (job system step 7): the Miner digs at a rock face by its board, the Crier plays in the square. */
     public static final String MINER = "miner", CRIER = "crier";
@@ -69,16 +69,16 @@ public final class JobCatalogue {
                 new RoleSkills.Weights(0.1, Map.of("size", 0.3, "speed", 0.2, "ability:primordia:intimidate", 0.2)),
                 List.of(Tasks.CRY)));
         // Size and arms (carrying).
-        put(m, new JobDef(HAULER, JobDef.TRIBE, "minecraft:chest", JobDef.ALWAYS, Roles.GATHERER, 8,
+        put(m, new JobDef(HAULER, JobDef.TRIBE, "minecraft:chest", JobDef.TOWN, Roles.GATHERER, 8,
                 new RoleSkills.Weights(0.1, Map.of("size", 0.45, "arms", 0.3)), List.of(Tasks.HAUL)));
         // Senses, speed, wings.
-        put(m, new JobDef(SCOUT, JobDef.TRIBE, "minecraft:spyglass", JobDef.ALWAYS, Roles.IDLE, 9,
+        put(m, new JobDef(SCOUT, JobDef.TRIBE, "minecraft:spyglass", JobDef.TOWN, Roles.IDLE, 9,
                 new RoleSkills.Weights(0.1, Map.of("perception", 0.35, "speed", 0.3, "wings", 0.25)), List.of(Tasks.SCOUT)));
         // Size and attack (breaking ground), arms.
         put(m, new JobDef(Roles.EARTHWORKS, JobDef.TRIBE, "minecraft:iron_shovel", JobDef.TOWN, Roles.IDLE, 10,
                 new RoleSkills.Weights(0.1, Map.of("size", 0.35, "attack", 0.2, "arms", 0.25)), List.of(Tasks.PAVE)));
         // Speed and paddling (webbed feet, fins), grasping hands, a long neck.
-        put(m, new JobDef(FISHER, JobDef.TRIBE, "minecraft:cod", JobDef.HUT + "larder", Roles.GATHERER, 11,
+        put(m, new JobDef(FISHER, JobDef.TRIBE, "minecraft:cod", JobDef.TOWN, Roles.GATHERER, 11,
                 new RoleSkills.Weights(0.1, Map.of("speed", 0.25, "arms", 0.2, "part:primordia:leg_paddle", 0.2,
                         "part:primordia:fin_side", 0.15, "part:primordia:arm_grasper", 0.1)), List.of(Tasks.FISH)));
         BUILTIN = java.util.Collections.unmodifiableMap(m);
